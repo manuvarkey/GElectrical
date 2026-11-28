@@ -696,10 +696,26 @@ it in the user cache folder.
   collected). PyInstaller warned that `mkl_rt.dll`/MPI DLLs referenced by
   conda's MKL BLAS variants are missing (to check in the next run).
 
+### Second CI run (head `e54e47a`)
+
+- `sidecar` / Ubuntu 22.04: passes (sidecar, smoke, `.deb` bundle, `apt`
+  install, autorun, orphan check).
+- `sidecar` / Windows (Windows Server 2025 runner): sidecar build passes
+  (919.9 MB counted, 2423 files; import check 3.72 s); WeasyPrint 70.0
+  executable installed from `weasyprint-windows-onedir.zip` (SHA-256
+  `ab1151f2…7d53`); smoke test with the executable for the report passes
+  (`--fresh-cache --runs 3`): ready 2.16 s on the first start, 1.93–1.98 s
+  after; first analysis 4.5–5.1 s then 2.2–2.3 s; report 3.85–3.96 s;
+  drawing 0.04–0.07 s; orphan exit 0.52 s. NSIS installer built
+  (218.25 MiB). The install-and-run step failed only because the workflow
+  looked for the program in `%LOCALAPPDATA%`; a silent install as
+  administrator goes to Program Files (`installMode: both`). The step now
+  searches the install locations.
+
 ### Not run / open
 
-- Windows: sidecar build, WeasyPrint executable path and report parity with
-  Linux, NSIS installer, job object; the `weasyprint-windows-onedir.zip`
+- Windows: packaged-app autorun and job object (next CI run); report parity
+  with Linux (text and visual comparison); the `weasyprint-windows-onedir.zip`
   layout and the D10 review of the executable's options.
 - A clean machine; AppImage (moved to M14);
   installing the `.deb` with `apt` (no root here). The `sidecar` workflow

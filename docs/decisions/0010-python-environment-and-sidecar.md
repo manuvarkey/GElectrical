@@ -48,12 +48,12 @@ filled from local runs (Linux, 2026-11-29, development machine with glibc
 
 | Measure | Linux | Windows |
 | --- | --- | --- |
-| Sidecar folder size | 527 MB, 2013 files (1010 MB with links dereferenced, as Tauri installs it) | pending |
-| Installer size (`.deb` / AppImage / NSIS) | `.deb` 371 MiB, installed 1.03 GB; AppImage not built | pending |
-| Backend ready (cold / warm) | 5.9 s (first start, font cache built) / 1.4 s | pending |
-| First analysis, `sample.gepro` (per process / second run) | 3.0–3.5 s / 1.5–1.7 s (Numba JIT every start; pandapower `cache=False`) | pending |
-| Report export (Python package / executable) | 3.2–3.7 s / n.a. | pending |
-| Orphan process after killed parent | none (immediate with `PR_SET_PDEATHSIG`; 0.5 s by end of input) | pending |
+| Sidecar folder size | 527 MB, 2013 files (1010 MB with links dereferenced, as Tauri installs it) | 920 MB, 2423 files (CI runner) |
+| Installer size (`.deb` / AppImage / NSIS) | `.deb` 371 MiB, installed 1.03 GB; AppImage not built (M14) | NSIS 218 MiB |
+| Backend ready (cold / warm) | 5.9 s (first start, font cache built) / 1.4 s; Ubuntu 22.04 runner 2.1 / 2.0 s | 2.2 / 1.9–2.0 s (CI runner) |
+| First analysis, `sample.gepro` (per process / second run) | 3.0–3.5 s / 1.5–1.7 s (Numba JIT every start; pandapower `cache=False`) | 4.5–5.1 s / 2.2–2.3 s (CI runner) |
+| Report export (Python package / executable) | 3.2–3.7 s / n.a. | n.a. / 3.9 s |
+| Orphan process after killed parent | none (immediate with `PR_SET_PDEATHSIG`; 0.5 s by end of input) | none by end of input (0.52 s); job object: pending |
 
 Onedir was enough on Linux: the standard hooks plus the spec's hidden
 imports, data and Matplotlib back ends; no fallback to a packed environment

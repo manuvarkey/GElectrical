@@ -127,8 +127,20 @@ jobs:
         run: |
           $setup = Get-ChildItem modern/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
-          $exe = Join-Path $env:LOCALAPPDATA 'GElectrical\gelectrical.exe'
-          if (-not (Test-Path $exe)) { Get-ChildItem -Recurse "$env:LOCALAPPDATA\GElectrical" | Select-Object -First 30; throw "Installed executable not found" }
+          # installMode "both": a silent install as administrator (the runner)
+          # goes to Program Files, a standard user's to LOCALAPPDATA
+          $candidates = @(
+            (Join-Path $env:ProgramFiles 'GElectrical\gelectrical.exe'),
+            (Join-Path $env:LOCALAPPDATA 'GElectrical\gelectrical.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\GElectrical\gelectrical.exe')
+          )
+          $exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) {
+            $exe = (Get-ChildItem -Path $env:ProgramFiles, $env:LOCALAPPDATA -Filter gelectrical.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          }
+          if (-not $exe) { throw "Installed executable not found" }
+          Write-Host "Installed executable: $exe"
+          Get-ChildItem (Split-Path $exe) | Select-Object -First 20 | Format-Table Name, Length
           $env:GELECTRICAL_POC_AUTORUN = '1'
           $out = "$env:RUNNER_TEMP\measurements\autorun.json"
           $process = Start-Process -FilePath $exe -RedirectStandardOutput $out -PassThru -Wait
