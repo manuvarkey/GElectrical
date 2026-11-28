@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "resources/backend/": "backend/",
+      "resources/weasyprint/": "weasyprint/",
+      "resources/sidecar-manifest.json": "sidecar-manifest.json",
+      "../../sample_files/sample.gepro": "samples/sample.gepro"
+    }
+  }
+}

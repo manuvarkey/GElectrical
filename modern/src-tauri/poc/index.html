@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Milestone M5 proof of concept: drives the backend sidecar through the
+     Tauri shell. Replaced by the Vue application (modern/) in M9. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GElectrical sidecar</title>
+    <link rel="stylesheet" href="poc.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Backend sidecar proof of concept</h1>
+      <p id="status" role="status">Starting…</p>
+    </header>
+    <main>
+      <section aria-labelledby="files-heading">
+        <h2 id="files-heading">Files</h2>
+        <label for="project">Project</label>
+        <input id="project" type="text" spellcheck="false" />
+        <label for="output">Output folder</label>
+        <input id="output" type="text" spellcheck="false" />
+      </section>
+      <section aria-labelledby="actions-heading">
+        <h2 id="actions-heading">Actions</h2>
+        <div class="buttons">
+          <button id="run-all" type="button">Run all</button>
+          <button id="open" type="button">Open</button>
+          <button id="analyse" type="button">Analyse</button>
+          <button id="report" type="button">Export report</button>
+          <button id="drawing" type="button">Export drawing</button>
+          <button id="restart" type="button">Restart backend</button>
+        </div>
+        <label for="progress" id="progress-label">Idle</label>
+        <progress id="progress" max="1" value="0"></progress>
+      </section>
+      <section aria-labelledby="timings-heading">
+        <h2 id="timings-heading">Timings</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Seconds</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody id="timings"></tbody>
+        </table>
+      </section>
+      <section aria-labelledby="log-heading">
+        <h2 id="log-heading">Log</h2>
+        <ol id="log" aria-live="polite"></ol>
+      </section>
+    </main>
+    <script type="module" src="poc.js"></script>
+  </body>
+</html>

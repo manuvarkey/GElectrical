@@ -16,3 +16,7 @@ modern/backend/
 **/coverage/
 **/*.md
 package-lock.json
+# Tauri shell (M5): Cargo/Tauri output and the built sidecar
+modern/src-tauri/target/
+modern/src-tauri/gen/
+modern/src-tauri/resources/

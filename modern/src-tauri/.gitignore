@@ -1,0 +1,7 @@
+# Cargo build output and Tauri generated files
+/target/
+/gen/schemas/
+# Built by modern/bundle_backend.py (milestone M5)
+/resources/backend/
+/resources/weasyprint/
+/resources/sidecar-manifest.json

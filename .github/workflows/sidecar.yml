@@ -1,0 +1,168 @@
+name: sidecar
+
+# Milestone M5 (sidecar packaging proof of concept, ADR 0010): build the
+# PyInstaller onedir backend from the pixi environment, exercise it through
+# the JSON Lines protocol, bundle the Tauri shell, install the package and
+# run the shell unattended (open, analyse, export, exit). Measurements are
+# uploaded as artefacts and recorded in docs/migration/validation.md.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "modern/src-tauri/**"
+      - "modern/sidecar/**"
+      - "modern/bundle_backend.py"
+      - "tools/sidecar_smoke.py"
+      - "gelectrical/reports/pdf.py"
+      - ".github/workflows/sidecar.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sidecar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WEASYPRINT_VERSION: "70.0" # same as pixi.toml [pypi-dependencies] (ADR 0016)
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux (Ubuntu 22.04)
+            os: ubuntu-22.04
+          - name: Windows
+            os: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          pixi-version: v0.85.0
+          environments: bundle
+          locked: true
+          cache: true
+
+      - name: Linux packages (Tauri, headless display)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb
+
+      - name: WeasyPrint executable (Windows, ADR 0016)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/weasyprint.zip" \
+            "https://github.com/Kozea/WeasyPrint/releases/download/v${WEASYPRINT_VERSION}/weasyprint-windows-onedir.zip"
+          sha256sum "$RUNNER_TEMP/weasyprint.zip"
+          mkdir -p "$RUNNER_TEMP/weasyprint"
+          unzip -q "$RUNNER_TEMP/weasyprint.zip" -d "$RUNNER_TEMP/weasyprint"
+
+      - name: Build the sidecar (Linux)
+        if: runner.os == 'Linux'
+        run: pixi run -e bundle bundle-backend
+
+      - name: Build the sidecar (Windows)
+        if: runner.os == 'Windows'
+        run: pixi run -e bundle bundle-backend --weasyprint-dir "${{ runner.temp }}\weasyprint"
+
+      - name: Sidecar smoke test and timings (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          mkdir -p "$RUNNER_TEMP/measurements" &&
+          env -u DISPLAY python3 tools/sidecar_smoke.py --fresh-cache --runs 3
+          --backend modern/src-tauri/resources/backend/gelectrical-backend
+          --out "$RUNNER_TEMP/sidecar-smoke" --json "$RUNNER_TEMP/measurements/sidecar-smoke.json"
+
+      - name: Sidecar smoke test and timings (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: >
+          mkdir -p "$RUNNER_TEMP/measurements" &&
+          python tools/sidecar_smoke.py --fresh-cache --runs 3
+          --backend modern/src-tauri/resources/backend/gelectrical-backend.exe
+          --weasyprint modern/src-tauri/resources/weasyprint/weasyprint.exe
+          --out "$RUNNER_TEMP/sidecar-smoke" --json "$RUNNER_TEMP/measurements/sidecar-smoke.json"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: npm dependencies (Tauri CLI)
+        run: npm ci
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modern/src-tauri
+
+      - name: Bundle the Tauri shell (Linux)
+        if: runner.os == 'Linux'
+        run: npm run tauri:build
+
+      - name: Bundle the Tauri shell (Windows)
+        if: runner.os == 'Windows'
+        run: npm run tauri:build:windows
+
+      - name: Install and run the packaged app (Linux .deb)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./modern/src-tauri/target/release/bundle/deb/*.deb
+          GELECTRICAL_POC_AUTORUN=1 timeout 600 xvfb-run -a gelectrical > "$RUNNER_TEMP/measurements/autorun.json"
+          cat "$RUNNER_TEMP/measurements/autorun.json"
+          sleep 2
+          if pgrep -f gelectrical-backend; then echo "Orphan backend process"; exit 1; fi
+
+      - name: Install and run the packaged app (Windows NSIS)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem modern/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'GElectrical\gelectrical.exe'
+          if (-not (Test-Path $exe)) { Get-ChildItem -Recurse "$env:LOCALAPPDATA\GElectrical" | Select-Object -First 30; throw "Installed executable not found" }
+          $env:GELECTRICAL_POC_AUTORUN = '1'
+          $out = "$env:RUNNER_TEMP\measurements\autorun.json"
+          $process = Start-Process -FilePath $exe -RedirectStandardOutput $out -PassThru -Wait
+          Get-Content $out
+          Start-Sleep -Seconds 2
+          if (Get-Process gelectrical-backend -ErrorAction SilentlyContinue) { throw "Orphan backend process" }
+          if ($process.ExitCode -ne 0) { throw "Autorun failed with exit code $($process.ExitCode)" }
+
+      - name: Sizes
+        shell: bash
+        run: |
+          {
+            echo "## Sizes (${{ matrix.name }})"
+            du -sh modern/src-tauri/resources/backend
+            [ -d modern/src-tauri/resources/weasyprint ] && du -sh modern/src-tauri/resources/weasyprint
+            find modern/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.exe' \) -exec ls -l {} \;
+          } | tee "$RUNNER_TEMP/measurements/sizes.txt"
+          cp modern/src-tauri/resources/sidecar-manifest.json "$RUNNER_TEMP/measurements/"
+
+      - name: Upload measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-measurements-${{ runner.os }}
+          path: ${{ runner.temp }}/measurements
+          if-no-files-found: ignore
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-installers-${{ runner.os }}
+          path: |
+            modern/src-tauri/target/release/bundle/deb/*.deb
+            modern/src-tauri/target/release/bundle/appimage/*.AppImage
+            modern/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: ignore
+          retention-days: 14
