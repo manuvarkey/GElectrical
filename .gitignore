@@ -27,3 +27,6 @@ packages/*/dist/
 packages/*/storybook-static/
 coverage/
 *.tsbuildinfo
+
+# Tauri shell and sidecar builds (M5): see also modern/src-tauri/.gitignore
+build/sidecar/
