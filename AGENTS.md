@@ -13,8 +13,10 @@ M2 headless engine (`gelectrical/` importable without GTK; legacy UI in
 `gelectrical/gtk/`), M3 safe expressions (`core/expressions.py`; no `eval`,
 pickle or Mako), the M4 application services and JSON Lines backend
 (`modern/backend/`, `python -m modern.backend`; not yet connected to the
-frontend) and the M6 frontend foundation (`modern/` shell with mock data,
-`packages/engineering-ui/`); no Tauri or MCP yet.
+frontend), the M6 frontend foundation (`modern/` shell with mock data,
+`packages/engineering-ui/`) and the M5 sidecar packaging proof of concept
+(`modern/sidecar/`, `modern/bundle_backend.py`, `modern/src-tauri/` shell
+with a static PoC page; verified on Linux, Windows pending); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -85,6 +87,8 @@ pixi run headless x.gepro   # headless open, analyse, export (no GTK, no display
 pixi run backend      # headless backend: JSON Lines on stdin/stdout (M4)
 pixi run -e test test # regression baseline (pytest; needs a display / xvfb-run)
 pixi run -e test test-services  # service, undo-label, baseline-through-services, protocol tests
+pixi run -e bundle bundle-backend   # frozen backend sidecar -> modern/src-tauri/resources/ (M5)
+pixi run sidecar-smoke [--backend <frozen exe>]   # protocol smoke test + timings (M5)
 pixi run python ...   # any ad-hoc script inside the env
 ```
 
@@ -120,8 +124,13 @@ npm run storybook        # EngineeringUI Storybook, http://localhost:6006
 npm run check            # format, boundary, licences, type check, Vitest, builds
 ```
 
-- Rust/Tauri arrive with milestone M5; follow
-  [development guidelines](docs/development-guidelines.md#2-environment) then.
+- Rust (stable toolchain, `Cargo.lock` committed) builds the Tauri shell in
+  `modern/src-tauri/` (M5). Linux needs the WebKitGTK 4.1 development
+  packages. `npm run tauri:dev` runs the shell against the pixi backend
+  (`pixi` on `PATH`); `npm run tauri:build` (`tauri:build:windows` on
+  Windows) bundles it after `bundle-backend`. `GELECTRICAL_BACKEND=<exe>`
+  overrides the backend; `GELECTRICAL_POC_AUTORUN=1` runs the PoC steps
+  unattended and exits ([ADR 0020](docs/decisions/0020-sidecar-shell-and-lifecycle.md)).
 
 ## Verifying changes (current)
 
@@ -151,7 +160,13 @@ npm run check            # format, boundary, licences, type check, Vitest, build
    for DTO changes, `--write-schemas modern/backend/schemas` (tests check both).
    A legacy user action must keep its legacy undo label (table in
    `tests/services/test_undo_labels.py`).
-7. Documentation-only changes: check links and `git diff --check`; build Sphinx
+7. Sidecar and shell changes (`modern/sidecar/`, `modern/src-tauri/`,
+   `modern/bundle_backend.py`, `gelectrical/reports/pdf.py`): `cargo check`
+   in `modern/src-tauri/`, `pixi run -e bundle bundle-backend`, then
+   `python tools/sidecar_smoke.py --backend modern/src-tauri/resources/backend/gelectrical-backend`;
+   the `sidecar` workflow builds, installs and measures on Linux and Windows.
+   New engine data directories go into the sidecar spec as well.
+8. Documentation-only changes: check links and `git diff --check`; build Sphinx
    only if user-manual pages changed.
 
 Test layers (current: pytest baseline, engine and service tests, Vitest,
@@ -173,7 +188,8 @@ gelectrical/model/           project (headless, event notifications), drawing, n
                              pandapower, protection, rulescheck, graph, clipboard (JSON payload)
 gelectrical/analysis/        pipeline.py: diagnostics -> power flow -> short circuit -> results; rules check
 gelectrical/persistence/     gepro.py: .gepro read/write
-gelectrical/reports/         report HTML/PDF, drawing PDF, JSON exports, tables, graphs (Agg), spreadsheet
+gelectrical/reports/         report HTML/PDF (pdf.py: WeasyPrint package or executable), drawing PDF,
+                             JSON exports, tables, graphs (Agg), spreadsheet
 gelectrical/undo.py          vendored undo library (undo.Stack)
 gelectrical/gtk/             legacy GTK UI (ADR 0014): app.py (MainApp, MainWindow), project.py
                              (GtkProjectModel: views + dialogs), view/, interface/ (Glade),
@@ -185,6 +201,10 @@ gelectrical/icons/           SVG element icons
 source/                      .ods sources for the database CSVs + artwork
 docs/                        user manual (Sphinx/MyST) + developer docs (see docs/README.md)
 modern/                      Vue 3 + Quasar app shell (M6: mock data, no backend yet)
+modern/sidecar/              PyInstaller entry and spec of the backend sidecar (M5)
+modern/bundle_backend.py     builds the sidecar into modern/src-tauri/resources/ (M5)
+modern/src-tauri/            Tauri 2 shell (M5): sidecar launch/lifecycle, JSON Lines routing,
+                             static PoC page (poc/), bundle configs
 modern/backend/              headless backend (M4): runtime (owner thread, sessions, jobs),
                              session (snapshot transactions, history), document (uids,
                              snapshots), services/ (project, catalog, drawing, library,
@@ -193,8 +213,8 @@ modern/backend/              headless backend (M4): runtime (owner thread, sessi
 packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): theme, icons,
                              shell components, inspector; Storybook and Vitest tests
 sample_files/                sample .gepro projects (used by the smoke test)
-tools/                       smoke test, headless_run.py, measure_services.py, pixi activation
-                             scripts, npm checks
+tools/                       smoke test, headless_run.py, measure_services.py, sidecar_smoke.py,
+                             pixi activation scripts, npm checks
 tools/baseline/              regression baseline capture (legacy GTK or --headless)/compare,
                              coverage project generator
 tests/                       test_baseline.py (+ headless), engine/ (unit tests, no GTK),
@@ -219,7 +239,8 @@ The proposed structure is in [ARCHITECTURE.md](ARCHITECTURE.md#proposed-reposito
 - `.gepro` files are zips with `document.json` plus per-drawing JSON, versioned
   by `core.constants.PROJECT_FILE_VER`; read/write through `persistence/gepro.py`.
 - New data files (database, templates, icons, glade) must also be added to the
-  packaging manifests: `pyinstaller_spec.spec`, `MANIFEST.in`, and the
+  packaging manifests: `pyinstaller_spec.spec`, `MANIFEST.in`, the sidecar
+  spec `modern/sidecar/gelectrical-backend.spec` (new directories), and the
   Flatpak/Snap configs if relevant.
 - Open text files with `encoding='utf-8'`. Windows users don't run with UTF-8 mode.
 - Use pandapower 3.x APIs. Check `model/pandapower.py` for current usage

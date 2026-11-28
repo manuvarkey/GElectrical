@@ -25,7 +25,7 @@
 step 9): pandapower HTML/JSON, element graph, report HTML/PDF (Jinja2 and
 WeasyPrint) and drawing PDF (Cairo). No GTK imports."""
 
-import logging, copy, datetime, io, math, os
+import logging, copy, datetime, math, os
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 import cairo
@@ -38,6 +38,7 @@ from ..core.fields import get_field_dict
 from ..core.paths import abs_path, posix_path
 from .tables import elements_to_table, fields_to_table
 from .graph import GraphImage
+from .pdf import render_report_pdf
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -328,7 +329,6 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
     template_vars_css = {'report_font': style.REPORT_FONT_FACE,
                          'report_font_size': style.REPORT_FONT_SIZE}
     css_out = template_css.render(template_vars_css)
-    css_obj = io.BytesIO(bytes(css_out, 'utf-8'))
     
     # Render HTML, PDF
     filename_pdf = posix_path(foldername, 'report.pdf')
@@ -338,10 +338,10 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
         fp.write(html_out)
     with open(filename_css, 'w', encoding='utf-8') as fp:
         fp.write(css_out)
-    from weasyprint import HTML
-    url_fetcher = report_url_fetcher([filename_css])
-    HTML(string=html_out, base_url=foldername, url_fetcher=url_fetcher).write_pdf(
-        filename_pdf, stylesheets=[css_obj])
+    # WeasyPrint Python package or, on Windows packaged builds, the
+    # WeasyPrint executable (ADR 0016)
+    render_report_pdf(html_out, css_out, foldername, filename_html, filename_css, filename_pdf,
+                      url_fetcher_factory=report_url_fetcher)
     
     if call_at_exit:
         call_at_exit()

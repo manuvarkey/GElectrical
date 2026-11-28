@@ -584,3 +584,148 @@ time-series analysis runs (`test_protocol.py`).
 - Packaged backend (M5), Rust bridge (M5/M9), recovery checkpoints (M9), MCP (M13).
 - Pre-existing: importing `gelectrical.elementmodel` before `gelectrical.model`
   is a circular import (tests import in the working order).
+
+## 2026-11-28/29 — M5 sidecar packaging proof of concept (branch `feat/m5-sidecar-packaging`)
+
+Status: **Linux done and measured; Windows not run.** Branched from `master`
+at `2ea70e5` (M4 merged). Code written on 2026-11-28 without a pixi
+environment; on 2026-11-29 pixi 0.85.0 (the CI version) was installed and
+the builds, tests and measurements below were run on Linux. Owner review
+pending; nothing committed at the time of this entry.
+
+- Scope: [plan M5](implementation-plan.md#m5--sidecar-packaging-proof-of-concept-poc-2);
+  [packaging §10](../architecture/packaging.md#10-m5-implementation-current);
+  decisions [ADR 0020](../decisions/0020-sidecar-shell-and-lifecycle.md)
+  (launch, lifecycle, PoC shell); implementation notes and measurements in
+  [ADR 0010](../decisions/0010-python-environment-and-sidecar.md) and
+  [ADR 0016](../decisions/0016-weasyprint-windows-executable.md).
+  New: `modern/sidecar/` (entry, PyInstaller spec), `modern/bundle_backend.py`,
+  `modern/src-tauri/` (Rust shell, PoC page, icons from
+  `source/artwork/com.kavilgroup.gelectrical.svg`, `Cargo.lock`),
+  `gelectrical/reports/pdf.py`, `tools/sidecar_smoke.py`,
+  `tests/engine/test_report_pdf.py`, `.github/workflows/sidecar.yml`.
+- Engine change (no engineering result affected): `export_pdf_report` renders
+  the PDF through `reports/pdf.py`. Without `GELECTRICAL_WEASYPRINT` the call
+  is the same as before (`HTML(string=..., base_url=folder,
+  url_fetcher=report_url_fetcher([css]))` and `write_pdf(stylesheets=[css])`).
+- Test change: `tests/engine/test_security.py` no longer scans the git-ignored
+  build output `modern/src-tauri/resources/` and `target/` (the frozen
+  sidecar contains pandapower's own sources, which call `exec`). Repository
+  code is scanned as before.
+- Environment: pixi feature/environment `bundle` (`pyinstaller >=6.16`,
+  default solve group; locked PyInstaller 6.22.3, hooks-contrib 2026.10) and
+  tasks `bundle-backend`, `sidecar-smoke`. `pixi lock` added only the
+  `bundle` environment; the default and test environments are unchanged.
+  npm: `@tauri-apps/cli` 2.12.4 (dev, Apache-2.0 OR MIT) added to
+  `package-lock.json` by hand from an npm-9 resolution (entries, integrity
+  hashes and `libc` fields only); scripts `tauri`, `tauri:dev`,
+  `tauri:build`, `tauri:build:windows`. Rust: `tauri` 2.13.0 (403 crates).
+
+### Acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| Install on Windows 10/11 and Ubuntu 22.04: open sample, full analysis, report and drawing PDF | **Linux: passes** on the development machine (glibc 2.43, not Ubuntu 22.04, not a clean machine): `.deb` built with `tauri build --bundles deb`, extracted with `dpkg-deb -x` (no root to install) and run from its `/usr/bin` + `/usr/lib/GElectrical` layout with `GELECTRICAL_POC_AUTORUN=1`: frozen sidecar resolved from the resources, `sample.gepro` opened, analysis with rules check twice, report (37 pages) and drawing PDF written, exit code 0. **Windows: not run** (the `sidecar` workflow covers it) |
+| No orphan processes after close or crash | **Linux: passes.** Normal exit leaves no backend; SIGKILL of the packaged shell ends the frozen backend immediately (`PR_SET_PDEATHSIG`); `sidecar_smoke.py` killed-parent check: frozen backend exits 0.5 s after its parent dies (end of input). Windows job object: not built |
+| Sizes and timings recorded | **Linux: recorded** (below and ADR 0010); Windows pending |
+
+### Measurements (Linux, development machine, `sample.gepro`)
+
+| Measure | Result | Target (packaging §6) |
+| --- | --- | --- |
+| Sidecar build (PyInstaller onedir, cached) | 59 s; import check 7 s | - |
+| Sidecar folder | 527 MB on disk, 2013 files (with shared-library links); 1010 MB once dereferenced | - |
+| `.deb` | 371 MiB (389,261,960 bytes); installed size 1.03 GB (Tauri copies the resource links as files: OpenBLAS alone is 8 × 41.5 MB) | compare with 128 MB Flatpak |
+| Window script running | 0.69–0.92 s after shell start | < 1 s: **met** |
+| Backend ready (first response) | cold (empty Matplotlib font cache, first start after install) 5.9 s; warm 1.39–1.42 s (smoke), 1.17–1.30 s from the page; development environment 2.5–3.0 s | < 3 s cold: **not met** (first start only); < 1.5 s warm: **met** |
+| First analysis per process | 3.0–3.5 s (Numba JIT on every start: pandapower uses `cache=False`); second analysis 1.5–1.7 s | < 10 s cold: **met**; < 3 s warm: **borderline** |
+| Report export (WeasyPrint Python package) | 3.2–3.7 s | - |
+| Drawing PDF export | 0.02–0.03 s | - |
+
+Before the `MPLCONFIGDIR` fix every start took 6.1–6.9 s to answer:
+PyInstaller's Matplotlib run-time hook sets a new temporary config folder
+per start, so `matplotlib.font_manager` rebuilt the font cache each time
+(4.7 s, found with a diagnostic `-X importtime` build). `entry.py` now keeps
+it in the user cache folder.
+
+### Findings fixed during the Linux run
+
+- Report graphs need Matplotlib's `svg` back end; the first spec kept only
+  `Agg` and the report export failed. The spec now keeps `Agg`, `svg`, `pdf`,
+  and `--check-imports` imports the `agg` and `svg` back ends.
+- `--check-imports` reported the deliberate `sys.modules['gi'] = None` block
+  as an import.
+- `bundle_backend.py` copies the onedir with links (527 MB instead of
+  1054 MB) and counts links as links.
+
+### Checks run (local, Linux, pixi 0.85.0, Rust 1.93.1)
+
+- `pixi run -e test test-engine`: **235 passed** (includes the 6 new PDF
+  adapter tests and `test_report_escapes_project_text`, which renders a
+  report through the adapter).
+- `pixi run -e test test-services`: **74 passed**.
+- `pixi run smoke`: **3/3**.
+- `pixi run -e test test` (regression baseline, legacy GTK and headless,
+  engine and services): **364 passed, 1 failed**; the failure was the
+  security scan reading the built sidecar (fixed above); after the fix
+  `tests/engine/test_security.py`: **37 passed**.
+- `pixi run -e bundle bundle-backend`: passes (Python 3.14.10, numpy 2.4.6,
+  pandapower 3.5.6, WeasyPrint 70.0 in the frozen app).
+- `tools/sidecar_smoke.py` against the frozen sidecar, `--fresh-cache --runs
+  3`: OK (timings above); against the development backend: OK.
+- `cargo check`, `cargo build` (debug) and `tauri build --bundles deb`
+  (release): clean, no warnings. Packaged autorun twice: exit code 0.
+- `npx prettier@3.10.1 --check .`, `node tools/check_boundaries.mjs`,
+  `node tools/check_licences.mjs`, `node --test tools/*.test.mjs`: pass.
+
+### First CI run (PR manuvarkey/GElectrical#34, head `72cdf69`)
+
+- `quality` workflow: all jobs pass (Linux smoke + baseline, Windows smoke
+  and engine/service tests, frontend).
+- `sidecar` / Ubuntu 22.04: sidecar build and smoke test pass (`--fresh-cache
+  --runs 3`): ready 2.13 s on the first start (empty caches) and 1.95–2.04 s
+  after, first analysis 4.8–5.2 s then 2.7 s, report 4.1–4.3 s, orphan exit
+  0.5 s; sidecar 546.5 MB counted, 2015 files. The bundle step built the
+  `.deb` but failed on the AppImage (`failed to run linuxdeploy`); AppImage
+  is removed from the M5 targets (M14).
+- `sidecar` / Windows: the PyInstaller build finished; `--check-imports`
+  failed because the spec excluded `fontTools` together with WeasyPrint,
+  and Matplotlib's back ends need it. Fixed (`fontTools` no longer
+  excluded); the no-WeasyPrint build was checked on Linux
+  (`GELECTRICAL_SIDECAR_WEASYPRINT=0`: import check passes, no WeasyPrint
+  collected). PyInstaller warned that `mkl_rt.dll`/MPI DLLs referenced by
+  conda's MKL BLAS variants are missing (to check in the next run).
+
+### Second CI run (head `e54e47a`)
+
+- `sidecar` / Ubuntu 22.04: passes (sidecar, smoke, `.deb` bundle, `apt`
+  install, autorun, orphan check).
+- `sidecar` / Windows (Windows Server 2025 runner): sidecar build passes
+  (919.9 MB counted, 2423 files; import check 3.72 s); WeasyPrint 70.0
+  executable installed from `weasyprint-windows-onedir.zip` (SHA-256
+  `ab1151f2…7d53`); smoke test with the executable for the report passes
+  (`--fresh-cache --runs 3`): ready 2.16 s on the first start, 1.93–1.98 s
+  after; first analysis 4.5–5.1 s then 2.2–2.3 s; report 3.85–3.96 s;
+  drawing 0.04–0.07 s; orphan exit 0.52 s. NSIS installer built
+  (218.25 MiB). The install-and-run step failed only because the workflow
+  looked for the program in `%LOCALAPPDATA%`; a silent install as
+  administrator goes to Program Files (`installMode: both`). The step now
+  searches the install locations.
+
+### Not run / open
+
+- Windows: packaged-app autorun and job object (next CI run); report parity
+  with Linux (text and visual comparison); the `weasyprint-windows-onedir.zip`
+  layout and the D10 review of the executable's options.
+- A clean machine; AppImage (moved to M14);
+  installing the `.deb` with `apt` (no root here). The `sidecar` workflow
+  does all of these on GitHub runners.
+- `cargo fmt`, `cargo clippy` (not installed); `npm run check` (local Node
+  22.22.1 is below some pinned packages' engines; CI uses `.nvmrc`).
+- Follow-ups: installed size (Tauri dereferences the onedir's links; ship
+  the backend as one archive or drop unused aliases, M14); first start after
+  install (5.9 s while the font cache is built; build it during installation
+  or in the background); Numba JIT on every start (about 1.5 s of each first
+  analysis; would need caching support in pandapower); `pyz+py` collection
+  of pandapower is not needed for Numba caching since pandapower does not
+  cache, but is kept until Windows is measured.

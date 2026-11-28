@@ -6,6 +6,7 @@
 #   pixi run start      # launch the application
 #   pixi run smoke      # end-to-end check through the GTK window
 #   pixi run headless x.gepro  # open, analyse, export without GTK
+#   pixi run -e bundle bundle-backend  # frozen backend sidecar (M5)
 
 [workspace]
 name = "gelectrical"
@@ -74,6 +75,9 @@ smoke = "python tools/smoke_test.py"
 headless = "python tools/headless_run.py"
 # Headless backend (milestone M4): JSON Lines on stdin/stdout
 backend = "python -m modern.backend"
+# Packaged-backend smoke test and timings (M5); standard library only, so it
+# also runs against the frozen sidecar: --backend <path to gelectrical-backend>
+sidecar-smoke = "python tools/sidecar_smoke.py"
 
 # Test feature (milestone M1): pytest for the regression baseline.
 # Shares the default solve group, so the test environment has exactly the
@@ -89,6 +93,15 @@ test-services = "pytest tests/services"
 baseline-capture = "python tools/baseline/capture.py"
 build-test-projects = "python tools/baseline/build_projects.py"
 
+# Bundle feature (milestone M5, ADR 0010): PyInstaller onedir sidecar built
+# from exactly the default environment's packages (same solve group).
+[feature.bundle.dependencies]
+pyinstaller = ">=6.16"  # Python 3.14 support
+
+[feature.bundle.tasks]
+bundle-backend = "python modern/bundle_backend.py"
+
 [environments]
 default = { solve-group = "default" }
 test = { features = ["test"], solve-group = "default" }
+bundle = { features = ["bundle"], solve-group = "default" }

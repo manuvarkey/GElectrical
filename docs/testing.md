@@ -19,12 +19,16 @@ protocol tests since M4).
 | Headless run | `pixi run headless path/to/x.gepro [--out DIR]` | Open, analyse, rules check, export JSON/report/drawing without GTK |
 | Service and protocol tests | `pixi run -e test test-services` | `tests/services/` (M4, PyGObject blocked, no display): legacy action vs service command table (undo label, one entry, same document, undo/redo), command contract (validation, injected-failure rollback, preview, stale revision, bounded history), sessions, uid persistence, atomic save, analysis of every baseline project through `analysis.start` compared with `tests/baseline/*/pf_bal`, JSON Lines tests against a spawned `python -m modern.backend`, JSON Schemas and the generated method table current. About 2 minutes |
 | Snapshot cost | `pixi run python tools/measure_services.py [--synthetic N]` | Capture, command, undo and delete times (ADR 0019) |
+| Sidecar build | `pixi run -e bundle bundle-backend` | PyInstaller onedir into `modern/src-tauri/resources/backend/` and `--check-imports` of the frozen executable (M5, ADR 0010) |
+| Sidecar smoke and timings | `python tools/sidecar_smoke.py --backend <frozen exe> [--runs N --fresh-cache --json FILE]` (or `pixi run sidecar-smoke` for the development backend) | Open, analysis twice, report and drawing export, shutdown per start; killed-parent check. Standard library only (M5) |
+| Tauri shell | `cargo check` in `modern/src-tauri/`; `GELECTRICAL_POC_AUTORUN=1` on the built app | Autorun opens the sample, analyses, exports, prints a JSON report and exits (ADR 0020) |
 | Frontend (all) | `npm run check` | Prettier, dependency boundary, licences, tool tests, `vue-tsc`, Vitest, library and app builds |
 | EngineeringUI tests | `npm test -w @kavilgroup/engineering-ui` | Vitest projects `unit` (happy-dom) and `storybook` (every story in Chromium via Playwright: play functions plus axe; any violation fails). Needs `npx playwright install chromium-headless-shell` once |
 | App shell tests | `npm test -w gelectrical-modern` | Vitest component tests with mock data |
 | Dependency boundary | `npm run check:boundaries` | EngineeringUI imports nothing outside its package, no app code or Tauri; root/theme/icons/composables never reach Quasar |
 | Storybook build | `npm run build-storybook` | Static Storybook in `packages/engineering-ui/storybook-static/` |
 | CI | `.github/workflows/quality.yml` | Linux: smoke + `pytest tests` (baseline, engine, services) under `xvfb-run`; Windows: smoke, engine and service tests; Linux: frontend job (all npm checks + Storybook build) |
+| CI (packaging) | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows (manual, or pull requests touching the sidecar/shell): sidecar build, smoke with timings, Tauri bundle, install, autorun, orphan check, sizes (M5) |
 | Manual UI | `pixi run start [file.gepro]` | Exercise the change by hand |
 | Calculation changes | Compare before/after on `sample_files/` | State what moved and why |
 
@@ -42,7 +46,7 @@ protocol tests since M4).
 | Component stories, a11y, interactions | Storybook + Vitest addon | `packages/engineering-ui/stories/` | M6 |
 | Browser workflows against the real backend | Playwright | `modern/e2e/` | M9 |
 | Drawing/report visual parity | pytest + raster diff | `tests/visual/` | M2, M12 |
-| Packaged application | scripted checks on clean machines | `tools/packaged_smoke.*` | M5, M14 |
+| Packaged application | scripted checks on clean machines | `tools/sidecar_smoke.py`, PoC autorun, `.github/workflows/sidecar.yml` | M5 (current), M14 |
 
 ## 3. What to run for a change
 

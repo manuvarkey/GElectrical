@@ -128,6 +128,9 @@ come from their standard toolchains; npm `package-lock.json` and Cargo
 
 ## 9. Proof of concept scope (M5)
 
+*Implemented 2026-11-28; Linux verified and measured 2026-11-29, Windows
+pending: see section 10.*
+
 1. Minimal backend entry (`python -m modern.backend`) that opens a sample
    project headlessly, runs the full analysis and exports report and drawing.
 2. Freeze with option B (and C if needed) on Linux and Windows from the pixi
@@ -137,3 +140,41 @@ come from their standard toolchains; npm `package-lock.json` and Cargo
    and kills the child on exit.
 4. Measure section 6 targets, sizes and orphan-process behaviour; record in the
    validation log and ADR 0010.
+
+## 10. M5 implementation (current)
+
+Decisions: [ADR 0020](../decisions/0020-sidecar-shell-and-lifecycle.md).
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Sidecar entry | `modern/sidecar/entry.py` | Sets `MPLBACKEND=Agg`, `MPLCONFIGDIR` (persistent font cache; PyInstaller's hook would use a new temporary folder each start) and `NUMBA_CACHE_DIR` (user cache), then runs `modern.backend`; `--check-imports` prints dependency versions as JSON |
+| PyInstaller spec | `modern/sidecar/gelectrical-backend.spec` | Onedir `gelectrical-backend`; engine data (`database/`, `templates/`, `icons/`), pandapower data and submodules; Matplotlib back ends `Agg`, `svg` (report graphs), `pdf`; excludes GTK, Tk, Qt, tests; pandapower collected as source as well (`pyz+py`; pandapower itself compiles with `cache=False`, so this is not needed for Numba on Linux); WeasyPrint excluded on Windows |
+| Build driver | `modern/bundle_backend.py` (`pixi run -e bundle bundle-backend`) | Builds into `build/sidecar/`, installs `modern/src-tauri/resources/backend/` (shared-library links kept: 527 MB on Linux; the Tauri bundler copies them as files, 1010 MB installed), runs `--check-imports`, writes `resources/sidecar-manifest.json` (sizes, largest folders, versions). Windows: `--weasyprint-dir` copies the official onedir release to `resources/weasyprint/` and checks its version against the Python package |
+| Report PDF adapter | `gelectrical/reports/pdf.py` | Python package (default, D10 fetcher) or executable (`GELECTRICAL_WEASYPRINT`) |
+| Tauri shell | `modern/src-tauri/` | `sidecar.rs` (launch, JSON Lines routing, events), `lifecycle.rs` (spawner thread + `PR_SET_PDEATHSIG`, Windows job object), `lib.rs` (commands, start at start-up, stop on exit) |
+| PoC window | `modern/src-tauri/poc/` | Static page: open, analyse, export report and drawing, restart, progress and timings; `GELECTRICAL_POC_AUTORUN=1` for unattended runs |
+| Bundle configuration | `tauri.bundle.conf.json`, `tauri.bundle.windows.conf.json` | Resources `backend/`, (`weasyprint/`), `sidecar-manifest.json`, `samples/sample.gepro`; `npm run tauri:build` / `tauri:build:windows` |
+| Smoke and timings | `tools/sidecar_smoke.py` (standard library only) | Ready, open, first and second analysis, report, drawing, shutdown per start; killed-parent check |
+| CI | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows: build sidecar, smoke (3 starts, fresh Numba cache), bundle, install `.deb`/NSIS, autorun, orphan check, sizes; artefacts `sidecar-measurements-*` |
+
+Resource layout inside the installed application:
+
+```
+<resources>/backend/gelectrical-backend[.exe]   + _internal/
+<resources>/weasyprint/weasyprint.exe            (Windows only)
+<resources>/samples/sample.gepro                 (PoC)
+<resources>/sidecar-manifest.json
+```
+
+Linux measurements (2026-11-29): window 0.7–0.9 s, backend ready 1.4 s
+warm and 5.9 s on the first start (font cache), first analysis 3.0–3.5 s,
+`.deb` 371 MiB; full table in ADR 0010.
+
+AppImage is not built in M5: in the first CI run (Ubuntu 22.04) Tauri's
+`linuxdeploy` step failed on the AppImage with the onedir resources (not
+investigated); the `.deb` from the same run was built. AppImage moves to
+M14 together with the installed-size work.
+
+Not yet covered: macOS, the osifont schematic font (the drawing uses
+whatever `osifont` the system provides, as today), the MCP SDK in the
+sidecar (M13), code signing, Flatpak and Snap (M14).

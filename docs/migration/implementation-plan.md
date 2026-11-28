@@ -253,6 +253,14 @@ Not yet covered: protection coordination data set and settings spreadsheet
 
 ## M5 — Sidecar packaging proof of concept (PoC 2)
 
+*Status (2026-11-29): implemented on `feat/m5-sidecar-packaging` (branched
+from `master` after M4). **Linux verified and measured** (frozen sidecar,
+packaged `.deb` layout, autorun, no orphan process); **Windows not run yet**.
+Owner review pending. Evidence and open items in the
+[validation log](validation.md) M5 entry; decisions in
+[ADR 0020](../decisions/0020-sidecar-shell-and-lifecycle.md); measurements
+come from `.github/workflows/sidecar.yml` (Ubuntu 22.04, Windows).*
+
 - **Objective:** prove that the scientific Python backend can ship inside a
   Tauri app on Windows and Linux with acceptable size and startup.
 - **Dependencies:** M2 (headless entry point). Can run in parallel with M4

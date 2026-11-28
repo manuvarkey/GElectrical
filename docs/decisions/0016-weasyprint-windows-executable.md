@@ -45,6 +45,18 @@ about 32 MB). conda-forge currently has WeasyPrint 69.0; PyPI has 70.0.
 - The executable's licence notices (WeasyPrint BSD-3-Clause plus bundled
   LGPL libraries) ship with the installer.
 
+## Implementation (M5, 2026-11-28)
+
+`gelectrical/reports/pdf.py` is the adapter (no longer proposed): the
+executable is used when `GELECTRICAL_WEASYPRINT` names it (the Tauri shell
+sets it from `<resources>/weasyprint/weasyprint.exe`); the command line is
+`weasyprint --encoding utf-8 --base-url <folder> --stylesheet report.css
+report.html report.pdf` with a 300 s timeout. `modern/bundle_backend.py
+--weasyprint-dir` installs the release and fails when its version differs
+from the Python package. The report files are written into the export folder
+(as before), not a temporary folder. Windows parity check: pending (M5
+workflow).
+
 ## Verification
 
 M5/M14: packaged Windows report export on a clean machine; report text and

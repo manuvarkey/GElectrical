@@ -31,6 +31,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0017](0017-frontend-workspace-build.md) | Frontend workspace resolution, EngineeringUI build and toolchain pins | Proposed (implemented in M6) |
 | [0018](0018-headless-engine-split.md) | Headless engine split: model notifications, symbol layers, text backends | Proposed (implemented in M2) |
 | [0019](0019-service-layer-implementation.md) | Service layer: snapshot documents with sharing, legacy labels, analysis on copies | Proposed (implemented in M4) |
+| [0020](0020-sidecar-shell-and-lifecycle.md) | Sidecar launch order, start-up start, no-orphan lifecycle, report PDF adapter, M5 PoC shell | Proposed (implemented in M5) |
 
 ## Template
 

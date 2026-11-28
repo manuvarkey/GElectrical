@@ -17,6 +17,10 @@
     "test": "npm run test --workspaces",
     "storybook": "npm run storybook -w @kavilgroup/engineering-ui",
     "build-storybook": "npm run build-storybook -w @kavilgroup/engineering-ui",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build --config modern/src-tauri/tauri.bundle.conf.json",
+    "tauri:build:windows": "tauri build --config modern/src-tauri/tauri.bundle.windows.conf.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:boundaries": "node tools/check_boundaries.mjs",
@@ -25,6 +29,7 @@
     "check": "npm run format:check && npm run check:boundaries && npm run check:licences && npm run test:tools && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.12.4",
     "prettier": "3.10.1"
   },
   "overrides": {
