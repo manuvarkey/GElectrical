@@ -170,6 +170,11 @@ Linux measurements (2026-11-29): window 0.7–0.9 s, backend ready 1.4 s
 warm and 5.9 s on the first start (font cache), first analysis 3.0–3.5 s,
 `.deb` 371 MiB; full table in ADR 0010.
 
+AppImage is not built in M5: in the first CI run (Ubuntu 22.04) Tauri's
+`linuxdeploy` step failed on the AppImage with the onedir resources (not
+investigated); the `.deb` from the same run was built. AppImage moves to
+M14 together with the installed-size work.
+
 Not yet covered: macOS, the osifont schematic font (the drawing uses
 whatever `osifont` the system provides, as today), the MCP SDK in the
 sidecar (M13), code signing, Flatpak and Snap (M14).

@@ -144,7 +144,7 @@ jobs:
             echo "## Sizes (${{ matrix.name }})"
             du -sh modern/src-tauri/resources/backend
             [ -d modern/src-tauri/resources/weasyprint ] && du -sh modern/src-tauri/resources/weasyprint
-            find modern/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.exe' \) -exec ls -l {} \;
+            find modern/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.exe' \) -exec ls -l {} \;
           } | tee "$RUNNER_TEMP/measurements/sizes.txt"
           cp modern/src-tauri/resources/sidecar-manifest.json "$RUNNER_TEMP/measurements/"
 
@@ -162,7 +162,6 @@ jobs:
           name: sidecar-installers-${{ runner.os }}
           path: |
             modern/src-tauri/target/release/bundle/deb/*.deb
-            modern/src-tauri/target/release/bundle/appimage/*.AppImage
             modern/src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: ignore
           retention-days: 14

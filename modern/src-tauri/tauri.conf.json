@@ -23,7 +23,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "nsis"],
+    "targets": ["deb", "nsis"],
     "category": "Utility",
     "shortDescription": "LV/MV electrical network analysis",
     "license": "GPL-3.0-or-later",

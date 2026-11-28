@@ -57,7 +57,9 @@ start-up, and how the child is tied to the parent on each OS.
 8. **Bundle configuration split**: `tauri.conf.json` has no resources, so
    `tauri dev` works without a built sidecar; `tauri.bundle.conf.json`
    (Linux/macOS) and `tauri.bundle.windows.conf.json` (adds `weasyprint/`)
-   are merged at bundle time (`npm run tauri:build[:windows]`). The main
+   are merged at bundle time (`npm run tauri:build[:windows]`). Bundle
+   targets are `.deb` and NSIS; AppImage is left to M14 (`linuxdeploy`
+   failed on the onedir resources in the first CI run). The main
    binary is `gelectrical` on every platform (`mainBinaryName`).
 
 ## Alternatives considered

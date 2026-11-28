@@ -678,12 +678,30 @@ it in the user cache folder.
 - `npx prettier@3.10.1 --check .`, `node tools/check_boundaries.mjs`,
   `node tools/check_licences.mjs`, `node --test tools/*.test.mjs`: pass.
 
+### First CI run (PR manuvarkey/GElectrical#34, head `72cdf69`)
+
+- `quality` workflow: all jobs pass (Linux smoke + baseline, Windows smoke
+  and engine/service tests, frontend).
+- `sidecar` / Ubuntu 22.04: sidecar build and smoke test pass (`--fresh-cache
+  --runs 3`): ready 2.13 s on the first start (empty caches) and 1.95–2.04 s
+  after, first analysis 4.8–5.2 s then 2.7 s, report 4.1–4.3 s, orphan exit
+  0.5 s; sidecar 546.5 MB counted, 2015 files. The bundle step built the
+  `.deb` but failed on the AppImage (`failed to run linuxdeploy`); AppImage
+  is removed from the M5 targets (M14).
+- `sidecar` / Windows: the PyInstaller build finished; `--check-imports`
+  failed because the spec excluded `fontTools` together with WeasyPrint,
+  and Matplotlib's back ends need it. Fixed (`fontTools` no longer
+  excluded); the no-WeasyPrint build was checked on Linux
+  (`GELECTRICAL_SIDECAR_WEASYPRINT=0`: import check passes, no WeasyPrint
+  collected). PyInstaller warned that `mkl_rt.dll`/MPI DLLs referenced by
+  conda's MKL BLAS variants are missing (to check in the next run).
+
 ### Not run / open
 
 - Windows: sidecar build, WeasyPrint executable path and report parity with
   Linux, NSIS installer, job object; the `weasyprint-windows-onedir.zip`
   layout and the D10 review of the executable's options.
-- Ubuntu 22.04 and a clean machine; AppImage (needs linuxdeploy downloads);
+- A clean machine; AppImage (moved to M14);
   installing the `.deb` with `apt` (no root here). The `sidecar` workflow
   does all of these on GitHub runners.
 - `cargo fmt`, `cargo clippy` (not installed); `npm run check` (local Node

@@ -62,7 +62,8 @@ excludes = [
     'plotly', 'geopandas', 'psycopg2', 'sqlalchemy', 'lightsim2grid', 'ortools', 'julia',
 ]
 if not WITH_WEASYPRINT:
-    excludes += ['weasyprint', 'pydyf', 'tinycss2', 'cssselect2', 'pyphen', 'tinyhtml5', 'fontTools']
+    # fontTools stays: Matplotlib's Agg, SVG and PDF back ends need it
+    excludes += ['weasyprint', 'pydyf', 'tinycss2', 'cssselect2', 'pyphen', 'tinyhtml5']
 
 a = Analysis(
     [os.path.join(SPECPATH, 'entry.py')],
