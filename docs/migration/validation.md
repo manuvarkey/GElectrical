@@ -831,3 +831,71 @@ the runner fonts. `export.py symbols --check` now ignores lines that change
 between two fixed text metrics, plus the view box. Verified locally: passes
 under four other fixed metrics and still reports a changed symbol path;
 `test-engine` 291 passed.
+
+## 2026-11-29 — M8 charts proof of concept (branch `feat/m8-charts-poc`)
+
+Status: **implemented; ADR 0006 evidence recorded, owner acceptance
+pending.** Branched from `master` at `38a774e` (M7 merged). Nothing
+committed at the time of this entry.
+
+- Scope: [plan M8](implementation-plan.md#m8--charts-proof-of-concept-poc-6);
+  implementation and capability results in
+  [graphing §7](../architecture/graphing.md#7-m8-proof-of-concept-current);
+  decision in [ADR 0006](../decisions/0006-charts.md).
+- Engine change (additive, no engineering result affected): new
+  `gelectrical/model/coordination.py`, the headless coordination data set.
+  No existing engine or GTK code changed.
+- Frontend: `echarts` 6.1.0 (Apache-2.0; zrender 6.1.0 BSD-3-Clause, tslib
+  0BSD) as an optional peer and dev dependency of EngineeringUI; new
+  `@kavilgroup/engineering-ui/charts` subpath; chart tokens
+  (`--eui-chart-7/8`, `-limit`, `-fault-max`, `-fault-min`, `-axis`,
+  `-grid`, `-grid-minor`) in both themes; generated fixtures excluded from
+  Prettier.
+- Environment note: as in M7, Node 24.22.3 through
+  `pixi exec --spec nodejs=24` (the machine has Node 22.22.1).
+
+### Results against the M8 deliverables
+
+| Step | Result |
+| --- | --- |
+| 1. Fixtures from the engine | `tools/charts/export.py fixtures`: four coordination cases (two `sample.gepro` sheets, `cov_radial_lv`, `cov_advanced`; line and ground graphs), 16 load profiles, six time-series results. The data set equals the legacy `ProtectionViewDialog` graph database for every sheet of six projects (`tests/test_coordination_legacy.py`, compared as JSON text because nodes without fault results give NaN markers) |
+| 2. Stories in light/dark | `EuiLogLogPlot` (13 stories), `EuiCurveEditor` (11), `EuiSeriesChart` (6) on the fixtures; all pass axe |
+| 3. Capability rows | All 14 verified ([graphing §7](../architecture/graphing.md#7-m8-proof-of-concept-current)); checked by hand in Storybook: hatched bands, decade labels and minor grid, log-axis wheel zoom, legend toggling, point drag with snapping, click to add, right-click to remove |
+| 4. SVG vs Matplotlib report graph | Same content for `sample-s1/line`; report graphs stay on Matplotlib (static legend layout and WeasyPrint fonts needed first) |
+
+Fixed during the hand check: legend overlapping the plot (own column now);
+minor grid mark lines drawn above the curves (`z: 0`); editor clicks on the
+filled area not adding points (hit test by distance now); handles rebuilt
+inside ECharts' `finished` event (rejected by ECharts, now after option
+updates and on resize); status text contrast in the disabled editor.
+
+### Measurements (`node tools/charts_poc_bench.mjs`, production build, headless Chromium 158, AMD Ryzen 7 7445HS, 14 GiB, Linux; medians of 7, 900 × 560 px canvas)
+
+| Case | Result |
+| --- | --- |
+| First render: coordination sample / advanced / 25 / 50 devices | 15.8 / 11.6 / 14.7 / 18.6 ms |
+| First render: curve editor (24 points) / 3 × 24 h series | 4.0 / 5.0 ms |
+| First render: 10 × 8,760 points (LTTB, progressive) | 33.8 ms (38.7 ms in the first run) |
+| Coordination sample, SVG renderer | 10.2 ms |
+| Zoom step: coordination / 50 devices / year series | 13.2 / 15.8 / 11.4 ms |
+| Selection highlight update | 10.0 ms |
+| SVG export (SSR): sample / advanced | 10.3 ms, 96.8 kB (9.8 kB gzip) / 8.2 ms, 94.7 kB |
+| `charts` subpath minified / gzip: with ECharts; components only | 888 / 256 kB; 40 / 13 kB |
+
+### Checks run
+
+- `pixi run -e test test-engine`: **294 passed** (3 new in
+  `test_coordination.py`, including the fixture check).
+- `pixi run -e test pytest tests/test_coordination_legacy.py`: **6 passed**
+  (GTK, desktop display).
+- `pixi run -e test test-services`: **77 passed**.
+- `pixi run python tools/charts/export.py fixtures --check`: 6 fixtures, 0
+  problems.
+- `npm run check` (Node 24.22.3): **passes** — Prettier, boundaries,
+  licences, tool tests, `vue-tsc`, EngineeringUI 193 tests (30 chart unit
+  tests and 30 chart stories new), app 14 tests, library and app builds.
+- `npm run build-storybook`: passes.
+- `node tools/charts_poc_bench.mjs`: exit 0.
+- **Not run:** `pixi run smoke` and the regression baselines (no existing
+  engine code changed; `xvfb-run` is not installed); Windows; headed
+  timings on target hardware.

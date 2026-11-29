@@ -20,7 +20,10 @@ with a static PoC page; verified on Linux, Windows pending) and the M7
 schematic editor proof of concept (`gelectrical/symbols/scene.py` vector
 scenes, generated `gelectrical/symbols/svg/`, custom SVG editor on
 `modern/schematic-poc.html`; ADR 0005 accepted custom SVG on 2026-11-29 and
-the maxGraph prototype was removed); no MCP yet.
+the maxGraph prototype was removed) and the M8 charts proof of concept
+(`gelectrical/model/coordination.py`, `tools/charts/export.py` fixtures,
+ECharts components in `packages/engineering-ui/src/charts/`; ADR 0006
+evidence awaiting owner acceptance); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -190,7 +193,8 @@ gelectrical/elementmodel/    one module per element family; ElementModel base in
 gelectrical/symbols/         symbol geometry/extents, labels (safe ${...} templates), text backends, Cairo rendering,
                              scene.py (vector scenes for SVG views, M7), svg/ (generated symbol files)
 gelectrical/model/           project (headless, event notifications), drawing, networkmodel,
-                             pandapower, protection, rulescheck, graph, clipboard (JSON payload)
+                             pandapower, protection, coordination (M8 data set), rulescheck,
+                             graph, clipboard (JSON payload)
 gelectrical/analysis/        pipeline.py: diagnostics -> power flow -> short circuit -> results; rules check
 gelectrical/persistence/     gepro.py: .gepro read/write
 gelectrical/reports/         report HTML/PDF (pdf.py: WeasyPrint package or executable), drawing PDF,
@@ -218,10 +222,12 @@ modern/backend/              headless backend (M4): runtime (owner thread, sessi
                              loadprofiles, protection, analysis, export, history, settings),
                              protocol + __main__ (JSON Lines), schemas/ (generated JSON Schemas)
 packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): theme, icons,
-                             shell components, inspector, drawing utilities; Storybook and Vitest tests
+                             shell components, inspector, drawing utilities, charts (ECharts);
+                             Storybook and Vitest tests
 sample_files/                sample .gepro projects (used by the smoke test)
 tools/                       smoke test, headless_run.py, measure_services.py, sidecar_smoke.py,
                              schematic_poc_bench.mjs, schematic/export.py (symbols, fixtures),
+                             charts/export.py (M8 chart fixtures), charts_poc_bench.mjs,
                              pixi activation scripts, npm checks
 tools/baseline/              regression baseline capture (legacy GTK or --headless)/compare,
                              coverage project generator

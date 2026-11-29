@@ -18,6 +18,7 @@ const entries = [
   "workspace",
   "inspectors",
   "drawing",
+  "charts",
 ];
 
 // The Quasar plugin rewrites `import { QBtn } from "quasar"` into deep source
@@ -43,7 +44,14 @@ export default defineConfig({
       cssFileName: "engineering-ui",
     },
     rolldownOptions: {
-      external: (id) => id === "vue" || id === "quasar" || id.startsWith("quasar/"),
+      external: (id) =>
+        id === "vue" ||
+        id === "quasar" ||
+        id.startsWith("quasar/") ||
+        id === "echarts" ||
+        id.startsWith("echarts/") ||
+        id === "zrender" ||
+        id.startsWith("zrender/"),
     },
   },
   test: {

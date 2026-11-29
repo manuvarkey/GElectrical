@@ -68,7 +68,7 @@ No owner decisions are open. New questions are added here with an ID.
 | 3. EngineeringUI + Quasar | M6 | Token theme over Quasar, light/dark/system, compact density, shell components | Storybook build; screenshots |
 | 4. Storybook | M6 | Stories with a11y and interaction tests running locally and in CI | CI log |
 | 5. Schematic editing | M7 | Criteria table in the schematic editor document | ADR 0005 |
-| 6. ECharts protection and load profiles | M8 | Capability table in the graphing document | ADR 0006 update |
+| 6. ECharts protection and load profiles | M8 | Capability table in the graphing document (all rows verified 2026-11-29, [graphing §7](../architecture/graphing.md#7-m8-proof-of-concept-current)) | ADR 0006 update (evidence recorded; owner acceptance pending) |
 
 ## 4. Licence inventory (target stack)
 

@@ -3,8 +3,9 @@
 Reusable Vue 3 components for engineering desktop applications.
 
 Status: **current** for the M6 foundation (theme, icons, shell components,
-dialog, number input, property inspector). Data grid, charts and drawing
-utilities are **planned** (M7, M8, M11). The design is in
+dialog, number input, property inspector), the M7 drawing utilities and the
+M8 chart components (proof of concept). The data grid and drawing components
+are **planned** (M10, M11). The design is in
 [docs/architecture/engineering-ui.md](../../docs/architecture/engineering-ui.md);
 contributor rules are in [AGENTS.md](AGENTS.md).
 
@@ -35,9 +36,10 @@ host application.
 | `@kavilgroup/engineering-ui/dialogs` | `EuiDialog` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/inspectors` | `EuiPropertyInspector` (schema-driven) | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/drawing` | Viewport (zoom/pan), grid snapping, box/toggle selection helpers (no components yet) | none |
+| `@kavilgroup/engineering-ui/charts` | `EuiChart` (ECharts adapter, SVG export), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`, option builders, point-editing helpers | `vue`, `echarts` |
 | `@kavilgroup/engineering-ui/style.css` | Tokens, Quasar bridge, base and component styles | — |
 
-Planned: `datagrid` (Tabulator), `charts` (ECharts), drawing components, `EuiAppMenu`,
+Planned: `datagrid` (Tabulator), drawing components, `EuiAppMenu`,
 `EuiCommandPalette`, `EuiSelect`.
 
 Hosts load Quasar's CSS, then `style.css`, install Quasar, and register the

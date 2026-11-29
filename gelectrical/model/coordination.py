@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 Manu Varkey
+
+"""Protection coordination data set of a selection of elements (headless).
+
+Reproduces the curves the legacy coordination view
+(``gelectrical/gtk/view/protection.py``, ``ProtectionViewDialog``) plots for
+the same selection: protection bands scaled to the highest voltage of the
+selection, damage and starting curves, the maximum disconnection time line
+and the minimum and maximum fault current markers of display nodes.
+
+Each item carries a presentation ``role`` so that renderers (Matplotlib
+report graphs, ECharts in the modern UI) need not guess from titles. Graph
+models keep the legacy format ``{"mode", "title", "xval", "yval"}`` and the
+legacy order (which sets the legacy colours).
+
+Milestone M8 uses this for chart fixtures; M11 (D03-D06) moves the legacy
+dialog and the ``protection.coordination`` service onto it.
+"""
+
+import logging
+
+from ..core import constants
+
+log = logging.getLogger(__name__)
+
+ROLE_DEVICE = 'device'
+ROLE_DAMAGE = 'damage'
+ROLE_STARTING = 'starting'
+ROLE_LIMIT = 'limit'
+ROLE_FAULT_MIN = 'fault-min'
+ROLE_FAULT_MAX = 'fault-max'
+
+MARKER_SPAN = (1e-8, 1e8)  # extent of the legacy marker lines
+
+
+def _voltage(element):
+    """Voltage the legacy view uses for scaling (0 when unknown)"""
+    try:
+        if element.code in constants.TRAFO_ELEMENT_CODES:
+            return element.fields['vn_lv_kv']['value']
+        return element.res_fields['vn_kv']['value']
+    except (KeyError, TypeError):
+        # The legacy view needs power flow results; without them the curve is not scaled
+        return 0
+
+
+def _graphs(model, fields, scale):
+    evaluated = model.get_evaluated(fields, scale=scale) if model is not None else None
+    return evaluated.get_graph_model()[1] if evaluated else None
+
+
+def node_markers(element):
+    """Minimum and maximum fault current markers of a display node (legacy titles)"""
+    res = element.res_fields
+    codes = ('ikss_ka_3ph_min', 'ikss_ka_1ph_min', 'ikss_ka_3ph_max', 'ikss_ka_1ph_max')
+    if element.code != 'element_display_node' or not all(code in res for code in codes):
+        return []
+    ref = element.fields['ref']['value']
+    i_min = min(res['ikss_ka_3ph_min']['value'], res['ikss_ka_1ph_min']['value'])*1000
+    i_max = max(res['ikss_ka_3ph_max']['value'], res['ikss_ka_1ph_max']['value'])*1000
+    return [(ROLE_FAULT_MIN, {'mode': constants.GRAPH_DATATYPE_MARKER,
+                              'title': 'If min ({}) = {:0.1f} kA'.format(ref, i_min/1000),
+                              'xval': [i_min, i_min], 'yval': list(MARKER_SPAN)}),
+            (ROLE_FAULT_MAX, {'mode': constants.GRAPH_DATATYPE_MARKER,
+                              'title': 'If max ({}) = {:0.1f} kA'.format(ref, i_max/1000),
+                              'xval': [i_max, i_max], 'yval': list(MARKER_SPAN)})]
+
+
+def coordination_dataset(elements, max_disc_time):
+    """Coordination graphs of ``elements`` (an ordered selection).
+
+    Returns ``{'line': graph, 'ground': graph}`` with graphs present only when
+    the legacy view shows them. A graph is ``{'title', 'x_limits', 'y_limits',
+    'x_label', 'y_label', 'items'}``; items are ``{'role', 'element',
+    'curve', 'model'}`` where ``element`` indexes ``elements`` (None for the
+    disconnection time line) and ``curve`` is the element field code.
+    """
+    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    voltages = [_voltage(element) if element.code in codes else 0 for element in elements]
+    max_voltage = max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
+
+    line, ground, damage, nodes = [], [], [], []
+    for index, element in enumerate(elements):
+        if element.code in codes and max_voltage != 0 and voltages[index] != 0:
+            scale = voltages[index]/max_voltage
+        else:
+            scale = 1
+
+        def item(role, curve, model):
+            return {'role': role, 'element': index, 'curve': curve, 'model': model}
+
+        if element.code in constants.PROTECTION_ELEMENT_CODES:
+            for curve, attribute, target in (('pcurve_l', 'line_protection_model', line),
+                                             ('pcurve_g', 'ground_protection_model', ground)):
+                model = getattr(element, attribute, None)
+                if model:
+                    graphs = _graphs(model, element.fields, scale)
+                    if graphs:
+                        target.append(item(ROLE_DEVICE, curve, graphs[0]))
+        if element.code in constants.DAMAGE_ELEMENT_CODES:
+            model = getattr(element, 'damage_model', None)
+            if model:
+                graphs = _graphs(model, element.fields, scale)
+                if graphs:
+                    damage.append(item(ROLE_DAMAGE, 'dcurve', graphs[0]))
+                    damage.append(item(ROLE_STARTING, 'dcurve', graphs[1]))
+        for role, model in node_markers(element):
+            nodes.append(item(role, None, model))
+
+    limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
+              'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
+                        'title': 'Max disc. time = {} s'.format(max_disc_time),
+                        'xval': list(MARKER_SPAN), 'yval': [max_disc_time, max_disc_time]}}]
+
+    def graph(title, devices, x_limits):
+        return {'title': title, 'x_limits': x_limits, 'y_limits': constants.GRAPH_PROT_TIME_LIMITS,
+                'x_label': 'CURRENT IN AMPERES', 'y_label': 'TIME IN SECONDS',
+                'items': devices + damage + limit + nodes}
+
+    out = {}
+    if line or damage or nodes:
+        out['line'] = graph('Line protection', line, constants.GRAPH_PROT_CURRENT_LIMITS)
+    if ground or damage or nodes:
+        out['ground'] = graph('Ground protection', ground, constants.GRAPH_PROT_CURRENT_LIMITS_G)
+    return out
+
+
+def project_dataset(project, elements):
+    """``coordination_dataset`` with the project's maximum disconnection time"""
+    max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
+    return coordination_dataset(elements, max_disc_time)
+
+
+def legacy_graph_models(graph):
+    """Graph models in legacy order, as ``GraphView.add_plots`` receives them"""
+    return [item['model'] for item in graph['items']]
