@@ -4,6 +4,7 @@ name: quality
 # The legacy MainWindow needs a display: xvfb-run on Linux; the Windows
 # runner has an interactive desktop session.
 # Milestone M6: npm workspaces (modern/, packages/engineering-ui) checks.
+# Milestone M9: Playwright workflows of the shell against the real backend.
 
 on:
   pull_request:
@@ -125,3 +126,41 @@ jobs:
 
       - name: Build Storybook
         run: npm run build-storybook
+
+  workflows:
+    name: Shell workflows (Playwright, real backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          pixi-version: v0.85.0
+          environments: default
+          locked: true
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Open, analyse, export on every sample project (results equal the baseline)
+        run: npm run e2e
+        env:
+          GELECTRICAL_E2E_OUTPUT: ${{ runner.temp }}/playwright-results
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: ${{ runner.temp }}/playwright-results
+          if-no-files-found: ignore

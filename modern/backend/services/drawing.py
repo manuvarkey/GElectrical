@@ -18,6 +18,7 @@ from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_f
 from gelectrical.model.clipboard import ClipboardError
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel.wire import Wire
+from gelectrical.symbols import scene as symbol_scene
 
 from .. import document, dto
 from ..document import stored_elements
@@ -97,6 +98,38 @@ def sheet(ctx, sheet, detail=False):
     require_bool(detail, 'detail')
     page, drawing_model = _drawing(ctx, sheet)
     return dto.sheet(drawing_model, page, detail)
+
+
+@query('drawing.scene')
+def scene(ctx, sheet, results=False):
+    """Vector scene of a sheet for display: symbol paths, laid-out labels, frame and junctions
+    (``results`` adds the node markers of current analysis results)"""
+    require_bool(results, 'results')
+    page, drawing_model = _drawing(ctx, sheet)
+    ids = [element.uid for element in drawing_model.elements]
+    data = symbol_scene.sheet_scene(drawing_model, ids, drawing_model.uid)
+    data['stroke_widths'] = dict(symbol_scene.STROKE_WIDTHS)
+    data['overlay'] = _node_overlay(ctx.session, page) if results else None
+    return data
+
+
+def _node_overlay(session, page):
+    """Scene entries of the node display elements of the analysed copy (E09:
+    they never enter the live document); ``None`` without current results"""
+    state = session.analysis
+    if (state is None or state.project is None or state.result is None or not state.result.completed
+            or state.revision != session.revision or page >= len(state.project.drawing_models)):
+        return None
+    overlay = []
+    for element in state.project.drawing_models[page].elements:
+        if element.code not in constants.DISPLAY_ELEMENT_CODES:
+            continue
+        try:
+            key = state.node_key(int(element.fields['ref']['value']))
+        except (KeyError, TypeError, ValueError):
+            continue
+        overlay.append(symbol_scene.element_scene(element, key))
+    return overlay
 
 
 @query('drawing.element')

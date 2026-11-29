@@ -3,10 +3,11 @@ import { setup, type Preview } from "@storybook/vue3-vite";
 import { Dark, Quasar } from "quasar";
 import "quasar/src/css/index.sass";
 import "../src/style.css";
-import { bindQuasarDark, useTheme, type EuiThemePreference } from "../src/theme";
+import { bindQuasarDark, bindQuasarIcons, useTheme, type EuiThemePreference } from "../src/theme";
 
 setup((app) => {
   app.use(Quasar, { plugins: { Dark } });
+  bindQuasarIcons(app.config.globalProperties.$q);
 });
 
 const theme = useTheme({ initial: "light" });

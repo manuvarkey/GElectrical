@@ -1,0 +1,527 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Open projects (one backend session each), the unsaved-work guard, and the
+// per-document caches of backend state: project state, sheet scenes,
+// analysis results and the running job (frontend.md §3–5). Python owns the
+// state; this module only caches backend responses and reloads them when a
+// `changed` event arrives. View state (active sheet, selection) is kept per
+// document.
+import { computed, reactive, ref, shallowRef } from "vue";
+import { BackendError, type BackendClient } from "../services/backend";
+import { choosePath } from "../services/native";
+import type {
+  AnalysisResults,
+  BackendEvent,
+  BackendScene,
+  JobStarted,
+  ProjectState,
+  RecentProject,
+} from "../services/types";
+import { useDialogs } from "./useDialogs";
+
+export interface RunningJob {
+  id: string;
+  kind: "analysis" | "rules_check" | "export";
+  label: string;
+  stage: string;
+  fraction: number;
+  /** Exports: what to report when the job finishes. */
+  output?: string;
+}
+
+export interface ProjectDocument {
+  id: string;
+  state: ProjectState;
+  activeSheet: string;
+  scenes: Record<string, BackendScene>;
+  selection: string[];
+  results: AnalysisResults | null;
+  job: RunningJob | null;
+}
+
+export interface Notice {
+  tone: "success" | "info" | "warning" | "danger";
+  title: string;
+  text?: string;
+}
+
+type JobFinished = Extract<BackendEvent, { event: "job_finished" }>;
+
+export const PROJECT_EXTENSION = "gepro";
+
+export function fileName(path: string | null): string {
+  if (!path) return "";
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1] ?? path;
+}
+
+export function documentTitle(doc: Pick<ProjectDocument, "state">): string {
+  return fileName(doc.state.path).replace(/\.gepro$/, "") || "Untitled";
+}
+
+function pristine(doc: ProjectDocument): boolean {
+  return !doc.state.path && !doc.state.dirty && doc.state.history.undo_count === 0;
+}
+
+const SCENE_KINDS = new Set([
+  "document",
+  "project",
+  "sheet",
+  "sheet_removed",
+  "element_added",
+  "element",
+  "element_removed",
+  "analysis",
+]);
+
+export function createWorkspace(client: BackendClient, notify: (notice: Notice) => void) {
+  const dialogs = useDialogs();
+  const documents = ref<ProjectDocument[]>([]);
+  const activeId = ref("");
+  const recent = shallowRef<RecentProject[]>([]);
+  const connected = ref(false);
+  const backendError = ref("");
+
+  const active = computed(() => documents.value.find((doc) => doc.id === activeId.value) ?? null);
+  const activeScene = computed(() => {
+    const doc = active.value;
+    return doc ? (doc.scenes[doc.activeSheet] ?? null) : null;
+  });
+  const hasUnsaved = computed(() => documents.value.some((doc) => doc.state.dirty));
+
+  function find(id: string): ProjectDocument | undefined {
+    return documents.value.find((doc) => doc.id === id);
+  }
+
+  function report(error: unknown, title: string) {
+    const text = error instanceof Error ? error.message : String(error);
+    notify({ tone: "danger", title, text });
+  }
+
+  function adopt(state: ProjectState): ProjectDocument {
+    const existing = find(state.session);
+    if (existing) {
+      existing.state = state;
+      return existing;
+    }
+    const doc = reactive<ProjectDocument>({
+      id: state.session,
+      state,
+      activeSheet: state.sheets[0]?.uid ?? "",
+      scenes: {},
+      selection: [],
+      results: null,
+      job: null,
+    }) as ProjectDocument;
+    documents.value = [...documents.value, doc];
+    return doc;
+  }
+
+  // -- loading ---------------------------------------------------------------
+
+  async function loadScene(doc: ProjectDocument, sheet = doc.activeSheet) {
+    if (!sheet) return;
+    const scene = await client.scene(doc.id, sheet, true);
+    doc.scenes = { ...doc.scenes, [sheet]: scene };
+  }
+
+  async function loadResults(doc: ProjectDocument) {
+    const summary = doc.state.analysis;
+    if (!summary) {
+      doc.results = null;
+      return;
+    }
+    try {
+      doc.results = await client.results(doc.id);
+    } catch (error) {
+      if (error instanceof BackendError && error.code === "NOT_FOUND") doc.results = null;
+      else throw error;
+    }
+  }
+
+  /** Reloads state, results and the active scene; other sheets reload when shown. */
+  async function refresh(doc: ProjectDocument, scenes = true) {
+    doc.state = await client.state(doc.id);
+    if (!doc.state.sheets.some((sheet) => sheet.uid === doc.activeSheet)) {
+      doc.activeSheet = doc.state.sheets[0]?.uid ?? "";
+    }
+    if (scenes) doc.scenes = {};
+    await loadResults(doc);
+    await loadScene(doc);
+  }
+
+  async function refreshRecent() {
+    try {
+      recent.value = await client.recent();
+    } catch (error) {
+      report(error, "Recent projects unavailable");
+    }
+  }
+
+  // -- events ----------------------------------------------------------------
+
+  // Events and request replies travel separately (Tauri events / SSE), so a
+  // fast job can finish before its start request has answered.
+  const finishedEarly = new Map<string, JobFinished>();
+
+  function rememberFinished(event: JobFinished) {
+    finishedEarly.set(event.job, event);
+    if (finishedEarly.size > 50) finishedEarly.delete(finishedEarly.keys().next().value!);
+  }
+
+  function finishJob(doc: ProjectDocument, event: JobFinished) {
+    const job = doc.job;
+    if (!job) return;
+    doc.job = null;
+    if (event.status === "failed") {
+      notify({ tone: "danger", title: `${job.label} failed`, text: event.error?.message });
+    } else if (event.status === "cancelled") {
+      notify({ tone: "info", title: `${job.label} cancelled` });
+    } else if (job.kind === "export") {
+      notify({ tone: "success", title: `${job.label} finished`, text: job.output });
+    } else {
+      void refresh(doc, false).then(() => {
+        const summary = doc.state.analysis;
+        if (summary?.error) notify({ tone: "warning", title: `${job.label} stopped`, text: summary.error });
+        else notify({ tone: "success", title: `${job.label} finished` });
+      });
+    }
+  }
+
+  function onEvent(event: BackendEvent) {
+    const doc = find(event.session);
+    if (!doc) return;
+    if (event.event === "changed") {
+      doc.state = { ...doc.state, revision: event.revision, dirty: event.dirty };
+      const kinds = new Set(event.changes.map((change) => change.kind));
+      const scenes = [...kinds].some((kind) => SCENE_KINDS.has(kind));
+      if (kinds.has("saved") && kinds.size === 1) {
+        void client.state(doc.id).then((state) => (doc.state = state));
+        return;
+      }
+      void refresh(doc, scenes).catch((error) => report(error, "Could not refresh the project"));
+    } else if (event.event === "progress") {
+      if (doc.job?.id === event.job) doc.job = { ...doc.job, stage: event.stage, fraction: event.fraction };
+    } else if (event.event === "job_finished") {
+      if (doc.job?.id === event.job) finishJob(doc, event);
+      else rememberFinished(event);
+    } else if (event.event === "session_closed") {
+      documents.value = documents.value.filter((item) => item.id !== event.session);
+    }
+  }
+
+  // -- start-up --------------------------------------------------------------
+
+  async function init() {
+    try {
+      await client.info();
+      connected.value = true;
+      client.onEvent(onEvent);
+      client.onExit((detail) => {
+        connected.value = false;
+        backendError.value = `Backend stopped (${detail.status})`;
+        notify({ tone: "danger", title: "The calculation backend stopped", text: detail.stderr.slice(-3).join("\n") });
+      });
+      const list = await client.sessions();
+      for (const state of list.sessions) adopt(state);
+      activeId.value = list.active && find(list.active) ? list.active : (documents.value[0]?.id ?? "");
+      if (!documents.value.length) await newDocument();
+      await Promise.all(documents.value.map((doc) => refresh(doc)));
+      await refreshRecent();
+    } catch (error) {
+      connected.value = false;
+      backendError.value = error instanceof Error ? error.message : String(error);
+      report(error, "Backend unavailable");
+    }
+  }
+
+  // -- documents -------------------------------------------------------------
+
+  async function activate(id: string) {
+    if (!find(id)) return;
+    activeId.value = id;
+    try {
+      await client.activateSession(id);
+      const doc = find(id)!;
+      if (!doc.scenes[doc.activeSheet]) await loadScene(doc);
+    } catch (error) {
+      report(error, "Could not switch project");
+    }
+  }
+
+  async function newDocument() {
+    try {
+      const state = await client.createSession();
+      const doc = adopt(state);
+      await refresh(doc);
+      await activate(doc.id);
+    } catch (error) {
+      report(error, "Could not create a project");
+    }
+  }
+
+  /** Opens a project file (A02, A03); a path already open activates its document. */
+  async function openPath(path: string) {
+    const already = documents.value.find((doc) => doc.state.path === path);
+    if (already) {
+      await activate(already.id);
+      return;
+    }
+    const target = active.value && pristine(active.value) ? active.value : null;
+    let created: string | null = null;
+    try {
+      const session = target?.id ?? (created = (await client.createSession()).session);
+      const state = await client.open(session, path);
+      const doc = adopt(state);
+      doc.selection = [];
+      doc.activeSheet = state.sheets[0]?.uid ?? "";
+      await refresh(doc);
+      await activate(doc.id);
+    } catch (error) {
+      if (created) await client.closeSession(created).catch(() => undefined);
+      report(error, `Could not open ${fileName(path)}`);
+    } finally {
+      await refreshRecent();
+    }
+  }
+
+  async function openDialog() {
+    const path = await choosePath({
+      kind: "open",
+      title: "Open project",
+      extension: PROJECT_EXTENSION,
+      filterName: "GElectrical project",
+    });
+    if (path) await openPath(path);
+  }
+
+  async function saveAs(doc = active.value): Promise<boolean> {
+    if (!doc) return false;
+    const path = await choosePath({
+      kind: "save",
+      title: "Save project as",
+      defaultPath: doc.state.path ?? `${documentTitle(doc)}.${PROJECT_EXTENSION}`,
+      extension: PROJECT_EXTENSION,
+      filterName: "GElectrical project",
+    });
+    if (!path) return false;
+    try {
+      doc.state = await client.saveAs(doc.id, path);
+      notify({ tone: "success", title: "Project saved", text: doc.state.path ?? undefined });
+      await refreshRecent();
+      return true;
+    } catch (error) {
+      report(error, "Could not save the project");
+      return false;
+    }
+  }
+
+  async function save(doc = active.value): Promise<boolean> {
+    if (!doc) return false;
+    if (!doc.state.path) return saveAs(doc);
+    try {
+      doc.state = await client.save(doc.id);
+      notify({ tone: "success", title: "Project saved", text: doc.state.path ?? undefined });
+      return true;
+    } catch (error) {
+      report(error, "Could not save the project");
+      return false;
+    }
+  }
+
+  /** Unsaved-work guard (A07): true when the documents may be discarded. */
+  async function confirmDiscard(docs: ProjectDocument[]): Promise<boolean> {
+    const dirty = docs.filter((doc) => doc.state.dirty);
+    if (!dirty.length) return true;
+    const choice = await dialogs.askUnsaved(dirty.map(documentTitle));
+    if (choice === "cancel") return false;
+    if (choice === "discard") return true;
+    for (const doc of dirty) {
+      await activate(doc.id);
+      if (!(await save(doc))) return false;
+    }
+    return true;
+  }
+
+  async function close(id: string) {
+    const doc = find(id);
+    if (!doc || !(await confirmDiscard([doc]))) return;
+    const index = documents.value.indexOf(doc);
+    try {
+      await client.closeSession(id);
+    } catch (error) {
+      report(error, "Could not close the project");
+      return;
+    }
+    documents.value = documents.value.filter((item) => item.id !== id);
+    if (!documents.value.length) await newDocument();
+    else if (activeId.value === id) await activate(documents.value[Math.max(0, index - 1)]!.id);
+  }
+
+  /** Window close (A07): asks about every unsaved document. */
+  async function confirmExit(): Promise<boolean> {
+    return confirmDiscard(documents.value);
+  }
+
+  // -- view state --------------------------------------------------------------
+
+  async function showSheet(uid: string) {
+    const doc = active.value;
+    if (!doc) return;
+    doc.activeSheet = uid;
+    if (!doc.scenes[uid]) await loadScene(doc, uid).catch((error) => report(error, "Could not load the sheet"));
+  }
+
+  function select(ids: string[]) {
+    if (active.value) active.value.selection = ids;
+  }
+
+  /** Selects message targets, showing the sheet of the first element. */
+  async function reveal(uids: string[], nodes: string[] = []) {
+    const doc = active.value;
+    if (!doc) return;
+    const ids = [...uids, ...nodes];
+    const onSheet = (sheet: string) => doc.scenes[sheet]?.elements.some((e) => uids.includes(e.id));
+    let sheet = doc.state.sheets.find((s) => onSheet(s.uid))?.uid;
+    if (!sheet && uids.length) {
+      const detail = await client.element(doc.id, uids[0]!).catch(() => null);
+      sheet = detail?.sheet_uid;
+    }
+    if (!sheet && nodes.length) {
+      const node = doc.results?.nodes?.find((n) => n.key === nodes[0]);
+      sheet = node?.positions[0]?.[0];
+    }
+    if (sheet && sheet !== doc.activeSheet) await showSheet(sheet);
+    doc.selection = ids;
+  }
+
+  // -- analysis and exports --------------------------------------------------
+
+  async function startJob(
+    doc: ProjectDocument,
+    kind: RunningJob["kind"],
+    label: string,
+    start: () => Promise<JobStarted>,
+    output?: string,
+  ) {
+    if (doc.job) {
+      notify({ tone: "warning", title: `${doc.job.label} is still running` });
+      return;
+    }
+    try {
+      const started = await start();
+      doc.job = { id: started.job, kind, label, stage: "queued", fraction: 0, output };
+      const early = finishedEarly.get(started.job);
+      if (early) {
+        finishedEarly.delete(started.job);
+        finishJob(doc, early);
+      }
+    } catch (error) {
+      report(error, `${label} could not start`);
+    }
+  }
+
+  async function analyse() {
+    const doc = active.value;
+    if (doc) await startJob(doc, "analysis", "Analysis", () => client.startAnalysis(doc.id, true));
+  }
+
+  async function rulesCheck() {
+    const doc = active.value;
+    if (doc) await startJob(doc, "rules_check", "Rules check", () => client.rulesCheck(doc.id));
+  }
+
+  async function cancelJob() {
+    const doc = active.value;
+    if (doc?.job) await client.cancelJob(doc.id, doc.job.id).catch((error) => report(error, "Could not cancel"));
+  }
+
+  function suggested(doc: ProjectDocument, suffix: string): string {
+    const base = doc.state.path ? doc.state.path.replace(/\.gepro$/, "") : documentTitle(doc);
+    return `${base}${suffix}`;
+  }
+
+  async function exportDrawing() {
+    const doc = active.value;
+    if (!doc) return;
+    const path = await choosePath({
+      kind: "save",
+      title: "Export drawing PDF",
+      defaultPath: suggested(doc, ".pdf"),
+      extension: "pdf",
+      filterName: "PDF document",
+    });
+    if (!path) return;
+    const withResults = !!doc.state.analysis && !doc.state.analysis.stale && doc.state.analysis.completed;
+    await startJob(doc, "export", "Drawing export", () => client.exportDrawing(doc.id, path, withResults), path);
+  }
+
+  async function exportReport() {
+    const doc = active.value;
+    if (!doc) return;
+    const folder = await choosePath({ kind: "folder", title: "Export report to folder" });
+    if (!folder) return;
+    await startJob(doc, "export", "Report export", () => client.exportReport(doc.id, folder), folder);
+  }
+
+  async function exportNetworkJson() {
+    const doc = active.value;
+    if (!doc) return;
+    const path = await choosePath({
+      kind: "save",
+      title: "Export network JSON",
+      defaultPath: suggested(doc, ".json"),
+      extension: "json",
+      filterName: "JSON file",
+    });
+    if (!path) return;
+    await startJob(doc, "export", "Network export", () => client.exportNetworkJson(doc.id, path), path);
+  }
+
+  async function undo() {
+    const doc = active.value;
+    if (doc?.state.history.can_undo) await client.undo(doc.id).catch((e) => report(e, "Undo failed"));
+  }
+
+  async function redo() {
+    const doc = active.value;
+    if (doc?.state.history.can_redo) await client.redo(doc.id).catch((e) => report(e, "Redo failed"));
+  }
+
+  return {
+    client,
+    documents,
+    activeId,
+    active,
+    activeScene,
+    recent,
+    connected,
+    backendError,
+    hasUnsaved,
+    init,
+    activate,
+    newDocument,
+    openPath,
+    openDialog,
+    save,
+    saveAs,
+    close,
+    confirmExit,
+    showSheet,
+    select,
+    reveal,
+    analyse,
+    rulesCheck,
+    cancelJob,
+    exportDrawing,
+    exportReport,
+    exportNetworkJson,
+    undo,
+    redo,
+    refreshRecent,
+    removeRecent: async (path: string) => {
+      recent.value = await client.removeRecent(path);
+    },
+  };
+}
+
+export type Workspace = ReturnType<typeof createWorkspace>;

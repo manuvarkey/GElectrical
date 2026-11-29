@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Tauri shell of the modern GElectrical application. Milestone M5: proof of
-# concept that spawns the Python backend sidecar (docs/architecture/packaging.md).
+# Tauri shell of the modern GElectrical application: spawns the Python backend
+# sidecar (M5, docs/architecture/packaging.md) and hosts the Vue app (M9).
 [package]
 name = "gelectrical"
 version = "0.1.0"
@@ -23,6 +23,9 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync", "time"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -34,6 +37,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_JobObjects",
   "Win32_System_Threading",
 ] }
+
 
 [profile.release]
 codegen-units = 1

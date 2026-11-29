@@ -100,6 +100,9 @@ for development inside the workspace ([ADR 0017](../decisions/0017-frontend-work
 - Light, dark and system themes switch by attribute on the root element
   (`data-theme`), mapped onto Quasar's `Dark` plugin and `--q-*` brand variables
   by `theme/quasar-bridge.css`.
+- No icon font is loaded: `bindQuasarIcons($q)` (current, M9) installs an
+  `iconMapFn` with SVG paths for the Material names Quasar components use
+  internally (select arrow, tab arrows, clear buttons).
 - Interface and table fonts follow the platform default unless overridden by
   settings, as in GEstimator.
 

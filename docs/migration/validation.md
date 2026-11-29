@@ -898,3 +898,73 @@ updates and on resize); status text contrast in the disabled editor.
 - **Not run:** `pixi run smoke` and the regression baselines (no existing
   engine code changed; `xvfb-run` is not installed); Windows; headed
   timings on target hardware.
+
+## 2026-11-29 — M9 desktop vertical slice (branch `feat/m9-desktop-slice`)
+
+Status: **implemented; Linux verified (browser workflows and packaged
+`.deb`); Windows and the native-only checks listed below pending.**
+Branched from `master` at `1cb65a7` (M8 and the ADR 0006 acceptance merged).
+Nothing committed at the time of this entry.
+
+- Scope: [plan M9](implementation-plan.md#m9--desktop-vertical-slice);
+  decisions in [ADR 0021](../decisions/0021-desktop-vertical-slice.md);
+  layout in [frontend §2](../architecture/frontend.md#2-directory-layout-modernsrc).
+- Backend (additive, no engineering result affected): query `drawing.scene`
+  (M7 scene format with uids; node overlay from the analysed copy only while
+  results are current), runtime methods `recent.list` and `recent.remove`,
+  `project.open`/`project.save_as` add to `recent.json`. Method table and
+  schemas regenerated. No engine code changed, so `pixi run smoke` and the
+  regression baselines were not rerun.
+- Frontend: backend client and transports (`modern/src/services/`),
+  workspace and shell composables, read-only `SchematicView`, inspector
+  (properties and results), messages panel, sheet list, dialogs (unsaved,
+  path, recent, about); M6 mock data and placeholder components removed.
+  New dependencies (exact pins): `@tauri-apps/api` 2.13.0 (matches the
+  `tauri` crate 2.13.0), `@tauri-apps/plugin-dialog` 2.8.4,
+  `@tauri-apps/plugin-opener` 2.7.3, dev `@playwright/test` 1.65.0 (MIT /
+  Apache-2.0). EngineeringUI: `bindQuasarIcons` (SVG icons inside Quasar
+  components; the select arrow showed as the text `arrow_drop_down`).
+- Shell: Rust crates `tauri-plugin-dialog`, `tauri-plugin-opener`,
+  `tauri-plugin-single-instance` (2.x); window = the Vue app; capability
+  limited to the backend commands, title, destroy, focus, open/save dialogs
+  and two documentation URLs; M5 PoC page moved to `modern/public/sidecar-poc/`.
+- D7 (analysis changes the drawing and the undo stack): resolved in the
+  modern app; the run works on a copy and records an undo entry only when
+  the run's settings change (M4 behaviour), node markers are an overlay.
+- Environment note: Node 24.22.3 through `pixi exec --spec nodejs=24` (the
+  machine has Node 22.22.1).
+
+### Results against the M9 acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| Playwright workflows against the real backend, open → analyse → export on all sample projects | `npm run e2e`: 6 tests pass in about 35 s (Chromium, headless). Each sample (`sample`, `kerala_inspectorate_sample`, `voltage_test`) is opened through the open dialog, analysed from the ribbon with the baseline `pf_bal` settings (set through the backend: the analysis settings dialog is M12), exported (drawing PDF, report HTML + PDF, network JSON), saved as and saved (`.bak` kept). Further tests: node results and message selection, unsaved guard (cancel, discard), undo/redo from the ribbon, two documents, open error, help and about |
+| Results shown equal baseline values | Every numeric result field of every element with results, read from the inspector after selecting the element on the drawing: 186 values (68 + 59 + 59) equal `tests/baseline/<project>/pf_bal/results.json` within the display rounding (`decimal` places of the field) |
+| Packaged build on Windows and Linux | Linux: `pixi run -e bundle bundle-backend`, then `npm run tauri:build` (3 min 27 s, release) → `GElectrical_0.1.0_amd64.deb` 371.9 MiB (M5: 371 MiB). Windows: **not built here** (sidecar workflow on a pull request) |
+
+### Packaged Linux checks (unpacked `.deb`, desktop session, AMD Ryzen 7 7445HS)
+
+| Check | Result |
+| --- | --- |
+| M5 autorun (`GELECTRICAL_POC_AUTORUN=1`): the Vue window redirects to the PoC page, which opens, analyses twice, exports and exits | Exit 0 in 11.2 s; all steps `ok` (first response 1.0 s, analysis 3.2 s / 1.6 s, report 3.1 s) |
+| `.gepro` on the command line (A03), relative path | Opened in the window (`project.open` in the backend log) |
+| Second launch with another file (single instance) | Second process exits 0; the running window opens the file; both files in `recent.json` |
+| Shell terminated (SIGTERM) | Shell and backend gone, no orphan process |
+
+### Other checks
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test-services` | 81 passed (77 before; new: scene ids/codes equal `drawing.sheet`, overlay only with current results, recent list order, persistence, corrupt file) |
+| `npm run check` | Passes: Prettier, boundary, licences, tool tests, `vue-tsc`, EngineeringUI 195 tests (unit + every story with axe, light and dark), app 17 tests, library and app builds |
+| `cargo check` (`modern/src-tauri/`) | Passes |
+| Hand check in the browser (`npm run dev`) | Open through the path prompt, sheets, analysis progress in the status bar, diagnostics and rules-check messages, selection, inspector results; found and fixed: selection lost under pointer capture, `[object Object]` for curve fields and time-series results, the select arrow ligature text, a fast export finishing before its job registered (events and replies travel separately) |
+
+### Not run or not verified
+
+- Windows build and packaged checks (sidecar workflow), `tauri:dev`.
+- Native-only features on a packaged build: file dialogs (open, save with
+  overwrite confirmation, folder), drag-and-drop of files onto the window,
+  the window close guard, opening the documentation URL through the opener.
+- WebKit (WebKitGTK/WKWebView) runs of the Playwright workflows (Chromium only).
+- `pixi run smoke`, regression baselines (no engine change).

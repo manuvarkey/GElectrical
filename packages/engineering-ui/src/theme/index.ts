@@ -9,3 +9,4 @@ export {
   type EuiThemeController,
   type EuiThemePreference,
 } from "./useTheme";
+export { bindQuasarIcons, euiQuasarIconMapFn } from "./quasarIcons";

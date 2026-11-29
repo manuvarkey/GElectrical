@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Typed backend client (frontend.md §4). Backend method names appear only
+// here, in services/ and in composables; components receive data and emit
+// intents. Several requests may be in flight; the transport matches replies.
+import { createBridgeTransport, createTauriTransport, inTauri, type Transport } from "./transport";
+import type {
+  AnalysisResults,
+  BackendErrorData,
+  BackendEvent,
+  BackendScene,
+  ElementDetail,
+  JobInfo,
+  JobStarted,
+  ProjectState,
+  RecentProject,
+  RuntimeInfo,
+  SessionList,
+} from "./types";
+
+export class BackendError extends Error {
+  readonly code: string;
+  readonly field?: string;
+  readonly details?: unknown;
+
+  constructor(data: BackendErrorData) {
+    super(data.message);
+    this.name = "BackendError";
+    this.code = data.code;
+    this.field = data.field;
+    this.details = data.details;
+  }
+}
+
+function asBackendError(error: unknown): BackendError {
+  if (error instanceof BackendError) return error;
+  if (error && typeof error === "object" && "code" in error && "message" in error) {
+    return new BackendError(error as BackendErrorData);
+  }
+  return new BackendError({ code: "BACKEND_ERROR", message: String(error) });
+}
+
+export class BackendClient {
+  constructor(readonly transport: Transport) {}
+
+  async request<T>(method: string, params?: Record<string, unknown>, session?: string): Promise<T> {
+    try {
+      return (await this.transport.request(method, params, session)) as T;
+    } catch (error) {
+      throw asBackendError(error);
+    }
+  }
+
+  onEvent(listener: (event: BackendEvent) => void): () => void {
+    return this.transport.onEvent(listener);
+  }
+
+  onExit(listener: (detail: { status: string; stderr: string[] }) => void): () => void {
+    return this.transport.onExit(listener);
+  }
+
+  // runtime ------------------------------------------------------------------
+  info = () => this.request<RuntimeInfo>("runtime.info");
+  sessions = () => this.request<SessionList>("session.list");
+  createSession = () => this.request<ProjectState>("session.create");
+  activateSession = (session: string) => this.request<{ active: string }>("session.activate", { session });
+  closeSession = (session: string) => this.request<unknown>("session.close", { session });
+  recent = () => this.request<RecentProject[]>("recent.list");
+  removeRecent = (path: string) => this.request<RecentProject[]>("recent.remove", { path });
+
+  // project (per session) ----------------------------------------------------
+  state = (session: string) => this.request<ProjectState>("project.state", {}, session);
+  newProject = (session: string) => this.request<ProjectState>("project.new", {}, session);
+  open = (session: string, path: string) => this.request<ProjectState>("project.open", { path }, session);
+  save = (session: string) => this.request<ProjectState>("project.save", {}, session);
+  saveAs = (session: string, path: string) => this.request<ProjectState>("project.save_as", { path }, session);
+
+  // drawing ------------------------------------------------------------------
+  scene = (session: string, sheet: string, results = true) =>
+    this.request<BackendScene>("drawing.scene", { sheet, results }, session);
+  element = (session: string, uid: string) => this.request<ElementDetail>("drawing.element", { uid }, session);
+
+  undo = (session: string) => this.request<unknown>("history.undo", {}, session);
+  redo = (session: string) => this.request<unknown>("history.redo", {}, session);
+
+  // analysis and exports (jobs) -----------------------------------------------
+  startAnalysis = (session: string, rulesCheck = true) =>
+    this.request<JobStarted>("analysis.start", { rules_check: rulesCheck }, session);
+  rulesCheck = (session: string) => this.request<JobStarted>("analysis.rules_check", {}, session);
+  cancelJob = (session: string, job: string) => this.request<unknown>("analysis.cancel", { job }, session);
+  job = (session: string, job: string) => this.request<JobInfo>("analysis.job", { job }, session);
+  results = (session: string) => this.request<AnalysisResults>("analysis.results", {}, session);
+  exportDrawing = (session: string, path: string, withResults: boolean) =>
+    this.request<JobStarted>("export.drawing_pdf", { path, with_results: withResults }, session);
+  exportReport = (session: string, folder: string) => this.request<JobStarted>("export.report", { folder }, session);
+  exportNetworkJson = (session: string, path: string) =>
+    this.request<JobStarted>("export.network_json", { path }, session);
+}
+
+let client: BackendClient | null = null;
+
+/** The application's backend client (Tauri in the desktop app, the dev bridge in a browser). */
+export function useBackendClient(): BackendClient {
+  client ??= new BackendClient(inTauri() ? createTauriTransport() : createBridgeTransport());
+  return client;
+}
+
+/** Replaces the client (tests). */
+export function setBackendClient(value: BackendClient | null): void {
+  client = value;
+}

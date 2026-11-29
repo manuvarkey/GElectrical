@@ -349,6 +349,21 @@ by the owner on 2026-11-29.*
 
 ## M9 — Desktop vertical slice
 
+*Status (2026-11-29): implemented on `feat/m9-desktop-slice` (branched from
+`master` after M8). The Vue shell runs on the real backend in the Tauri
+window and, through the Vite dev bridge, in a browser: document rail with one
+session per project, open/save/save as/recent projects, unsaved guard,
+read-only sheets from `drawing.scene` with the node results overlay,
+read-only inspector (properties and results), analysis job with progress,
+diagnostics and rules-check messages, drawing/report/network exports, help
+and about. Playwright workflows on all sample projects compare every numeric
+result shown with the baseline. Decisions in
+[ADR 0021](../decisions/0021-desktop-vertical-slice.md); evidence in the
+[validation log](validation.md) M9 entry. Packaged build verified on Linux;
+Windows and the native-only features (file dialogs, file association,
+second instance, window close guard) are not yet checked on packaged
+builds.*
+
 - **Objective:** first end-to-end modern app: open a project, view sheets,
   inspect elements, run analysis, see results, export.
 - **Dependencies:** M4, M5, M6 (M7 decision for rendering; read-only rendering

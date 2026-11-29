@@ -9,8 +9,10 @@ Status: **current** (milestone M4, 2026-11-27). Design and rationale:
 Navigation: [index](../README.md) · [architecture overview](../../ARCHITECTURE.md).
 
 The headless backend lives in `modern/backend/` and imports the engine
-(`gelectrical`), never GTK. It is used by the future Tauri shell (M5/M9) and
-MCP server (M13); there is no frontend integration yet.
+(`gelectrical`), never GTK. The Tauri shell and the Vue app use it since M9
+(through the sidecar, or the Vite dev bridge in a browser,
+[ADR 0021](../decisions/0021-desktop-vertical-slice.md)); the MCP server
+(M13) will use the same methods.
 
 ```bash
 pixi run backend                         # python -m modern.backend (JSON Lines on stdin/stdout)
@@ -107,6 +109,18 @@ positions, results), diagnostics and rules-check messages with `uids`.
 Exports are jobs too and never change the project. Analysis-based exports
 need current results.
 
+### Scenes and recent projects (M9)
+
+- `drawing.scene(sheet, results?)` returns the sheet as display data in the
+  M7 scene format (`gelectrical/symbols/scene.py`: symbol paths, laid-out
+  labels, frame, junctions, `stroke_widths`) with element ids equal to uids.
+  With `results: true`, `overlay` lists the node display elements of the
+  analysed copy (ids are node keys, as in `analysis.results`) while the
+  results are current, otherwise `null`.
+- `project.open` and `project.save_as` put the file first in the recent
+  projects list (`recent.json` in the user data directory, 10 entries).
+  `recent.list` reports `{path, name, exists}`; `recent.remove` drops one.
+
 ## 5. Undo labels (legacy action → service command)
 
 Labels are recorded from the engine's own `@undoable` calls, so they are
@@ -189,6 +203,7 @@ Generated from the service registry
 | `drawing.renumber` | command | `mode`, `uids?`, `preview?`, `if_revision?` | Renumber element references: All, New elements only, Selected elements only |
 | `drawing.reorder_sheet` | command | `sheet`, `index`, `preview?`, `if_revision?` | Move a sheet to a new position |
 | `drawing.rotate` | command | `uid`, `preview?`, `if_revision?` | Toggle orientation of a placed element about its first port |
+| `drawing.scene` | query | `sheet`, `results?` | Vector scene of a sheet for display: symbol paths, laid-out labels, frame and junctions (``results`` adds the node markers of current analysis results) |
 | `drawing.set_fields` | command | `uids`, `values`, `preview?`, `if_revision?` | Set field values of one element or of several elements of one type |
 | `drawing.set_sheet_fields` | command | `sheet`, `values`, `preview?`, `if_revision?` | Set sheet fields (name, page size, title block) |
 | `drawing.sheet` | query | `sheet`, `detail?` | Sheet fields, page size and elements (``detail`` adds field schemas) |
@@ -216,6 +231,8 @@ Generated from the service registry
 | `project.state` | query | - | Session state: path, revision, dirty flag, history, sheets, analysis |
 | `protection.curves` | query | `uids` | Evaluated protection and damage curves (unscaled) of elements |
 | `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry) |
+| `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
+| `recent.remove` | runtime | `path` | Remove a project from the recent projects list |
 | `runtime.info` | runtime | - | Backend version, limits, events and the method list |
 | `session.activate` | runtime | `session` | Mark the session the desktop shows (MCP acts on it) |
 | `session.close` | runtime | `session` | Close a document session (unsaved changes are discarded) |
