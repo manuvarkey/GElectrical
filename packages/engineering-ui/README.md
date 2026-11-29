@@ -34,9 +34,10 @@ host application.
 | `@kavilgroup/engineering-ui/controls` | `EuiNumberInput`, number formatting helpers | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/dialogs` | `EuiDialog` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/inspectors` | `EuiPropertyInspector` (schema-driven) | `vue`, `quasar` |
+| `@kavilgroup/engineering-ui/drawing` | Viewport (zoom/pan), grid snapping, box/toggle selection helpers (no components yet) | none |
 | `@kavilgroup/engineering-ui/style.css` | Tokens, Quasar bridge, base and component styles | — |
 
-Planned: `datagrid` (Tabulator), `charts` (ECharts), `drawing`, `EuiAppMenu`,
+Planned: `datagrid` (Tabulator), `charts` (ECharts), drawing components, `EuiAppMenu`,
 `EuiCommandPalette`, `EuiSelect`.
 
 Hosts load Quasar's CSS, then `style.css`, install Quasar, and register the

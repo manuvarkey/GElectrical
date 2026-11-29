@@ -308,6 +308,15 @@ come from `.github/workflows/sidecar.yml` (Ubuntu 22.04, Windows).*
 
 ## M7 — Schematic editor proof of concept (PoC 5)
 
+*Status (2026-11-29): implemented on `feat/m7-schematic-editor-poc`
+(branched from `master` after M5). Both candidates built on the same scene
+fixtures, stub command recorder and scripted scenario; measurements and the
+filled criteria table in [ADR 0005](../decisions/0005-schematic-library.md),
+which recommends **custom SVG**; the owner approved it on 2026-11-29 and the
+maxGraph prototype was removed.
+Evidence in the [validation log](validation.md) M7 entry; implementation in
+[schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current).*
+
 - **Objective:** decide between maxGraph and custom SVG with evidence.
 - **Dependencies:** M2 (symbol export, fixtures), M6 (EngineeringUI drawing
   utilities). M4 helpful but not required (fixture + command recorder).

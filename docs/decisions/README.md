@@ -16,7 +16,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0002](0002-frontend-stack.md) | Tauri 2 + Vue 3 + TypeScript + Vite + Quasar frontend | Accepted |
 | [0003](0003-backend-transport.md) | Multiplexed JSON Lines transport with events and analysis jobs | Accepted in direction (M4 details) |
 | [0004](0004-canonical-schematic-model.md) | Canonical schematic data and coordinate connectivity stay in Python | Accepted in direction (M7 details) |
-| [0005](0005-schematic-library.md) | Schematic rendering library: maxGraph vs custom SVG | Proposed (decision rule accepted; outcome after M7) |
+| [0005](0005-schematic-library.md) | Schematic rendering library: maxGraph vs custom SVG | Accepted (custom SVG, 2026-11-29) |
 | [0006](0006-charts.md) | Apache ECharts for interactive graphs; Matplotlib kept for reports | Accepted in direction (M8 details) |
 | [0007](0007-mcp-server.md) | MCP server with the official Python SDK, in-process, local HTTP | Accepted |
 | [0008](0008-project-format-compatibility.md) | `.gepro` compatibility policy and stable identifiers | Accepted |

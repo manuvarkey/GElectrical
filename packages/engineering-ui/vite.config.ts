@@ -17,6 +17,7 @@ const entries = [
   "navigation",
   "workspace",
   "inspectors",
+  "drawing",
 ];
 
 // The Quasar plugin rewrites `import { QBtn } from "quasar"` into deep source

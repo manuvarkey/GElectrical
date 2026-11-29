@@ -12,7 +12,7 @@ Likelihood/impact: H, M, L.
 | R1 | Refactor silently changes engineering results | M | H | Capture baseline first (M1); compare after every PR; ADR for intended changes | M1–M15 |
 | R2 | Element geometry depends on Pango text extents; headless metrics differ | M | M | Measure extents per element; extents do not affect connectivity; PNG diff for PDF | M2 |
 | R3 | Safe evaluator rejects an expression used in user projects | M | M | Inventory all bundled expressions; report unsupported expressions with element and field; never execute | M3 |
-| R4 | maxGraph connection model conflicts with coordinate connectivity | M | H | PoC with explicit criteria; custom SVG fallback | M7 |
+| R4 | maxGraph connection model conflicts with coordinate connectivity | M | H | PoC with explicit criteria; custom SVG fallback. **Closed 2026-11-29:** custom SVG chosen ([ADR 0005](../decisions/0005-schematic-library.md)) | M7 |
 | R5 | Sidecar size/start time unacceptable (scientific stack, Numba JIT) | M | H | Early PoC; onedir or packed env; lazy imports; background warm-up | M5 |
 | R6 | WeasyPrint native libraries fail in packaged Windows builds | L | H | Use the official WeasyPrint Windows executable on Windows ([ADR 0016](../decisions/0016-weasyprint-windows-executable.md)); packaged report test in CI | M5, M14 |
 | R7 | Undo granularity differs from the legacy app | M | M | Action-to-command table with labels; undo sequence tests | M4, M10 |
@@ -85,7 +85,7 @@ dependencies (`npm ls --all --json` and `pixi list` in CI with a licence check).
 | lightningcss (Vite CSS, development only) | MPL-2.0 | Yes (not distributed) |
 | Tabulator | MIT | Yes |
 | Apache ECharts | Apache-2.0 | Yes (GPL-3.0, not GPL-2.0-only) |
-| maxGraph | Apache-2.0 | Yes |
+| maxGraph (not used, ADR 0005) | Apache-2.0 | Yes |
 | SVG.js | MIT | Yes |
 | Vitest | MIT | Yes |
 | Playwright | Apache-2.0 | Yes |

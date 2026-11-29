@@ -21,7 +21,7 @@ visual feedback. It never calculates or validates engineering values.
 | Shared UI | `@kavilgroup/engineering-ui` workspace package | See [EngineeringUI](engineering-ui.md) |
 | Tables | Tabulator (through EngineeringUI `datagrid`) | Database browser, schedules, results tables |
 | Charts | Apache ECharts (through EngineeringUI `charts`) | Protection coordination, load profiles, result graphs |
-| Schematic | maxGraph or custom SVG (decided by PoC) | See [schematic editor](schematic-editor.md) |
+| Schematic | Custom Vue SVG (ADR 0005, accepted 2026-11-29) | See [schematic editor](schematic-editor.md), [ADR 0005](../decisions/0005-schematic-library.md) |
 | Native | `@tauri-apps/api`, plugins dialog, clipboard-manager, single-instance, opener | File I/O happens in Python |
 | State | Composables with `reactive`/`ref`; no global store library initially | Add Pinia only with an ADR if composables become insufficient |
 

@@ -729,3 +729,105 @@ it in the user cache folder.
   analysis; would need caching support in pandapower); `pyz+py` collection
   of pandapower is not needed for Numba caching since pandapower does not
   cache, but is kept until Windows is measured.
+
+## 2026-11-29 — M7 schematic editor proof of concept (branch `feat/m7-schematic-editor-poc`)
+
+Status: **implemented; custom SVG accepted by the owner 2026-11-29 (ADR
+0005); maxGraph prototype removed afterwards** (see the follow-up below). Branched from `master` at `82150d2` (M5 merged). Nothing committed
+at the time of this entry.
+
+- Scope: [plan M7](implementation-plan.md#m7--schematic-editor-proof-of-concept-poc-5);
+  implementation in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current);
+  criteria table and recommendation in [ADR 0005](../decisions/0005-schematic-library.md).
+- Engine change (additive, no engineering result affected): new
+  `gelectrical/symbols/scene.py`; `TextBackend.layout_lines()` (Cairo
+  backend: the metrics `draw_text` already uses). Generated
+  `gelectrical/symbols/svg/*.svg` (31 element types).
+- Frontend: `@maxgraph/core` 0.25.1 (Apache-2.0; 0.25.2 was less than two
+  weeks old) added to `modern/`; new `@kavilgroup/engineering-ui/drawing`
+  subpath; second Vite entry `modern/schematic-poc.html`; generated fixtures
+  excluded from Prettier.
+- Environment note: the machine had Node 22.22.1 only; Node 24.22.3 / npm
+  11.19.1 were run through `pixi exec --spec nodejs=24` (conda-forge, no
+  project change). `npm ci` then `npm install -w gelectrical-modern
+  @maxgraph/core@0.25.1` (lock file: the new package only).
+
+### Results against the M7 deliverables
+
+| Step | Result |
+| --- | --- |
+| 1. Symbol converter, port metadata, validation | All 31 registered types converted; ports in the files equal the element classes (after `update_symbol()`: the fuse sets its ports there); `export.py symbols --check` passes. Every sheet of the 11 sample and coverage projects: scene SVG rasterised with rsvg-convert equals the Cairo renderer within 0.1 % of ink pixels (in practice only the last pixel row differs, page-size rounding); labels excluded (font dependent; `osifont` is not installed here, so both use a fallback font) |
+| 2. Fixture rendering with border and title block | Both sheets of `sample.gepro` render in both candidates (screenshots compared by eye: same content) |
+| 3. Insert, move, rotate, wire with junctions, box selection, zoom/pan in both | Done in both; maxGraph needed five adapter overrides (ADR 0005 row 4), each found by a failing scenario run |
+| 4. Stub recorder, replay through the engine | 12 commands, **identical in both candidates**, with identical displayed geometry; `tests/services/test_schematic_replay.py`: service replay connectivity equals the legacy engine driven like the GTK view, and the backend geometry equals what the PoC displayed |
+| 5. 1,000-element sheet, criterion 5 | Measured (below) |
+| 6. ADR 0005 | Written; status Proposed until the owner approves |
+
+### Measurements (`node tools/schematic_poc_bench.mjs`, production build, headless Chromium 158, AMD Ryzen 7 7445HS, 14 GiB, Linux)
+
+Synthetic sheet: 1,000 elements with labels and 2,000 wire segments
+(about 20,300 DOM nodes for SVG, 24,400 for maxGraph). Idle frame interval
+16.7 ms in both runs.
+
+| Measure | maxGraph | Custom SVG | Target |
+| --- | --- | --- | --- |
+| Pan/zoom frame, median (p95) | 717 ms (883 ms) | 33 ms (50 ms) | < 16 ms: **neither** |
+| Script per view change, median | 645 ms | < 1 ms | - |
+| Selection update, all 2,000 / one | 168 ms / 114 ms | 67 ms / 67 ms | < 100 ms: SVG |
+| Initial load (synthetic) | 1.19 s | 0.22 s | < 1 s: SVG |
+| Coordinate read-back (27 elements), commands on load | 0 mismatches, 0 | 0 mismatches, 0 | exact |
+| Bundle, minified / gzip | 540 kB / 128 kB | 16 kB / 5 kB | recorded |
+
+Earlier runs on the development server gave the same picture (SVG 33 ms,
+maxGraph 733 ms). The custom-SVG 33 ms is paint cost in headless software
+rendering; a headed measurement on target hardware is an M9/M10 follow-up.
+
+### Checks run
+
+- `pixi run -e test test-engine`: **291 passed** (includes 56 new in
+  `test_symbol_scene.py`).
+- `pixi run -e test test-services`: **77 passed** (3 new in
+  `test_schematic_replay.py`).
+- `pixi run -e test test-headless` (headless regression baseline): **18 passed**.
+- `npm run check` (Node 24.22.3): **passes** — Prettier, boundaries,
+  licences, tool tests, `vue-tsc`, EngineeringUI 132 tests (11 new drawing
+  tests; stories with axe), app 16 tests (14 new), library and app builds.
+  The app build warns about direct `eval` inside `@maxgraph/core` (recorded
+  in ADR 0005).
+- `node tools/schematic_poc_bench.mjs`: exit 0, scenario file matches.
+- **Not run:** `pixi run smoke` and the GTK regression baseline
+  (`xvfb-run` not installed; they would open windows on the desktop);
+  `npm run build-storybook` (no story changes); headed or Windows
+  measurements.
+
+### Follow-up 2026-11-29: decision accepted, maxGraph removed
+
+The owner tested both prototypes on the PoC page and approved custom SVG.
+Removed: `modern/src/schematic/maxgraph/`, the path parser
+`modern/src/schematic/pathData.ts` (used only by maxGraph) and its tests, the
+candidate switch on the PoC page, and `@maxgraph/core` (`package-lock.json`
+is back to its `master` content). `tools/schematic_poc_bench.mjs` now runs
+the SVG editor only and also compares the resulting geometry with
+`tests/schematic/poc_scenario.json`. The measurements above remain the
+evidence for ADR 0005.
+
+Checks after the removal: `npm run check` passes (app tests 14:
+the two path-parser tests went with the parser; no `eval` warning in the app
+build any more); `pixi run -e test test-services` 77 passed;
+`node tools/schematic_poc_bench.mjs` exit 0, scenario file matches (12
+commands, same geometry), 0 coordinate mismatches, no page errors, bundle
+16 kB / 5 kB gzip. That run's pan/zoom median was 50 ms because it ran at the
+same time as the service tests (load 0.23 s, selection 81 / 67 ms); the
+ADR keeps the figures from the uncontended run. No Python files changed, so
+the engine and headless baseline tests were not rerun.
+
+CI on PR #35 (run 46222434655): `pixi run smoke` passed on Linux and Windows,
+the headless run passed, and the Frontend job passed including
+`npm run build-storybook`. The Linux regression-baseline step (legacy GTK and
+headless baseline plus engine tests) had 423 passed and 1 failed; the one
+failure, also on Windows, was `test_symbol_files_are_up_to_date`: the
+display-text background is sized to its measured text, so it differed with
+the runner fonts. `export.py symbols --check` now ignores lines that change
+between two fixed text metrics, plus the view box. Verified locally: passes
+under four other fixed metrics and still reports a changed symbol path;
+`test-engine` 291 passed.

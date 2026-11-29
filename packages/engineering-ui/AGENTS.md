@@ -23,7 +23,7 @@ and [docs/ui-guidelines.md](../../docs/ui-guidelines.md) before changing code.
 - Put each component in the matching folder (`theme`, `icons`, `controls`,
   `dialogs`, `navigation`, `workspace`, `datagrid`, `inspectors`, `charts`,
   `drawing`, `composables`) and export it from that folder's `index.ts` subpath.
-- Heavy libraries (Quasar, Tabulator, ECharts, maxGraph) are optional peer
+- Heavy libraries (Quasar, Tabulator, ECharts) are optional peer
   dependencies imported only inside their subpath.
 - Keep components small, with separate `<template>`, `<script setup lang="ts">`
   and scoped `<style>` blocks. Prefix public components with `Eui`.
