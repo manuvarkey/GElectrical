@@ -1,6 +1,9 @@
 # Schematic editor
 
-Status: **proposed; library choice open** pending the M7 proof of concept.
+Status: sections 1–6 **proposed**; section 7 (M7 proof of concept) **current**.
+Library choice: **custom SVG**, accepted 2026-11-29
+([ADR 0005](../decisions/0005-schematic-library.md)); the maxGraph prototype
+was removed after the decision.
 Navigation: [index](../README.md) · [frontend](frontend.md) · [backend](backend.md)
 · [project format](project-format.md) · [ADR 0004](../decisions/0004-canonical-schematic-model.md)
 · [ADR 0005](../decisions/0005-schematic-library.md).
@@ -144,3 +147,36 @@ suppress most of maxGraph's connection logic.
    in a test and compare connectivity with the legacy result.
 5. Generate a 1,000-element synthetic sheet; measure criteria 5.
 6. Write ADR 0005 with results.
+
+## 7. M7 proof of concept (current)
+
+Implemented on `feat/m7-schematic-editor-poc`; results and the decision
+record in [ADR 0005](../decisions/0005-schematic-library.md), evidence in the
+[validation log](../migration/validation.md).
+
+| Part | Location | Notes |
+| --- | --- | --- |
+| Vector scenes | `gelectrical/symbols/scene.py` | Headless. `schem_model` primitives → SVG path items (`d`, fill, dash, width code) in element-local drawing units; labels formatted and laid out in Python (baseline positions, size in drawing units, text backend metrics); element transform, global ports, extents, wire points, assembly children; junction points (three or more coincident ports, display only); title block and border as `frame` |
+| Symbol files | `gelectrical/symbols/svg/<code>.svg` | Generated for every registered element (default instance) with `<circle class="eui-port" data-port>` markers; `tools/schematic/export.py symbols [--check]`. Not used at run time yet (no packaging entry needed until M9) |
+| Fixtures | `modern/src/schematic/fixtures/{sample,catalog}.json` | `tools/schematic/export.py fixture` / `catalog`; stand-ins for a `drawing.scene` query (M9). Fixture ids are `s<sheet>e<index>` |
+| Drawing utilities | `packages/engineering-ui/src/drawing/` (`@kavilgroup/engineering-ui/drawing`, MIT) | Viewport (world/screen, zoom about a point, fit), grid snapping and exact integer points, nearest port, box and toggle selection. No components yet |
+| Candidate A: maxGraph (removed) | was `modern/src/schematic/maxgraph/` | `@maxgraph/core` 0.25.1. Elements as vertices with a custom shape painting scene paths through the canvas API, wires as terminal-less edges, frame as a locked cell. Removed with its path parser and dependency after ADR 0005 was accepted; findings in the ADR |
+| Chosen: custom SVG | `modern/src/schematic/svg/` | Vue SVG: scene paths inserted as-is, theme tokens through CSS classes, one viewport transform; selection, box selection, move, insert and wire handling with the EngineeringUI utilities |
+| Shared | `modern/src/schematic/{types,editing,stubBackend,synthetic}.ts` | Scene types; key bindings (legacy R/C/Escape plus Delete, Enter, Backspace, F, +/-, Tab, arrows, Ctrl+A); PoC-only stub that records the M4 commands and applies provisional geometry; 1,000-element synthetic sheet |
+| PoC page | `modern/schematic-poc.html` (`npm run dev`, then `/schematic-poc.html`) | Data set, sheet, tools, theme; command log; `window.__schematicPoc` automation and measurement hooks |
+| Scenario and measurements | `tools/schematic_poc_bench.mjs`, `tests/schematic/poc_scenario.json` | Scripted pointer/keyboard actions (Playwright, Chromium): commands and resulting geometry must equal the committed scenario; coordinate fidelity; timings; bundle size |
+| Replay | `tests/services/test_schematic_replay.py` | Recorded commands through the real services vs the legacy engine driven like the GTK view; displayed geometry vs backend |
+
+Interaction notes from the PoC:
+
+- Edits are sent with the snapped point the user saw (port under the pointer,
+  else the grid point), so backend snapping is idempotent and the displayed
+  result equals the committed one (checked by the replay test).
+- Moves send a grid-multiple delta (`drawing.move`), never absolute
+  positions; ports stay on the grid whatever the element's extents.
+- Box selection selects elements whose extents *touch* the box, like
+  `DrawingModel.update_select`.
+- New interactions without a GTK equivalent (rotating a placed element,
+  keyboard moves, Tab to the next element) use the existing M4 commands.
+- Not prototyped: wire point editing (`drawing.edit_wire`),
+  assembly creation, copy/paste, busbar resizing, analysis overlays.

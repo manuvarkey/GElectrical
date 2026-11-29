@@ -16,7 +16,11 @@ pickle or Mako), the M4 application services and JSON Lines backend
 frontend), the M6 frontend foundation (`modern/` shell with mock data,
 `packages/engineering-ui/`) and the M5 sidecar packaging proof of concept
 (`modern/sidecar/`, `modern/bundle_backend.py`, `modern/src-tauri/` shell
-with a static PoC page; verified on Linux, Windows pending); no MCP yet.
+with a static PoC page; verified on Linux, Windows pending) and the M7
+schematic editor proof of concept (`gelectrical/symbols/scene.py` vector
+scenes, generated `gelectrical/symbols/svg/`, custom SVG editor on
+`modern/schematic-poc.html`; ADR 0005 accepted custom SVG on 2026-11-29 and
+the maxGraph prototype was removed); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -33,7 +37,7 @@ Do not start a migration milestone unless the user asks for it.
 | Services, commands, undo, protocol | [backend protocol and services](docs/architecture/backend-protocol.md), [backend](docs/architecture/backend.md), [ADR 0019](docs/decisions/0019-service-layer-implementation.md) |
 | Vue app | [frontend](docs/architecture/frontend.md), [UI guidelines](docs/ui-guidelines.md) |
 | Reusable components | [EngineeringUI](docs/architecture/engineering-ui.md), [packages/engineering-ui/AGENTS.md](packages/engineering-ui/AGENTS.md) |
-| Schematic editor, symbols | [schematic editor](docs/architecture/schematic-editor.md) |
+| Schematic editor, symbols | [schematic editor](docs/architecture/schematic-editor.md), [ADR 0005](docs/decisions/0005-schematic-library.md) |
 | Charts, protection, load profiles | [graphing](docs/architecture/graphing.md) |
 | MCP | [MCP](docs/architecture/mcp.md) |
 | Packaging, release | [packaging](docs/architecture/packaging.md) |
@@ -183,7 +187,8 @@ gelectrical/core/            constants, style (run-time colours/fonts), fields, 
                              expressions (safe evaluator, ADR 0011), database (library refs)
 gelectrical/elementmodel/    one module per element family; ElementModel base in element.py;
                              each class has a unique `code`; registry.py is the code -> class map
-gelectrical/symbols/         symbol geometry/extents, labels (safe ${...} templates), text backends, Cairo rendering
+gelectrical/symbols/         symbol geometry/extents, labels (safe ${...} templates), text backends, Cairo rendering,
+                             scene.py (vector scenes for SVG views, M7), svg/ (generated symbol files)
 gelectrical/model/           project (headless, event notifications), drawing, networkmodel,
                              pandapower, protection, rulescheck, graph, clipboard (JSON payload)
 gelectrical/analysis/        pipeline.py: diagnostics -> power flow -> short circuit -> results; rules check
@@ -201,6 +206,8 @@ gelectrical/icons/           SVG element icons
 source/                      .ods sources for the database CSVs + artwork
 docs/                        user manual (Sphinx/MyST) + developer docs (see docs/README.md)
 modern/                      Vue 3 + Quasar app shell (M6: mock data, no backend yet)
+modern/src/schematic/        M7 schematic PoC: scene types, stub command recorder, svg/
+                             editor, fixtures/ (generated), poc/ page entry
 modern/sidecar/              PyInstaller entry and spec of the backend sidecar (M5)
 modern/bundle_backend.py     builds the sidecar into modern/src-tauri/resources/ (M5)
 modern/src-tauri/            Tauri 2 shell (M5): sidecar launch/lifecycle, JSON Lines routing,
@@ -211,15 +218,16 @@ modern/backend/              headless backend (M4): runtime (owner thread, sessi
                              loadprofiles, protection, analysis, export, history, settings),
                              protocol + __main__ (JSON Lines), schemas/ (generated JSON Schemas)
 packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): theme, icons,
-                             shell components, inspector; Storybook and Vitest tests
+                             shell components, inspector, drawing utilities; Storybook and Vitest tests
 sample_files/                sample .gepro projects (used by the smoke test)
 tools/                       smoke test, headless_run.py, measure_services.py, sidecar_smoke.py,
+                             schematic_poc_bench.mjs, schematic/export.py (symbols, fixtures),
                              pixi activation scripts, npm checks
 tools/baseline/              regression baseline capture (legacy GTK or --headless)/compare,
                              coverage project generator
 tests/                       test_baseline.py (+ headless), engine/ (unit tests, no GTK),
                              services/ (M4 services and protocol), baseline/ (canonical
-                             JSON), projects/ (.gepro)
+                             JSON), projects/ (.gepro), schematic/ (M7 PoC scenario)
 ```
 
 The proposed structure is in [ARCHITECTURE.md](ARCHITECTURE.md#proposed-repository-structure).

@@ -21,7 +21,7 @@ EngineeringUI **may**:
 - Own presentation state (focus, hover, open/closed, local drag preview).
 - Provide theme tokens, icons, layout, controls, dialogs, data grid, charts,
   drawing viewport utilities and generic composables.
-- Wrap third-party libraries (Quasar, Tabulator, ECharts, maxGraph) behind
+- Wrap third-party libraries (Quasar, Tabulator, ECharts) behind
   stable component APIs.
 
 EngineeringUI **must not**:
@@ -68,7 +68,7 @@ Subpath exports keep heavy dependencies optional:
 | `@kavilgroup/engineering-ui/controls`, `/dialogs`, `/inspectors` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/datagrid` | `vue`, `tabulator-tables` |
 | `@kavilgroup/engineering-ui/charts` | `vue`, `echarts` |
-| `@kavilgroup/engineering-ui/drawing` | `vue`; `@maxgraph/core` only in its maxGraph adapter subpath |
+| `@kavilgroup/engineering-ui/drawing` | none (plain TypeScript utilities since M7; components will need `vue`) |
 
 Peer dependencies are declared as optional where a subpath does not need them.
 A host that never imports `charts` never loads ECharts. The global stylesheet

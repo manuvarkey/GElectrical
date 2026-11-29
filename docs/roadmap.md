@@ -18,7 +18,7 @@ contract and does not authorize implementation outside its milestone.
 | M4 | Application services and JSON Lines backend | Not started |
 | M5 | Sidecar packaging PoC (PoC 2) | Not started |
 | M6 | Frontend foundation, EngineeringUI, Quasar, Storybook (PoC 3, 4) | Not started |
-| M7 | Schematic editor PoC and library decision (PoC 5) | Not started |
+| M7 | Schematic editor PoC and library decision (PoC 5) | Implemented 2026-11-29 (`feat/m7-schematic-editor-poc`); custom SVG accepted 2026-11-29 (ADR 0005) |
 | M8 | ECharts protection and load-profile PoC (PoC 6) | Not started |
 | M9 | Desktop vertical slice | Not started |
 | M10 | Schematic editing parity | Not started |
