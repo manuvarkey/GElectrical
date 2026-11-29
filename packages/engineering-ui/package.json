@@ -60,6 +60,11 @@
       "types": "./dist/types/inspectors/index.d.ts",
       "import": "./dist/inspectors.js"
     },
+    "./drawing": {
+      "source": "./src/drawing/index.ts",
+      "types": "./dist/types/drawing/index.d.ts",
+      "import": "./dist/drawing.js"
+    },
     "./style.css": {
       "source": "./src/style.css",
       "default": "./dist/engineering-ui.css"

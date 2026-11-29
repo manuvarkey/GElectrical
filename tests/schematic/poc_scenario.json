@@ -1,0 +1,313 @@
+{
+ "source": "sample_files/sample.gepro",
+ "generator": "tools/schematic_poc_bench.mjs",
+ "steps": [
+  "insert breaker",
+  "insert cable on port 1 (C)",
+  "insert load rotated (R)",
+  "wire breaker to cable (ends on a port)",
+  "wire cable to load, four points",
+  "wire finished by double click",
+  "rotate load back (select, R)",
+  "box select breaker and drag it +32",
+  "arrow keys move it back",
+  "delete existing load",
+  "rotate existing single-phase load"
+ ],
+ "commands": [
+  {
+   "method": "drawing.insert",
+   "params": {
+    "sheet": "s0",
+    "code": "element_circuitbreaker",
+    "x": 720,
+    "y": 160,
+    "orientation": "vertical",
+    "attachment_port": 0
+   }
+  },
+  {
+   "method": "drawing.insert",
+   "params": {
+    "sheet": "s0",
+    "code": "element_line_cable",
+    "x": 720,
+    "y": 320,
+    "orientation": "vertical",
+    "attachment_port": 1
+   }
+  },
+  {
+   "method": "drawing.insert",
+   "params": {
+    "sheet": "s0",
+    "code": "element_load",
+    "x": 880,
+    "y": 288,
+    "orientation": "horizontal",
+    "attachment_port": 0
+   }
+  },
+  {
+   "method": "drawing.add_wire",
+   "params": {
+    "sheet": "s0",
+    "points": [
+     [
+      720,
+      208
+     ],
+     [
+      720,
+      256
+     ]
+    ]
+   }
+  },
+  {
+   "method": "drawing.add_wire",
+   "params": {
+    "sheet": "s0",
+    "points": [
+     [
+      720,
+      320
+     ],
+     [
+      800,
+      320
+     ],
+     [
+      800,
+      288
+     ],
+     [
+      880,
+      288
+     ]
+    ]
+   }
+  },
+  {
+   "method": "drawing.add_wire",
+   "params": {
+    "sheet": "s0",
+    "points": [
+     [
+      960,
+      400
+     ],
+     [
+      960,
+      480
+     ],
+     [
+      1024,
+      480
+     ]
+    ]
+   }
+  },
+  {
+   "method": "drawing.rotate",
+   "params": {
+    "uid": "new3"
+   }
+  },
+  {
+   "method": "drawing.move",
+   "params": {
+    "uids": [
+     "new1",
+     "new4"
+    ],
+    "dx": 32,
+    "dy": 0
+   }
+  },
+  {
+   "method": "drawing.move",
+   "params": {
+    "uids": [
+     "new1",
+     "new4"
+    ],
+    "dx": -16,
+    "dy": 0
+   }
+  },
+  {
+   "method": "drawing.move",
+   "params": {
+    "uids": [
+     "new1",
+     "new4"
+    ],
+    "dx": -16,
+    "dy": 0
+   }
+  },
+  {
+   "method": "drawing.delete",
+   "params": {
+    "uids": [
+     "s0e12"
+    ]
+   }
+  },
+  {
+   "method": "drawing.rotate",
+   "params": {
+    "uid": "s0e15"
+   }
+  }
+ ],
+ "expected": {
+  "s0e15": {
+   "code": "element_single_phase_load",
+   "x": 416,
+   "y": 552,
+   "orientation": "horizontal",
+   "ports": [
+    [
+     416,
+     544
+    ]
+   ]
+  },
+  "new1": {
+   "code": "element_circuitbreaker",
+   "x": 712,
+   "y": 160,
+   "orientation": "vertical",
+   "ports": [
+    [
+     720,
+     160
+    ],
+    [
+     720,
+     208
+    ]
+   ]
+  },
+  "new2": {
+   "code": "element_line_cable",
+   "x": 704,
+   "y": 256,
+   "orientation": "vertical",
+   "ports": [
+    [
+     720,
+     256
+    ],
+    [
+     720,
+     320
+    ]
+   ]
+  },
+  "new3": {
+   "code": "element_load",
+   "x": 872,
+   "y": 288,
+   "orientation": "vertical",
+   "ports": [
+    [
+     880,
+     288
+    ]
+   ]
+  },
+  "new4": {
+   "code": "element_wire",
+   "x": 720,
+   "y": 208,
+   "orientation": "vertical",
+   "ports": [
+    [
+     720,
+     208
+    ],
+    [
+     720,
+     256
+    ]
+   ],
+   "points": [
+    [
+     720,
+     208
+    ],
+    [
+     720,
+     256
+    ]
+   ]
+  },
+  "new5": {
+   "code": "element_wire",
+   "x": 720,
+   "y": 288,
+   "orientation": "vertical",
+   "ports": [
+    [
+     720,
+     320
+    ],
+    [
+     880,
+     288
+    ]
+   ],
+   "points": [
+    [
+     720,
+     320
+    ],
+    [
+     800,
+     320
+    ],
+    [
+     800,
+     288
+    ],
+    [
+     880,
+     288
+    ]
+   ]
+  },
+  "new6": {
+   "code": "element_wire",
+   "x": 960,
+   "y": 400,
+   "orientation": "vertical",
+   "ports": [
+    [
+     960,
+     400
+    ],
+    [
+     1024,
+     480
+    ]
+   ],
+   "points": [
+    [
+     960,
+     400
+    ],
+    [
+     960,
+     480
+    ],
+    [
+     1024,
+     480
+    ]
+   ]
+  }
+ }
+}
