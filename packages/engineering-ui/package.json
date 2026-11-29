@@ -65,6 +65,11 @@
       "types": "./dist/types/drawing/index.d.ts",
       "import": "./dist/drawing.js"
     },
+    "./charts": {
+      "source": "./src/charts/index.ts",
+      "types": "./dist/types/charts/index.d.ts",
+      "import": "./dist/charts.js"
+    },
     "./style.css": {
       "source": "./src/style.css",
       "default": "./dist/engineering-ui.css"
@@ -80,10 +85,14 @@
     "build-storybook": "storybook build -o storybook-static"
   },
   "peerDependencies": {
+    "echarts": "^6.1.0",
     "quasar": "^2.36.0",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
+    "echarts": {
+      "optional": true
+    },
     "quasar": {
       "optional": true
     }
@@ -99,6 +108,7 @@
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "@vue/test-utils": "2.6.0",
+    "echarts": "6.1.0",
     "happy-dom": "21.0.4",
     "playwright": "1.65.0",
     "quasar": "2.36.0",

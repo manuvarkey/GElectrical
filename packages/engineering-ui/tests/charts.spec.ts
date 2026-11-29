@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: MIT
+import { describe, expect, it } from "vitest";
+import { nextTick } from "vue";
+import { mount } from "@vue/test-utils";
+import EuiCurveEditor from "../src/charts/EuiCurveEditor.vue";
+import {
+  insertPoint,
+  movePoint,
+  nextFreeX,
+  removePoint,
+  snapValue,
+  type EuiEditConstraints,
+} from "../src/charts/editing";
+import { renderSvg } from "../src/charts/echarts";
+import { axisCaption, formatEngineering, isDecade } from "../src/charts/format";
+import { buildCurveEditorOption, buildSeriesOption } from "../src/charts/linearOption";
+import { MINOR_GRID_ID, buildLogLogOption, minorGridValues } from "../src/charts/logLogOption";
+import { FALLBACK_CHART_THEME, withAlpha } from "../src/charts/theme";
+import type { EuiPoint } from "../src/charts/types";
+import { coordination, manyDevices, profiles, yearSeries } from "../stories/fixtures/charts";
+
+const theme = FALLBACK_CHART_THEME;
+
+describe("formatEngineering", () => {
+  it.each([
+    [1, "", "1"],
+    [1000, "", "1 k"],
+    [10000, "", "10 k"],
+    [100000, "", "100 k"],
+    [1500, "A", "1.5 kA"],
+    [2.5e6, "W", "2.5 MW"],
+    [0.01, "s", "0.01 s"],
+    [3600, "s", "3.6 ks"],
+    [0, "", "0"],
+    [-1200, "", "-1.2 k"],
+    [0.00001, "", "1.000e-5"],
+    [Number.NaN, "", ""],
+  ])("%s %s → %s", (value, unit, text) => {
+    expect(formatEngineering(value, unit)).toBe(text);
+  });
+
+  it("captions and decades", () => {
+    expect(axisCaption("Current", "A")).toBe("Current (A)");
+    expect(axisCaption("Diversity factor", "")).toBe("Diversity factor");
+    expect([0.01, 1, 1000, 1e5].every(isDecade)).toBe(true);
+    expect([0, -10, 2, 3600].some(isDecade)).toBe(false);
+  });
+
+  it("adds alpha to hex colours only", () => {
+    expect(withAlpha("#2563eb", 0.2)).toBe("#2563eb33");
+    expect(withAlpha("rgb(1,2,3)", 0.2)).toBe("rgb(1,2,3)");
+  });
+});
+
+describe("minorGridValues", () => {
+  it("lists 2…9 × decades inside the range", () => {
+    expect(minorGridValues([1, 100])).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 20, 30, 40, 50, 60, 70, 80, 90]);
+    const time = minorGridValues([0.01, 3600]);
+    expect(time[0]).toBe(0.02);
+    expect(time.at(-1)).toBe(3000);
+    expect(time).toHaveLength(8 * 5 + 2); // five full decades, then 2000 and 3000
+    expect(minorGridValues([0, 10])).toEqual([]);
+  });
+});
+
+describe("curve editing", () => {
+  const c: EuiEditConstraints = { x: [0, 23], y: [0, 1.5], xStep: 1, yStep: 0.05, mode: "profile", minPoints: 2 };
+  const pts: EuiPoint[] = [
+    [0, 0.5],
+    [6, 0.8],
+    [12, 1],
+    [23, 0.4],
+  ];
+
+  it("snaps and clamps", () => {
+    expect(snapValue(5.4, [0, 23], 1)).toBe(5);
+    expect(snapValue(0.333, [0, 1.5], 0.05)).toBe(0.35);
+    expect(snapValue(30, [0, 23], 1)).toBe(23);
+    expect(snapValue(-1, [0, 23])).toBe(0);
+  });
+
+  it("moves points without reordering profiles", () => {
+    expect(movePoint(pts, 1, [7.4, 0.92], c)[1]).toEqual([7, 0.9]);
+    expect(movePoint(pts, 1, [20, 2], c)[1]).toEqual([11, 1.5]);
+    expect(movePoint(pts, 1, [-5, 0], c)[1]).toEqual([1, 0]);
+    expect(movePoint(pts, 0, [3, 0.5], c)[0]).toEqual([3, 0.5]);
+    expect(movePoint(pts, 9, [3, 0.5], c)).toBe(pts);
+  });
+
+  it("free curves move anywhere in the domain", () => {
+    expect(movePoint(pts, 1, [20, 2], { ...c, mode: "free" })[1]).toEqual([20, 1.5]);
+  });
+
+  it("inserts in order, replaces equal x, honours limits", () => {
+    expect(insertPoint(pts, [8.2, 0.71], c)).toEqual({
+      points: [pts[0], pts[1], [8, 0.7], pts[2], pts[3]],
+      index: 2,
+    });
+    expect(insertPoint(pts, [12, 0.2], c).points[2]).toEqual([12, 0.2]);
+    expect(insertPoint(pts, [3, 0.2], { ...c, maxPoints: 4 }).index).toBe(-1);
+    expect(insertPoint(pts, [3, 0.2], { ...c, mode: "free" }).index).toBe(4);
+  });
+
+  it("removes down to the minimum", () => {
+    expect(removePoint(pts, 1, c)).toHaveLength(3);
+    const two = pts.slice(0, 2);
+    expect(removePoint(two, 0, c)).toBe(two);
+  });
+
+  it("finds the next free x", () => {
+    expect(nextFreeX(pts, 0, c)).toBe(1);
+    expect(nextFreeX(pts, -1, c)).toBe(1);
+    const full = Array.from({ length: 24 }, (_, h) => [h, 1] as EuiPoint);
+    expect(nextFreeX(full, 3, c)).toBeNull();
+  });
+});
+
+describe("log-log option", () => {
+  const data = coordination["sample-s1/line"]!;
+
+  it("uses fixed log axes, one series per band, curve and marker", () => {
+    const option = buildLogLogOption(data, theme) as Record<string, any>;
+    expect(option.xAxis).toMatchObject({ type: "log", min: 1, max: 100000 });
+    expect(option.yAxis).toMatchObject({ type: "log", min: 0.01, max: 3600 });
+    const series = option.series as { id: string; type: string }[];
+    expect(series[0]!.id).toBe(MINOR_GRID_ID);
+    expect(series.filter((s) => s.type === "custom")).toHaveLength(data.bands.length);
+    expect(series).toHaveLength(1 + data.bands.length + data.series.length + data.markers.length);
+    expect(option.legend.data).toEqual([...data.bands, ...data.series, ...data.markers].map((i) => i.label));
+    expect(option.xAxis.axisLabel.formatter(1000)).toBe("1 k");
+    expect(option.xAxis.axisLabel.formatter(2000)).toBe("");
+  });
+
+  it("marks starting curves dotted and markers with role colours", () => {
+    const option = buildLogLogOption(data, theme, { zoom: false, minorGrid: false }) as Record<string, any>;
+    const series = option.series as any[];
+    const starting = data.series.find((s) => s.role === "starting")!;
+    expect(series.find((s) => s.id === starting.id).lineStyle.type).toBe("dotted");
+    const limit = data.markers.find((m) => m.role === "limit")!;
+    const marker = series.find((s) => s.id === limit.id);
+    expect(marker.markLine.lineStyle.color).toBe(theme.roles.limit);
+    expect(marker.markLine.data).toEqual([{ yAxis: limit.value }]);
+    expect(option.dataZoom).toBeUndefined();
+  });
+
+  it("exports SVG with hatched polygon bands (server-side rendering)", () => {
+    const svg = renderSvg(buildLogLogOption(data, theme, { zoom: false }), 800, 600);
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain("<pattern");
+    expect((svg.match(/<path /g) ?? []).length).toBeGreaterThan(data.bands.length + data.series.length);
+    expect(svg).toContain("Line protection");
+  });
+
+  it("renders 25 devices", () => {
+    const many = manyDevices(data, 25);
+    expect(many.bands).toHaveLength(25);
+    const svg = renderSvg(buildLogLogOption(many, theme, { zoom: false }), 800, 600);
+    expect((svg.match(/<pattern/g) ?? []).length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe("linear options", () => {
+  it("curve editor highlights the selected point", () => {
+    const profile = profiles[0]!;
+    const option = buildCurveEditorOption(profile.points, theme, {
+      label: profile.label,
+      x: profile.x,
+      y: profile.y,
+      xStep: 1,
+      selected: 1,
+    }) as Record<string, any>;
+    expect(option.xAxis.interval).toBe(1);
+    const edited = option.series.at(-1);
+    expect(edited.data[1].symbolSize).toBe(13);
+    expect(edited.data[0]).toEqual({ value: profile.points[0] });
+  });
+
+  it("series chart samples large series", () => {
+    const option = buildSeriesOption(yearSeries(2, 5000), theme, {
+      x: { label: "Time", unit: "h", range: [0, 5000] },
+      y: { label: "Load", unit: "kW", range: [0, 100] },
+    }) as Record<string, any>;
+    expect(option.series[0]).toMatchObject({ sampling: "lttb", showSymbol: false, progressive: 4000 });
+    const small = buildSeriesOption(yearSeries(1, 24), theme, {
+      x: { label: "Time", unit: "h", range: [0, 23] },
+      y: { label: "Load", unit: "kW", range: [0, 100] },
+      step: true,
+    }) as Record<string, any>;
+    expect(small.series[0]).toMatchObject({ step: "end", showSymbol: true });
+    expect(small.series[0].sampling).toBeUndefined();
+  });
+});
+
+describe("EuiCurveEditor keyboard", () => {
+  const props = {
+    points: [
+      [0, 0.5],
+      [6, 0.8],
+      [23, 0.4],
+    ] as EuiPoint[],
+    label: "Load profile",
+    x: { label: "Time", unit: "h", range: [0, 23] as [number, number] },
+    y: { label: "Diversity factor", unit: "", range: [0, 1.5] as [number, number] },
+    xStep: 1,
+    yStep: 0.05,
+    minPoints: 2,
+    renderer: "svg" as const,
+  };
+
+  async function setup(extra: Record<string, unknown> = {}) {
+    const wrapper = mount(EuiCurveEditor, { props: { ...props, ...extra }, attachTo: document.body });
+    await nextTick();
+    return { wrapper, plot: wrapper.get('[role="group"]') };
+  }
+
+  it("selects, changes, inserts and removes points", async () => {
+    const { wrapper, plot } = await setup();
+    await plot.trigger("keydown", { key: "ArrowRight" });
+    expect(wrapper.text()).toContain("Point 1 of 3: 0 h, 0.5");
+    await plot.trigger("keydown", { key: "ArrowUp" });
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([
+      [
+        [0, 0.55],
+        [6, 0.8],
+        [23, 0.4],
+      ],
+    ]);
+    await plot.trigger("keydown", { key: "ArrowRight", shiftKey: true });
+    expect((wrapper.emitted("change")?.at(-1)?.[0] as EuiPoint[])[0]).toEqual([1, 0.55]);
+    await plot.trigger("keydown", { key: "Insert" });
+    expect((wrapper.emitted("change")?.at(-1)?.[0] as EuiPoint[])[1]).toEqual([2, 0.55]);
+    expect(wrapper.text()).toContain("Point 2 of 4");
+    await plot.trigger("keydown", { key: "Delete" });
+    expect(wrapper.emitted("change")?.at(-1)?.[0]).toHaveLength(3);
+    wrapper.unmount();
+  });
+
+  it("read-only selects but never changes", async () => {
+    const { wrapper, plot } = await setup({ readonly: true });
+    await plot.trigger("keydown", { key: "End" });
+    await plot.trigger("keydown", { key: "ArrowUp" });
+    await plot.trigger("keydown", { key: "Delete" });
+    expect(wrapper.text()).toContain("Point 3 of 3");
+    expect(wrapper.emitted("change")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("shows the host's validation message", async () => {
+    const { wrapper, plot } = await setup({ error: "Values must not exceed 1.2" });
+    expect(plot.attributes("aria-invalid")).toBe("true");
+    expect(wrapper.text()).toContain("Values must not exceed 1.2");
+    wrapper.unmount();
+  });
+});

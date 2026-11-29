@@ -92,6 +92,15 @@
   --eui-chart-4: #7c3aed;
   --eui-chart-5: #db2777;
   --eui-chart-6: #0891b2;
+  --eui-chart-7: #65a30d;
+  --eui-chart-8: #9f1239;
+  /* Chart roles (limits and markers) and chart frame. */
+  --eui-chart-limit: #b91c1c;
+  --eui-chart-fault-max: #7c2d12;
+  --eui-chart-fault-min: #0f766e;
+  --eui-chart-axis: #5f5f65;
+  --eui-chart-grid: #e4e4e7;
+  --eui-chart-grid-minor: #f1f1f3;
 
   /* Document tile colours (white text meets WCAG AA on each). */
   --eui-doc-1: #b45309;
@@ -156,6 +165,14 @@
   --eui-chart-4: #a78bfa;
   --eui-chart-5: #f472b6;
   --eui-chart-6: #22d3ee;
+  --eui-chart-7: #a3e635;
+  --eui-chart-8: #fb7185;
+  --eui-chart-limit: #f87171;
+  --eui-chart-fault-max: #fdba74;
+  --eui-chart-fault-min: #5eead4;
+  --eui-chart-axis: #bebdbd;
+  --eui-chart-grid: #3d3d46;
+  --eui-chart-grid-minor: #313139;
 
   --eui-shadow: 0 16px 70px #00000088;
   --eui-backdrop: #00000080;

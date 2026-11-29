@@ -1,6 +1,7 @@
 # Graphing and curve editors
 
-Status: **proposed** (Phase 1). Navigation: [index](../README.md) ·
+Status: **proposed** (Phase 1) for the target design; **current** for the M8
+proof of concept in [§7](#7-m8-proof-of-concept-current). Navigation: [index](../README.md) ·
 [frontend](frontend.md) · [EngineeringUI](engineering-ui.md) ·
 [ADR 0006](../decisions/0006-charts.md).
 
@@ -84,3 +85,71 @@ Types (`EuiCurveSeries`, `EuiBand`, `EuiMarker`) contain only presentation data
 3. Verify every row in section 3; record screenshots and measurements.
 4. Compare an ECharts SVG export with the Matplotlib report graph for one
    coordination case and decide whether report graphs can switch later.
+
+## 7. M8 proof of concept (current)
+
+*Branch `feat/m8-charts-poc` (2026-11-29). Evidence in the
+[validation log](../migration/validation.md) M8 entry; decision in
+[ADR 0006](../decisions/0006-charts.md).*
+
+### Pieces
+
+| Piece | Location | Notes |
+| --- | --- | --- |
+| Coordination data set (engine) | `gelectrical/model/coordination.py` | Headless copy of what `ProtectionViewDialog` plots for a selection: bands scaled to the highest voltage, damage/starting curves, disconnection-time line, node fault markers. Items carry a `role` and keep the legacy graph-model format and order. `tests/test_coordination_legacy.py` checks equality with the GTK dialog on six projects. M11 moves the dialog and a `protection.coordination` query onto it |
+| Fixture exporter | `tools/charts/export.py` | `fixtures [--check]`: four coordination cases (sheets of `sample.gepro`, `cov_radial_lv`, `cov_advanced`), 16 load profiles (projects and the first 12 library rows), six 24 h time-series results, written in the EngineeringUI presentation types to `packages/engineering-ui/stories/fixtures/charts/` (6 significant digits; `--check` uses a relative tolerance of 1e-6). `report-svg`: the Matplotlib report graph of a case |
+| Chart components | `packages/engineering-ui/src/charts/` | `EuiChart` (init, option merge keeping zoom, resize, dispose, SVG export through ECharts SSR), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`; pure option builders (`logLogOption.ts`, `linearOption.ts`), point editing (`editing.ts`), zoom keys (`zoom.ts`), theme from tokens (`theme.ts`, `useChartTheme`) |
+| Stories and tests | `stories/EuiLogLogPlot.stories.ts`, `EuiCurveEditor.stories.ts`, `EuiSeriesChart.stories.ts`; `tests/charts.spec.ts` | Light/dark, read-only/disabled, validation error, narrow/wide, 25 devices, 10 × 8,760 points, keyboard play functions, axe |
+| Benchmark | `tools/charts_poc_bench.mjs` (+ `tools/charts_bench/`) | Production bundle in headless Chromium: render, zoom and update timings, SVG export, subpath bundle size |
+
+Presentation types (`EuiLogLogData`, `EuiBand`, `EuiCurveSeries`,
+`EuiMarker`, `EuiSeries`, `EuiPoint`) hold labels, points and roles only.
+Roles: bands and curves take the palette (`--eui-chart-1…8`) in order, as the
+legacy colours do; `starting` curves are dotted; markers use
+`--eui-chart-limit`, `--eui-chart-fault-max`, `--eui-chart-fault-min`. The
+curve editor only snaps, clamps and keeps profile x order; the host validates
+each committed change (through `loadprofiles.set` in M11).
+
+### Capability check results (section 3)
+
+| Requirement | Result |
+| --- | --- |
+| Linear and log axes | Verified. Log axes label decades only (`1`, `10`, `100`, `1 k` …); ECharts places log ticks at decades only and its minor ticks are linear in log space, so the 2…9 × decade **minor grid is drawn as mark lines** below the curves |
+| Log-log protection plots | Verified with the legacy limits: 1 A–100 kA (ground 0.01 A–10 kA), 0.01–3600 s |
+| Multiple curves | Verified: fixtures with up to 31 markers and 12 curves; 25- and 50-device stress cases (18.3 ms first render for 50) |
+| Shaded tolerance bands | Verified: one `custom` series per band, polygon through `api.coord` on log axes, clipped to the grid, fill + outline + 45° `decal` hatching (the legacy `////`); works in canvas, SVG and SSR |
+| Operating regions/limits | Verified: disconnection-time line and If min/max markers as `markLine`s, label on hover, tooltip |
+| Legends and tooltips | Verified: scrolling legend in its own column, toggles each band/curve/marker; tooltips with engineering units |
+| Zoom and pan | Verified: inside zoom (wheel, drag) and sliders on both log axes, linear in log space; window limited to one decade (no labels inside a decade); keyboard `+ - 0` and arrows; toolbar buttons |
+| Draggable control points | Verified: invisible `graphic` handles with `convertFromPixel`, snap to 1 h / 0.05, clamp to the domain, profile points never pass their neighbours; `preview` while dragging, `change` on release |
+| Load-profile editing | Verified: click an empty spot to add, right-click a point to remove; keyboard (arrows select/change, Shift+arrows move in x, Insert, Delete, Home/End) with a live status line; a linked number list story. A data-grid link waits for the M11 data grid |
+| Engineering units and labels | Verified: `formatEngineering` (`1 k`, `10 k`, `1.5 kA`) on axes, sliders and tooltips |
+| Large time series | Verified: 10 × 8,760 points render in 34–39 ms (LTTB sampling, progressive rendering), zoom step 11–12 ms |
+| SVG/vector export | Verified: `renderSvg` (ECharts SSR, no DOM) about 9 ms, 97 kB (10 kB gzip) for the sample plot; see the comparison below |
+| Light/dark themes | Verified: colours read from tokens on mount and on theme change; stories pass axe in both themes |
+| Responsive resizing | Verified: `ResizeObserver` in `EuiChart`; editor handles follow; narrow stories hide the legend |
+
+### Report graphs (step 4)
+
+The ECharts SVG export of `sample-s1/line` was compared with the Matplotlib
+report graph of the same data set (`tools/charts/export.py report-svg`,
+`GraphImage` as the report uses it; both rendered with `rsvg-convert`).
+Content is equivalent: the same five bands, seven curves, the disconnection
+line and the fault markers on the same axes. Differences: Matplotlib's
+legend lists every item (over the plot); the ECharts export keeps the
+interactive scrolling legend, so a static export shows only its first page;
+the SVG text needs the report font available to WeasyPrint; Matplotlib
+report bands are unhatched. **Decision:** report graphs stay on Matplotlib.
+Switching later needs an export-specific legend layout and a font check in
+the WeasyPrint pipeline (M12 may revisit).
+
+### Limits found
+
+- Log-axis ticks only at decades (handled with the minor grid and the
+  one-decade zoom limit).
+- The charts subpath with ECharts is 888 kB minified / 256 kB gzip
+  (components alone 40 kB / 13 kB): acceptable for the desktop app, loaded
+  only by hosts that import `charts`.
+- Mark lines draw above series unless given `z: 0` (fixed for the grid).
+- Calling `setOption` inside ECharts' `finished` event is rejected; the
+  editor moves its handles after option updates and on resize instead.

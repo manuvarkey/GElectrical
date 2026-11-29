@@ -1,8 +1,10 @@
 # EngineeringUI
 
 Status: **current** for the M6 foundation (theme, icons, navigation,
-workspace, `EuiDialog`, `EuiNumberInput`, `EuiPropertyInspector`, Storybook);
-**proposed** for the rest (data grid, charts, drawing, further controls).
+workspace, `EuiDialog`, `EuiNumberInput`, `EuiPropertyInspector`, Storybook),
+the M7 `drawing` utilities and the M8 `charts` components (proof of concept,
+[graphing §7](graphing.md#7-m8-proof-of-concept-current)); **proposed** for
+the rest (data grid, drawing components, further controls).
 Package rules for contributors are in
 [packages/engineering-ui/AGENTS.md](../../packages/engineering-ui/AGENTS.md).
 Navigation: [index](../README.md) · [frontend](frontend.md) ·
@@ -48,7 +50,7 @@ packages/engineering-ui/
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
 │   ├── inspectors/         # EuiPropertyInspector (schema-driven), EuiResultList, EuiMessageList
-│   ├── charts/             # EuiChart (ECharts adapter), EuiCurveEditor, EuiLogLogPlot
+│   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiCurveEditor, EuiSeriesChart
 │   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList
 │   └── index.ts            # root export: theme + icons + types only
@@ -67,7 +69,7 @@ Subpath exports keep heavy dependencies optional:
 | `@kavilgroup/engineering-ui/navigation`, `/workspace` | `vue` (toolkit-independent since M6) |
 | `@kavilgroup/engineering-ui/controls`, `/dialogs`, `/inspectors` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/datagrid` | `vue`, `tabulator-tables` |
-| `@kavilgroup/engineering-ui/charts` | `vue`, `echarts` |
+| `@kavilgroup/engineering-ui/charts` | `vue`, `echarts` (since M8; ECharts registered tree-shaken in `charts/echarts.ts`) |
 | `@kavilgroup/engineering-ui/drawing` | none (plain TypeScript utilities since M7; components will need `vue`) |
 
 Peer dependencies are declared as optional where a subpath does not need them.

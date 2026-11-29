@@ -329,6 +329,15 @@ Evidence in the [validation log](validation.md) M7 entry; implementation in
 
 ## M8 — Charts proof of concept (PoC 6)
 
+*Status (2026-11-29): implemented on `feat/m8-charts-poc` (branched from
+`master` after M7). Fixtures from the engine (`gelectrical/model/coordination.py`,
+equal to the legacy coordination view), `EuiLogLogPlot`, `EuiCurveEditor`,
+`EuiSeriesChart` with stories; every capability row verified and measured;
+report graphs stay on Matplotlib. Details in
+[graphing §7](../architecture/graphing.md#7-m8-proof-of-concept-current),
+evidence in the [validation log](validation.md) M8 entry; ADR 0006 awaits
+owner acceptance.*
+
 - **Objective:** validate ECharts for protection coordination and load-profile
   editing.
 - **Dependencies:** M2 (curve fixtures), M6.

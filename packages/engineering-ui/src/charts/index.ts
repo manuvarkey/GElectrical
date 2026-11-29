@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MIT
+// Chart components (Apache ECharts, optional peer dependency). Hosts that never
+// import this subpath never load ECharts.
+export { default as EuiChart } from "./EuiChart.vue";
+export type { EuiChartClick, EuiChartProps } from "./EuiChart.vue";
+export { default as EuiLogLogPlot } from "./EuiLogLogPlot.vue";
+export type { EuiLogLogPlotProps } from "./EuiLogLogPlot.vue";
+export { default as EuiCurveEditor } from "./EuiCurveEditor.vue";
+export type { EuiCurveEditorProps } from "./EuiCurveEditor.vue";
+export { default as EuiSeriesChart } from "./EuiSeriesChart.vue";
+export type { EuiSeriesChartProps } from "./EuiSeriesChart.vue";
+export { renderSvg, type EuiChartOption, type EuiChartRenderer } from "./echarts";
+export { buildLogLogOption, decadeSpan, minorGridValues, type EuiLogLogOptions } from "./logLogOption";
+export {
+  buildCurveEditorOption,
+  buildSeriesOption,
+  type EuiCurveEditorOptions,
+  type EuiSeriesChartOptions,
+} from "./linearOption";
+export {
+  insertPoint,
+  movePoint,
+  nextFreeX,
+  removePoint,
+  snapPoint,
+  snapValue,
+  type EuiCurveMode,
+  type EuiEditConstraints,
+} from "./editing";
+export { axisCaption, formatEngineering, isDecade } from "./format";
+export { FALLBACK_CHART_THEME, readChartTheme, withAlpha } from "./theme";
+export { useChartTheme } from "./useChartTheme";
+export { handleZoomKey, panBy, resetZoom, zoomBy, type EuiZoomAxis } from "./zoom";
+export type * from "./types";
