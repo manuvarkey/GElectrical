@@ -63,6 +63,16 @@ class TextBackend:
         top-right corner at (x, y); return (x0, y0, width, height)"""
         raise NotImplementedError
 
+    def layout_lines(self, text, fontname, fontsize, fontweight):
+        """Line layout of ``text`` for vector output (SVG scenes): returns
+        ``(ascent, line_height, [(line, width), ...])`` in drawing units.
+        The default derives it from ``measure_text`` (ascent 80 % of a line)."""
+        lines = text.split('\n')
+        _w, h = self.measure_text(text, fontname, fontsize, fontweight)
+        line_height = h/len(lines)
+        widths = [self.measure_text(line, fontname, fontsize, fontweight)[0] for line in lines]
+        return 0.8*line_height, line_height, list(zip(lines, widths))
+
 
 class CairoTextBackend(TextBackend):
     """Text with the Cairo toy font API (no PyGObject)"""
@@ -97,6 +107,16 @@ class CairoTextBackend(TextBackend):
             context.restore()
             self._cache[key] = (max(widths), line_height*len(lines))
         return self._cache[key]
+
+    def layout_lines(self, text, fontname, fontsize, fontweight):
+        # Same metrics as draw_text (measuring context, identity scale)
+        context = self._measure_context
+        context.save()
+        self._select_font(context, fontname, fontsize, fontweight)
+        lines = text.split('\n')
+        ascent, line_height, widths = self._line_metrics(context, lines)
+        context.restore()
+        return ascent, line_height, list(zip(lines, widths))
 
     def draw_text(self, context, text, x, y, color, fontname, fontsize, fontweight, alignment):
         from .render import set_source_color
