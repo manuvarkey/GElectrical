@@ -19,7 +19,7 @@ contract and does not authorize implementation outside its milestone.
 | M5 | Sidecar packaging PoC (PoC 2) | Not started |
 | M6 | Frontend foundation, EngineeringUI, Quasar, Storybook (PoC 3, 4) | Not started |
 | M7 | Schematic editor PoC and library decision (PoC 5) | Implemented 2026-11-29 (`feat/m7-schematic-editor-poc`); custom SVG accepted 2026-11-29 (ADR 0005) |
-| M8 | ECharts protection and load-profile PoC (PoC 6) | Implemented 2026-11-29 (`feat/m8-charts-poc`); ADR 0006 evidence recorded, owner review pending |
+| M8 | ECharts protection and load-profile PoC (PoC 6) | Implemented 2026-11-29 (`feat/m8-charts-poc`); ADR 0006 accepted 2026-11-29 |
 | M9 | Desktop vertical slice | Not started |
 | M10 | Schematic editing parity | Not started |
 | M11 | Properties, databases, load profiles, protection editors | Not started |

@@ -834,8 +834,7 @@ under four other fixed metrics and still reports a changed symbol path;
 
 ## 2026-11-29 — M8 charts proof of concept (branch `feat/m8-charts-poc`)
 
-Status: **implemented; ADR 0006 evidence recorded, owner acceptance
-pending.** Branched from `master` at `38a774e` (M7 merged). Nothing
+Status: **implemented; ADR 0006 accepted by the owner on 2026-11-29.** Branched from `master` at `38a774e` (M7 merged). Nothing
 committed at the time of this entry.
 
 - Scope: [plan M8](implementation-plan.md#m8--charts-proof-of-concept-poc-6);

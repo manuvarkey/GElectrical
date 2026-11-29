@@ -335,8 +335,8 @@ equal to the legacy coordination view), `EuiLogLogPlot`, `EuiCurveEditor`,
 `EuiSeriesChart` with stories; every capability row verified and measured;
 report graphs stay on Matplotlib. Details in
 [graphing §7](../architecture/graphing.md#7-m8-proof-of-concept-current),
-evidence in the [validation log](validation.md) M8 entry; ADR 0006 awaits
-owner acceptance.*
+evidence in the [validation log](validation.md) M8 entry; ADR 0006 accepted
+by the owner on 2026-11-29.*
 
 - **Objective:** validate ECharts for protection coordination and load-profile
   editing.

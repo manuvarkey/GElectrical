@@ -1,7 +1,7 @@
 # 0006. Apache ECharts for interactive graphs; Matplotlib kept for reports
 
-- Status: Accepted in direction (owner 2026-11-26); M8 evidence recorded 2026-11-29, **proposed for acceptance** (owner review)
-- Date: 2026-11-26
+- Status: Accepted — approved by the owner 2026-11-29 on the M8 evidence (direction accepted 2026-11-26)
+- Date: 2026-11-26 (acceptance 2026-11-29)
 - Related: [graphing](../architecture/graphing.md)
 
 ## Context
