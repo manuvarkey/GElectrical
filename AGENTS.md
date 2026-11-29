@@ -23,7 +23,7 @@ scenes, generated `gelectrical/symbols/svg/`, custom SVG editor on
 the maxGraph prototype was removed) and the M8 charts proof of concept
 (`gelectrical/model/coordination.py`, `tools/charts/export.py` fixtures,
 ECharts components in `packages/engineering-ui/src/charts/`; ADR 0006
-evidence awaiting owner acceptance); no MCP yet.
+accepted ECharts on 2026-11-29); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
