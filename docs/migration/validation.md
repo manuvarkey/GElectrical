@@ -820,3 +820,14 @@ commands, same geometry), 0 coordinate mismatches, no page errors, bundle
 same time as the service tests (load 0.23 s, selection 81 / 67 ms); the
 ADR keeps the figures from the uncontended run. No Python files changed, so
 the engine and headless baseline tests were not rerun.
+
+CI on PR #35 (run 46222434655): `pixi run smoke` passed on Linux and Windows,
+the headless run passed, and the Frontend job passed including
+`npm run build-storybook`. The Linux regression-baseline step (legacy GTK and
+headless baseline plus engine tests) had 423 passed and 1 failed; the one
+failure, also on Windows, was `test_symbol_files_are_up_to_date`: the
+display-text background is sized to its measured text, so it differed with
+the runner fonts. `export.py symbols --check` now ignores lines that change
+between two fixed text metrics, plus the view box. Verified locally: passes
+under four other fixed metrics and still reports a changed symbol path;
+`test-engine` 291 passed.
