@@ -33,7 +33,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
 # local files import
-from ..core import constants, style
+from ..core import constants, fonts, style
 from ..core.fields import get_field_dict
 from ..core.paths import abs_path, posix_path
 from .tables import elements_to_table, fields_to_table
@@ -328,7 +328,8 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
     template_css = env.get_template("report.css")
     template_vars_css = {'report_font': style.REPORT_FONT_FACE,
                          'report_font_size': style.REPORT_FONT_SIZE}
-    css_out = template_css.render(template_vars_css)
+    # Bundled fonts by file URI: WeasyPrint uses its own fontconfig set-up
+    css_out = fonts.css_font_faces() + template_css.render(template_vars_css)
     
     # Render HTML, PDF
     filename_pdf = posix_path(foldername, 'report.pdf')

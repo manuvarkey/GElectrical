@@ -19,6 +19,7 @@
           cancels.
         </p>
         <EuiPropertyInspector
+          :images="images"
           v-if="insert.fields.length"
           :fields="insert.fields"
           :values="insert.values"
@@ -42,6 +43,7 @@
           />
         </div>
         <EuiPropertyInspector
+          :images="images"
           :fields="element.field_schema"
           :values="values"
           :errors="errors"
@@ -75,6 +77,7 @@
           />
         </div>
         <EuiPropertyInspector
+          :images="images"
           :fields="multipleFields"
           :values="multipleValues"
           :errors="errors"
@@ -92,6 +95,7 @@
       <template v-else-if="sheet">
         <h2 class="inspector__title">Sheet properties – {{ sheet.name }}</h2>
         <EuiPropertyInspector
+          :images="images"
           :fields="sheet.field_schema"
           :values="sheetValues"
           :errors="sheetErrors"
@@ -181,6 +185,8 @@ const props = withDefaults(
     showGraphs?: boolean;
     /** Program setting "Show graphs in field view" for result graphs (C05). */
     showResultGraphs?: boolean;
+    /** Selection list images (C01): data URLs by image name. */
+    images?: Record<string, string>;
   }>(),
   {
     errors: () => ({}),

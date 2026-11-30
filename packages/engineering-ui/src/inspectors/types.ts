@@ -22,8 +22,8 @@ export interface EuiFieldSchema {
   decimal?: number;
   /** Allowed values (or value/caption pairs); renders a selector. */
   selection_list?: (string | EuiFieldOption)[] | null;
-  /** Images per selection entry (not rendered yet). */
-  selection_images?: string[] | null;
+  /** Image names per selection entry; drawn when the host passes their URLs (`images`). */
+  selection_images?: (string | null)[] | null;
   /** false hides the field. */
   enabled?: boolean;
   /** false shows the field read-only. */

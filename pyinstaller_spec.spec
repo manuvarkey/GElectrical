@@ -6,6 +6,7 @@ added_files = [
          ( 'gelectrical/gtk/interface/*.glade', 'gelectrical/gtk/interface' ),
 		 ( 'gelectrical/gtk/interface/*.ui', 'gelectrical/gtk/interface' ),
          ( 'gelectrical/gtk/interface/*.png', 'gelectrical/gtk/interface' ),
+         ( 'gelectrical/fonts/*', 'gelectrical/fonts' ),
          ( 'gelectrical/database/*.csv', 'gelectrical/database' ),
          ( 'gelectrical/database/acb_legrand/*.json', 'gelectrical/database/acb_legrand' ),
          ( 'gelectrical/database/acb_lnt/*.json', 'gelectrical/database/acb_lnt' ),

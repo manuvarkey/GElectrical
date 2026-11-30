@@ -9,7 +9,9 @@
   validates: messages in `errors` come from the host and keep the typed text
   visible. A field with `click_to_edit_message` shows the message until it is
   clicked. The `field-after` slot adds host content under a field (for
-  example a preview). Keyboard: Tab
+  example a preview). Font fields get a family list and a size when the host
+  passes `font-families`; selection lists show their images when the host
+  passes `images` (URL by image name). Keyboard: Tab
   moves between fields, Enter commits, Escape reverts, Space toggles a check
   box, Alt+Down or Enter opens a selector.
 -->
@@ -85,6 +87,43 @@
               :error-message="errors[row.field.code]"
               :title="row.field.tooltip"
               @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
+            >
+              <template v-if="row.images" #option="scope">
+                <QItem v-bind="scope.itemProps" class="eui-inspector__image-option">
+                  <QItemSection avatar>
+                    <img
+                      v-if="row.images[scope.index]"
+                      class="eui-inspector__image"
+                      :src="row.images[scope.index]"
+                      alt=""
+                    />
+                  </QItemSection>
+                  <QItemSection>{{ scope.opt.label }}</QItemSection>
+                </QItem>
+              </template>
+              <template v-if="row.images" #selected-item="scope">
+                <span class="eui-inspector__image-selected">
+                  <img
+                    v-if="imageOf(row, scope.opt.value)"
+                    class="eui-inspector__image eui-inspector__image--small"
+                    :src="imageOf(row, scope.opt.value)"
+                    alt=""
+                  />
+                  {{ scope.opt.label }}
+                </span>
+              </template>
+            </QSelect>
+            <InspectorFontField
+              v-else-if="row.kind === 'font'"
+              :id="row.id"
+              :model-value="stringValue(row.field.code)"
+              :families="fontFamilies ?? []"
+              :readonly="row.readonly"
+              :error="errors[row.field.code]"
+              :mixed="row.mixed"
+              :mixed-placeholder="mixedLabel"
+              :tooltip="row.field.tooltip"
+              @commit="emit('change', { code: row.field.code, value: $event })"
             />
             <input
               v-else-if="row.kind === 'check'"
@@ -140,9 +179,10 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from "vue";
-import { QBtn, QSelect } from "quasar";
+import { QBtn, QItem, QItemSection, QSelect } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
+import InspectorFontField from "./InspectorFontField.vue";
 import InspectorTextField from "./InspectorTextField.vue";
 import type { EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "./types";
 
@@ -165,6 +205,10 @@ export interface EuiPropertyInspectorProps {
   editLabel?: string;
   /** Button label of path fields. */
   openLabel?: string;
+  /** Font families offered by font fields (without it they are text fields). */
+  fontFamilies?: string[];
+  /** Image URLs by name for `selection_images` of selection lists. */
+  images?: Record<string, string>;
 }
 
 const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
@@ -185,10 +229,11 @@ const emit = defineEmits<{ change: [change: EuiFieldChange]; edit: [code: string
 const uid = useId();
 const filter = ref("");
 
-type RowKind = "number" | "select" | "check" | "action" | "text";
+type RowKind = "number" | "select" | "check" | "action" | "font" | "text";
 
 function kindOf(field: EuiFieldSchema): RowKind {
   if (field.selection_list?.length) return "select";
+  if (field.type === "font" && props.fontFamilies?.length) return "font";
   if (field.type === "int" || field.type === "float") return "number";
   if (field.type === "bool") return "check";
   if (field.type === "graph" || field.type === "data" || field.type === "path") return "action";
@@ -221,8 +266,25 @@ const rows = computed(() => {
     readonly: props.readonly || field.editable === false,
     mixed: props.mixed.includes(field.code),
     locked: !!field.click_to_edit_message && !revealed.has(field.code),
+    images: selectionImages(field),
   }));
 });
+
+/** Image URL per selection entry, or null when the field has no images the host provided. */
+function selectionImages(field: EuiFieldSchema): (string | undefined)[] | null {
+  const names = field.selection_images;
+  if (!names?.length || !props.images || !field.selection_list?.length) return null;
+  const urls = field.selection_list.map((_entry, index) => {
+    const name = names[index];
+    return name ? props.images![name] : undefined;
+  });
+  return urls.some(Boolean) ? urls : null;
+}
+
+function imageOf(row: { field: EuiFieldSchema; images: (string | undefined)[] | null }, value: string) {
+  const index = options(row.field).findIndex((option) => option.value === value);
+  return index >= 0 ? row.images?.[index] : undefined;
+}
 
 function numberValue(code: string): number | null {
   const value = props.values[code];
@@ -236,6 +298,23 @@ function stringValue(code: string): string {
 </script>
 
 <style scoped>
+.eui-inspector__image {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--eui-radius);
+}
+.eui-inspector__image--small {
+  width: 20px;
+  height: 20px;
+}
+.eui-inspector__image-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eui-space-2);
+  min-width: 0;
+}
 .eui-inspector {
   display: flex;
   flex-direction: column;

@@ -25,6 +25,7 @@
           :values="values"
           :errors="errors[page] ?? {}"
           :label="`${title} – ${page}`"
+          :font-families="fontFamilies"
           :data-testid="`page-${page}`"
           @change="change"
           @edit="emit('edit', page, $event)"
@@ -66,6 +67,8 @@ const props = withDefaults(
     busy?: boolean;
     /** Counts as a change (for example a theme choice outside the pages). */
     extraDirty?: boolean;
+    /** Font families of font fields (A11: installed and bundled fonts). */
+    fontFamilies?: string[];
   }>(),
   { errors: () => ({}), busy: false, extraDirty: false },
 );

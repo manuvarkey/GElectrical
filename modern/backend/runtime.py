@@ -86,6 +86,9 @@ class Job:
 
 class Runtime:
     def __init__(self, emit=None, settings=None, history_limit=DEFAULT_HISTORY_LIMIT, create_main=True):
+        # Bundled fonts before any text is measured or drawn (A11)
+        from gelectrical.core.fonts import register_bundled_fonts
+        register_bundled_fonts()
         registry.load_services()
         from .services.settings import SettingsStore
         self._emit = emit or (lambda message: None)

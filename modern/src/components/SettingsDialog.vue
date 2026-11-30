@@ -11,6 +11,7 @@
     :errors="errors"
     :busy="busy"
     :extra-dirty="choice !== theme.preference.value"
+    :font-families="settings?.font_families"
     @close="emit('update:modelValue', false)"
     @apply="apply"
     @edit="(_page, code) => code === 'library_path' && emit('open-library')"

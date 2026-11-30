@@ -250,3 +250,37 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await dialog.getByRole("button", { name: "Close" }).first().click();
   await expect(dialog).toBeHidden();
 });
+
+test("font chooser with bundled fonts (A11) and selection list images (C01)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+
+  // A11 (owner decision): family from the installed and bundled fonts, size apart
+  await ribbon(page, "View", "settings");
+  const program = page.getByRole("dialog", { name: "Settings" });
+  await program.getByRole("tab", { name: "Interface" }).click();
+  const report = program.locator('[data-field="report_font"]');
+  await expect(report.getByRole("spinbutton", { name: "Font size (pt)" })).toBeVisible();
+  await report.locator(".q-field").click();
+  await page.keyboard.type("Iose");
+  await page.getByRole("option", { name: "Iosevka", exact: true }).click();
+  await report.getByRole("spinbutton", { name: "Font size (pt)" }).fill("11");
+  await report.getByRole("spinbutton", { name: "Font size (pt)" }).press("Tab");
+  await program.getByTestId("pages-apply").click();
+  await expect(program).toBeHidden();
+  const stored = await backend<{
+    pages: Record<string, { values: Record<string, unknown> }>;
+    font_warnings: unknown[];
+  }>(page.request, "settings.get");
+  expect(stored.pages.Interface!.values.report_font).toBe("Iosevka 11");
+  expect(stored.font_warnings).toEqual([]);
+
+  // C01 (owner decision): the laying type list shows its pictures
+  const cable = (await elementsOf(page, "element_line_cable"))[0]!;
+  await select(page, cable);
+  const laying = page.getByTestId("element-properties").locator('[data-field="laying_type"]');
+  await expect(laying.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml,/);
+  await laying.locator(".q-field").click();
+  await expect(page.getByRole("option").first().locator("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+});

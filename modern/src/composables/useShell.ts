@@ -127,7 +127,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
       return;
     }
     try {
-      const sheets = await Promise.all(doc.state.sheets.map((s) => client.sheet(doc.id, s.uid)));
+      const [sheets, scenes] = await Promise.all([
+        Promise.all(doc.state.sheets.map((s) => client.sheet(doc.id, s.uid))),
+        Promise.all(doc.state.sheets.map((s) => client.scene(doc.id, s.uid, false).catch(() => null))),
+      ]);
       const describe = (fields: Record<string, unknown>) =>
         [fields.ref, fields.title, fields.sub_title].filter((v) => v !== undefined && v !== "").join(" – ") ||
         "(no reference)";
@@ -148,6 +151,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
         })),
       };
       request.label = label;
+      request.scenes = Object.fromEntries(
+        doc.state.sheets.flatMap((s, i) => (scenes[i] ? [[s.uid, scenes[i]!] as const] : [])),
+      );
+      request.sheet = sheets.find((sheet) => sheet.elements.some((e) => e.uid === uid))?.uid;
       dialogs.state.link = request;
     } catch (error) {
       notifications.notify({ tone: "danger", title: "Could not list the references", text: String(error) });
