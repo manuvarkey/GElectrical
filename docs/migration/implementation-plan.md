@@ -359,10 +359,11 @@ diagnostics and rules-check messages, drawing/report/network exports, help
 and about. Playwright workflows on all sample projects compare every numeric
 result shown with the baseline. Decisions in
 [ADR 0021](../decisions/0021-desktop-vertical-slice.md); evidence in the
-[validation log](validation.md) M9 entry. Packaged build verified on Linux;
-Windows and the native-only features (file dialogs, file association,
-second instance, window close guard) are not yet checked on packaged
-builds.*
+[validation log](validation.md) M9 entry. Packaged build verified on Linux
+and, on 2026-11-30, on Windows (NSIS installer; file dialogs, second instance
+and window close guard pass). Not yet checked on packaged builds: drag-and-drop,
+overwrite confirmation, the documentation link. File association is M14
+(G04).*
 
 - **Objective:** first end-to-end modern app: open a project, view sheets,
   inspect elements, run analysis, see results, export.

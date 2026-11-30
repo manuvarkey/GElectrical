@@ -902,7 +902,8 @@ updates and on resize); status text contrast in the disabled editor.
 ## 2026-11-29 — M9 desktop vertical slice (branch `feat/m9-desktop-slice`)
 
 Status: **implemented; Linux verified (browser workflows and packaged
-`.deb`); Windows and the native-only checks listed below pending.**
+`.deb`); Windows packaged build verified 2026-11-30; the native-only checks
+listed under "Not run" pending.**
 Branched from `master` at `1cb65a7` (M8 and the ADR 0006 acceptance merged).
 Nothing committed at the time of this entry.
 
@@ -940,7 +941,7 @@ Nothing committed at the time of this entry.
 | --- | --- |
 | Playwright workflows against the real backend, open → analyse → export on all sample projects | `npm run e2e`: 6 tests pass in about 35 s (Chromium, headless). Each sample (`sample`, `kerala_inspectorate_sample`, `voltage_test`) is opened through the open dialog, analysed from the ribbon with the baseline `pf_bal` settings (set through the backend: the analysis settings dialog is M12), exported (drawing PDF, report HTML + PDF, network JSON), saved as and saved (`.bak` kept). Further tests: node results and message selection, unsaved guard (cancel, discard), undo/redo from the ribbon, two documents, open error, help and about |
 | Results shown equal baseline values | Every numeric result field of every element with results, read from the inspector after selecting the element on the drawing: 186 values (68 + 59 + 59) equal `tests/baseline/<project>/pf_bal/results.json` within the display rounding (`decimal` places of the field) |
-| Packaged build on Windows and Linux | Linux: `pixi run -e bundle bundle-backend`, then `npm run tauri:build` (3 min 27 s, release) → `GElectrical_0.1.0_amd64.deb` 371.9 MiB (M5: 371 MiB). Windows: **not built here** (sidecar workflow on a pull request) |
+| Packaged build on Windows and Linux | Linux: `pixi run -e bundle bundle-backend`, then `npm run tauri:build` (3 min 27 s, release) → `GElectrical_0.1.0_amd64.deb` 371.9 MiB (M5: 371 MiB). Windows: built and installed locally on 2026-11-30, see [Packaged Windows checks](#packaged-windows-checks-2026-11-30-master-4b8035b-windows-11) |
 
 ### Packaged Linux checks (unpacked `.deb`, desktop session, AMD Ryzen 7 7445HS)
 
@@ -950,6 +951,23 @@ Nothing committed at the time of this entry.
 | `.gepro` on the command line (A03), relative path | Opened in the window (`project.open` in the backend log) |
 | Second launch with another file (single instance) | Second process exits 0; the running window opens the file; both files in `recent.json` |
 | Shell terminated (SIGTERM) | Shell and backend gone, no orphan process |
+
+### Packaged Windows checks (2026-11-30, `master` 4b8035b, Windows 11)
+
+Environment: pixi 0.85.0 (as CI; pixi 0.81 re-solves `pixi.lock` because it
+records virtual packages differently), Node 24.20.0, Rust 1.99.0.
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e bundle bundle-backend --weasyprint-dir …` | Passes; sidecar 914.3 MB counted, 2422 files (CI: 919.9 MB, 2423); import check 13.68 s. WeasyPrint 70.0 from `weasyprint-windows-onedir.zip`, SHA-256 `ab1151f2…7d53` (same as CI). PyInstaller repeats the `mkl_rt.dll`/`impi.dll` warnings already seen in CI |
+| `pixi run sidecar-smoke` (frozen backend, WeasyPrint executable) | OK, 2 runs: ready 4.56 / 3.47 s, open 0.06 / 0.05 s, analysis 9.41 / 8.38 s then 4.52 / 4.67 s, report 6.86 / 8.71 s, drawing 0.18 / 0.17 s; orphan exit 0.45 s. About twice the CI runner's times |
+| `npm run tauri:build:windows` | `GElectrical_0.1.0_x64-setup.exe` (NSIS) 216.57 MiB (CI: 218.25 MiB); release build 2 min 27 s |
+| Install (owner, by hand) | Installed to `C:\Program Files\GElectrical` (per-machine) |
+| File dialogs (open, save, save as) | Work (owner check) |
+| `.gepro` passed by Windows "Open with" (command line, A03) | Opens (owner check) |
+| Second instance with another file | Opens in the running window (owner check) |
+| Window close guard with unsaved changes | Asks before closing (owner check) |
+| `.gepro` file association | Not registered: no `bundle.fileAssociations` in the Tauri configuration; registry has no `.gepro` class. Expected: association is G04, milestone M14 |
 
 ### Other checks
 
@@ -962,9 +980,11 @@ Nothing committed at the time of this entry.
 
 ### Not run or not verified
 
-- Windows build and packaged checks (sidecar workflow), `tauri:dev`.
-- Native-only features on a packaged build: file dialogs (open, save with
-  overwrite confirmation, folder), drag-and-drop of files onto the window,
-  the window close guard, opening the documentation URL through the opener.
+- `tauri:dev`; `npm run e2e` on Windows.
+- Native-only features on a packaged build: overwrite confirmation and the
+  folder dialog, drag-and-drop of files onto the window, opening the
+  documentation URL through the opener (Linux and Windows); file dialogs and
+  the window close guard on Linux. File dialogs, second instance and the
+  close guard pass on Windows (above).
 - WebKit (WebKitGTK/WKWebView) runs of the Playwright workflows (Chromium only).
 - `pixi run smoke`, regression baselines (no engine change).
