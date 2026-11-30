@@ -4,6 +4,8 @@
 // intents. Several requests may be in flight; the transport matches replies.
 import { createBridgeTransport, createTauriTransport, inTauri, type Transport } from "./transport";
 import type {
+  AnalysisDialogSettings,
+  AnalysisDialogValues,
   AnalysisResults,
   BackendErrorData,
   BackendEvent,
@@ -130,8 +132,22 @@ export class BackendClient {
   redo = (session: string) => this.request<unknown>("history.redo", {}, session);
 
   // analysis and exports (jobs) -----------------------------------------------
-  startAnalysis = (session: string, rulesCheck = true) =>
-    this.request<JobStarted>("analysis.start", { rules_check: rulesCheck }, session);
+  analysisSettings = (session: string) => this.request<AnalysisDialogSettings>("analysis.settings", {}, session);
+  /** Runs the analysis; `settings` are stored in the project first (one undo entry when they change). */
+  startAnalysis = (
+    session: string,
+    options: { settings?: AnalysisDialogValues; rulesCheck?: boolean; exportFolder?: string | null } = {},
+  ) =>
+    this.request<JobStarted>(
+      "analysis.start",
+      {
+        ...(options.settings ? { settings: options.settings } : {}),
+        rules_check: options.rulesCheck ?? false,
+        ...(options.exportFolder ? { export_folder: options.exportFolder } : {}),
+      },
+      session,
+    );
+  clearResults = (session: string) => this.request<unknown>("analysis.clear", {}, session);
   rulesCheck = (session: string) => this.request<JobStarted>("analysis.rules_check", {}, session);
   cancelJob = (session: string, job: string) => this.request<unknown>("analysis.cancel", { job }, session);
   job = (session: string, job: string) => this.request<JobInfo>("analysis.job", { job }, session);
@@ -141,6 +157,8 @@ export class BackendClient {
   exportReport = (session: string, folder: string) => this.request<JobStarted>("export.report", { folder }, session);
   exportNetworkJson = (session: string, path: string) =>
     this.request<JobStarted>("export.network_json", { path }, session);
+  printPdf = (session: string, withResults: boolean) =>
+    this.request<JobStarted>("export.print_pdf", { with_results: withResults }, session);
 }
 
 let client: BackendClient | null = null;

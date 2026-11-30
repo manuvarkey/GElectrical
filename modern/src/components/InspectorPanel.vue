@@ -109,10 +109,15 @@
       </p>
       <table v-if="results.length" class="inspector__results" :aria-label="`Results of ${title}`" data-testid="results">
         <tbody>
-          <tr v-for="field in results" :key="field.code" :data-result="field.code">
-            <th scope="row">{{ field.caption || field.code }}</th>
-            <td>{{ formatResult(field) }}</td>
-          </tr>
+          <template v-for="field in results" :key="field.code">
+            <tr :data-result="field.code">
+              <th scope="row">{{ field.caption || field.code }}</th>
+              <td>{{ formatResult(field) }}</td>
+            </tr>
+            <tr v-if="showResultGraphs && isResultGraph(field)" class="inspector__graph-row">
+              <td colspan="2"><ResultGraph :field="field" /></td>
+            </tr>
+          </template>
         </tbody>
       </table>
       <p v-else class="inspector__empty">
@@ -132,6 +137,7 @@
 import { computed, defineAsyncComponent } from "vue";
 import { QBtn, QTab, QTabs } from "quasar";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
+import { isResultGraph } from "../charts";
 import { formatResult } from "../format";
 import type { EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type {
@@ -146,6 +152,7 @@ import type {
 
 // Charts load with the first preview (ECharts stays out of the start bundle)
 const FieldPreview = defineAsyncComponent(() => import("./FieldPreview.vue"));
+const ResultGraph = defineAsyncComponent(() => import("./ResultGraph.vue"));
 
 export interface InsertProperties {
   name: string;
@@ -172,6 +179,8 @@ const props = withDefaults(
     multipleValues?: Record<string, EuiFieldValue>;
     profiles?: LoadProfiles | null;
     showGraphs?: boolean;
+    /** Program setting "Show graphs in field view" for result graphs (C05). */
+    showResultGraphs?: boolean;
   }>(),
   {
     errors: () => ({}),
@@ -183,6 +192,7 @@ const props = withDefaults(
     multipleValues: () => ({}),
     profiles: null,
     showGraphs: true,
+    showResultGraphs: true,
   },
 );
 const emit = defineEmits<{
@@ -274,5 +284,8 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 }
 .inspector__results td {
   text-align: right;
+}
+.inspector__results .inspector__graph-row td {
+  padding: 0;
 }
 </style>

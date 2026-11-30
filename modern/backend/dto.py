@@ -163,15 +163,19 @@ def result_fields(res_fields):
     for code, field in res_fields.items():
         record = {'code': code, 'caption': field.get('caption', ''), 'unit': field.get('unit', ''),
                   'type': field.get('type'), 'value': field.get('value'), 'decimal': field.get('decimal')}
+        if field.get('graph_options'):
+            record['graph_options'] = _graph_options(field)   # result graphs (C05)
         out.append(record)
     return json_safe(out)
 
 
-def message_list(results, key_to_uid, node_key):
+def message_list(results, key_to_uid, node_key, node_elements=None):
     """Diagnostics / rules check messages (MessageView format) as
-    ``[{category, severity, text, uids, nodes}]``. ``key_to_uid`` maps
-    ``(page, index)`` to element uids; ``node_key`` maps global node numbers
-    to node keys."""
+    ``[{category, severity, text, uids, nodes, node_uids}]``. ``key_to_uid``
+    maps ``(page, index)`` to element uids; ``node_key`` maps global node
+    numbers to node keys; ``node_elements`` maps them to the uids of the
+    elements at the node, which the legacy select callback selected
+    (``ProjectModel.select_networkmodel``)."""
     messages = []
     if not results:
         return messages
@@ -184,15 +188,18 @@ def message_list(results, key_to_uid, node_key):
             else:
                 severity = 'info'
                 text = head
-            uids, nodes = [], []
+            uids, nodes, node_uids = [], [], []
             for kind, ids in (item[1] if len(item) > 1 and item[1] else []):
                 if kind == 'node':
                     nodes += [node_key(n) for n in ids]
+                    if node_elements:
+                        for n in ids:
+                            node_uids += [uid for uid in node_elements(n) if uid not in node_uids]
                 else:
                     for key in ids:
                         uid = key_to_uid.get(tuple(key))
                         if uid:
                             uids.append(uid)
             messages.append({'category': category, 'severity': severity, 'text': text,
-                             'uids': uids, 'nodes': nodes})
+                             'uids': uids, 'nodes': nodes, 'node_uids': node_uids})
     return json_safe(messages)

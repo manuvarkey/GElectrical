@@ -1122,3 +1122,71 @@ font fall-back and the test settings store leaving the style untouched.
 - Selection list images (C01 stays In progress).
 - `pixi run smoke`, regression baselines (no engine change).
 - Owner approval of the rows marked Changed (A11, A13, C02, C04).
+
+## 2026-11-30 — M12 analysis, results, messages, rules check and reports (branch `feat/m12-analysis-reports`)
+
+Status: **implemented; services, Vitest, Storybook and browser workflows
+verified on Linux (Chromium); packaged desktop build not rebuilt.** Branched
+from `master` at `98138f5`. Committed on the branch with this entry.
+
+- Scope: [plan M12](implementation-plan.md#m12--analysis-results-messages-rules-check-and-reports),
+  rows C05, C06, E01–E12, F01–F07, B26; decisions in
+  [ADR 0024](../decisions/0024-analysis-results-reports.md).
+- Backend (additive): query `analysis.settings`; job `export.print_pdf`;
+  `analysis.start(export_folder)` and the `export` setting (stored as
+  `export_results`); a completed run with export on writes the legacy export
+  folder; `ResultField.graph_options`; `Message.node_uids`; analysis summary
+  `export`. `json_safe` now turns ranges into lists (time steps of
+  time-series results were sent as the text `range(0, 24)`). Method table
+  and schemas regenerated. No engine module changed (`gelectrical/`
+  untouched), so `pixi run smoke` and the regression baselines were not
+  rerun.
+- Frontend: `AnalysisDialog.vue` (F5), rules check as its own command
+  again (M9 ran it with every analysis), *Clear results*, *Print* (Ctrl+P),
+  `ResultGraph.vue` in the inspector results, message selection with the
+  elements at message nodes in the warning colour (`SchematicView`
+  `highlight`). Tauri capability: `opener:allow-open-path` limited to
+  `$TEMP/gelectrical-print/*`. EngineeringUI: `print` and `eraser` icons.
+  No new dependencies.
+- Environment: pixi 0.85.0, Node 24.21.0, Playwright 1.65.0 (Chromium
+  headless shell), Linux 7.0 (Ubuntu desktop).
+
+### Results against the M12 acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| Report PDF content parity (text extraction diff and visual review) | `test_report_text_equals_baseline`: the report exported with `export.report` after a run in the baseline file-settings mode equals `report.txt` on all 9 projects with a report. Only difference allowed: the Simulation settings listed in the report that the run itself stored (the baseline capture ran without the dialog). `report.pdf` is written each time. Visual review of the PDF: not done |
+| Drawing PDF visual diff within threshold | `test_drawing_pdf_sheets_equal_baseline` on all 17 projects: the PDF has one page per sheet; for completed runs the sheets of the analysed copy that the PDF is drawn from, rasterized in a process isolated like the baseline capture, differ from `drawing_*.png` by at most `HEADLESS_CAIRO_TEXT_PIXEL_FRACTION` (unchanged). Without the isolation the user's fontconfig file changed the text raster (1.0–1.7 % on the sample projects) |
+| Rules-check messages equal baseline | `test_analysis_baseline.py` (unchanged, rules check through the services) passes on every project; the workflows run *Rules check* from the ribbon and show the baseline messages |
+| Export folder contents equal legacy set | `test_analysis_export_folder_holds_the_legacy_files` and the workflow `a run with export writes the analysis export folder`: `network.html`, `graph.html`, `network.json`, `report.html`, `report.css`, `report.pdf`, `drawing.pdf`; nothing exported after critical diagnostics |
+
+Other evidence: dialog values and storage with the legacy label *Update
+analysis settings*; time-series result graphs carry their graph options and
+draw in the inspector; message `node_uids` equal the members of the message
+nodes; clearing results changes no revision, undo entry or unsaved mark;
+impedance results follow *Display short circuit impedance values* (E08);
+print PDF in the print folder and the notification in the browser.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test-services` | 175 passed (139 before; new: 36 in `test_analysis_reports.py`) |
+| `npm run check` | Passes: Prettier, boundary, licences, tool tests, `vue-tsc`, EngineeringUI 199 tests, app 29 tests (new `charts.spec.ts`), library and app builds |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 24 passed (6 M9 updated for the dialog and the rules-check command, 7 M10, 5 M11, 6 new M12 workflows in `modern/e2e/analysis.spec.ts`) |
+| `cargo check` in `modern/src-tauri/` | Passes with the new capability |
+
+### Not run or not verified
+
+- Packaged desktop build: printing through the system viewer, the folder
+  chooser of the analysis dialog and the opener scope on Windows and Linux.
+- Hand check in the browser of the new dialog and result graphs by eye,
+  both themes.
+- Visual review of the report PDF; rasterizing the drawing PDF itself (no
+  PDF renderer in the test environment).
+- `pixi run smoke`, regression baselines (no engine change).
+- Owner approval of E10 *Changed* (clearing results is no longer an undo
+  entry).
+- Known gap from M11: opening a user library folder with
+  `opener:openPath` in the desktop app has no capability yet.

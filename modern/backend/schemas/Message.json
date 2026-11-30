@@ -5,6 +5,12 @@
     "category": {
       "type": "string"
     },
+    "node_uids": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "nodes": {
       "items": {
         "type": "string"

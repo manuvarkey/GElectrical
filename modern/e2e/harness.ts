@@ -116,3 +116,61 @@ export function matches(displayed: number, expected: number, decimal: number): b
   const rounding = 0.5 * 10 ** -decimal;
   return Math.abs(displayed - expected) <= rounding * 1.0001 + 1e-6 * Math.abs(expected) + 1e-12;
 }
+
+/** Sets a Quasar toggle of the analysis settings dialog. */
+export async function setToggle(page: Page, testId: string, value: boolean) {
+  const toggle = page.getByTestId(testId);
+  if ((await toggle.getAttribute("aria-checked")) !== String(value)) await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", String(value));
+}
+
+export interface AnalysisOptions {
+  diagnostics?: boolean;
+  powerflow?: boolean;
+  method?: "Power flow" | "Power flow with diversity" | "Time series";
+  threePhase?: boolean;
+  scSym?: boolean;
+  scGf?: boolean;
+  /** Export results to this folder (F06); `false` turns export off. */
+  exportFolder?: string | false;
+}
+
+/** Runs the analysis through the analysis settings dialog (E01, F5). */
+export async function runAnalysis(page: Page, options: AnalysisOptions = {}) {
+  await ribbon(page, "Analysis", "analyse");
+  const dialog = page.getByRole("dialog", { name: "Analysis settings" });
+  await expect(dialog).toBeVisible();
+  const toggles: [keyof AnalysisOptions, string][] = [
+    ["diagnostics", "analysis-diagnostics"],
+    ["powerflow", "analysis-powerflow"],
+    ["threePhase", "analysis-three-phase"],
+    ["scSym", "analysis-sc-sym"],
+    ["scGf", "analysis-sc-gf"],
+  ];
+  for (const [key, testId] of toggles) {
+    const value = options[key];
+    if (typeof value === "boolean") await setToggle(page, testId, value);
+  }
+  if (options.method) {
+    await page.getByTestId("analysis-pf-method").click();
+    await page.getByRole("option", { name: options.method, exact: true }).click();
+  }
+  if (options.exportFolder === false) await setToggle(page, "analysis-export", false);
+  else if (options.exportFolder) {
+    await setToggle(page, "analysis-export", true);
+    await page.getByTestId("analysis-folder").locator("input").fill(options.exportFolder);
+  }
+  await page.getByTestId("analysis-run").click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The settings of the baseline `pf_bal` mode in the dialog. */
+export const PF_BAL_DIALOG: AnalysisOptions = {
+  diagnostics: true,
+  powerflow: true,
+  method: "Power flow",
+  threePhase: false,
+  scSym: true,
+  scGf: true,
+  exportFolder: false,
+};

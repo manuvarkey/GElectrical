@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // M9 acceptance workflows: open → analyse → export on every sample project
 // through the shell and the real backend; the results shown equal the
-// regression baseline (tests/baseline/<project>/pf_bal).
+// regression baseline (tests/baseline/<project>/pf_bal). Since M12 the run
+// goes through the analysis settings dialog and the rules check is its own
+// command, as in the legacy app.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,8 +17,9 @@ import {
   fileSize,
   matches,
   openProject,
-  PF_BAL,
+  PF_BAL_DIALOG,
   ribbon,
+  runAnalysis,
   SAMPLES,
   startApp,
   statusBar,
@@ -34,13 +37,11 @@ for (const sample of SAMPLES) {
     await startApp(page);
     await openProject(page, sample.file);
 
-    // The baseline mode (E01, the analysis settings dialog, is M12): set through the backend
+    // The baseline mode through the analysis settings dialog (E01); Run stores it in the project
     const session = await activeSession(page.request);
-    await backend(page.request, "project.set_settings", { values: { Simulation: PF_BAL } }, session);
-    await expect(page).toHaveTitle(/^\*/);
-
-    await ribbon(page, "Analysis", "analyse");
+    await runAnalysis(page, PF_BAL_DIALOG);
     await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
+    await expect(page).toHaveTitle(/^\*/);
 
     // Results shown for every element with results equal the baseline
     const expected = baseline(sample.name, "results.json");
@@ -77,7 +78,9 @@ for (const sample of SAMPLES) {
     }
     expect(compared).toBeGreaterThan(0);
 
-    // Messages panel: the rules-check messages of the baseline
+    // Rules check (E11) and the Messages panel: the rules-check messages of the baseline
+    await ribbon(page, "Analysis", "rules-check");
+    await waitForNotice(page, "Rules check finished");
     const rules = Object.values(baseline(sample.name, "rules.json")).flat().length;
     if (rules) await expect(page.getByRole("heading", { name: "Rules check" })).toBeVisible();
 
@@ -118,7 +121,7 @@ for (const sample of SAMPLES) {
 test("result nodes show node results and messages select elements", async ({ page }) => {
   await startApp(page);
   await openProject(page, SAMPLES[0]!.file);
-  await ribbon(page, "Analysis", "analyse");
+  await runAnalysis(page, PF_BAL_DIALOG);
   await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
   const node = page.locator(".sch-overlay [data-id]").first();
   await expect(node).toBeAttached();
@@ -127,6 +130,8 @@ test("result nodes show node results and messages select elements", async ({ pag
   await node.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
   await expect(page.locator(`[data-id="${key}"][aria-selected="true"]`)).toHaveCount(1);
   await expect(page.getByTestId("results")).toContainText("V");
+  await ribbon(page, "Analysis", "rules-check");
+  await waitForNotice(page, "Rules check finished");
   const message = page.getByRole("region", { name: "Messages" }).locator("button:not([disabled])").first();
   await message.click();
   await expect(statusBar(page)).not.toContainText("Nothing selected");

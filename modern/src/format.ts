@@ -15,7 +15,7 @@ export function formatValue(value: unknown, decimal: number | null | undefined):
   return String(value);
 }
 
-/** Text of a result field; time-series (graph) results show their summary text (graphs arrive with M12). */
+/** Text of a result field; time-series (graph) results show their summary text above the graph (C05). */
 export function formatResult(field: ResultField): string {
   const value = field.value;
   const text =

@@ -13,6 +13,8 @@ export interface RibbonState {
   canRedo: boolean;
   /** Current (not stale) completed results. */
   hasResults: boolean;
+  /** Any stored results, also stale or incomplete ones (Clear results). */
+  anyResults?: boolean;
   /** Legacy action descriptions of the next undo and redo (B25). */
   undoText?: string;
   redoText?: string;
@@ -172,14 +174,22 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               label: "Run analysis",
               icon: "power-flow",
               shortcut: "F5",
-              tooltip: "Diagnostics, power flow and short circuit with the project's simulation settings",
+              tooltip: "Analysis settings, then diagnostics, power flow and short circuit",
               disabled: offline || state.running,
             },
             {
               id: "rules-check",
               label: "Rules check",
               icon: "check",
+              tooltip: "Electrical rules check; needs power flow and both short circuit calculations",
               disabled: offline || state.running || !state.hasResults,
+            },
+            {
+              id: "clear-results",
+              label: "Clear results",
+              icon: "eraser",
+              tooltip: "Removes the analysis results and node markers",
+              disabled: offline || state.running || !state.anyResults,
             },
             { id: "cancel", label: "Cancel", icon: "stop", disabled: !state.running },
           ],
@@ -202,6 +212,14 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           label: "Export",
           commands: [
             { id: "export-drawing", label: "Drawing PDF", icon: "export", disabled: offline || state.running },
+            {
+              id: "print",
+              label: "Print",
+              icon: "print",
+              shortcut: "Ctrl+P",
+              tooltip: "Opens the drawing PDF in the system viewer for printing",
+              disabled: offline || state.running,
+            },
             {
               id: "export-report",
               label: "Report",

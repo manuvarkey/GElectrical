@@ -102,3 +102,19 @@ export function profileAxes(options?: GraphOptions | null): ProfileAxes {
     yStep: y[2] ?? 0.05,
   };
 }
+
+/** Axes of a time-series result graph from its graph options (labels and limits from Python). */
+export function resultGraphAxes(options?: GraphOptions | null): { x: EuiAxisSpec; y: EuiAxisSpec } {
+  const x = options?.x_limits ?? [0, 23];
+  const y = options?.y_limits ?? [0, 1];
+  return {
+    x: { label: options?.x_label ?? "Time (Hr)", unit: "", range: [x[0] ?? 0, x[1] ?? 23] },
+    y: { label: options?.y_label ?? "", unit: "", range: [y[0] ?? 0, y[1] ?? 1] },
+  };
+}
+
+/** A result field drawn as a graph (time-series results). */
+export function isResultGraph(field: { type: string | null; value: unknown }): boolean {
+  const value = field.value;
+  return field.type === "graph" && Array.isArray(value) && typeof value[0] === "string" && Array.isArray(value[1]);
+}

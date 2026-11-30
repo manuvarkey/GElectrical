@@ -7,8 +7,10 @@
 // document.
 import { computed, reactive, ref, shallowRef } from "vue";
 import { BackendError, type BackendClient } from "../services/backend";
-import { choosePath } from "../services/native";
+import { choosePath, openPath as openWithSystem } from "../services/native";
 import type {
+  AnalysisDialogSettings,
+  AnalysisDialogValues,
   AnalysisResults,
   BackendEvent,
   BackendScene,
@@ -20,7 +22,7 @@ import { useDialogs } from "./useDialogs";
 
 export interface RunningJob {
   id: string;
-  kind: "analysis" | "rules_check" | "export";
+  kind: "analysis" | "rules_check" | "export" | "print";
   label: string;
   stage: string;
   fraction: number;
@@ -34,8 +36,16 @@ export interface ProjectDocument {
   activeSheet: string;
   scenes: Record<string, BackendScene>;
   selection: string[];
+  /** The selection came from a message: drawn in the warning colour (B26). */
+  highlight: boolean;
   results: AnalysisResults | null;
   job: RunningJob | null;
+}
+
+/** The analysis settings dialog (E01) of a document. */
+export interface AnalysisDialogState {
+  session: string;
+  settings: AnalysisDialogSettings;
 }
 
 export interface Notice {
@@ -80,6 +90,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
   const recent = shallowRef<RecentProject[]>([]);
   const connected = ref(false);
   const backendError = ref("");
+  const analysisDialog = shallowRef<AnalysisDialogState | null>(null);
 
   const active = computed(() => documents.value.find((doc) => doc.id === activeId.value) ?? null);
   const activeScene = computed(() => {
@@ -109,6 +120,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       activeSheet: state.sheets[0]?.uid ?? "",
       scenes: {},
       selection: [],
+      highlight: false,
       results: null,
       job: null,
     }) as ProjectDocument;
@@ -202,10 +214,14 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       notify({ tone: "info", title: `${job.label} cancelled` });
     } else if (job.kind === "export") {
       notify({ tone: "success", title: `${job.label} finished`, text: job.output });
+    } else if (job.kind === "print") {
+      void openPrintPdf(doc, event.job);
     } else {
       void refresh(doc, false).then(() => {
         const summary = doc.state.analysis;
         if (summary?.error) notify({ tone: "warning", title: `${job.label} stopped`, text: summary.error });
+        else if (job.kind === "analysis" && summary?.export)
+          notify({ tone: "success", title: "Analysis finished; results exported", text: summary.export.folder });
         else notify({ tone: "success", title: `${job.label} finished` });
       });
     }
@@ -396,13 +412,18 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
   }
 
   function select(ids: string[]) {
-    if (active.value) active.value.selection = ids;
+    if (!active.value) return;
+    active.value.selection = ids;
+    active.value.highlight = false;
   }
 
-  /** Selects message targets, showing the sheet of the first element. */
-  async function reveal(uids: string[], nodes: string[] = []) {
+  /** Selects message targets in the warning colour (B26), showing the sheet of
+   *  the first element. Node messages select the elements at the nodes, as the
+   *  legacy select callback did, and the result node markers. */
+  async function reveal(uids: string[], nodes: string[] = [], nodeUids: string[] = []) {
     const doc = active.value;
     if (!doc) return;
+    uids = [...uids, ...nodeUids.filter((uid) => !uids.includes(uid))];
     const ids = [...uids, ...nodes];
     const onSheet = (sheet: string) => doc.scenes[sheet]?.elements.some((e) => uids.includes(e.id));
     let sheet = doc.state.sheets.find((s) => onSheet(s.uid))?.uid;
@@ -416,6 +437,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
     if (sheet && sheet !== doc.activeSheet) await showSheet(sheet);
     doc.selection = ids;
+    doc.highlight = ids.length > 0;
   }
 
   // -- analysis and exports --------------------------------------------------
@@ -444,9 +466,63 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
   }
 
+  /** Opens the analysis settings dialog (E01); the run starts from the dialog. */
   async function analyse() {
     const doc = active.value;
-    if (doc) await startJob(doc, "analysis", "Analysis", () => client.startAnalysis(doc.id, true));
+    if (!doc) return;
+    if (doc.job) {
+      notify({ tone: "warning", title: `${doc.job.label} is still running` });
+      return;
+    }
+    try {
+      analysisDialog.value = { session: doc.id, settings: await client.analysisSettings(doc.id) };
+    } catch (error) {
+      report(error, "Analysis settings unavailable");
+    }
+  }
+
+  /** Runs the analysis with the dialog values; they are stored in the project
+   *  first (legacy dialog). With export on, a completed run writes the export folder (F06). */
+  async function runAnalysis(values: AnalysisDialogValues, folder: string | null) {
+    const dialog = analysisDialog.value;
+    const doc = dialog ? find(dialog.session) : undefined;
+    analysisDialog.value = null;
+    if (!doc) return;
+    await startJob(doc, "analysis", "Analysis", () =>
+      client.startAnalysis(doc.id, { settings: values, exportFolder: values.export ? folder : null }),
+    );
+  }
+
+  /** Clears the results and the node markers (E10). */
+  async function clearResults() {
+    const doc = active.value;
+    if (!doc?.state.analysis) return;
+    try {
+      await client.clearResults(doc.id);
+      doc.highlight = false;
+    } catch (error) {
+      report(error, "Could not clear the results");
+    }
+  }
+
+  /** Print (F02 Changed): the drawing PDF opens in the system viewer, which prints it. */
+  async function printDrawing() {
+    const doc = active.value;
+    if (!doc) return;
+    const withResults = !!doc.state.analysis && !doc.state.analysis.stale && doc.state.analysis.completed;
+    await startJob(doc, "print", "Print", () => client.printPdf(doc.id, withResults));
+  }
+
+  async function openPrintPdf(doc: ProjectDocument, job: string) {
+    try {
+      const info = await client.job(doc.id, job);
+      const path = (info.result as { path?: string } | undefined)?.path;
+      if (!path) return;
+      await openWithSystem(path);
+      notify({ tone: "info", title: "Drawing opened for printing", text: path });
+    } catch (error) {
+      report(error, "Could not open the drawing for printing");
+    }
   }
 
   async function rulesCheck() {
@@ -534,6 +610,10 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     select,
     reveal,
     analyse,
+    analysisDialog,
+    runAnalysis,
+    clearResults,
+    printDrawing,
     rulesCheck,
     cancelJob,
     exportDrawing,

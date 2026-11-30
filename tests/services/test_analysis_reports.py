@@ -1,0 +1,296 @@
+"""Analysis settings, results, messages and outputs through the services (M12).
+
+Feature rows E01, E08, E10, C05, C06/B26, F01–F07 of the feature inventory:
+
+* the analysis settings dialog values and their storage (legacy label);
+* the analysis export folder holds the legacy file set (F06);
+* the report exported through the services equals ``report.txt`` of the
+  regression baseline (text extraction, F03–F05);
+* the sheets the drawing PDF is made from equal the baseline drawings within
+  the headless raster tolerance, and the PDF has one page per sheet (F01);
+* time-series result graphs carry their graph options (C05);
+* messages name the elements at their nodes (legacy select callback, B26);
+* the print PDF is written to the print folder (F02 Changed);
+* short-circuit impedances follow the Simulation setting (E08).
+"""
+
+import os
+import re
+import sys
+import tempfile
+import types
+import zlib
+
+import pytest
+
+from conftest import ROOT, RADIAL, SAMPLE, wait_job
+
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
+import canonical  # noqa: E402
+import capture  # noqa: E402
+import compare  # noqa: E402
+
+BASELINE = os.path.join(ROOT, 'tests', 'baseline')
+PROJECTS = {capture.project_name(f): f for f in capture.default_projects()}
+REPORTS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n, 'report.txt')))
+DRAWINGS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n, 'drawing_0.png')))
+# The baseline file-settings mode: the project's power flow method, every calculation on
+FILE_MODE = {'diagnostics': True, 'powerflow': True, 'sc_sym': True, 'sc_gf': True}
+LEGACY_EXPORT_FILES = {'network.html', 'graph.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
+                       'drawing.pdf'}
+
+
+def _analyse(runtime, path, settings=None, **params):
+    runtime.call('project.open', {'path': path})
+    job = wait_job(runtime, runtime.call('analysis.start', dict(params, settings=settings))['job'])
+    return job
+
+
+def _file_mode_status(name):
+    for mode in os.listdir(os.path.join(BASELINE, name)):
+        status = os.path.join(BASELINE, name, mode, 'status.json')
+        if os.path.exists(status):
+            data = canonical.read_json(status)
+            if data.get('file_settings_mode'):
+                return data
+    return None
+
+
+# -- E01 analysis settings ------------------------------------------------------
+
+def test_analysis_settings_dialog_values_and_storage(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    data = runtime.call('analysis.settings')
+    sim = runtime.call('project.settings')['pages']['Simulation']['values']
+    assert data['values'] == {'diagnostics': sim['run_diagnostics'], 'powerflow': sim['run_powerflow'],
+                              'pf_method': sim['pf_method'], 'three_phase': sim['power_flow_3ph'],
+                              'sc_sym': sim['run_sc_sym'], 'sc_gf': sim['run_sc_gf'],
+                              'export': sim['export_results']}
+    assert data['pf_methods'] == ['Power flow', 'Power flow with diversity', 'Time series']
+    assert set(data['notes']) == {'three_phase', 'Power flow with diversity', 'Time series'}
+    assert data['folder'] == os.path.dirname(SAMPLE)
+
+    # Run stores every dialog value in one entry with the legacy label
+    wanted = dict(data['values'], export=not data['values']['export'], sc_gf=False)
+    job = wait_job(runtime, runtime.call('analysis.start', {'settings': wanted, 'export_folder': None})['job'])
+    assert job['status'] == 'finished'
+    assert runtime.call('analysis.settings')['values'] == wanted
+    state = runtime.call('project.state')
+    assert state['history']['undo_text'] == 'Undo Update analysis settings'
+
+
+def test_export_folder_must_exist_when_export_is_on(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    with pytest.raises(Exception) as excinfo:
+        runtime.call('analysis.start', {'settings': {'export': True},
+                                        'export_folder': os.path.join(tempfile.gettempdir(), 'no-such-folder-x')})
+    assert 'Folder does not exist' in str(excinfo.value)
+    # With export off the folder is ignored
+    job = runtime.call('analysis.start', {'settings': {'export': False}, 'export_folder': '/no/such/folder'})
+    assert wait_job(runtime, job['job'])['status'] == 'finished'
+
+
+# -- F06 analysis export folder -------------------------------------------------
+
+def test_analysis_export_folder_holds_the_legacy_files(runtime, tmp_path):
+    job = _analyse(runtime, SAMPLE, dict(FILE_MODE, export=True), export_folder=str(tmp_path))
+    assert job['status'] == 'finished', job
+    summary = runtime.call('analysis.status')['results']
+    assert summary['export'] == {'folder': str(tmp_path), 'files': sorted(LEGACY_EXPORT_FILES,
+                                                                         key=list(summary['export']['files']).index)}
+    assert set(os.listdir(tmp_path)) == LEGACY_EXPORT_FILES
+    for name in LEGACY_EXPORT_FILES:
+        assert os.path.getsize(tmp_path / name) > 100, name
+    with open(tmp_path / 'drawing.pdf', 'rb') as fp:
+        assert fp.read(5) == b'%PDF-'
+
+
+def test_no_export_after_critical_diagnostics(runtime, tmp_path):
+    name = 'edge__islanded'
+    status = canonical.read_json(os.path.join(BASELINE, name, 'pf_bal', 'status.json'))
+    if not status.get('stopped'):
+        pytest.skip('baseline run of %s does not stop' % name)
+    job = _analyse(runtime, PROJECTS[name], dict(FILE_MODE, export=True), export_folder=str(tmp_path))
+    assert job['status'] == 'finished'
+    assert runtime.call('analysis.status')['results']['export'] is None
+    assert os.listdir(tmp_path) == []
+
+
+# -- F03–F05 report -----------------------------------------------------------
+
+def _stored_setting_lines(text, before, after, fields):
+    """The report lists the Simulation settings. The run stores the dialog
+    values in the project first (as the legacy dialog did); the baseline
+    capture ran the steps without the dialog. Only the values of the
+    settings the run changed are replaced in the expected text."""
+    captions = {f['caption']: f['code'] for f in fields}
+    lines = text.splitlines()
+    for i, line in enumerate(lines[:-1]):
+        code = captions.get(line.strip('| ').strip())
+        if code and before[code] != after[code] and lines[i + 1].strip('| ').strip() == str(before[code]):
+            lines[i + 1] = lines[i + 1].replace(str(before[code]), str(after[code]))
+    return lines
+
+
+@pytest.mark.parametrize('name', REPORTS)
+def test_report_text_equals_baseline(runtime, name, tmp_path):
+    runtime.call('project.open', {'path': PROJECTS[name]})
+    before = runtime.call('project.settings')['pages']['Simulation']['values']
+    job = wait_job(runtime, runtime.call('analysis.start', {'settings': FILE_MODE})['job'])
+    assert job['status'] == 'finished', job
+    simulation = runtime.call('project.settings')['pages']['Simulation']
+    job = wait_job(runtime, runtime.call('export.report', {'folder': str(tmp_path)})['job'])
+    assert job['status'] == 'finished', job
+    assert (tmp_path / 'report.pdf').exists()
+    with open(tmp_path / 'report.html', encoding='utf-8') as fp:
+        text = capture.report_text(fp.read())
+    with open(os.path.join(BASELINE, name, 'report.txt'), encoding='utf-8') as fp:
+        expected = fp.read()
+    got = canonical.normalize_signed_zero(text).splitlines()
+    want = _stored_setting_lines(canonical.normalize_signed_zero(expected), before, simulation['values'],
+                                 simulation['fields'])
+    if got != want:
+        import difflib
+        diff = '\n'.join(list(difflib.unified_diff(want, got, 'baseline', 'services', lineterm='', n=1))[:40])
+        pytest.fail('report text differs\n' + diff)
+
+
+# -- F01 drawing --------------------------------------------------------------
+
+def _pdf_pages(path):
+    """Page objects of a PDF, also inside compressed object streams"""
+    with open(path, 'rb') as fp:
+        data = fp.read()
+    chunks = [data]
+    for match in re.finditer(rb'stream\r?\n', data):
+        try:
+            # A zlib stream ends by itself; binary data may contain end markers
+            chunks.append(zlib.decompressobj().decompress(data[match.end():]))
+        except zlib.error:
+            pass
+    return sum(len(re.findall(rb'/Type\s*/Page(?![a-zA-Z])', chunk)) for chunk in chunks)
+
+
+def _render_analysis_copy(path, folder):
+    """Sheets of the analysed copy, rendered in an isolated process (render_analysis_drawings.py)"""
+    import json
+    import subprocess
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'render_analysis_drawings.py')
+    done = subprocess.run([sys.executable, helper, path, folder], capture_output=True, text=True, timeout=600,
+                          cwd=ROOT)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+@pytest.mark.parametrize('name', DRAWINGS)
+def test_drawing_pdf_sheets_equal_baseline(runtime, name, tmp_path):
+    status = _file_mode_status(name) or {}
+    job = _analyse(runtime, PROJECTS[name], FILE_MODE)
+    failed = [step for step in status.get('steps', []) if not step['ok']]
+    if failed:
+        # A failing calculation step fails the job; the drawing is then exported without results
+        assert job['status'] == 'failed', job
+        completed = False
+    else:
+        assert job['status'] == 'finished', job
+        completed = runtime.call('analysis.status')['results']['completed']
+        assert completed == bool(status.get('completed'))
+    pdf = tmp_path / 'drawing.pdf'
+    job = wait_job(runtime, runtime.call('export.drawing_pdf', {'path': str(pdf)})['job'])
+    assert job['status'] == 'finished', job
+    if completed:
+        assert job['result']['with_results']
+    sheets = len(runtime.call('project.state')['sheets'])
+    assert _pdf_pages(pdf) == sheets
+    if not completed:
+        return   # the baseline draws the analysed project only after a completed run
+    rendered = _render_analysis_copy(PROJECTS[name], str(tmp_path))
+    assert rendered['completed']
+    files = rendered['files']
+    assert files == sorted(f for f in os.listdir(os.path.join(BASELINE, name)) if f.startswith('drawing_'))
+    expected_fonts = canonical.read_json(os.path.join(BASELINE, 'environment.json')).get('fonts')
+    if rendered['fonts'] != expected_fonts:
+        pytest.skip('fonts differ from the baseline environment; raster not compared')
+    for file in files:
+        fraction = compare.png_difference(str(tmp_path / file), os.path.join(BASELINE, name, file))
+        assert fraction <= canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION, (file, fraction)
+
+
+# -- F02 print ----------------------------------------------------------------
+
+def test_print_pdf_goes_to_the_print_folder(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    job = wait_job(runtime, runtime.call('export.print_pdf', {'with_results': False})['job'])
+    assert job['status'] == 'finished', job
+    path = job['result']['path']
+    assert path == os.path.join(tempfile.gettempdir(), 'gelectrical-print', 'sample.pdf')
+    with open(path, 'rb') as fp:
+        assert fp.read(5) == b'%PDF-'
+    os.remove(path)
+
+
+# -- C05 result graphs --------------------------------------------------------
+
+def test_time_series_result_graphs_carry_graph_options(runtime):
+    job = _analyse(runtime, SAMPLE, dict(FILE_MODE, pf_method='Time series', three_phase=False))
+    assert job['status'] == 'finished', job
+    graphs = [field for records in runtime.call('analysis.results')['elements'].values()
+              for field in records if field['type'] == 'graph']
+    assert graphs
+    for field in graphs:
+        title, models = field['value']
+        assert isinstance(title, str) and models
+        options = field['graph_options']
+        assert options['x_label'] == 'Time (Hr)' and options['y_label'].startswith(field['caption'])
+        assert len(options['x_limits']) >= 2 and len(options['y_limits']) >= 2
+        assert models[0]['xval'] == list(range(24)) and len(models[0]['yval']) == 24
+
+
+# -- B26 message targets ------------------------------------------------------
+
+def test_messages_name_the_elements_at_their_nodes(runtime):
+    job = _analyse(runtime, PROJECTS['cov_multisheet'], FILE_MODE, rules_check=True)
+    assert job['status'] == 'finished', job
+    data = runtime.call('analysis.results')
+    members = {node['key']: sorted({uid for uid, _port in node['members']}) for node in data['nodes']}
+    messages = data['diagnostics'] + (data['rules'] or [])
+    with_nodes = [m for m in messages if m['nodes']]
+    assert with_nodes
+    for message in with_nodes:
+        expected = []
+        for key in message['nodes']:
+            expected += [uid for uid in members.get(key, []) if uid not in expected]
+        assert message['node_uids'] == expected
+    for message in messages:
+        if not message['nodes']:
+            assert message['node_uids'] == []
+
+
+# -- E10 clear results --------------------------------------------------------
+
+def test_clear_results_removes_results_and_overlay(runtime):
+    job = _analyse(runtime, RADIAL, FILE_MODE)
+    assert job['status'] == 'finished'
+    sheet = runtime.call('project.state')['sheets'][0]['uid']
+    assert runtime.call('drawing.scene', {'sheet': sheet, 'results': True})['overlay']
+    before = runtime.call('project.state')
+    runtime.call('analysis.clear')
+    assert runtime.call('analysis.status')['results'] is None
+    assert runtime.call('drawing.scene', {'sheet': sheet, 'results': True})['overlay'] is None
+    # Results are not document state (E09/E10 Changed): no revision, no undo entry
+    state = runtime.call('project.state')
+    assert (state['revision'], state['dirty'], state['history']) == (before['revision'], before['dirty'],
+                                                                     before['history'])
+
+
+# -- E08 short-circuit impedances --------------------------------------------
+
+@pytest.mark.parametrize('show', [False, True])
+def test_short_circuit_impedances_follow_the_setting(runtime, show):
+    runtime.call('project.open', {'path': RADIAL})
+    runtime.call('project.set_settings', {'values': {'Simulation': {'show_impedances': show}}})
+    job = wait_job(runtime, runtime.call('analysis.start', {'settings': FILE_MODE})['job'])
+    assert job['status'] == 'finished', job
+    codes = {field['code'] for node in runtime.call('analysis.results')['nodes'] for field in node['results']}
+    for code in ('zk_ohm_max', 'zk_ohm_min', 'zk_ohm_1ph_max', 'zk_ohm_1ph_min'):
+        assert (code in codes) == show, code

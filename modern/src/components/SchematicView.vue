@@ -12,6 +12,7 @@
     :class="{
       'sch-host--panning': gesture?.kind === 'pan' && gesture.moved,
       'sch-host--crosshair': tool.mode !== 'select' || !!hoverPort || boxPending,
+      'sch-host--highlight': highlight,
     }"
     :style="strokeVars"
     tabindex="0"
@@ -198,8 +199,10 @@ const props = withDefaults(
     floating?: FloatingScene | null;
     showGrid?: boolean;
     initialView?: EuiViewport | null;
+    /** Draw the selection in the warning colour (selected from a message, B26). */
+    highlight?: boolean;
   }>(),
-  { floating: null, showGrid: true, initialView: null },
+  { floating: null, showGrid: true, initialView: null, highlight: false },
 );
 const selection = defineModel<string[]>("selection", { default: () => [] });
 const tool = defineModel<EditorTool>("tool", { default: () => ({ mode: "select" }) });
@@ -681,6 +684,16 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-element--selected :deep(.sch-tone-inactive),
 .sch-node--selected :deep(*) {
   color: var(--eui-schematic-selected);
+}
+/* Selection from a message (legacy COLOR_SELECTED_WARNING) */
+.sch-host--highlight .sch-element--selected :deep(.sch-tone-normal),
+.sch-host--highlight .sch-element--selected :deep(.sch-tone-inactive),
+.sch-host--highlight .sch-element--selected :deep(.sch-tone-selected),
+.sch-host--highlight .sch-node--selected :deep(*) {
+  color: var(--eui-schematic-warning);
+}
+.sch-host--highlight .sch-selection rect {
+  stroke: var(--eui-schematic-warning);
 }
 .sch-junctions {
   fill: var(--eui-schematic-normal);

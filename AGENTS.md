@@ -32,8 +32,11 @@ editing through `drawing.set_fields`; `drawing.floating_scene` preview;
 ADR 0022) and the M11 property and data editors (schema-driven inspector
 with graph/data/path fields and multiple selection, database dialog,
 project and program settings, load profile editor, protection coordination
-view and settings spreadsheet, curve files; `useProperties.ts`; ADR 0023);
-no MCP yet.
+view and settings spreadsheet, curve files; `useProperties.ts`; ADR 0023)
+and the M12 analysis and outputs (analysis settings dialog, export folder,
+result graphs, message selection in the warning colour, clear results,
+print through the system PDF viewer, report and drawing parity tests;
+ADR 0024); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first

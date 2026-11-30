@@ -12,17 +12,19 @@ the revision they were computed from and reported ``stale`` after edits.
 """
 
 import logging
+import os
 import time
 
 from gelectrical.analysis import (AnalysisSettings, AnalysisResult, AnalysisError, run_analysis,
                                   run_rules_check)
 from gelectrical.analysis.pipeline import POWERFLOW_METHODS
 from gelectrical.core import constants
+from gelectrical.reports import export as reports
 
 from .. import document, dto
-from ..protocol import json_safe, invalid, validation, not_found
+from ..protocol import ServiceError, FILE_ERROR, json_safe, invalid, validation, not_found
 from ..registry import query, session_method
-from .common import require_bool, require_choice, require_uid_list
+from .common import require_bool, require_choice, require_str, require_uid_list
 from .drawing import node_identities
 
 log = logging.getLogger(__name__)
@@ -54,10 +56,18 @@ class AnalysisState:
         self.diagnostics = []
         self.rules = None
         self.node_keys = {}         # global node number -> node key
+        self.node_members = {}      # global node number -> uids of the elements at the node
+        self.export = None          # analysis export folder and files (F06)
         self.duration_s = None
 
     def node_key(self, gnode):
         return self.node_keys.get(gnode, 'gnode:%s' % gnode)
+
+    def node_elements(self, gnode):
+        return self.node_members.get(gnode, [])
+
+    def messages(self, results, key_to_uid):
+        return dto.message_list(results, key_to_uid, self.node_key, self.node_elements)
 
     def summary(self, current_revision):
         result = self.result
@@ -70,6 +80,7 @@ class AnalysisState:
                 'settings': {'diagnostics': self.settings.diagnostics, 'powerflow': self.settings.powerflow,
                              'pf_method': self.settings.pf_method, 'three_phase': self.three_phase,
                              'sc_sym': self.settings.sc_sym, 'sc_gf': self.settings.sc_gf},
+                'export': self.export,
                 'duration_s': self.duration_s}
 
 
@@ -91,24 +102,29 @@ def _collect(state, project, key_to_uid):
     if networkmodel is not None:
         identities = node_identities(project, networkmodel)
         state.node_keys = {gnode: identity['key'] for gnode, identity in identities.items()}
+        state.node_members = {gnode: sorted({uid for uid, _port in identity['members']})
+                              for gnode, identity in identities.items()}
         if powermodel is not None and state.result.completed:
             for gnode, identity in identities.items():
                 if gnode in powermodel.node_results:
                     nodes.append(dict(identity, gnode=gnode,
                                       results=dto.result_fields(powermodel.node_results[gnode])))
     state.nodes = nodes
-    state.diagnostics = dto.message_list(state.result.diagnostics, key_to_uid, state.node_key)
+    state.diagnostics = state.messages(state.result.diagnostics, key_to_uid)
 
 
 def _settings(project, options):
+    """(AnalysisSettings, three_phase, export) from the project's Simulation
+    settings, overridden by ``options``"""
     sim = project.get_project_fields(page='Simulation')
     base = AnalysisSettings.from_project(project, run_all=False)
     three_phase = bool(sim['power_flow_3ph']['value'])
+    export = bool(sim['export_results']['value'])
     if options is None:
-        return base, three_phase
+        return base, three_phase, export
     if not isinstance(options, dict):
         raise invalid('Expected an object of analysis settings', field='settings')
-    allowed = ('diagnostics', 'powerflow', 'pf_method', 'three_phase', 'sc_sym', 'sc_gf')
+    allowed = ('diagnostics', 'powerflow', 'pf_method', 'three_phase', 'sc_sym', 'sc_gf', 'export')
     for key in options:
         if key not in allowed:
             raise invalid('Unknown analysis setting %r' % key, field='settings')
@@ -119,7 +135,9 @@ def _settings(project, options):
         base.pf_method = require_choice(options['pf_method'], POWERFLOW_METHODS, 'settings.pf_method')
     if 'three_phase' in options:
         three_phase = require_bool(options['three_phase'], 'settings.three_phase')
-    return base, three_phase
+    if 'export' in options:
+        export = require_bool(options['export'], 'settings.export')
+    return base, three_phase, export
 
 
 SAVE_SETTINGS_LABEL = 'Update analysis settings'
@@ -128,25 +146,99 @@ _SIMULATION_FIELDS = (('diagnostics', 'run_diagnostics'), ('powerflow', 'run_pow
                       ('pf_method', 'pf_method'), ('sc_sym', 'run_sc_sym'), ('sc_gf', 'run_sc_gf'))
 
 
-def _save_settings(project, analysis_settings, three_phase):
+def _save_settings(project, analysis_settings, three_phase, export):
     sim = project.get_project_fields(page='Simulation')
     for attribute, code in _SIMULATION_FIELDS:
         sim[code]['value'] = getattr(analysis_settings, attribute)
     sim['power_flow_3ph']['value'] = three_phase
+    sim['export_results']['value'] = export
+
+
+# Notes of the legacy analysis settings dialog (gelectrical/gtk/view/analysis.py)
+NOTES = {
+    'three_phase': 'Assymetric power power flow method do not support the following features\n'
+                   '    1. Generator, Impedance, Shunt elements.\n'
+                   '    2. OLTC controller for transformers.',
+    'Power flow with diversity': 'Power flow with diversity method do not support the following features\n'
+                                 '    1. Multiple source paths.',
+    'Time series': 'Time series power flow method do not support the following features\n'
+                   '    1. OLTC controller for transformers.',
+}
+
+# Files of the analysis export folder, in the order the legacy dialog wrote them (F06)
+EXPORT_FILES = ('network.html', 'graph.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
+                'drawing.pdf')
+
+
+def report_options(analysis_settings, three_phase, folder):
+    """The analysis dialog options the report reads (legacy settings dict)"""
+    return {'diagnostics': analysis_settings.diagnostics, '3ph': three_phase,
+            'powerflow': analysis_settings.powerflow, 'pf_method': analysis_settings.pf_method,
+            'sc_sym': analysis_settings.sc_sym, 'sc_gf': analysis_settings.sc_gf,
+            'export': True, 'folder': folder}
+
+
+def export_folder_files(project, folder, analysis_settings, three_phase, report=None):
+    """Write the analysis export folder like ``MainWindow.on_run_analysis``
+    (pandapower HTML, element graph, pandapower JSON, report, drawing)"""
+    steps = (('network.html', 'Exported Pandapower HTML Report.',
+              lambda: reports.export_html_report(project, os.path.join(folder, 'network.html'))),
+             ('graph.html', 'Exported Element graph.',
+              lambda: reports.export_element_graph(project, os.path.join(folder, 'graph.html'))),
+             ('network.json', 'Exported pandapower network to JSON.',
+              lambda: reports.export_json(project, os.path.join(folder, 'network.json'))),
+             ('report', 'Exported HTML, PDF reports.',
+              lambda: reports.export_pdf_report(project, folder,
+                                                report_options(analysis_settings, three_phase, folder))),
+             ('drawing.pdf', 'Exported drawing.',
+              lambda: reports.export_drawing(project, os.path.join(folder, 'drawing.pdf'))))
+    for index, (_name, message, func) in enumerate(steps):
+        func()
+        if report:
+            report(index + 1, len(steps), message)
+    return [name for name in EXPORT_FILES if os.path.exists(os.path.join(folder, name))]
+
+
+def _export_folder(path):
+    if path is None:
+        return None
+    require_str(path, 'export_folder', allow_empty=False, max_length=4096)
+    if '\x00' in path:
+        raise ServiceError(FILE_ERROR, 'Invalid path', field='export_folder')
+    path = os.path.abspath(path)
+    if not os.path.isdir(path):
+        raise ServiceError(FILE_ERROR, 'Folder does not exist', field='export_folder')
+    return path
+
+
+@query('analysis.settings')
+def settings_query(ctx):
+    """Values of the analysis settings dialog (E01): the project's Simulation
+    settings, the power flow methods, the dialog notes and the default
+    export folder (the project file's folder)"""
+    base, three_phase, export = _settings(ctx.project, None)
+    path = ctx.session.path
+    return {'values': {'diagnostics': base.diagnostics, 'powerflow': base.powerflow, 'pf_method': base.pf_method,
+                       'three_phase': three_phase, 'sc_sym': base.sc_sym, 'sc_gf': base.sc_gf, 'export': export},
+            'pf_methods': list(POWERFLOW_METHODS), 'notes': NOTES,
+            'folder': os.path.dirname(path) if path else None}
 
 
 @session_method('analysis.start')
-def start(ctx, settings=None, rules_check=False):
+def start(ctx, settings=None, rules_check=False, export_folder=None):
     """Start an analysis job; returns the job id at once.
 
     ``settings`` (optional: diagnostics, powerflow, pf_method, three_phase,
-    sc_sym, sc_gf) are saved into the project's Simulation settings first, as
-    the legacy analysis dialog does (one undo entry when they change)."""
+    sc_sym, sc_gf, export) are saved into the project's Simulation settings
+    first, as the legacy analysis dialog does (one undo entry when they
+    change). With ``export`` set and an ``export_folder``, a completed run
+    writes the analysis export folder (F06)."""
     session = ctx.session
-    analysis_settings, three_phase = _settings(ctx.project, settings)
+    analysis_settings, three_phase, export = _settings(ctx.project, settings)
     require_bool(rules_check, 'rules_check')
+    folder = _export_folder(export_folder) if export else None
     if settings is not None:
-        session.execute(lambda: _save_settings(ctx.project, analysis_settings, three_phase),
+        session.execute(lambda: _save_settings(ctx.project, analysis_settings, three_phase, export),
                         label=SAVE_SETTINGS_LABEL, source=ctx.source)
     snapshot = session.snapshot
     factory = session.project_factory()
@@ -171,8 +263,14 @@ def start(ctx, settings=None, rules_check=False):
             log.info('analysis.start - %s', exc)
         _collect(state, project, key_to_uid)
         if rules_check and state.result.rules_check_ready:
-            job.report(0.8, 'Running Rules Check...', 'rules_check')
-            state.rules = dto.message_list(run_rules_check(project), key_to_uid, state.node_key)
+            job.report(0.7, 'Running Rules Check...', 'rules_check')
+            state.rules = state.messages(run_rules_check(project), key_to_uid)
+        if folder and state.error is None and state.result.completed:
+            job.report(0.75, 'Exporting results...', 'export')
+            files = export_folder_files(
+                project, folder, analysis_settings, three_phase,
+                report=lambda done, total, message: job.report(0.75 + 0.25 * done / total, message, 'export'))
+            state.export = {'folder': folder, 'files': files}
         state.duration_s = round(time.monotonic() - started, 3)
         return state
 
@@ -245,7 +343,7 @@ def rules_check(ctx):
 
     def work(job):
         job.report(0, 'Running Rules Check...', 'rules_check')
-        return dto.message_list(run_rules_check(state.project), key_to_uid, state.node_key)
+        return state.messages(run_rules_check(state.project), key_to_uid)
 
     def finish(session, job, messages):
         state.rules = messages

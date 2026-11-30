@@ -409,6 +409,11 @@ the [validation log](validation.md) M11 entry. C01 stays In progress
 
 ## M12 — Analysis, results, messages, rules check and reports
 
+Status: **implemented on `feat/m12-analysis-reports` (2026-11-30)**;
+[ADR 0024](../decisions/0024-analysis-results-reports.md), evidence in the
+[validation log](validation.md) M12 entry. E10 is marked Changed (clearing
+results is no longer an undo entry, following E09) and needs owner approval.
+
 - **Scope:** feature rows C05, C06, E01–E12, F01–F07, B26.
 - **Dependencies:** M3, M9.
 - **Acceptance criteria:** report PDF content parity (text extraction diff and

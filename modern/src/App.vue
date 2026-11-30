@@ -86,6 +86,7 @@
           :key="viewKey"
           :scene="workspace.activeScene.value"
           :selection="doc.selection"
+          :highlight="doc.highlight"
           :tool="editor.tool.value"
           :floating="editor.floating.value"
           :initial-view="editor.viewFor(viewKey)"
@@ -115,6 +116,7 @@
           :results="detail.results.value"
           :has-results="!!doc?.results"
           :stale="!!shell.summary.value?.stale"
+          :show-result-graphs="properties.showGraphs.value"
           :insert="insertProperties"
           :sheet="detail.sheet.value"
           :sheet-values="detail.sheetValues.value"
@@ -187,6 +189,12 @@
       @element-change="properties.setCoordinationField"
       @parameter-change="properties.setCoordinationParameter"
     />
+    <AnalysisDialog
+      :settings="workspace.analysisDialog.value?.settings ?? null"
+      :choose="chooseExportFolder"
+      @cancel="workspace.analysisDialog.value = null"
+      @run="workspace.runAnalysis"
+    />
     <UnsavedDialog :names="dialogs.state.unsaved?.names ?? null" @answer="dialogs.answerUnsaved" />
     <PathDialog :request="dialogs.state.path?.request ?? null" @answer="dialogs.answerPath" />
     <RecentDialog
@@ -214,6 +222,7 @@ import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import AboutDialog from "./components/AboutDialog.vue";
+import AnalysisDialog from "./components/AnalysisDialog.vue";
 import DatabaseDialog from "./components/DatabaseDialog.vue";
 import FieldPagesDialog from "./components/FieldPagesDialog.vue";
 import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
@@ -231,7 +240,7 @@ import UnsavedDialog from "./components/UnsavedDialog.vue";
 import { displayValues, useSelectionDetail } from "./composables/useSelectionDetail";
 import { useShell, type SchematicHandle } from "./composables/useShell";
 import type { BackendClient } from "./services/backend";
-import { openUrl } from "./services/native";
+import { choosePath, openUrl } from "./services/native";
 
 // Chart dialogs load with ECharts on first use
 const CoordinationDialog = defineAsyncComponent(() => import("./components/CoordinationDialog.vue"));
@@ -267,6 +276,14 @@ const insertProperties = computed<InsertProperties | null>(() => {
     errors: editor.insertErrors.value,
   };
 });
+
+function chooseExportFolder() {
+  return choosePath({
+    kind: "folder",
+    title: "Export results to folder",
+    defaultPath: workspace.analysisDialog.value?.settings.folder ?? undefined,
+  });
+}
 
 function startInsert(code: string) {
   editor.startInsert(code);
