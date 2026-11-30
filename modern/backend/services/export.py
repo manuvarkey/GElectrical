@@ -11,13 +11,15 @@ an analysis) and a copy of the committed snapshot otherwise.
 """
 
 import os
+import re
+import tempfile
 
 from gelectrical.reports import export as reports
 
 from .. import document
 from ..protocol import ServiceError, FILE_ERROR
 from ..registry import session_method
-from .analysis import _state
+from .analysis import _state, report_options
 from .common import require_bool, require_str
 
 
@@ -52,11 +54,7 @@ def _analysis_job(ctx, kind, path, func):
     return ctx.runtime.start_job(ctx.session, kind, work).summary()
 
 
-@session_method('export.drawing_pdf')
-def drawing_pdf(ctx, path, with_results=True):
-    """Export all sheets to a vector PDF (job)"""
-    path = _output_path(path, '.pdf')
-    require_bool(with_results, 'with_results')
+def _drawing_job(ctx, kind, path, with_results):
     session = ctx.session
     state = session.analysis
     use_analysis = (with_results and state is not None and state.project is not None
@@ -65,12 +63,42 @@ def drawing_pdf(ctx, path, with_results=True):
     factory = session.project_factory()
 
     def work(job):
-        job.report(0, 'Exporting drawing...', 'drawing_pdf')
+        job.report(0, 'Exporting drawing...', kind)
         project = state.project if use_analysis else document.new_project_from(snapshot, factory)
         reports.export_drawing(project, path)
         return {'path': path, 'with_results': use_analysis}
 
-    return ctx.runtime.start_job(session, 'drawing_pdf', work).summary()
+    return ctx.runtime.start_job(session, kind, work).summary()
+
+
+@session_method('export.drawing_pdf')
+def drawing_pdf(ctx, path, with_results=True):
+    """Export all sheets to a vector PDF (job)"""
+    path = _output_path(path, '.pdf')
+    require_bool(with_results, 'with_results')
+    return _drawing_job(ctx, 'drawing_pdf', path, with_results)
+
+
+PRINT_FOLDER = 'gelectrical-print'
+
+
+def print_folder():
+    """Folder of the PDFs made for printing (the shell may open files here)"""
+    folder = os.path.join(tempfile.gettempdir(), PRINT_FOLDER)
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+@session_method('export.print_pdf')
+def print_pdf(ctx, with_results=True):
+    """Drawing PDF for printing (F02 Changed: print through the system PDF
+    viewer). Writes ``<temp>/gelectrical-print/<project>.pdf`` (job); the
+    result ``path`` is opened by the shell"""
+    require_bool(with_results, 'with_results')
+    name = os.path.splitext(os.path.basename(ctx.session.path or 'Untitled'))[0]
+    name = re.sub(r'[^\w.-]+', '_', name).strip('._') or 'drawing'
+    path = os.path.join(print_folder(), name + '.pdf')
+    return _drawing_job(ctx, 'print_pdf', path, with_results)
 
 
 @session_method('export.report')
@@ -78,11 +106,7 @@ def report(ctx, folder):
     """Export the project report (report.html, report.css, report.pdf) to a folder (job)"""
     folder = _folder(folder)
     state = _state(ctx, require_fresh=True, require_completed=True)
-    # The analysis dialog options the report reads (legacy settings dict)
-    options = {'diagnostics': state.settings.diagnostics, '3ph': state.three_phase,
-               'powerflow': state.settings.powerflow, 'pf_method': state.settings.pf_method,
-               'sc_sym': state.settings.sc_sym, 'sc_gf': state.settings.sc_gf,
-               'export': True, 'folder': folder}
+    options = report_options(state.settings, state.three_phase, folder)
     return _analysis_job(ctx, 'report', folder,
                          lambda project, path: reports.export_pdf_report(project, path, options))
 

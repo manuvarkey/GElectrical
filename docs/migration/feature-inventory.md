@@ -71,7 +71,7 @@ Update status only with evidence.
 | B23 | Dynamic element labels | Text model shows field values (ref, rating, length, ...) | M10 | Done (M10: labels laid out by Python update after field edits; `modern/e2e/editing.spec.ts`) |
 | B24 | Out-of-service rendering | Inactive colour for elements with `in_service = False` | M10 | Done (M10: inactive tone from `symbol_active` in the scene; `modern/e2e/editing.spec.ts`) |
 | B25 | Undo / redo (`Ctrl+Z`, `Ctrl+Shift+Z`) | Header bar buttons with action descriptions | M10 | Done (M10: ribbon, `Ctrl+Z`/`Ctrl+Shift+Z`; the buttons' tooltips show the legacy action labels; `modern/e2e/editing.spec.ts`) |
-| B26 | Selection highlighting by messages | Selecting a message selects related elements/ports (warning colour) | M12 | Not started |
+| B26 | Selection highlighting by messages | Selecting a message selects related elements/ports (warning colour) | M12 | Done (M12: message targets, elements at message nodes and node markers selected in the schematic warning colour; ADR 0024) |
 
 ## C. Properties, results and databases
 
@@ -81,8 +81,8 @@ Update status only with evidence.
 | C02 | Multi-selection editing | Same-type elements; mismatched values shown as `<multiple values>` | M11 | Changed (M11: `drawing.selection` gives the common fields of elements of one type; differing values show a *Multiple values* placeholder instead of the legacy click-to-edit message; curve and path fields only for one element; legacy multiple label; `modern/e2e/properties.spec.ts`) |
 | C03 | Derived field updates | Selection lists, enabled states and calculated values update on change | M11 | Done (M11: the inspector reloads `drawing.element` after each revision; selection lists, enabled states and values equal the legacy field view path for every element type, `tests/services/test_properties.py`) |
 | C04 | Click-to-edit messages | `click_to_edit_message` confirmation before editing | M11 | Changed (M11: EngineeringUI shows a field's `click_to_edit_message` until clicked; no element defines one, the legacy use for multiple values is the C02 placeholder; ADR 0023) |
-| C05 | Results pane | Read-only `res_fields` of selected element, including result graphs | M12 | In progress (M9: read-only result fields of elements and nodes, time-series summary text; result graphs M12) |
-| C06 | Messages pane | Diagnostics and rules-check messages with selection callback | M12 | Not started |
+| C05 | Results pane | Read-only `res_fields` of selected element, including result graphs | M12 | Done (M9 result fields; M12 time-series result graphs under their summary text, program setting *Show graphs in field view*) |
+| C06 | Messages pane | Diagnostics and rules-check messages with selection callback | M12 | Done (M9 list; M12 selection callback with the legacy targets, B26) |
 | C07 | Load values from database | Searchable tree dialog per element `database_path`; Enter/double click applies; undoable | M11 | Done (M11: *Load from database…* in the inspector, searchable list by category with item values, Enter or double click applies through `library.apply` (`Update data from database`), also to several selected elements; `modern/e2e/properties.spec.ts`) |
 | C08 | User library directory | Overrides bundled database files by name | M11 | Done (M11: user library folder on the settings *Paths* page; files there replace bundled files of the same name, also `load_profiles.csv`; `tests/services/test_properties.py`) |
 | C09 | Graph fields in properties | Inline graph preview for `graph`/`data` fields (setting *show graphs*), open editor dialog | M11 | Done (M11: inline step chart of the chosen load profile and log-log plot of curve fields when *Show graphs in field view* is on; curve dialog with plot and parameters; `modern/e2e/properties.spec.ts`) |
@@ -104,18 +104,18 @@ Update status only with evidence.
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| E01 | Analysis settings dialog | Diagnostics, asymmetric PF, PF on/off, method, SC symmetric, SC line-ground, export results and folder | M12 | Not started |
-| E02 | Diagnostics | `pp.diagnostic`; critical errors abort the run | M12 | In progress (M9: run from the shell; diagnostics listed in the Messages panel and select their elements) |
-| E03 | Power flow | Balanced and 3-phase (`runpp_3ph`) with tap control | M12 | In progress (M9: run from the shell with the project settings; results shown equal the baseline `pf_bal` in workflows) |
-| E04 | Power flow with diversity | Busbar DF via compensating sgens | M12 | In progress (M9: runs when set in the project settings; display as for E03) |
-| E05 | Time-series power flow | 24 h from load profiles; aggregated results and graphs | M12 | In progress (M9: runs when set in the project settings; summary text of time-series results shown; graphs M12) |
-| E06 | Symmetric short circuit (IEC 60909, max/min) | `sc.calc_sc` 3ph | M12 | In progress (M9: run from the shell; short-circuit result fields shown equal the baseline in workflows) |
-| E07 | Line-to-ground short circuit (max/min) | `sc.calc_sc` 1ph with earthing resistances | M12 | In progress (M9: run from the shell; results shown equal the baseline in workflows) |
-| E08 | Display short-circuit impedances | Simulation setting | M12 | Not started |
-| E09 | Node display elements with results | Overlay node markers on drawings; results per node | M12 | Changed (approved 2026-11-26: results overlay, not document elements) |
-| E10 | Clear results | Removes node elements and results (undoable) | M12 | Not started |
-| E11 | Electrical rules check | Requires PF + both SC runs; 15 rules; messages pane | M12 | Not started |
-| E12 | Mixed earthing systems (TN-S/TN-C/TT/IT) | Element fields and `gnode_res_mapping` | M12 | Not started |
+| E01 | Analysis settings dialog | Diagnostics, asymmetric PF, PF on/off, method, SC symmetric, SC line-ground, export results and folder | M12 | Done (M12: dialog on F5 with the legacy notes; Run stores the values, legacy undo label) |
+| E02 | Diagnostics | `pp.diagnostic`; critical errors abort the run | M12 | Done (M9 run and messages; M12 dialog switch; a stopped run exports nothing) |
+| E03 | Power flow | Balanced and 3-phase (`runpp_3ph`) with tap control | M12 | Done (results equal the baseline through the services and in the workflows) |
+| E04 | Power flow with diversity | Busbar DF via compensating sgens | M12 | Done (dialog method; report and drawing parity on projects whose file mode uses it) |
+| E05 | Time-series power flow | 24 h from load profiles; aggregated results and graphs | M12 | Done (M12 result graphs, C05) |
+| E06 | Symmetric short circuit (IEC 60909, max/min) | `sc.calc_sc` 3ph | M12 | Done |
+| E07 | Line-to-ground short circuit (max/min) | `sc.calc_sc` 1ph with earthing resistances | M12 | Done |
+| E08 | Display short-circuit impedances | Simulation setting | M12 | Done (project settings, M11; impedance results follow the setting, service test) |
+| E09 | Node display elements with results | Overlay node markers on drawings; results per node | M12 | Changed (approved 2026-11-26: results overlay, not document elements; M9) |
+| E10 | Clear results | Removes node elements and results (undoable) | M12 | Changed (M12: removes results and the overlay; not an undo entry because results are no longer document state, follows E09; needs owner approval) |
+| E11 | Electrical rules check | Requires PF + both SC runs; 15 rules; messages pane | M12 | Done (own command again, legacy behaviour; messages equal the baseline through the services) |
+| E12 | Mixed earthing systems (TN-S/TN-C/TT/IT) | Element fields and `gnode_res_mapping` | M12 | Done (engine unchanged; `cov_advanced` TT and IT-like buses in the baseline through the services) |
 | E13 | Custom-geometry line parameters | `LTCableCustom.calculate_parameters` | M11 | Done (M11: recalculated by the element on each field change through `drawing.set_fields`; values equal the legacy element, `tests/services/test_properties.py`) |
 | E14 | IEC cable parameters and derating | `LTCableIEC` | M11 | Done (M11: as E13 for `LTCableIEC`; `tests/services/test_properties.py`) |
 
@@ -123,13 +123,13 @@ Update status only with evidence.
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| F01 | Export drawing PDF | All sheets, vector, PDF metadata | M12 | In progress (M9: *Analysis → Drawing PDF* export job, with results when current; workflows) |
-| F02 | Print drawings | `Gtk.PrintOperation` with page selection | M12 | Changed (approved 2026-11-26: print via generated PDF and OS viewer) |
-| F03 | Project report (HTML + PDF) | Jinja2 + WeasyPrint; sections controlled by *Reports* settings | M12 | In progress (M9: *Analysis → Report* export job to a folder; workflows) |
-| F04 | Report graphs | Matplotlib SVG images | M12 | Not started |
-| F05 | Bill of quantities in report | Aggregated element quantities | M12 | Not started |
-| F06 | Analysis export folder | pandapower HTML, element graph HTML, pandapower JSON, report, drawing | M12 | Not started |
-| F07 | pandapower JSON export | `pp.to_json` | M12 | Not started |
+| F01 | Export drawing PDF | All sheets, vector, PDF metadata | M12 | Done (sheets of the exported copy equal the baseline rasters; one page per sheet) |
+| F02 | Print drawings | `Gtk.PrintOperation` with page selection | M12 | Changed (approved 2026-11-26: print via generated PDF and OS viewer; M12 *Print*, Ctrl+P) |
+| F03 | Project report (HTML + PDF) | Jinja2 + WeasyPrint; sections controlled by *Reports* settings | M12 | Done (report text equals the baseline on every project with a report) |
+| F04 | Report graphs | Matplotlib SVG images | M12 | Done (report text parity includes the graph images) |
+| F05 | Bill of quantities in report | Aggregated element quantities | M12 | Done (report text parity) |
+| F06 | Analysis export folder | pandapower HTML, element graph HTML, pandapower JSON, report, drawing | M12 | Done (written by a completed run with export on; legacy file set) |
+| F07 | pandapower JSON export | `pp.to_json` | M12 | Done (M9 export command; F06 folder) |
 
 ## G. Platform and distribution
 

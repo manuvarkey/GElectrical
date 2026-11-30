@@ -72,12 +72,13 @@ SHEET = _obj({
 
 RESULT_FIELD = _obj({
     'code': STR, 'caption': STR, 'unit': _nullable(STR), 'type': _nullable(STR), 'value': ANY,
-    'decimal': _nullable(INT),
+    'decimal': _nullable(INT), 'graph_options': {'type': 'object'},
 }, required=('code', 'caption', 'value'))
 
 MESSAGE = _obj({
     'category': STR, 'severity': {'enum': ['error', 'warning', 'info']}, 'text': STR,
     'uids': {'type': 'array', 'items': UID}, 'nodes': {'type': 'array', 'items': STR},
+    'node_uids': {'type': 'array', 'items': UID},
 }, required=('category', 'severity', 'text', 'uids', 'nodes'))
 
 CHANGE = _obj({'kind': {'enum': ['document', 'project', 'loadprofiles', 'sheet', 'sheet_removed',

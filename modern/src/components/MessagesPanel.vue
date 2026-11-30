@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Diagnostics and rules-check messages of the active project (E02, rules
-     check). Selecting a message selects its elements and nodes. -->
+<!-- Diagnostics and rules-check messages of the active project (C06, E02,
+     E11). Selecting a message selects its elements, the elements at its
+     nodes and the node markers in the warning colour (B26). -->
 <template>
   <section class="messages" aria-label="Messages">
     <p v-if="!groups.length" class="messages__empty">{{ emptyText }}</p>
@@ -13,7 +14,7 @@
             class="messages__item"
             :class="`messages__item--${tone(message.severity)}`"
             :disabled="!message.uids.length && !message.nodes.length"
-            @click="emit('reveal', message.uids, message.nodes)"
+            @click="emit('reveal', message.uids, message.nodes, message.node_uids ?? [])"
           >
             <EuiIcon :name="icon(message.severity)" :size="16" />
             <span class="messages__category">{{ message.category }}</span>
@@ -34,7 +35,7 @@ import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import type { AnalysisMessage, AnalysisResults } from "../services/types";
 
 const props = defineProps<{ results: AnalysisResults | null; stale: boolean }>();
-const emit = defineEmits<{ reveal: [uids: string[], nodes: string[]] }>();
+const emit = defineEmits<{ reveal: [uids: string[], nodes: string[], nodeUids: string[]] }>();
 
 const groups = computed(() => {
   const results = props.results;

@@ -41,7 +41,29 @@ export interface AnalysisSummary {
   rules_check_ready: boolean;
   rules_checked: boolean;
   settings: AnalysisSettingsSummary;
+  /** Analysis export folder (F06) written by a completed run. */
+  export: { folder: string; files: string[] } | null;
   duration_s: number | null;
+}
+
+/** Values of the analysis settings dialog (E01, `analysis.settings`). */
+export interface AnalysisDialogValues {
+  diagnostics: boolean;
+  powerflow: boolean;
+  pf_method: string;
+  three_phase: boolean;
+  sc_sym: boolean;
+  sc_gf: boolean;
+  export: boolean;
+}
+
+export interface AnalysisDialogSettings {
+  values: AnalysisDialogValues;
+  pf_methods: string[];
+  /** Dialog notes keyed by `three_phase` or a power flow method. */
+  notes: Record<string, string>;
+  /** Default export folder (the project file's folder). */
+  folder: string | null;
 }
 
 export interface SheetSummary {
@@ -200,6 +222,8 @@ export interface ResultField {
   type: string | null;
   value: unknown;
   decimal: number | null;
+  /** Result graphs (time-series results, C05). */
+  graph_options?: GraphOptions | null;
 }
 
 export interface NodeResult {
@@ -217,6 +241,8 @@ export interface AnalysisMessage {
   text: string;
   uids: string[];
   nodes: string[];
+  /** Elements at the message's nodes (legacy select callback). */
+  node_uids?: string[];
 }
 
 export interface AnalysisResults {

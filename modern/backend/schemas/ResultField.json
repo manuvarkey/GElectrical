@@ -18,6 +18,9 @@
         }
       ]
     },
+    "graph_options": {
+      "type": "object"
+    },
     "type": {
       "anyOf": [
         {

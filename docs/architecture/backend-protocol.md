@@ -196,7 +196,8 @@ Generated from the service registry
 | `analysis.job` | session | `job` | State of a job (with its result once finished) |
 | `analysis.results` | query | `uids?`, `nodes?` | Result fields per element uid, node overlay, diagnostics and rules messages |
 | `analysis.rules_check` | session | - | Run the electrical rules check on the stored results (job) |
-| `analysis.start` | session | `settings?`, `rules_check?` | Start an analysis job; returns the job id at once. |
+| `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods, the dialog notes and the default export folder (the project file's folder) |
+| `analysis.start` | session | `settings?`, `rules_check?`, `export_folder?` | Start an analysis job; returns the job id at once. |
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |
@@ -230,6 +231,7 @@ Generated from the service registry
 | `export.element_graph` | session | `path` | Export the element graph HTML (job) |
 | `export.network_html` | session | `path` | Export the pandapower HTML report (job) |
 | `export.network_json` | session | `path` | Export the pandapower network to JSON (job) |
+| `export.print_pdf` | session | `with_results?` | Drawing PDF for printing (F02 Changed: print through the system PDF viewer). Writes ``<temp>/gelectrical-print/<project>.pdf`` (job); the result ``path`` is opened by the shell |
 | `export.report` | session | `folder` | Export the project report (report.html, report.css, report.pdf) to a folder (job) |
 | `history.redo` | session | - | Redo the last undone command |
 | `history.state` | query | - | Undo/redo availability and labels |

@@ -121,6 +121,15 @@ export const iconPaths = {
     "M10 6h10 M10 12h10 M10 18h10",
     "M4.5 4.5 6 4v4 M4 10.5a1.5 1.5 0 1 1 2.3 1.3L4 14h3 M4 16.5h2.5l-1.3 1.6a1.3 1.3 0 1 1-1.2 1.9",
   ],
+  print: [
+    "M7 8V4.6A1.6 1.6 0 0 1 8.6 3h6.8A1.6 1.6 0 0 1 17 4.6V8 M7 17H4.6A1.6 1.6 0 0 1 3 15.4V9.6A1.6 1.6 0 0 1 4.6 8h14.8A1.6 1.6 0 0 1 21 9.6v5.8a1.6 1.6 0 0 1-1.6 1.6H17 " +
+      rr(7, 13.5, 10, 7.5),
+    "M17.5 11h.01",
+  ],
+  eraser: [
+    "M8.5 20 3.7 15.2a1.6 1.6 0 0 1 0-2.3L13 3.7a1.6 1.6 0 0 1 2.3 0l5 5a1.6 1.6 0 0 1 0 2.3L11.3 20Z M8.5 20H20",
+    "m8 8.5 7.5 7.5",
+  ],
 } as const satisfies Record<string, readonly [string, string?]>;
 
 export type EuiIconName = keyof typeof iconPaths;

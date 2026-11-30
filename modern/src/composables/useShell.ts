@@ -29,6 +29,8 @@ const STAGES: Record<string, string> = {
   sc_gf: "Line-to-ground short circuit",
   results: "Collecting results",
   rules_check: "Rules check",
+  export: "Exporting results",
+  print_pdf: "Preparing the drawing",
 };
 
 export interface SchematicHandle {
@@ -84,6 +86,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       canUndo: !!active.value?.state.history.can_undo,
       canRedo: !!active.value?.state.history.can_redo,
       hasResults: hasResults.value,
+      anyResults: !!summary.value,
       undoText: active.value?.state.history.undo_text,
       redoText: active.value?.state.history.redo_text,
       selected: editor.selectedElements.value.length,
@@ -253,6 +256,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "rules-check":
         void workspace.rulesCheck();
         break;
+      case "clear-results":
+        void workspace.clearResults();
+        break;
+      case "print":
+        void workspace.printDrawing();
+        break;
       case "cancel":
         void workspace.cancelJob();
         break;
@@ -374,6 +383,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     "ctrl+?": "shortcuts",
     "ctrl+shift+?": "shortcuts",
     "ctrl+/": "shortcuts",
+    "ctrl+p": "print",
     f5: "analyse",
     f1: "help",
   };
@@ -389,6 +399,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       d.shortcuts ||
       d.renumber ||
       d.link ||
+      workspace.analysisDialog.value ||
       settingsOpen.value ||
       p.projectSettings.value ||
       p.databaseRequest.value ||

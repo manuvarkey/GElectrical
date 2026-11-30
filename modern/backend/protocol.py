@@ -130,7 +130,7 @@ def parse_request(line):
 
 
 def json_safe(value):
-    """Plain JSON value: tuples become lists, NumPy scalars and arrays
+    """Plain JSON value: tuples and ranges become lists, NumPy scalars and arrays
     become Python numbers and lists, non-finite floats become ``None``
     (JSON has no NaN), dict keys become strings."""
     if isinstance(value, bool) or value is None or isinstance(value, str):
@@ -141,7 +141,7 @@ def json_safe(value):
         return value if math.isfinite(value) else None
     if isinstance(value, dict):
         return {str(k): json_safe(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple, set, frozenset)):
+    if isinstance(value, (list, tuple, set, frozenset, range)):
         return [json_safe(v) for v in value]
     # NumPy and other number-like objects
     if hasattr(value, 'tolist'):

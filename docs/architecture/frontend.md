@@ -58,7 +58,7 @@ modern/src/
 └── assets/                 # app icons, symbol sprites (generated)
 ```
 
-Current layout (M9–M11):
+Current layout (M9–M12):
 
 | Path | Contents |
 | --- | --- |
@@ -66,13 +66,13 @@ Current layout (M9–M11):
 | `services/transport.ts` | Tauri transport (`backend_request`, `backend-event`, `backend-exited`) and the browser bridge transport (HTTP + server-sent events) |
 | `services/native.ts` | Dialogs (Tauri plugin or the in-app path prompt), opener, window title, close guard, file-open queue and drag-and-drop |
 | `services/types.ts` | Hand-written DTO subset (generation from the JSON Schemas still proposed) |
-| `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis and export jobs |
+| `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis settings dialog and analysis, rules check, clear, export and print jobs, message selection (warning colour) |
 | `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), ribbon commands and shortcuts, window title |
 | `composables/useEditor.ts` | M10: editing tool, insert preview, palette catalogue, every editing command (with `if_revision`), clipboard, sheets, references, inspector edits, view memory per sheet |
 | `composables/useProperties.ts` | M11: program and project settings, multiple selection edits, database dialog, curve fields, load profiles, coordination view (each change one command; refetch per revision) |
 | `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection (element, common fields of several elements of one type, or the sheet when nothing is selected); promise-based dialogs |
-| `components/` | `SchematicView` (schematic editor with node overlay), `PalettePanel`, `SheetList`, `InspectorPanel` (+ `FieldPreview` graphs), `MessagesPanel`, dialogs (unsaved, path, recent, about, settings and project settings through `FieldPagesDialog`, database, curve field, load profiles, coordination, renumber, link references, shortcuts); chart dialogs load as async components |
-| `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles) to the EngineeringUI chart types; no calculation |
+| `components/` | `SchematicView` (schematic editor with node overlay), `PalettePanel`, `SheetList`, `InspectorPanel` (+ `FieldPreview` graphs, `ResultGraph` time-series results), `MessagesPanel`, dialogs (analysis settings, unsaved, path, recent, about, settings and project settings through `FieldPagesDialog`, database, curve field, load profiles, coordination, renumber, link references, shortcuts); chart dialogs load as async components |
+| `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles, result graphs) to the EngineeringUI chart types; no calculation |
 | `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
 | `shortcuts.ts` | Shortcuts window content (A16) |
 | `format.ts`, `links.ts`, `ribbon.ts` | Display formatting of result values, help URLs, ribbon definition |
