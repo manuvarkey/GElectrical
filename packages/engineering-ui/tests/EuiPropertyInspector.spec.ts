@@ -65,4 +65,33 @@ describe("EuiPropertyInspector", () => {
     await wrapper.get('input[type="search"]').setValue("zzz");
     expect(wrapper.text()).toContain("No matching properties");
   });
+
+  it("maps option objects, opens path fields and hides fields behind a click-to-edit message", async () => {
+    const fields = [
+      {
+        code: "profile",
+        type: "graph" as const,
+        caption: "Profile",
+        selection_list: [
+          { value: "p1", caption: "Office" },
+          { value: "p2", caption: "Night" },
+        ],
+      },
+      { code: "folder", type: "path" as const, caption: "Library", editable: false },
+      { code: "font", type: "font" as const, caption: "Font" },
+      { code: "rating", type: "float" as const, caption: "Rating", click_to_edit_message: "Click to edit" },
+    ];
+    const wrapper = mountEui(EuiPropertyInspector, {
+      props: { fields, values: { profile: "p2", folder: "/lib", font: "osifont 7", rating: 4 } },
+      slots: { "field-after": '<template #field-after="{ field }"><i class="after">{{ field.code }}</i></template>' },
+    });
+    expect(wrapper.get('[data-field="profile"]').text()).toContain("Night");
+    expect(wrapper.get<HTMLInputElement>('[data-field="font"] input').element.value).toBe("osifont 7");
+    await wrapper.get('[data-field="folder"] button').trigger("click");
+    expect(wrapper.emitted("edit")).toEqual([["folder"]]);
+    expect(wrapper.find('[data-field="rating"] input').exists()).toBe(false);
+    await wrapper.get('[data-field="rating"] button').trigger("click");
+    expect(wrapper.find('[data-field="rating"] input').exists()).toBe(true);
+    expect(wrapper.findAll(".after").map((node) => node.text())).toEqual(["profile", "folder", "font", "rating"]);
+  });
 });

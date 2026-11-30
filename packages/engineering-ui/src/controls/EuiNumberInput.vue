@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUpdate, onUpdated, ref, watch } from "vue";
 import { QInput } from "quasar";
 import { formatNumber, parsePlainNumber, rawNumberText } from "./numberText";
 
@@ -148,6 +148,27 @@ function keydown(event: KeyboardEvent) {
     emit("revert");
   }
 }
+
+// Focus swaps the formatted text for the raw value. A field whose whole text
+// was selected (Tab into it, select all) stays fully selected, so typing
+// replaces the value instead of appending to it.
+let selection: { all: boolean; text: string } | null = null;
+function nativeInput(): HTMLInputElement | null {
+  const input = (field.value?.$el as HTMLElement | undefined)?.querySelector("input");
+  return input ?? null;
+}
+onBeforeUpdate(() => {
+  const input = nativeInput();
+  selection =
+    input && input === document.activeElement && input.value.length > 0
+      ? { all: input.selectionStart === 0 && input.selectionEnd === input.value.length, text: input.value }
+      : null;
+});
+onUpdated(() => {
+  const input = nativeInput();
+  if (selection?.all && input && input.value !== selection.text) input.select();
+  selection = null;
+});
 
 defineExpose({ focus: () => field.value?.focus() });
 </script>

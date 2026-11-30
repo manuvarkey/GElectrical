@@ -9,12 +9,19 @@ import type {
   BackendEvent,
   BackendScene,
   CommandResult,
+  Coordination,
+  CurveField,
   ElementCatalog,
   ElementDetail,
   FloatingScene,
   JobInfo,
   JobStarted,
+  LibraryCatalogue,
+  LibraryProfile,
+  LoadProfiles,
+  ProjectSettings,
   ProjectState,
+  SelectionDetail,
   RecentProject,
   RuntimeInfo,
   ProgramSettings,
@@ -95,6 +102,23 @@ export class BackendClient {
   floatingScene = (session: string, sheet: string, source: { code: string } | { text: string }, options: Params) =>
     this.request<FloatingScene>("drawing.floating_scene", { sheet, ...source, ...options }, session);
   copy = (session: string, uids: string[]) => this.request<{ text: string }>("drawing.copy", { uids }, session);
+  selection = (session: string, uids: string[]) =>
+    this.request<SelectionDetail>("drawing.selection", { uids }, session);
+  projectSettings = (session: string) => this.request<ProjectSettings>("project.settings", {}, session);
+
+  // equipment library, load profiles, protection (M11) ---------------------------
+  catalogue = (session: string, uid: string, search = "") =>
+    this.request<LibraryCatalogue>("library.catalogue", { uid, search }, session);
+  libraryItem = (session: string, uid: string, category: string, item: string) =>
+    this.request<{ values: Record<string, string> }>("library.item", { uid, category, item }, session);
+  loadProfiles = (session: string) => this.request<LoadProfiles>("loadprofiles.get", {}, session);
+  profileLibrary = (session: string) => this.request<LibraryProfile[]>("loadprofiles.library", {}, session);
+  coordination = (session: string, uids: string[]) =>
+    this.request<Coordination>("protection.coordination", { uids }, session);
+  curveField = (session: string, uid: string, curve: string) =>
+    this.request<CurveField>("protection.curve_field", { uid, curve }, session);
+  exportProtectionSettings = (session: string, uids: string[], path: string) =>
+    this.request<{ path: string; written: boolean }>("protection.export_settings", { uids, path }, session);
 
   /** A command (backend-protocol.md §3); `revision` is sent as `if_revision`. */
   command<T = unknown>(session: string, method: string, params: Params, revision?: number) {

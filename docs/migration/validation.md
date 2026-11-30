@@ -1050,3 +1050,75 @@ Nothing committed at the time of this entry.
 - Linux and macOS runs of the new workflows; WebKit runs.
 - Large-sheet editing performance (the M7 measurement covered display only).
 - `pixi run smoke`, regression baselines (no engine change).
+
+## 2026-11-30 — M11 properties, databases, load profiles and protection (branch `feat/m11-properties-data`)
+
+Status: **implemented; services, Vitest, Storybook and browser workflows
+verified on Linux (Chromium); packaged desktop build not rebuilt.** Branched
+from `master` at `53cf519`. Nothing committed at the time of this entry.
+
+- Scope: [plan M11](implementation-plan.md#m11--properties-databases-load-profiles-and-protection),
+  rows A10–A13, C01–C04, C07–C10, D01–D07, E13, E14 (and B19's project-wide
+  title fields); decisions in
+  [ADR 0023](../decisions/0023-properties-settings-protection.md).
+- Backend (additive): queries `drawing.selection`, `protection.coordination`,
+  `protection.curve_field`, `protection.export_settings`,
+  `loadprofiles.library`; command `protection.load_curve_file`; parameters
+  `library.apply(uids)`, `protection.set_parameters(source)` (which now also
+  applies parameter default values like the legacy field view);
+  `FieldSchema.graph_options`; tooltips and messages as plain text; a
+  `graph` field with a selection list (load profile) is editable while
+  inactive (legacy behaviour); program settings apply the drawing, report
+  and report graph fonts and report unavailable fonts. Method table and
+  schemas regenerated. No engine module changed (`gelectrical/` untouched),
+  so `pixi run smoke` and the regression baselines were not rerun.
+- Frontend: `useProperties.ts`; inspector with graph previews
+  (`FieldPreview.vue`), multiple selection and *Load from database…*;
+  dialogs `FieldPagesDialog` (project settings), `SettingsDialog` (program
+  settings and theme), `DatabaseDialog`, `CurveFieldDialog`,
+  `LoadProfileDialog`, `CoordinationDialog` (chart dialogs as async
+  components); ribbon groups *Home › Project* and *Analysis › Protection*;
+  `charts.ts` presentation mapping. EngineeringUI: property inspector option
+  objects, path fields, click-to-edit messages, `field-after` slot; number
+  input keeps a full selection when focus shows the raw value (found by the
+  workflows: Tab or select-all then typing appended to the raw text). No new
+  dependencies.
+- Environment: pixi 0.85.0, Node 24.21.0, Playwright 1.65.0 (Chromium
+  headless shell), Linux 7.0 (Ubuntu desktop).
+
+### Results against the M11 acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| Schema-driven inspector reproduces field behaviour for every element type (generated test across the registry) | `tests/services/test_properties.py::test_field_behaviour_matches_legacy_for_every_element_type`, one case per placeable element type (30, advanced elements included): the element placed through `drawing.insert` equals an element placed by the legacy drawing model; then each selection field is stepped through up to four alternative values with `drawing.set_fields` and with the legacy field view path (`set_text_field_value`, `apply_alter_values`); values, enabled and read-only states and selection lists from `drawing.element` equal the legacy fields after every step. Cable parameters (E13, E14) follow field changes the same way |
+| Database application equals legacy field results | `tests/services/test_undo_labels.py`: `library_apply` (existing) and new `library_apply_multiple` give the same document, label and one entry as the legacy database view; workflow applies a `cable_iec.csv` item from the dialog |
+| Protection coordination datasets equal baseline curves | `test_coordination_equals_engine_dataset` on `sample.gepro` and `cov_radial_lv.gepro`: graph models, roles and element order of `protection.coordination` equal `coordination.project_dataset` (which `tests/test_coordination_legacy.py` checks against the GTK dialog), tabs in legacy order. The view plots them with the M8 mapping |
+
+Other evidence: undo labels of the properties dialog curve edit, curve file
+load and load profile choice equal the legacy ones (three new label cases);
+settings spreadsheet columns equal the coordination tabs; rejected curve
+files (`Wrong data file selected. Data not loaded.`, unreadable JSON);
+project settings validation and the title block showing project fields;
+font fall-back and the test settings store leaving the style untouched.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test-services` | 139 passed (90 before; new: 45 in `test_properties.py`, 3 undo label cases, 2 set-up label cases) |
+| `npm run check` | Passes: Prettier, boundary, licences, tool tests, `vue-tsc`, EngineeringUI 199 tests (unit + every story with axe, light and dark; new option/path/click-to-edit story and tests, number input selection test), app 27 tests, library and app builds |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 18 passed (6 M9, 7 M10, 5 new M11 workflows in `modern/e2e/properties.spec.ts`); the M10 command recorder ignores the new read query `drawing.selection` |
+| Hand check in the browser (Vite dev server, Linux) | Project settings apply, load profile editor with library import, load profile choice with preview, coordination view (all elements of `sample.gepro`, parameter change), database dialog search and apply, curve field dialog, program settings pages, multiple selection edit with arithmetic entry |
+
+### Not run or not verified
+
+- Packaged desktop build (`tauri:build`) and the native dialogs for the
+  curve file and the settings spreadsheet; opening the user library folder
+  in the desktop app (the browser workflow only shows the path).
+- Windows and macOS runs; WebKit runs; dark theme of the new dialogs by
+  eye (stories of the changed EngineeringUI components pass axe in both
+  themes).
+- Selection list images (C01 stays In progress).
+- `pixi run smoke`, regression baselines (no engine change).
+- Owner approval of the rows marked Changed (A11, A13, C02, C04).

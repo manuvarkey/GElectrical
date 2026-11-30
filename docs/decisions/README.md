@@ -34,6 +34,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0020](0020-sidecar-shell-and-lifecycle.md) | Sidecar launch order, start-up start, no-orphan lifecycle, report PDF adapter, M5 PoC shell | Proposed (implemented in M5) |
 | [0021](0021-desktop-vertical-slice.md) | Desktop vertical slice: scenes from Python, one session per document, recent files, browser bridge, native integration | Proposed (implemented in M9) |
 | [0022](0022-schematic-editing.md) | Schematic editing: intents and commands, floating scene from Python, interaction parity and recorded changes, clipboard, field editing before M11 | Proposed (implemented in M10) |
+| [0023](0023-properties-settings-protection.md) | Properties, settings, databases, load profiles and protection: schema-driven inspector, multiple selection, dialogs committing like the legacy ones, coordination from the engine data set, fonts and theme | Proposed (implemented in M11) |
 
 ## Template
 

@@ -592,7 +592,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .sch-svg {
   display: block;
-  font-family: osifont, var(--eui-font-sans, sans-serif);
+  font-family: var(--gel-drawing-font, osifont), osifont, var(--eui-font-sans, sans-serif);
 }
 .sch-desk {
   fill: var(--eui-panel);

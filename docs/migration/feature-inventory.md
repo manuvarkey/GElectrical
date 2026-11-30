@@ -28,10 +28,10 @@ Update status only with evidence.
 | A07 | Unsaved-change guard on open/new/exit | Yes/No dialog when `stack.haschanged()` | M9 | In progress (M9: Save/Discard/Cancel guard on closing a document, verified in workflows; window close guard implemented in the shell, not yet checked in a packaged build) |
 | A08 | Window title shows project file | `set_title` | M9 | Done (M9: file name and `*` when unsaved; workflows) |
 | A09 | Multiple windows | One `MainWindow` per *New* action | M9 | Changed (document rail, one backend session per project; implemented in M9, ADR 0021) |
-| A10 | Project settings dialog | Pages Information, Simulation, Reports, Rules Check (`FieldViewDialog`), undoable | M11 | Not started |
-| A11 | Program settings dialog | Defaults (title block fields), Interface (dark theme, advanced mode, show graphs, drawing/graph/report fonts), Paths (user library) | M11 | Not started |
-| A12 | Bad font settings warning | `check_for_bad_font_settings` warns about unavailable fonts | M11 | Not started |
-| A13 | Dark theme | Program setting; adjusts drawing colours; restart required | M6 | Not started |
+| A10 | Project settings dialog | Pages Information, Simulation, Reports, Rules Check (`FieldViewDialog`), undoable | M11 | Done (M11: *Home › Project settings*, four pages from `project.settings`, all changes applied in one `project.set_settings` entry `Update project settings`; rejected values keep the dialog open; `modern/e2e/properties.spec.ts`, `tests/services/test_properties.py`) |
+| A11 | Program settings dialog | Defaults (title block fields), Interface (dark theme, advanced mode, show graphs, drawing/graph/report fonts), Paths (user library) | M11 | Changed (M11: legacy pages from `settings.get`/`settings.set`; *Enable dark theme* is a system/light/dark choice applied at once, *Dark* stores `dark_mode`; fonts are typed text (no font chooser) and the graph font does not affect ECharts; ADR 0023; `modern/e2e/properties.spec.ts`) |
+| A12 | Bad font settings warning | `check_for_bad_font_settings` warns about unavailable fonts | M11 | Done (M11: unavailable fonts found with Matplotlib's font list fall back to `monospace` with a start-up warning and a note in the settings dialog; stored values kept; `tests/services/test_properties.py`) |
+| A13 | Dark theme | Program setting; adjusts drawing colours; restart required | M6 | Changed (M11: theme choice in the settings dialog, applied without restart; `dark_mode` selects the dark theme at start-up; `modern/e2e/properties.spec.ts`) |
 | A14 | Advanced mode | Hides `ADVANCED_ELEMENTS` from palette unless enabled | M10 | Done (M10: the palette shows advanced elements with the program setting *Interface → advanced mode*, which its check box changes; `modern/e2e/editing.spec.ts`) |
 | A15 | Help | Opens online documentation | M9 | Done (M9: *Help → Documentation* and `F1` open the online documentation; workflows) |
 | A16 | Keyboard shortcuts window | `shortcuts-overlay.ui` | M10 | Done (M10: *Help → Shortcuts* and `Ctrl+?`; legacy entries plus the new keys; `modern/e2e/editing.spec.ts`) |
@@ -64,7 +64,7 @@ Update status only with evidence.
 | B16 | Renumber references | Dialog: all / new only / selected only | M10 | Done (M10: *Renumber* dialog with the three legacy modes; `modern/e2e/editing.spec.ts`) |
 | B17 | Text display element | Multiline notes with optional fill/border | M10 | Done (M10: text element from the palette; text, fill and border as insert-time or inspector fields; `modern/e2e/editing.spec.ts`) |
 | B18 | Multiple sheets | Notebook tabs: new sheet (`Ctrl+N`, copies sheet fields), delete sheet, reorder by drag; undoable | M10 | Changed (M10: new sheet `Ctrl+Shift+N` (legacy `Ctrl+N`, now *New project*), copies the active sheet's fields; delete (not sheet 1); reorder by drag or move buttons in the *Sheets* panel; all undoable; `modern/e2e/editing.spec.ts`) |
-| B19 | Sheet properties and title block | Page size (paper sizes), title, drawing number, sheet no., type, status, revision, date; project-wide title fields | M10 | In progress (M10: sheet fields and title block edited in the inspector when nothing is selected; the project-wide title fields are edited in the project settings dialog, A10, M11; `modern/e2e/editing.spec.ts`) |
+| B19 | Sheet properties and title block | Page size (paper sizes), title, drawing number, sheet no., type, status, revision, date; project-wide title fields | M10 | Done (M10: sheet fields and title block in the inspector; M11: project-wide title fields in the project settings dialog shown in every title block; `modern/e2e/editing.spec.ts`, `tests/services/test_properties.py`) |
 | B20 | Drawing border/template | `Template` element per sheet | M10 | Done (M9 display; M10: the frame follows sheet field edits; `modern/e2e/editing.spec.ts`) |
 | B21 | Zoom in/out (`Ctrl++`/`Ctrl+-`, `Ctrl`+scroll), zoom label | Scale 0.4–2.6 in 0.2 steps; scroll position kept per sheet | M10 | Done (M10: legacy 0.2 steps within 0.4–2.6 for `Ctrl++`/`Ctrl+-`, the ribbon and `Ctrl`+wheel; plain wheel scrolls; the view is kept per sheet while the app runs; zoom label in the status bar; `modern/e2e/editing.spec.ts`) |
 | B22 | Grid display and snapping | `GRID_WIDTH = 16` drawing units | M10 | Done (M9 display; M10: snapping to the 16-unit grid and to ports, same rules as the backend; `modern/e2e/editing.spec.ts`) |
@@ -77,28 +77,28 @@ Update status only with evidence.
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| C01 | Properties pane | Field editor: str, float, int, multiline, bool, selection lists with images, font, path, graph, data, heading; units; tooltips; validation with arithmetic entry | M11 | Not started |
-| C02 | Multi-selection editing | Same-type elements; mismatched values shown as `<multiple values>` | M11 | Not started |
-| C03 | Derived field updates | Selection lists, enabled states and calculated values update on change | M11 | Not started |
-| C04 | Click-to-edit messages | `click_to_edit_message` confirmation before editing | M11 | Not started |
+| C01 | Properties pane | Field editor: str, float, int, multiline, bool, selection lists with images, font, path, graph, data, heading; units; tooltips; validation with arithmetic entry | M11 | In progress (M11: every field type in the schema-driven inspector, units, tooltips as plain text, arithmetic entry validated by Python, graph/data/path fields; selection list images not shown yet; `tests/services/test_properties.py` checks every element type) |
+| C02 | Multi-selection editing | Same-type elements; mismatched values shown as `<multiple values>` | M11 | Changed (M11: `drawing.selection` gives the common fields of elements of one type; differing values show a *Multiple values* placeholder instead of the legacy click-to-edit message; curve and path fields only for one element; legacy multiple label; `modern/e2e/properties.spec.ts`) |
+| C03 | Derived field updates | Selection lists, enabled states and calculated values update on change | M11 | Done (M11: the inspector reloads `drawing.element` after each revision; selection lists, enabled states and values equal the legacy field view path for every element type, `tests/services/test_properties.py`) |
+| C04 | Click-to-edit messages | `click_to_edit_message` confirmation before editing | M11 | Changed (M11: EngineeringUI shows a field's `click_to_edit_message` until clicked; no element defines one, the legacy use for multiple values is the C02 placeholder; ADR 0023) |
 | C05 | Results pane | Read-only `res_fields` of selected element, including result graphs | M12 | In progress (M9: read-only result fields of elements and nodes, time-series summary text; result graphs M12) |
 | C06 | Messages pane | Diagnostics and rules-check messages with selection callback | M12 | Not started |
-| C07 | Load values from database | Searchable tree dialog per element `database_path`; Enter/double click applies; undoable | M11 | Not started |
-| C08 | User library directory | Overrides bundled database files by name | M11 | Not started |
-| C09 | Graph fields in properties | Inline graph preview for `graph`/`data` fields (setting *show graphs*), open editor dialog | M11 | Not started |
-| C10 | Path fields | Activating a read-only path field copies the path to the clipboard and opens the file | M11 | Not started |
+| C07 | Load values from database | Searchable tree dialog per element `database_path`; Enter/double click applies; undoable | M11 | Done (M11: *Load from database…* in the inspector, searchable list by category with item values, Enter or double click applies through `library.apply` (`Update data from database`), also to several selected elements; `modern/e2e/properties.spec.ts`) |
+| C08 | User library directory | Overrides bundled database files by name | M11 | Done (M11: user library folder on the settings *Paths* page; files there replace bundled files of the same name, also `load_profiles.csv`; `tests/services/test_properties.py`) |
+| C09 | Graph fields in properties | Inline graph preview for `graph`/`data` fields (setting *show graphs*), open editor dialog | M11 | Done (M11: inline step chart of the chosen load profile and log-log plot of curve fields when *Show graphs in field view* is on; curve dialog with plot and parameters; `modern/e2e/properties.spec.ts`) |
+| C10 | Path fields | Activating a read-only path field copies the path to the clipboard and opens the file | M11 | Done (M11: activating a path field copies the path to the clipboard and opens it with the system opener; only the settings *User Library* field uses it) |
 
 ## D. Load profiles and protection
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| D01 | Load profile editor | Add, delete, edit, rename profiles; 24 hourly diversity values; click to edit points; import from `load_profiles.csv`; undoable as one change | M11 | Not started |
-| D02 | Load profile selection on loads/sgens | `load_profile` field selection list | M11 | Not started |
-| D03 | Protection coordination view | Select protection/damage elements and nodes, open dialog; line/ground mode | M11 | Not started |
-| D04 | Coordination plot | Log-log time-current plot: device bands (hatched), cable/transformer/motor damage and starting curves, max disconnection time, node fault currents | M11 | Not started |
-| D05 | Edit protection parameters in coordination view | Per-element parameter fields, live curve update | M11 | Not started |
-| D06 | Export protection settings to spreadsheet | `export_settings_spreadsheet` (openpyxl) | M11 | Not started |
-| D07 | Protection/damage curve editor for elements | `pcurve_l`, `pcurve_g`, `dcurve` fields via database and graph views | M11 | Not started |
+| D01 | Load profile editor | Add, delete, edit, rename profiles; 24 hourly diversity values; click to edit points; import from `load_profiles.csv`; undoable as one change | M11 | Done (M11: *Home › Load profiles*: add (copy of the current), delete, rename, edit points with the curve editor, add from the library (`loadprofiles.library`); one `loadprofiles.set` entry `Update load profiles` on Apply; `modern/e2e/properties.spec.ts`) |
+| D02 | Load profile selection on loads/sgens | `load_profile` field selection list | M11 | Done (M11: `load_profile` selection lists the project's profiles by title and is editable while the field is inactive, as in the legacy view; legacy label; `modern/e2e/properties.spec.ts`, `tests/services/test_undo_labels.py`) |
+| D03 | Protection coordination view | Select protection/damage elements and nodes, open dialog; line/ground mode | M11 | Done (M11: *Analysis › Coordinate* opens the coordination view for the drawing selection; line/ground choice; `protection.coordination`; `modern/e2e/properties.spec.ts`) |
+| D04 | Coordination plot | Log-log time-current plot: device bands (hatched), cable/transformer/motor damage and starting curves, max disconnection time, node fault currents | M11 | Done (M11: ECharts log-log plot of the engine data set, equal to the legacy dialog data on two projects (`tests/services/test_properties.py`); hatched bands, damage and starting curves, disconnection time, node fault markers) |
+| D05 | Edit protection parameters in coordination view | Per-element parameter fields, live curve update | M11 | Done (M11: per-curve element fields (`drawing.set_fields`) and parameters (`protection.set_parameters`, legacy label, parameter defaults applied); the plot redraws after each change; `modern/e2e/properties.spec.ts`) |
+| D06 | Export protection settings to spreadsheet | `export_settings_spreadsheet` (openpyxl) | M11 | Done (M11: *Export settings…* writes the legacy table to `.xlsx` (`protection.export_settings`); nothing to save reported; `modern/e2e/properties.spec.ts`, `tests/services/test_properties.py`) |
+| D07 | Protection/damage curve editor for elements | `pcurve_l`, `pcurve_g`, `dcurve` fields via database and graph views | M11 | Done (M11: curve field dialog with plot, parameters applied as one legacy field entry, *Load from file* through `protection.load_curve_file` (checked JSON); database values through C07; `modern/e2e/properties.spec.ts`) |
 
 ## E. Analysis
 
@@ -116,8 +116,8 @@ Update status only with evidence.
 | E10 | Clear results | Removes node elements and results (undoable) | M12 | Not started |
 | E11 | Electrical rules check | Requires PF + both SC runs; 15 rules; messages pane | M12 | Not started |
 | E12 | Mixed earthing systems (TN-S/TN-C/TT/IT) | Element fields and `gnode_res_mapping` | M12 | Not started |
-| E13 | Custom-geometry line parameters | `LTCableCustom.calculate_parameters` | M11 | Not started |
-| E14 | IEC cable parameters and derating | `LTCableIEC` | M11 | Not started |
+| E13 | Custom-geometry line parameters | `LTCableCustom.calculate_parameters` | M11 | Done (M11: recalculated by the element on each field change through `drawing.set_fields`; values equal the legacy element, `tests/services/test_properties.py`) |
+| E14 | IEC cable parameters and derating | `LTCableIEC` | M11 | Done (M11: as E13 for `LTCableIEC`; `tests/services/test_properties.py`) |
 
 ## F. Output
 

@@ -33,6 +33,16 @@ describe("EuiNumberInput", () => {
     expect(input.element.value).toBe("0.123456");
   });
 
+  it("keeps the whole text selected when focus shows the raw value", async () => {
+    const { input } = setup({ modelValue: 0.123456 });
+    const element = input.element as HTMLInputElement;
+    element.focus();
+    element.select();
+    await nextTick();
+    expect(element.value).toBe("0.123456");
+    expect([element.selectionStart, element.selectionEnd]).toEqual([0, element.value.length]);
+  });
+
   it("commits plain numbers with Enter", async () => {
     const { wrapper, input } = setup();
     await input.setValue("1.25");

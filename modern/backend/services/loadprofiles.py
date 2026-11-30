@@ -9,7 +9,12 @@ import copy
 import math
 import numbers
 
-from ..protocol import json_safe, invalid, validation
+from gelectrical.core import constants
+from gelectrical.core.database import load_database, validate_database_item
+from gelectrical.core.fields import loadprofile_blank_fields
+from gelectrical.core.paths import open_library
+
+from ..protocol import FILE_ERROR, ServiceError, json_safe, invalid, validation
 from ..registry import query, command
 
 MAX_PROFILES = 500
@@ -60,3 +65,33 @@ def set_profiles(ctx, profiles):
             if 'load_profile' in element.fields:
                 element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     return json_safe(ctx.project.loadprofiles)
+
+
+@query('loadprofiles.library')
+def library(ctx):
+    """Load profiles of the equipment library (``load_profiles.csv``, user
+    library first) as ``[{category, item, profile: [title, graphs]}]``, in the
+    form the legacy editor adds them"""
+    path = open_library('load_profiles.csv')
+    if not path:
+        return []
+    try:
+        data = load_database(path)
+    except (OSError, KeyError, ValueError) as exc:
+        raise ServiceError(FILE_ERROR, 'Load profile library could not be read: %s' % exc) from None
+    out = []
+    for category, items in data.items():
+        for name, values in items.items():
+            try:
+                item = validate_database_item(loadprofile_blank_fields, values, path)
+            except KeyError:
+                continue
+            title, subtitle = item.get('name', ''), item.get('name1', '')
+            if title == '' or subtitle == '':
+                continue
+            xval = list(range(0, 24))
+            yval = [item.get(str(x), 0) for x in xval]
+            out.append({'category': category, 'item': name,
+                        'profile': [title, [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': subtitle,
+                                             'xval': xval, 'yval': yval}]]})
+    return json_safe(out)

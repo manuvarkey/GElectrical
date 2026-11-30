@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Details of the active document's selection for the inspector: element
-// fields (drawing.element), the active sheet's fields when nothing is
+// fields (drawing.element), the common fields of several elements of one
+// type (drawing.selection, C02), the active sheet's fields when nothing is
 // selected (drawing.sheet, B19), and result fields (element or node results
 // from the cached analysis results).
 import { computed, shallowRef, watch } from "vue";
 import type { EuiFieldValue } from "@kavilgroup/engineering-ui";
-import type { ElementDetail, NodeResult, ResultField, SheetDetail } from "../services/types";
+import type { ElementDetail, NodeResult, ResultField, SelectionDetail, SheetDetail } from "../services/types";
 import type { Workspace } from "./useWorkspace";
 
-/** Inspector values: curve and table data (graph, data fields) show a summary; their editors arrive with M11. */
+/** Inspector values: curve data (data fields) shows its title; the curve dialog edits it. */
 export function displayValues(
   fields: { code: string; type: string }[],
   values: Record<string, unknown>,
@@ -18,13 +19,20 @@ export function displayValues(
     const value = values[field.code];
     if (value === null || value === undefined || ["string", "number", "boolean"].includes(typeof value))
       out[field.code] = (value ?? null) as EuiFieldValue;
-    else out[field.code] = field.type === "graph" ? "Curve" : Array.isArray(value) ? `${value.length} rows` : "Data";
+    else out[field.code] = curveTitle(value) || (field.type === "graph" ? "Curve" : "Data");
   }
   return out;
 }
 
+function curveTitle(value: unknown): string {
+  const graph = (value as { graph_model?: unknown[] } | null)?.graph_model;
+  return Array.isArray(graph) && typeof graph[0] === "string" ? graph[0] : "";
+}
+
 export function useSelectionDetail(workspace: Workspace) {
   const element = shallowRef<ElementDetail | null>(null);
+  const multiple = shallowRef<SelectionDetail | null>(null);
+  let multipleToken = 0;
   const sheet = shallowRef<SheetDetail | null>(null);
   const loading = shallowRef(false);
   let token = 0;
@@ -80,8 +88,32 @@ export function useSelectionDetail(workspace: Workspace) {
     { immediate: true },
   );
 
+  /** Selected elements (result nodes excluded) when more than one. */
+  const elementIds = computed(() => selection.value.filter((id) => !id.startsWith("N[")));
+  watch(
+    () => [workspace.activeId.value, elementIds.value.join("|"), workspace.active.value?.state.revision] as const,
+    async ([session]) => {
+      const current = ++multipleToken;
+      const ids = elementIds.value;
+      if (!session || ids.length < 2) {
+        multiple.value = null;
+        return;
+      }
+      try {
+        const detail = await workspace.client.selection(session, ids);
+        if (current === multipleToken) multiple.value = detail.common ? detail : null;
+      } catch {
+        if (current === multipleToken) multiple.value = null;
+      }
+    },
+    { immediate: true },
+  );
+
   const values = computed<Record<string, EuiFieldValue>>(() =>
     element.value ? displayValues(element.value.field_schema, element.value.fields) : {},
+  );
+  const multipleValues = computed<Record<string, EuiFieldValue>>(() =>
+    multiple.value ? displayValues(multiple.value.field_schema, multiple.value.fields) : {},
   );
 
   const sheetValues = computed<Record<string, EuiFieldValue>>(() =>
@@ -101,9 +133,22 @@ export function useSelectionDetail(workspace: Workspace) {
       const ref = element.value.fields.ref;
       return ref ? `${element.value.name} ${String(ref)}` : element.value.name;
     }
+    if (multiple.value) return `${multiple.value.name} (${multiple.value.uids.length} selected)`;
     if (selection.value.length > 1) return `${selection.value.length} items selected`;
     return "";
   });
 
-  return { selection, element, values, sheet, sheetValues, node, results, title, loading };
+  return {
+    selection,
+    element,
+    values,
+    multiple,
+    multipleValues,
+    sheet,
+    sheetValues,
+    node,
+    results,
+    title,
+    loading,
+  };
 }

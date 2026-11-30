@@ -44,6 +44,8 @@ FIELD_SCHEMA = _obj({
     'max_chars': _nullable(INT), 'selection_list': _nullable({'type': 'array'}),
     'selection_images': _nullable({'type': 'array'}), 'enabled': BOOL, 'editable': BOOL,
     'floating': BOOL, 'alter_structure': BOOL, 'click_to_edit_message': _nullable(STR), 'tooltip': STR,
+    'graph_options': _nullable(_obj({'x_limits': {'type': 'array'}, 'y_limits': {'type': 'array'},
+                                     'x_label': STR, 'y_label': STR})),
 }, required=('code', 'type', 'caption', 'enabled', 'editable'))
 
 ELEMENT_TYPE = _obj({

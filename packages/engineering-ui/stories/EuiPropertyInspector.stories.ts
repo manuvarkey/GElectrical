@@ -38,6 +38,35 @@ export const ValidationErrors: Story = {
 };
 export const ValidationErrorsDark: Story = { ...ValidationErrors, globals: { theme: "dark" } };
 export const MultipleSelection: Story = { args: { mixed: ["name", "sn_kva", "mode", "type"] } };
+const optionFields = [
+  { code: "head", type: "heading" as const, caption: "Options" },
+  {
+    code: "profile",
+    type: "graph" as const,
+    caption: "Load profile",
+    selection_list: [
+      { value: "p1", caption: "Office" },
+      { value: "p2", caption: "Night shift" },
+    ],
+  },
+  { code: "library", type: "path" as const, caption: "User library", editable: false },
+  { code: "font", type: "font" as const, caption: "Drawing font" },
+  { code: "rating", type: "float" as const, caption: "Rating", unit: "A", click_to_edit_message: "Click to edit" },
+];
+export const OptionsPathsAndClickToEdit: Story = {
+  args: {
+    fields: optionFields,
+    values: { profile: "p2", library: "/home/user/library", font: "osifont 7", rating: 63 },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Open User library" }));
+    await expect(args.onEdit).toHaveBeenCalledWith("library");
+    await userEvent.click(canvas.getByRole("button", { name: "Click to edit – Rating" }));
+    await expect(canvas.getByRole("textbox", { name: "Rating (A)" })).toBeVisible();
+  },
+};
+export const OptionsPathsAndClickToEditDark: Story = { ...OptionsPathsAndClickToEdit, globals: { theme: "dark" } };
 export const Empty: Story = { args: { fields: [], values: {} } };
 export const Narrow: Story = {
   render: (args) => ({

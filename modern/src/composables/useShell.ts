@@ -13,6 +13,7 @@ import { ribbonTabs } from "../ribbon";
 import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import { useDialogs } from "./useDialogs";
 import { createEditor, type RenumberMode } from "./useEditor";
+import { createProperties } from "./useProperties";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
 
 const REFERENCE_CODES = ["element_reference", "element_reference_box"];
@@ -51,12 +52,13 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const notifications = createNotificationQueue();
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
+  const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
 
   const activeTab = ref("home");
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
   const sizes = ref({ left: 200, right: 320, bottom: 150 });
   const inspectorTab = ref<"properties" | "results">("properties");
-  const settingsOpen = ref(false);
+  const settingsOpen = properties.settingsOpen;
   const version = ref("");
   const pointer = ref<[number, number] | null>(null);
   const zoom = ref(1);
@@ -330,7 +332,16 @@ export function useShell(client: BackendClient = useBackendClient()) {
         theme.toggle();
         break;
       case "settings":
-        settingsOpen.value = true;
+        void properties.openSettings();
+        break;
+      case "project-settings":
+        void properties.openProjectSettings();
+        break;
+      case "load-profiles":
+        void properties.openLoadProfiles();
+        break;
+      case "coordination":
+        void properties.openCoordination();
         break;
       case "help":
         void openUrl(HELP_URL);
@@ -369,7 +380,22 @@ export function useShell(client: BackendClient = useBackendClient()) {
 
   function anyDialog(): boolean {
     const d = dialogs.state;
-    return !!(d.unsaved || d.path || d.recent || d.about || d.shortcuts || d.renumber || d.link || settingsOpen.value);
+    const p = properties;
+    return !!(
+      d.unsaved ||
+      d.path ||
+      d.recent ||
+      d.about ||
+      d.shortcuts ||
+      d.renumber ||
+      d.link ||
+      settingsOpen.value ||
+      p.projectSettings.value ||
+      p.databaseRequest.value ||
+      p.curveRequest.value ||
+      p.profileEditor.value ||
+      p.coordination.value
+    );
   }
 
   function onShortcut(event: KeyboardEvent) {
@@ -402,6 +428,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     window.addEventListener("keydown", onShortcut);
     void (async () => {
       await workspace.init();
+      await properties.loadProgramSettings(true);
       await editor.loadCatalog();
       version.value = (await client.info().catch(() => null))?.version ?? "";
       await onCloseRequested(
@@ -426,6 +453,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     notifications,
     workspace,
     editor,
+    properties,
     activeTab,
     panels,
     sizes,

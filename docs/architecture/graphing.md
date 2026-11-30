@@ -1,7 +1,9 @@
 # Graphing and curve editors
 
 Status: **proposed** (Phase 1) for the target design; **current** for the M8
-proof of concept in [§7](#7-m8-proof-of-concept-current). Navigation: [index](../README.md) ·
+proof of concept in [§7](#7-m8-proof-of-concept-current) and the M11
+coordination view, curve field dialog and load profile editor
+([ADR 0023](../decisions/0023-properties-settings-protection.md)). Navigation: [index](../README.md) ·
 [frontend](frontend.md) · [EngineeringUI](engineering-ui.md) ·
 [ADR 0006](../decisions/0006-charts.md).
 
@@ -96,7 +98,7 @@ Types (`EuiCurveSeries`, `EuiBand`, `EuiMarker`) contain only presentation data
 
 | Piece | Location | Notes |
 | --- | --- | --- |
-| Coordination data set (engine) | `gelectrical/model/coordination.py` | Headless copy of what `ProtectionViewDialog` plots for a selection: bands scaled to the highest voltage, damage/starting curves, disconnection-time line, node fault markers. Items carry a `role` and keep the legacy graph-model format and order. `tests/test_coordination_legacy.py` checks equality with the GTK dialog on six projects. M11 moves the dialog and a `protection.coordination` query onto it |
+| Coordination data set (engine) | `gelectrical/model/coordination.py` | Headless copy of what `ProtectionViewDialog` plots for a selection: bands scaled to the highest voltage, damage/starting curves, disconnection-time line, node fault markers. Items carry a `role` and keep the legacy graph-model format and order. `tests/test_coordination_legacy.py` checks equality with the GTK dialog on six projects. M11: the coordination view uses it through `protection.coordination` ([ADR 0023](../decisions/0023-properties-settings-protection.md)) |
 | Fixture exporter | `tools/charts/export.py` | `fixtures [--check]`: four coordination cases (sheets of `sample.gepro`, `cov_radial_lv`, `cov_advanced`), 16 load profiles (projects and the first 12 library rows), six 24 h time-series results, written in the EngineeringUI presentation types to `packages/engineering-ui/stories/fixtures/charts/` (6 significant digits; `--check` uses a relative tolerance of 1e-6). `report-svg`: the Matplotlib report graph of a case |
 | Chart components | `packages/engineering-ui/src/charts/` | `EuiChart` (init, option merge keeping zoom, resize, dispose, SVG export through ECharts SSR), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`; pure option builders (`logLogOption.ts`, `linearOption.ts`), point editing (`editing.ts`), zoom keys (`zoom.ts`), theme from tokens (`theme.ts`, `useChartTheme`) |
 | Stories and tests | `stories/EuiLogLogPlot.stories.ts`, `EuiCurveEditor.stories.ts`, `EuiSeriesChart.stories.ts`; `tests/charts.spec.ts` | Light/dark, read-only/disabled, validation error, narrow/wide, 25 devices, 10 × 8,760 points, keyboard play functions, axe |
@@ -108,7 +110,7 @@ Roles: bands and curves take the palette (`--eui-chart-1…8`) in order, as the
 legacy colours do; `starting` curves are dotted; markers use
 `--eui-chart-limit`, `--eui-chart-fault-max`, `--eui-chart-fault-min`. The
 curve editor only snaps, clamps and keeps profile x order; the host validates
-each committed change (through `loadprofiles.set` in M11).
+each committed change; the M11 load profile editor sends all changes of the dialog as one `loadprofiles.set` on Apply.
 
 ### Capability check results (section 3)
 

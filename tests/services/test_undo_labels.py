@@ -324,6 +324,102 @@ def service_protection(rt, lg):
                                                  'parameters': {code: value}})
 
 
+def _cables(lg):
+    """Two cables (legacy multiple selection) and the last item of their database"""
+    first = index_of(lg.project, ('element_line_cable',))
+    second = index_of(lg.project, ('element_line_cable',), nth=1)
+    index, element, data, category, item = _cable(lg)
+    return first, second, data, category, item
+
+
+def legacy_library_multiple(lg):
+    """Legacy DatabaseView applying through the multiple-selection field view"""
+    first, second, data, category, item = _cables(lg)
+    elements = [lg.dm()[first], lg.dm()[second]]
+    validated = validate_database_item(elements[0].fields, data[category][item], elements[0].database_path)
+    setter = get_undoable_set_field_multiple(lg.stack, None, elements, copy.deepcopy(elements[0].fields))
+
+    class View:
+        stack = lg.stack
+    with group(View, 'Update data from database'):
+        for code, value in validated.items():
+            setter(code, value)
+
+
+def service_library_multiple(rt, lg):
+    first, second, data, category, item = _cables(lg)
+    uids = [uid_at(rt, 0, first), uid_at(rt, 0, second)]
+    return rt.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category, 'item': item})
+
+
+def legacy_curve_parameters(lg):
+    """Legacy properties pane: Edit parameters dialog, then set_field of the data field"""
+    index, element, code, value = _protection_change(lg)
+    data_new = copy.deepcopy(element.fields['pcurve_l']['value'])
+    fields = get_fields_from_params(data_new['parameters'])
+    fields[code]['value'] = value
+    update_params_from_fields(data_new['parameters'], fields)
+    get_undoable_set_field(lg.stack, None, element)('pcurve_l', data_new)
+
+
+def service_curve_parameters(rt, lg):
+    index, element, code, value = _protection_change(lg)
+    return rt.call('protection.set_parameters', {'uid': uid_at(rt, 0, index), 'curve': 'pcurve_l',
+                                                 'parameters': {code: value}, 'source': 'properties'})
+
+
+def _curve_file(lg, tmp=[]):
+    """A curve file holding another breaker's line protection (custom breaker)"""
+    import json
+    import tempfile
+    index = index_of(lg.project, ('element_circuitbreaker',))
+    other = index_of(lg.project, ('element_circuitbreaker',), nth=1)
+    data = copy.deepcopy(lg.dm()[other].fields['pcurve_l']['value'])
+    if not tmp:
+        handle = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')
+        json.dump(data, handle)
+        handle.close()
+        tmp.append(handle.name)
+    return index, data, tmp[0]
+
+
+def legacy_curve_file(lg):
+    index, data, path = _curve_file(lg)
+    element = lg.dm()[index]
+    element.set_text_field_value('custom', True)   # set up outside the measured action
+    lg.stack.clear()
+    get_undoable_set_field(lg.stack, None, element)('pcurve_l', data)
+
+
+def service_curve_file(rt, lg):
+    index, data, path = _curve_file(lg)
+    uid = uid_at(rt, 0, index)
+
+    def setup():
+        element = rt.get_session().project.drawing_models[0].elements[index]
+        element.set_text_field_value('custom', True)
+    rt.run_on_owner(setup).result()
+    return rt.call('protection.load_curve_file', {'uid': uid, 'curve': 'pcurve_l', 'path': path})
+
+
+def _profile_load(lg):
+    index = index_of(lg.project, constants.LOADPROFILE_CODES)
+    return index, 'load_prof_2'
+
+
+def legacy_load_profile_choice(lg):
+    lg.project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))
+    lg.stack.clear()
+    index, key = _profile_load(lg)
+    get_undoable_set_field(lg.stack, None, lg.dm()[index])('load_profile', key)
+
+
+def service_load_profile_choice(rt, lg):
+    index, key = _profile_load(lg)
+    rt.run_on_owner(lambda: rt.get_session().project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))).result()
+    return rt.call('drawing.set_fields', {'uids': [uid_at(rt, 0, index)], 'values': {'load_profile': key}})
+
+
 def legacy_paste(lg):
     dm = lg.dm()
     lg.project.de_select_all()
@@ -365,6 +461,14 @@ CASES = [
     ('library_apply', legacy_library, service_library),
     ('link_references', legacy_link, service_link),
     ('protection_parameters', legacy_protection, service_protection),
+    ('library_apply_multiple', legacy_library_multiple, service_library_multiple),
+    ('curve_parameters_properties', legacy_curve_parameters, service_curve_parameters),
+]
+
+# Actions that need a set-up change first (not part of the measured entry)
+SETUP_CASES = [
+    ('curve_file', legacy_curve_file, service_curve_file),
+    ('load_profile_choice', legacy_load_profile_choice, service_load_profile_choice),
 ]
 
 
@@ -415,3 +519,22 @@ def test_move_is_one_entry_and_keeps_order(runtime):
     runtime.call('history.undo')
     again = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     assert (again['elements'][1]['x'], again['elements'][1]['y']) == (target['x'], target['y'])
+
+
+@pytest.mark.parametrize('name, legacy_action, service_action', SETUP_CASES, ids=[c[0] for c in SETUP_CASES])
+def test_service_command_after_setup_matches_legacy_action(runtime, name, legacy_action, service_action):
+    legacy = Legacy(MULTISHEET)
+    runtime.call('project.open', {'path': MULTISHEET})
+    legacy_action(legacy)
+    assert legacy.stack.undocount() == 1, 'legacy action is not one undo entry'
+    legacy_label = legacy.stack.undotext()[len('Undo '):]
+    edited = legacy.stored()
+
+    result = service_action(runtime, Legacy(MULTISHEET))
+    assert result['label'] == legacy_label
+    assert runtime.call('history.state')['undo_count'] == 1
+    assert service_stored(runtime) == edited
+    runtime.call('history.undo')
+    assert service_stored(runtime) != edited
+    runtime.call('history.redo')
+    assert service_stored(runtime) == edited
