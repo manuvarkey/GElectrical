@@ -54,6 +54,8 @@ tinyhtml5 = ">=2.0.0b1"
 jinja2 = "*"
 openpyxl = "*"
 appdirs = "*"
+mcp = ">=2.3,<3"
+uvicorn = ">=0.55.0,<0.56"
 
 # Pure-Python packages taken from PyPI through pixi (locked in pixi.lock),
 # ADR 0015 and ADR 0016. Return them to conda-forge once the feedstocks

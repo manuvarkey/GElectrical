@@ -1190,3 +1190,71 @@ print PDF in the print folder and the notification in the browser.
   entry).
 - Known gap from M11: opening a user library folder with
   `opener:openPath` in the desktop app has no capability yet.
+
+## 2026-11-30 — M13 MCP server (branch `feat/m13-mcp-server`)
+
+Status: **implemented; services, MCP, Vitest, Storybook build, browser
+workflows and the frozen sidecar verified on Linux; packaged desktop app not
+rebuilt, Windows not run.** Branched from `master` at `ce27a9c`. Committed
+on the branch with this entry.
+
+- Scope: [plan M13](implementation-plan.md#m13--mcp-server); decisions in
+  [ADR 0025](../decisions/0025-mcp-server-implementation.md);
+  architecture in [MCP](../architecture/mcp.md) (now *current*).
+- Dependencies: `mcp` 2.3.0 (MIT) and `uvicorn` 0.55.0 (BSD) from
+  conda-forge (`pixi.toml`, `pixi.lock`); starlette 1.10.0, pydantic 2.14.4,
+  anyio and httpx2 come with them. The SDK is imported only when the
+  listener starts. `requirements.txt` / `setup.py` not changed: they pin the
+  legacy GTK packaging, which does not include the modern backend.
+- Backend (additive): `modern/backend/mcp/` (listener, 18 tools, skills,
+  `mcp.json` settings), runtime methods `mcp.status`, `mcp.configure`,
+  `mcp.start`, `mcp.stop`, `mcp.refresh_skills`, `mcp.open_skills_folder`;
+  `changed` events carry an optional `label`; `source` passed through
+  `project.new`, `project.open` and saves; `Session.document_epoch`;
+  `Runtime.close` stops the listener. Skills `gelectrical-modelling` (with
+  `references/elements`) and `rules-check-interpretation` in
+  `modern/backend/data/skills/generic/`. Method table and `Event.json`
+  regenerated. No engine module changed (`gelectrical/` untouched), so
+  `pixi run smoke` and the regression baselines were not rerun.
+- Frontend: Assistant ribbon tab (start/stop, MCP settings, AI changes),
+  `McpDialog.vue`, `AiChangesPanel.vue` as a tab of the bottom panel,
+  `useMcp.ts`, status bar item. No new npm dependencies.
+- Sidecar: spec bundles the SDK, uvicorn and the skills data.
+- Environment: pixi 0.85.0, Node 24.21.0, Playwright 1.65.0 (Chromium
+  headless shell), Linux 7.0 (Ubuntu desktop).
+
+### Results against the M13 acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| SDK client tests for every tool | `tests/services/test_mcp.py` (21 tests) calls all 18 tools through the official SDK client over Streamable HTTP, plus listener policies (off and read only by default, token, Host, Origin, settings locked while running, generation refuses queued calls of a stopped listener, `Runtime.close` stops it), read-only access hiding write tools, legacy `initialize` handshake, structured errors, skills as resources and user libraries |
+| Atomic batch | A failing op (unknown ref, invalid value) leaves revision, document and events unchanged; `preview` reports the change set and rolls back; `batch` across `edit_drawing`, `edit_load_profiles` and `set_project_settings` is one revision and one undo entry with shared refs |
+| Desktop receives events | `changed` events with `source: "mcp"` and the undo label (`AI: Edit drawing (5 operations)`); stale `if_revision` rejected after a desktop edit; MCP acts on the activated session. Workflow `modern/e2e/mcp.spec.ts`: the user enables and starts the server in the UI, a JSON-RPC `tools/call` edits the drawing, the drawing and the AI changes tab update, one undo removes the call |
+| Schema budget test | `tools/list` of read-write access: 8,896 characters of compact JSON (budget 9,000); snapshot `tests/services/mcp_tools.json` |
+| Assistant script builds `voltage_test` from scratch and reproduces its baseline | `test_assistant_builds_voltage_test_and_reproduces_baseline`: one `batch` (project settings, load profiles, 13 inserts and the load profile choices) in an empty project, no unconnected ports, `run_analysis` in the `pf_bal` mode with rules check; element and node results equal `tests/baseline/sample__voltage_test/pf_bal` with the documented tolerances (unchanged) and the rules-check messages equal `rules.json` |
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test-services` | 196 passed (175 before; new: 21 in `test_mcp.py`) |
+| `npm run check` | Passes: Prettier, boundary, licences, tool tests, `vue-tsc`, EngineeringUI 199 tests, app tests (4 new in `App.spec.ts`), library and app builds |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 25 passed (24 before; new `mcp.spec.ts`) |
+| `pixi run -e bundle bundle-backend` | Passes; sidecar 558.3 MB counted, 2136 files; import check 2.93 s |
+| `tools/sidecar_smoke.py --backend …/gelectrical-backend` | OK (ready 2.31 s / 1.17 s, orphan check passes) |
+| Frozen sidecar MCP check (ad hoc script) | `mcp.configure` and `mcp.start` over JSON Lines, SDK client lists 18 tools, reads a skill and runs the analysis of `voltage_test` with rules check through MCP |
+
+### Not run or not verified
+
+- Packaged desktop app (`npm run tauri:build`), Windows and macOS; `cargo
+  check` (no Rust change).
+- Opening the user skill folder from the packaged app: the opener
+  capability allows only the print folder (same gap as the M11 library
+  folder).
+- Hand check of the MCP dialog and AI changes panel by eye in both themes.
+- Real assistant clients (Claude Desktop, Claude Code, others) against the
+  listener; the tests use the official SDK client and raw JSON-RPC.
+- `pixi run smoke`, regression baselines (no engine change).
+- Owner review of the tool surface, skill content and the `AI: ` undo label
+  prefix.

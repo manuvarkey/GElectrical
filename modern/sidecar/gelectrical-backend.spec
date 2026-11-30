@@ -17,14 +17,15 @@
 
 import os
 
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, '..', '..'))
 WITH_WEASYPRINT = os.environ.get('GELECTRICAL_SIDECAR_WEASYPRINT', '1') != '0'
 
-# Engine data read through gelectrical.core.paths.abs_path()
-DATA_DIRS = ['gelectrical/database', 'gelectrical/templates', 'gelectrical/icons']
-DATA_SUFFIXES = ('.csv', '.json', '.html', '.css', '.svg')
+# Engine data read through gelectrical.core.paths.abs_path(); MCP skill
+# libraries read by modern/backend/mcp/skills.py (M13)
+DATA_DIRS = ['gelectrical/database', 'gelectrical/templates', 'gelectrical/icons', 'modern/backend/data/skills']
+DATA_SUFFIXES = ('.csv', '.json', '.html', '.css', '.svg', '.md')
 
 
 def engine_data():
@@ -40,6 +41,12 @@ def engine_data():
 
 datas = engine_data()
 datas += collect_data_files('pandapower')
+# MCP server (M13, ADR 0025): the SDK reads package metadata at run time
+for package in ('mcp', 'mcp-types', 'uvicorn', 'starlette', 'pydantic'):
+    try:
+        datas += copy_metadata(package)
+    except Exception:
+        pass
 
 
 def engine_module(name):
@@ -50,6 +57,9 @@ hiddenimports = collect_submodules('modern.backend') + collect_submodules('gelec
 # pandapower imports parts of itself lazily (estimation, protection, plotting)
 hiddenimports += collect_submodules('pandapower', filter=lambda name: '.test' not in name)
 hiddenimports += ['llvmlite']
+# MCP server (imported lazily when the listener starts)
+hiddenimports += collect_submodules('mcp', filter=lambda name: not name.startswith('mcp.cli'))
+hiddenimports += collect_submodules('mcp_types') + collect_submodules('uvicorn')
 
 excludes = [
     # GUI toolkits: the backend never loads GTK (ADR 0014, ADR 0018)

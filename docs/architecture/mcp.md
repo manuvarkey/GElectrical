@@ -1,8 +1,9 @@
 # MCP server
 
-Status: **proposed** (Phase 1). Navigation: [index](../README.md) ·
-[backend](backend.md) · [design services](design-services.md) ·
-[ADR 0007](../decisions/0007-mcp-server.md).
+Status: **current** (implemented in M13, 2026-11-30); planned parts are marked
+*later*. Navigation: [index](../README.md) · [backend](backend.md) ·
+[design services](design-services.md) · [ADR 0007](../decisions/0007-mcp-server.md) ·
+[ADR 0025](../decisions/0025-mcp-server-implementation.md).
 
 The MCP server lets AI assistants inspect, build and analyse GElectrical
 projects through the same application services as the desktop UI. It is an
@@ -34,78 +35,102 @@ authentication, envelope and serialization rules on top of it.
 
 ## 2. Process and transport
 
-- The MCP server runs inside the backend sidecar on its own thread with an
-  asyncio event loop (SDK Streamable HTTP app served by `uvicorn`, bound to
-  `127.0.0.1` on a configurable port, default to be chosen to avoid
-  GEstimator's 8765).
-- Tool handlers translate arguments, then submit a service call to the runtime
-  owner queue and await the result with a timeout (reads 30 s, writes 110 s;
-  analysis tools return a job handle when work exceeds a short wait).
+- Code: `modern/backend/mcp/` (`server.py` listener, `tools.py` tool
+  contract, `skills.py` libraries, `config.py` settings) and the desktop-only
+  runtime methods `mcp.*` in `modern/backend/services/mcp.py`.
+- The listener runs inside the backend process: the SDK's low-level
+  `Server` with a **stateless** Streamable HTTP app and JSON responses,
+  served by `uvicorn` on `127.0.0.1` (default port **8766**; GEstimator uses
+  8765) from its own thread and event loop. The SDK, uvicorn and starlette
+  are imported only when the listener starts.
+- Sync tools run as one function on the runtime owner thread; analysis, rules
+  check and exports submit owner-thread steps and wait for the job between
+  them on the listener loop. Bounded waits: reads 30 s, writes 110 s; a
+  timed-out call that has not started is cancelled. `run_analysis` waits up
+  to `wait` seconds (default 25, maximum 100) and otherwise returns the job,
+  which `get_results` with `job` polls.
 - A stdio transport would require a separate process with its own project copy
   and is therefore **not** offered. A thin stdio-to-HTTP proxy may be added for
-  clients without HTTP support (it holds no project state).
-- Listener generation is checked when queued requests execute, so requests from
-  a stopped listener cannot write after a restart.
+  clients without HTTP support (it holds no project state) (*later*).
+- The listener generation increments on start and stop and is checked when
+  queued calls reach the owner thread, so calls from a stopped listener fail
+  (`listener_stopped`) and never write after a restart.
+- `Runtime.close` stops the listener.
 
-## 3. Tool surface (draft)
+## 3. Tool surface
 
-Names are snake_case. `tools/list` is authoritative once implemented.
+`tools/list` is authoritative; its contract (names, schemas) is snapshotted in
+`tests/services/mcp_tools.json` with a budget of 9,000 characters of compact
+JSON. Write tools are listed only in read-write access.
 
 | Read tools | Purpose |
 | --- | --- |
-| `get_state` | Start-here guide, active project, sheets, counts, dirty flag, revision, analysis status, available skills |
-| `describe_elements` | Element catalogue: codes, groups, ports, field schemas (on demand per code to limit size) |
-| `search_library` | Search equipment databases (cables, breakers, fuses, transformers, motors, load profiles) |
-| `get_drawing` | Elements, wires and labels of a sheet; optional geometry |
-| `get_elements` | Full fields, field state and results for `uid`s |
-| `get_topology` | Nodes, connected elements, upstream/downstream relations, islands, unconnected ports |
-| `get_results` | Analysis results and stale flag; filters by element/node/type |
-| `get_messages` | Diagnostics and rules-check messages |
-| `get_protection` | Evaluated curves and coordination checks for selected devices |
+| `get_state` | Start-here guide, access mode, open project (path, dirty, revision, sheets with element counts, history labels, analysis summary, running jobs), skills, project epoch |
+| `describe_elements` | Palette list; with `codes` (up to 10): ports and compact field schemas (`readonly`, `choices`, units, `changes_ports`) |
+| `get_drawing` | Elements and wires of a sheet (default first); `geometry` adds positions, ports and points |
+| `get_elements` | Field values, read-only fields, optional schemas, current results of up to 100 `uid`s |
+| `get_topology` | Electrical nodes (connected element ports), unconnected ports, element references |
+| `search_library` | Equipment database of an element (`uid`) or element type (`code`): categories and items, or the values of one item |
+| `get_results` | Analysis summary, element and node results with one unit table (graphs on request); `job` returns a job state |
+| `get_messages` | Diagnostics and rules-check messages, optional severity filter |
+| `get_protection` | Evaluated protection and damage curves of up to 20 elements |
 
 | Write tools | Purpose |
 | --- | --- |
-| `project` | new / open / save / save_copy / set_settings / set_sheet_fields |
-| `edit_drawing` | Ops list: insert, move, rotate, delete, set_fields, add_wire, edit_wire, assemble, link_references, renumber, add_sheet, remove_sheet |
-| `apply_library_item` | Copy database values into elements |
-| `edit_load_profiles` | Create/update/delete profiles |
-| `generate_schematic` | Place and wire a structured single-line description (later milestone; see [design services](design-services.md)) |
-| `run_analysis` | Start analysis with settings; wait briefly or return a job id; `get_results` polls |
-| `run_rules_check` | Run rules check on current results |
-| `run_design` | Execute a design service (later milestone) |
-| `export` | Report PDF/HTML, drawing PDF, pandapower JSON, protection settings workbook |
-| `batch` | Several write ops in one transaction and one undo entry |
-| `history` | Undo / redo |
+| `edit_drawing` | Ops in one transaction: `insert` (`x, y` or `at: {uid, port}`, insert-time `fields`, orientation, attachment port), `set_fields`, `move`, `rotate`, `delete`, `add_wire` (`points` or `from`/`to` ports), `edit_wire`, `assemble`, `ungroup`, `link_references`, `renumber`, `add_sheet`, `remove_sheet`, `reorder_sheet`, `set_sheet_fields` |
+| `apply_library_item` | Copy database values into an element (or several of its type) |
+| `edit_load_profiles` | Set (create or replace) and delete load profiles |
+| `batch` | `edit_drawing`, `apply_library_item`, `edit_load_profiles`, `set_project_settings` in one transaction and one undo entry; refs shared |
+| `project` | `new`, `open`, `save`, `save_as`, `set_settings` |
+| `history` | Undo / redo (one history shared with the desktop) |
+| `run_analysis` | Analysis with optional settings and rules check |
+| `run_rules_check` | Rules check on current results |
+| `export` | `report` (folder), `drawing_pdf`, `network_json`, `network_html`, `protection_settings` |
+| `generate_schematic`, `run_design` | *Later* ([design services](design-services.md), M16) |
 
 Conventions:
 
-- Elements are addressed by `uid`; new elements in one call can declare `ref`
-  labels used by later ops in the same call (GEstimator pattern).
-- Numeric inputs that may contain arithmetic are strings evaluated by the safe
-  evaluator; plain JSON numbers are accepted for engineering values.
-- Wire ops accept explicit points or `{"from": {"uid", "port"}, "to": {...}}`
-  for which the backend computes an orthogonal grid route (still stored as a
-  plain wire). Responses report connectivity deltas.
-- Every write returns the new revision, created `uid`s and warnings.
+- Elements and sheets are addressed by `uid`; ops that create something can
+  declare `ref`, and later ops of the same call use `"$ref"`.
+- Numeric field values may be numbers or arithmetic strings evaluated by the
+  safe evaluator.
+- `add_wire` with `from`/`to` stores an orthogonal route as a plain wire;
+  `get_topology` reports the resulting connectivity.
+- Transaction tools (`edit_drawing`, `apply_library_item`,
+  `edit_load_profiles`, `batch`, `project`) accept `preview` and
+  `if_revision`. Every result is `{data, revision, warnings}` (structured
+  content and the same compact JSON as text); errors are `{code, message,
+  field?, allowed?, hint?}` with field paths such as `ops[3].values.In`.
+- Undo labels: one engine action keeps its legacy label prefixed `AI: `;
+  several are labelled by the tool (`AI: Edit drawing (5 operations)`).
 
 ## 4. Permissions and review
 
+- Settings (`mcp.json` in the user data directory, owner-only permissions):
+  `enabled` (off by default), `access` (`read` default or `read-write`),
+  `port`, connection token (created once), skill library. Port, access and
+  token change only while the listener is stopped.
+- Requests need `Authorization: Bearer <token>`; Host and Origin must be
+  local (SDK DNS rebinding protection). The token is never logged and never
+  sent in events.
 - **Read only** exposes read tools. **Read and write** adds write tools.
-- File operations (open, save, save_copy, export) require write mode, validate
-  paths, refuse overwrites unless explicitly requested and never write outside
-  the chosen file.
-- MCP cannot change its own listener configuration, run shell commands or read
-  arbitrary files.
-- Every MCP transaction is tagged `source: "mcp"` with the tool name. The
-  desktop highlights affected elements, lists AI changes since the last review
-  in an **AI changes** panel and lets the user undo them like any other change.
+- File operations (open, save, save_as, export) require write mode and
+  absolute paths, refuse overwrites unless `overwrite` is true and refuse to
+  discard unsaved changes unless `discard_changes` is true. Resources are the
+  published skill snapshot; MCP cannot read arbitrary files.
+- MCP cannot change its own listener configuration (the `mcp.*` methods are
+  desktop-only), run shell commands or read arbitrary files.
+- Every MCP transaction is tagged `source: "mcp"`; its `changed` event
+  carries the undo label. The desktop lists AI changes since the last review
+  in the **AI changes** tab of the bottom panel, selects their elements in
+  the warning colour and lets the user undo them like any other change.
 - Decided (Q14): tagging, highlighting and undo ship first.
-- Later: *require approval* mode where MCP writes are executed as
+- *Later*: *require approval* mode where MCP writes are executed as
   previews and queued as change sets that the user accepts or rejects in the
   desktop.
-- Design and generation tools return an explicit `assumptions` list and the
-  standards/clauses used; the skills require assistants to state assumptions to
-  the user.
+- Design and generation tools will return an explicit `assumptions` list and
+  the standards/clauses used; the skills require assistants to state
+  assumptions to the user.
 
 ## 5. Skills and resources
 
@@ -116,8 +141,11 @@ Engineering guidance is loaded on demand, not embedded in tool descriptions.
   folder; `library.json` manifest; one folder per skill with `SKILL.md` and
   `references/*.md`.
 - URIs: `gelectrical://skills/<library>/<skill>[/<path>]`.
-- `get_state` lists skills with one-line descriptions; `resources/read` or a
-  read tool returns the content.
+- `get_state` lists skills with one-line descriptions; `resources/read`
+  returns the content. The `shared` library, when present, is published with
+  the selected one.
+- Shipped (M13) in the `generic` library: `gelectrical-modelling` (with
+  `references/elements`) and `rules-check-interpretation`.
 
 Planned skills (content to be written with references to the standards in
 force; reuse GEstimator's Indian LV distribution and lightning skills where they
@@ -138,18 +166,29 @@ apply):
 
 - MCP writes go through services, so the desktop receives `changed` events
   immediately and refreshes affected data.
+- MCP acts on the session the desktop shows (`session.activate`).
 - Desktop edits based on an older revision are rejected and retried by the user;
   MCP writes with a stale `if_revision` are rejected.
-- Switching the active document changes the MCP target and increments an MCP
+- Switching the active document or replacing it (new, open) increments the
   project epoch reported by `get_state`.
-- Status (running, port, access mode, request count, last tool) is shown in the
-  MCP ribbon without logging tokens or project content.
+- The **Assistant** ribbon tab starts and stops the server and opens the MCP
+  settings dialog (enable, access, port, token, client configuration copy,
+  skill library and folder). The status bar shows the access mode and request
+  count while the server runs; `mcp_status` events update it without the
+  token or project content.
 
 ## 7. Testing
 
-- Protocol tests use the SDK client against the in-process server.
-- Contract tests snapshot `tools/list` (names, schemas, size budget).
-- Editing tests verify atomicity, preview rollback, stale revision rejection,
-  undo after MCP batch and desktop `changed` events.
-- End-to-end: an MCP script builds a small network, runs analysis and checks
-  results against the engine baseline.
+- `tests/services/test_mcp.py` uses the official SDK client
+  (`tests/services/mcp_client.py`) against the in-process listener: listener
+  policies, token/Host/Origin, read-only access, generation, every tool,
+  atomic batches, preview rollback, stale revisions, undo after an MCP call,
+  `changed` events tagged `mcp`, file rules, skills, legacy handshake.
+- Contract: `tools/list` snapshot (`tests/services/mcp_tools.json`) and size
+  budget. Update the snapshot only after reviewing the change.
+- End-to-end: `tests/services/mcp_build.py` writes the tool calls that build
+  `voltage_test` in an empty project; the test runs them, analyses and
+  compares with the `pf_bal` regression baseline and its rules-check messages.
+- `modern/e2e/mcp.spec.ts`: the user enables and starts the server, an HTTP
+  tool call edits the drawing, the desktop shows it under AI changes and one
+  undo removes it.

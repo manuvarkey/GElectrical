@@ -36,7 +36,10 @@ view and settings spreadsheet, curve files; `useProperties.ts`; ADR 0023)
 and the M12 analysis and outputs (analysis settings dialog, export folder,
 result graphs, message selection in the warning colour, clear results,
 print through the system PDF viewer, report and drawing parity tests;
-ADR 0024); no MCP yet.
+ADR 0024) and the M13 MCP server (`modern/backend/mcp/`: official SDK,
+stateless local HTTP inside the backend, eighteen tools on the owner
+thread, skills in `modern/backend/data/skills/`, Assistant ribbon tab, MCP
+settings and AI changes panel; ADR 0025).
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -55,7 +58,7 @@ Do not start a migration milestone unless the user asks for it.
 | Reusable components | [EngineeringUI](docs/architecture/engineering-ui.md), [packages/engineering-ui/AGENTS.md](packages/engineering-ui/AGENTS.md) |
 | Schematic editor, symbols | [schematic editor](docs/architecture/schematic-editor.md), [ADR 0005](docs/decisions/0005-schematic-library.md) |
 | Charts, protection, load profiles | [graphing](docs/architecture/graphing.md) |
-| MCP | [MCP](docs/architecture/mcp.md) |
+| MCP tools, skills, listener | [MCP](docs/architecture/mcp.md), [ADR 0025](docs/decisions/0025-mcp-server-implementation.md) |
 | Packaging, release | [packaging](docs/architecture/packaging.md) |
 | Migration milestone work | [implementation plan](docs/migration/implementation-plan.md), [feature inventory](docs/migration/feature-inventory.md), [risks](docs/migration/risks-and-decisions.md) |
 
@@ -106,7 +109,7 @@ pixi run smoke        # end-to-end check on sample_files/**/*.gepro (GTK window)
 pixi run headless x.gepro   # headless open, analyse, export (no GTK, no display)
 pixi run backend      # headless backend: JSON Lines on stdin/stdout (M4)
 pixi run -e test test # regression baseline (pytest; needs a display / xvfb-run)
-pixi run -e test test-services  # service, undo-label, baseline-through-services, protocol tests
+pixi run -e test test-services  # service, undo-label, baseline-through-services, protocol, MCP tests
 pixi run -e bundle bundle-backend   # frozen backend sidecar -> modern/src-tauri/resources/ (M5)
 pixi run sidecar-smoke [--backend <frozen exe>]   # protocol smoke test + timings (M5)
 pixi run python ...   # any ad-hoc script inside the env
@@ -185,6 +188,9 @@ npm run e2e              # Playwright workflows against the real backend (pixi o
    for DTO changes, `--write-schemas modern/backend/schemas` (tests check both).
    A legacy user action must keep its legacy undo label (table in
    `tests/services/test_undo_labels.py`).
+   MCP tools (`modern/backend/mcp/tools.py`) only translate arguments and
+   call service methods; a changed tool needs a reviewed update of
+   `tests/services/mcp_tools.json` within the schema budget.
 7. Sidecar and shell changes (`modern/sidecar/`, `modern/src-tauri/`,
    `modern/bundle_backend.py`, `gelectrical/reports/pdf.py`): `cargo check`
    in `modern/src-tauri/`, `pixi run -e bundle bundle-backend`, then
@@ -194,8 +200,8 @@ npm run e2e              # Playwright workflows against the real backend (pixi o
 8. Documentation-only changes: check links and `git diff --check`; build Sphinx
    only if user-manual pages changed.
 
-Test layers (current: pytest baseline, engine and service tests, Vitest,
-Storybook story tests; planned: MCP tests, Playwright workflows) are in
+Test layers (current: pytest baseline, engine, service and MCP tests, Vitest,
+Storybook story tests, Playwright workflows) are in
 [docs/testing.md](docs/testing.md).
 
 ## Current layout
@@ -242,7 +248,8 @@ modern/backend/              headless backend (M4): runtime (owner thread, sessi
                              session (snapshot transactions, history), document (uids,
                              snapshots), services/ (project, catalog, drawing, library,
                              loadprofiles, protection, analysis, export, history, settings),
-                             protocol + __main__ (JSON Lines), schemas/ (generated JSON Schemas)
+                             protocol + __main__ (JSON Lines), schemas/ (generated JSON Schemas),
+                             mcp/ (MCP listener, tools, skills, config; M13), data/skills/ (bundled skills)
 packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): theme, icons,
                              shell components, inspector, drawing utilities, charts (ECharts);
                              Storybook and Vitest tests

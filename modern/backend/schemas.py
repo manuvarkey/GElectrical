@@ -104,7 +104,10 @@ RESPONSE = {'anyOf': [
 EVENT = _obj({'event': {'enum': list(EVENTS)}, 'session': STR, 'revision': INT,
               'changes': {'type': 'array', 'items': {'$ref': 'Change.json'}}, 'source': STR,
               'dirty': BOOL, 'job': STR, 'kind': STR, 'stage': STR, 'fraction': NUM,
-              'message': STR, 'status': STR, 'error': {'$ref': 'Error.json'}},
+              'message': STR, 'status': STR, 'error': {'$ref': 'Error.json'},
+              # changed: undo label of the command; mcp_status: listener state (never the token)
+              'label': STR, 'running': BOOL, 'enabled': BOOL, 'port': INT, 'url': STR, 'access': STR,
+              'requests': INT, 'last_tool': STR},
              required=('event',))
 
 SCHEMAS = {

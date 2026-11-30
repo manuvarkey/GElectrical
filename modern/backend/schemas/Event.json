@@ -2,6 +2,9 @@
   "$id": "https://gelectrical.kavilgroup/schemas/Event.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "access": {
+      "type": "string"
+    },
     "changes": {
       "items": {
         "$ref": "Change.json"
@@ -9,6 +12,9 @@
       "type": "array"
     },
     "dirty": {
+      "type": "boolean"
+    },
+    "enabled": {
       "type": "boolean"
     },
     "error": {
@@ -33,11 +39,26 @@
     "kind": {
       "type": "string"
     },
+    "label": {
+      "type": "string"
+    },
+    "last_tool": {
+      "type": "string"
+    },
     "message": {
       "type": "string"
     },
+    "port": {
+      "type": "integer"
+    },
+    "requests": {
+      "type": "integer"
+    },
     "revision": {
       "type": "integer"
+    },
+    "running": {
+      "type": "boolean"
     },
     "session": {
       "type": "string"
@@ -49,6 +70,9 @@
       "type": "string"
     },
     "status": {
+      "type": "string"
+    },
+    "url": {
       "type": "string"
     }
   },

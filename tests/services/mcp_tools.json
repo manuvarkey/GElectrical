@@ -1,0 +1,674 @@
+[
+ {
+  "name": "get_state",
+  "description": "Start here: guide, open project, sheets, revision, analysis, skills, access mode.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "describe_elements",
+  "description": "Element types. Without codes: palette list. With codes: ports and field schemas (readonly, choices, units).",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "codes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    },
+    "advanced": {
+     "type": "boolean"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_drawing",
+  "description": "Elements and wires of a sheet (default: first). geometry adds positions, ports and points.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "sheet": {
+     "type": "string"
+    },
+    "geometry": {
+     "type": "boolean"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_elements",
+  "description": "Field values (and schemas, results) of elements by uid.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 500
+    },
+    "schema": {
+     "type": "boolean"
+    },
+    "results": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "uids"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_topology",
+  "description": "Electrical nodes (connected element ports) and unconnected ports of the project.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "search_library",
+  "description": "Equipment database of an element (uid) or element type (code): categories and items; category+item returns values.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    },
+    "search": {
+     "type": "string"
+    },
+    "category": {
+     "type": "string"
+    },
+    "item": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_results",
+  "description": "Analysis results: summary, element results (by uid) and node results; job returns a job state.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 500
+    },
+    "nodes": {
+     "type": "boolean"
+    },
+    "graphs": {
+     "type": "boolean"
+    },
+    "job": {
+     "type": "string"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_messages",
+  "description": "Diagnostics and rules check messages of the last analysis (severity filter).",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "severity": {
+     "enum": [
+      "error",
+      "warning",
+      "info"
+     ]
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "get_protection",
+  "description": "Evaluated protection and damage curves of elements (unscaled current-time points).",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 500
+    }
+   },
+   "required": [
+    "uids"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
+  "name": "edit_drawing",
+  "description": "Drawing ops in one undo step. insert{code,x,y|at{uid,port},fields,orientation,attachment_port}, set_fields{uids,values}, add_wire{points|from,to}, move{uids,dx,dy}, rotate, delete, edit_wire, assemble, ungroup, link_references, renumber, add_sheet, remove_sheet, reorder_sheet, set_sheet_fields. ref names a created object; \"$ref\" uses it.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "ops": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "op": {
+        "enum": [
+         "add_sheet",
+         "add_wire",
+         "assemble",
+         "delete",
+         "edit_wire",
+         "insert",
+         "link_references",
+         "move",
+         "remove_sheet",
+         "renumber",
+         "reorder_sheet",
+         "rotate",
+         "set_fields",
+         "set_sheet_fields",
+         "ungroup"
+        ]
+       },
+       "ref": {
+        "type": "string"
+       },
+       "sheet": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "at": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "uid": {
+          "type": "string"
+         },
+         "port": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "uid",
+         "port"
+        ]
+       },
+       "orientation": {
+        "enum": [
+         "vertical",
+         "horizontal"
+        ]
+       },
+       "attachment_port": {
+        "type": "integer"
+       },
+       "fields": {
+        "type": "object"
+       },
+       "uid": {
+        "type": "string"
+       },
+       "uids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 500
+       },
+       "values": {
+        "type": "object"
+       },
+       "dx": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "points": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "maxItems": 2
+        },
+        "maxItems": 1000
+       },
+       "from": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "uid": {
+          "type": "string"
+         },
+         "port": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "uid",
+         "port"
+        ]
+       },
+       "to": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "uid": {
+          "type": "string"
+         },
+         "port": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "uid",
+         "port"
+        ]
+       },
+       "targets": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 500
+       },
+       "copy_titles": {
+        "type": "boolean"
+       },
+       "mode": {
+        "enum": [
+         "All",
+         "New elements only",
+         "Selected elements only"
+        ]
+       },
+       "copy_from": {
+        "type": "string"
+       },
+       "index": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "op"
+      ]
+     },
+     "maxItems": 500
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "ops"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true
+  }
+ },
+ {
+  "name": "apply_library_item",
+  "description": "Copy equipment database values (search_library) into an element or same-type uids.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "string"
+    },
+    "category": {
+     "type": "string"
+    },
+    "item": {
+     "type": "string"
+    },
+    "uids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 500
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "uid",
+    "category",
+    "item"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "edit_load_profiles",
+  "description": "Create, replace (set {key: [title, [{mode,title,xval,yval}]]}) or delete load profiles.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "set": {
+     "type": "object"
+    },
+    "delete": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 100
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "batch",
+  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "ops": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "tool": {
+        "enum": [
+         "edit_drawing",
+         "apply_library_item",
+         "edit_load_profiles",
+         "set_project_settings"
+        ]
+       },
+       "arguments": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "tool",
+       "arguments"
+      ]
+     },
+     "maxItems": 50
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "ops"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true
+  }
+ },
+ {
+  "name": "project",
+  "description": "new | open | save | save_as | set_settings{values:{page:{code:value}}} of the open project.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "enum": [
+      "new",
+      "open",
+      "save",
+      "save_as",
+      "set_settings"
+     ]
+    },
+    "path": {
+     "type": "string"
+    },
+    "values": {
+     "type": "object"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "discard_changes": {
+     "type": "boolean"
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "action"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true
+  }
+ },
+ {
+  "name": "history",
+  "description": "Undo or redo the last change (desktop and AI changes share one history).",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "enum": [
+      "undo",
+      "redo"
+     ]
+    }
+   },
+   "required": [
+    "action"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "run_analysis",
+  "description": "Run diagnostics, power flow and short circuit (settings: diagnostics, powerflow, pf_method, three_phase, sc_sym, sc_gf); waits up to wait s.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "settings": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "diagnostics": {
+       "type": "boolean"
+      },
+      "powerflow": {
+       "type": "boolean"
+      },
+      "pf_method": {
+       "type": "string"
+      },
+      "three_phase": {
+       "type": "boolean"
+      },
+      "sc_sym": {
+       "type": "boolean"
+      },
+      "sc_gf": {
+       "type": "boolean"
+      }
+     }
+    },
+    "rules_check": {
+     "type": "boolean"
+    },
+    "wait": {
+     "type": "number"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "run_rules_check",
+  "description": "Electrical rules check on current results; waits up to wait s.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "wait": {
+     "type": "number"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "export",
+  "description": "Write report (folder), drawing_pdf, network_json, network_html or protection_settings (uids) to an absolute path; existing files need overwrite.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "enum": [
+      "report",
+      "drawing_pdf",
+      "network_json",
+      "network_html",
+      "protection_settings"
+     ]
+    },
+    "path": {
+     "type": "string"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "with_results": {
+     "type": "boolean"
+    },
+    "uids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 500
+    },
+    "wait": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "kind",
+    "path"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ }
+]

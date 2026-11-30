@@ -21,6 +21,8 @@ import type {
   LibraryCatalogue,
   LibraryProfile,
   LoadProfiles,
+  McpSettings,
+  McpStatus,
   ProjectSettings,
   ProjectState,
   SelectionDetail,
@@ -84,6 +86,13 @@ export class BackendClient {
   elementTypes = (advanced: boolean) => this.request<ElementCatalog>("catalog.element_types", { advanced });
   icons = () => this.request<Record<string, string>>("catalog.icons");
   settings = () => this.request<ProgramSettings>("settings.get");
+  // MCP server (M13): desktop-only control, never reachable from MCP tools
+  mcpStatus = () => this.request<McpStatus>("mcp.status");
+  mcpConfigure = (values: McpSettings) => this.request<McpStatus>("mcp.configure", { values });
+  mcpStart = () => this.request<McpStatus>("mcp.start");
+  mcpStop = () => this.request<McpStatus>("mcp.stop");
+  mcpRefreshSkills = () => this.request<McpStatus>("mcp.refresh_skills");
+  mcpSkillsFolder = () => this.request<{ path: string }>("mcp.open_skills_folder");
   setSettings = (values: Record<string, Params>) => this.request<ProgramSettings>("settings.set", { values });
   recent = () => this.request<RecentProject[]>("recent.list");
   removeRecent = (path: string) => this.request<RecentProject[]>("recent.remove", { path });

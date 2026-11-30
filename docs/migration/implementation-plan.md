@@ -422,6 +422,12 @@ results is no longer an undo entry, following E09) and needs owner approval.
 
 ## M13 — MCP server
 
+Status: **implemented on `feat/m13-mcp-server` (2026-11-30)**;
+[ADR 0025](../decisions/0025-mcp-server-implementation.md), evidence in the
+[validation log](validation.md) M13 entry. `generate_schematic` and
+`run_design` wait for the design services (M16); the approval mode stays a
+later option (Q14).
+
 - **Scope:** [MCP](../architecture/mcp.md) tools, permissions, resources,
   initial skills (`gelectrical-modelling`, `rules-check-interpretation`), MCP
   ribbon and settings, AI changes panel.

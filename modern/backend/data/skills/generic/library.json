@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "id": "generic",
+  "name": "Generic",
+  "description": "How GElectrical models networks and how to read its analysis and rules check results."
+}

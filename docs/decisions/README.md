@@ -36,6 +36,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0022](0022-schematic-editing.md) | Schematic editing: intents and commands, floating scene from Python, interaction parity and recorded changes, clipboard, field editing before M11 | Proposed (implemented in M10) |
 | [0023](0023-properties-settings-protection.md) | Properties, settings, databases, load profiles and protection: schema-driven inspector, multiple selection, dialogs committing like the legacy ones, coordination from the engine data set, fonts and theme | Proposed (implemented in M11) |
 | [0024](0024-analysis-results-reports.md) | Analysis settings, results, messages and outputs: settings dialog storing the values, rules check as its own command, export folder in the job, result graphs, message targets in the warning colour, clear and print, output parity evidence | Proposed (implemented in M12) |
+| [0025](0025-mcp-server-implementation.md) | MCP server: SDK low-level server on stateless local HTTP in the backend, owner-thread tools with listener generation, eighteen intent-level tools in one transaction per call, skills as resources, AI changes review | Proposed (implemented in M13) |
 
 ## Template
 

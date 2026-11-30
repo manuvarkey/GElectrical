@@ -28,6 +28,13 @@ export interface RibbonState {
   canDeleteSheet?: boolean;
   /** A placing tool or wire is active. */
   drawing?: string;
+  /** The backend has MCP support (mcp.status answered). */
+  mcpAvailable?: boolean;
+  mcpRunning?: boolean;
+  /** AI changes of the active document since the last review. */
+  aiChanges?: number;
+  /** The AI changes list is shown in the bottom panel. */
+  aiPanel?: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
@@ -233,6 +240,49 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               icon: "export",
               tooltip: "pandapower network; needs current results",
               disabled: offline || state.running || !state.hasResults,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "assistant",
+      label: "Assistant",
+      groups: [
+        {
+          id: "mcp",
+          label: "MCP server",
+          commands: [
+            {
+              id: "mcp-toggle",
+              label: state.mcpRunning ? "Stop server" : "Start server",
+              icon: state.mcpRunning ? "stop" : "play",
+              pressed: !!state.mcpRunning,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: state.mcpRunning
+                ? "Stop the local MCP server; assistants lose access"
+                : "Let AI assistants on this computer read (and, if allowed, edit) the open project",
+            },
+            {
+              id: "mcp-settings",
+              label: "MCP settings",
+              icon: "settings",
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Enable the server, access mode, port, connection token and skill library",
+            },
+          ],
+        },
+        {
+          id: "review",
+          label: "Review",
+          commands: [
+            {
+              id: "ai-changes",
+              label: state.aiChanges ? `AI changes (${state.aiChanges})` : "AI changes",
+              icon: "edit",
+              pressed: !!state.aiPanel,
+              disabled: offline,
+              tooltip: "Changes made by AI assistants since the last review; each can be undone",
             },
           ],
         },
