@@ -49,7 +49,8 @@ start-up, and how the child is tied to the parent on each OS.
    executable when `GELECTRICAL_WEASYPRINT` is set
    (`weasyprint --encoding utf-8 --base-url <folder> --stylesheet report.css
    report.html report.pdf`, 300 s timeout, stderr logged).
-7. **Proof-of-concept window**: a static page (`modern/src-tauri/poc/`,
+7. **Proof-of-concept window**: a static page (`modern/src-tauri/poc/`;
+   `modern/public/sidecar-poc/` since M9, ADR 0021,
    `withGlobalTauri`, no npm runtime dependency) with open, analyse and
    export buttons, progress and timings. `GELECTRICAL_POC_AUTORUN=1` runs
    every step, prints a JSON report and exits, for unattended

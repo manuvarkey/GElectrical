@@ -3,11 +3,20 @@ import { createApp } from "vue";
 import { Dark, Quasar } from "quasar";
 import "quasar/src/css/index.sass";
 import "@kavilgroup/engineering-ui/style.css";
-import { bindQuasarDark, useTheme } from "@kavilgroup/engineering-ui/theme";
+import { bindQuasarDark, bindQuasarIcons, useTheme } from "@kavilgroup/engineering-ui/theme";
 import App from "./App.vue";
+import { inTauri } from "./services/transport";
 import "./app.css";
+
+// Packaged-app check (M5): GELECTRICAL_POC_AUTORUN=1 runs the sidecar proof-of-concept page
+if (inTauri()) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  if (await invoke<boolean>("poc_autorun")) window.location.replace("sidecar-poc/index.html");
+}
 
 useTheme({ initial: "system" });
 bindQuasarDark(Dark);
 
-createApp(App).use(Quasar, { plugins: { Dark } }).mount("#app");
+const app = createApp(App).use(Quasar, { plugins: { Dark } });
+bindQuasarIcons(app.config.globalProperties.$q);
+app.mount("#app");

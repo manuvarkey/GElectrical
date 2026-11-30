@@ -74,6 +74,7 @@ def open_project(ctx, path):
         log.exception('project.open - error parsing project file - ' + path)
         raise ServiceError(FILE_ERROR, 'Project could not be opened: Error opening file', field='path') from None
     log.info('project.open - Project opened - ' + path)
+    ctx.runtime.settings.add_recent(path)
     return ctx.session.state()
 
 
@@ -107,7 +108,9 @@ def save_as(ctx, path):
         path += '.gepro'
     if not os.path.isdir(os.path.dirname(path)):
         raise ServiceError(FILE_ERROR, 'Folder does not exist', field='path')
-    return _save(ctx.session, path)
+    state = _save(ctx.session, path)
+    ctx.runtime.settings.add_recent(path)
+    return state
 
 
 @query('project.settings')

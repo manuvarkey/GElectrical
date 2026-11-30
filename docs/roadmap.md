@@ -20,7 +20,7 @@ contract and does not authorize implementation outside its milestone.
 | M6 | Frontend foundation, EngineeringUI, Quasar, Storybook (PoC 3, 4) | Not started |
 | M7 | Schematic editor PoC and library decision (PoC 5) | Implemented 2026-11-29 (`feat/m7-schematic-editor-poc`); custom SVG accepted 2026-11-29 (ADR 0005) |
 | M8 | ECharts protection and load-profile PoC (PoC 6) | Implemented 2026-11-29 (`feat/m8-charts-poc`); ADR 0006 accepted 2026-11-29 |
-| M9 | Desktop vertical slice | Not started |
+| M9 | Desktop vertical slice | Implemented 2026-11-29 (`feat/m9-desktop-slice`, ADR 0021); Linux verified, Windows and native-only checks pending |
 | M10 | Schematic editing parity | Not started |
 | M11 | Properties, databases, load profiles, protection editors | Not started |
 | M12 | Analysis, results, messages, rules check, reports | Not started |
@@ -49,5 +49,5 @@ contract and does not authorize implementation outside its milestone.
 
 See [audit §12](migration/existing-application-audit.md#12-defects-and-weaknesses).
 D1–D3 and D10 are scheduled in M3; D4, D14 and D15 in M2; D5 and D6 in M4;
-D7 in M9; D11–D13 in M2/M5. D8 and D9 are assessed with baseline evidence
+D7 in M9 (resolved in the modern app: analysis runs on a copy, M4/M9); D11–D13 in M2/M5. D8 and D9 are assessed with baseline evidence
 before any fix.

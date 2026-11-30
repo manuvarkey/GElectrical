@@ -1,8 +1,11 @@
 # Frontend architecture
 
 Status: **current** for the M6 foundation (npm workspaces, Vite + Vue +
-strict TypeScript + Quasar, mock-data shell in `modern/`); **proposed** for
-everything that needs the backend (sessions, services, Tauri). Navigation: [index](../README.md) ·
+strict TypeScript + Quasar) and the M9 desktop vertical slice (backend
+client, documents and sessions, read-only schematic, inspector, analysis
+jobs, exports, Tauri integration, Playwright workflows; [ADR 0021](../decisions/0021-desktop-vertical-slice.md));
+**proposed** for editing (M10), property and settings editors (M11) and
+result graphs (M12). Navigation: [index](../README.md) ·
 [architecture overview](../../ARCHITECTURE.md) · [EngineeringUI](engineering-ui.md)
 · [UI guidelines](../ui-guidelines.md) · [backend](backend.md).
 
@@ -29,9 +32,10 @@ GEstimator uses PrimeVue; GElectrical uses Quasar as selected for this
 project. Components adapted from GEstimator are ported to Quasar primitives or
 to toolkit-independent EngineeringUI components ([ADR 0002](../decisions/0002-frontend-stack.md)).
 
-Current commands (M6, repository root): `npm ci`, `npm run dev` (shell on
-`http://127.0.0.1:1420` with mock data), `npm run check` (format, boundary,
-licences, type check, Vitest, builds), `npm run storybook`.
+Current commands (repository root): `npm ci`, `npm run dev` (shell on
+`http://127.0.0.1:1420` against the real backend through the dev bridge, M9),
+`npm run check` (format, boundary, licences, type check, Vitest, builds),
+`npm run e2e` (Playwright workflows), `npm run storybook`, `npm run tauri:dev`.
 
 ## 2. Directory layout (`modern/src/`)
 
@@ -52,10 +56,22 @@ modern/src/
 └── assets/                 # app icons, symbol sprites (generated)
 ```
 
-M6 has `main.ts`, `App.vue`, `ribbon.ts`, `components/` (palette, schematic
-placeholder, messages, settings dialog), `composables/useShell.ts` (view
-state and mock commands) and `mock/` (mock documents and a load field schema
-in the backend FieldSchema shape). `services/` arrives with M9.
+Current layout (M9):
+
+| Path | Contents |
+| --- | --- |
+| `services/backend.ts` | `BackendClient`: typed wrappers of the backend methods used by the shell, `BackendError` |
+| `services/transport.ts` | Tauri transport (`backend_request`, `backend-event`, `backend-exited`) and the browser bridge transport (HTTP + server-sent events) |
+| `services/native.ts` | Dialogs (Tauri plugin or the in-app path prompt), opener, window title, close guard, file-open queue and drag-and-drop |
+| `services/types.ts` | Hand-written DTO subset (generation from the JSON Schemas still proposed) |
+| `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis and export jobs |
+| `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), ribbon commands and shortcuts, window title |
+| `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection; promise-based dialogs |
+| `components/` | `SchematicView` (read-only scene view with node overlay), `InspectorPanel`, `MessagesPanel`, `SheetList`, dialogs (unsaved, path, recent, about, settings) |
+| `schematic/` | M7 scene types and the PoC editor (editing returns in M10) |
+| `format.ts`, `links.ts`, `ribbon.ts` | Display formatting of result values, help URLs, ribbon definition |
+| `../vite/backendBridge.ts` | Dev-server plugin relaying the protocol to `python -m modern.backend` |
+| `../e2e/` | Playwright workflows against the real backend |
 
 Rules:
 
@@ -82,24 +98,32 @@ the committed position always comes from the backend response.
 
 ## 4. Backend client
 
-- `backend.request(method, params, {session})` sends one JSON Lines request
-  through the Tauri command `backend_request` and resolves when the matching
-  response arrives. Multiple requests may be in flight.
-- `useBackendEvents` subscribes to Tauri events (`backend-changed`,
-  `backend-progress`, `backend-job`) and dispatches them to sessions.
-- Commands send `if_revision` from the cache. `STALE_REVISION` triggers a
-  refresh and keeps the user's typed value in the editor for retry.
+- *Current (M9):* `client.request(method, params, session)` sends one JSON
+  Lines request through the Tauri command `backend_request` (desktop) or the
+  dev bridge (browser) and resolves with the result or rejects with a
+  `BackendError`. Multiple requests may be in flight.
+- *Current:* backend events arrive as one Tauri event `backend-event` (or the
+  bridge's server-sent `backend-event`) and are dispatched by session in
+  `useWorkspace`; `backend-exited` reports a crashed backend.
+- *Proposed (M10/M11, editing):* commands send `if_revision` from the cache.
+  `STALE_REVISION` triggers a refresh and keeps the user's typed value in the
+  editor for retry.
 - DTO types are generated from backend JSON Schemas (proposed tool:
   `json-schema-to-typescript`, MIT) to avoid hand-maintained duplicates.
 
 ## 5. Documents and sessions
 
+Current (M9, ADR 0021):
+
 - Each open project is a backend session shown in the document rail
   (GEstimator's `DocumentRail` pattern). The active document's workspace is
-  mounted; others keep their backend state and remembered view state.
-- New/Open/Close/window close pass through one unsaved-work guard.
-- OS file-open and drag-and-drop requests are queued and drained through the
-  same guard (GEstimator `projectOpening.ts` pattern).
+  mounted; others keep their backend state and remembered view state
+  (active sheet, selection).
+- *Open* uses the active document when it is untouched, otherwise a new
+  session; a file already open is activated. Closing a document and closing
+  the window pass through one unsaved-work guard (Save, Discard, Cancel).
+- OS file-open requests (command line, second instance) and dropped files
+  are queued by the shell and opened through the same path.
 - MCP acts on the active session; MCP changes arrive as `changed` events with
   `source: "mcp"` and are highlighted (see [MCP](mcp.md)).
 
@@ -138,7 +162,8 @@ EngineeringUI workspace layout); sizes are view state.
 - Vitest for composables and components (`modern/src/**/*.spec.ts`).
 - Playwright for workflows in a browser against the **real Python backend**
   through a test bridge that replaces only the Tauri transport (GEstimator
-  `workspaceHarness.ts` pattern).
+  `workspaceHarness.ts` pattern). *Current (M9):* the Vite backend bridge;
+  `modern/e2e/workflows.spec.ts`, `npm run e2e`.
 - Native Tauri behaviour (file association, single instance, sidecar
   lifecycle) is checked separately on packaged builds. See the
   [testing guide](../testing.md).

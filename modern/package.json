@@ -9,14 +9,19 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@kavilgroup/engineering-ui": "0.1.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.8.4",
+    "@tauri-apps/plugin-opener": "2.7.3",
     "quasar": "2.36.0",
     "vue": "3.5.46"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.0",
     "@quasar/vite-plugin": "2.0.2",
     "@types/node": "24.19.4",
     "@vitejs/plugin-vue": "6.0.11",

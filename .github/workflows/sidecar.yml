@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "modern/src-tauri/**"
+      - "modern/public/sidecar-poc/**"
       - "modern/sidecar/**"
       - "modern/bundle_backend.py"
       - "tools/sidecar_smoke.py"

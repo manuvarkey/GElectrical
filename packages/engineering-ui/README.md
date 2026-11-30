@@ -27,7 +27,7 @@ host application.
 | Import | Contents | Peer dependencies |
 | --- | --- | --- |
 | `@kavilgroup/engineering-ui` | Theme registration, `EuiIcon`, shared types | `vue` |
-| `@kavilgroup/engineering-ui/theme` | `useTheme()`, `bindQuasarDark()`, font settings | `vue` |
+| `@kavilgroup/engineering-ui/theme` | `useTheme()`, `bindQuasarDark()`, `bindQuasarIcons()`, font settings | `vue` |
 | `@kavilgroup/engineering-ui/icons` | `EuiIcon` and the icon set (`iconNames`) | `vue` |
 | `@kavilgroup/engineering-ui/composables` | Roving-focus keyboard helpers | none |
 | `@kavilgroup/engineering-ui/navigation` | `EuiRibbon`, `EuiDocumentRail` | `vue` |
@@ -49,11 +49,12 @@ theme:
 import { Dark, Quasar } from "quasar";
 import "quasar/src/css/index.sass"; // with @quasar/vite-plugin
 import "@kavilgroup/engineering-ui/style.css";
-import { bindQuasarDark, useTheme } from "@kavilgroup/engineering-ui/theme";
+import { bindQuasarDark, bindQuasarIcons, useTheme } from "@kavilgroup/engineering-ui/theme";
 
 useTheme({ initial: "system" });
 bindQuasarDark(Dark);
 app.use(Quasar, { plugins: { Dark } });
+bindQuasarIcons(app.config.globalProperties.$q); // SVG icons inside Quasar components
 ```
 
 Inside this repository the exports carry a `source` condition, so `modern/`

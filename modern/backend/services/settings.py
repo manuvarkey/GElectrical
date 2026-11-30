@@ -25,6 +25,8 @@ from .common import validate_field_value
 
 log = logging.getLogger(__name__)
 
+MAX_RECENT_FILES = 10
+
 
 def default_user_data_dir():
     override = os.environ.get('GELECTRICAL_USER_DATA_DIR')
@@ -42,10 +44,13 @@ class SettingsStore:
         self.data_dir = data_dir or default_user_data_dir()
         self.persist = persist
         self.filename = os.path.join(self.data_dir, 'settings.ini')
+        self.recent_filename = os.path.join(self.data_dir, 'recent.json')
+        self.recent_files = []
         self.library_dir = os.path.join(self.data_dir, 'database')
         self.values = new_program_settings()
         if persist:
             self._load()
+            self._load_recent()
         self.values['Paths']['library_path']['value'] = self.library_dir
         paths.set_user_library_dir(self.library_dir)
 
@@ -75,6 +80,39 @@ class SettingsStore:
             os.replace(temp, self.filename)
         except OSError as exc:
             raise ServiceError(FILE_ERROR, 'Program settings could not be saved: %s' % exc) from None
+
+    def _load_recent(self):
+        try:
+            with open(self.recent_filename, 'r', encoding='utf-8') as fp:
+                stored = json.load(fp)
+            self.recent_files = [p for p in stored if isinstance(p, str)][:MAX_RECENT_FILES]
+        except FileNotFoundError:
+            self.recent_files = []
+        except (OSError, ValueError, TypeError):
+            log.warning('SettingsStore - _load_recent - recent files list unreadable, starting empty')
+            self.recent_files = []
+
+    def add_recent(self, path):
+        """Put ``path`` first in the recent projects list (A04); never fails the caller"""
+        path = os.path.abspath(path)
+        self.recent_files = [path] + [p for p in self.recent_files if p != path][:MAX_RECENT_FILES - 1]
+        self._save_recent()
+
+    def remove_recent(self, path):
+        self.recent_files = [p for p in self.recent_files if p != path]
+        self._save_recent()
+
+    def _save_recent(self):
+        if not self.persist:
+            return
+        try:
+            os.makedirs(self.data_dir, exist_ok=True)
+            temp = self.recent_filename + '.tmp'
+            with open(temp, 'w', encoding='utf-8') as fp:
+                json.dump(self.recent_files, fp, indent=1)
+            os.replace(temp, self.recent_filename)
+        except OSError:
+            log.warning('SettingsStore - _save_recent - recent files list not saved', exc_info=True)
 
     def update(self, values):
         """Validate ``{page: {code: value}}`` completely, then apply and save"""
@@ -107,3 +145,19 @@ def set_settings(ctx, values):
     """Change program settings (``{page: {code: value}}``; not undoable, like the legacy dialog)"""
     ctx.runtime.settings.update(values)
     return get(ctx)
+
+
+@runtime_method('recent.list')
+def recent_list(ctx):
+    """Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files)"""
+    return [{'path': path, 'name': os.path.basename(path), 'exists': os.path.isfile(path)}
+            for path in ctx.runtime.settings.recent_files]
+
+
+@runtime_method('recent.remove')
+def recent_remove(ctx, path):
+    """Remove a project from the recent projects list"""
+    if not isinstance(path, str):
+        raise invalid('Expected a path', field='path')
+    ctx.runtime.settings.remove_recent(path)
+    return recent_list(ctx)

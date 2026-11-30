@@ -32,6 +32,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0018](0018-headless-engine-split.md) | Headless engine split: model notifications, symbol layers, text backends | Proposed (implemented in M2) |
 | [0019](0019-service-layer-implementation.md) | Service layer: snapshot documents with sharing, legacy labels, analysis on copies | Proposed (implemented in M4) |
 | [0020](0020-sidecar-shell-and-lifecycle.md) | Sidecar launch order, start-up start, no-orphan lifecycle, report PDF adapter, M5 PoC shell | Proposed (implemented in M5) |
+| [0021](0021-desktop-vertical-slice.md) | Desktop vertical slice: scenes from Python, one session per document, recent files, browser bridge, native integration | Proposed (implemented in M9) |
 
 ## Template
 

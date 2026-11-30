@@ -11,7 +11,7 @@ from gelectrical.model.drawing import DrawingModel
 from gelectrical.model.project import ProjectModel
 from modern.backend.protocol import ServiceError
 
-from conftest import MULTISHEET, SAMPLE, first_sheet, strip_uids
+from conftest import MULTISHEET, RADIAL, SAMPLE, first_sheet, strip_uids, wait_job
 
 
 def stored(runtime, session=None):
@@ -362,3 +362,61 @@ def test_program_settings_roundtrip(tmp_path):
     assert SettingsStore(str(tmp_path)).values['Defaults']['drawing_field_dept']['value'] == 'Electrical'
     with pytest.raises(ServiceError):
         store.update({'Paths': {'library_path': '/elsewhere'}})   # read-only field
+
+
+def test_scene_matches_sheet_elements_and_has_no_overlay_without_results(runtime):
+    """drawing.scene (M9): the sheet as display data, element ids are uids"""
+    state = runtime.call('project.open', {'path': SAMPLE})
+    for summary in state['sheets']:
+        sheet = runtime.call('drawing.sheet', {'sheet': summary['uid']})
+        scene = runtime.call('drawing.scene', {'sheet': summary['uid'], 'results': True})
+        assert scene['id'] == summary['uid'] and scene['name'] == summary['name']
+        assert [e['id'] for e in scene['elements']] == [e['uid'] for e in sheet['elements']]
+        assert [e['code'] for e in scene['elements']] == [e['code'] for e in sheet['elements']]
+        assert scene['frame'] and scene['width'] > 0 and scene['grid'] > 0
+        assert set(scene['stroke_widths']) == {'thin', 'normal', 'thick', 'thicker'}
+        assert scene['overlay'] is None
+    assert runtime.call('project.state')['revision'] == state['revision']  # queries change nothing
+
+
+def test_scene_overlay_shows_nodes_of_current_results_only(runtime):
+    runtime.call('project.open', {'path': RADIAL})
+    sheet = first_sheet(runtime)
+    job = wait_job(runtime, runtime.call('analysis.start', {})['job'])
+    assert job['status'] == 'finished'
+    scene = runtime.call('drawing.scene', {'sheet': sheet, 'results': True})
+    keys = {node['key'] for node in runtime.call('analysis.results')['nodes']}
+    assert scene['overlay'] and {item['id'] for item in scene['overlay']} <= keys
+    assert all(item['code'] == 'element_display_node' for item in scene['overlay'])
+    # The live document never receives node display elements (E09)
+    assert all(e['code'] != 'element_display_node' for e in scene['elements'])
+    assert runtime.call('drawing.scene', {'sheet': sheet})['overlay'] is None
+    uid = scene['elements'][0]['id']
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'ref': 'EDITED'}})
+    assert runtime.call('drawing.scene', {'sheet': sheet, 'results': True})['overlay'] is None
+
+
+def test_recent_projects_follow_open_and_save_as(runtime, tmp_path):
+    assert runtime.call('recent.list') == []
+    runtime.call('project.open', {'path': RADIAL})
+    runtime.call('project.open', {'path': SAMPLE})
+    saved = runtime.call('project.save_as', {'path': str(tmp_path / 'copy')})['path']
+    recent = runtime.call('recent.list')
+    assert [r['path'] for r in recent] == [saved, os.path.abspath(SAMPLE), os.path.abspath(RADIAL)]
+    assert recent[0]['name'] == 'copy.gepro' and all(r['exists'] for r in recent)
+    runtime.call('project.open', {'path': RADIAL})
+    assert runtime.call('recent.list')[0]['path'] == os.path.abspath(RADIAL)
+    os.remove(saved)
+    assert [r['exists'] for r in runtime.call('recent.list') if r['path'] == saved] == [False]
+    after = runtime.call('recent.remove', {'path': saved})
+    assert saved not in [r['path'] for r in after]
+
+
+def test_recent_projects_persist(tmp_path):
+    from modern.backend.services.settings import SettingsStore
+    store = SettingsStore(str(tmp_path))
+    store.add_recent(SAMPLE)
+    store.add_recent(RADIAL)
+    assert SettingsStore(str(tmp_path)).recent_files == [os.path.abspath(RADIAL), os.path.abspath(SAMPLE)]
+    (tmp_path / 'recent.json').write_text('{broken', encoding='utf-8')
+    assert SettingsStore(str(tmp_path)).recent_files == []

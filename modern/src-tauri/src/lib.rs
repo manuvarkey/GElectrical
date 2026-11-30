@@ -1,20 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 Manu Varkey
 //
-// Tauri shell (milestone M5 proof of concept): starts the Python backend
-// sidecar at start-up (warm imports while the window loads), forwards
-// requests from the window and backend events back to it, and stops the
-// backend when the application exits.
+// Tauri shell: starts the Python backend sidecar at start-up (warm imports
+// while the window loads; M5), forwards requests from the window and backend
+// events back to it, and stops the backend when the application exits. The
+// window is the Vue application (M9). Project files given on the command
+// line, by the file manager or to a second instance are queued and opened by
+// the window (feature A03); Rust never reads them.
 
 mod lifecycle;
 mod sidecar;
 
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use tauri::{AppHandle, Manager, RunEvent, State};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 
 use sidecar::{Sidecar, Status};
+
+/// Project files waiting for the window (command line of the first instance).
+#[derive(Default)]
+struct OpenQueue(Mutex<Vec<String>>);
+
+/// `.gepro` paths among command-line arguments, made absolute against `cwd`.
+fn project_args<I: IntoIterator<Item = String>>(args: I, cwd: &Path) -> Vec<String> {
+    args.into_iter()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-') && arg.to_lowercase().ends_with(".gepro"))
+        .map(|arg| {
+            let path = PathBuf::from(&arg);
+            let path = if path.is_absolute() { path } else { cwd.join(path) };
+            path.display().to_string()
+        })
+        .collect()
+}
+
+/// Files queued before the window was ready (drained once).
+#[tauri::command]
+fn pending_open_files(queue: State<'_, OpenQueue>) -> Vec<String> {
+    std::mem::take(&mut *queue.0.lock().unwrap())
+}
 
 /// One backend request (`{"method", "params", "session"}`); resolves with
 /// the result or rejects with the protocol error object.
@@ -64,8 +91,24 @@ fn poc_finish(app: AppHandle, report: Value) {
 
 pub fn run() {
     let started = Instant::now();
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let initial = project_args(std::env::args(), &cwd);
     let app = tauri::Builder::default()
+        // First: a second launch hands its files to this instance and exits
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let files = project_args(args, Path::new(&cwd));
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+            if !files.is_empty() {
+                let _ = app.emit("open-files", files);
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Sidecar::new(started))
+        .manage(OpenQueue(Mutex::new(initial)))
         .setup(|app| {
             let handle = app.handle().clone();
             if let Err(error) = app.state::<Sidecar>().ensure_started(&handle) {
@@ -78,6 +121,7 @@ pub fn run() {
             backend_request,
             backend_status,
             backend_restart,
+            pending_open_files,
             poc_paths,
             poc_autorun,
             poc_finish

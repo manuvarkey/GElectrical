@@ -21,7 +21,7 @@ protocol tests since M4).
 | Snapshot cost | `pixi run python tools/measure_services.py [--synthetic N]` | Capture, command, undo and delete times (ADR 0019) |
 | Sidecar build | `pixi run -e bundle bundle-backend` | PyInstaller onedir into `modern/src-tauri/resources/backend/` and `--check-imports` of the frozen executable (M5, ADR 0010) |
 | Sidecar smoke and timings | `python tools/sidecar_smoke.py --backend <frozen exe> [--runs N --fresh-cache --json FILE]` (or `pixi run sidecar-smoke` for the development backend) | Open, analysis twice, report and drawing export, shutdown per start; killed-parent check. Standard library only (M5) |
-| Tauri shell | `cargo check` in `modern/src-tauri/`; `GELECTRICAL_POC_AUTORUN=1` on the built app | Autorun opens the sample, analyses, exports, prints a JSON report and exits (ADR 0020) |
+| Tauri shell | `cargo check` in `modern/src-tauri/`; `GELECTRICAL_POC_AUTORUN=1` on the built app | The window is the Vue app (M9); autorun redirects it to the M5 page, which opens the sample, analyses, exports, prints a JSON report and exits (ADR 0020, 0021) |
 | Symbol pipeline and scenes | `pixi run -e test pytest tests/engine/test_symbol_scene.py`; `pixi run python tools/schematic/export.py symbols --check` | M7: `schem_model` → SVG primitives, symbol files current and ports equal to the element classes, every sheet of every sample/coverage project rasterised through `rsvg-convert` equals the Cairo renderer (labels excluded). Part of `test-engine` |
 | Schematic PoC replay | `pixi run -e test pytest tests/services/test_schematic_replay.py` | M7: commands recorded by the PoC editor (both candidates recorded the same ones before maxGraph was removed) replayed through the services; connectivity equals the legacy engine driven like the GTK view; displayed geometry equals the backend's. Part of `test-services` |
 | Schematic PoC scenario and measurements | `node tools/schematic_poc_bench.mjs [--out FILE] [--screenshots DIR] [--update]` | M7: builds `modern/`, runs the scripted scenario in the custom SVG editor in Chromium (commands and geometry equal to `tests/schematic/poc_scenario.json`), coordinate fidelity, load, pan/zoom and selection timings on a 1,000-element sheet, bundle size. About 2 minutes; not in CI |
@@ -31,10 +31,12 @@ protocol tests since M4).
 | Chart measurements | `node tools/charts_poc_bench.mjs [--out FILE] [--svg DIR]` | M8: render, zoom and update timings in Chromium (production build), SVG export, `charts` bundle size. About 1 minute; not in CI |
 | Frontend (all) | `npm run check` | Prettier, dependency boundary, licences, tool tests, `vue-tsc`, Vitest, library and app builds |
 | EngineeringUI tests | `npm test -w @kavilgroup/engineering-ui` | Vitest projects `unit` (happy-dom) and `storybook` (every story in Chromium via Playwright: play functions plus axe; any violation fails). Needs `npx playwright install chromium-headless-shell` once |
-| App shell tests | `npm test -w gelectrical-modern` | Vitest component tests with mock data |
+| App shell tests | `npm test -w gelectrical-modern` | Vitest: shell composition and document workflows against a scripted transport (`src/App.spec.ts`), result formatting |
+| Shell workflows (real backend) | `npm run e2e` (Playwright; pixi on `PATH`, `npx playwright install chromium-headless-shell` once) | M9: `modern/e2e/` through the Vite backend bridge: open → analyse (baseline `pf_bal` settings) → every numeric result shown in the inspector equals `tests/baseline/<project>/pf_bal` (186 values, three samples) → export drawing PDF, report, network JSON → save as, save; node results, messages, unsaved guard, undo/redo, open errors, help and about. About 40 s; CI job `workflows` |
+| Dev shell against the real backend | `npm run dev` | M9: the Vite dev server spawns `python -m modern.backend` (bridge, ADR 0021); `GELECTRICAL_BRIDGE=0` disables it |
 | Dependency boundary | `npm run check:boundaries` | EngineeringUI imports nothing outside its package, no app code or Tauri; root/theme/icons/composables never reach Quasar |
 | Storybook build | `npm run build-storybook` | Static Storybook in `packages/engineering-ui/storybook-static/` |
-| CI | `.github/workflows/quality.yml` | Linux: smoke + `pytest tests` (baseline, engine, services) under `xvfb-run`; Windows: smoke, engine and service tests; Linux: frontend job (all npm checks + Storybook build) |
+| CI | `.github/workflows/quality.yml` | Linux: smoke + `pytest tests` (baseline, engine, services) under `xvfb-run`; Windows: smoke, engine and service tests; Linux: frontend job (all npm checks + Storybook build); Linux: shell workflows (`npm run e2e`, M9) |
 | CI (packaging) | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows (manual, or pull requests touching the sidecar/shell): sidecar build, smoke with timings, Tauri bundle, install, autorun, orphan check, sizes (M5) |
 | Manual UI | `pixi run start [file.gepro]` | Exercise the change by hand |
 | Calculation changes | Compare before/after on `sample_files/` | State what moved and why |
@@ -51,7 +53,7 @@ protocol tests since M4).
 | MCP (SDK client) | pytest | `tests/mcp/` | M13 |
 | Frontend units/components | Vitest | `modern/src/**/*.spec.ts`, `packages/engineering-ui/tests/` | M6 |
 | Component stories, a11y, interactions | Storybook + Vitest addon | `packages/engineering-ui/stories/` | M6 |
-| Browser workflows against the real backend | Playwright | `modern/e2e/` | M9 |
+| Browser workflows against the real backend | Playwright | `modern/e2e/` | M9 (current, Chromium) |
 | Drawing/report visual parity | pytest + raster diff | `tests/visual/` | M2, M12 |
 | Packaged application | scripted checks on clean machines | `tools/sidecar_smoke.py`, PoC autorun, `.github/workflows/sidecar.yml` | M5 (current), M14 |
 

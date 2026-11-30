@@ -12,9 +12,8 @@ Migration code so far: the M1 regression baseline, the M1b environment, the
 M2 headless engine (`gelectrical/` importable without GTK; legacy UI in
 `gelectrical/gtk/`), M3 safe expressions (`core/expressions.py`; no `eval`,
 pickle or Mako), the M4 application services and JSON Lines backend
-(`modern/backend/`, `python -m modern.backend`; not yet connected to the
-frontend), the M6 frontend foundation (`modern/` shell with mock data,
-`packages/engineering-ui/`) and the M5 sidecar packaging proof of concept
+(`modern/backend/`, `python -m modern.backend`), the M6 frontend foundation
+(`modern/` shell, `packages/engineering-ui/`) and the M5 sidecar packaging proof of concept
 (`modern/sidecar/`, `modern/bundle_backend.py`, `modern/src-tauri/` shell
 with a static PoC page; verified on Linux, Windows pending) and the M7
 schematic editor proof of concept (`gelectrical/symbols/scene.py` vector
@@ -23,7 +22,11 @@ scenes, generated `gelectrical/symbols/svg/`, custom SVG editor on
 the maxGraph prototype was removed) and the M8 charts proof of concept
 (`gelectrical/model/coordination.py`, `tools/charts/export.py` fixtures,
 ECharts components in `packages/engineering-ui/src/charts/`; ADR 0006
-accepted ECharts on 2026-11-29); no MCP yet.
+accepted ECharts on 2026-11-29) and the M9 desktop vertical slice (the Vue
+shell on the real backend in the Tauri window or, through the Vite dev
+bridge, in a browser: documents, open/save, read-only sheets and inspector,
+analysis, exports; Playwright workflows in `modern/e2e/`; ADR 0021); no
+MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -126,18 +129,22 @@ pixi run python ...   # any ad-hoc script inside the env
   `npx playwright install chromium-headless-shell`.
 
 ```bash
-npm run dev              # modern/ shell in the browser (mock data), http://127.0.0.1:1420
+npm run dev              # modern/ shell in the browser on the real backend (dev bridge), http://127.0.0.1:1420
 npm run storybook        # EngineeringUI Storybook, http://localhost:6006
 npm run check            # format, boundary, licences, type check, Vitest, builds
+npm run e2e              # Playwright workflows against the real backend (pixi on PATH)
 ```
 
 - Rust (stable toolchain, `Cargo.lock` committed) builds the Tauri shell in
   `modern/src-tauri/` (M5). Linux needs the WebKitGTK 4.1 development
-  packages. `npm run tauri:dev` runs the shell against the pixi backend
-  (`pixi` on `PATH`); `npm run tauri:build` (`tauri:build:windows` on
-  Windows) bundles it after `bundle-backend`. `GELECTRICAL_BACKEND=<exe>`
-  overrides the backend; `GELECTRICAL_POC_AUTORUN=1` runs the PoC steps
-  unattended and exits ([ADR 0020](docs/decisions/0020-sidecar-shell-and-lifecycle.md)).
+  packages. `npm run tauri:dev` runs the Vue app (Vite dev server, bridge
+  off) in the shell against the pixi backend (`pixi` on `PATH`);
+  `npm run tauri:build` (`tauri:build:windows` on Windows) builds the app and
+  bundles it after `bundle-backend`. `GELECTRICAL_BACKEND=<exe>` overrides
+  the backend; `GELECTRICAL_POC_AUTORUN=1` switches the window to the M5 PoC
+  page, runs its steps unattended and exits
+  ([ADR 0020](docs/decisions/0020-sidecar-shell-and-lifecycle.md),
+  [ADR 0021](docs/decisions/0021-desktop-vertical-slice.md)).
 
 ## Verifying changes (current)
 
@@ -158,8 +165,9 @@ npm run check            # format, boundary, licences, type check, Vitest, build
    `sample_files/` and `tests/projects/` and say what moved.
 5. Frontend changes (`modern/`, `packages/engineering-ui/`): `npm run check`
    (Prettier, dependency boundary, licences, `vue-tsc`, Vitest unit and
-   Storybook story tests with axe in light and dark, library and app builds)
-   and `npm run build-storybook`. For visual changes run `npm run dev` or
+   Storybook story tests with axe in light and dark, library and app builds),
+   `npm run build-storybook` and, for the app, `npm run e2e` (Playwright
+   workflows on the real backend). For visual changes run `npm run dev` or
    `npm run storybook` and check keyboard operation and both themes.
 6. Backend changes (`modern/backend/`): `pixi run -e test test-services`.
    Commands go through `Session.execute` (one entry, one revision, one event);
@@ -209,13 +217,16 @@ gelectrical/templates/       Jinja2 HTML/CSS report templates (WeasyPrint)
 gelectrical/icons/           SVG element icons
 source/                      .ods sources for the database CSVs + artwork
 docs/                        user manual (Sphinx/MyST) + developer docs (see docs/README.md)
-modern/                      Vue 3 + Quasar app shell (M6: mock data, no backend yet)
+modern/                      Vue 3 + Quasar app shell: services/ (backend client, transports, native),
+                             composables/ (workspace, shell), components/ (schematic view, inspector,
+                             messages, dialogs); vite/backendBridge.ts (dev bridge); e2e/ (Playwright)
 modern/src/schematic/        M7 schematic PoC: scene types, stub command recorder, svg/
                              editor, fixtures/ (generated), poc/ page entry
 modern/sidecar/              PyInstaller entry and spec of the backend sidecar (M5)
 modern/bundle_backend.py     builds the sidecar into modern/src-tauri/resources/ (M5)
-modern/src-tauri/            Tauri 2 shell (M5): sidecar launch/lifecycle, JSON Lines routing,
-                             static PoC page (poc/), bundle configs
+modern/src-tauri/            Tauri 2 shell (M5, M9): sidecar launch/lifecycle, JSON Lines routing,
+                             dialog/opener/single-instance plugins, file-open queue, bundle configs
+modern/public/sidecar-poc/   M5 PoC page (GELECTRICAL_POC_AUTORUN=1 packaged-app check)
 modern/backend/              headless backend (M4): runtime (owner thread, sessions, jobs),
                              session (snapshot transactions, history), document (uids,
                              snapshots), services/ (project, catalog, drawing, library,

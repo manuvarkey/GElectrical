@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Backend DTOs used by the shell (docs/architecture/backend-protocol.md).
+// Hand-written subset of modern/backend/schemas/; generation from the JSON
+// Schemas is proposed (frontend.md §4) once the DTO set settles.
+import type { EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
+import type { SceneElement, SheetScene, WidthCode } from "../schematic/types";
+
+export interface BackendErrorData {
+  code: string;
+  message: string;
+  field?: string;
+  details?: unknown;
+}
+
+export interface HistoryState {
+  can_undo: boolean;
+  can_redo: boolean;
+  undo_text: string;
+  redo_text: string;
+  undo_count: number;
+  redo_count: number;
+}
+
+export interface AnalysisSettingsSummary {
+  diagnostics: boolean;
+  powerflow: boolean;
+  pf_method: string;
+  three_phase: boolean;
+  sc_sym: boolean;
+  sc_gf: boolean;
+}
+
+export interface AnalysisSummary {
+  job: string;
+  revision: number;
+  stale: boolean;
+  completed: boolean;
+  error: string | null;
+  steps: string[];
+  diagnostics_ret_code: number | null;
+  rules_check_ready: boolean;
+  rules_checked: boolean;
+  settings: AnalysisSettingsSummary;
+  duration_s: number | null;
+}
+
+export interface SheetSummary {
+  uid: string;
+  name: string;
+  sheet_no: string;
+}
+
+export interface ProjectState {
+  session: string;
+  path: string | null;
+  revision: number;
+  dirty: boolean;
+  history: HistoryState;
+  sheets: SheetSummary[];
+  analysis: AnalysisSummary | null;
+}
+
+export interface SessionList {
+  sessions: ProjectState[];
+  active: string | null;
+}
+
+export interface RuntimeInfo {
+  name: string;
+  version: string;
+  protocol: number;
+}
+
+export interface RecentProject {
+  path: string;
+  name: string;
+  exists: boolean;
+}
+
+export interface BackendScene extends SheetScene {
+  stroke_widths: Record<WidthCode, number>;
+  /** Node markers of current results (`id` is the node key), or null. */
+  overlay: SceneElement[] | null;
+}
+
+export interface ElementDetail {
+  uid: string;
+  code: string;
+  name: string;
+  sheet_uid: string;
+  fields: Record<string, EuiFieldValue>;
+  field_schema: EuiFieldSchema[];
+  field_state: Record<string, { enabled: boolean; editable: boolean }>;
+}
+
+export interface ResultField {
+  code: string;
+  caption: string;
+  unit: string;
+  type: string | null;
+  value: unknown;
+  decimal: number | null;
+}
+
+export interface NodeResult {
+  key: string;
+  gnode: number;
+  members: [string, string][];
+  /** [sheet uid, x, y] */
+  positions: [string, number, number][];
+  results: ResultField[];
+}
+
+export interface AnalysisMessage {
+  category: string;
+  severity: string;
+  text: string;
+  uids: string[];
+  nodes: string[];
+}
+
+export interface AnalysisResults {
+  summary: AnalysisSummary;
+  elements: Record<string, ResultField[]>;
+  nodes: NodeResult[] | null;
+  diagnostics: AnalysisMessage[];
+  rules: AnalysisMessage[] | null;
+}
+
+export interface JobInfo {
+  job: string;
+  session: string;
+  kind: string;
+  status: "queued" | "running" | "finished" | "failed" | "cancelled";
+  revision: number;
+  fraction: number;
+  message: string | null;
+  stage: string | null;
+  error?: BackendErrorData;
+  result?: unknown;
+}
+
+/** analysis.start / export.* answer. */
+export interface JobStarted {
+  job: string;
+  status: string;
+}
+
+export type ChangeKind =
+  | "document"
+  | "project"
+  | "loadprofiles"
+  | "sheet"
+  | "sheet_removed"
+  | "element_added"
+  | "element"
+  | "element_removed"
+  | "analysis"
+  | "saved";
+
+export type BackendEvent =
+  | {
+      event: "changed";
+      session: string;
+      revision: number;
+      changes: { kind: ChangeKind; uids?: string[] }[];
+      source: string;
+      dirty: boolean;
+    }
+  | {
+      event: "progress";
+      session: string;
+      job: string;
+      kind: string;
+      stage: string;
+      fraction: number;
+      message: string | null;
+    }
+  | ({ event: "job_finished" } & JobInfo)
+  | { event: "session_closed"; session: string };

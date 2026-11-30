@@ -4,9 +4,10 @@ import { defineConfig } from "vitest/config";
 import { defaultClientConditions } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { quasar, transformAssetUrls } from "@quasar/vite-plugin";
+import { backendBridge } from "./vite/backendBridge.ts";
 
 export default defineConfig({
-  plugins: [vue({ template: { transformAssetUrls } }), quasar({ sassVariables: false })],
+  plugins: [vue({ template: { transformAssetUrls } }), quasar({ sassVariables: false }), backendBridge()],
   // "source" resolves @kavilgroup/engineering-ui to its sources during development,
   // so the workspace needs no library build before `npm run dev`.
   resolve: { conditions: ["source", ...defaultClientConditions] },

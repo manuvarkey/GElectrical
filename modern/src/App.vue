@@ -17,55 +17,125 @@
       :show-left="shell.panels.value.showLeft"
       :show-right="shell.panels.value.showRight"
       :show-bottom="shell.panels.value.showBottom"
-      left-label="Components"
+      left-label="Sheets"
       right-label="Inspector"
       bottom-label="Messages"
       center-label="Drawing"
     >
       <template #rail>
         <EuiDocumentRail
-          v-model="shell.activeDocument.value"
-          :items="shell.documents.value"
+          :model-value="workspace.activeId.value"
+          :items="shell.documentItems.value"
           label="Open projects"
           add-label="New project"
           :busy="!!shell.busy.value"
-          @add="shell.addDocument"
-          @close="shell.closeDocument"
+          @update:model-value="workspace.activate"
+          @add="workspace.newDocument"
+          @close="workspace.close"
         />
       </template>
-      <template #left><ComponentPalette @insert="shell.command(`insert:${$event}`)" /></template>
-      <SchematicPlaceholder />
+      <template #left>
+        <SheetList
+          v-if="doc"
+          :sheets="doc.state.sheets"
+          :model-value="doc.activeSheet"
+          @update:model-value="workspace.showSheet"
+        />
+      </template>
+      <div class="drawing">
+        <QTabs
+          v-if="doc && doc.state.sheets.length > 1"
+          :model-value="doc.activeSheet"
+          dense
+          align="left"
+          no-caps
+          outside-arrows
+          class="drawing__tabs"
+          aria-label="Sheets"
+          @update:model-value="workspace.showSheet"
+        >
+          <QTab
+            v-for="(sheet, index) in doc.state.sheets"
+            :key="sheet.uid"
+            :name="sheet.uid"
+            :label="sheet.name || `Sheet ${index + 1}`"
+          />
+        </QTabs>
+        <SchematicView
+          v-if="doc && workspace.activeScene.value"
+          :ref="(instance) => (shell.schematic.value = instance as SchematicHandle | null)"
+          :key="`${doc.id}:${doc.activeSheet}`"
+          :scene="workspace.activeScene.value"
+          :selection="doc.selection"
+          @update:selection="workspace.select"
+          @pointer="shell.pointer.value = $event"
+          @zoom="shell.zoom.value = $event"
+        />
+        <p v-else class="drawing__placeholder">
+          {{ workspace.connected.value ? "Loading…" : workspace.backendError.value || "Connecting to the backend…" }}
+        </p>
+      </div>
       <template #right>
-        <EuiPropertyInspector
-          :fields="mockLoadFields"
-          :values="shell.values.value"
-          :errors="shell.errors.value"
-          label="Properties of L1"
-          filterable
-          @change="shell.changeField"
-          @edit="shell.command(`edit:${$event}`)"
+        <InspectorPanel
+          v-model:tab="shell.inspectorTab.value"
+          :title="detail.title.value"
+          :element="detail.element.value"
+          :values="detail.values.value"
+          :node="detail.node.value"
+          :results="detail.results.value"
+          :has-results="!!doc?.results"
+          :stale="!!shell.summary.value?.stale"
         />
       </template>
-      <template #bottom><MessagesPanel /></template>
+      <template #bottom>
+        <MessagesPanel
+          :results="doc?.results ?? null"
+          :stale="!!shell.summary.value?.stale"
+          @reveal="workspace.reveal"
+        />
+      </template>
     </EuiWorkspace>
-    <EuiStatusBar :items="shell.statusItems.value" :notice="shell.notice.value" :busy="shell.busy.value" />
+    <EuiStatusBar :items="shell.statusItems.value" :busy="shell.busy.value" />
     <EuiNotifications :items="shell.notifications.items.value" @dismiss="shell.notifications.dismiss" />
     <SettingsDialog v-model="shell.settingsOpen.value" />
+    <UnsavedDialog :names="dialogs.state.unsaved?.names ?? null" @answer="dialogs.answerUnsaved" />
+    <PathDialog :request="dialogs.state.path?.request ?? null" @answer="dialogs.answerPath" />
+    <RecentDialog
+      v-model="dialogs.state.recent"
+      :items="workspace.recent.value"
+      @open="shell.openRecent"
+      @remove="workspace.removeRecent"
+      @browse="shell.browse"
+    />
+    <AboutDialog v-model="dialogs.state.about" :version="shell.version.value" @open="openUrl" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
-import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
-import ComponentPalette from "./components/ComponentPalette.vue";
+import AboutDialog from "./components/AboutDialog.vue";
+import InspectorPanel from "./components/InspectorPanel.vue";
 import MessagesPanel from "./components/MessagesPanel.vue";
-import SchematicPlaceholder from "./components/SchematicPlaceholder.vue";
+import PathDialog from "./components/PathDialog.vue";
+import RecentDialog from "./components/RecentDialog.vue";
+import SchematicView from "./components/SchematicView.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
-import { useShell } from "./composables/useShell";
-import { mockLoadFields } from "./mock/project";
+import SheetList from "./components/SheetList.vue";
+import UnsavedDialog from "./components/UnsavedDialog.vue";
+import { useSelectionDetail } from "./composables/useSelectionDetail";
+import { useShell, type SchematicHandle } from "./composables/useShell";
+import type { BackendClient } from "./services/backend";
+import { openUrl } from "./services/native";
 
-const shell = useShell();
+const props = defineProps<{ client?: BackendClient }>();
+const shell = useShell(props.client);
+const workspace = shell.workspace;
+const dialogs = shell.dialogs;
+const detail = useSelectionDetail(workspace);
+const doc = computed(() => workspace.active.value);
 </script>
 
 <style scoped>
@@ -75,5 +145,20 @@ const shell = useShell();
   height: 100%;
   background: var(--eui-frame);
   color: var(--eui-text);
+}
+.drawing {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.drawing__tabs {
+  flex: none;
+  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+  background: var(--eui-panel);
+}
+.drawing__placeholder {
+  margin: auto;
+  color: var(--eui-text-muted);
 }
 </style>

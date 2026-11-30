@@ -7,9 +7,16 @@ export interface RibbonState {
   showRight: boolean;
   showBottom: boolean;
   dark: boolean;
+  connected: boolean;
+  running: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  /** Current (not stale) completed results. */
+  hasResults: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
+  const offline = !state.connected;
   return [
     {
       id: "home",
@@ -19,36 +26,18 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "file",
           label: "File",
           commands: [
-            { id: "new-sheet", label: "New sheet", icon: "file", shortcut: "Ctrl+N" },
-            { id: "save", label: "Save", icon: "save", shortcut: "Ctrl+S" },
+            { id: "new", label: "New", icon: "file", shortcut: "Ctrl+N", disabled: offline },
+            { id: "open", label: "Open", icon: "folder", shortcut: "Ctrl+O", disabled: offline },
+            { id: "save", label: "Save", icon: "save", shortcut: "Ctrl+S", disabled: offline },
+            { id: "save-as", label: "Save as", icon: "save", shortcut: "Ctrl+Shift+S", disabled: offline },
           ],
         },
         {
           id: "edit",
           label: "Edit",
           commands: [
-            { id: "undo", label: "Undo", icon: "undo", shortcut: "Ctrl+Z" },
-            { id: "redo", label: "Redo", icon: "redo", shortcut: "Ctrl+Shift+Z", disabled: true },
-            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C" },
-            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V" },
-            { id: "delete", label: "Delete", icon: "trash", shortcut: "Delete", danger: true },
-          ],
-        },
-      ],
-    },
-    {
-      id: "insert",
-      label: "Insert",
-      groups: [
-        {
-          id: "elements",
-          label: "Elements",
-          commands: [
-            { id: "insert-transformer", label: "Transformer", icon: "transformer" },
-            { id: "insert-busbar", label: "Busbar", icon: "busbar" },
-            { id: "insert-breaker", label: "Breaker", icon: "breaker" },
-            { id: "insert-load", label: "Load", icon: "load" },
-            { id: "wire", label: "Wire", icon: "cable", shortcut: "Ctrl+W" },
+            { id: "undo", label: "Undo", icon: "undo", shortcut: "Ctrl+Z", disabled: !state.canUndo },
+            { id: "redo", label: "Redo", icon: "redo", shortcut: "Ctrl+Shift+Z", disabled: !state.canRedo },
           ],
         },
       ],
@@ -61,21 +50,43 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "run",
           label: "Run",
           commands: [
-            { id: "power-flow", label: "Power flow", icon: "power-flow", tooltip: "Run a power flow (mock)" },
-            { id: "short-circuit", label: "Short circuit", icon: "fault", tooltip: "Run a short circuit (mock)" },
-            { id: "rules-check", label: "Rules check", icon: "check" },
+            {
+              id: "analyse",
+              label: "Run analysis",
+              icon: "power-flow",
+              shortcut: "F5",
+              tooltip: "Diagnostics, power flow and short circuit with the project's simulation settings",
+              disabled: offline || state.running,
+            },
+            {
+              id: "rules-check",
+              label: "Rules check",
+              icon: "check",
+              disabled: offline || state.running || !state.hasResults,
+            },
+            { id: "cancel", label: "Cancel", icon: "stop", disabled: !state.running },
           ],
         },
-      ],
-    },
-    {
-      id: "protection",
-      label: "Protection",
-      groups: [
         {
-          id: "curves",
-          label: "Curves",
-          commands: [{ id: "coordination", label: "Coordination", icon: "protection" }],
+          id: "export",
+          label: "Export",
+          commands: [
+            { id: "export-drawing", label: "Drawing PDF", icon: "export", disabled: offline || state.running },
+            {
+              id: "export-report",
+              label: "Report",
+              icon: "file",
+              tooltip: "Project report (HTML and PDF); needs current results",
+              disabled: offline || state.running || !state.hasResults,
+            },
+            {
+              id: "export-network",
+              label: "Network JSON",
+              icon: "export",
+              tooltip: "pandapower network; needs current results",
+              disabled: offline || state.running || !state.hasResults,
+            },
+          ],
         },
       ],
     },
@@ -87,9 +98,18 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "panels",
           label: "Panels",
           commands: [
-            { id: "toggle-left", label: "Components", icon: "panel-left", pressed: state.showLeft },
+            { id: "toggle-left", label: "Sheets", icon: "panel-left", pressed: state.showLeft },
             { id: "toggle-right", label: "Inspector", icon: "panel", pressed: state.showRight },
             { id: "toggle-bottom", label: "Messages", icon: "panel-bottom", pressed: state.showBottom },
+          ],
+        },
+        {
+          id: "zoom",
+          label: "Zoom",
+          commands: [
+            { id: "zoom-in", label: "Zoom in", icon: "zoom-in", shortcut: "Ctrl++" },
+            { id: "zoom-out", label: "Zoom out", icon: "zoom-out", shortcut: "Ctrl+-" },
+            { id: "zoom-fit", label: "Fit sheet", icon: "expand", shortcut: "Ctrl+0" },
           ],
         },
         {
@@ -98,6 +118,20 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           commands: [
             { id: "toggle-theme", label: state.dark ? "Light theme" : "Dark theme", icon: state.dark ? "sun" : "moon" },
             { id: "settings", label: "Settings", icon: "settings" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "help",
+      label: "Help",
+      groups: [
+        {
+          id: "help",
+          label: "Help",
+          commands: [
+            { id: "help", label: "Documentation", icon: "help", shortcut: "F1" },
+            { id: "about", label: "About", icon: "info" },
           ],
         },
       ],
