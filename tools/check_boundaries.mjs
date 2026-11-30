@@ -147,7 +147,7 @@ export function checkPackage(packageDir) {
     const start = join(packageDir, entry);
     if (!graph.has(start)) continue;
     const seen = new Set();
-    const stack = [[start, [relative(packageDir, start)]]];
+    const stack = [[start, [relative(packageDir, start).split(sep).join("/")]]];
     while (stack.length) {
       const [file, path] = stack.pop();
       if (seen.has(file)) continue;

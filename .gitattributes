@@ -1,1 +1,12 @@
+# Check out text files with LF on every platform (Prettier enforces
+# endOfLine: lf), overriding a global core.autocrlf=true on Windows.
+* text=auto eol=lf
+
+# Windows command scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Vendored file committed with CRLF; leave its bytes untouched.
+gelectrical/undo.py -text
+
 *.ipynb linguist-detectable=false
