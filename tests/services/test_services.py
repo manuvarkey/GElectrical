@@ -420,3 +420,90 @@ def test_recent_projects_persist(tmp_path):
     assert SettingsStore(str(tmp_path)).recent_files == [os.path.abspath(RADIAL), os.path.abspath(SAMPLE)]
     (tmp_path / 'recent.json').write_text('{broken', encoding='utf-8')
     assert SettingsStore(str(tmp_path)).recent_files == []
+
+
+# -- M10 editing helpers ---------------------------------------------------------
+
+def _translated(points, dx, dy):
+    return [[x + dx, y + dy] for x, y in points]
+
+
+@pytest.mark.parametrize('code, orientation, port', [
+    ('element_circuitbreaker', 'vertical', 0),
+    ('element_circuitbreaker', 'horizontal', 1),
+    ('element_transformer', 'horizontal', 0),
+    ('element_busbar', 'vertical', 2),
+])
+def test_floating_scene_equals_the_inserted_element(runtime, code, orientation, port):
+    """drawing.floating_scene (M10): the insert preview is the element the
+    insert command places, translated to the attachment point"""
+    runtime.call('project.open', {'path': SAMPLE})
+    sheet = first_sheet(runtime)
+    revision = runtime.call('project.state')['revision']
+    preview = runtime.call('drawing.floating_scene', {'sheet': sheet, 'code': code,
+                                                     'orientation': orientation, 'attachment_port': port})
+    assert runtime.call('project.state')['revision'] == revision  # a query changes nothing
+    assert preview['rotatable'] and preview['port_count'] >= 2
+    (floating,) = preview['elements']
+    attachment = [p for p in floating['ports'] if p == [0, 0]]
+    assert attachment, 'attachment port at the origin'
+    x, y = 4000, 4000   # empty grid point away from every port
+    result = runtime.call('drawing.insert', {'sheet': sheet, 'code': code, 'x': x, 'y': y,
+                                             'orientation': orientation, 'attachment_port': port})
+    uid = result['value']['uids'][0]
+    placed = next(e for e in runtime.call('drawing.scene', {'sheet': sheet})['elements'] if e['id'] == uid)
+    assert placed['ports'] == _translated(floating['ports'], x, y)
+    assert placed['orientation'] == floating['orientation'] == orientation
+    assert placed['layers'] == floating['layers']
+
+
+def test_floating_scene_of_clipboard_text_and_paste_orientation(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    sheet = first_sheet(runtime)
+    elements = runtime.call('drawing.sheet', {'sheet': sheet})['elements']
+    breaker = next(e for e in elements if e['code'] == 'element_circuitbreaker')
+    text = runtime.call('drawing.copy', {'uids': [breaker['uid']]})['text']
+    preview = runtime.call('drawing.floating_scene', {'sheet': sheet, 'text': text, 'orientation': 'horizontal'})
+    assert preview['rotatable'] and [0, 0] in preview['elements'][0]['ports']
+    result = runtime.call('drawing.paste', {'sheet': sheet, 'text': text, 'x': 4000, 'y': 4000,
+                                            'orientation': 'horizontal'})
+    assert result['label'] == 'Insert element(s) at None'
+    uid = result['value']['uids'][0]
+    placed = next(e for e in runtime.call('drawing.scene', {'sheet': sheet})['elements'] if e['id'] == uid)
+    assert placed['orientation'] == 'horizontal'
+    assert placed['ports'] == _translated(preview['elements'][0]['ports'], 4000, 4000)
+    # Several elements cannot be rotated while inserting (legacy ElementGroup.rotate_model)
+    several = runtime.call('drawing.copy', {'uids': [e['uid'] for e in elements[:3]]})['text']
+    assert not runtime.call('drawing.floating_scene', {'sheet': sheet, 'text': several})['rotatable']
+    assert error_of(runtime.call, 'drawing.floating_scene',
+                    {'sheet': sheet, 'text': several, 'orientation': 'horizontal'}).code == 'VALIDATION_ERROR'
+
+
+def test_floating_scene_validates_its_input(runtime):
+    sheet = first_sheet(runtime)
+    call = runtime.call
+    assert error_of(call, 'drawing.floating_scene', {'sheet': sheet}).code == 'INVALID_REQUEST'
+    assert error_of(call, 'drawing.floating_scene', {'sheet': sheet, 'code': 'element_x'}).code == 'NOT_FOUND'
+    assert error_of(call, 'drawing.floating_scene', {'sheet': sheet, 'text': '{"x": 1}'}).code == 'VALIDATION_ERROR'
+    assert error_of(call, 'drawing.floating_scene', {'sheet': sheet, 'code': 'element_load',
+                                                     'attachment_port': 9}).code == 'VALIDATION_ERROR'
+    fields = call('drawing.floating_scene', {'sheet': sheet, 'code': 'element_busbar',
+                                             'fields': {'n_top': 4, 'n_btm': 4}})
+    default = call('drawing.floating_scene', {'sheet': sheet, 'code': 'element_busbar'})
+    assert fields['port_count'] == 8 and default['port_count'] == 4
+    assert fields['values']['n_top'] == 4 and default['values']['n_top'] == 1
+    assert {f['code'] for f in default['field_schema'] if f['floating']} >= {'n_top', 'n_btm'}
+    assert [0, 0] in fields['elements'][0]['ports']
+    result = call('drawing.insert', {'sheet': sheet, 'code': 'element_busbar', 'x': 4000, 'y': 4000, 'attachment_port': 5,
+                                     'fields': {'n_top': 4, 'n_btm': 4}})
+    floating = call('drawing.floating_scene', {'sheet': sheet, 'code': 'element_busbar', 'attachment_port': 5,
+                                               'fields': {'n_top': 4, 'n_btm': 4}})['elements'][0]
+    placed = next(e for e in call('drawing.scene', {'sheet': sheet})['elements'] if e['id'] == result['value']['uids'][0])
+    assert placed['ports'] == _translated(floating['ports'], 4000, 4000)
+
+
+def test_palette_icons_are_svg_files(runtime):
+    icons = runtime.call('catalog.icons')
+    types = runtime.call('catalog.element_types', {'advanced': True})['types']
+    assert {t['icon'] for t in types if t['icon']} <= set(icons)
+    assert all(text.lstrip().startswith(('<?xml', '<svg')) for text in icons.values())

@@ -2,6 +2,7 @@
 // Promise-based app dialogs: the unsaved-work question and the browser path
 // prompt. Workflows await them; App.vue renders the dialogs from this state.
 import { reactive } from "vue";
+import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import type { PathRequest } from "../services/native";
 
 export type UnsavedChoice = "save" | "discard" | "cancel";
@@ -11,9 +12,20 @@ interface DialogState {
   path: { request: PathRequest; resolve: (path: string | null) => void } | null;
   about: boolean;
   recent: boolean;
+  shortcuts: boolean;
+  renumber: boolean;
+  link: LinkRequest | null;
 }
 
-const state = reactive<DialogState>({ unsaved: null, path: null, about: false, recent: false });
+const state = reactive<DialogState>({
+  unsaved: null,
+  path: null,
+  about: false,
+  recent: false,
+  shortcuts: false,
+  renumber: false,
+  link: null,
+});
 
 export function useDialogs() {
   function askUnsaved(names: string[]): Promise<UnsavedChoice> {

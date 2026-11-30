@@ -32,9 +32,9 @@ Update status only with evidence.
 | A11 | Program settings dialog | Defaults (title block fields), Interface (dark theme, advanced mode, show graphs, drawing/graph/report fonts), Paths (user library) | M11 | Not started |
 | A12 | Bad font settings warning | `check_for_bad_font_settings` warns about unavailable fonts | M11 | Not started |
 | A13 | Dark theme | Program setting; adjusts drawing colours; restart required | M6 | Not started |
-| A14 | Advanced mode | Hides `ADVANCED_ELEMENTS` from palette unless enabled | M10 | Not started |
+| A14 | Advanced mode | Hides `ADVANCED_ELEMENTS` from palette unless enabled | M10 | Done (M10: the palette shows advanced elements with the program setting *Interface → advanced mode*, which its check box changes; `modern/e2e/editing.spec.ts`) |
 | A15 | Help | Opens online documentation | M9 | Done (M9: *Help → Documentation* and `F1` open the online documentation; workflows) |
-| A16 | Keyboard shortcuts window | `shortcuts-overlay.ui` | M10 | Not started |
+| A16 | Keyboard shortcuts window | `shortcuts-overlay.ui` | M10 | Done (M10: *Help → Shortcuts* and `Ctrl+?`; legacy entries plus the new keys; `modern/e2e/editing.spec.ts`) |
 | A17 | About dialog | `aboutdialog.glade` | M9 | Done (M9: *Help → About*; workflows) |
 | A18 | Status/info bar messages | Info/warning/error infobar with timeout | M6 | Not started |
 | A19 | Progress display for long operations | `ProgressRevealer` with messages and fraction | M9 | Done (M9: job stage and percentage in the status bar with a busy indicator; cancel between stages) |
@@ -46,31 +46,31 @@ Update status only with evidence.
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| B01 | Component palette | Grouped list of registered elements with icons, tooltips and search filter | M10 | Not started |
-| B02 | Insert element | Floating model follows pointer; grid snap; click to place | M10 | Not started |
-| B03 | Insert-time properties | Left pane switches to insert view with fields marked `status_floating` | M10 | Not started |
-| B04 | Rotate while inserting (`R`) | Toggles vertical/horizontal orientation | M10 | Not started |
-| B05 | Cycle attachment port while inserting (`C`) | Changes which port follows the pointer | M10 | Not started |
-| B06 | Draw wire (`Ctrl+W` or click on a port) | Click points on grid; double/middle click or ending on a port finishes; right click/Escape cancels | M10 | Not started |
-| B07 | Wire junctions and branches | Coincident ports join nodes; T-connections by ending a wire on another wire's port or busbar port | M10 | Not started |
-| B08 | Select (click), toggle with Shift, box select | `update_select`, `MODE_SELECTION` | M10 | Not started |
-| B09 | Select all (`Ctrl+A`), deselect (`Escape`) | Drawing view key handler | M10 | Not started |
-| B10 | Move element by drag | GTK drag on drawing area moves **one** element (not assemblies): it is deleted and re-inserted as a floating model at the end of the element list; attached wires are not moved | M10 | Not started |
-| B11 | Delete (`Delete`) | Undoable `delete_rows` | M10 | Not started |
-| B12 | Cut / copy / paste (`Ctrl+X/C/V`) | Versioned JSON element payload via clipboard (M3, D2; pickle before); paste becomes a floating model | M10 | Changed (legacy app uses the safe format since M3; modern app not started) |
-| B13 | Group into assembly (`Ctrl+G`) | `add_assembly_from_selection`; assembly box moves/selects children | M10 | Not started |
-| B14 | Busbar with multiple ports and adjustable width | `BusBar.set_model_from_param` recomputes ports | M10 | Not started |
-| B15 | Cross-reference elements and linking | `element_reference(_box)`; *Link* dialog selects targets on other sheets; sheet numbers auto-filled (`reg_refs_sheets`) | M10 | Not started |
-| B16 | Renumber references | Dialog: all / new only / selected only | M10 | Not started |
-| B17 | Text display element | Multiline notes with optional fill/border | M10 | Not started |
-| B18 | Multiple sheets | Notebook tabs: new sheet (`Ctrl+N`, copies sheet fields), delete sheet, reorder by drag; undoable | M10 | Not started |
-| B19 | Sheet properties and title block | Page size (paper sizes), title, drawing number, sheet no., type, status, revision, date; project-wide title fields | M10 | In progress (M9: sheets and title block shown read-only; editing M10) |
-| B20 | Drawing border/template | `Template` element per sheet | M10 | In progress (M9: drawing frame shown read-only from the backend scene) |
-| B21 | Zoom in/out (`Ctrl++`/`Ctrl+-`, `Ctrl`+scroll), zoom label | Scale 0.4–2.6 in 0.2 steps; scroll position kept per sheet | M10 | In progress (M9: wheel, `Ctrl++`/`Ctrl+-`, fit and zoom label in the status bar; legacy scale steps and per-sheet scroll memory M10) |
-| B22 | Grid display and snapping | `GRID_WIDTH = 16` drawing units | M10 | In progress (M9: grid displayed; snapping with editing, M10) |
-| B23 | Dynamic element labels | Text model shows field values (ref, rating, length, ...) | M10 | In progress (M9: labels laid out by Python in the scene and shown read-only) |
-| B24 | Out-of-service rendering | Inactive colour for elements with `in_service = False` | M10 | Not started |
-| B25 | Undo / redo (`Ctrl+Z`, `Ctrl+Shift+Z`) | Header bar buttons with action descriptions | M10 | Not started |
+| B01 | Component palette | Grouped list of registered elements with icons, tooltips and search filter | M10 | Done (M10: element palette from `catalog.element_types` with the legacy icons (`catalog.icons`), groups, tooltips and search; `modern/e2e/editing.spec.ts`) |
+| B02 | Insert element | Floating model follows pointer; grid snap; click to place | M10 | Done (M10: floating model from `drawing.floating_scene` follows the snapped pointer; click inserts, Shift+click places another; `modern/e2e/editing.spec.ts`) |
+| B03 | Insert-time properties | Left pane switches to insert view with fields marked `status_floating` | M10 | Done (M10: the `floating` fields of the element being placed are edited in the inspector instead of the left pane; the preview and the insert use them; `modern/e2e/editing.spec.ts`) |
+| B04 | Rotate while inserting (`R`) | Toggles vertical/horizontal orientation | M10 | Done (M10: `R` while placing a single element; `modern/e2e/editing.spec.ts`) |
+| B05 | Cycle attachment port while inserting (`C`) | Changes which port follows the pointer | M10 | Done (M10: `C` while placing; `modern/e2e/editing.spec.ts`) |
+| B06 | Draw wire (`Ctrl+W` or click on a port) | Click points on grid; double/middle click or ending on a port finishes; right click/Escape cancels | M10 | Done (M10: ribbon *Wire*/`Ctrl+W` or a click on a port; grid points; finish on a port, double/middle click or Enter; right click/Escape cancels; `modern/e2e/editing.spec.ts`) |
+| B07 | Wire junctions and branches | Coincident ports join nodes; T-connections by ending a wire on another wire's port or busbar port | M10 | Done (M10: coincident ports join; T-connection on a port; junction dots from the backend scene; connectivity replayed against the legacy engine, `tests/services/test_schematic_replay.py`) |
+| B08 | Select (click), toggle with Shift, box select | `update_select`, `MODE_SELECTION` | M10 | Changed (M10: click selects the topmost element and an assembly by its frame (legacy toggled every element under the point); Shift/Ctrl+click toggles; box selection by drag or by the legacy two clicks, touching elements; ADR 0022; `modern/e2e/editing.spec.ts`) |
+| B09 | Select all (`Ctrl+A`), deselect (`Escape`) | Drawing view key handler | M10 | Done (M10: `Ctrl+A`, `Escape`; `modern/e2e/editing.spec.ts`) |
+| B10 | Move element by drag | GTK drag on drawing area moves **one** element (not assemblies): it is deleted and re-inserted as a floating model at the end of the element list; attached wires are not moved | M10 | Changed (M10: dragging moves the dragged element in place by grid steps, one undo entry `Move element(s)`; an assembly moves with its children; owner decisions Q6 and ADR 0019; `modern/e2e/editing.spec.ts`) |
+| B11 | Delete (`Delete`) | Undoable `delete_rows` | M10 | Done (M10: `Delete` and the ribbon; one entry with the legacy label; `modern/e2e/editing.spec.ts`) |
+| B12 | Cut / copy / paste (`Ctrl+X/C/V`) | Versioned JSON element payload via clipboard (M3, D2; pickle before); paste becomes a floating model | M10 | Changed (versioned JSON payload since M3 instead of pickle; M10: OS clipboard through the Tauri clipboard plugin or the browser clipboard, paste becomes a floating model with R/C; invalid text refused by Python; `modern/e2e/editing.spec.ts`) |
+| B13 | Group into assembly (`Ctrl+G`) | `add_assembly_from_selection`; assembly box moves/selects children | M10 | Done (M10: `Ctrl+G` groups (an assembly in the selection is extended), *Ungroup* removes the assembly; `modern/e2e/editing.spec.ts`) |
+| B14 | Busbar with multiple ports and adjustable width | `BusBar.set_model_from_param` recomputes ports | M10 | Done (M10: `n_top`/`n_btm`/`width` as insert-time or inspector fields; Python recomputes the ports; `modern/e2e/editing.spec.ts`) |
+| B15 | Cross-reference elements and linking | `element_reference(_box)`; *Link* dialog selects targets on other sheets; sheet numbers auto-filled (`reg_refs_sheets`) | M10 | Changed (M10: *Link* dialog lists the cross-reference elements of each sheet instead of showing the drawings; Python sets reference and sheet numbers; `modern/e2e/editing.spec.ts`) |
+| B16 | Renumber references | Dialog: all / new only / selected only | M10 | Done (M10: *Renumber* dialog with the three legacy modes; `modern/e2e/editing.spec.ts`) |
+| B17 | Text display element | Multiline notes with optional fill/border | M10 | Done (M10: text element from the palette; text, fill and border as insert-time or inspector fields; `modern/e2e/editing.spec.ts`) |
+| B18 | Multiple sheets | Notebook tabs: new sheet (`Ctrl+N`, copies sheet fields), delete sheet, reorder by drag; undoable | M10 | Changed (M10: new sheet `Ctrl+Shift+N` (legacy `Ctrl+N`, now *New project*), copies the active sheet's fields; delete (not sheet 1); reorder by drag or move buttons in the *Sheets* panel; all undoable; `modern/e2e/editing.spec.ts`) |
+| B19 | Sheet properties and title block | Page size (paper sizes), title, drawing number, sheet no., type, status, revision, date; project-wide title fields | M10 | In progress (M10: sheet fields and title block edited in the inspector when nothing is selected; the project-wide title fields are edited in the project settings dialog, A10, M11; `modern/e2e/editing.spec.ts`) |
+| B20 | Drawing border/template | `Template` element per sheet | M10 | Done (M9 display; M10: the frame follows sheet field edits; `modern/e2e/editing.spec.ts`) |
+| B21 | Zoom in/out (`Ctrl++`/`Ctrl+-`, `Ctrl`+scroll), zoom label | Scale 0.4–2.6 in 0.2 steps; scroll position kept per sheet | M10 | Done (M10: legacy 0.2 steps within 0.4–2.6 for `Ctrl++`/`Ctrl+-`, the ribbon and `Ctrl`+wheel; plain wheel scrolls; the view is kept per sheet while the app runs; zoom label in the status bar; `modern/e2e/editing.spec.ts`) |
+| B22 | Grid display and snapping | `GRID_WIDTH = 16` drawing units | M10 | Done (M9 display; M10: snapping to the 16-unit grid and to ports, same rules as the backend; `modern/e2e/editing.spec.ts`) |
+| B23 | Dynamic element labels | Text model shows field values (ref, rating, length, ...) | M10 | Done (M10: labels laid out by Python update after field edits; `modern/e2e/editing.spec.ts`) |
+| B24 | Out-of-service rendering | Inactive colour for elements with `in_service = False` | M10 | Done (M10: inactive tone from `symbol_active` in the scene; `modern/e2e/editing.spec.ts`) |
+| B25 | Undo / redo (`Ctrl+Z`, `Ctrl+Shift+Z`) | Header bar buttons with action descriptions | M10 | Done (M10: ribbon, `Ctrl+Z`/`Ctrl+Shift+Z`; the buttons' tooltips show the legacy action labels; `modern/e2e/editing.spec.ts`) |
 | B26 | Selection highlighting by messages | Selecting a message selects related elements/ports (warning colour) | M12 | Not started |
 
 ## C. Properties, results and databases

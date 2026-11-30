@@ -1,16 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Details of the active document's selection for the inspector: element
-// fields (drawing.element) and result fields (element or node results from
-// the cached analysis results). Read-only in M9 (C05).
+// fields (drawing.element), the active sheet's fields when nothing is
+// selected (drawing.sheet, B19), and result fields (element or node results
+// from the cached analysis results).
 import { computed, shallowRef, watch } from "vue";
 import type { EuiFieldValue } from "@kavilgroup/engineering-ui";
-import type { ElementDetail, NodeResult, ResultField } from "../services/types";
+import type { ElementDetail, NodeResult, ResultField, SheetDetail } from "../services/types";
 import type { Workspace } from "./useWorkspace";
+
+/** Inspector values: curve and table data (graph, data fields) show a summary; their editors arrive with M11. */
+export function displayValues(
+  fields: { code: string; type: string }[],
+  values: Record<string, unknown>,
+): Record<string, EuiFieldValue> {
+  const out: Record<string, EuiFieldValue> = {};
+  for (const field of fields) {
+    const value = values[field.code];
+    if (value === null || value === undefined || ["string", "number", "boolean"].includes(typeof value))
+      out[field.code] = (value ?? null) as EuiFieldValue;
+    else out[field.code] = field.type === "graph" ? "Curve" : Array.isArray(value) ? `${value.length} rows` : "Data";
+  }
+  return out;
+}
 
 export function useSelectionDetail(workspace: Workspace) {
   const element = shallowRef<ElementDetail | null>(null);
+  const sheet = shallowRef<SheetDetail | null>(null);
   const loading = shallowRef(false);
   let token = 0;
+  let sheetToken = 0;
 
   const selection = computed(() => workspace.active.value?.selection ?? []);
   const single = computed(() => (selection.value.length === 1 ? selection.value[0]! : null));
@@ -41,19 +59,34 @@ export function useSelectionDetail(workspace: Workspace) {
     { immediate: true },
   );
 
-  /** Inspector values: curve and table data (graph, data fields) show a summary; editors arrive with M11. */
-  const values = computed<Record<string, EuiFieldValue>>(() => {
-    const detail = element.value;
-    if (!detail) return {};
-    const out: Record<string, EuiFieldValue> = {};
-    for (const field of detail.field_schema) {
-      const value = detail.fields[field.code] as unknown;
-      if (value === null || ["string", "number", "boolean"].includes(typeof value))
-        out[field.code] = value as EuiFieldValue;
-      else out[field.code] = field.type === "graph" ? "Curve" : Array.isArray(value) ? `${value.length} rows` : "Data";
-    }
-    return out;
-  });
+  watch(
+    () =>
+      [
+        workspace.activeId.value,
+        workspace.active.value?.activeSheet,
+        workspace.active.value?.state.revision,
+        selection.value.length === 0,
+      ] as const,
+    async ([session, uid, , empty]) => {
+      const current = ++sheetToken;
+      if (!session || !uid || !empty) return;
+      try {
+        const detail = await workspace.client.sheet(session, uid);
+        if (current === sheetToken) sheet.value = detail;
+      } catch {
+        if (current === sheetToken) sheet.value = null;
+      }
+    },
+    { immediate: true },
+  );
+
+  const values = computed<Record<string, EuiFieldValue>>(() =>
+    element.value ? displayValues(element.value.field_schema, element.value.fields) : {},
+  );
+
+  const sheetValues = computed<Record<string, EuiFieldValue>>(() =>
+    sheet.value ? displayValues(sheet.value.field_schema, sheet.value.fields) : {},
+  );
 
   const results = computed<ResultField[]>(() => {
     if (node.value) return node.value.results;
@@ -72,5 +105,5 @@ export function useSelectionDetail(workspace: Workspace) {
     return "";
   });
 
-  return { selection, element, values, node, results, title, loading };
+  return { selection, element, values, sheet, sheetValues, node, results, title, loading };
 }

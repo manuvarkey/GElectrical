@@ -107,6 +107,20 @@ export const iconPaths = {
   "power-flow": [bolt],
   fault: [bolt, "M19 3.5v3.5 M19 10v.01"],
   protection: ["M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6Z", "m9 12 2 2 4-4"],
+  // Drawing editor glyphs.
+  wire: ["M4 18h6V6h10", circle(4, 18, 1.5) + circle(20, 6, 1.5)],
+  rotate: ["M5 12a7 7 0 1 0 2.1-5", "M5 3.5V8h4.5"],
+  group: [rr(3, 3, 18, 18) + " " + rr(6.5, 6.5, 5, 5), rr(12.5, 12.5, 5, 5)],
+  ungroup: [
+    "M3 7V4.6A1.6 1.6 0 0 1 4.6 3H7 M17 3h2.4A1.6 1.6 0 0 1 21 4.6V7 M21 17v2.4a1.6 1.6 0 0 1-1.6 1.6H17 M7 21H4.6A1.6 1.6 0 0 1 3 19.4V17 " +
+      rr(6.5, 6.5, 5, 5),
+    rr(12.5, 12.5, 5, 5),
+  ],
+  keyboard: [rr(2.5, 6, 19, 12) + " M8 14.5h8", "M6 10h.01 M9.5 10h.01 M13 10h.01 M16.5 10h.01"],
+  renumber: [
+    "M10 6h10 M10 12h10 M10 18h10",
+    "M4.5 4.5 6 4v4 M4 10.5a1.5 1.5 0 1 1 2.3 1.3L4 14h3 M4 16.5h2.5l-1.3 1.6a1.3 1.3 0 1 1-1.2 1.9",
+  ],
 } as const satisfies Record<string, readonly [string, string?]>;
 
 export type EuiIconName = keyof typeof iconPaths;

@@ -8,14 +8,22 @@ import type {
   BackendErrorData,
   BackendEvent,
   BackendScene,
+  CommandResult,
+  ElementCatalog,
   ElementDetail,
+  FloatingScene,
   JobInfo,
   JobStarted,
   ProjectState,
   RecentProject,
   RuntimeInfo,
+  ProgramSettings,
   SessionList,
+  SheetDetail,
 } from "./types";
+
+export type Orientation = "vertical" | "horizontal";
+type Params = Record<string, unknown>;
 
 export class BackendError extends Error {
   readonly code: string;
@@ -64,6 +72,10 @@ export class BackendClient {
   createSession = () => this.request<ProjectState>("session.create");
   activateSession = (session: string) => this.request<{ active: string }>("session.activate", { session });
   closeSession = (session: string) => this.request<unknown>("session.close", { session });
+  elementTypes = (advanced: boolean) => this.request<ElementCatalog>("catalog.element_types", { advanced });
+  icons = () => this.request<Record<string, string>>("catalog.icons");
+  settings = () => this.request<ProgramSettings>("settings.get");
+  setSettings = (values: Record<string, Params>) => this.request<ProgramSettings>("settings.set", { values });
   recent = () => this.request<RecentProject[]>("recent.list");
   removeRecent = (path: string) => this.request<RecentProject[]>("recent.remove", { path });
 
@@ -78,6 +90,17 @@ export class BackendClient {
   scene = (session: string, sheet: string, results = true) =>
     this.request<BackendScene>("drawing.scene", { sheet, results }, session);
   element = (session: string, uid: string) => this.request<ElementDetail>("drawing.element", { uid }, session);
+
+  sheet = (session: string, sheet: string) => this.request<SheetDetail>("drawing.sheet", { sheet }, session);
+  floatingScene = (session: string, sheet: string, source: { code: string } | { text: string }, options: Params) =>
+    this.request<FloatingScene>("drawing.floating_scene", { sheet, ...source, ...options }, session);
+  copy = (session: string, uids: string[]) => this.request<{ text: string }>("drawing.copy", { uids }, session);
+
+  /** A command (backend-protocol.md §3); `revision` is sent as `if_revision`. */
+  command<T = unknown>(session: string, method: string, params: Params, revision?: number) {
+    const sent = revision === undefined ? params : { ...params, if_revision: revision };
+    return this.request<CommandResult<T>>(method, sent, session);
+  }
 
   undo = (session: string) => this.request<unknown>("history.undo", {}, session);
   redo = (session: string) => this.request<unknown>("history.redo", {}, session);

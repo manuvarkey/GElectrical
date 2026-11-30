@@ -988,3 +988,65 @@ records virtual packages differently), Node 24.20.0, Rust 1.99.0.
   close guard pass on Windows (above).
 - WebKit (WebKitGTK/WKWebView) runs of the Playwright workflows (Chromium only).
 - `pixi run smoke`, regression baselines (no engine change).
+
+## 2026-11-30 — M10 schematic editing parity (branch `feat/m10-schematic-editing`)
+
+Status: **implemented; browser workflows verified on Windows 11 (Chromium);
+packaged desktop build not rebuilt.** Branched from `master` at `c4c2dd1`.
+Nothing committed at the time of this entry.
+
+- Scope: [plan M10](implementation-plan.md#m10--schematic-editing-parity),
+  rows B01–B25, A14, A16; decisions in
+  [ADR 0022](../decisions/0022-schematic-editing.md) (owner choices
+  2026-11-30: drag moves the dragged element only, `Ctrl+Shift+N` for a new
+  sheet, field editing before M11, OS clipboard plugin, B26 stays in M12);
+  layout in [schematic editor §8](../architecture/schematic-editor.md#8-m10-editor-current).
+- Backend (additive): query `drawing.floating_scene` (insert/paste preview
+  from the engine's `ElementGroup`), `drawing.paste` `orientation`, runtime
+  method `catalog.icons`; with insert-time `fields`, `drawing.insert` now
+  updates the symbol before taking the attachment port (only affects inserts
+  with fields, a new parameter path; legacy GTK and file loading unchanged).
+  Method table and schemas regenerated. No engine module changed, so
+  `pixi run smoke` and the regression baselines were not rerun.
+- Frontend: editor view (`SchematicView.vue`), tools and snapping
+  (`schematic/tools.ts`), editing composable (`useEditor.ts`), palette,
+  sheet list with add/delete/reorder, editable inspector (element, insert
+  and sheet fields), renumber, link-references and shortcuts dialogs, ribbon
+  tab *Drawing*. The workspace reload keeps the shown scene until the new one
+  arrives and drops out-of-order reloads. New dependency (exact pin):
+  `@tauri-apps/plugin-clipboard-manager` 2.5.0 (MIT/Apache-2.0); Rust crate
+  `tauri-plugin-clipboard-manager` 2.x with the `allow-read-text` and
+  `allow-write-text` permissions only. EngineeringUI: six icons (wire,
+  rotate, group, ungroup, keyboard, renumber).
+- Environment: pixi 0.85.0, Node 24.20.0, Playwright 1.65.0 (Chromium
+  headless shell), Rust 1.99.0, Windows 11.
+
+### Results against the M10 acceptance criteria
+
+| Criterion | Result |
+| --- | --- |
+| Each row Done with Playwright coverage | `modern/e2e/editing.spec.ts`, 7 workflows on the real backend: scripted sequence on `sample.gepro` (palette insert, `C`, `R`, wire from a port, ribbon wire with grid points, T-connection on a port with a junction dot, wire finished by double click, drag move, `Shift`+arrow moves, copy/`Ctrl+V` paste with `R`, rotate, delete by keyboard selection, click/Shift+click and `Ctrl+G`, undo/redo); palette search and advanced mode; busbar insert-time ports, width edit and a rejected value; text element, label update, out-of-service colour; sheets (title block edit shown in the frame, new sheet copying fields, rename, reorder, delete, first sheet protected, undo); link references across sheets and renumber; selection (drag box, legacy two-click box, Shift toggle, `Ctrl+A`, Escape, right click), zoom steps, view kept per sheet, shortcuts window; edit and refused paste of a non-GElectrical clipboard text. Status per row in the [feature inventory](feature-inventory.md): Done or Changed (B08, B10, B12, B15, B18 with the reasons); B19 In progress (project-wide title fields with A10, M11) |
+| Connectivity after scripted edits equals the legacy engine | The scripted workflow records the 14 commands the shell sent; they equal `tests/schematic/m10_scenario.json`. `tests/services/test_schematic_replay.py::test_m10_editor_commands_give_legacy_connectivity` replays them through the services and through a legacy `ProjectModel` driven like `gtk/view/drawing.py` (paste and grouping added to the driver): equal node sets, 21 nodes, a T-node of three new elements, the deleted load gone. The M7 scenario still passes |
+| Undo/redo labels and granularity | After every action the workflows check the last undo label and the entry count (one per command): `Insert element(s) at None`, `Add draw element at '<n>'`, `Move element(s)`, `Rotate element`, `Delete draw elements at '[12]'`, `Modify '<code>' field  of '<name>' element`, `Update page field`, `Add page at <n>`, `Reorder tab - from 1 to 0`, `Remove page at 1`, `Link reference CR1`, `Renumber Elements - All`; a rejected field value adds no entry. `tests/services/test_undo_labels.py` unchanged and passing |
+| Clipboard uses the safe payload | Copy writes the `drawing.copy` JSON (`gelectrical-elements`, version 1) to the clipboard; paste sends it to `drawing.paste`/`drawing.floating_scene`, where Python validates it; a non-payload text is refused (`No valid data in clipboard`, workflow) |
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `pixi run --locked -e test test-services` | 90 passed (81 before; new: floating scene equals the inserted element for four code/orientation/port cases, clipboard floating scene and paste orientation, validation and busbar insert-time ports, palette icons, M10 scenario coverage and connectivity replay) |
+| `npm run check` | Passes: Prettier, boundary, licences, tool tests, `vue-tsc`, EngineeringUI 195 tests (unit + every story with axe, light and dark), app 27 tests (new: tool helpers, editable inspector through `drawing.set_fields`, palette and sheet properties), library and app builds |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 13 passed in 1.5 min (6 M9 workflows, 7 M10 workflows). The M9 workflow now picks sheets from the drawing's sheet tabs (the sheet list moved behind the left panel's *Sheets* tab) |
+| `cargo check` (`modern/src-tauri/`) | Passes with the clipboard plugin |
+| Hand check in the browser (`npm run dev`, Windows) | Palette with icons, floating model following the pointer, insert, `R` on a busbar, insert-time `#P(T)` changing the preview, sheet properties, *Drawing* ribbon in the dark theme |
+
+### Not run or not verified
+
+- Packaged desktop build (`tauri:build`) and the clipboard plugin in the
+  Tauri window (copy/paste between the desktop app and other applications,
+  including the legacy GTK app); `Ctrl+W` and `Ctrl+N` reach the window only
+  in the desktop app (the browser keeps them; workflows use the ribbon).
+- Linux and macOS runs of the new workflows; WebKit runs.
+- Large-sheet editing performance (the M7 measurement covered display only).
+- `pixi run smoke`, regression baselines (no engine change).

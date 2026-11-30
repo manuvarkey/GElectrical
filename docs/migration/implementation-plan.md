@@ -380,6 +380,12 @@ overwrite confirmation, the documentation link. File association is M14
 
 ## M10 — Schematic editing parity
 
+Status: **implemented on `feat/m10-schematic-editing` (2026-11-30)**;
+[ADR 0022](../decisions/0022-schematic-editing.md), evidence in the
+[validation log](validation.md) M10 entry. B19's project-wide title fields
+follow with the project settings dialog (A10, M11); B26 stays in M12, its
+inventory target.
+
 - **Scope:** feature rows B01–B26, A14, A16.
 - **Dependencies:** M7 decision, M9.
 - **Acceptance criteria:** each row Done with Playwright coverage; connectivity

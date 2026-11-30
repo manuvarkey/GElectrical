@@ -10,8 +10,12 @@ import { useBackendClient, type BackendClient } from "../services/backend";
 import { onCloseRequested, onOpenFiles, openUrl, setPathPrompt, setWindowTitle } from "../services/native";
 import { HELP_URL } from "../links";
 import { ribbonTabs } from "../ribbon";
+import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import { useDialogs } from "./useDialogs";
+import { createEditor, type RenumberMode } from "./useEditor";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
+
+const REFERENCE_CODES = ["element_reference", "element_reference_box"];
 
 const STAGES: Record<string, string> = {
   queued: "Waiting",
@@ -28,7 +32,17 @@ const STAGES: Record<string, string> = {
 
 export interface SchematicHandle {
   fit(): void;
-  zoomBy(factor: number): void;
+  zoomStep(direction: 1 | -1): void;
+  focus(): void;
+}
+
+/** Shortcuts that act on the drawing, not on a focused text field. */
+const EDITING_SHORTCUTS = new Set(["cut", "copy", "paste", "select-all", "undo", "redo"]);
+
+function inTextField(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el?.tagName) return false;
+  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }
 
 export function useShell(client: BackendClient = useBackendClient()) {
@@ -36,6 +50,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const dialogs = useDialogs();
   const notifications = createNotificationQueue();
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
+  const editor = createEditor(workspace, (notice) => notifications.notify(notice));
 
   const activeTab = ref("home");
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
@@ -67,8 +82,80 @@ export function useShell(client: BackendClient = useBackendClient()) {
       canUndo: !!active.value?.state.history.can_undo,
       canRedo: !!active.value?.state.history.can_redo,
       hasResults: hasResults.value,
+      undoText: active.value?.state.history.undo_text,
+      redoText: active.value?.state.history.redo_text,
+      selected: editor.selectedElements.value.length,
+      referenceSelected: !!selectedReference(),
+      assemblySelected: selectedCodes().includes("element_assembly"),
+      canDeleteSheet: (active.value?.state.sheets.findIndex((s) => s.uid === active.value?.activeSheet) ?? 0) > 0,
+      drawing: editor.tool.value.mode,
     }),
   );
+
+  function selectedCodes(): string[] {
+    const scene = workspace.activeScene.value;
+    const ids = new Set(editor.selectedElements.value);
+    return scene ? scene.elements.filter((e) => ids.has(e.id)).map((e) => e.code) : [];
+  }
+
+  function selectedReference(): string | null {
+    const scene = workspace.activeScene.value;
+    const ids = editor.selectedElements.value;
+    if (ids.length !== 1 || !scene) return null;
+    const element = scene.elements.find((e) => e.id === ids[0]);
+    return element && REFERENCE_CODES.includes(element.code) ? element.id : null;
+  }
+
+  /** Link dialog (B15): cross-reference elements of every sheet, except the selected one. */
+  async function openLink() {
+    const doc = active.value;
+    const uid = selectedReference();
+    if (!doc || !uid) {
+      notifications.notify({ tone: "warning", title: "Select a cross reference element to link" });
+      return;
+    }
+    try {
+      const sheets = await Promise.all(doc.state.sheets.map((s) => client.sheet(doc.id, s.uid)));
+      const describe = (fields: Record<string, unknown>) =>
+        [fields.ref, fields.title, fields.sub_title].filter((v) => v !== undefined && v !== "").join(" – ") ||
+        "(no reference)";
+      let label = "";
+      const request: LinkRequest = {
+        uid,
+        label: "",
+        sheets: sheets.map((sheet, index) => ({
+          uid: sheet.uid,
+          name: sheet.name || `Sheet ${index + 1}`,
+          targets: sheet.elements
+            .filter((e) => REFERENCE_CODES.includes(e.code))
+            .filter((e) => {
+              if (e.uid === uid) label = describe(e.fields);
+              return e.uid !== uid;
+            })
+            .map((e) => ({ uid: e.uid, label: describe(e.fields) })),
+        })),
+      };
+      request.label = label;
+      dialogs.state.link = request;
+    } catch (error) {
+      notifications.notify({ tone: "danger", title: "Could not list the references", text: String(error) });
+    }
+  }
+
+  async function applyLink(targets: string[]) {
+    const request = dialogs.state.link;
+    dialogs.state.link = null;
+    if (request) await editor.linkReferences(request.uid, targets);
+  }
+
+  async function applyRenumber(mode: RenumberMode) {
+    dialogs.state.renumber = false;
+    await editor.renumber(mode);
+  }
+
+  async function removeSheet(uid = active.value?.activeSheet) {
+    if (uid) await editor.removeSheet(uid);
+  }
 
   const documentItems = computed<EuiDocumentItem[]>(() =>
     workspace.documents.value.map((doc) => ({
@@ -186,10 +273,55 @@ export function useShell(client: BackendClient = useBackendClient()) {
         panels.value.showBottom = !panels.value.showBottom;
         break;
       case "zoom-in":
-        schematic.value?.zoomBy(1.25);
+        schematic.value?.zoomStep(1);
         break;
       case "zoom-out":
-        schematic.value?.zoomBy(0.8);
+        schematic.value?.zoomStep(-1);
+        break;
+      case "cut":
+        void editor.cut();
+        break;
+      case "copy":
+        void editor.copy();
+        break;
+      case "paste":
+        void editor.paste();
+        schematic.value?.focus();
+        break;
+      case "wire":
+        if (editor.tool.value.mode === "wire") editor.cancel();
+        else editor.startWire();
+        schematic.value?.focus();
+        break;
+      case "rotate":
+        if (editor.selectedElements.value.length === 1) void editor.rotate(editor.selectedElements.value[0]!);
+        break;
+      case "delete":
+        void editor.remove();
+        break;
+      case "select-all":
+        editor.selectAll();
+        break;
+      case "group":
+        void editor.assemble();
+        break;
+      case "ungroup":
+        void editor.ungroup();
+        break;
+      case "link-references":
+        void openLink();
+        break;
+      case "renumber":
+        dialogs.state.renumber = true;
+        break;
+      case "add-sheet":
+        void editor.addSheet();
+        break;
+      case "remove-sheet":
+        void removeSheet();
+        break;
+      case "shortcuts":
+        dialogs.state.shortcuts = true;
         break;
       case "zoom-fit":
         schematic.value?.fit();
@@ -221,9 +353,24 @@ export function useShell(client: BackendClient = useBackendClient()) {
     "ctrl++": "zoom-in",
     "ctrl+-": "zoom-out",
     "ctrl+0": "zoom-fit",
+    "ctrl+x": "cut",
+    "ctrl+c": "copy",
+    "ctrl+v": "paste",
+    "ctrl+a": "select-all",
+    "ctrl+w": "wire",
+    "ctrl+g": "group",
+    "ctrl+shift+n": "add-sheet",
+    "ctrl+?": "shortcuts",
+    "ctrl+shift+?": "shortcuts",
+    "ctrl+/": "shortcuts",
     f5: "analyse",
     f1: "help",
   };
+
+  function anyDialog(): boolean {
+    const d = dialogs.state;
+    return !!(d.unsaved || d.path || d.recent || d.about || d.shortcuts || d.renumber || d.link || settingsOpen.value);
+  }
 
   function onShortcut(event: KeyboardEvent) {
     if (dialogs.state.unsaved || dialogs.state.path) return;
@@ -232,6 +379,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       .join("+");
     const id = SHORTCUTS[key];
     if (!id) return;
+    if (EDITING_SHORTCUTS.has(id) && (inTextField(event.target) || anyDialog())) return;
     const disabled = tabs.value
       .flatMap((tab) => tab.groups.flatMap((g) => g.commands))
       .find((c) => c.id === id)?.disabled;
@@ -254,6 +402,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     window.addEventListener("keydown", onShortcut);
     void (async () => {
       await workspace.init();
+      await editor.loadCatalog();
       version.value = (await client.info().catch(() => null))?.version ?? "";
       await onCloseRequested(
         () => workspace.confirmExit(),
@@ -276,6 +425,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     dialogs,
     notifications,
     workspace,
+    editor,
     activeTab,
     panels,
     sizes,
@@ -295,5 +445,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     command,
     openRecent,
     browse,
+    applyLink,
+    applyRenumber,
+    removeSheet,
   };
 }

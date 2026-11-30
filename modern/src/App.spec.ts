@@ -105,6 +105,38 @@ class FakeTransport implements Transport {
         };
       case "recent.list":
         return [];
+      case "settings.get":
+        return { pages: { Interface: { fields: [], values: { advanced_mode: false } } } };
+      case "catalog.element_types":
+        return {
+          groups: ["Loads"],
+          types: [
+            {
+              code: "element_load",
+              name: "Load 3ph",
+              group: "Loads",
+              icon: null,
+              tooltip: "",
+              advanced: false,
+              ports: [],
+              fields: [],
+            },
+          ],
+        };
+      case "catalog.icons":
+        return {};
+      case "drawing.sheet":
+        return {
+          uid: String(params?.sheet),
+          index: 0,
+          name: "Sheet 1",
+          sheet_no: "1",
+          fields: { name: "Sheet 1" },
+          field_schema: [{ code: "name", type: "str", caption: "Sheet Name" }],
+          elements: [],
+        };
+      case "drawing.set_fields":
+        return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
       default:
         throw { code: "NOT_FOUND", message: `No ${method}` };
     }
@@ -153,15 +185,29 @@ describe("App shell", () => {
     expect(document.title).toBe("Untitled – GElectrical");
   });
 
-  it("selects an element and shows its properties read-only", async () => {
-    const { wrapper } = await mountApp();
+  it("selects an element and edits its properties through drawing.set_fields", async () => {
+    const { wrapper, transport } = await mountApp();
     const element = wrapper.find('[data-id="load-1"]');
     await element.trigger("pointerdown", { button: 0, clientX: 5, clientY: 5 });
     await wrapper.find('[data-testid="schematic"]').trigger("pointerup", { button: 0, clientX: 5, clientY: 5 });
     await flushPromises();
     expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("1 selected");
     expect(wrapper.find('section[aria-label="Properties of Load X1"]').exists()).toBe(true);
-    expect(wrapper.find('[data-field="sn_kva"] input').attributes("readonly")).toBeDefined();
+    const input = wrapper.find('[data-field="sn_kva"] input');
+    expect(input.attributes("readonly")).toBeUndefined();
+    await input.setValue("125");
+    await input.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    expect(transport.calls.find((c) => c.method === "drawing.set_fields")).toMatchObject({
+      session: "main",
+      params: { uids: ["load-1"], values: { sn_kva: "125" }, if_revision: 0 },
+    });
+  });
+
+  it("shows the element palette and the sheet properties when nothing is selected", async () => {
+    const { wrapper } = await mountApp();
+    expect(wrapper.find('.palette__item[data-code="element_load"]').text()).toContain("Load 3ph");
+    expect(wrapper.find('section[aria-label="Properties of sheet Sheet 1"]').exists()).toBe(true);
   });
 
   it("opens a project through the path prompt into the untouched document", async () => {

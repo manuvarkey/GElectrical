@@ -106,3 +106,35 @@ export async function onOpenFiles(handler: (paths: string[]) => void): Promise<v
 
 /** True when the page runs in the desktop shell. */
 export const isDesktop = inTauri;
+
+// Clipboard (B12): the text is the versioned JSON payload made and validated
+// by Python (drawing.copy / drawing.paste); the frontend only moves it. In a
+// browser without clipboard permission the last copied text stays in memory.
+let memoryClipboard: string | null = null;
+
+export async function writeClipboard(text: string): Promise<void> {
+  memoryClipboard = text;
+  try {
+    if (inTauri()) {
+      const { writeText } = await import("@tauri-apps/plugin-clipboard-manager");
+      await writeText(text);
+    } else {
+      await navigator.clipboard?.writeText(text);
+    }
+  } catch {
+    // The in-memory copy still serves paste within the app
+  }
+}
+
+export async function readClipboard(): Promise<string | null> {
+  try {
+    if (inTauri()) {
+      const { readText } = await import("@tauri-apps/plugin-clipboard-manager");
+      return (await readText()) || memoryClipboard;
+    }
+    if (navigator.clipboard?.readText) return (await navigator.clipboard.readText()) || memoryClipboard;
+  } catch {
+    // Permission refused or no text: fall back to the last copy
+  }
+  return memoryClipboard;
+}

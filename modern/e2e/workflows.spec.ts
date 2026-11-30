@@ -50,7 +50,7 @@ for (const sample of SAMPLES) {
     for (const [page_index, summary] of state.sheets.entries()) {
       const sheet = await backend<SheetDto>(page.request, "drawing.sheet", { sheet: summary.uid }, session);
       if (state.sheets.length > 1)
-        await page.getByRole("navigation", { name: "Sheets" }).getByRole("button").nth(page_index).click();
+        await page.getByRole("tablist", { name: "Sheets" }).getByRole("tab").nth(page_index).click();
       const canvas = page.getByTestId("schematic");
       await expect(canvas).toHaveAttribute("aria-label", new RegExp(`${sheet.elements.length} elements`));
       await canvas.focus();

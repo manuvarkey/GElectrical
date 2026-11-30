@@ -33,6 +33,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0019](0019-service-layer-implementation.md) | Service layer: snapshot documents with sharing, legacy labels, analysis on copies | Proposed (implemented in M4) |
 | [0020](0020-sidecar-shell-and-lifecycle.md) | Sidecar launch order, start-up start, no-orphan lifecycle, report PDF adapter, M5 PoC shell | Proposed (implemented in M5) |
 | [0021](0021-desktop-vertical-slice.md) | Desktop vertical slice: scenes from Python, one session per document, recent files, browser bridge, native integration | Proposed (implemented in M9) |
+| [0022](0022-schematic-editing.md) | Schematic editing: intents and commands, floating scene from Python, interaction parity and recorded changes, clipboard, field editing before M11 | Proposed (implemented in M10) |
 
 ## Template
 

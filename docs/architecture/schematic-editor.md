@@ -1,6 +1,7 @@
 # Schematic editor
 
-Status: sections 1–6 **proposed**; section 7 (M7 proof of concept) **current**.
+Status: sections 1–6 **proposed** (design notes; section 5 realised in M10);
+sections 7 (M7 proof of concept) and 8 (M10 editor) **current**.
 Library choice: **custom SVG**, accepted 2026-11-29
 ([ADR 0005](../decisions/0005-schematic-library.md)); the maxGraph prototype
 was removed after the decision.
@@ -180,3 +181,35 @@ Interaction notes from the PoC:
   keyboard moves, Tab to the next element) use the existing M4 commands.
 - Not prototyped: wire point editing (`drawing.edit_wire`),
   assembly creation, copy/paste, busbar resizing, analysis overlays.
+
+## 8. M10 editor (current)
+
+Implemented on `feat/m10-schematic-editing`; decisions in
+[ADR 0022](../decisions/0022-schematic-editing.md), evidence in the
+[validation log](../migration/validation.md) M10 entry.
+
+| Part | Location | Notes |
+| --- | --- | --- |
+| Editor view | `modern/src/components/SchematicView.vue` | Backend scene plus transient state: tool, drag ghost, floating model, wire preview, port highlight, rubber band. Emits intents (`place`, `wire`, `move`, `delete`, `rotate`); publishes its viewport in `data-view` for automation |
+| Tools and snapping | `modern/src/schematic/tools.ts` | Tool state (`select`, `place` from the palette or the clipboard, `wire`), legacy zoom steps, display snapping with the engine's rules (first port in the 16-unit pick box, else grid point), drawing keys |
+| Commands | `modern/src/composables/useEditor.ts` | One backend command per intent with `if_revision`; insert preview through `drawing.floating_scene`; palette catalogue and icons; clipboard; sheets; references; inspector edits; view memory per sheet |
+| Palette, sheets, inspector, dialogs | `modern/src/components/` | `PalettePanel` (B01, A14), `SheetList` (B18), `InspectorPanel` (B03, B19, element fields), `RenumberDialog` (B16), `LinkReferencesDialog` (B15), `ShortcutsDialog` (A16, `modern/src/shortcuts.ts`) |
+| Backend additions | `modern/backend/services/drawing.py`, `catalog.py` | Query `drawing.floating_scene`; `drawing.paste` `orientation`; insert-time fields update the symbol before anchoring; runtime method `catalog.icons` |
+| Workflows and replay | `modern/e2e/editing.spec.ts`, `tests/schematic/m10_scenario.json`, `tests/services/test_schematic_replay.py` | Every row through the shell; recorded commands replayed against the legacy engine |
+
+Interaction (legacy `gtk/view/drawing.py` unless marked *changed*):
+
+| Input | Select tool | Placing | Wire |
+| --- | --- | --- | --- |
+| Left click | Port under the pointer: start a wire; element: select (Shift/Ctrl toggles; *changed:* topmost element only, assemblies by their frame); empty space: deselect, or with nothing selected start the two-click box | Place (Shift: place another) | Add the snapped point; on a port after the first point: finish |
+| Left drag | Element: move it by grid steps (*changed:* in place); empty space: box selection (*changed:* drag as well as two clicks) | – | – |
+| Double or middle click | – | – | Finish |
+| Right click | Deselect | Cancel | Cancel |
+| Middle, right or Space+left drag | Pan | Pan | Pan |
+| Wheel | Scroll (Shift: horizontal); Ctrl: zoom in 0.2 steps (0.4–2.6) about the pointer | same | same |
+| Keys | Escape deselects; Delete; R rotates one selected element (*changed*); Shift+arrows move (*changed*); arrows scroll; the bracket keys step through elements | R rotates, C cycles the attachment port, Escape cancels | Enter finishes, Backspace removes the last point, Escape cancels |
+
+Shell shortcuts: Ctrl+X/C/V, Ctrl+A, Ctrl+W (wire), Ctrl+G (group),
+Ctrl+Shift+N (new sheet; legacy Ctrl+N, *changed*), Ctrl+Z/Ctrl+Shift+Z,
+Ctrl++/Ctrl+-/Ctrl+0, Ctrl+? (shortcuts window). Clipboard, select-all and
+undo shortcuts are left to text fields when one has the focus.
