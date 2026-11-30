@@ -4,6 +4,8 @@
 """Element catalogue: element types, palette groups and field schemas,
 generated from the element classes (single source of field definitions)"""
 
+import os
+
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import registry as element_registry
 
@@ -36,6 +38,20 @@ def element_types(ctx, advanced=False):
         if group not in groups:
             groups.append(group)
     return {'groups': groups, 'types': [_element_type(code) for code, *_ in palette]}
+
+
+@runtime_method('catalog.icons')
+def icons(ctx):
+    """SVG text of the palette icons by file name (``icon`` of an element type)"""
+    if 'icons' not in _CACHE:
+        out = {}
+        for _code, _name, _group, path, _tooltip in element_registry.palette_entries(advanced_mode=True):
+            name = os.path.basename(path) if path else None
+            if name and name not in out and os.path.isfile(path):
+                with open(path, encoding='utf-8') as file:
+                    out[name] = file.read()
+        _CACHE['icons'] = out
+    return dict(_CACHE['icons'])
 
 
 @runtime_method('catalog.element_type')

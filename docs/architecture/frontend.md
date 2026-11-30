@@ -1,11 +1,12 @@
 # Frontend architecture
 
 Status: **current** for the M6 foundation (npm workspaces, Vite + Vue +
-strict TypeScript + Quasar) and the M9 desktop vertical slice (backend
-client, documents and sessions, read-only schematic, inspector, analysis
-jobs, exports, Tauri integration, Playwright workflows; [ADR 0021](../decisions/0021-desktop-vertical-slice.md));
-**proposed** for editing (M10), property and settings editors (M11) and
-result graphs (M12). Navigation: [index](../README.md) ·
+strict TypeScript + Quasar), the M9 desktop vertical slice (backend
+client, documents and sessions, inspector, analysis jobs, exports, Tauri
+integration, Playwright workflows; [ADR 0021](../decisions/0021-desktop-vertical-slice.md))
+and schematic editing (M10; [ADR 0022](../decisions/0022-schematic-editing.md));
+**proposed** for the full property and settings editors (M11) and result
+graphs (M12). Navigation: [index](../README.md) ·
 [architecture overview](../../ARCHITECTURE.md) · [EngineeringUI](engineering-ui.md)
 · [UI guidelines](../ui-guidelines.md) · [backend](backend.md).
 
@@ -66,9 +67,11 @@ Current layout (M9):
 | `services/types.ts` | Hand-written DTO subset (generation from the JSON Schemas still proposed) |
 | `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis and export jobs |
 | `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), ribbon commands and shortcuts, window title |
-| `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection; promise-based dialogs |
-| `components/` | `SchematicView` (read-only scene view with node overlay), `InspectorPanel`, `MessagesPanel`, `SheetList`, dialogs (unsaved, path, recent, about, settings) |
-| `schematic/` | M7 scene types and the PoC editor (editing returns in M10) |
+| `composables/useEditor.ts` | M10: editing tool, insert preview, palette catalogue, every editing command (with `if_revision`), clipboard, sheets, references, inspector edits, view memory per sheet |
+| `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection (element, or the sheet when nothing is selected); promise-based dialogs |
+| `components/` | `SchematicView` (schematic editor with node overlay), `PalettePanel`, `SheetList`, `InspectorPanel`, `MessagesPanel`, dialogs (unsaved, path, recent, about, settings, renumber, link references, shortcuts) |
+| `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
+| `shortcuts.ts` | Shortcuts window content (A16) |
 | `format.ts`, `links.ts`, `ribbon.ts` | Display formatting of result values, help URLs, ribbon definition |
 | `../vite/backendBridge.ts` | Dev-server plugin relaying the protocol to `python -m modern.backend` |
 | `../e2e/` | Playwright workflows against the real backend |
@@ -105,9 +108,10 @@ the committed position always comes from the backend response.
 - *Current:* backend events arrive as one Tauri event `backend-event` (or the
   bridge's server-sent `backend-event`) and are dispatched by session in
   `useWorkspace`; `backend-exited` reports a crashed backend.
-- *Proposed (M10/M11, editing):* commands send `if_revision` from the cache.
-  `STALE_REVISION` triggers a refresh and keeps the user's typed value in the
-  editor for retry.
+- *Current (M10):* commands send `if_revision` from the cache and adopt the
+  revision of the result. `STALE_REVISION` reloads the document and asks the
+  user to retry; a rejected field value keeps the typed text with the
+  backend's message.
 - DTO types are generated from backend JSON Schemas (proposed tool:
   `json-schema-to-typescript`, MIT) to avoid hand-maintained duplicates.
 
@@ -151,7 +155,9 @@ EngineeringUI workspace layout); sizes are view state.
 
 - File dialogs return paths; Python opens, saves and exports files.
 - Clipboard: copy/paste uses a versioned JSON payload produced and validated by
-  Python (no pickle). The frontend only transports the text.
+  Python (no pickle). The frontend only transports the text: Tauri
+  clipboard-manager plugin (text only) in the desktop app,
+  `navigator.clipboard` in a browser (M10).
 - Printing: export a PDF via Python and hand it to the OS viewer (approved
   2026-11-26; feature F02 `Changed`).
 - Fonts: system fonts for the interface; the schematic font is bundled and

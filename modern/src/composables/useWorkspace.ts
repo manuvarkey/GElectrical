@@ -138,15 +138,39 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
   }
 
-  /** Reloads state, results and the active scene; other sheets reload when shown. */
+  /** Reloads state, results and the active scene; other sheets reload when shown.
+   *  The shown scene is replaced only when the new one has arrived, so the
+   *  editor stays mounted (view, focus) across edits. */
+  const refreshes = new Map<string, number>();
   async function refresh(doc: ProjectDocument, scenes = true) {
-    doc.state = await client.state(doc.id);
+    // Edits can follow each other faster than the reloads: an older reload never overwrites a newer one
+    const token = (refreshes.get(doc.id) ?? 0) + 1;
+    refreshes.set(doc.id, token);
+    const state = await client.state(doc.id);
+    if (refreshes.get(doc.id) !== token) return;
+    doc.state = state;
     if (!doc.state.sheets.some((sheet) => sheet.uid === doc.activeSheet)) {
       doc.activeSheet = doc.state.sheets[0]?.uid ?? "";
     }
-    if (scenes) doc.scenes = {};
     await loadResults(doc);
-    await loadScene(doc);
+    if (!scenes) {
+      await loadScene(doc);
+      return;
+    }
+    const sheet = doc.activeSheet;
+    const scene = sheet ? await client.scene(doc.id, sheet, true) : null;
+    if (refreshes.get(doc.id) !== token) return;
+    doc.scenes = scene && sheet === doc.activeSheet ? { [sheet]: scene } : {};
+    if (scene) {
+      // Deleted or undone elements leave the selection
+      const present = new Set([...scene.elements.map((e) => e.id), ...(scene.overlay ?? []).map((n) => n.id)]);
+      const kept = doc.selection.filter((id) => present.has(id));
+      if (kept.length !== doc.selection.length) doc.selection = kept;
+    }
+  }
+
+  async function refreshActive() {
+    if (active.value) await refresh(active.value).catch((error) => report(error, "Could not refresh the project"));
   }
 
   async function refreshRecent() {
@@ -517,6 +541,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     exportNetworkJson,
     undo,
     redo,
+    refreshActive,
     refreshRecent,
     removeRecent: async (path: string) => {
       recent.value = await client.removeRecent(path);

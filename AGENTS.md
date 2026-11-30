@@ -25,8 +25,11 @@ ECharts components in `packages/engineering-ui/src/charts/`; ADR 0006
 accepted ECharts on 2026-11-29) and the M9 desktop vertical slice (the Vue
 shell on the real backend in the Tauri window or, through the Vite dev
 bridge, in a browser: documents, open/save, read-only sheets and inspector,
-analysis, exports; Playwright workflows in `modern/e2e/`; ADR 0021); no
-MCP yet.
+analysis, exports; Playwright workflows in `modern/e2e/`; ADR 0021) and the
+M10 schematic editor (palette, insert with R/C and insert-time fields, wires,
+selection, move, delete, clipboard, assemblies, sheets, references, field
+editing through `drawing.set_fields`; `drawing.floating_scene` preview;
+ADR 0022); no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -218,10 +221,11 @@ gelectrical/icons/           SVG element icons
 source/                      .ods sources for the database CSVs + artwork
 docs/                        user manual (Sphinx/MyST) + developer docs (see docs/README.md)
 modern/                      Vue 3 + Quasar app shell: services/ (backend client, transports, native),
-                             composables/ (workspace, shell), components/ (schematic view, inspector,
-                             messages, dialogs); vite/backendBridge.ts (dev bridge); e2e/ (Playwright)
-modern/src/schematic/        M7 schematic PoC: scene types, stub command recorder, svg/
-                             editor, fixtures/ (generated), poc/ page entry
+                             composables/ (workspace, shell, editor), components/ (schematic editor,
+                             palette, sheets, inspector, messages, dialogs); vite/backendBridge.ts
+                             (dev bridge); e2e/ (Playwright)
+modern/src/schematic/        scene types, editor tools (tools.ts, M10); M7 PoC: stub command
+                             recorder, svg/ editor, fixtures/ (generated), poc/ page entry
 modern/sidecar/              PyInstaller entry and spec of the backend sidecar (M5)
 modern/bundle_backend.py     builds the sidecar into modern/src-tauri/resources/ (M5)
 modern/src-tauri/            Tauri 2 shell (M5, M9): sidecar launch/lifecycle, JSON Lines routing,
@@ -244,7 +248,8 @@ tools/baseline/              regression baseline capture (legacy GTK or --headle
                              coverage project generator
 tests/                       test_baseline.py (+ headless), engine/ (unit tests, no GTK),
                              services/ (M4 services and protocol), baseline/ (canonical
-                             JSON), projects/ (.gepro), schematic/ (M7 PoC scenario)
+                             JSON), projects/ (.gepro), schematic/ (M7 PoC and M10 editor
+                             scenarios, replayed against the legacy engine)
 ```
 
 The proposed structure is in [ARCHITECTURE.md](ARCHITECTURE.md#proposed-repository-structure).

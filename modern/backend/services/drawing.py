@@ -17,6 +17,7 @@ from gelectrical.core.fields import apply_alter_values
 from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
 from gelectrical.model.clipboard import ClipboardError
 from gelectrical.model.networkmodel import NetworkModel
+from gelectrical.elementmodel.element import ElementGroup
 from gelectrical.elementmodel.wire import Wire
 from gelectrical.symbols import scene as symbol_scene
 
@@ -159,6 +160,75 @@ def connectivity(ctx):
     return {'nodes': list(node_identities(ctx.project).values())}
 
 
+@query('drawing.floating_scene')
+def floating_scene(ctx, sheet, code=None, text=None, orientation='vertical', attachment_port=0, fields=None):
+    """Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the
+    attachment port at (0, 0), as the legacy floating model (preview only; nothing changes). For ``code``,
+    ``values`` and ``field_schema`` are the new element's fields (insert-time properties)"""
+    page, drawing_model = _drawing(ctx, sheet)
+    if (code is None) == (text is None):
+        raise invalid('Give either code or text', field='code')
+    require_choice(orientation, ORIENTATIONS, 'orientation')
+    attachment_port = require_int(attachment_port, 'attachment_port', minimum=0)
+    gid = drawing_model.gid
+    try:
+        if code is not None:
+            elements, assembly_dict = [_new_element(drawing_model, code, fields)], None
+        else:
+            elements, assembly_dict = _clipboard_elements(drawing_model, text)
+    finally:
+        drawing_model.gid = gid   # a preview never advances the drawing's element counter
+    floating = ElementGroup()
+    floating.add_elements(elements, assembly_dict)
+    rotatable = len(elements) == 1
+    if orientation == 'horizontal' and not floating.rotate_model():
+        raise validation('Only single elements can be rotated while inserting', field='orientation')
+    port_count = sum(len(e.get_ports()) for e in elements)
+    if attachment_port and attachment_port >= max(port_count, 1):
+        raise validation('Attachment port out of range', field='attachment_port')
+    for _ in range(attachment_port):
+        floating.modify_attachment_port()
+    ids = ['f%d' % i for i in range(len(elements))]
+    return {'elements': [symbol_scene.element_scene(e, ids[i], ids) for i, e in enumerate(elements)],
+            'port_count': port_count, 'rotatable': rotatable,
+            'values': dto.field_values(elements[0].fields) if code is not None else None,
+            'field_schema': dto.fields_schema(elements[0].fields) if code is not None else None,
+            'stroke_widths': dict(symbol_scene.STROKE_WIDTHS)}
+
+
+def _new_element(drawing_model, code, fields):
+    """A new element of type ``code`` with optional insert-time field values"""
+    require_str(code, 'code', allow_empty=False, max_length=100)
+    if code not in drawing_model.element_models or code in constants.DISPLAY_ELEMENT_CODES:
+        raise not_found('Unknown element type %r' % code, field='code')
+    element = drawing_model.element_models[code](project_settings=drawing_model.parent.fields)
+    if fields is not None:
+        _apply_insert_fields(element, fields)
+    return element
+
+
+def _apply_insert_fields(element, fields):
+    """Insert-time field values (B03); the symbol (ports) is updated at once so
+    that the attachment port is the port the user sees, as in the legacy
+    insert view where the floating model is redrawn after each edit"""
+    for field_code, value in require_values(fields, 'fields').items():
+        element.set_text_field_value(field_code, validate_field_value(element.fields, field_code, value, 'fields'))
+        if element.fields[field_code].get('alter_structure'):
+            apply_alter_values(element.fields, field_code)
+    element.update_symbol()
+
+
+def _clipboard_elements(drawing_model, text):
+    require_str(text, 'text', allow_empty=False, max_length=1_900_000)
+    try:
+        elements, assembly_dict = drawing_model.elements_from_clipboard(text)
+    except ClipboardError as exc:
+        raise validation('No valid data in clipboard: %s' % exc, field='text') from None
+    if not elements:
+        raise validation('No elements in clipboard', field='text')
+    return elements, assembly_dict
+
+
 @query('drawing.copy')
 def copy_elements(ctx, uids):
     """Clipboard text (versioned JSON) of elements of one sheet"""
@@ -206,10 +276,8 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
     element = drawing_model.set_floating_model_from_code(code)
     try:
         if fields is not None:
-            for field_code, value in require_values(fields, 'fields').items():
-                element.set_text_field_value(field_code, validate_field_value(element.fields, field_code, value, 'fields'))
-                if element.fields[field_code].get('alter_structure'):
-                    apply_alter_values(element.fields, field_code)
+            _apply_insert_fields(element, fields)
+            drawing_model.add_floating_model([element])   # attachment port from the updated ports
         _place_floating(drawing_model, x, y, orientation, attachment_port)
     finally:
         drawing_model.reset_floating_model()
@@ -217,22 +285,17 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
 
 
 @command('drawing.paste')
-def paste(ctx, sheet, text, x, y, attachment_port=0):
+def paste(ctx, sheet, text, x, y, orientation='vertical', attachment_port=0):
     """Insert elements from clipboard text (validated JSON, never executed)"""
     page, drawing_model = _drawing(ctx, sheet)
-    require_str(text, 'text', allow_empty=False, max_length=1_900_000)
     x, y = require_number(x, 'x'), require_number(y, 'y')
+    require_choice(orientation, ORIENTATIONS, 'orientation')
     attachment_port = require_int(attachment_port, 'attachment_port', minimum=0)
-    try:
-        elements, assembly_dict = drawing_model.elements_from_clipboard(text)
-    except ClipboardError as exc:
-        raise validation('No valid data in clipboard: %s' % exc, field='text') from None
-    if not elements:
-        raise validation('No elements in clipboard', field='text')
+    elements, assembly_dict = _clipboard_elements(drawing_model, text)
     count = len(stored_elements(drawing_model))
     drawing_model.add_floating_model(elements, assembly_dict)
     try:
-        _place_floating(drawing_model, x, y, 'vertical', attachment_port)
+        _place_floating(drawing_model, x, y, orientation, attachment_port)
     finally:
         drawing_model.reset_floating_model()
     return {'uids': _new_uids(ctx.project, drawing_model, count)}

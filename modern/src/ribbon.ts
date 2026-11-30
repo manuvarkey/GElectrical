@@ -13,10 +13,24 @@ export interface RibbonState {
   canRedo: boolean;
   /** Current (not stale) completed results. */
   hasResults: boolean;
+  /** Legacy action descriptions of the next undo and redo (B25). */
+  undoText?: string;
+  redoText?: string;
+  /** Elements selected on the drawing (result nodes excluded). */
+  selected?: number;
+  /** One cross-reference element selected. */
+  referenceSelected?: boolean;
+  /** An assembly in the selection. */
+  assemblySelected?: boolean;
+  /** The active sheet is not the first one. */
+  canDeleteSheet?: boolean;
+  /** A placing tool or wire is active. */
+  drawing?: string;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
   const offline = !state.connected;
+  const selected = state.selected ?? 0;
   return [
     {
       id: "home",
@@ -36,8 +50,91 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "edit",
           label: "Edit",
           commands: [
-            { id: "undo", label: "Undo", icon: "undo", shortcut: "Ctrl+Z", disabled: !state.canUndo },
-            { id: "redo", label: "Redo", icon: "redo", shortcut: "Ctrl+Shift+Z", disabled: !state.canRedo },
+            {
+              id: "undo",
+              label: "Undo",
+              icon: "undo",
+              shortcut: "Ctrl+Z",
+              disabled: !state.canUndo,
+              tooltip: state.canUndo && state.undoText ? state.undoText : undefined,
+            },
+            {
+              id: "redo",
+              label: "Redo",
+              icon: "redo",
+              shortcut: "Ctrl+Shift+Z",
+              disabled: !state.canRedo,
+              tooltip: state.canRedo && state.redoText ? state.redoText : undefined,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "drawing",
+      label: "Drawing",
+      groups: [
+        {
+          id: "clipboard",
+          label: "Clipboard",
+          commands: [
+            { id: "cut", label: "Cut", icon: "cut", shortcut: "Ctrl+X", disabled: offline || !selected },
+            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", disabled: offline || !selected },
+            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", disabled: offline },
+          ],
+        },
+        {
+          id: "draw",
+          label: "Draw",
+          commands: [
+            {
+              id: "wire",
+              label: "Wire",
+              icon: "wire",
+              shortcut: "Ctrl+W",
+              disabled: offline,
+              pressed: state.drawing === "wire",
+              tooltip: "Draw a wire: click points, finish on a port, with a double click or Enter",
+            },
+            { id: "rotate", label: "Rotate", icon: "rotate", shortcut: "R", disabled: offline || selected !== 1 },
+            { id: "delete", label: "Delete", icon: "trash", shortcut: "Delete", disabled: offline || !selected },
+            { id: "select-all", label: "Select all", icon: "pointer", shortcut: "Ctrl+A", disabled: offline },
+          ],
+        },
+        {
+          id: "assembly",
+          label: "Assembly",
+          commands: [
+            { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", disabled: offline || !selected },
+            { id: "ungroup", label: "Ungroup", icon: "ungroup", disabled: offline || !state.assemblySelected },
+          ],
+        },
+        {
+          id: "references",
+          label: "References",
+          commands: [
+            {
+              id: "link-references",
+              label: "Link",
+              icon: "link",
+              disabled: offline || !state.referenceSelected,
+              tooltip: "Link the selected cross reference with cross references on other sheets",
+            },
+            { id: "renumber", label: "Renumber", icon: "renumber", disabled: offline },
+          ],
+        },
+        {
+          id: "sheet",
+          label: "Sheet",
+          commands: [
+            { id: "add-sheet", label: "New sheet", icon: "sheet", shortcut: "Ctrl+Shift+N", disabled: offline },
+            {
+              id: "remove-sheet",
+              label: "Delete sheet",
+              icon: "trash",
+              disabled: offline || !state.canDeleteSheet,
+              danger: true,
+            },
           ],
         },
       ],
@@ -131,6 +228,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           label: "Help",
           commands: [
             { id: "help", label: "Documentation", icon: "help", shortcut: "F1" },
+            { id: "shortcuts", label: "Shortcuts", icon: "keyboard", shortcut: "Ctrl+?" },
             { id: "about", label: "About", icon: "info" },
           ],
         },

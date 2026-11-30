@@ -121,6 +121,20 @@ need current results.
   projects list (`recent.json` in the user data directory, 10 entries).
   `recent.list` reports `{path, name, exists}`; `recent.remove` drops one.
 
+### Editing helpers (M10)
+
+- `drawing.floating_scene(sheet, code | text, orientation?, attachment_port?, fields?)`
+  returns what an insert (`code`) or a paste (`text`) would place: scene
+  entries with the attachment port at (0, 0), built with the engine's
+  `ElementGroup` like the legacy floating model, `port_count`, `rotatable`
+  (single element) and, for `code`, the new element's `values` and
+  `field_schema` (insert-time properties are the fields with `floating`).
+  It changes nothing.
+- With `fields`, `drawing.insert` updates the element's symbol before the
+  attachment port is taken, so a busbar's port count from `n_top`/`n_btm`
+  is placed as previewed (ADR 0022). `drawing.paste` accepts `orientation`.
+- `catalog.icons` returns the palette icons (SVG text by file name).
+
 ## 5. Undo labels (legacy action → service command)
 
 Labels are recorded from the engine's own `@undoable` calls, so they are
@@ -186,6 +200,7 @@ Generated from the service registry
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |
+| `catalog.icons` | runtime | - | SVG text of the palette icons by file name (``icon`` of an element type) |
 | `drawing.add_sheet` | command | `copy_from?`, `preview?`, `if_revision?` | Append a sheet; fields copied from ``copy_from`` (default: first sheet) |
 | `drawing.add_wire` | command | `sheet`, `points`, `preview?`, `if_revision?` | Add a wire; points snap to nearby ports, otherwise to the grid |
 | `drawing.assemble` | command | `uids`, `preview?`, `if_revision?` | Group elements of one sheet into an assembly (an assembly in the selection is extended) |
@@ -194,11 +209,12 @@ Generated from the service registry
 | `drawing.delete` | command | `uids`, `preview?`, `if_revision?` | Delete elements |
 | `drawing.edit_wire` | command | `uid`, `points`, `preview?`, `if_revision?` | Replace the points of a wire |
 | `drawing.element` | query | `uid` | One element with values, field schemas and derived field state |
+| `drawing.floating_scene` | query | `sheet`, `code?`, `text?`, `orientation?`, `attachment_port?`, `fields?` | Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the attachment port at (0, 0), as the legacy floating model (preview only; nothing changes). For ``code``, ``values`` and ``field_schema`` are the new element's fields (insert-time properties) |
 | `drawing.hit_test` | query | `sheet`, `x`, `y`, `size?` | Element and port around a drawing coordinate (selection helper) |
 | `drawing.insert` | command | `sheet`, `code`, `x`, `y`, `orientation?`, `attachment_port?`, `fields?`, `preview?`, `if_revision?` | Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid |
 | `drawing.link_references` | command | `uid`, `targets`, `copy_titles?`, `preview?`, `if_revision?` | Link a cross-reference element with reference elements on other sheets |
 | `drawing.move` | command | `uids`, `dx`, `dy`, `preview?`, `if_revision?` | Move elements by (dx, dy) in place; moving an assembly moves its children |
-| `drawing.paste` | command | `sheet`, `text`, `x`, `y`, `attachment_port?`, `preview?`, `if_revision?` | Insert elements from clipboard text (validated JSON, never executed) |
+| `drawing.paste` | command | `sheet`, `text`, `x`, `y`, `orientation?`, `attachment_port?`, `preview?`, `if_revision?` | Insert elements from clipboard text (validated JSON, never executed) |
 | `drawing.remove_sheet` | command | `sheet`, `preview?`, `if_revision?` | Remove a sheet (not the first one, as in the legacy app) |
 | `drawing.renumber` | command | `mode`, `uids?`, `preview?`, `if_revision?` | Renumber element references: All, New elements only, Selected elements only |
 | `drawing.reorder_sheet` | command | `sheet`, `index`, `preview?`, `if_revision?` | Move a sheet to a new position |

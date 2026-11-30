@@ -178,3 +178,63 @@ export type BackendEvent =
     }
   | ({ event: "job_finished" } & JobInfo)
   | { event: "session_closed"; session: string };
+
+/** catalog.element_types entry. */
+export interface ElementType {
+  code: string;
+  name: string;
+  group: string | null;
+  icon: string | null;
+  tooltip: string;
+  advanced: boolean;
+  ports: [number, number][];
+  fields: EuiFieldSchema[];
+}
+
+export interface ElementCatalog {
+  groups: string[];
+  types: ElementType[];
+}
+
+/** drawing.floating_scene: what an insert or paste would place, attachment port at (0, 0). */
+export interface FloatingScene {
+  elements: SceneElement[];
+  port_count: number;
+  rotatable: boolean;
+  /** Fields of the new element (palette inserts only; null for paste). */
+  values: Record<string, unknown> | null;
+  field_schema: EuiFieldSchema[] | null;
+  stroke_widths: Record<WidthCode, number>;
+}
+
+/** Result of every command (backend-protocol.md §3). */
+export interface CommandResult<T = unknown> {
+  value: T;
+  changes: { kind: ChangeKind; uids?: string[] }[];
+  label: string | null;
+  revision: number;
+  preview: boolean;
+}
+
+export interface SheetElement {
+  uid: string;
+  code: string;
+  name: string;
+  fields: Record<string, unknown>;
+}
+
+/** drawing.sheet (detail adds field schemas). */
+export interface SheetDetail {
+  uid: string;
+  index: number;
+  name: string;
+  fields: Record<string, EuiFieldValue>;
+  sheet_no: string;
+  field_schema: EuiFieldSchema[];
+  elements: SheetElement[];
+}
+
+/** settings.get: program settings pages. */
+export interface ProgramSettings {
+  pages: Record<string, { fields: EuiFieldSchema[]; values: Record<string, EuiFieldValue> }>;
+}

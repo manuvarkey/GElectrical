@@ -1,9 +1,14 @@
-"""Schematic editor PoC replay (M7 selection criteria 1 and 2).
+"""Schematic editor replay (M7 selection criteria 1 and 2, M10 acceptance).
 
 ``tests/schematic/poc_scenario.json`` holds the commands that both PoC
 candidates recorded for the same scripted pointer and keyboard actions on
 sheet 1 of ``sample.gepro`` (``tools/schematic_poc_bench.mjs``), plus the
 geometry the PoC's stub backend displayed afterwards.
+``tests/schematic/m10_scenario.json`` holds the commands the M10 editor sent
+for the scripted edit sequence of ``modern/e2e/editing.spec.ts`` (insert with
+R and C, wires with a T-connection, drag and keyboard moves, copy and paste,
+rotate, delete, group); the Playwright test checks that the shell still sends
+exactly these commands.
 
 * The commands are replayed through the real services (one command each).
 * The same actions are applied to a legacy ``ProjectModel`` with the engine
@@ -26,10 +31,12 @@ from gelectrical.model.project import ProjectModel
 from conftest import ROOT, SAMPLE
 
 SCENARIO = os.path.join(ROOT, 'tests', 'schematic', 'poc_scenario.json')
+M10_SCENARIO = os.path.join(ROOT, 'tests', 'schematic', 'm10_scenario.json')
+CREATING = ('drawing.insert', 'drawing.add_wire', 'drawing.paste', 'drawing.assemble')
 
 
-def _scenario():
-    with open(SCENARIO, encoding='utf-8') as handle:
+def _scenario(path=SCENARIO):
+    with open(path, encoding='utf-8') as handle:
         return json.load(handle)
 
 
@@ -53,9 +60,12 @@ def _replay_services(runtime, commands):
         if 'uid' in params:
             params['uid'] = ids[params['uid']]
         result = runtime.call(command['method'], params)
-        if command['method'] in ('drawing.insert', 'drawing.add_wire'):
-            created += 1
-            (ids['new%d' % created],) = result['value']['uids']
+        assert result['label'], command   # every scripted command changes the document
+        if command['method'] in CREATING:
+            value = result['value']
+            for uid in value['uids'] if 'uids' in value else [value['uid']]:
+                created += 1
+                ids['new%d' % created] = uid
     return ids
 
 
@@ -120,6 +130,35 @@ class Legacy:
         self.created += 1
         self.ids[page].append('new%d' % self.created)
 
+    def paste(self, sheet, text, x, y, orientation='vertical', attachment_port=0):
+        # DrawingView.paste: the clipboard elements become the floating model
+        page = int(sheet[1:])
+        dm = self.project.drawing_models[page]
+        elements, assembly_dict = dm.elements_from_clipboard(text)
+        dm.add_floating_model(elements, assembly_dict)
+        if orientation == 'horizontal':
+            dm.rotate_floating_model()
+        for _ in range(attachment_port):
+            dm.modify_fm_attachment_port()
+        dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
+        dm.make_floating_model_permenant(dm.get_port_around_coordinate(x, y, ignore_display_elements=True))
+        dm.reset_floating_model()
+        for _ in elements:
+            self.created += 1
+            self.ids[page].append('new%d' % self.created)
+
+    def assemble(self, uids):
+        # Select, then MainWindow.on_draw_addassembly (a new assembly is appended)
+        page = self.locate(uids[0])[0]
+        dm = self.project.drawing_models[page]
+        dm.deselect_all()
+        for key in uids:
+            self.element(key).set_selection(True)
+        dm.add_assembly_from_selection()
+        dm.deselect_all()
+        self.created += 1
+        self.ids[page].append('new%d' % self.created)
+
     def move(self, uids, dx, dy):
         # GTK drag: copy into the floating model, delete, re-insert at the end
         for key in uids:
@@ -165,6 +204,11 @@ class Legacy:
             self.rotate(params['uid'])
         elif method == 'drawing.delete':
             self.delete(params['uids'])
+        elif method == 'drawing.paste':
+            self.paste(params['sheet'], params['text'], params['x'], params['y'],
+                       params.get('orientation', 'vertical'), params.get('attachment_port', 0))
+        elif method == 'drawing.assemble':
+            self.assemble(params['uids'])
         else:
             raise AssertionError('Scenario command not covered: ' + method)
 
@@ -216,3 +260,28 @@ def test_poc_displayed_the_backend_geometry(runtime):
         if 'points' in want:
             assert [list(p) for p in got['points']] == want['points'], key
 
+
+
+def test_m10_scenario_covers_each_edit_kind():
+    methods = [c['method'] for c in _scenario(M10_SCENARIO)['commands']]
+    assert set(methods) >= set(CREATING) | {'drawing.move', 'drawing.rotate', 'drawing.delete'}
+
+
+def test_m10_editor_commands_give_legacy_connectivity(runtime):
+    """M10 acceptance: connectivity after the editor's scripted edit sequence
+    equals the legacy engine driven like the GTK view"""
+    scenario = _scenario(M10_SCENARIO)
+    ids = _replay_services(runtime, scenario['commands'])
+    legacy = Legacy()
+    for command in scenario['commands']:
+        legacy.apply(command)
+    service_nodes = _service_connectivity(runtime, ids)
+    assert service_nodes == legacy.connectivity()
+    assert len(service_nodes) == scenario['node_count']
+    members = {m for node in service_nodes for m in node}
+    # New elements are connected; the wire ending on the cable port makes a T-connection
+    assert any(key.startswith('new') for key, _port in members)
+    tee = [node for node in service_nodes if len({key for key, _port in node}) >= 3
+           and all(key.startswith('new') for key, _port in node)]
+    assert tee, 'a node joining three new elements (T-connection)'
+    assert not any(key == 's0e12' for key, _port in members)

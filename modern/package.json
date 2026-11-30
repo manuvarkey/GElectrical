@@ -15,6 +15,7 @@
   "dependencies": {
     "@kavilgroup/engineering-ui": "0.1.0",
     "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-clipboard-manager": "2.5.0",
     "@tauri-apps/plugin-dialog": "2.8.4",
     "@tauri-apps/plugin-opener": "2.7.3",
     "quasar": "2.36.0",
