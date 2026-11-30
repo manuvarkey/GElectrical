@@ -50,7 +50,7 @@ protocol tests since M4).
 | Expression evaluator and security | pytest | `tests/engine/test_expressions.py`, `tests/engine/test_security.py` | M3 |
 | Services (commands, undo, revisions, jobs, sessions) | pytest | `tests/services/` | M4 |
 | Protocol (spawned backend) | pytest | `tests/services/test_protocol.py` | M4 |
-| MCP (SDK client) | pytest | `tests/mcp/` | M13 |
+| MCP (SDK client) | pytest | `tests/services/test_mcp.py` (`mcp_client.py`, `mcp_build.py`, `mcp_tools.json`) | M13 (current) |
 | Frontend units/components | Vitest | `modern/src/**/*.spec.ts`, `packages/engineering-ui/tests/` | M6 |
 | Component stories, a11y, interactions | Storybook + Vitest addon | `packages/engineering-ui/stories/` | M6 |
 | Browser workflows against the real backend | Playwright | `modern/e2e/` | M9 (current, Chromium) |

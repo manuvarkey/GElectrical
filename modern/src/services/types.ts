@@ -292,6 +292,8 @@ export type BackendEvent =
       changes: { kind: ChangeKind; uids?: string[] }[];
       source: string;
       dirty: boolean;
+      /** Undo label of the command (commands, undo and redo). */
+      label?: string;
     }
   | {
       event: "progress";
@@ -303,7 +305,50 @@ export type BackendEvent =
       message: string | null;
     }
   | ({ event: "job_finished" } & JobInfo)
-  | { event: "session_closed"; session: string };
+  | { event: "session_closed"; session: string }
+  | ({ event: "mcp_status" } & Omit<McpStatus, "token">);
+
+/** A skill library of the MCP server (mcp.status). */
+export interface McpSkillLibrary {
+  id: string;
+  name: string;
+  description: string;
+  bundled: boolean;
+}
+
+export type McpAccess = "read" | "read-write";
+
+/** mcp.status: listener state and settings; `token` only in replies, never in events. */
+export interface McpStatus {
+  running: boolean;
+  enabled: boolean;
+  port: number;
+  url: string;
+  access: McpAccess;
+  token?: string;
+  requests: number;
+  last_tool: string;
+  last_activity: string | null;
+  error: string | null;
+  skill_library: string;
+  skills: {
+    libraries: McpSkillLibrary[];
+    active_library: string;
+    requested_library: string;
+    user_directory: string | null;
+    issues: string[];
+  };
+  tools: string[];
+}
+
+/** mcp.configure values. */
+export interface McpSettings {
+  enabled?: boolean;
+  port?: number;
+  access?: McpAccess;
+  skill_library?: string;
+  regenerate_token?: boolean;
+}
 
 /** catalog.element_types entry. */
 export interface ElementType {

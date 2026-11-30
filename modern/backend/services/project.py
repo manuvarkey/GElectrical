@@ -39,7 +39,7 @@ def state(ctx):
 @session_method('project.new')
 def new(ctx):
     """Replace the document with a new project (history cleared, not undoable)"""
-    ctx.session.reset_document()
+    ctx.session.reset_document(source=ctx.source)
     return ctx.session.state()
 
 
@@ -64,7 +64,7 @@ def open_project(ctx, path):
         document.apply_file_uids(project, pages)
 
     try:
-        ctx.session.reset_document(loader, path=path)
+        ctx.session.reset_document(loader, path=path, source=ctx.source)
     except ServiceError:
         raise
     except ExpressionNotAllowed as exc:
@@ -78,7 +78,7 @@ def open_project(ctx, path):
     return ctx.session.state()
 
 
-def _save(session, path):
+def _save(session, path, source='desktop'):
     settings, pages = document.storage_model(session.project)
     try:
         persistence.write_gepro(path, settings, pages, atomic=True, backup=True,
@@ -87,7 +87,7 @@ def _save(session, path):
         raise ServiceError(FILE_ERROR, 'Project could not be saved: ' + str(exc), field='path') from None
     session.mark_saved(path)
     session.emit({'event': 'changed', 'session': session.id, 'revision': session.revision,
-                  'changes': [{'kind': 'saved'}], 'source': 'desktop', 'dirty': session.dirty})
+                  'changes': [{'kind': 'saved'}], 'source': source, 'dirty': session.dirty})
     log.info('project.save - Project saved - ' + path)
     return session.state()
 
@@ -97,7 +97,7 @@ def save(ctx):
     """Save to the current file (atomic, previous file kept as ``.bak``)"""
     if not ctx.session.path:
         raise ServiceError(VALIDATION_ERROR, 'Project has no file name; use project.save_as', field='path')
-    return _save(ctx.session, ctx.session.path)
+    return _save(ctx.session, ctx.session.path, ctx.source)
 
 
 @session_method('project.save_as')
@@ -108,7 +108,7 @@ def save_as(ctx, path):
         path += '.gepro'
     if not os.path.isdir(os.path.dirname(path)):
         raise ServiceError(FILE_ERROR, 'Folder does not exist', field='path')
-    state = _save(ctx.session, path)
+    state = _save(ctx.session, path, ctx.source)
     ctx.runtime.settings.add_recent(path)
     return state
 

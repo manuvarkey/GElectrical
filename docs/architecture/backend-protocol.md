@@ -43,7 +43,7 @@ pixi run -e test test-services           # service, undo-label, baseline and pro
 | Request | `{"id": "r-17", "session": "main", "method": "drawing.move", "params": {...}}` (`session` optional: the active session) |
 | Response | `{"id": "r-17", "result": ...}` |
 | Error | `{"id": "r-17", "error": {"code", "message", "field"?, "details"?}}` (`id` is `null` when the request id could not be read) |
-| Event | `{"event": "changed" \| "progress" \| "job_finished" \| "session_closed", ...}` (no `id`) |
+| Event | `{"event": "changed" \| "progress" \| "job_finished" \| "session_closed" \| "mcp_status", ...}` (no `id`) |
 
 Error codes: `INVALID_REQUEST` (malformed request, unknown method or
 parameter, wrong parameter type), `VALIDATION_ERROR` (well-formed but not
@@ -78,9 +78,15 @@ sent as `null`.
   `{"value", "changes", "label", "revision", "preview"}`. A command that
   changes nothing records nothing (`label: null`).
 - `changed` event: `{"event": "changed", "session", "revision", "changes":
-  [{"kind", "uids"?}], "source", "dirty"}` with kinds `document`,
+  [{"kind", "uids"?}], "source", "dirty", "label"?}` with kinds `document`,
   `project`, `loadprofiles`, `sheet`, `sheet_removed`, `element_added`,
-  `element`, `element_removed`, `analysis`, `saved`.
+  `element`, `element_removed`, `analysis`, `saved`. `source` is `desktop`
+  or `mcp` (M13: MCP tools call the same services with `source="mcp"`);
+  `label` is the undo label of a command, undo or redo (`AI: ...` for MCP
+  commands).
+- `mcp_status` event (M13): the MCP listener state of `mcp.status` without
+  the connection token, sent on start, stop, settings changes and after each
+  MCP tool call.
 - `history.undo` / `history.redo` restore snapshots (ADR 0009; default 200
   entries). `project.new` and `project.open` clear the history, as today.
 - `project.save` / `project.save_as` write atomically (temporary file,
@@ -242,6 +248,12 @@ Generated from the service registry
 | `loadprofiles.get` | query | - | Load profiles of the project |
 | `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, user library first) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
 | `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
+| `mcp.configure` | runtime | `values` | Change MCP settings (``enabled``, ``port``, ``access`` read/read-write, ``token``, ``regenerate_token``, ``skill_library``); port, access and token only while stopped |
+| `mcp.open_skills_folder` | runtime | - | Create the user skill library folder and return its path (the shell opens it) |
+| `mcp.refresh_skills` | runtime | - | Reload the bundled and user skill libraries |
+| `mcp.start` | runtime | - | Start the local MCP listener (needs ``enabled``) |
+| `mcp.status` | runtime | - | MCP server state and settings: running, enabled, port, URL, access mode, connection token, request count, last tool, skill libraries and the tools of the access mode |
+| `mcp.stop` | runtime | - | Stop the MCP listener; queued assistant requests are refused |
 | `project.new` | session | - | Replace the document with a new project (history cleared, not undoable) |
 | `project.open` | session | `path` | Open a ``.gepro`` file into this session (history cleared) |
 | `project.save` | session | - | Save to the current file (atomic, previous file kept as ``.bak``) |

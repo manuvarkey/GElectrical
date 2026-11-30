@@ -102,6 +102,7 @@ class Session:
         self.history = History(history_limit)
         self.path = None
         self.revision = 0
+        self.document_epoch = 0   # increments when the document is replaced (new/open)
         self.emit = emit or (lambda message: None)
         self.analysis = None   # analysis.AnalysisState of the last finished analysis
         self._depth = 0
@@ -120,7 +121,7 @@ class Session:
                                 program_settings=self.program_settings['Defaults'])
         return factory
 
-    def reset_document(self, loader=None, path=None):
+    def reset_document(self, loader=None, path=None, source='desktop'):
         """Replace the document (new or open): history cleared, as today.
         ``loader(project)`` fills a fresh project; on failure nothing changes."""
         project = self.new_project()
@@ -136,8 +137,9 @@ class Session:
         self._current = document.capture(project)
         self._saved = self._current
         self.revision += 1
+        self.document_epoch += 1
         self.stack.reset()
-        self.emit_changed([{'kind': 'document'}], source='desktop')
+        self.emit_changed([{'kind': 'document'}], source=source)
         return old
 
     def mark_saved(self, path):
@@ -155,9 +157,12 @@ class Session:
 
     # -- events ---------------------------------------------------------------
 
-    def emit_changed(self, changes, source='desktop'):
-        self.emit({'event': 'changed', 'session': self.id, 'revision': self.revision,
-                   'changes': changes, 'source': source, 'dirty': self.dirty})
+    def emit_changed(self, changes, source='desktop', label=None):
+        event = {'event': 'changed', 'session': self.id, 'revision': self.revision,
+                 'changes': changes, 'source': source, 'dirty': self.dirty}
+        if label:
+            event['label'] = label
+        self.emit(event)
 
     # -- commands -------------------------------------------------------------
 
@@ -200,7 +205,7 @@ class Session:
         self.history.push(HistoryEntry(resolved, before, after, source))
         self._current = after
         self.revision += 1
-        self.emit_changed(changes, source)
+        self.emit_changed(changes, source, resolved)
         return CommandResult(value=value, changes=changes, label=resolved, revision=self.revision)
 
     @staticmethod
@@ -236,7 +241,7 @@ class Session:
         self.history.redos.append(entry)
         changes = document.diff(entry.after, entry.before)
         self.revision += 1
-        self.emit_changed(changes, source)
+        self.emit_changed(changes, source, 'Undo ' + entry.label)
         return CommandResult(changes=changes, label='Undo ' + entry.label, revision=self.revision)
 
     def redo(self, source='desktop'):
@@ -247,7 +252,7 @@ class Session:
         self.history.undos.append(entry)
         changes = document.diff(entry.before, entry.after)
         self.revision += 1
-        self.emit_changed(changes, source)
+        self.emit_changed(changes, source, 'Redo ' + entry.label)
         return CommandResult(changes=changes, label='Redo ' + entry.label, revision=self.revision)
 
     def _restore_history(self, target, entry, redo):

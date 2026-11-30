@@ -7,7 +7,9 @@ import { Quasar } from "quasar";
 import App from "./App.vue";
 import { BackendClient } from "./services/backend";
 import type { Transport } from "./services/transport";
-import type { BackendEvent, BackendScene, ProjectState } from "./services/types";
+import type { BackendEvent, BackendScene, McpStatus, ProjectState } from "./services/types";
+import { aiChange } from "./composables/useWorkspace";
+import { clientConfig } from "./composables/useMcp";
 
 function projectState(session: string, path: string | null = null, dirty = false): ProjectState {
   return {
@@ -61,7 +63,32 @@ class FakeTransport implements Transport {
   readonly calls: { method: string; params?: Record<string, unknown>; session?: string }[] = [];
   states = new Map<string, ProjectState>([["main", projectState("main")]]);
   listeners = new Set<(event: BackendEvent) => void>();
+  mcp: McpStatus = {
+    running: false,
+    enabled: false,
+    port: 8766,
+    url: "http://127.0.0.1:8766/mcp",
+    access: "read",
+    token: "t".repeat(43),
+    requests: 0,
+    last_tool: "",
+    last_activity: null,
+    error: null,
+    skill_library: "generic",
+    skills: {
+      libraries: [],
+      active_library: "generic",
+      requested_library: "generic",
+      user_directory: null,
+      issues: [],
+    },
+    tools: [],
+  };
   private next = 1;
+
+  emit(event: BackendEvent) {
+    for (const listener of this.listeners) listener(event);
+  }
 
   async request(method: string, params: Record<string, unknown> | undefined, session?: string) {
     this.calls.push({ method, params, session });
@@ -144,6 +171,17 @@ class FakeTransport implements Transport {
         };
       case "drawing.set_fields":
         return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
+      case "mcp.status":
+        return this.mcp;
+      case "mcp.configure":
+        this.mcp = { ...this.mcp, ...(params?.values as object) };
+        return this.mcp;
+      case "mcp.start":
+        this.mcp = { ...this.mcp, running: true };
+        return this.mcp;
+      case "mcp.stop":
+        this.mcp = { ...this.mcp, running: false };
+        return this.mcp;
       default:
         throw { code: "NOT_FOUND", message: `No ${method}` };
     }
@@ -172,6 +210,12 @@ async function mountApp(transport = new FakeTransport()) {
   await flushPromises();
   await flushPromises();
   return { wrapper, transport };
+}
+
+async function showTab(wrapper: ReturnType<typeof mount>, label: string) {
+  const tab = wrapper.findAll('[role="tab"]').find((t) => t.text() === label)!;
+  await tab.trigger("click");
+  await flushPromises();
 }
 
 afterEach(() => {
@@ -253,5 +297,84 @@ describe("App shell", () => {
     expect(transport.calls.some((c) => c.method === "session.close" && c.params?.session === "main")).toBe(true);
     // The last document closed: a new one replaces it
     expect(transport.calls.some((c) => c.method === "session.create")).toBe(true);
+  });
+
+  it("controls the MCP server from the Assistant tab and its settings dialog", async () => {
+    const { wrapper, transport } = await mountApp();
+    await showTab(wrapper, "Assistant");
+    const toggle = wrapper.get('[data-command="mcp-toggle"]');
+    expect(toggle.attributes("disabled")).toBeUndefined();
+    // Off by default: starting opens the settings
+    await toggle.trigger("click");
+    await flushPromises();
+    expect(transport.calls.some((c) => c.method === "mcp.start")).toBe(false);
+    expect(document.body.textContent).toContain("Enable the MCP server");
+    document.querySelector<HTMLInputElement>('[data-testid="mcp-enabled"]')!.click();
+    await flushPromises();
+    document.querySelector<HTMLButtonElement>('[data-testid="mcp-apply"]')!.click();
+    await flushPromises();
+    expect(transport.calls.find((c) => c.method === "mcp.configure")?.params).toEqual({ values: { enabled: true } });
+    document.querySelector<HTMLButtonElement>('[data-testid="mcp-start"]')!.click();
+    await flushPromises();
+    expect(transport.mcp.running).toBe(true);
+    expect(document.querySelector('[data-testid="mcp-state"]')!.textContent).toContain("Running (read only)");
+    // Events update the status without the token
+    const { token: _token, ...status } = transport.mcp;
+    transport.emit({ event: "mcp_status", ...status, requests: 3, last_tool: "get_state" });
+    await flushPromises();
+    expect(document.querySelector('[data-testid="mcp-state"]')!.textContent).toContain("3 requests, last: get_state");
+    expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("MCP read only · 3");
+  });
+
+  it("lists AI changes from MCP commands and selects their elements", async () => {
+    const { wrapper, transport } = await mountApp();
+    transport.emit({
+      event: "changed",
+      session: "main",
+      revision: 1,
+      changes: [{ kind: "element_added", uids: ["load-1"] }],
+      source: "mcp",
+      dirty: true,
+      label: "AI: Edit drawing (2 operations)",
+    });
+    await flushPromises();
+    await showTab(wrapper, "Assistant");
+    expect(wrapper.get('[data-command="ai-changes"]').text()).toContain("AI changes (1)");
+    await wrapper.get('[data-command="ai-changes"]').trigger("click");
+    await flushPromises();
+    const panel = wrapper.get('section[aria-label="AI changes"]');
+    expect(panel.text()).toContain("AI: Edit drawing (2 operations)");
+    await panel.get(".ai-changes__item").trigger("click");
+    await flushPromises();
+    expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("1 selected");
+    await panel.get('[data-testid="ai-review"]').trigger("click");
+    await flushPromises();
+    expect(panel.text()).toContain("No AI changes to review");
+  });
+});
+
+describe("MCP helpers", () => {
+  it("ignores desktop changes and analysis-only events", () => {
+    const base = { event: "changed" as const, session: "s", revision: 2, dirty: true };
+    expect(aiChange({ ...base, source: "desktop", changes: [{ kind: "element", uids: ["a"] }] })).toBeNull();
+    expect(aiChange({ ...base, source: "mcp", changes: [{ kind: "analysis" }] })).toBeNull();
+    const change = aiChange({
+      ...base,
+      source: "mcp",
+      changes: [
+        { kind: "element", uids: ["a"] },
+        { kind: "element_removed", uids: ["b", "c"] },
+      ],
+    })!;
+    expect(change).toMatchObject({ revision: 2, label: "AI: Changed the project", uids: ["a"], removed: 2 });
+  });
+
+  it("writes the client configuration with the bearer token", () => {
+    const config = JSON.parse(clientConfig({ url: "http://127.0.0.1:8766/mcp", token: "abc" }));
+    expect(config.mcpServers.gelectrical).toEqual({
+      type: "http",
+      url: "http://127.0.0.1:8766/mcp",
+      headers: { Authorization: "Bearer abc" },
+    });
   });
 });

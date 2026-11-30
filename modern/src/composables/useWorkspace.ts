@@ -40,6 +40,33 @@ export interface ProjectDocument {
   highlight: boolean;
   results: AnalysisResults | null;
   job: RunningJob | null;
+  /** Changes made by AI assistants (MCP) since the last review, newest last (mcp.md §4). */
+  aiChanges: AiChange[];
+}
+
+/** One MCP command as reported by its `changed` event. */
+export interface AiChange {
+  revision: number;
+  label: string;
+  /** Elements added or changed (removed elements cannot be shown). */
+  uids: string[];
+  removed: number;
+  time: string;
+}
+
+/** AI change of a `changed` event from an MCP tool, or null for other sources. */
+export function aiChange(event: Extract<BackendEvent, { event: "changed" }>, now = new Date()): AiChange | null {
+  if (event.source !== "mcp") return null;
+  const kinds = event.changes.map((change) => change.kind);
+  if (kinds.every((kind) => kind === "analysis" || kind === "saved")) return null;
+  const uids: string[] = [];
+  let removed = 0;
+  for (const change of event.changes) {
+    if (change.kind === "element_removed") removed += change.uids?.length ?? 0;
+    else if (change.kind === "element_added" || change.kind === "element") uids.push(...(change.uids ?? []));
+  }
+  const label = event.label ?? (kinds.includes("document") ? "AI: Replaced the project" : "AI: Changed the project");
+  return { revision: event.revision, label, uids, removed, time: now.toLocaleTimeString() };
 }
 
 /** The analysis settings dialog (E01) of a document. */
@@ -123,6 +150,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       highlight: false,
       results: null,
       job: null,
+      aiChanges: [],
     }) as ProjectDocument;
     documents.value = [...documents.value, doc];
     return doc;
@@ -228,9 +256,15 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
   }
 
   function onEvent(event: BackendEvent) {
+    if (event.event === "mcp_status") return;
     const doc = find(event.session);
     if (!doc) return;
     if (event.event === "changed") {
+      const change = aiChange(event);
+      if (change) {
+        doc.aiChanges = [...doc.aiChanges, change].slice(-200);
+        notify({ tone: "info", title: change.label });
+      }
       doc.state = { ...doc.state, revision: event.revision, dirty: event.dirty };
       const kinds = new Set(event.changes.map((change) => change.kind));
       const scenes = [...kinds].some((kind) => SCENE_KINDS.has(kind));
@@ -609,6 +643,10 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     showSheet,
     select,
     reveal,
+    /** Mark the AI changes of the active document as reviewed. */
+    reviewAiChanges: () => {
+      if (active.value) active.value.aiChanges = [];
+    },
     analyse,
     analysisDialog,
     runAnalysis,

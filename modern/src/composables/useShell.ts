@@ -13,6 +13,7 @@ import { ribbonTabs } from "../ribbon";
 import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import { useDialogs } from "./useDialogs";
 import { createEditor, type RenumberMode } from "./useEditor";
+import { createMcp } from "./useMcp";
 import { createProperties } from "./useProperties";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
 
@@ -55,11 +56,13 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
+  const mcp = createMcp(client, (notice) => notifications.notify(notice));
 
   const activeTab = ref("home");
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
   const sizes = ref({ left: 200, right: 320, bottom: 150 });
   const inspectorTab = ref<"properties" | "results">("properties");
+  const bottomTab = ref<"messages" | "ai">("messages");
   const settingsOpen = properties.settingsOpen;
   const version = ref("");
   const pointer = ref<[number, number] | null>(null);
@@ -94,6 +97,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
       assemblySelected: selectedCodes().includes("element_assembly"),
       canDeleteSheet: (active.value?.state.sheets.findIndex((s) => s.uid === active.value?.activeSheet) ?? 0) > 0,
       drawing: editor.tool.value.mode,
+      mcpAvailable: !!mcp.status.value,
+      mcpRunning: mcp.running.value,
+      aiChanges: active.value?.aiChanges.length ?? 0,
+      aiPanel: panels.value.showBottom && bottomTab.value === "ai",
     }),
   );
 
@@ -199,6 +206,16 @@ export function useShell(client: BackendClient = useBackendClient()) {
         text,
         tone: s.stale || s.error ? "warning" : s.completed ? "success" : "neutral",
         icon: s.stale || s.error ? "warning" : "check",
+      });
+    }
+    const server = mcp.status.value;
+    if (server?.running) {
+      items.push({
+        id: "mcp",
+        text: `MCP ${server.access === "read" ? "read only" : "read and write"} · ${server.requests}`,
+        tone: "info",
+        icon: "link",
+        align: "end",
       });
     }
     if (pointer.value) items.push({ id: "coords", text: `X ${pointer.value[0]}  Y ${pointer.value[1]}`, align: "end" });
@@ -358,6 +375,19 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "about":
         dialogs.state.about = true;
         break;
+      case "mcp-toggle":
+        void mcp.toggle();
+        break;
+      case "mcp-settings":
+        void mcp.openDialog();
+        break;
+      case "ai-changes":
+        if (panels.value.showBottom && bottomTab.value === "ai") bottomTab.value = "messages";
+        else {
+          panels.value = { ...panels.value, showBottom: true };
+          bottomTab.value = "ai";
+        }
+        break;
     }
   }
 
@@ -401,6 +431,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       d.link ||
       workspace.analysisDialog.value ||
       settingsOpen.value ||
+      mcp.open.value ||
       p.projectSettings.value ||
       p.databaseRequest.value ||
       p.curveRequest.value ||
@@ -441,6 +472,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       await workspace.init();
       await properties.loadProgramSettings(true);
       await editor.loadCatalog();
+      await mcp.load();
       version.value = (await client.info().catch(() => null))?.version ?? "";
       await onCloseRequested(
         () => workspace.confirmExit(),
@@ -465,6 +497,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     workspace,
     editor,
     properties,
+    mcp,
+    bottomTab,
     activeTab,
     panels,
     sizes,

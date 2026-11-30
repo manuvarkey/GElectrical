@@ -134,11 +134,31 @@
         />
       </template>
       <template #bottom>
-        <MessagesPanel
-          :results="doc?.results ?? null"
-          :stale="!!shell.summary.value?.stale"
-          @reveal="workspace.reveal"
-        />
+        <div class="bottom">
+          <QTabs
+            v-model="shell.bottomTab.value"
+            dense
+            align="left"
+            no-caps
+            class="bottom__tabs"
+            aria-label="Bottom panel"
+          >
+            <QTab name="messages" label="Messages" />
+            <QTab name="ai" :label="aiTabLabel" data-testid="ai-tab" />
+          </QTabs>
+          <MessagesPanel
+            v-show="shell.bottomTab.value === 'messages'"
+            :results="doc?.results ?? null"
+            :stale="!!shell.summary.value?.stale"
+            @reveal="workspace.reveal"
+          />
+          <AiChangesPanel
+            v-show="shell.bottomTab.value === 'ai'"
+            :changes="doc?.aiChanges ?? []"
+            @reveal="workspace.reveal"
+            @review="workspace.reviewAiChanges"
+          />
+        </div>
       </template>
     </EuiWorkspace>
     <EuiStatusBar :items="shell.statusItems.value" :busy="shell.busy.value" />
@@ -212,6 +232,18 @@
       @apply="shell.applyRenumber"
     />
     <LinkReferencesDialog :request="dialogs.state.link" @cancel="dialogs.state.link = null" @apply="shell.applyLink" />
+    <McpDialog
+      v-model="mcp.open.value"
+      :status="mcp.status.value"
+      :busy="mcp.busy.value"
+      :error="mcp.error.value"
+      @configure="mcp.configure"
+      @start="mcp.start"
+      @stop="mcp.stop"
+      @copy="mcp.copyConfig"
+      @skills-folder="mcp.openSkillsFolder"
+      @refresh-skills="mcp.refreshSkills"
+    />
   </div>
 </template>
 
@@ -222,11 +254,13 @@ import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import AboutDialog from "./components/AboutDialog.vue";
+import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";
 import DatabaseDialog from "./components/DatabaseDialog.vue";
 import FieldPagesDialog from "./components/FieldPagesDialog.vue";
 import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
 import LinkReferencesDialog from "./components/LinkReferencesDialog.vue";
+import McpDialog from "./components/McpDialog.vue";
 import PalettePanel from "./components/PalettePanel.vue";
 import RenumberDialog from "./components/RenumberDialog.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
@@ -254,8 +288,13 @@ const dialogs = shell.dialogs;
 const detail = useSelectionDetail(workspace);
 const editor = shell.editor;
 const properties = shell.properties;
+const mcp = shell.mcp;
 const doc = computed(() => workspace.active.value);
 const leftTab = ref<"elements" | "sheets">("elements");
+const aiTabLabel = computed(() => {
+  const count = doc.value?.aiChanges.length ?? 0;
+  return count ? `AI changes (${count})` : "AI changes";
+});
 const viewKey = computed(() => (doc.value ? `${doc.value.id}:${doc.value.activeSheet}` : ""));
 
 const insertCode = computed(() => {
@@ -335,7 +374,13 @@ function onDatabase(uids: string[]) {
   flex-direction: column;
   min-height: 100%;
 }
-.left__tabs {
+.bottom {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.left__tabs,
+.bottom__tabs {
   flex: none;
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }

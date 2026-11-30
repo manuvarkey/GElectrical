@@ -2,7 +2,8 @@
 
 - Status: Accepted (official SDK selected by the owner); transport details Proposed
 - Date: 2026-11-26
-- Related: [MCP](../architecture/mcp.md), [ADR 0001](0001-headless-backend-authority.md)
+- Related: [MCP](../architecture/mcp.md), [ADR 0001](0001-headless-backend-authority.md),
+  [ADR 0025](0025-mcp-server-implementation.md) (transport details and tools as implemented in M13)
 
 ## Context
 

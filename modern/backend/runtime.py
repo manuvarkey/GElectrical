@@ -94,6 +94,7 @@ class Runtime:
         self.sessions = {}
         self.active = None
         self.jobs = {}
+        self.mcp = None   # McpServer, created by the mcp.* methods (M13)
         self._counter = itertools.count(1)
         self.closed = False
         self.queue = Queue(maxsize=QUEUE_SIZE)
@@ -275,6 +276,11 @@ class Runtime:
     def close(self, timeout=30):
         if self.closed:
             return
+        if self.mcp is not None:
+            try:
+                self.run_on_owner(self.mcp.stop).result(timeout)
+            except Exception:
+                log.exception('Runtime - close - MCP server did not stop')
         for job in self.jobs.values():
             job.cancel_event.set()
         self.closed = True
