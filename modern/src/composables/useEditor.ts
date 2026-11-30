@@ -36,6 +36,25 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
   const sheetErrors = ref<Record<string, string>>({});
   const catalog = shallowRef<ElementCatalog | null>(null);
   const icons = shallowRef<Record<string, string>>({});
+  /** Selection list images (C01) as data URLs by name, loaded on first use. */
+  const images = shallowRef<Record<string, string>>({});
+  const requestedImages = new Set<string>();
+
+  async function ensureImages(fields: { selection_images?: (string | null)[] | null }[] | undefined | null) {
+    const names = [
+      ...new Set((fields ?? []).flatMap((field) => field.selection_images ?? []).filter((n): n is string => !!n)),
+    ].filter((name) => !requestedImages.has(name));
+    if (!names.length) return;
+    names.forEach((name) => requestedImages.add(name));
+    try {
+      const svg = await client.images(names);
+      const urls = { ...images.value };
+      for (const [name, text] of Object.entries(svg)) urls[name] = `data:image/svg+xml,${encodeURIComponent(text)}`;
+      images.value = urls;
+    } catch {
+      names.forEach((name) => requestedImages.delete(name));
+    }
+  }
   const advanced = ref(false);
   const views = new Map<string, EuiViewport>();
 
@@ -61,6 +80,7 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
       const [types, svg] = await Promise.all([client.elementTypes(advanced.value), client.icons()]);
       catalog.value = types;
       icons.value = svg;
+      void ensureImages(types.types.flatMap((type) => type.fields));
     } catch (error) {
       report(error, "Element palette unavailable");
     }
@@ -396,6 +416,8 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
     floating,
     catalog,
     icons,
+    images,
+    ensureImages,
     advanced,
     insertType,
     insertErrors,

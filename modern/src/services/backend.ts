@@ -85,6 +85,8 @@ export class BackendClient {
   closeSession = (session: string) => this.request<unknown>("session.close", { session });
   elementTypes = (advanced: boolean) => this.request<ElementCatalog>("catalog.element_types", { advanced });
   icons = () => this.request<Record<string, string>>("catalog.icons");
+  /** SVG text of selection list images by name (C01). */
+  images = (names: string[]) => this.request<Record<string, string>>("catalog.images", { names });
   settings = () => this.request<ProgramSettings>("settings.get");
   // MCP server (M13): desktop-only control, never reachable from MCP tools
   mcpStatus = () => this.request<McpStatus>("mcp.status");

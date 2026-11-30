@@ -208,6 +208,7 @@ Generated from the service registry
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |
 | `catalog.icons` | runtime | - | SVG text of the palette icons by file name (``icon`` of an element type) |
+| `catalog.images` | runtime | `names` | SVG text of selection list images (``selection_images`` of field schemas) by file name; unknown names are left out |
 | `drawing.add_sheet` | command | `copy_from?`, `preview?`, `if_revision?` | Append a sheet; fields copied from ``copy_from`` (default: first sheet) |
 | `drawing.add_wire` | command | `sheet`, `points`, `preview?`, `if_revision?` | Add a wire; points snap to nearby ports, otherwise to the grid |
 | `drawing.assemble` | command | `uids`, `preview?`, `if_revision?` | Group elements of one sheet into an assembly (an assembly in the selection is extended) |

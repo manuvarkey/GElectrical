@@ -418,6 +418,10 @@ export interface ProgramSettings {
   library_dir: string;
   font_warnings: FontWarning[];
   drawing_font: { family: string; size: number | null };
+  /** Installed font families with the bundled ones (A11). */
+  font_families?: string[];
+  /** Fonts shipped with GElectrical (osifont, Iosevka). */
+  bundled_fonts?: string[];
 }
 
 /** protection.curve_field */

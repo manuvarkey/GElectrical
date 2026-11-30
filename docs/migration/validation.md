@@ -1258,3 +1258,47 @@ on the branch with this entry.
 - `pixi run smoke`, regression baselines (no engine change).
 - Owner review of the tool surface, skill content and the `AI: ` undo label
   prefix.
+
+## 2026-11-30 — Owner review: fonts, link dialog drawing, selection images (branch `feat/owner-review-fonts-links-images`)
+
+Status: **implemented; engine, regression baseline, services, smoke,
+Vitest, Storybook build and browser workflows run on Linux; packaged builds
+not rebuilt.** Branched from `master` at `cad970c` (after PR #42). Committed
+on the branch with this entry.
+
+- Owner decisions (2026-11-30): A09, A13, B08, B10, B12, B18, C02, C04
+  approved as implemented; E10 approved (*Clear results* clears the node
+  markers); A11, B15, C01 implemented as below; decisions in
+  [ADR 0026](../decisions/0026-owner-review-fonts-links-images.md).
+- A11 / G05: `gelectrical/fonts/` with osifont (upstream `2e9aa86`,
+  GPL-3.0 with font exception) and Iosevka 32.5.0 Regular/Bold subsets (OFL
+  1.1), registered per process by `gelectrical/core/fonts.py` (fontconfig,
+  Windows GDI, Matplotlib) from the backend runtime and the legacy launcher;
+  report stylesheet `@font-face` rules (allowed by the report URL fetcher);
+  frontend `@font-face`. Defaults: report and report graph fonts Iosevka
+  (were `monospace`), drawing font osifont. `settings.get` adds
+  `font_families` and `bundled_fonts`; EngineeringUI inspector font fields
+  (family list and size) with `font-families`.
+- B15: link dialog with the drawing of the sheet in view
+  (`SheetPreview.vue`); targets toggle on the drawing or in the list.
+- C01: `catalog.images`; inspector selection lists show images with
+  `images`.
+- Packaging: sidecar spec, `pyinstaller_spec.spec` and `MANIFEST.in`
+  include the fonts. Method table regenerated; no DTO schema change.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `xvfb-run -a pixi run -e test test` | 541 passed, 13 skipped (engine, regression baseline unchanged, services, MCP; new `tests/engine/test_fonts.py` 4 and `tests/services/test_fonts_images.py` 3) |
+| `xvfb-run -a pixi run smoke` | 3/3 projects passed |
+| `npm run check` | Passes; EngineeringUI 204 tests (new font field, images, font values), app 33 tests |
+| `npm run build-storybook` | Passes (new stories *FontsAndSelectionImages*, light and dark) |
+| `npm run e2e` | 25 passed, 1 failed: `editing.spec.ts` *palette search, advanced mode, insert-time properties and busbar ports* fails only after `analysis.spec.ts` in the same run (busbar port spacing 96 instead of 128); the same order fails on `master` without this branch's changes, and the test passes alone (3 of 3). New workflow *font chooser … and selection list images* and the updated link workflow pass |
+
+### Not run or not verified
+
+- Sidecar rebuild and packaged app; font registration on Windows (GDI) and
+  macOS; the frontend `@font-face` in the Tauri window.
+- Investigation of the order-dependent busbar workflow failure (pre-existing).
+- Visual check of the dialogs by eye in both themes.

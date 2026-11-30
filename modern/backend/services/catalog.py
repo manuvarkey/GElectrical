@@ -6,11 +6,12 @@ generated from the element classes (single source of field definitions)"""
 
 import os
 
+from gelectrical.core import paths
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import registry as element_registry
 
 from .. import dto
-from ..protocol import not_found
+from ..protocol import invalid, not_found
 from ..registry import runtime_method
 from .common import require_bool, require_str
 
@@ -52,6 +53,25 @@ def icons(ctx):
                     out[name] = file.read()
         _CACHE['icons'] = out
     return dict(_CACHE['icons'])
+
+
+@runtime_method('catalog.images')
+def images(ctx, names):
+    """SVG text of selection list images (``selection_images`` of field schemas) by file name;
+    unknown names are left out"""
+    if not isinstance(names, list) or len(names) > 500:
+        raise invalid('Expected a list of image names', field='names')
+    out = {}
+    folder = paths.abs_path('icons')
+    for name in names:
+        require_str(name, 'names', allow_empty=False, max_length=200)
+        if os.path.basename(name) != name or not name.endswith('.svg'):
+            continue
+        path = os.path.join(folder, name)
+        if name not in out and os.path.isfile(path):
+            with open(path, encoding='utf-8') as file:
+                out[name] = file.read()
+    return out
 
 
 @runtime_method('catalog.element_type')

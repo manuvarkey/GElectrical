@@ -17,7 +17,7 @@ import json
 import logging
 import os
 
-from gelectrical.core import constants, paths, style
+from gelectrical.core import constants, fonts, paths, style
 from gelectrical.core.fields import new_program_settings, update_fields_dict, get_fields_dict_trunc
 
 from ..dto import fields_schema, field_values
@@ -56,9 +56,11 @@ def font_str_parse(text):
 
 
 def installed_font_families():
-    """Lower-case font family names known to Matplotlib's font manager (headless)"""
+    """Lower-case font family names known to Matplotlib's font manager
+    (headless), the bundled fonts included"""
     try:
         from matplotlib import font_manager
+        fonts.register_bundled_fonts()
         return {entry.name.lower() for entry in font_manager.fontManager.ttflist}
     except Exception:
         log.warning('installed_font_families - font list unavailable', exc_info=True)
@@ -207,6 +209,9 @@ def get(ctx):
                       for page, fields in store.values.items()},
             'library_dir': store.library_dir,
             'font_warnings': list(store.font_warnings),
+            # Font chooser (A11): installed families with the bundled ones
+            'font_families': fonts.system_font_families(),
+            'bundled_fonts': fonts.bundled_families(),
             'drawing_font': {'family': store.effective_fonts['drawing_font'][0],
                              'size': store.effective_fonts['drawing_font'][1]}}
 

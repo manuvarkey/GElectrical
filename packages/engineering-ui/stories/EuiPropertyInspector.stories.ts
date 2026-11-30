@@ -67,6 +67,36 @@ export const OptionsPathsAndClickToEdit: Story = {
   },
 };
 export const OptionsPathsAndClickToEditDark: Story = { ...OptionsPathsAndClickToEdit, globals: { theme: "dark" } };
+const square = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="${fill}"/></svg>`,
+  )}`;
+export const FontsAndSelectionImages: Story = {
+  args: {
+    fields: [
+      { code: "drawing_font", type: "font" as const, caption: "Drawing font" },
+      {
+        code: "laying",
+        type: "str" as const,
+        caption: "Laying method",
+        selection_list: ["A1 - In conduit", "C - Clipped direct"],
+        selection_images: ["a1.svg", "c.svg"],
+      },
+    ],
+    values: { drawing_font: "osifont 7", laying: "C - Clipped direct" },
+    fontFamilies: ["DejaVu Sans", "Iosevka", "osifont"],
+    images: { "a1.svg": square("#4a7"), "c.svg": square("#47a") },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const size = canvas.getByRole("spinbutton", { name: "Font size (pt)" });
+    await userEvent.clear(size);
+    await userEvent.type(size, "9");
+    await userEvent.tab();
+    await expect(args.onChange).toHaveBeenCalledWith({ code: "drawing_font", value: "osifont 9" });
+  },
+};
+export const FontsAndSelectionImagesDark: Story = { ...FontsAndSelectionImages, globals: { theme: "dark" } };
 export const Empty: Story = { args: { fields: [], values: {} } };
 export const Narrow: Story = {
   render: (args) => ({

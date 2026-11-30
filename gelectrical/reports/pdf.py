@@ -73,7 +73,8 @@ def _render_with_package(html_out, css_out, folder, css_file, pdf_file, url_fetc
     import io
     from weasyprint import HTML
     css_obj = io.BytesIO(bytes(css_out, 'utf-8'))
-    url_fetcher = url_fetcher_factory([css_file]) if url_fetcher_factory else None
+    from gelectrical.core.fonts import bundled_font_files
+    url_fetcher = url_fetcher_factory([css_file] + bundled_font_files()) if url_fetcher_factory else None
     kwargs = {'url_fetcher': url_fetcher} if url_fetcher else {}
     HTML(string=html_out, base_url=folder, **kwargs).write_pdf(pdf_file, stylesheets=[css_obj])
     return 'package'

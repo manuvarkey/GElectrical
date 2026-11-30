@@ -94,4 +94,40 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.find('[data-field="rating"] input').exists()).toBe(true);
     expect(wrapper.findAll(".after").map((node) => node.text())).toEqual(["profile", "folder", "font", "rating"]);
   });
+
+  it("offers font families and a size for font fields when the host lists families", async () => {
+    const fields = [{ code: "report_font", type: "font" as const, caption: "Report font" }];
+    const plain = setup({ fields, values: { report_font: "Iosevka 10" } });
+    expect(plain.find('[data-field="report_font"] input[type="number"]').exists()).toBe(false);
+    const wrapper = setup({ fields, values: { report_font: "Iosevka 10" }, fontFamilies: ["Iosevka", "osifont"] });
+    const size = wrapper.get<HTMLInputElement>('[data-field="report_font"] input[type="number"]');
+    expect(size.element.value).toBe("10");
+    await size.setValue("12"); // input and change events
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "report_font", value: "Iosevka 12" }]);
+  });
+
+  it("draws selection images given by the host", () => {
+    const fields = [
+      {
+        code: "laying",
+        type: "str" as const,
+        caption: "Laying",
+        selection_list: ["A1", "C"],
+        selection_images: ["a1.svg", "c.svg"],
+      },
+    ];
+    const without = setup({ fields, values: { laying: "C" } });
+    expect(without.find('[data-field="laying"] img').exists()).toBe(false);
+    const wrapper = setup({ fields, values: { laying: "C" }, images: { "c.svg": "data:image/svg+xml,c" } });
+    expect(wrapper.get('[data-field="laying"] img').attributes("src")).toBe("data:image/svg+xml,c");
+  });
+});
+
+describe("font values", () => {
+  it("parses and formats family and size", async () => {
+    const { parseFontValue, formatFontValue } = await import("../src/inspectors/fontValue");
+    expect(parseFontValue("DejaVu Sans Bold 10")).toEqual({ family: "DejaVu Sans Bold", size: 10 });
+    expect(parseFontValue("monospace")).toEqual({ family: "monospace", size: null });
+    expect(formatFontValue({ family: "osifont", size: 7 })).toBe("osifont 7");
+  });
 });

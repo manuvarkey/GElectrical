@@ -125,6 +125,7 @@
           :multiple-values="detail.multipleValues.value"
           :profiles="properties.profiles.value"
           :show-graphs="properties.showGraphs.value"
+          :images="editor.images.value"
           @change="onFieldChange"
           @multiple-change="onMultipleChange"
           @insert-change="editor.setInsertField"
@@ -248,7 +249,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
@@ -315,6 +316,13 @@ const insertProperties = computed<InsertProperties | null>(() => {
     errors: editor.insertErrors.value,
   };
 });
+
+// Selection list images of the shown fields (C01)
+watch(
+  () => [detail.element.value?.field_schema, detail.multiple.value?.field_schema, insertProperties.value?.fields],
+  (schemas) => schemas.forEach((fields) => void editor.ensureImages(fields)),
+  { immediate: true },
+);
 
 function chooseExportFolder() {
   return choosePath({

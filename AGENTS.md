@@ -230,6 +230,7 @@ gelectrical/gtk/             legacy GTK UI (ADR 0014): app.py (MainApp, MainWind
 gelectrical/misc.py          legacy re-export shim for gelectrical.gtk only (imports GTK)
 gelectrical/database/        CSV/JSON equipment libraries
 gelectrical/templates/       Jinja2 HTML/CSS report templates (WeasyPrint)
+gelectrical/fonts/           bundled osifont and Iosevka (registered by core/fonts.py; ADR 0026)
 gelectrical/icons/           SVG element icons
 source/                      .ods sources for the database CSVs + artwork
 docs/                        user manual (Sphinx/MyST) + developer docs (see docs/README.md)

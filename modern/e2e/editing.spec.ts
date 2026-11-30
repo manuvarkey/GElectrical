@@ -414,7 +414,12 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await expect(page.locator(`[data-id="${first.uid}"][aria-selected="true"]`)).toHaveCount(1);
   await ribbon(page, "Drawing", "link-references");
   const dialog = page.getByRole("dialog", { name: "Link references" });
-  await dialog.getByRole("checkbox").check();
+  // B15 (owner decision): the target is picked on the drawing of its sheet; the list follows
+  const drawing = dialog.getByTestId("link-drawing");
+  await expect(drawing.getByRole("group", { name: /^Drawing of / })).toBeVisible();
+  await drawing.getByRole("checkbox").click();
+  await expect(drawing.getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
+  await expect(dialog.locator('input[type="checkbox"]')).toBeChecked();
   await page.getByTestId("link-apply").click();
   await expectUndo(page.request, /^Link reference CR\d+$/);
   const linked = (await sheetOf(page.request, 0)).elements.find((e) => e.uid === first.uid)!;

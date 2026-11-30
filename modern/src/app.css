@@ -6,3 +6,22 @@ body,
   margin: 0;
   overflow: hidden;
 }
+
+/* Fonts bundled with GElectrical (A11; gelectrical/fonts/README.md): the
+   drawing default osifont and the report default Iosevka, so the window draws
+   the same text as the PDF output whether or not they are installed. */
+@font-face {
+  font-family: "osifont";
+  src: url("../../gelectrical/fonts/osifont.ttf") format("truetype");
+  font-display: block;
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("../../gelectrical/fonts/Iosevka-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("../../gelectrical/fonts/Iosevka-Bold.ttf") format("truetype");
+  font-weight: 700;
+}

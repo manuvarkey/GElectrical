@@ -26,3 +26,6 @@ recursive-include gelectrical/templates *.css
 recursive-include gelectrical/templates *.html
 recursive-include gelectrical/templates *.png
 recursive-include gelectrical/templates *.svg
+recursive-include gelectrical/fonts *.ttf
+recursive-include gelectrical/fonts *.md
+recursive-include gelectrical/fonts *.txt

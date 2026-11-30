@@ -43,16 +43,16 @@ COLOR_SELECTION_BAND = '#729fcf'
 COLOR_PLOT_BG = '#FFFFFF'
 
 # Fonts
-SCHEM_FONT_FACE = 'osifont'
+SCHEM_FONT_FACE = 'osifont'  # bundled (gelectrical/fonts)
 SCHEM_FONT_SIZE = 7  # Keep minimum of 7 point (x 0.3527 in mm)
 TITLE_FONT_SIZE_SMALL = 6
 TITLE_FONT_SIZE = 8
 SCHEM_FONT_SPACING = 10
 GRAPH_FONT_FACE = 'monospace'
 GRAPH_FONT_SIZE = 10
-REPORT_FONT_FACE = 'monospace'
+REPORT_FONT_FACE = 'Iosevka'  # bundled (gelectrical/fonts)
 REPORT_FONT_SIZE = 10
-REPORT_GRAPH_FONT_FACE = 'monospace'
+REPORT_GRAPH_FONT_FACE = 'Iosevka'  # bundled (gelectrical/fonts)
 REPORT_GRAPH_FONT_SIZE = 10
 
 # Names that may be changed at run time (forwarded live by gelectrical.misc)

@@ -71,7 +71,7 @@ on clean machines.
 | PangoCairo (`gi`) | Only if chosen for headless text metrics | Avoid if the M2 metrics decision allows; otherwise bundle `gi` typelibs |
 | Matplotlib | Report graphs (Agg) | Exclude GUI backends and Tk |
 | MCP SDK | `mcp`, `uvicorn`, `starlette`, `pydantic` (compiled core), `anyio`, `httpx` | Available on conda-forge; measure size |
-| Fonts | Schematic font (osifont), report fonts | Bundle `osifont.ttf` (GPL-3.0 with font exception: redistribution and PDF embedding allowed) with its licence text |
+| Fonts | Schematic font (osifont), report font (Iosevka) | Bundled in `gelectrical/fonts/` with their licences (osifont GPL-3.0 with font exception; Iosevka SIL OFL 1.1, subset) and registered per process (ADR 0026) |
 
 Exclude GTK, PyGObject GUI typelibs, Tk and test packages from the sidecar.
 
@@ -175,6 +175,6 @@ AppImage is not built in M5: in the first CI run (Ubuntu 22.04) Tauri's
 investigated); the `.deb` from the same run was built. AppImage moves to
 M14 together with the installed-size work.
 
-Not yet covered: macOS, the osifont schematic font (the drawing uses
-whatever `osifont` the system provides, as today), the MCP SDK in the
-sidecar (M13), code signing, Flatpak and Snap (M14).
+Not yet covered: macOS, code signing, Flatpak and Snap (M14). The bundled
+fonts (ADR 0026) and the MCP SDK (M13) are in the sidecar spec; their
+behaviour in installed packages on Windows is not yet checked.
