@@ -119,9 +119,16 @@
           :sheet="detail.sheet.value"
           :sheet-values="detail.sheetValues.value"
           :sheet-errors="editor.sheetErrors.value"
+          :multiple="detail.multiple.value"
+          :multiple-values="detail.multipleValues.value"
+          :profiles="properties.profiles.value"
+          :show-graphs="properties.showGraphs.value"
           @change="onFieldChange"
+          @multiple-change="onMultipleChange"
           @insert-change="editor.setInsertField"
           @sheet-change="editor.setSheetField"
+          @edit="onFieldEdit"
+          @database="onDatabase"
         />
       </template>
       <template #bottom>
@@ -134,7 +141,52 @@
     </EuiWorkspace>
     <EuiStatusBar :items="shell.statusItems.value" :busy="shell.busy.value" />
     <EuiNotifications :items="shell.notifications.items.value" @dismiss="shell.notifications.dismiss" />
-    <SettingsDialog v-model="shell.settingsOpen.value" />
+    <SettingsDialog
+      v-model="shell.settingsOpen.value"
+      :settings="properties.programSettings.value"
+      :errors="properties.settingsErrors.value"
+      :busy="properties.settingsBusy.value"
+      @apply="properties.saveSettings"
+      @open-library="properties.activatePath(properties.programSettings.value?.library_dir ?? '')"
+    />
+    <FieldPagesDialog
+      title="Project settings"
+      :pages="properties.projectSettings.value?.pages ?? null"
+      :errors="properties.projectErrors.value"
+      @close="properties.projectSettings.value = null"
+      @apply="properties.saveProjectSettings"
+    />
+    <DatabaseDialog
+      :request="properties.databaseRequest.value"
+      :load="properties.loadCatalogue"
+      :item="properties.loadItem"
+      @cancel="properties.databaseRequest.value = null"
+      @apply="properties.applyDatabase"
+    />
+    <CurveFieldDialog
+      :request="properties.curveRequest.value"
+      :detail="properties.curveDetail.value"
+      :errors="properties.curveErrors.value"
+      @close="properties.curveRequest.value = null"
+      @apply="properties.applyCurve"
+      @load-file="properties.loadCurveFile"
+    />
+    <LoadProfileDialog
+      :profiles="properties.profileEditor.value"
+      :library="properties.profileLibrary.value"
+      :error="properties.profileError.value"
+      @close="properties.profileEditor.value = null"
+      @apply="properties.applyLoadProfiles"
+    />
+    <CoordinationDialog
+      :data="properties.coordination.value"
+      :errors="properties.coordinationErrors.value"
+      :parameter-errors="properties.parameterErrors.value"
+      @close="properties.closeCoordination"
+      @export="properties.exportCoordination"
+      @element-change="properties.setCoordinationField"
+      @parameter-change="properties.setCoordinationParameter"
+    />
     <UnsavedDialog :names="dialogs.state.unsaved?.names ?? null" @answer="dialogs.answerUnsaved" />
     <PathDialog :request="dialogs.state.path?.request ?? null" @answer="dialogs.answerPath" />
     <RecentDialog
@@ -156,12 +208,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, defineAsyncComponent, ref } from "vue";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import AboutDialog from "./components/AboutDialog.vue";
+import DatabaseDialog from "./components/DatabaseDialog.vue";
+import FieldPagesDialog from "./components/FieldPagesDialog.vue";
 import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
 import LinkReferencesDialog from "./components/LinkReferencesDialog.vue";
 import PalettePanel from "./components/PalettePanel.vue";
@@ -179,12 +233,18 @@ import { useShell, type SchematicHandle } from "./composables/useShell";
 import type { BackendClient } from "./services/backend";
 import { openUrl } from "./services/native";
 
+// Chart dialogs load with ECharts on first use
+const CoordinationDialog = defineAsyncComponent(() => import("./components/CoordinationDialog.vue"));
+const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFieldDialog.vue"));
+const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
+
 const props = defineProps<{ client?: BackendClient }>();
 const shell = useShell(props.client);
 const workspace = shell.workspace;
 const dialogs = shell.dialogs;
 const detail = useSelectionDetail(workspace);
 const editor = shell.editor;
+const properties = shell.properties;
 const doc = computed(() => workspace.active.value);
 const leftTab = ref<"elements" | "sheets">("elements");
 const viewKey = computed(() => (doc.value ? `${doc.value.id}:${doc.value.activeSheet}` : ""));
@@ -216,6 +276,21 @@ function startInsert(code: string) {
 function onFieldChange(change: EuiFieldChange) {
   const element = detail.element.value;
   if (element) void editor.setFields([element.uid], change);
+}
+
+function onMultipleChange(change: EuiFieldChange) {
+  const multiple = detail.multiple.value;
+  if (multiple) void properties.setMultipleField(multiple.uids, change);
+}
+
+function onFieldEdit(uid: string, code: string) {
+  const element = detail.element.value;
+  if (element?.uid === uid) properties.editField(element, code);
+}
+
+function onDatabase(uids: string[]) {
+  const name = detail.element.value?.name ?? detail.multiple.value?.name ?? "";
+  properties.openDatabase(uids, name);
 }
 </script>
 

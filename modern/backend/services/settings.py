@@ -6,8 +6,10 @@
 directory) and the user equipment library folder.
 
 ``GELECTRICAL_USER_DATA_DIR`` overrides the user data directory (tests,
-portable installs). Font and theme settings are stored but not yet applied
-to rendering (A11, milestone M11).
+portable installs). The drawing, report and report graph fonts apply to the
+process-wide style (``core.style``) as in the legacy app; unavailable fonts
+fall back to ``monospace`` with a warning (A11, A12). The dark theme and
+graph font settings are applied by the frontend.
 """
 
 import copy
@@ -15,7 +17,7 @@ import json
 import logging
 import os
 
-from gelectrical.core import constants, paths
+from gelectrical.core import constants, paths, style
 from gelectrical.core.fields import new_program_settings, update_fields_dict, get_fields_dict_trunc
 
 from ..dto import fields_schema, field_values
@@ -26,6 +28,41 @@ from .common import validate_field_value
 log = logging.getLogger(__name__)
 
 MAX_RECENT_FILES = 10
+GENERIC_FONTS = ('monospace', 'sans', 'sans-serif', 'serif', 'cursive', 'fantasy', 'system-ui')
+FONT_SETTINGS = (('drawing_font', 'Drawing Font'), ('graph_font', 'Graph Font'), ('report_font', 'Report Font'),
+                 ('report_graph_font', 'Report Graph Font'))
+
+
+def font_str_parse(text):
+    """``(family, size)`` of a font setting such as ``"osifont 7"`` or
+    ``"DejaVu Sans Bold 10"`` (Pango description subset: style words are
+    dropped; family lower case as in the legacy parser)"""
+    words = str(text).replace(',', ' ').split()
+    size = None
+    if words:
+        try:
+            size = float(words[-1])
+            words = words[:-1]
+        except ValueError:
+            size = None
+    styles = {'bold', 'italic', 'oblique', 'light', 'medium', 'semi-bold', 'heavy', 'normal', 'regular',
+              'condensed', 'book'}
+    while len(words) > 1 and words[-1].lower() in styles:
+        words = words[:-1]
+    family = ' '.join(words).lower()
+    if size is not None and size.is_integer():
+        size = int(size)
+    return family, size
+
+
+def installed_font_families():
+    """Lower-case font family names known to Matplotlib's font manager (headless)"""
+    try:
+        from matplotlib import font_manager
+        return {entry.name.lower() for entry in font_manager.fontManager.ttflist}
+    except Exception:
+        log.warning('installed_font_families - font list unavailable', exc_info=True)
+        return None
 
 
 def default_user_data_dir():
@@ -40,9 +77,12 @@ def default_user_data_dir():
 class SettingsStore:
     """Program settings of one backend process"""
 
-    def __init__(self, data_dir=None, persist=True):
+    def __init__(self, data_dir=None, persist=True, apply_style=None):
         self.data_dir = data_dir or default_user_data_dir()
         self.persist = persist
+        # Fonts change the process-wide style; stores for tests keep the defaults
+        self.apply_style = persist if apply_style is None else apply_style
+        self.font_warnings = []
         self.filename = os.path.join(self.data_dir, 'settings.ini')
         self.recent_filename = os.path.join(self.data_dir, 'recent.json')
         self.recent_files = []
@@ -53,6 +93,33 @@ class SettingsStore:
             self._load_recent()
         self.values['Paths']['library_path']['value'] = self.library_dir
         paths.set_user_library_dir(self.library_dir)
+        self.check_fonts()
+
+    def check_fonts(self, families=None):
+        """Legacy ``check_for_bad_font_settings`` (A12): unavailable fonts fall
+        back to ``monospace`` (stored values are kept) and are listed in
+        ``font_warnings``; then the fonts apply to the style when enabled"""
+        families = installed_font_families() if families is None else families
+        interface = self.values['Interface']
+        effective, warnings = {}, []
+        for code, caption in FONT_SETTINGS:
+            family, size = font_str_parse(interface[code]['value'])
+            if families is not None and family not in GENERIC_FONTS and family not in families:
+                warnings.append({'code': code, 'caption': caption, 'family': family, 'fallback': 'monospace'})
+                family = 'monospace'
+            effective[code] = (family, size)
+        self.font_warnings = warnings
+        self.effective_fonts = effective
+        if self.apply_style:
+            face, size = effective['drawing_font']
+            style.set_schematic_font(face, size or style.SCHEM_FONT_SIZE)
+            style.GRAPH_FONT_FACE, style.GRAPH_FONT_SIZE = effective['graph_font'][0], \
+                effective['graph_font'][1] or style.GRAPH_FONT_SIZE
+            style.REPORT_FONT_FACE, style.REPORT_FONT_SIZE = effective['report_font'][0], \
+                effective['report_font'][1] or style.REPORT_FONT_SIZE
+            style.REPORT_GRAPH_FONT_FACE, style.REPORT_GRAPH_FONT_SIZE = effective['report_graph_font'][0], \
+                effective['report_graph_font'][1] or style.REPORT_GRAPH_FONT_SIZE
+        return warnings
 
     def _load(self):
         try:
@@ -129,6 +196,7 @@ class SettingsStore:
             for code in updated[page]:
                 self.values[page][code]['value'] = updated[page][code]['value']
         self.save()
+        self.check_fonts()
 
 
 @runtime_method('settings.get')
@@ -137,7 +205,10 @@ def get(ctx):
     store = ctx.runtime.settings
     return {'pages': {page: {'fields': fields_schema(fields), 'values': field_values(fields)}
                       for page, fields in store.values.items()},
-            'library_dir': store.library_dir}
+            'library_dir': store.library_dir,
+            'font_warnings': list(store.font_warnings),
+            'drawing_font': {'family': store.effective_fonts['drawing_font'][0],
+                             'size': store.effective_fonts['drawing_font'][1]}}
 
 
 @runtime_method('settings.set')

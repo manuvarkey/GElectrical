@@ -106,7 +106,14 @@ class FakeTransport implements Transport {
       case "recent.list":
         return [];
       case "settings.get":
-        return { pages: { Interface: { fields: [], values: { advanced_mode: false } } } };
+        return {
+          pages: { Interface: { fields: [], values: { advanced_mode: false } } },
+          library_dir: "/user/database",
+          font_warnings: [],
+          drawing_font: { family: "osifont", size: 7 },
+        };
+      case "loadprofiles.get":
+        return {};
       case "catalog.element_types":
         return {
           groups: ["Loads"],

@@ -1,0 +1,428 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Properties, settings, databases, load profiles and protection (M11): the
+// dialogs' state and their backend commands. Python validates and applies
+// every change (one command, one undo entry); this module only collects
+// input, shows backend messages and refetches after each revision.
+import { computed, ref, shallowRef, watch } from "vue";
+import type { EuiFieldChange, EuiFieldValue } from "@kavilgroup/engineering-ui";
+import { useTheme } from "@kavilgroup/engineering-ui/theme";
+import { BackendError } from "../services/backend";
+import { choosePath, openPath, writeClipboard } from "../services/native";
+import type {
+  Coordination,
+  CurveField,
+  ElementDetail,
+  LibraryProfile,
+  LoadProfiles,
+  ProgramSettings,
+  ProjectSettings,
+} from "../services/types";
+import type { CurveRequest } from "../components/CurveFieldDialog.vue";
+import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
+import type { PageValues } from "../components/FieldPagesDialog.vue";
+import type { Editor } from "./useEditor";
+import type { Notice, Workspace } from "./useWorkspace";
+
+type PageErrors = Record<string, Record<string, string>>;
+
+/** `values.<page>.<code>` or `parameters.<code>` of a VALIDATION_ERROR. */
+function errorPath(error: unknown): string[] {
+  return error instanceof BackendError && error.field ? error.field.split(".") : [];
+}
+
+export function createProperties(workspace: Workspace, editor: Editor, notify: (notice: Notice) => void) {
+  const client = workspace.client;
+  const theme = useTheme();
+  const active = workspace.active;
+
+  function report(error: unknown, title: string) {
+    notify({ tone: "danger", title, text: error instanceof Error ? error.message : String(error) });
+  }
+
+  // -- program settings (A11-A13, C08) -------------------------------------------
+
+  const programSettings = shallowRef<ProgramSettings | null>(null);
+  const settingsOpen = ref(false);
+  const settingsErrors = ref<PageErrors>({});
+  const settingsBusy = ref(false);
+  const showGraphs = computed(() => programSettings.value?.pages.Interface?.values.show_graphs !== false);
+
+  function applyProgramSettings(settings: ProgramSettings, startup = false) {
+    programSettings.value = settings;
+    const family = settings.drawing_font?.family;
+    document.documentElement.style.setProperty("--gel-drawing-font", family ? `"${family}"` : "");
+    // The legacy dark theme setting (A13) selects the dark theme at start-up
+    if (startup && settings.pages.Interface?.values.dark_mode === true) theme.setPreference("dark");
+  }
+
+  async function loadProgramSettings(startup = false) {
+    try {
+      const settings = await client.settings();
+      applyProgramSettings(settings, startup);
+      if (startup && settings.font_warnings?.length) {
+        notify({
+          tone: "warning",
+          title: "Fonts not installed",
+          text: settings.font_warnings.map((w) => `${w.caption}: ${w.family} (using ${w.fallback})`).join("; "),
+        });
+      }
+    } catch (error) {
+      report(error, "Program settings unavailable");
+    }
+  }
+
+  async function openSettings() {
+    settingsErrors.value = {};
+    await loadProgramSettings();
+    settingsOpen.value = true;
+  }
+
+  async function saveSettings(values: PageValues) {
+    const changed = Object.fromEntries(Object.entries(values).filter(([, v]) => Object.keys(v).length));
+    if (!Object.keys(changed).length) {
+      settingsOpen.value = false;
+      return;
+    }
+    settingsBusy.value = true;
+    try {
+      applyProgramSettings(await client.setSettings(changed));
+      settingsErrors.value = {};
+      settingsOpen.value = false;
+      if ("Interface" in changed && "advanced_mode" in changed.Interface!) {
+        await editor.setAdvanced(changed.Interface!.advanced_mode === true);
+      }
+    } catch (error) {
+      const [, page, code] = errorPath(error);
+      if (error instanceof BackendError && page && code) settingsErrors.value = { [page]: { [code]: error.message } };
+      else report(error, "Could not save the settings");
+    } finally {
+      settingsBusy.value = false;
+    }
+  }
+
+  /** Path field (C10): copy the path to the clipboard and open it (legacy). */
+  async function activatePath(path: string) {
+    if (!path) return;
+    await writeClipboard(path);
+    try {
+      await openPath(path);
+    } catch (error) {
+      report(error, "Could not open the folder");
+    }
+    notify({ tone: "info", title: "Path copied to the clipboard", text: path });
+  }
+
+  // -- project settings (A10) --------------------------------------------------------
+
+  const projectSettings = shallowRef<ProjectSettings | null>(null);
+  const projectErrors = ref<PageErrors>({});
+
+  async function openProjectSettings() {
+    const doc = active.value;
+    if (!doc) return;
+    projectErrors.value = {};
+    try {
+      projectSettings.value = await client.projectSettings(doc.id);
+    } catch (error) {
+      report(error, "Project settings unavailable");
+    }
+  }
+
+  async function saveProjectSettings(values: PageValues) {
+    const changed = Object.fromEntries(Object.entries(values).filter(([, v]) => Object.keys(v).length));
+    if (!Object.keys(changed).length) {
+      projectSettings.value = null;
+      return;
+    }
+    let rejected = false;
+    const result = await editor.run(
+      "project.set_settings",
+      { values: changed },
+      "Could not change the settings",
+      (error) => {
+        const [, page, code] = errorPath(error);
+        if (!page || !code) return false;
+        projectErrors.value = { [page]: { [code]: error.message } };
+        rejected = true;
+        return true;
+      },
+    );
+    if (result && !rejected) projectSettings.value = null;
+  }
+
+  // -- multiple selection (C02) --------------------------------------------------------
+
+  async function setMultipleField(uids: string[], change: EuiFieldChange) {
+    await editor.setFields(uids, change);
+  }
+
+  // -- load from database (C07) ------------------------------------------------------
+
+  const databaseRequest = ref<DatabaseRequest | null>(null);
+
+  function openDatabase(uids: string[], name: string) {
+    if (uids.length) databaseRequest.value = { uid: uids[0]!, uids, name };
+  }
+
+  const loadCatalogue = (uid: string, search: string) => client.catalogue(active.value!.id, uid, search);
+  const loadItem = async (uid: string, category: string, item: string) =>
+    (await client.libraryItem(active.value!.id, uid, category, item)).values;
+
+  async function applyDatabase(category: string, item: string) {
+    const request = databaseRequest.value;
+    if (!request) return;
+    const params: Record<string, unknown> = { uid: request.uid, category, item };
+    if (request.uids.length > 1) params.uids = request.uids;
+    const result = await editor.run("library.apply", params, "Could not load the database values");
+    if (result) databaseRequest.value = null;
+  }
+
+  // -- graph, data and path fields of elements (C09, C10, D07) -------------------------------
+
+  const curveRequest = ref<CurveRequest | null>(null);
+  const curveDetail = shallowRef<CurveField | null>(null);
+  const curveErrors = ref<Record<string, string>>({});
+
+  async function loadCurve() {
+    const doc = active.value;
+    const request = curveRequest.value;
+    if (!doc || !request) return;
+    try {
+      curveDetail.value = await client.curveField(doc.id, request.uid, request.code);
+    } catch (error) {
+      curveRequest.value = null;
+      report(error, "Curve unavailable");
+    }
+  }
+
+  function editField(element: ElementDetail, code: string) {
+    const field = element.field_schema.find((f) => f.code === code);
+    if (!field) return;
+    if (field.type === "path") void activatePath(String(element.fields[code] ?? ""));
+    else if (field.type === "data") {
+      curveErrors.value = {};
+      curveDetail.value = null;
+      curveRequest.value = { uid: element.uid, code, name: element.name, field };
+      void loadCurve();
+    }
+  }
+
+  async function applyCurve(values: Record<string, EuiFieldValue>) {
+    const request = curveRequest.value;
+    if (!request) return;
+    curveErrors.value = {};
+    await editor.run(
+      "protection.set_parameters",
+      { uid: request.uid, curve: request.code, parameters: values, source: "properties" },
+      "Could not change the curve",
+      (error) => {
+        const [, code] = errorPath(error);
+        curveErrors.value = { [code ?? ""]: error.message };
+        return true;
+      },
+    );
+    await loadCurve();
+  }
+
+  async function loadCurveFile() {
+    const request = curveRequest.value;
+    if (!request) return;
+    const path = await choosePath({ kind: "open", title: "Open data file", extension: "json", filterName: "JSON" });
+    if (!path) return;
+    const result = await editor.run(
+      "protection.load_curve_file",
+      { uid: request.uid, curve: request.code, path },
+      "Data not loaded",
+    );
+    if (result) await loadCurve();
+  }
+
+  // -- load profiles (D01, D02) --------------------------------------------------------------
+
+  const profiles = shallowRef<LoadProfiles | null>(null);
+  const profileEditor = shallowRef<LoadProfiles | null>(null);
+  const profileLibrary = shallowRef<LibraryProfile[]>([]);
+  const profileError = ref("");
+
+  // Profiles for the inspector previews and selection captions, per revision
+  watch(
+    () => [workspace.activeId.value, active.value?.state.revision] as const,
+    async ([session]) => {
+      if (!session) {
+        profiles.value = null;
+        return;
+      }
+      profiles.value = await client.loadProfiles(session).catch(() => null);
+    },
+    { immediate: true },
+  );
+
+  async function openLoadProfiles() {
+    const doc = active.value;
+    if (!doc) return;
+    profileError.value = "";
+    try {
+      const [current, library] = await Promise.all([
+        client.loadProfiles(doc.id),
+        profileLibrary.value.length ? Promise.resolve(profileLibrary.value) : client.profileLibrary(doc.id),
+      ]);
+      profileLibrary.value = library;
+      profileEditor.value = current;
+    } catch (error) {
+      report(error, "Load profiles unavailable");
+    }
+  }
+
+  async function applyLoadProfiles(next: LoadProfiles) {
+    profileError.value = "";
+    const result = await editor.run(
+      "loadprofiles.set",
+      { profiles: next },
+      "Could not change the load profiles",
+      (error) => {
+        profileError.value = error.message;
+        return true;
+      },
+    );
+    if (result) profileEditor.value = null;
+  }
+
+  // -- protection coordination (D03-D06) -------------------------------------------------------
+
+  const coordinationUids = ref<string[] | null>(null);
+  const coordination = shallowRef<Coordination | null>(null);
+  const coordinationErrors = ref<Record<string, string>>({});
+  const parameterErrors = ref<Record<string, string>>({});
+
+  async function loadCoordination() {
+    const doc = active.value;
+    const uids = coordinationUids.value;
+    if (!doc || !uids) return;
+    try {
+      coordination.value = await client.coordination(doc.id, uids);
+    } catch (error) {
+      coordinationUids.value = null;
+      coordination.value = null;
+      report(error, "Coordination view unavailable");
+    }
+  }
+
+  async function openCoordination() {
+    const uids = editor.selectedElements.value;
+    if (!uids.length) {
+      notify({ tone: "warning", title: "Select the elements to coordinate" });
+      return;
+    }
+    coordinationErrors.value = {};
+    parameterErrors.value = {};
+    coordinationUids.value = [...uids];
+    await loadCoordination();
+  }
+
+  function closeCoordination() {
+    coordinationUids.value = null;
+    coordination.value = null;
+  }
+
+  watch(
+    () => active.value?.state.revision,
+    () => {
+      if (coordinationUids.value) void loadCoordination();
+      if (curveRequest.value && curveDetail.value) void loadCurve();
+    },
+  );
+
+  async function setCoordinationField(uid: string, change: EuiFieldChange) {
+    coordinationErrors.value = {};
+    await editor.run(
+      "drawing.set_fields",
+      { uids: [uid], values: { [change.code]: change.value } },
+      "Could not change",
+      (error) => {
+        coordinationErrors.value = { [change.code]: error.message };
+        return true;
+      },
+    );
+  }
+
+  async function setCoordinationParameter(uid: string, curve: string, change: EuiFieldChange) {
+    parameterErrors.value = {};
+    await editor.run(
+      "protection.set_parameters",
+      { uid, curve, parameters: { [change.code]: change.value } },
+      "Could not change the parameter",
+      (error) => {
+        parameterErrors.value = { [change.code]: error.message };
+        return true;
+      },
+    );
+  }
+
+  async function exportCoordination() {
+    const doc = active.value;
+    const uids = coordinationUids.value;
+    if (!doc || !uids) return;
+    const path = await choosePath({
+      kind: "save",
+      title: "Save coordination settings as",
+      defaultPath: "settings.xlsx",
+      extension: "xlsx",
+      filterName: "Spreadsheet file",
+    });
+    if (!path) return;
+    try {
+      const result = await client.exportProtectionSettings(doc.id, uids, path);
+      notify(
+        result.written
+          ? { tone: "success", title: "File saved", text: result.path }
+          : { tone: "warning", title: "File not saved, nothing to save" },
+      );
+    } catch (error) {
+      report(error, "Settings not saved");
+    }
+  }
+
+  return {
+    programSettings,
+    settingsOpen,
+    settingsErrors,
+    settingsBusy,
+    showGraphs,
+    loadProgramSettings,
+    openSettings,
+    saveSettings,
+    activatePath,
+    projectSettings,
+    projectErrors,
+    openProjectSettings,
+    saveProjectSettings,
+    setMultipleField,
+    databaseRequest,
+    openDatabase,
+    loadCatalogue,
+    loadItem,
+    applyDatabase,
+    curveRequest,
+    curveDetail,
+    curveErrors,
+    editField,
+    applyCurve,
+    loadCurveFile,
+    profiles,
+    profileEditor,
+    profileLibrary,
+    profileError,
+    openLoadProfiles,
+    applyLoadProfiles,
+    coordination,
+    coordinationErrors,
+    parameterErrors,
+    openCoordination,
+    closeCoordination,
+    setCoordinationField,
+    setCoordinationParameter,
+    exportCoordination,
+  };
+}
+
+export type Properties = ReturnType<typeof createProperties>;

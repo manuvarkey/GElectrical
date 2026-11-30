@@ -119,8 +119,15 @@ def validate_field_value(fields, code, value, field_name='values'):
     if code not in fields:
         raise validation('Unknown field %r' % code, field=path)
     field = fields[code]
-    if not field.get('status_enable', True) or field.get('status_inactivate', False):
+    # A graph field with a selection list (load profile) is chosen from the
+    # list even when inactive, as in the legacy field view (D02)
+    graph_choice = field['type'] == 'graph' and isinstance(field.get('selection_list'), dict)
+    if not field.get('status_enable', True) or (field.get('status_inactivate', False) and not graph_choice):
         raise validation('Field %r is not editable' % code, field=path)
+    if graph_choice:
+        if not isinstance(value, str) or value not in field['selection_list']:
+            raise validation('Value for %r must be one of the selection list' % code, field=path)
+        return value
     if field.get('validation_func'):
         try:
             value = field['validation_func'](value)

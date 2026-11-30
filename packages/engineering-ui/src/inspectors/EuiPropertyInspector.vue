@@ -4,8 +4,12 @@
 
   Schema-driven property inspector. Renders one row per visible field from
   `fields` (backend FieldSchema shape) with values from `values`, and emits
-  `change` with the committed text or value. It never validates: messages in
-  `errors` come from the host and keep the typed text visible. Keyboard: Tab
+  `change` with the committed text or value, and `edit` for fields edited
+  elsewhere (graph, data and path fields: the host opens its editor). It never
+  validates: messages in `errors` come from the host and keep the typed text
+  visible. A field with `click_to_edit_message` shows the message until it is
+  clicked. The `field-after` slot adds host content under a field (for
+  example a preview). Keyboard: Tab
   moves between fields, Enter commits, Escape reverts, Space toggles a check
   box, Alt+Down or Enter opens a selector.
 -->
@@ -40,8 +44,18 @@
             }}<span v-if="row.field.unit" class="eui-visually-hidden"> ({{ row.field.unit }})</span>
           </component>
           <div class="eui-inspector__control" :data-field="row.field.code">
+            <QBtn
+              v-if="row.locked"
+              class="eui-compact eui-inspector__reveal"
+              flat
+              no-caps
+              :label="row.field.click_to_edit_message ?? ''"
+              :aria-label="`${row.field.click_to_edit_message} – ${row.field.caption}`"
+              :disable="row.readonly"
+              @click="revealed.add(row.field.code)"
+            />
             <EuiNumberInput
-              v-if="row.kind === 'number'"
+              v-else-if="row.kind === 'number'"
               :id="row.id"
               :model-value="numberValue(row.field.code)"
               :unit="row.field.unit"
@@ -62,7 +76,9 @@
               hide-bottom-space
               :for="row.id"
               :model-value="row.mixed ? null : stringValue(row.field.code)"
-              :options="row.field.selection_list ?? []"
+              :options="options(row.field)"
+              emit-value
+              map-options
               :placeholder="row.mixed ? mixedLabel : undefined"
               :readonly="row.readonly"
               :error="!!errors[row.field.code]"
@@ -90,10 +106,10 @@
                 class="eui-compact"
                 flat
                 no-caps
-                :label="editLabel"
-                :aria-label="`${editLabel} ${row.field.caption}`"
+                :label="row.field.type === 'path' ? openLabel : editLabel"
+                :aria-label="`${row.field.type === 'path' ? openLabel : editLabel} ${row.field.caption}`"
                 :aria-describedby="`${row.id}-label`"
-                :disable="row.readonly"
+                :disable="row.readonly && row.field.type !== 'path'"
                 @click="emit('edit', row.field.code)"
               />
             </div>
@@ -113,6 +129,9 @@
               {{ errors[row.field.code] }}
             </div>
           </div>
+          <div v-if="$slots['field-after']" class="eui-inspector__after">
+            <slot name="field-after" :field="row.field" />
+          </div>
         </template>
       </template>
     </div>
@@ -120,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, reactive, ref, useId, watch } from "vue";
 import { QBtn, QSelect } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
@@ -144,6 +163,8 @@ export interface EuiPropertyInspectorProps {
   noMatchLabel?: string;
   mixedLabel?: string;
   editLabel?: string;
+  /** Button label of path fields. */
+  openLabel?: string;
 }
 
 const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
@@ -157,6 +178,7 @@ const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
   noMatchLabel: "No matching properties",
   mixedLabel: "Multiple values",
   editLabel: "Edit…",
+  openLabel: "Open",
 });
 const emit = defineEmits<{ change: [change: EuiFieldChange]; edit: [code: string] }>();
 
@@ -169,8 +191,21 @@ function kindOf(field: EuiFieldSchema): RowKind {
   if (field.selection_list?.length) return "select";
   if (field.type === "int" || field.type === "float") return "number";
   if (field.type === "bool") return "check";
-  if (field.type === "graph" || field.type === "data" || field.type === "font") return "action";
+  if (field.type === "graph" || field.type === "data" || field.type === "path") return "action";
   return "text";
+}
+
+/** Fields revealed after their click-to-edit message; cleared when the field set changes. */
+const revealed = reactive(new Set<string>());
+watch(
+  () => props.fields,
+  () => revealed.clear(),
+);
+
+function options(field: EuiFieldSchema): { label: string; value: string }[] {
+  return (field.selection_list ?? []).map((entry) =>
+    typeof entry === "string" ? { label: entry, value: entry } : { label: entry.caption, value: entry.value },
+  );
 }
 
 const rows = computed(() => {
@@ -185,6 +220,7 @@ const rows = computed(() => {
     id: `${uid}-${field.code}`,
     readonly: props.readonly || field.editable === false,
     mixed: props.mixed.includes(field.code),
+    locked: !!field.click_to_edit_message && !revealed.has(field.code),
   }));
 });
 
@@ -296,6 +332,16 @@ function stringValue(code: string): string {
 }
 .eui-inspector__action :deep(.q-btn) {
   color: var(--eui-accent);
+}
+.eui-inspector__after {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.eui-inspector__reveal {
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--eui-text-muted);
+  font-style: italic;
 }
 .eui-inspector__error {
   color: var(--eui-danger);

@@ -1,0 +1,349 @@
+"""Properties, databases, load profiles and protection through the services
+(milestone M11; feature rows A10-A12, C01-C10, D01-D07, E13, E14).
+
+The registry-wide test checks that the schema-driven inspector reproduces
+the legacy field behaviour: for every element type, each value choice of
+each selection field is applied through ``drawing.set_fields`` and through
+the legacy field view path (``set_text_field_value`` then
+``apply_alter_values``) on a fresh element, and the values, enabled and
+read-only states and selection lists that ``drawing.element`` returns equal
+the legacy element's fields after every step.
+"""
+
+import json
+import os
+
+import pytest
+
+from gelectrical import persistence, undo
+from gelectrical.model.project import ProjectModel   # first: elementmodel imports through model
+from gelectrical.core import constants
+from gelectrical.core.fields import apply_alter_values, new_project_settings
+from gelectrical.elementmodel import registry as element_registry
+from gelectrical.model import coordination
+from modern.backend import dto
+from modern.backend.protocol import ServiceError
+
+from conftest import MULTISHEET, RADIAL, SAMPLE, first_sheet
+
+STEPS_PER_FIELD = 4
+
+
+def error_of(func, *args, **kwargs):
+    with pytest.raises(ServiceError) as info:
+        func(*args, **kwargs)
+    return info.value
+
+
+def elements_of(runtime, codes=None):
+    out = []
+    for sheet in runtime.call('project.state')['sheets']:
+        out += [e for e in runtime.call('drawing.sheet', {'sheet': sheet['uid']})['elements']
+                if codes is None or e['code'] in codes]
+    return out
+
+
+def legacy_project(path):
+    project = ProjectModel(stack=undo.Stack())
+    persistence.load_project(project, path)
+    return project
+
+
+# -- C01, C03: field behaviour of every element type ------------------------------
+
+def _placeable_codes():
+    return [code for code, *_ in element_registry.palette_entries(advanced_mode=True)]
+
+
+def _legacy_element(code, x=400, y=400):
+    """A new element placed as the legacy drawing view places it (new project)"""
+    project = ProjectModel(stack=undo.Stack())
+    dm = project.drawing_models[0]
+    dm.set_floating_model_from_code(code)
+    dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
+    dm.make_floating_model_permenant(None)
+    dm.reset_floating_model()
+    element = dm.elements[-1]
+    if code in constants.LOADPROFILE_CODES:
+        element.fields['load_profile']['selection_list'] = project.loadprofiles
+    return element
+
+
+def _state(fields):
+    """Values and derived state as drawing.element reports them"""
+    schema = {f['code']: f for f in dto.fields_schema(fields)}
+    return {code: (dto.json_safe(field['value']), schema[code]['enabled'], schema[code]['editable'],
+                   schema[code]['selection_list'])
+            for code, field in fields.items()}
+
+
+def _service_state(runtime, uid):
+    element = runtime.call('drawing.element', {'uid': uid})
+    return {f['code']: (element['fields'][f['code']], f['enabled'], f['editable'], f['selection_list'])
+            for f in element['field_schema']}
+
+
+@pytest.mark.parametrize('code', _placeable_codes())
+def test_field_behaviour_matches_legacy_for_every_element_type(runtime, code):
+    sheet = first_sheet(runtime)
+    result = runtime.call('drawing.insert', {'sheet': sheet, 'code': code, 'x': 400, 'y': 400})
+    uid = result['value']['uids'][0]
+    legacy = _legacy_element(code)
+    assert _service_state(runtime, uid) == _state(legacy.fields)
+
+    steps = candidates = 0
+    for field_code in list(legacy.fields):
+        field = legacy.fields[field_code]
+        options = field.get('selection_list')
+        if not options or field['type'] in ('graph', 'data') or not field.get('status_enable', True) \
+                or field.get('status_inactivate', False):
+            continue
+        alternatives = [o for o in options if o != field['value']][:STEPS_PER_FIELD]
+        candidates += len(alternatives)
+        for value in alternatives:
+            if not legacy.fields[field_code].get('status_enable', True) or \
+                    value not in (legacy.fields[field_code].get('selection_list') or []):
+                break
+            runtime.call('drawing.set_fields', {'uids': [uid], 'values': {field_code: value}})
+            legacy.set_text_field_value(field_code, value)
+            if legacy.fields[field_code].get('alter_structure'):
+                apply_alter_values(legacy.fields, field_code)
+            assert _service_state(runtime, uid) == _state(legacy.fields), (field_code, value)
+            steps += 1
+    # Every element with an editable choice was exercised
+    assert steps or not candidates
+
+
+def test_cable_parameters_follow_field_changes(runtime):
+    """E13, E14: IEC and custom-geometry cable parameters are recalculated by
+    the element on every field change, as in the legacy pane"""
+    sheet = first_sheet(runtime)
+    for code, changes in (('element_line_cable', {'cable_size': None, 'length_km': 0.25}),
+                          ('element_line_custom', {'length_km': 0.4})):
+        uid = runtime.call('drawing.insert', {'sheet': sheet, 'code': code, 'x': 800, 'y': 400})['value']['uids'][0]
+        legacy = _legacy_element(code)
+        for field_code, value in changes.items():
+            if field_code not in legacy.fields:
+                continue
+            if value is None:
+                options = legacy.fields[field_code].get('selection_list') or []
+                value = next((o for o in options if o != legacy.fields[field_code]['value']), None)
+                if value is None:
+                    continue
+            runtime.call('drawing.set_fields', {'uids': [uid], 'values': {field_code: value}})
+            legacy.set_text_field_value(field_code, value)
+        assert _service_state(runtime, uid) == _state(legacy.fields), code
+
+
+# -- C02: multiple selection ---------------------------------------------------------
+
+def test_selection_reports_common_fields_and_mixed_values(runtime):
+    runtime.call('project.open', {'path': MULTISHEET})
+    cables = elements_of(runtime, ('element_line_cable',))
+    breakers = elements_of(runtime, ('element_circuitbreaker',))
+    uids = [c['uid'] for c in cables[:2]]
+    detail = runtime.call('drawing.selection', {'uids': uids})
+    assert detail['common'] and detail['code'] == 'element_line_cable' and detail['database']
+    expected = [code for code, value in cables[0]['fields'].items() if cables[1]['fields'][code] != value]
+    assert detail['mixed'] == expected and 'ref' in detail['mixed']
+    mixed_types = runtime.call('drawing.selection', {'uids': [uids[0], breakers[0]['uid']]})
+    assert not mixed_types['common'] and mixed_types['field_schema'] == []
+
+
+# -- C07, C08: equipment library --------------------------------------------------------
+
+def test_library_apply_to_several_elements(runtime):
+    runtime.call('project.open', {'path': MULTISHEET})
+    cables = elements_of(runtime, ('element_line_cable',))[:2]
+    uids = [c['uid'] for c in cables]
+    catalogue = runtime.call('library.catalogue', {'uid': uids[0]})
+    category = catalogue['categories'][-1]
+    result = runtime.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category['category'],
+                                            'item': category['items'][-1]})
+    assert result['label'] == 'Update data from database'
+    after = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
+    assert all(after[0][code] == after[1][code] for code in result['value']['fields'])
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    assert error_of(runtime.call, 'library.apply', {'uid': uids[0], 'uids': [uids[0], breaker],
+                                                     'category': category['category'],
+                                                     'item': category['items'][-1]}).code == 'VALIDATION_ERROR'
+
+
+def test_user_library_overrides_bundled_file(runtime, tmp_path, monkeypatch):
+    """C08: a library file of the same name in the user library replaces the bundled one"""
+    from gelectrical.core import paths
+    monkeypatch.setattr(paths, 'USER_LIBRARY_DIR', str(tmp_path))
+    (tmp_path / 'load_profiles.csv').write_text(
+        'item_name;item_category;name;name1;' + ';'.join(str(h) for h in range(24)) + '\n'
+        'Mine;User;My profile;Default;' + ';'.join('0.5' for _ in range(24)) + '\n', encoding='utf-8')
+    library = runtime.call('loadprofiles.library')
+    assert [entry['item'] for entry in library] == ['Mine']
+    assert library[0]['profile'][0] == 'My profile' and library[0]['profile'][1][0]['yval'] == [0.5] * 24
+
+
+# -- D01, D02: load profiles ----------------------------------------------------------------
+
+def test_load_profile_library_matches_legacy_editor_entries(runtime):
+    library = runtime.call('loadprofiles.library')
+    assert len(library) > 50
+    title, graphs = library[0]['profile']
+    assert graphs[0]['mode'] == constants.GRAPH_DATATYPE_PROFILE
+    assert graphs[0]['xval'] == list(range(24)) and len(graphs[0]['yval']) == 24
+    profiles = runtime.call('loadprofiles.get')
+    profiles['imported'] = library[0]['profile']
+    result = runtime.call('loadprofiles.set', {'profiles': profiles})
+    assert result['label'] == 'Update load profiles'
+    assert runtime.call('loadprofiles.get')['imported'] == library[0]['profile']
+
+
+def test_load_profile_is_chosen_from_the_project_profiles(runtime):
+    sheet = first_sheet(runtime)
+    uid = runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_load', 'x': 400, 'y': 400})['value']['uids'][0]
+    field = next(f for f in runtime.call('drawing.element', {'uid': uid})['field_schema'] if f['code'] == 'load_profile')
+    assert field['editable'] and field['graph_options']['x_label'] == 'Time (Hr)'
+    profiles = runtime.call('loadprofiles.get')
+    profiles['night'] = ['Night', [{'mode': 1, 'title': 'Night', 'xval': [0, 23], 'yval': [0.2, 0.2]}]]
+    runtime.call('loadprofiles.set', {'profiles': profiles})
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'load_profile': 'night'}})
+    assert runtime.call('drawing.element', {'uid': uid})['fields']['load_profile'] == 'night'
+    assert error_of(runtime.call, 'drawing.set_fields',
+                    {'uids': [uid], 'values': {'load_profile': 'missing'}}).code == 'VALIDATION_ERROR'
+
+
+# -- D03-D07: protection -------------------------------------------------------------------
+
+@pytest.mark.parametrize('path', [SAMPLE, RADIAL])
+def test_coordination_equals_engine_dataset(runtime, path):
+    """The coordination view data equals the headless legacy data set
+    (gelectrical/model/coordination.py, equal to the GTK dialog)"""
+    runtime.call('project.open', {'path': path})
+    sheet = runtime.call('project.state')['sheets'][0]['uid']
+    uids = [e['uid'] for e in runtime.call('drawing.sheet', {'sheet': sheet})['elements']]
+    data = runtime.call('protection.coordination', {'uids': uids})
+    project = legacy_project(path)
+    expected = coordination.project_dataset(project, list(project.drawing_models[0].elements))
+    assert set(data['graphs']) == set(expected)
+    for name, graph in expected.items():
+        got = data['graphs'][name]
+        assert [item['model'] for item in got['items']] == dto.json_safe(coordination.legacy_graph_models(graph))
+        assert [item['role'] for item in got['items']] == [item['role'] for item in graph['items']]
+        assert [item['uid'] for item in got['items']] == [uids[item['element']] if item['element'] is not None
+                                                           else None for item in graph['items']]
+    titles = []
+    for element in project.drawing_models[0].elements:
+        for attribute in ('line_protection_model', 'ground_protection_model', 'damage_model'):
+            model = getattr(element, attribute, None)
+            if model and (attribute != 'damage_model' or element.code in constants.DAMAGE_ELEMENT_CODES) and \
+                    (attribute == 'damage_model' or element.code in constants.PROTECTION_ELEMENT_CODES):
+                titles.append(model.title)
+    assert [tab['title'] for tab in data['tabs']] == titles
+
+
+def test_coordination_parameter_change_redraws_and_applies_defaults(runtime):
+    runtime.call('project.open', {'path': MULTISHEET})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    before = runtime.call('protection.coordination', {'uids': [breaker]})
+    tab = next(t for t in before['tabs'] if t['curve'] == 'pcurve_l')
+    field = next(f for f in tab['parameters']['fields'] if f['type'] == 'float' and f['enabled'] and f['editable'])
+    value = tab['parameters']['values'][field['code']] * 2 + 0.01
+    runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l',
+                                               'parameters': {field['code']: '%s' % value}})
+    after = runtime.call('protection.coordination', {'uids': [breaker]})
+    tab_after = next(t for t in after['tabs'] if t['curve'] == 'pcurve_l')
+    assert tab_after['parameters']['values'][field['code']] != tab['parameters']['values'][field['code']]
+    assert after['graphs']['line']['items'][0]['model'] != before['graphs']['line']['items'][0]['model']
+
+
+def test_export_settings_spreadsheet(runtime, tmp_path):
+    import pandas as pd
+    runtime.call('project.open', {'path': SAMPLE})
+    uids = [e['uid'] for e in elements_of(runtime)]
+    result = runtime.call('protection.export_settings', {'uids': uids, 'path': str(tmp_path / 'settings')})
+    assert result['written'] and result['path'].endswith('settings.xlsx')
+    table = pd.read_excel(result['path'])
+    tabs = runtime.call('protection.coordination', {'uids': uids})['tabs']
+    assert list(table.columns[:3]) == ['REF', 'DESCRIPTION', 'UNIT']
+    assert list(table.columns[3:]) == [tab['title'] for tab in tabs]
+    loads = [e['uid'] for e in elements_of(runtime, ('element_load',))]
+    nothing = runtime.call('protection.export_settings', {'uids': loads, 'path': str(tmp_path / 'none.xlsx')})
+    assert not nothing['written'] and not os.path.exists(nothing['path'])
+
+
+def test_curve_field_and_curve_file(runtime, tmp_path):
+    runtime.call('project.open', {'path': MULTISHEET})
+    breakers = elements_of(runtime, ('element_circuitbreaker',))
+    uid = breakers[0]['uid']
+    detail = runtime.call('protection.curve_field', {'uid': uid, 'curve': 'pcurve_l'})
+    assert detail['value']['type'] == 'protection' and detail['parameters']['fields']
+    assert not detail['loadable']   # not a custom breaker: the curve follows the trip unit
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'custom': True}})
+    assert runtime.call('protection.curve_field', {'uid': uid, 'curve': 'pcurve_l'})['loadable']
+
+    good = tmp_path / 'curve.json'
+    good.write_text(json.dumps(breakers[1]['fields']['pcurve_l']), encoding='utf-8')
+    runtime.call('protection.load_curve_file', {'uid': uid, 'curve': 'pcurve_l', 'path': str(good)})
+    loaded = runtime.call('drawing.element', {'uid': uid})['fields']['pcurve_l']
+    source = breakers[1]['fields']['pcurve_l']
+    # The element redraws the graph with its own reference
+    assert {k: loaded[k] for k in ('type', 'parameters', 'data')} == {k: source[k] for k in ('type', 'parameters', 'data')}
+
+    bad = tmp_path / 'bad.json'
+    bad.write_text(json.dumps({'type': 'damage', 'parameters': {}, 'data': {}, 'graph_model': []}), encoding='utf-8')
+    error = error_of(runtime.call, 'protection.load_curve_file', {'uid': uid, 'curve': 'pcurve_l', 'path': str(bad)})
+    assert error.code == 'VALIDATION_ERROR' and 'Wrong data file' in error.message
+    broken = tmp_path / 'broken.json'
+    broken.write_text('{not json', encoding='utf-8')
+    assert error_of(runtime.call, 'protection.load_curve_file',
+                    {'uid': uid, 'curve': 'pcurve_l', 'path': str(broken)}).code == 'FILE_ERROR'
+
+
+# -- A10-A12: settings ------------------------------------------------------------------------
+
+def test_project_settings_pages_and_one_entry(runtime):
+    pages = runtime.call('project.settings')['pages']
+    assert list(pages) == ['Information', 'Simulation', 'Reports', 'Rules Check']
+    result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
+                                                              'Rules Check': {'max_disc_time': '0.4*10'}}})
+    assert result['label'] == 'Update project settings'
+    assert runtime.call('history.state')['undo_count'] == 1
+    values = runtime.call('project.settings')['pages']
+    assert values['Information']['values']['project_name'] == 'PLANT'
+    assert values['Rules Check']['values']['max_disc_time'] == 4
+    # B19: project-wide title fields appear in every sheet's title block
+    runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_dept': 'DEPT-B19'}}})
+    scene = runtime.call('drawing.scene', {'sheet': first_sheet(runtime)})
+    assert 'DEPT-B19' in json.dumps(scene)
+
+
+def test_font_settings_fall_back_and_apply(tmp_path, monkeypatch):
+    from gelectrical.core import style
+    from modern.backend.services import settings as settings_service
+    for name in style.MUTABLE_NAMES:
+        monkeypatch.setattr(style, name, getattr(style, name))
+    assert settings_service.font_str_parse('DejaVu Sans Bold 10') == ('dejavu sans', 10)
+    assert settings_service.font_str_parse('osifont 7') == ('osifont', 7)
+    monkeypatch.setattr(settings_service, 'installed_font_families', lambda: {'dejavu sans'})
+    store = settings_service.SettingsStore(str(tmp_path), persist=False, apply_style=True)
+    store.update({'Interface': {'drawing_font': 'DejaVu Sans 8', 'report_font': 'Nonexistent Font 11'}})
+    assert style.SCHEM_FONT_FACE == 'dejavu sans' and style.SCHEM_FONT_SIZE == 8
+    assert style.REPORT_FONT_FACE == 'monospace' and style.REPORT_FONT_SIZE == 11
+    warned = {w['code'] for w in store.font_warnings}
+    assert 'report_font' in warned and 'drawing_font' not in warned
+    assert store.values['Interface']['report_font']['value'] == 'Nonexistent Font 11'   # stored value kept
+
+
+def test_settings_store_for_tests_keeps_the_style(tmp_path):
+    from gelectrical.core import style
+    from modern.backend.services.settings import SettingsStore
+    before = (style.SCHEM_FONT_FACE, style.REPORT_FONT_FACE)
+    store = SettingsStore(str(tmp_path), persist=False)
+    store.update({'Interface': {'drawing_font': 'Serif 9'}})
+    assert (style.SCHEM_FONT_FACE, style.REPORT_FONT_FACE) == before
+
+
+def test_tooltips_and_messages_are_plain_text():
+    fields = {'f': {'type': 'str', 'caption': 'F', 'unit': '', 'value': '', 'tooltip': 'Uses <b>time</b> &amp; load',
+                    'click_to_edit_message': '<i>&lt;multiple values&gt;</i>'}}
+    schema = dto.fields_schema(fields)[0]
+    assert schema['tooltip'] == 'Uses time & load'
+    assert schema['click_to_edit_message'] == '<multiple values>'

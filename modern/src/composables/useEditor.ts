@@ -404,6 +404,7 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
     selectedElements,
     loadCatalog,
     setAdvanced,
+    run,
     setTool,
     cancel,
     startInsert,

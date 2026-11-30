@@ -23,7 +23,7 @@ from gelectrical.symbols import scene as symbol_scene
 
 from .. import document, dto
 from ..document import stored_elements
-from ..protocol import validation, invalid, not_found
+from ..protocol import json_safe, validation, invalid, not_found
 from ..registry import query, command
 from .common import (sheet_index, find_element, find_elements, require_number, require_int, require_str,
                      require_bool, require_choice, require_point, require_uid, require_uid_list,
@@ -137,10 +137,34 @@ def _node_overlay(session, page):
 def element(ctx, uid):
     """One element with values, field schemas and derived field state"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
+    if element.code in constants.LOADPROFILE_CODES:
+        element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     uids = [e.uid for e in stored_elements(drawing_model)]
     data = dto.element(element, drawing_model.uid, uids, detail=True)
     data['field_state'] = dto.field_state(element.fields)
     return data
+
+
+@query('drawing.selection')
+def selection(ctx, uids):
+    """Common properties of several elements of one type (legacy multiple
+    selection): the first element's field schemas and values; ``mixed`` lists
+    the fields whose values differ (shown as multiple values). ``common`` is
+    false when the elements differ in type or include a wire."""
+    found = find_elements(ctx.project, uids)
+    elements = [entry[3] for entry in found]
+    first = elements[0]
+    if len({e.code for e in elements}) > 1 or first.code == 'element_wire':
+        return {'common': False, 'code': None, 'name': None, 'uids': list(uids),
+                'field_schema': [], 'fields': {}, 'mixed': []}
+    for element in elements:
+        if element.code in constants.LOADPROFILE_CODES:
+            element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    mixed = [code for code, field in first.fields.items()
+             if any(element.fields[code]['value'] != field['value'] for element in elements[1:])]
+    return json_safe({'common': True, 'code': first.code, 'name': first.name, 'uids': list(uids),
+                      'field_schema': dto.fields_schema(first.fields), 'fields': dto.field_values(first.fields),
+                      'mixed': mixed, 'database': bool(getattr(first, 'database_path', None))})
 
 
 @query('drawing.hit_test')

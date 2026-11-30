@@ -106,6 +106,7 @@ const QUERIES = new Set([
   "drawing.sheet",
   "drawing.sheets",
   "drawing.element",
+  "drawing.selection",
   "drawing.floating_scene",
   "drawing.copy",
   "drawing.connectivity",

@@ -47,6 +47,26 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           ],
         },
         {
+          id: "project",
+          label: "Project",
+          commands: [
+            {
+              id: "project-settings",
+              label: "Project settings",
+              icon: "settings",
+              disabled: offline,
+              tooltip: "Information, simulation, report and rules check settings of the project",
+            },
+            {
+              id: "load-profiles",
+              label: "Load profiles",
+              icon: "chart",
+              disabled: offline,
+              tooltip: "Daily load profiles used by time series analysis",
+            },
+          ],
+        },
+        {
           id: "edit",
           label: "Edit",
           commands: [
@@ -162,6 +182,19 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               disabled: offline || state.running || !state.hasResults,
             },
             { id: "cancel", label: "Cancel", icon: "stop", disabled: !state.running },
+          ],
+        },
+        {
+          id: "protection",
+          label: "Protection",
+          commands: [
+            {
+              id: "coordination",
+              label: "Coordinate",
+              icon: "chart",
+              disabled: offline || !selected,
+              tooltip: "Time-current coordination of the selected protection devices, cables, transformers and nodes",
+            },
           ],
         },
         {

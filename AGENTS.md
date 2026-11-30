@@ -29,7 +29,11 @@ analysis, exports; Playwright workflows in `modern/e2e/`; ADR 0021) and the
 M10 schematic editor (palette, insert with R/C and insert-time fields, wires,
 selection, move, delete, clipboard, assemblies, sheets, references, field
 editing through `drawing.set_fields`; `drawing.floating_scene` preview;
-ADR 0022); no MCP yet.
+ADR 0022) and the M11 property and data editors (schema-driven inspector
+with graph/data/path fields and multiple selection, database dialog,
+project and program settings, load profile editor, protection coordination
+view and settings spreadsheet, curve files; `useProperties.ts`; ADR 0023);
+no MCP yet.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first

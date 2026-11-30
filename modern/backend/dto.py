@@ -8,7 +8,9 @@ classes; nothing here restates engineering rules. JSON Schemas of these
 shapes are in :mod:`modern.backend.schemas`.
 """
 
+import html
 import os
+import re
 
 from gelectrical.core import constants
 
@@ -16,6 +18,32 @@ from .document import stored_elements
 from .protocol import json_safe
 
 FIELD_TYPES = ('int', 'float', 'str', 'multiline_str', 'bool', 'font', 'graph', 'data', 'path', 'heading')
+
+
+_TAG = re.compile(r'<[^>]*>')
+
+
+def plain_text(text):
+    """Pango markup of captions, tooltips and messages as plain text"""
+    if not text:
+        return text
+    return html.unescape(_TAG.sub('', str(text)))
+
+
+def _editable(field):
+    # A graph field with a selection list (load profile) is chosen from the
+    # list even when inactive (legacy field view)
+    if field.get('type') == 'graph' and isinstance(field.get('selection_list'), dict):
+        return True
+    return not field.get('status_inactivate', False)
+
+
+def _graph_options(field):
+    options = field.get('graph_options')
+    if not options:
+        return None
+    xlim, ylim, xlabel, ylabel = options[:4]
+    return {'x_limits': list(xlim), 'y_limits': list(ylim), 'x_label': xlabel, 'y_label': ylabel}
 
 
 def field_schema(code, field):
@@ -31,11 +59,12 @@ def field_schema(code, field):
         'selection_list': _selection_list(field.get('selection_list')),
         'selection_images': [os.path.basename(i) if isinstance(i, str) else None for i in images] if images else None,
         'enabled': bool(field.get('status_enable', True)),
-        'editable': not field.get('status_inactivate', False),
+        'editable': _editable(field),
         'floating': bool(field.get('status_floating', False)),
         'alter_structure': bool(field.get('alter_structure', False)),
-        'click_to_edit_message': field.get('click_to_edit_message'),
-        'tooltip': field.get('tooltip', '') or '',
+        'click_to_edit_message': plain_text(field.get('click_to_edit_message')),
+        'tooltip': plain_text(field.get('tooltip', '') or ''),
+        'graph_options': _graph_options(field),
     })
 
 
@@ -62,7 +91,7 @@ def field_state(fields):
     state = {}
     for code, field in fields.items():
         state[code] = {'enabled': bool(field.get('status_enable', True)),
-                       'editable': not field.get('status_inactivate', False),
+                       'editable': _editable(field),
                        'selection_list': _selection_list(field.get('selection_list'))}
     return json_safe(state)
 

@@ -40,6 +40,30 @@
     "floating": {
       "type": "boolean"
     },
+    "graph_options": {
+      "anyOf": [
+        {
+          "properties": {
+            "x_label": {
+              "type": "string"
+            },
+            "x_limits": {
+              "type": "array"
+            },
+            "y_label": {
+              "type": "string"
+            },
+            "y_limits": {
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "max_chars": {
       "anyOf": [
         {

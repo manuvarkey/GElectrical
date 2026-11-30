@@ -220,6 +220,7 @@ Generated from the service registry
 | `drawing.reorder_sheet` | command | `sheet`, `index`, `preview?`, `if_revision?` | Move a sheet to a new position |
 | `drawing.rotate` | command | `uid`, `preview?`, `if_revision?` | Toggle orientation of a placed element about its first port |
 | `drawing.scene` | query | `sheet`, `results?` | Vector scene of a sheet for display: symbol paths, laid-out labels, frame and junctions (``results`` adds the node markers of current analysis results) |
+| `drawing.selection` | query | `uids` | Common properties of several elements of one type (legacy multiple selection): the first element's field schemas and values; ``mixed`` lists the fields whose values differ (shown as multiple values). ``common`` is false when the elements differ in type or include a wire. |
 | `drawing.set_fields` | command | `uids`, `values`, `preview?`, `if_revision?` | Set field values of one element or of several elements of one type |
 | `drawing.set_sheet_fields` | command | `sheet`, `values`, `preview?`, `if_revision?` | Set sheet fields (name, page size, title block) |
 | `drawing.sheet` | query | `sheet`, `detail?` | Sheet fields, page size and elements (``detail`` adds field schemas) |
@@ -233,10 +234,11 @@ Generated from the service registry
 | `history.redo` | session | - | Redo the last undone command |
 | `history.state` | query | - | Undo/redo availability and labels |
 | `history.undo` | session | - | Undo the last command (one entry per command) |
-| `library.apply` | command | `uid`, `category`, `item`, `preview?`, `if_revision?` | Load the values of a database item into the element (one undo entry) |
+| `library.apply` | command | `uid`, `category`, `item`, `uids?`, `preview?`, `if_revision?` | Load the values of a database item into the element (one undo entry). ``uids`` applies it to several elements of the element's type at once (legacy multiple selection). |
 | `library.catalogue` | query | `uid`, `search?` | Categories and item names of the element's database (optional case-insensitive search) |
 | `library.item` | query | `uid`, `category`, `item` | Text values of one database item |
 | `loadprofiles.get` | query | - | Load profiles of the project |
+| `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, user library first) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
 | `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
 | `project.new` | session | - | Replace the document with a new project (history cleared, not undoable) |
 | `project.open` | session | `path` | Open a ``.gepro`` file into this session (history cleared) |
@@ -245,8 +247,12 @@ Generated from the service registry
 | `project.set_settings` | command | `values`, `preview?`, `if_revision?` | Change project settings (``{page: {code: value}}``), one undo entry |
 | `project.settings` | query | - | Project settings pages (Information, Simulation, Reports, Rules Check) |
 | `project.state` | query | - | Session state: path, revision, dirty flag, history, sheets, analysis |
+| `protection.coordination` | query | `uids` | Coordination view of a selection (legacy order): line and ground graphs (items with role, element uid and curve) and one tab per curve model with the element's curve fields and the model parameters |
+| `protection.curve_field` | query | `uid`, `curve` | A curve field of the properties pane (legacy data field view): the stored curve, its parameter fields and whether a data file may replace it |
 | `protection.curves` | query | `uids` | Evaluated protection and damage curves (unscaled) of elements |
-| `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry) |
+| `protection.export_settings` | query | `uids`, `path` | Write the coordination fields and parameters of a selection to a spreadsheet (legacy *Export settings*); ``written`` is false when there is nothing to save |
+| `protection.load_curve_file` | command | `uid`, `curve`, `path`, `preview?`, `if_revision?` | Load a protection or damage curve from a JSON data file into an editable curve field (legacy *Load data from file*; the data is checked, never run) |
+| `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `source?`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry). ``source`` ``coordination`` records the coordination view label, ``properties`` the field label of the properties pane parameter dialog. |
 | `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
 | `recent.remove` | runtime | `path` | Remove a project from the recent projects list |
 | `runtime.info` | runtime | - | Backend version, limits, events and the method list |

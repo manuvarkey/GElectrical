@@ -394,6 +394,12 @@ inventory target.
 
 ## M11 — Properties, databases, load profiles and protection
 
+Status: **implemented on `feat/m11-properties-data` (2026-11-30)**;
+[ADR 0023](../decisions/0023-properties-settings-protection.md), evidence in
+the [validation log](validation.md) M11 entry. C01 stays In progress
+(selection list images); rows marked Changed list their differences in the
+[feature inventory](feature-inventory.md) and need owner approval.
+
 - **Scope:** feature rows A10–A13, C01–C04, C07–C10, D01–D07, E13, E14.
 - **Dependencies:** M8, M9.
 - **Acceptance criteria:** schema-driven inspector reproduces field behaviour

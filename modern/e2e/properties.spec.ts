@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// M11 acceptance workflows: properties, settings, databases, load profiles
+// and protection through the shell and the real backend (feature rows
+// A10-A13, C01-C10, D01-D07). Each change is checked against the committed
+// document and its undo entry (legacy labels, tests/services/test_undo_labels.py).
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { activeSession, answerPath, backend, openProject, ribbon, startApp, statusBar, waitForNotice } from "./harness";
+import { canvas, clickAt, expectUndo, historyOf, sheetOf, type SheetDto } from "./editing";
+
+type Element = SheetDto["elements"][number] & { bounds?: number[] };
+
+function center(element: Element): [number, number] {
+  const [x, y, w, h] = element.bounds ?? [0, 0, 0, 0];
+  return [x! + w! / 2, y! + h! / 2];
+}
+
+async function elementsOf(page: Page, code: string): Promise<Element[]> {
+  return ((await sheetOf(page.request)).elements as Element[]).filter((e) => e.code === code);
+}
+
+async function select(page: Page, element: Element, shift = false) {
+  await clickAt(page, ...center(element), { shift });
+}
+
+async function fieldsOf(page: Page, uid: string): Promise<Record<string, unknown>> {
+  const session = await activeSession(page.request);
+  return (await backend<{ fields: Record<string, unknown> }>(page.request, "drawing.element", { uid }, session)).fields;
+}
+
+async function chooseOption(page: Page, field: ReturnType<Page["locator"]>, option: string) {
+  await field.locator(".q-field").click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+test("project settings (A10) and program settings with theme (A11, A13)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const count = (await historyOf(page.request)).undo_count;
+
+  await ribbon(page, "Home", "project-settings");
+  const dialog = page.getByRole("dialog", { name: "Project settings" });
+  await expect(dialog).toBeVisible();
+  const name = dialog.locator('[data-field="project_name"] input');
+  await name.fill("SAMPLE PLANT");
+  await name.press("Enter");
+  await dialog.getByRole("tab", { name: "Rules Check" }).click();
+  const discTime = dialog.locator('[data-field="max_disc_time"] input');
+  await discTime.fill("abc");
+  await discTime.press("Enter");
+  await dialog.getByTestId("pages-apply").click();
+  // Rejected by Python: the dialog stays with the message, nothing is recorded
+  await expect(dialog.locator('[data-field="max_disc_time"]')).toContainText("Invalid number");
+  expect((await historyOf(page.request)).undo_count).toBe(count);
+  await discTime.fill("0.4*10");
+  await discTime.press("Enter");
+  await dialog.getByTestId("pages-apply").click();
+  await expect(dialog).toBeHidden();
+  await expectUndo(page.request, "Update project settings", count + 1);
+  const session = await activeSession(page.request);
+  const settings = await backend<{ pages: Record<string, { values: Record<string, unknown> }> }>(
+    page.request,
+    "project.settings",
+    {},
+    session,
+  );
+  expect(settings.pages.Information!.values.project_name).toBe("SAMPLE PLANT");
+  expect(settings.pages["Rules Check"]!.values.max_disc_time).toBe(4);
+
+  await ribbon(page, "View", "settings");
+  const program = page.getByRole("dialog", { name: "Settings" });
+  await expect(program).toBeVisible();
+  const dept = program.locator('[data-field="drawing_field_dept"] input');
+  await dept.fill("Electrical");
+  await dept.press("Enter");
+  await program.getByRole("tab", { name: "Interface" }).click();
+  await program.getByLabel("Dark", { exact: true }).check();
+  await program.getByRole("tab", { name: "Paths" }).click();
+  await expect(program.locator('[data-field="library_path"]')).toContainText("database");
+  await program.getByTestId("pages-apply").click();
+  await expect(program).toBeHidden();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const stored = await backend<{ pages: Record<string, { values: Record<string, unknown> }> }>(
+    page.request,
+    "settings.get",
+  );
+  expect(stored.pages.Defaults!.values.drawing_field_dept).toBe("Electrical");
+  expect(stored.pages.Interface!.values.dark_mode).toBe(true);
+  // Program settings are not part of the project history
+  expect((await historyOf(page.request)).undo_count).toBe(count + 1);
+});
+
+test("multiple selection editing (C02) and load from database (C07)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const cables = (await elementsOf(page, "element_line_cable")).slice(0, 2);
+  await select(page, cables[0]!);
+  await select(page, cables[1]!, true);
+  await expect(statusBar(page)).toContainText("2 selected");
+  const inspector = page.getByTestId("multiple-properties");
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator('[data-field="ref"] input')).toHaveAttribute("placeholder", "Multiple values");
+  const length = inspector.locator('[data-field="length_km"] input');
+  await length.fill("0.25*2");
+  await length.press("Enter");
+  await expectUndo(page.request, "Modify 'length_km' field  of 'LV Cable (IEC)' (multiple) elements");
+  for (const cable of cables) expect((await fieldsOf(page, cable.uid)).length_km).toBe(0.5);
+
+  // Load from database for one cable
+  await select(page, cables[0]!);
+  await page.getByTestId("load-database").click();
+  const dialog = page.getByRole("dialog", { name: /Load from database/ });
+  await expect(dialog).toContainText("cable_iec.csv");
+  await dialog.getByTestId("database-search").fill("240");
+  const items = dialog.getByTestId("database-items");
+  const value = await items.locator("option").first().getAttribute("value");
+  await items.selectOption(value!);
+  await expect(dialog.getByTestId("database-values")).toBeVisible();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+  await expectUndo(page.request, "Update data from database");
+  const designation = String((await fieldsOf(page, cables[0]!.uid)).designation ?? "");
+  expect(designation).toContain("240");
+});
+
+test("load profile editor (D01), profile choice and inline graph (D02, C09)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const count = (await historyOf(page.request)).undo_count;
+  await ribbon(page, "Home", "load-profiles");
+  const dialog = page.getByRole("dialog", { name: "Load profiles" });
+  await expect(dialog.getByTestId("profile-list")).toBeVisible();
+  const before = await dialog.getByTestId("profile-list").locator("option").count();
+  await dialog.getByTestId("profile-library").selectOption({ index: 3 });
+  await expect(dialog.getByTestId("profile-list").locator("option")).toHaveCount(before + 1);
+  await dialog.getByTestId("profile-title").fill("Imported profile");
+  await dialog.getByTestId("profile-title").press("Tab");
+  await dialog.getByTestId("profile-add").click();
+  await dialog.getByTestId("profile-title").fill("Copied profile");
+  await dialog.getByTestId("profile-title").press("Tab");
+  await dialog.getByTestId("profiles-apply").click();
+  await expect(dialog).toBeHidden();
+  // All editor changes are one entry, as the legacy editor
+  await expectUndo(page.request, "Update load profiles", count + 1);
+  const session = await activeSession(page.request);
+  const profiles = await backend<Record<string, [string, unknown[]]>>(page.request, "loadprofiles.get", {}, session);
+  const titles = Object.values(profiles).map((p) => p[0]);
+  expect(titles).toContain("Imported profile");
+  expect(titles).toContain("Copied profile");
+
+  const load = (await elementsOf(page, "element_load"))[0]!;
+  await select(page, load);
+  const field = page.getByTestId("element-properties").locator('[data-field="load_profile"]');
+  await chooseOption(page, field, "Imported profile");
+  await expectUndo(page.request, "Modify 'load_profile' field  of 'Load 3ph' element", count + 2);
+  const key = Object.entries(profiles).find(([, p]) => p[0] === "Imported profile")![0];
+  expect((await fieldsOf(page, load.uid)).load_profile).toBe(key);
+  await expect(
+    page.locator('[data-preview="load_profile"] canvas, [data-preview="load_profile"] svg').first(),
+  ).toBeVisible();
+});
+
+test("coordination view: plot, field and parameter changes, ground mode, settings export (D03-D06)", async ({
+  page,
+}) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  await canvas(page).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+a");
+  await ribbon(page, "Analysis", "coordination");
+  const dialog = page.getByRole("dialog", { name: "Coordination view" });
+  await expect(dialog.getByTestId("coordination-plot").locator("canvas").first()).toBeVisible();
+  const tabs = dialog.getByTestId("coordination-tab");
+  const titles = await tabs.locator("option").allTextContents();
+  const session = await activeSession(page.request);
+  const uids = (await sheetOf(page.request)).elements.map((e) => e.uid);
+  const data = await backend<{ tabs: { title: string; uid: string }[] }>(
+    page.request,
+    "protection.coordination",
+    { uids },
+    session,
+  );
+  expect(titles.map((t) => t.trim())).toEqual(data.tabs.map((t) => t.title));
+
+  const index = titles.findIndex((t) => t.trim() === "A1-Q1 - L");
+  await tabs.selectOption(String(index));
+  const parameter = dialog.getByTestId("coordination-parameters").locator('[data-field="i_r"] input');
+  await parameter.fill("0.8");
+  await parameter.press("Enter");
+  await expectUndo(page.request, "Update protection parameters - Circuit Breaker");
+  await expect(parameter).toHaveValue(/^0\.8/);
+
+  const isc = dialog.getByTestId("coordination-fields").locator('[data-field="Isc"] input');
+  await isc.fill("36");
+  await isc.press("Enter");
+  await expectUndo(page.request, "Modify 'Isc' field  of 'Circuit Breaker' element");
+  expect((await fieldsOf(page, data.tabs[index]!.uid)).Isc).toBe(36);
+
+  await dialog.getByLabel("Ground protection").check();
+  await expect(dialog.getByTestId("coordination-plot").locator("canvas").first()).toBeVisible();
+
+  const folder = mkdtempSync(join(tmpdir(), "gelectrical-m11-"));
+  await dialog.getByTestId("coordination-export").click();
+  await answerPath(page, join(folder, "settings.xlsx"));
+  await waitForNotice(page, "File saved");
+  expect(existsSync(join(folder, "settings.xlsx"))).toBe(true);
+});
+
+test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const breakers = await elementsOf(page, "element_circuitbreaker");
+  const target = breakers[1]!;
+  const source = breakers.find((b) => {
+    const curve = b.fields.pcurve_l as { parameters?: Record<string, unknown> } | null;
+    return b.uid !== target.uid && curve && Object.keys(curve.parameters ?? {}).length > 3;
+  })!;
+  const folder = mkdtempSync(join(tmpdir(), "gelectrical-m11-"));
+  const file = join(folder, "curve.json");
+  writeFileSync(file, JSON.stringify(source.fields.pcurve_l), "utf-8");
+
+  await select(page, target);
+  const inspector = page.getByTestId("element-properties");
+  await inspector.locator('[data-field="custom"] input[type="checkbox"]').check();
+  await expectUndo(page.request, "Modify 'custom' field  of 'Circuit Breaker' element");
+  await inspector.getByRole("button", { name: "Edit… Line Protection" }).click();
+  const dialog = page.getByRole("dialog", { name: /Line Protection/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("curve-load-file").click();
+  await answerPath(page, file);
+  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element");
+  const loaded = (await fieldsOf(page, target.uid)).pcurve_l as { parameters: Record<string, unknown> };
+  expect(loaded.parameters).toEqual((source.fields.pcurve_l as { parameters: unknown }).parameters);
+
+  const parameters = dialog.getByTestId("curve-parameters");
+  await expect(parameters).toBeVisible();
+  const float = parameters.locator("input[inputmode='decimal']:not([readonly])").first();
+  const code = await float.locator("xpath=ancestor::*[@data-field][1]").getAttribute("data-field");
+  const current = (loaded.parameters[code!] as unknown[])[2] as number;
+  const next = Math.round((current * 0.5 + 0.01) * 1000) / 1000;
+  await float.fill(String(next));
+  await float.press("Enter");
+  const count = (await historyOf(page.request)).undo_count;
+  await dialog.getByTestId("curve-apply").click();
+  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element", count + 1);
+  const edited = (await fieldsOf(page, target.uid)).pcurve_l as { parameters: Record<string, unknown[]> };
+  expect(edited.parameters[code!]![2]).not.toEqual(current);
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+  await expect(dialog).toBeHidden();
+});

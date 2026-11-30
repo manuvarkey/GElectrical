@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Inspector: properties of the selected element (editable since M10), the
-     insert-time properties of the element being placed (B03), the sheet and
-     title block when nothing is selected (B19), and results (C05). Graph and
-     table editors, database values and multi-selection editing are M11. -->
+<!-- Inspector: properties of the selected element (C01, C03), the common
+     properties of several elements of one type (C02), the insert-time
+     properties of the element being placed (B03), the sheet and title block
+     when nothing is selected (B19), and results (C05). Graph and data fields
+     show an inline graph (C09) and open their editor; elements with an
+     equipment database offer "Load from database" (C07). -->
 <template>
   <div class="inspector">
     <QTabs v-model="tab" dense align="left" no-caps class="inspector__tabs" aria-label="Inspector">
@@ -27,7 +29,18 @@
         />
       </template>
       <template v-else-if="element">
-        <h2 class="inspector__title">{{ title }}</h2>
+        <div class="inspector__head">
+          <h2 class="inspector__title">{{ title }}</h2>
+          <QBtn
+            v-if="element.database"
+            class="eui-compact"
+            flat
+            no-caps
+            label="Load from database…"
+            data-testid="load-database"
+            @click="emit('database', [element.uid])"
+          />
+        </div>
         <EuiPropertyInspector
           :fields="element.field_schema"
           :values="values"
@@ -36,6 +49,40 @@
           filterable
           data-testid="element-properties"
           @change="emit('change', $event)"
+          @edit="emit('edit', element.uid, $event)"
+        >
+          <template v-if="showGraphs" #field-after="{ field }">
+            <FieldPreview
+              v-if="previewable(field)"
+              :field="field"
+              :value="element.fields[field.code]"
+              :profiles="profiles"
+            />
+          </template>
+        </EuiPropertyInspector>
+      </template>
+      <template v-else-if="multiple">
+        <div class="inspector__head">
+          <h2 class="inspector__title">{{ title }}</h2>
+          <QBtn
+            v-if="multiple.database"
+            class="eui-compact"
+            flat
+            no-caps
+            label="Load from database…"
+            data-testid="load-database"
+            @click="emit('database', multiple.uids)"
+          />
+        </div>
+        <EuiPropertyInspector
+          :fields="multipleFields"
+          :values="multipleValues"
+          :errors="errors"
+          :mixed="multiple.mixed"
+          :label="`Properties of ${title}`"
+          filterable
+          data-testid="multiple-properties"
+          @change="emit('multiple-change', $event)"
         />
       </template>
       <template v-else-if="title">
@@ -82,12 +129,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { QTab, QTabs } from "quasar";
+import { computed, defineAsyncComponent } from "vue";
+import { QBtn, QTab, QTabs } from "quasar";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { formatResult } from "../format";
 import type { EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
-import type { ElementDetail, NodeResult, ResultField, SheetDetail } from "../services/types";
+import type {
+  ElementDetail,
+  FieldSchema,
+  LoadProfiles,
+  NodeResult,
+  ResultField,
+  SelectionDetail,
+  SheetDetail,
+} from "../services/types";
+
+// Charts load with the first preview (ECharts stays out of the start bundle)
+const FieldPreview = defineAsyncComponent(() => import("./FieldPreview.vue"));
 
 export interface InsertProperties {
   name: string;
@@ -110,14 +168,42 @@ const props = withDefaults(
     sheet?: SheetDetail | null;
     sheetValues?: Record<string, EuiFieldValue>;
     sheetErrors?: Record<string, string>;
+    multiple?: SelectionDetail | null;
+    multipleValues?: Record<string, EuiFieldValue>;
+    profiles?: LoadProfiles | null;
+    showGraphs?: boolean;
   }>(),
-  { errors: () => ({}), insert: null, sheet: null, sheetValues: () => ({}), sheetErrors: () => ({}) },
+  {
+    errors: () => ({}),
+    insert: null,
+    sheet: null,
+    sheetValues: () => ({}),
+    sheetErrors: () => ({}),
+    multiple: null,
+    multipleValues: () => ({}),
+    profiles: null,
+    showGraphs: true,
+  },
 );
 const emit = defineEmits<{
   change: [EuiFieldChange];
+  "multiple-change": [EuiFieldChange];
   "insert-change": [EuiFieldChange];
   "sheet-change": [EuiFieldChange];
+  /** A graph, data or path field's editor (element uid, field code). */
+  edit: [uid: string, code: string];
+  /** Load from database for these elements. */
+  database: [uids: string[]];
 }>();
+
+function previewable(field: FieldSchema): boolean {
+  return field.type === "graph" || field.type === "data";
+}
+
+/** Several elements: curve and path fields are edited one element at a time (legacy). */
+const multipleFields = computed(() =>
+  (props.multiple?.field_schema ?? []).filter((field) => !["data", "path"].includes(field.type)),
+);
 
 const tab = defineModel<"properties" | "results">("tab", { default: "properties" });
 const resultsLabel = computed(() => (props.results.length ? `Results (${props.results.length})` : "Results"));
@@ -133,6 +219,20 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 .inspector__tabs {
   flex: none;
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+}
+.inspector__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--eui-space-2);
+  padding-right: var(--eui-space-2);
+}
+.inspector__head :deep(.q-btn) {
+  flex: none;
+  margin-left: var(--eui-space-2);
+  color: var(--eui-accent);
+  white-space: nowrap;
 }
 .inspector__title {
   margin: var(--eui-space-3) var(--eui-space-4) var(--eui-space-2);

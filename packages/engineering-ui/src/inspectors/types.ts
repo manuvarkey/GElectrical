@@ -4,7 +4,14 @@
 // Field schema for schema-driven inspectors. The shape follows the backend
 // FieldSchema contract (snake_case keys) so hosts can pass it unchanged.
 
-export type EuiFieldType = "int" | "float" | "str" | "multiline_str" | "bool" | "font" | "graph" | "data" | "heading";
+export type EuiFieldType =
+  "int" | "float" | "str" | "multiline_str" | "bool" | "font" | "graph" | "data" | "path" | "heading";
+
+/** Selection entry with a stored value and a shown caption. */
+export interface EuiFieldOption {
+  value: string;
+  caption: string;
+}
 
 export interface EuiFieldSchema {
   code: string;
@@ -13,8 +20,8 @@ export interface EuiFieldSchema {
   unit?: string;
   /** Display precision for numbers. */
   decimal?: number;
-  /** Allowed values; renders a selector. */
-  selection_list?: string[] | null;
+  /** Allowed values (or value/caption pairs); renders a selector. */
+  selection_list?: (string | EuiFieldOption)[] | null;
   /** Images per selection entry (not rendered yet). */
   selection_images?: string[] | null;
   /** false hides the field. */
@@ -24,6 +31,8 @@ export interface EuiFieldSchema {
   /** Shown while an element is being placed (host concern; ignored here). */
   floating?: boolean;
   tooltip?: string;
+  /** Shown instead of the editor until clicked (plain text). */
+  click_to_edit_message?: string | null;
   /** Changing this field changes the field structure (host refetches; ignored here). */
   alter_structure?: boolean;
 }

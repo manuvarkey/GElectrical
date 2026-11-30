@@ -5,4 +5,4 @@ export * from "./theme/index";
 export * from "./icons/index";
 export type { EuiDocumentItem, EuiRibbonCommand, EuiRibbonGroup, EuiRibbonTab } from "./navigation/types";
 export type { EuiNotification, EuiStatusItem, EuiTone, EuiWorkspaceSizes } from "./workspace/types";
-export type { EuiFieldChange, EuiFieldSchema, EuiFieldType, EuiFieldValue } from "./inspectors/types";
+export type { EuiFieldChange, EuiFieldOption, EuiFieldSchema, EuiFieldType, EuiFieldValue } from "./inspectors/types";

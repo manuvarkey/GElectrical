@@ -4,9 +4,10 @@ Status: **current** for the M6 foundation (npm workspaces, Vite + Vue +
 strict TypeScript + Quasar), the M9 desktop vertical slice (backend
 client, documents and sessions, inspector, analysis jobs, exports, Tauri
 integration, Playwright workflows; [ADR 0021](../decisions/0021-desktop-vertical-slice.md))
-and schematic editing (M10; [ADR 0022](../decisions/0022-schematic-editing.md));
-**proposed** for the full property and settings editors (M11) and result
-graphs (M12). Navigation: [index](../README.md) ·
+schematic editing (M10; [ADR 0022](../decisions/0022-schematic-editing.md))
+and the property, settings, database, load profile and protection editors
+(M11; [ADR 0023](../decisions/0023-properties-settings-protection.md));
+**proposed** for result graphs (M12). Navigation: [index](../README.md) ·
 [architecture overview](../../ARCHITECTURE.md) · [EngineeringUI](engineering-ui.md)
 · [UI guidelines](../ui-guidelines.md) · [backend](backend.md).
 
@@ -57,7 +58,7 @@ modern/src/
 └── assets/                 # app icons, symbol sprites (generated)
 ```
 
-Current layout (M9):
+Current layout (M9–M11):
 
 | Path | Contents |
 | --- | --- |
@@ -68,8 +69,10 @@ Current layout (M9):
 | `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis and export jobs |
 | `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), ribbon commands and shortcuts, window title |
 | `composables/useEditor.ts` | M10: editing tool, insert preview, palette catalogue, every editing command (with `if_revision`), clipboard, sheets, references, inspector edits, view memory per sheet |
-| `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection (element, or the sheet when nothing is selected); promise-based dialogs |
-| `components/` | `SchematicView` (schematic editor with node overlay), `PalettePanel`, `SheetList`, `InspectorPanel`, `MessagesPanel`, dialogs (unsaved, path, recent, about, settings, renumber, link references, shortcuts) |
+| `composables/useProperties.ts` | M11: program and project settings, multiple selection edits, database dialog, curve fields, load profiles, coordination view (each change one command; refetch per revision) |
+| `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection (element, common fields of several elements of one type, or the sheet when nothing is selected); promise-based dialogs |
+| `components/` | `SchematicView` (schematic editor with node overlay), `PalettePanel`, `SheetList`, `InspectorPanel` (+ `FieldPreview` graphs), `MessagesPanel`, dialogs (unsaved, path, recent, about, settings and project settings through `FieldPagesDialog`, database, curve field, load profiles, coordination, renumber, link references, shortcuts); chart dialogs load as async components |
+| `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles) to the EngineeringUI chart types; no calculation |
 | `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
 | `shortcuts.ts` | Shortcuts window content (A16) |
 | `format.ts`, `links.ts`, `ribbon.ts` | Display formatting of result values, help URLs, ribbon definition |

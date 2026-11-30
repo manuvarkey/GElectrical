@@ -83,14 +83,114 @@ export interface BackendScene extends SheetScene {
   overlay: SceneElement[] | null;
 }
 
+/** Field schema as the backend sends it (graph limits and labels of graph and data fields). */
+export interface FieldSchema extends EuiFieldSchema {
+  graph_options?: GraphOptions | null;
+}
+
+export interface GraphOptions {
+  x_limits: number[];
+  y_limits: number[];
+  x_label: string;
+  y_label: string;
+}
+
+/** Legacy graph model: `{mode, title, xval, yval}`. */
+export interface GraphModel {
+  mode: number;
+  title: string;
+  xval: number[];
+  yval: number[];
+}
+
+/** Value of a `data` field (protection or damage curve). */
+export interface CurveData {
+  type: "protection" | "damage";
+  parameters: Record<string, unknown>;
+  data: unknown;
+  /** `[title, models]` or empty. */
+  graph_model: [string, GraphModel[]] | [];
+}
+
 export interface ElementDetail {
   uid: string;
   code: string;
   name: string;
   sheet_uid: string;
-  fields: Record<string, EuiFieldValue>;
-  field_schema: EuiFieldSchema[];
+  /** Raw values: graph and data fields hold structured values. */
+  fields: Record<string, unknown>;
+  field_schema: FieldSchema[];
   field_state: Record<string, { enabled: boolean; editable: boolean }>;
+  /** The element has an equipment database. */
+  database?: boolean;
+}
+
+/** drawing.selection: common properties of several elements of one type. */
+export interface SelectionDetail {
+  common: boolean;
+  code: string | null;
+  name: string | null;
+  uids: string[];
+  fields: Record<string, unknown>;
+  field_schema: FieldSchema[];
+  mixed: string[];
+  database?: boolean;
+}
+
+export interface FieldPage {
+  fields: FieldSchema[];
+  values: Record<string, EuiFieldValue>;
+}
+
+/** project.settings */
+export interface ProjectSettings {
+  pages: Record<string, FieldPage>;
+}
+
+/** Load profiles: `{key: [title, graphs]}`. */
+export type LoadProfiles = Record<string, [string, GraphModel[]]>;
+
+/** loadprofiles.library entry. */
+export interface LibraryProfile {
+  category: string;
+  item: string;
+  profile: [string, GraphModel[]];
+}
+
+/** library.catalogue */
+export interface LibraryCatalogue {
+  database: string;
+  categories: { category: string; items: string[] }[];
+}
+
+export interface CoordinationItem {
+  role: "device" | "damage" | "starting" | "limit" | "fault-min" | "fault-max";
+  uid: string | null;
+  curve: string | null;
+  model: GraphModel;
+}
+
+export interface CoordinationGraph {
+  title: string;
+  x_limits: number[];
+  y_limits: number[];
+  x_label: string;
+  y_label: string;
+  items: CoordinationItem[];
+}
+
+export interface CoordinationTab {
+  uid: string;
+  curve: "pcurve_l" | "pcurve_g" | "dcurve";
+  title: string;
+  element: FieldPage;
+  parameters: FieldPage;
+}
+
+/** protection.coordination */
+export interface Coordination {
+  graphs: { line?: CoordinationGraph; ground?: CoordinationGraph };
+  tabs: CoordinationTab[];
 }
 
 export interface ResultField {
@@ -234,7 +334,27 @@ export interface SheetDetail {
   elements: SheetElement[];
 }
 
+export interface FontWarning {
+  code: string;
+  caption: string;
+  family: string;
+  fallback: string;
+}
+
 /** settings.get: program settings pages. */
 export interface ProgramSettings {
-  pages: Record<string, { fields: EuiFieldSchema[]; values: Record<string, EuiFieldValue> }>;
+  pages: Record<string, FieldPage>;
+  library_dir: string;
+  font_warnings: FontWarning[];
+  drawing_font: { family: string; size: number | null };
+}
+
+/** protection.curve_field */
+export interface CurveField {
+  uid: string;
+  curve: string;
+  caption: string;
+  value: CurveData | null;
+  parameters: FieldPage;
+  loadable: boolean;
 }
