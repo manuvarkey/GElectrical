@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Manu Varkey
 //
-// Value of font fields: "<family> <size>", for example "osifont 7".
+// Value of font fields: "<family> <size>", for example "osifont 7". The
+// family may be empty (host default font): "10" or "".
 
 export interface EuiFontValue {
   family: string;
@@ -19,5 +20,5 @@ export function parseFontValue(text: string): EuiFontValue {
 }
 
 export function formatFontValue(value: EuiFontValue): string {
-  return value.size ? `${value.family} ${value.size}` : value.family;
+  return (value.size ? `${value.family} ${value.size}` : value.family).trim();
 }

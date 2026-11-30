@@ -251,7 +251,7 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await expect(dialog).toBeHidden();
 });
 
-test("font chooser with bundled fonts (A11) and selection list images (C01)", async ({ page }) => {
+test("font chooser with bundled fonts (A11), interface font and selection list images (C01)", async ({ page }) => {
   await startApp(page);
   await openProject(page, "sample_files/sample.gepro");
 
@@ -274,6 +274,40 @@ test("font chooser with bundled fonts (A11) and selection list images (C01)", as
   }>(page.request, "settings.get");
   expect(stored.pages.Interface!.values.report_font).toBe("Iosevka 11");
   expect(stored.font_warnings).toEqual([]);
+
+  // Interface font (M14): the system font by default, chosen from the same list
+  await ribbon(page, "View", "settings");
+  await program.getByRole("tab", { name: "Interface" }).click();
+  const ui = program.locator('[data-field="interface_font"]');
+  await expect(ui.getByRole("combobox")).toHaveValue("System font");
+  await ui.locator(".q-field").click();
+  await page.keyboard.type("Iose");
+  await page.getByRole("option", { name: "Iosevka", exact: true }).click();
+  await ui.getByRole("spinbutton", { name: "Font size (pt)" }).fill("12");
+  await ui.getByRole("spinbutton", { name: "Font size (pt)" }).press("Tab");
+  await program.getByTestId("pages-apply").click();
+  await expect(program).toBeHidden();
+  const rootStyle = (name: string) =>
+    page.evaluate((property) => document.documentElement.style.getPropertyValue(property), name);
+  expect(await rootStyle("--eui-font-family")).toContain("iosevka");
+  expect(await rootStyle("--eui-font-size")).toBe("16px");
+  // Back to the system font
+  await ribbon(page, "View", "settings");
+  await program.getByRole("tab", { name: "Interface" }).click();
+  await ui.locator(".q-field").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("System");
+  await page.getByRole("option", { name: "System font", exact: true }).click();
+  await ui.getByRole("spinbutton", { name: "Font size (pt)" }).fill("");
+  await ui.getByRole("spinbutton", { name: "Font size (pt)" }).press("Tab");
+  await program.getByTestId("pages-apply").click();
+  await expect(program).toBeHidden();
+  const reset = await backend<{ pages: Record<string, { values: Record<string, unknown> }> }>(
+    page.request,
+    "settings.get",
+  );
+  expect(reset.pages.Interface!.values.interface_font).toBe("");
+  expect(await rootStyle("--eui-font-family")).toBe("");
 
   // C01 (owner decision): the laying type list shows its pictures
   const cable = (await elementsOf(page, "element_line_cable"))[0]!;

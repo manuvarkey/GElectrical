@@ -75,6 +75,7 @@ export const FontsAndSelectionImages: Story = {
   args: {
     fields: [
       { code: "drawing_font", type: "font" as const, caption: "Drawing font" },
+      { code: "interface_font", type: "font" as const, caption: "Interface font" },
       {
         code: "laying",
         type: "str" as const,
@@ -83,13 +84,14 @@ export const FontsAndSelectionImages: Story = {
         selection_images: ["a1.svg", "c.svg"],
       },
     ],
-    values: { drawing_font: "osifont 7", laying: "C - Clipped direct" },
+    values: { drawing_font: "osifont 7", interface_font: "", laying: "C - Clipped direct" },
     fontFamilies: ["DejaVu Sans", "Iosevka", "osifont"],
+    fontDefaults: { interface_font: "System font" },
     images: { "a1.svg": square("#4a7"), "c.svg": square("#47a") },
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const size = canvas.getByRole("spinbutton", { name: "Font size (pt)" });
+    const size = canvas.getAllByRole("spinbutton", { name: "Font size (pt)" })[0]!;
     await userEvent.clear(size);
     await userEvent.type(size, "9");
     await userEvent.tab();

@@ -2,7 +2,8 @@
 <!-- Program settings (A11): the legacy pages Defaults, Interface and Paths
      from Python (settings.get / settings.set), with the theme (A13) on the
      Interface page: "Dark" stores the legacy dark theme setting and the
-     theme applies at once. Unavailable fonts are reported (A12). The user
+     theme applies at once; the interface font offers "System font" (no
+     family, the default). Unavailable fonts are reported (A12). The user
      library folder (C08) opens from the Paths page. -->
 <template>
   <FieldPagesDialog
@@ -12,6 +13,7 @@
     :busy="busy"
     :extra-dirty="choice !== theme.preference.value"
     :font-families="settings?.font_families"
+    :font-defaults="{ interface_font: 'System font' }"
     @close="emit('update:modelValue', false)"
     @apply="apply"
     @edit="(_page, code) => code === 'library_path' && emit('open-library')"

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=GElectrical
+GenericName=Electrical Network Analysis
+Comment=Design and analyse LV/MV electrical distribution networks
+Exec=gelectrical %F
+StartupNotify=true
+StartupWMClass=gelectrical
+Icon=com.kavilgroup.gelectrical
+MimeType=application/x-gelectrical-project;
+Categories=Science;Engineering;Electricity;
+Keywords=electrical;power flow;short circuit;voltage drop;pandapower;protection;schematic;
+Terminal=false

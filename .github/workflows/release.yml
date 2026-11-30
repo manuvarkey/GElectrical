@@ -1,0 +1,249 @@
+# Milestone M14 (distribution, ADR 0027): builds the release packages on a
+# version tag (vX.Y.Z) or on demand. PyInstaller cannot cross-compile, so the
+# backend sidecar is built on each target OS from the pixi environment, then
+# Tauri bundles it. The Snap repackages the Linux .deb; the Flatpak builds the
+# shell from source and installs the Linux sidecar archive. Tagged runs
+# collect everything in a draft GitHub release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WEASYPRINT_VERSION: "70.0" # same as pixi.toml [pypi-dependencies] (ADR 0016)
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    # macOS builds are unsigned and not yet verified on a clean machine
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04: glibc of the core22 snap and of older distributions
+          - name: Linux
+            os: ubuntu-22.04
+            bundles: deb
+            experimental: false
+          - name: Windows
+            os: windows-latest
+            bundles: nsis
+            experimental: false
+          - name: macOS
+            os: macos-14
+            bundles: app,dmg
+            experimental: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version=$(node -p "require('./modern/src-tauri/tauri.conf.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tauri.conf.json $version, tag $GITHUB_REF_NAME"; exit 1; }
+          grep -q "^version: '$version'" snapcraft.yaml || { echo "snapcraft.yaml is not $version"; exit 1; }
+
+      - uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          pixi-version: v0.85.0
+          environments: bundle
+          locked: true
+          cache: true
+
+      - name: Linux packages (Tauri, AppImage, headless display)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb file
+
+      - name: WeasyPrint executable (Windows, ADR 0016)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/weasyprint.zip" \
+            "https://github.com/Kozea/WeasyPrint/releases/download/v${WEASYPRINT_VERSION}/weasyprint-windows-onedir.zip"
+          sha256sum "$RUNNER_TEMP/weasyprint.zip"
+          mkdir -p "$RUNNER_TEMP/weasyprint"
+          unzip -q "$RUNNER_TEMP/weasyprint.zip" -d "$RUNNER_TEMP/weasyprint"
+
+      - name: Build the sidecar
+        if: runner.os != 'Windows'
+        run: pixi run -e bundle bundle-backend
+
+      - name: Build the sidecar (Windows)
+        if: runner.os == 'Windows'
+        run: pixi run -e bundle bundle-backend --weasyprint-dir "${{ runner.temp }}\weasyprint"
+
+      - name: Sidecar smoke test
+        shell: bash
+        run: |
+          exe=modern/src-tauri/resources/backend/gelectrical-backend
+          python=python3
+          extra=()
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            exe="$exe.exe"
+            python=python
+            extra=(--weasyprint modern/src-tauri/resources/weasyprint/weasyprint.exe)
+          fi
+          env -u DISPLAY "$python" tools/sidecar_smoke.py --fresh-cache --runs 1 --backend "$exe" "${extra[@]}" \
+            --out "$RUNNER_TEMP/sidecar-smoke" --json "$RUNNER_TEMP/sidecar-smoke.json"
+
+      - name: Sidecar archive (Flatpak)
+        if: runner.os == 'Linux'
+        run: |
+          version=$(node -p "require('./modern/src-tauri/tauri.conf.json').version")
+          mkdir -p dist
+          tar -C modern/src-tauri/resources/backend -czf "dist/gelectrical-backend-$version-linux-x86_64.tar.gz" .
+          sha256sum dist/*.tar.gz
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: npm dependencies
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modern/src-tauri
+
+      - name: Desktop bundles
+        if: runner.os != 'Windows'
+        run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
+
+      # AppImage without the sidecar in linuxdeploy's pass (ADR 0027)
+      - name: AppImage
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: python3 modern/bundle_appimage.py
+
+      - name: Desktop bundles (Windows)
+        if: runner.os == 'Windows'
+        run: npm run tauri:build:windows -- --bundles ${{ matrix.bundles }}
+
+      - name: Install and run the packaged app (Linux .deb)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./modern/src-tauri/target/release/bundle/deb/*.deb
+          test -f /usr/share/mime/packages/com.kavilgroup.gelectrical.xml
+          grep -q "application/x-gelectrical-project" /usr/share/applications/GElectrical.desktop
+          GELECTRICAL_POC_AUTORUN=1 timeout 600 xvfb-run -a gelectrical
+          sleep 2
+          if pgrep -f gelectrical-backend; then echo "Orphan backend process"; exit 1; fi
+
+      - name: Run the AppImage
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          GELECTRICAL_POC_AUTORUN=1 timeout 600 xvfb-run -a modern/src-tauri/target/release/bundle/appimage/*.AppImage
+          sleep 2
+          if pgrep -f gelectrical-backend; then echo "Orphan backend process"; exit 1; fi
+
+      - name: Collect bundles
+        shell: bash
+        run: |
+          mkdir -p dist
+          find modern/src-tauri/target/release/bundle -maxdepth 2 -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) \
+            -exec cp {} dist/ \;
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  snap:
+    needs: desktop
+    runs-on: ubuntu-22.04
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundles-Linux
+          path: modern/src-tauri/target/release/bundle/deb
+      - uses: snapcore/action-build@v1
+        id: snap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-snap
+          path: ${{ steps.snap.outputs.snap }}
+      # Tagged builds go to the edge channel; promote to stable from the Snap
+      # Store dashboard after the clean-machine check. Needs the
+      # SNAPCRAFT_STORE_CREDENTIALS secret.
+      - uses: snapcore/action-publish@v1
+        if: startsWith(github.ref, 'refs/tags/') && env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        with:
+          snap: ${{ steps.snap.outputs.snap }}
+          release: edge
+
+  flatpak:
+    # Same manifest as Flathub, with this checkout and the sidecar just built
+    needs: desktop
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundles-Linux
+          path: dist
+      # The archive keeps the sidecar's links and executable bits
+      - name: Linux sidecar
+        run: |
+          mkdir -p modern/src-tauri/resources/backend
+          tar -C modern/src-tauri/resources/backend -xzf dist/gelectrical-backend-*-linux-x86_64.tar.gz
+      - name: Local manifest
+        run: packaging/flathub/build-local.sh --manifest-only
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: gelectrical.flatpak
+          manifest-path: packaging/flathub/local.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-flatpak
+          path: gelectrical.flatpak
+
+  release:
+    needs: [desktop, snap, flatpak]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bundles-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.exe
+            dist/*.dmg
+            dist/*.tar.gz
+            dist/*.snap
+            dist/*.flatpak

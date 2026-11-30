@@ -6,7 +6,9 @@
   list (typing filters it; any typed family is accepted) and a size in
   points. The value is the text "<family> <size>" (for example "osifont 7");
   a change of either part commits the whole value. Families are previewed in
-  their own font where the browser has it.
+  their own font where the browser has it. With `defaultLabel` the list starts
+  with that entry (for example "System font"), which stands for no family:
+  the value is then the size alone, or empty.
 -->
 <template>
   <div class="eui-font-field" :title="tooltip">
@@ -22,7 +24,7 @@
       input-debounce="0"
       new-value-mode="add-unique"
       :for="id"
-      :model-value="mixed ? null : parsed.family"
+      :model-value="mixed ? null : shownFamily"
       :options="shown"
       :placeholder="mixed ? mixedPlaceholder : undefined"
       :readonly="readonly"
@@ -30,12 +32,16 @@
       :error-message="error"
       :aria-label="familyLabel"
       @filter="filter"
-      @update:model-value="commit(String($event ?? ''), parsed.size)"
+      @update:model-value="commit(familyOf($event), parsed.size)"
       @new-value="(value: string, done: (v: string) => void) => done(value)"
     >
       <template #option="scope">
         <QItem v-bind="scope.itemProps">
-          <QItemSection :style="{ fontFamily: `'${scope.opt}'` }">{{ scope.opt }}</QItemSection>
+          <QItemSection
+            :class="{ 'eui-font-field__default': isDefault(scope.opt) }"
+            :style="isDefault(scope.opt) ? undefined : { fontFamily: `'${scope.opt}'` }"
+            >{{ scope.opt }}</QItemSection
+          >
         </QItem>
       </template>
     </QSelect>
@@ -70,6 +76,8 @@ const props = withDefaults(
     tooltip?: string;
     familyLabel?: string;
     sizeLabel?: string;
+    /** First entry of the list, meaning no family (host default font). */
+    defaultLabel?: string;
   }>(),
   { familyLabel: "Font family", sizeLabel: "Font size (pt)" },
 );
@@ -77,10 +85,20 @@ const emit = defineEmits<{ commit: [value: string] }>();
 
 const parsed = computed(() => parseFontValue(props.modelValue));
 const query = ref("");
+const options = computed(() => (props.defaultLabel ? [props.defaultLabel, ...props.families] : props.families));
 const shown = computed(() => {
   const needle = query.value.toLowerCase();
-  return needle ? props.families.filter((f) => f.toLowerCase().includes(needle)) : props.families;
+  return needle ? options.value.filter((f) => f.toLowerCase().includes(needle)) : options.value;
 });
+const shownFamily = computed(() => parsed.value.family || props.defaultLabel || "");
+
+function isDefault(option: unknown): boolean {
+  return !!props.defaultLabel && option === props.defaultLabel;
+}
+
+function familyOf(option: unknown): string {
+  return isDefault(option) ? "" : String(option ?? "");
+}
 
 function filter(value: string, update: (fn: () => void) => void) {
   update(() => {
@@ -89,7 +107,7 @@ function filter(value: string, update: (fn: () => void) => void) {
 }
 
 function commit(family: string, size: number | null) {
-  if (props.readonly || !family) return;
+  if (props.readonly || (!family && !props.defaultLabel)) return;
   const value = formatFontValue({ family, size });
   if (value !== props.modelValue || props.mixed) emit("commit", value);
 }
@@ -104,6 +122,9 @@ function commit(family: string, size: number | null) {
 .eui-font-field__family {
   flex: 1;
   min-width: 0;
+}
+.eui-font-field__default {
+  font-style: italic;
 }
 .eui-font-field__size {
   width: 4.5rem;

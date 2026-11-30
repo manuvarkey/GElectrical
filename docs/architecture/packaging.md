@@ -1,19 +1,21 @@
 # Packaging and distribution
 
 Status: **proposed architecture; decisions accepted 2026-11-26** (PyInstaller
-onedir, Python 3.14, WeasyPrint executable on Windows); M5 records measurements.
+onedir, Python 3.14, WeasyPrint executable on Windows); M5 records measurements;
+M14 channels and release workflow *current* (section 11,
+[ADR 0027](../decisions/0027-distribution.md), proposed).
 Navigation: [index](../README.md) · [backend](backend.md) ·
 [ADR 0010](../decisions/0010-python-environment-and-sidecar.md) ·
 [ADR 0015](../decisions/0015-python-and-pandapower-versions.md) ·
 [ADR 0016](../decisions/0016-weasyprint-windows-executable.md).
 
-## 1. Current distribution
+## 1. Legacy distribution (GTK application, until M15)
 
 | Channel | Mechanism | Files |
 | --- | --- | --- |
 | Windows | PyInstaller bundle + NSIS installer | `pyinstaller_spec.spec`, `installer.nsi` |
 | Flatpak | GNOME 46 runtime; builds GEOS and Python deps | `com.kavilgroup.gelectrical.json`, `build_flatpak.sh` |
-| Snap | core22 | `snapcraft.yaml`, `snap/` |
+| Snap | core22 | `packaging/legacy/snapcraft.yaml`, `packaging/legacy/snap/` (moved in M14) |
 | Python package | `setup.py`, `MANIFEST.in` | legacy |
 | Development | pixi (conda-forge; pandapower and WeasyPrint from PyPI), Python 3.14 | `pixi.toml`, `pixi.lock` |
 
@@ -170,11 +172,31 @@ Linux measurements (2026-11-29): window 0.7–0.9 s, backend ready 1.4 s
 warm and 5.9 s on the first start (font cache), first analysis 3.0–3.5 s,
 `.deb` 371 MiB; full table in ADR 0010.
 
-AppImage is not built in M5: in the first CI run (Ubuntu 22.04) Tauri's
-`linuxdeploy` step failed on the AppImage with the onedir resources (not
-investigated); the `.deb` from the same run was built. AppImage moves to
-M14 together with the installed-size work.
+AppImage was not built in M5: Tauri's `linuxdeploy` step failed on the
+AppImage with the onedir resources; M14 found the cause and builds it
+separately (section 11).
 
-Not yet covered: macOS, code signing, Flatpak and Snap (M14). The bundled
-fonts (ADR 0026) and the MCP SDK (M13) are in the sidecar spec; their
-behaviour in installed packages on Windows is not yet checked.
+The bundled fonts (ADR 0026) and the MCP SDK (M13) are in the sidecar spec;
+their behaviour in installed packages on Windows is not yet checked.
+
+## 11. M14 distribution (current)
+
+Decisions: [ADR 0027](../decisions/0027-distribution.md) (proposed).
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Release workflow | `.github/workflows/release.yml` | `v*` tags or manual. Per OS: pixi sidecar, sidecar smoke test, Tauri bundles (Ubuntu 22.04 `.deb` + AppImage, Windows NSIS + WeasyPrint, macOS 14 `.app`/`.dmg` allowed to fail); Linux installs the `.deb`, checks MIME and desktop files and runs the autorun and the AppImage autorun with orphan checks; then Snap, Flatpak and a draft GitHub release. The tag must match `tauri.conf.json` and `snapcraft.yaml` |
+| Bundle configuration | `modern/src-tauri/tauri.conf.json` | Version 2.0.0; targets `deb`, `appimage`, `nsis`, `app`, `dmg`; `.gepro` file association (`application/x-gelectrical-project`); `.deb` desktop template, MIME and metainfo files; licence file; macOS 11+ |
+| Linux desktop files | `packaging/linux/` | Desktop file and `.deb` template (`%F`), shared-mime-info XML (`*.gepro`, subclass of `application/zip`), AppStream metainfo (validated with `appstreamcli`), scalable icon |
+| AppImage | `modern/bundle_appimage.py`, `tauri.appimage.conf.json` | linuxdeploy deploys the dependencies of every ELF file of the AppDir; with the sidecar inside it pulled host BLAS/LAPACK/gfortran and failed on `libcblas.so.3` (the sidecar's own copy). The script bundles the AppImage without `backend/`, extracts it, copies the sidecar into `usr/lib/GElectrical/backend` and repacks it with the appimagetool of Tauri's cached linuxdeploy plugin. It first removes the sidecar a previous `.deb` build left in `target/release/` |
+| Snap | `snapcraft.yaml` | Repackages the release `.deb` (core22, gnome extension, home, removable media, network, network-bind); tagged builds go to the edge channel when `SNAPCRAFT_STORE_CREDENTIALS` is set |
+| Flatpak | `packaging/flathub/` | GNOME 51 manifest: shell built offline from `cargo-sources.json` and `node-sources.json` (`generate-sources.py`), dialog plugin on the XDG portal (`flatpak-portal` Cargo feature), sidecar archive `gelectrical-backend-<version>-linux-x86_64.tar.gz` of the release in `/app/lib/GElectrical/backend`; x86_64 only (`flathub.json`); no filesystem permission (portals). `build-local.sh` builds it from the working tree and the local sidecar |
+| Opening folders and outputs | `open_local` in `modern/src-tauri/src/lib.rs` | Replaces the opener path scope: existing folders and output files (PDF, HTML, JSON, CSV, XLSX, ODS, SVG, PNG, TXT, log, Markdown) open with the system; programs and scripts are refused |
+| Sidecar environment | `modern/src-tauri/src/sidecar.rs` | The frozen sidecar starts without `LD_LIBRARY_PATH` and `LD_PRELOAD`, which the AppImage and Snap launchers set for the shell |
+| macOS | `RunEvent::Opened` in `lib.rs`, `icons/icon.icns` | Files opened from Finder join the open queue; unsigned builds |
+
+Release steps: bump the version in `tauri.conf.json`, `snapcraft.yaml`,
+`modern/src-tauri/Cargo.toml` and the metainfo `<releases>`; tag `vX.Y.Z`;
+check the draft release; record the clean-machine checks in the validation
+log; for Flathub update the sidecar archive URL and sha256 and the git tag,
+and regenerate the source lists after lock-file changes.

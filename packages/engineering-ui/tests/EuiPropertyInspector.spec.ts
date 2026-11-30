@@ -106,6 +106,22 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "report_font", value: "Iosevka 12" }]);
   });
 
+  it("offers a default font choice that stores no family", async () => {
+    const fields = [{ code: "interface_font", type: "font" as const, caption: "Interface font" }];
+    const wrapper = setup({
+      fields,
+      values: { interface_font: "" },
+      fontFamilies: ["Iosevka"],
+      fontDefaults: { interface_font: "System font" },
+    });
+    expect(wrapper.get<HTMLInputElement>('[data-field="interface_font"] input[role="combobox"]').element.value).toBe(
+      "System font",
+    );
+    const size = wrapper.get<HTMLInputElement>('[data-field="interface_font"] input[type="number"]');
+    await size.setValue("11");
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "interface_font", value: "11" }]);
+  });
+
   it("draws selection images given by the host", () => {
     const fields = [
       {
@@ -129,5 +145,8 @@ describe("font values", () => {
     expect(parseFontValue("DejaVu Sans Bold 10")).toEqual({ family: "DejaVu Sans Bold", size: 10 });
     expect(parseFontValue("monospace")).toEqual({ family: "monospace", size: null });
     expect(formatFontValue({ family: "osifont", size: 7 })).toBe("osifont 7");
+    expect(parseFontValue("11")).toEqual({ family: "", size: 11 });
+    expect(formatFontValue({ family: "", size: 11 })).toBe("11");
+    expect(formatFontValue({ family: "", size: null })).toBe("");
   });
 });

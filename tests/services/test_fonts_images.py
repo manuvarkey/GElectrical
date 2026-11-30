@@ -32,6 +32,29 @@ def test_settings_list_installed_and_bundled_fonts(runtime):
     assert 'drawing_font' not in defaults and 'report_font' not in defaults
 
 
+def test_interface_font_defaults_to_the_system_font(runtime):
+    data = runtime.call('settings.get')
+    assert data['pages']['Interface']['values']['interface_font'] == ''
+    assert data['interface_font'] == {'family': '', 'size': None}
+    data = runtime.call('settings.set', {'values': {'Interface': {'interface_font': 'Iosevka 11'}}})
+    assert data['interface_font'] == {'family': 'iosevka', 'size': 11}
+    data = runtime.call('settings.set', {'values': {'Interface': {'interface_font': '12'}}})
+    assert data['interface_font'] == {'family': '', 'size': 12}   # system font, own size
+
+
+def test_unavailable_interface_font_falls_back_to_the_system_font(tmp_path, monkeypatch):
+    from modern.backend.services import settings as settings_service
+    monkeypatch.setattr(settings_service, 'installed_font_families', lambda: {'dejavu sans'})
+    store = settings_service.SettingsStore(str(tmp_path), persist=False)
+    store.update({'Interface': {'interface_font': 'Nonexistent Font 10'}})
+    assert store.effective_fonts['interface_font'] == ('', 10)
+    warning = [w for w in store.font_warnings if w['code'] == 'interface_font']
+    assert warning and warning[0]['fallback'] == 'system font'
+    store.update({'Interface': {'interface_font': 'DejaVu Sans 10'}})
+    assert store.effective_fonts['interface_font'] == ('dejavu sans', 10)
+    assert not [w for w in store.font_warnings if w['code'] == 'interface_font']
+
+
 def test_selection_images_are_served_for_every_field_that_names_them(runtime):
     names = set()
     for element in runtime.call('catalog.element_types', {'advanced': True})['types']:

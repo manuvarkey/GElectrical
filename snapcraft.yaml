@@ -1,67 +1,55 @@
 name: gelectrical
-adopt-info: gelectrical
-license: GPL-3.0+
-icon: snap/gui/gelectrical.svg
+title: GElectrical
+version: '2.0.0'
+summary: Design and analyse LV/MV electrical distribution networks
 description: |
-    GElectrical is a free and opensource electrical system analysis software for LV/MV electrical distribution networks. Following features are currently implemented.
+  GElectrical models low and medium voltage electrical distribution networks as schematics and analyses them with pandapower.
 
-    * Schematic capture.
-    * Pandapower network generation from schematic.
-    * Power flow time series analysis (Symmetric and Assymetric).
-    * Power flow with diversity factors (Symmetric and Assymetric).
-    * Voltage drop analysis.
-    * Short circuit analysis (Symmetric and SLG).
-    * Coordination analysis for power supply protection devices with support for CB and fuse protection curves; damage curves for transformers, cables and motors.
-    * Support for daily load curves for load elements.
-    * Support for arriving network parameters for custom geometry OH lines.
-    * Support for modeling networks with mixed TN-S/ TN-C/ TT/ IT earthing systems.
-    * Electrical rules check for checking conformity with IEC/ local electrical guidelines.
-    * Print and export of drawings to pdf.
-    * Generation of analysis reports.
-
-    GElectrical uses pandapower as the backend for implementing power flow related functionality like voltage drop and short circuit analysis.
-    
-    
+  * Schematic editor with an element palette, several sheets, cross references and assemblies.
+  * Power flow (symmetric and asymmetric, with diversity factors or daily load profiles) and voltage drop.
+  * Symmetric and line to ground short circuit analysis.
+  * Protection coordination with circuit breaker and fuse curves and damage curves of transformers, cables and motors.
+  * Networks with mixed TN-S, TN-C, TT and IT earthing systems.
+  * Electrical rules check against IEC and local guidelines.
+  * Analysis reports and drawings exported to PDF.
+  * Optional local MCP server for AI assistants.
+license: GPL-3.0-or-later
+icon: packaging/linux/icons/hicolor/scalable/apps/com.kavilgroup.gelectrical.svg
 grade: stable
 base: core22
 confinement: strict
+# The .deb is built on Ubuntu 22.04 (the glibc of core22) by the release
+# workflow (.github/workflows/release.yml) and repackaged here (ADR 0027).
+# The legacy GTK snap is kept in packaging/legacy/ until M15.
 architectures:
-  - build-on: arm64
   - build-on: amd64
 
 apps:
   gelectrical:
-    command: bin/gelectrical_launcher.py
+    command: usr/bin/gelectrical
+    desktop: usr/share/applications/com.kavilgroup.gelectrical.desktop
     extensions: [gnome]
+    common-id: com.kavilgroup.gelectrical
     plugs:
       - home
       - removable-media
-    slots:
-      - gelectrical
-    common-id: com.kavilgroup.gelectrical
-    
-slots:
-  gelectrical:
-    interface: dbus
-    bus: session
-    name: com.kavilgroup.gelectrical
+      # Local MCP server for AI assistants on the same machine
+      - network
+      - network-bind
+# No D-Bus slot for tauri-plugin-single-instance: a dbus slot needs a Snap
+# Store declaration. Without it each launch opens its own window.
 
 parts:
   gelectrical:
-    plugin: python
-    source: .
-    python-requirements: [requirements.txt]
-    build-packages:
-      - libgeos-dev
-    stage-packages:
-      - geos-bin
-    parse-info: [app/share/metainfo/com.kavilgroup.gelectrical.appdata.xml]
-    
-  copyexec:
-   plugin: dump
-   source: .
-   organize:
-     gelectrical_launcher.py: bin/gelectrical_launcher.py
-   stage:
-     - bin/gelectrical_launcher.py
-
+    plugin: dump
+    source: modern/src-tauri/target/release/bundle/deb/GElectrical_2.0.0_amd64.deb
+    source-type: deb
+    # No stage-packages: the gnome extension's runtime ships libwebkit2gtk-4.1
+    # (staging it from the archive shadows the runtime's Mesa; GEstimator 3.0.1)
+    override-build: |
+      craftctl default
+      install -Dm644 "$CRAFT_PROJECT_DIR/packaging/linux/applications/com.kavilgroup.gelectrical.desktop" \
+        "$CRAFT_PART_INSTALL/usr/share/applications/com.kavilgroup.gelectrical.desktop"
+      sed -i 's|^Icon=.*|Icon=${SNAP}/meta/gui/icon.svg|' \
+        "$CRAFT_PART_INSTALL/usr/share/applications/com.kavilgroup.gelectrical.desktop"
+      rm -f "$CRAFT_PART_INSTALL/usr/share/applications/GElectrical.desktop"

@@ -118,6 +118,7 @@
               :id="row.id"
               :model-value="stringValue(row.field.code)"
               :families="fontFamilies ?? []"
+              :default-label="fontDefaults?.[row.field.code]"
               :readonly="row.readonly"
               :error="errors[row.field.code]"
               :mixed="row.mixed"
@@ -207,6 +208,8 @@ export interface EuiPropertyInspectorProps {
   openLabel?: string;
   /** Font families offered by font fields (without it they are text fields). */
   fontFamilies?: string[];
+  /** Font fields that may have no family, by code: caption of that choice (for example "System font"). */
+  fontDefaults?: Record<string, string>;
   /** Image URLs by name for `selection_images` of selection lists. */
   images?: Record<string, string>;
 }

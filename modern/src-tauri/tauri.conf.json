@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "GElectrical",
   "mainBinaryName": "gelectrical",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "identifier": "com.kavilgroup.gelectrical",
   "build": {
     "frontendDist": "../dist",
@@ -29,11 +29,50 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "nsis"],
+    "targets": ["deb", "appimage", "nsis", "app", "dmg"],
+    "publisher": "Manu Varkey",
+    "copyright": "Copyright © Manu Varkey. Licensed under GPL-3.0-or-later.",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../../LICENSE",
+    "homepage": "https://github.com/manuvarkey/GElectrical",
     "category": "Utility",
     "shortDescription": "LV/MV electrical network analysis",
-    "license": "GPL-3.0-or-later",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "longDescription": "GElectrical models low and medium voltage electrical distribution networks as schematics and analyses them with pandapower: power flow, voltage drop, short circuit, protection coordination and electrical rules checks, with reports and drawings exported to PDF.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["gepro"],
+        "name": "GElectrical project",
+        "description": "GElectrical project",
+        "role": "Editor",
+        "mimeType": "application/x-gelectrical-project"
+      }
+    ],
+    "linux": {
+      "deb": {
+        "section": "science",
+        "desktopTemplate": "../../packaging/linux/deb.desktop",
+        "files": {
+          "/usr/share/mime/packages/com.kavilgroup.gelectrical.xml": "../../packaging/linux/mime/com.kavilgroup.gelectrical.xml",
+          "/usr/share/metainfo/com.kavilgroup.gelectrical.metainfo.xml": "../../packaging/linux/metainfo/com.kavilgroup.gelectrical.metainfo.xml"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/mime/packages/com.kavilgroup.gelectrical.xml": "../../packaging/linux/mime/com.kavilgroup.gelectrical.xml"
+        }
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
     "windows": {
       "nsis": {
         "installMode": "both"

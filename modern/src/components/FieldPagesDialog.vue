@@ -26,6 +26,7 @@
           :errors="errors[page] ?? {}"
           :label="`${title} – ${page}`"
           :font-families="fontFamilies"
+          :font-defaults="fontDefaults"
           :data-testid="`page-${page}`"
           @change="change"
           @edit="emit('edit', page, $event)"
@@ -69,6 +70,8 @@ const props = withDefaults(
     extraDirty?: boolean;
     /** Font families of font fields (A11: installed and bundled fonts). */
     fontFamilies?: string[];
+    /** Font fields that may use the default font: code -> caption of that choice. */
+    fontDefaults?: Record<string, string>;
   }>(),
   { errors: () => ({}), busy: false, extraDirty: false },
 );

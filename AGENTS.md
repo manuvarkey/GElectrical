@@ -39,7 +39,10 @@ print through the system PDF viewer, report and drawing parity tests;
 ADR 0024) and the M13 MCP server (`modern/backend/mcp/`: official SDK,
 stateless local HTTP inside the backend, eighteen tools on the owner
 thread, skills in `modern/backend/data/skills/`, Assistant ribbon tab, MCP
-settings and AI changes panel; ADR 0025).
+settings and AI changes panel; ADR 0025); M14 distribution is in progress
+(`.github/workflows/release.yml`, `packaging/linux/`, `packaging/flathub/`,
+root `snapcraft.yaml`, `modern/bundle_appimage.py`; legacy snap in
+`packaging/legacy/`; ADR 0027).
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -112,6 +115,7 @@ pixi run -e test test # regression baseline (pytest; needs a display / xvfb-run)
 pixi run -e test test-services  # service, undo-label, baseline-through-services, protocol, MCP tests
 pixi run -e bundle bundle-backend   # frozen backend sidecar -> modern/src-tauri/resources/ (M5)
 pixi run sidecar-smoke [--backend <frozen exe>]   # protocol smoke test + timings (M5)
+python3 modern/bundle_appimage.py   # Linux AppImage with the sidecar (after bundle-backend; M14)
 pixi run python ...   # any ad-hoc script inside the env
 ```
 
@@ -254,6 +258,10 @@ modern/backend/              headless backend (M4): runtime (owner thread, sessi
 packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): theme, icons,
                              shell components, inspector, drawing utilities, charts (ECharts);
                              Storybook and Vitest tests
+packaging/linux/             desktop file, .deb desktop template, MIME XML, AppStream metainfo, icon (M14)
+packaging/flathub/           Flathub manifest (shell from source + sidecar archive), source lists, local build
+packaging/legacy/            legacy GTK snap (until M15)
+snapcraft.yaml               Snap of the Tauri app (repackages the release .deb, M14)
 sample_files/                sample .gepro projects (used by the smoke test)
 tools/                       smoke test, headless_run.py, measure_services.py, sidecar_smoke.py,
                              schematic_poc_bench.mjs, schematic/export.py (symbols, fixtures),

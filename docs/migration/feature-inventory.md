@@ -21,7 +21,7 @@ Update status only with evidence.
 | --- | --- | --- | --- | --- |
 | A01 | New project | App action `new`; opens a new window with default settings | M9 | Done (M9: rail *+* and `Ctrl+N` create a document session; Vitest and workflows) |
 | A02 | Open project | Popover with recent projects, *Other Projects...* file chooser; confirms discard of unsaved changes | M9 | In progress (M9: *Open* shows recent projects and *Other projects…*; opening in a browser workflow verified; Tauri file dialog in the packaged app not yet checked) |
-| A03 | Open from command line / file manager / drag-and-drop | `do_open`, `do_command_line`, `drag_data_received` on window | M9 | In progress (M9: command-line `.gepro` files and the second-instance hand-over verified in the packaged Linux build and, through "Open with", in the packaged Windows build; drag-and-drop implemented, not yet checked; file association M14) |
+| A03 | Open from command line / file manager / drag-and-drop | `do_open`, `do_command_line`, `drag_data_received` on window | M9 | In progress (M9: command-line `.gepro` files and the second-instance hand-over verified in the packaged Linux build and, through "Open with", in the packaged Windows build; drag-and-drop implemented, not yet checked; file association added in M14 (`.gepro` in every bundle, macOS Finder events); clean-machine double-click check pending) |
 | A04 | Recent projects list | Stored in program settings; shown in open popover | M9 | Done (M9: `recent.json` in the user data directory, `recent.list`/`recent.remove`; service tests and workflows) |
 | A05 | Save (`Ctrl+S`) | Writes `.gepro` ZIP in place; first save prompts for path | M9 | Done (M9: `Ctrl+S` saves in place, atomic with `.bak`; first save goes to *Save as*; workflows) |
 | A06 | Save As | File chooser with overwrite confirmation, `.gepro` extension enforced | M9 | In progress (M9: *Save as* adds `.gepro`; browser workflows verified; overwrite confirmation is the native save dialog, not yet checked in a packaged build) |
@@ -29,7 +29,7 @@ Update status only with evidence.
 | A08 | Window title shows project file | `set_title` | M9 | Done (M9: file name and `*` when unsaved; workflows) |
 | A09 | Multiple windows | One `MainWindow` per *New* action | M9 | Changed (approved 2026-11-30; document rail, one backend session per project; implemented in M9, ADR 0021) |
 | A10 | Project settings dialog | Pages Information, Simulation, Reports, Rules Check (`FieldViewDialog`), undoable | M11 | Done (M11: *Home › Project settings*, four pages from `project.settings`, all changes applied in one `project.set_settings` entry `Update project settings`; rejected values keep the dialog open; `modern/e2e/properties.spec.ts`, `tests/services/test_properties.py`) |
-| A11 | Program settings dialog | Defaults (title block fields), Interface (dark theme, advanced mode, show graphs, drawing/graph/report fonts), Paths (user library) | M11 | Changed (approved 2026-11-30 with the owner's font decision; M11: legacy pages from `settings.get`/`settings.set`; *Enable dark theme* is a system/light/dark choice applied at once, *Dark* stores `dark_mode`; owner-review branch: font fields choose a family from the installed fonts and the bundled osifont and Iosevka, with the size apart; osifont is the drawing default and Iosevka the report default, both bundled (`gelectrical/fonts/`); the graph font does not affect ECharts; ADR 0023, ADR 0026; `modern/e2e/properties.spec.ts`) |
+| A11 | Program settings dialog | Defaults (title block fields), Interface (dark theme, advanced mode, show graphs, drawing/graph/report fonts), Paths (user library) | M11 | Changed (approved 2026-11-30 with the owner's font decision; M11: legacy pages from `settings.get`/`settings.set`; *Enable dark theme* is a system/light/dark choice applied at once, *Dark* stores `dark_mode`; owner-review branch: font fields choose a family from the installed fonts and the bundled osifont and Iosevka, with the size apart; osifont is the drawing default and Iosevka the report default, both bundled (`gelectrical/fonts/`); the graph font does not affect ECharts; ADR 0023, ADR 0026; `modern/e2e/properties.spec.ts`); M14 branch: new *Interface Font* setting (`interface_font`, empty by default: the system font), offered as *System font* first in the same font list, size in points; applied to the window through the EngineeringUI theme; awaiting approval as an addition) |
 | A12 | Bad font settings warning | `check_for_bad_font_settings` warns about unavailable fonts | M11 | Done (M11: unavailable fonts found with Matplotlib's font list fall back to `monospace` with a start-up warning and a note in the settings dialog; stored values kept; `tests/services/test_properties.py`) |
 | A13 | Dark theme | Program setting; adjusts drawing colours; restart required | M6 | Changed (approved 2026-11-30; M11: theme choice in the settings dialog, applied without restart; `dark_mode` selects the dark theme at start-up; `modern/e2e/properties.spec.ts`) |
 | A14 | Advanced mode | Hides `ADVANCED_ELEMENTS` from palette unless enabled | M10 | Done (M10: the palette shows advanced elements with the program setting *Interface → advanced mode*, which its check box changes; `modern/e2e/editing.spec.ts`) |
@@ -38,7 +38,7 @@ Update status only with evidence.
 | A17 | About dialog | `aboutdialog.glade` | M9 | Done (M9: *Help → About*; workflows) |
 | A18 | Status/info bar messages | Info/warning/error infobar with timeout | M6 | Not started |
 | A19 | Progress display for long operations | `ProgressRevealer` with messages and fraction | M9 | Done (M9: job stage and percentage in the status bar with a busy indicator; cancel between stages) |
-| A20 | Splash screen | `SplashScreen` at startup | M14 | Not started (may be dropped if startup is fast) |
+| A20 | Splash screen | `SplashScreen` at startup | M14 | Dropped (proposed in ADR 0027, awaiting approval: the window shows in under 1 s and the backend starts while it loads) |
 | A21 | Show/hide left and right panes | Header bar toggles | M6 | Not started |
 | A22 | Logging to user log directory | `gelectrical_launcher.py` | M4 | In progress (M4: backend logs to stderr and `<user data>/logs/gelectrical-backend.log`; Done with the desktop shell, M9) |
 
@@ -135,11 +135,14 @@ Update status only with evidence.
 
 | ID | Feature | Current behaviour / location | Target | Status |
 | --- | --- | --- | --- | --- |
-| G01 | Windows installer | NSIS + PyInstaller | M14 | Not started |
-| G02 | Flatpak (Flathub) | GNOME runtime manifest | M14 | Not started |
-| G03 | Snap | core22 | M14 | Not started |
-| G04 | `.gepro` file association and MIME type | Desktop file, appdata | M14 | Not started |
+| G01 | Windows installer | NSIS + PyInstaller | M14 | In progress (Tauri NSIS with the sidecar and WeasyPrint built by `release.yml`; unsigned; clean-machine check pending; ADR 0027) |
+| G02 | Flatpak (Flathub) | GNOME runtime manifest | M14 | In progress (`packaging/flathub/`: GNOME 51, shell from source, release sidecar archive, portals; Flathub submission and approval of the binary sidecar pending; ADR 0027) |
+| G03 | Snap | core22 | M14 | In progress (`snapcraft.yaml` repackages the `.deb`; legacy snap in `packaging/legacy/`; store upload and clean-machine check pending; ADR 0027) |
+| G04 | `.gepro` file association and MIME type | Desktop file, appdata | M14 | Done (`bundle.fileAssociations`, `application/x-gelectrical-project`, `packaging/linux/` desktop, MIME and metainfo files in the `.deb`, AppImage, Snap and Flatpak; checked in the built `.deb`; ADR 0027) |
 | G05 | osifont for schematics | Recommended user install | M14 | Changed (approved 2026-11-26: bundle osifont, GPL-3.0 with font exception; done on the owner-review branch: `gelectrical/fonts/osifont.ttf` registered at start-up and used by the frontend; ADR 0026) |
+| G06 | Linux `.deb` and AppImage | None (new channels) | M14 | In progress (Ubuntu 22.04 builds in `release.yml`; AppImage repacked with the sidecar by `modern/bundle_appimage.py`; local AppImage autorun passed; clean-machine checks pending; ADR 0027) |
+| G07 | macOS application | None | M14 (optional) | In progress (unsigned `.app`/`.dmg` job in `release.yml`, allowed to fail; never built or run yet) |
+| G08 | Release workflow | Manual builds | M14 | In progress (`.github/workflows/release.yml`: tag check, per-OS bundles, Snap, Flatpak, draft release; not yet run on GitHub) |
 
 ## Parity acceptance
 

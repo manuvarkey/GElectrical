@@ -107,11 +107,12 @@ jobs:
 
       - name: Bundle the Tauri shell (Linux)
         if: runner.os == 'Linux'
-        run: npm run tauri:build
+        # AppImage needs modern/bundle_appimage.py (release workflow, ADR 0027)
+        run: npm run tauri:build -- --bundles deb
 
       - name: Bundle the Tauri shell (Windows)
         if: runner.os == 'Windows'
-        run: npm run tauri:build:windows
+        run: npm run tauri:build:windows -- --bundles nsis
 
       - name: Install and run the packaged app (Linux .deb)
         if: runner.os == 'Linux'

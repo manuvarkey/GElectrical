@@ -52,11 +52,15 @@ export async function openUrl(url: string): Promise<void> {
   await open(url);
 }
 
-/** Opens a file (for example an exported PDF) with the system viewer. */
+/**
+ * Opens a folder in the file manager or an output file (for example an
+ * exported PDF) with the system viewer. The shell accepts existing folders
+ * and output file types only (`open_local`).
+ */
 export async function openPath(path: string): Promise<void> {
   if (!inTauri()) return;
-  const { openPath: open } = await import("@tauri-apps/plugin-opener");
-  await open(path);
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_local", { path });
 }
 
 export async function setWindowTitle(title: string): Promise<void> {

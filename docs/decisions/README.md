@@ -38,6 +38,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0024](0024-analysis-results-reports.md) | Analysis settings, results, messages and outputs: settings dialog storing the values, rules check as its own command, export folder in the job, result graphs, message targets in the warning colour, clear and print, output parity evidence | Proposed (implemented in M12) |
 | [0025](0025-mcp-server-implementation.md) | MCP server: SDK low-level server on stateless local HTTP in the backend, owner-thread tools with listener generation, eighteen intent-level tools in one transaction per call, skills as resources, AI changes review | Proposed (implemented in M13) |
 | [0026](0026-owner-review-fonts-links-images.md) | Bundled osifont and Iosevka registered per process, font chooser, link dialog with the drawing, selection list images | Accepted |
+| [0027](0027-distribution.md) | Distribution: version 2.0.0, release workflow, `.gepro` association, AppImage without the sidecar in linuxdeploy, Snap from the `.deb`, Flatpak with the sidecar archive, `open_local`, no splash screen | Proposed |
 
 ## Template
 
