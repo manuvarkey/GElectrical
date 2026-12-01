@@ -126,7 +126,7 @@ Update status only with evidence.
 | F01 | Export drawing PDF | All sheets, vector, PDF metadata | M12 | Done (sheets of the exported copy equal the baseline rasters; one page per sheet) |
 | F02 | Print drawings | `Gtk.PrintOperation` with page selection | M12 | Changed (approved 2026-11-26: print via generated PDF and OS viewer; M12 *Print*, Ctrl+P) |
 | F03 | Project report (HTML + PDF) | Jinja2 + WeasyPrint; sections controlled by *Reports* settings | M12 | Done (report text equals the baseline on every project with a report) |
-| F04 | Report graphs | Matplotlib SVG images | M12 | Done (report text parity includes the graph images) |
+| F04 | Report graphs | Matplotlib SVG images | M12 | Done (report text parity includes the graph images); 2026-12-01: written as plain SVG by `GraphImage` itself, Matplotlib no longer used (ADR 0028) |
 | F05 | Bill of quantities in report | Aggregated element quantities | M12 | Done (report text parity) |
 | F06 | Analysis export folder | pandapower HTML, element graph HTML, pandapower JSON, report, drawing | M12 | Done (written by a completed run with export on; legacy file set) |
 | F07 | pandapower JSON export | `pp.to_json` | M12 | Done (M9 export command; F06 folder) |
