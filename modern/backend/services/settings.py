@@ -102,8 +102,9 @@ class SettingsStore:
         """Legacy ``check_for_bad_font_settings`` (A12): unavailable fonts fall
         back to ``monospace`` (stored values are kept) and are listed in
         ``font_warnings``; then the fonts apply to the style when enabled"""
-        families = installed_font_families() if families is None else families
         interface = self.values['Interface']
+        if families is None:
+            families = self._font_families(interface)
         effective, warnings = {}, []
         for code, caption in FONT_SETTINGS:
             family, size = font_str_parse(interface[code]['value'])
@@ -131,6 +132,20 @@ class SettingsStore:
             style.REPORT_GRAPH_FONT_FACE, style.REPORT_GRAPH_FONT_SIZE = effective['report_graph_font'][0], \
                 effective['report_graph_font'][1] or style.REPORT_GRAPH_FONT_SIZE
         return warnings
+
+    @staticmethod
+    def _font_families(interface):
+        """Installed font families for :meth:`check_fonts`. When every
+        configured family is generic, bundled or empty (the defaults), none
+        needs looking up and the bundled and generic names are returned
+        without loading Matplotlib's font list (backend start time, packaging
+        section 6); otherwise :func:`installed_font_families`."""
+        known = set(GENERIC_FONTS) | {name.lower() for name in fonts.bundled_families()}
+        codes = [code for code, _caption in FONT_SETTINGS] + ['interface_font']
+        configured = {font_str_parse(interface[code]['value'])[0] for code in codes}
+        if configured <= known | {''}:
+            return known
+        return installed_font_families()
 
     def _load(self):
         try:

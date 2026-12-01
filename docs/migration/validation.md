@@ -1362,3 +1362,118 @@ Branched from `master` at `7af369b` (after PR #43). Committed on the branch with
   opening from a file manager, the Flatpak window and portals, the Snap.
 - The interface font by eye in the Tauri window and both themes.
 - Agreed installer size and start-time targets (owner).
+
+## 2026-12-01 — Backend start time: lazy heavy imports and warm-up (branch `claude/vibrant-gagarin-6af6b7`)
+
+Status: **implemented; measured on Windows 11 (development backend and
+frozen sidecar).** Started from `master` 53cf519 on 2026-11-30, moved onto
+`master` 3b93b63 (M11–M14) on 2026-12-01. Nothing committed at the time
+of this entry.
+
+- Trigger: under `npm run tauri:dev` on Windows the backend took about 14 s
+  from *Backend starting* to its first answer. `python -X importtime` on the
+  real start path (`modern.backend` → `Runtime` → `registry.load_services()`)
+  showed 7.5 s of imports: pandapower 4.4 s (Matplotlib `pyplot` through
+  `pandapower.plotting` 1.4 s, Numba, openpyxl, SciPy), pandas 0.9 s, SciPy
+  `interpolate` 0.8 s (`elementmodel.switch` → `model.protection` →
+  `core.interpolation`), networkx 0.8 s (`model.networkmodel`), and through
+  `gelectrical.reports` pandas (`reports.tables`) and Matplotlib
+  (`reports.graph`). On `master` 3b93b63 the bundled fonts (ADR 0026) added
+  Matplotlib again: `Runtime.__init__` registered the fonts with
+  Matplotlib's font manager and `SettingsStore.check_fonts` read its font
+  list (0.7 s warm).
+- Change (no engine code path or result changed, only where the imports
+  run): `gelectrical/model/__init__.py` no longer imports `model.pandapower`;
+  `ProjectModel.build_power_model` imports `PandaPowerModel` when it runs;
+  networkx in the `NetworkModel` graph methods; `interp1d` in
+  `core.interpolation` and `GraphModel.get_value_func`; pandas in the
+  `reports.tables` functions; `GraphImage` in the load-profile part of
+  `reports.export`. Fonts: `register_bundled_fonts(matplotlib=False)` at
+  start-up (fontconfig and GDI as before), Matplotlib registered on first
+  use (`GraphImage`, `system_font_families`, `installed_font_families`, the
+  warm-up), registration per renderer under a lock; `check_fonts` reads
+  Matplotlib's list only when a configured family is neither generic nor
+  bundled (the defaults are osifont and Iosevka). With a failed Matplotlib
+  registration the old check fell back to `monospace` for a bundled family;
+  the new one keeps it (Cairo has it through fontconfig/GDI). ADR 0026
+  amended. The start path now loads none of pandapower, pandas, Matplotlib,
+  SciPy, networkx, Numba, openpyxl or WeasyPrint (checked in `sys.modules`
+  after `session.list` and `project.open`).
+- Warm-up: after the first response, `serve()` calls `Runtime.warm_up()`,
+  which imports `WARM_UP_MODULES` (SciPy `interpolate`, networkx, pandas,
+  `gelectrical.model.pandapower`, `gelectrical.reports.graph`) and registers
+  the fonts with Matplotlib on a daemon thread (a shutdown does not wait for
+  it; a job needing a module meanwhile waits on the import lock).
+  `GELECTRICAL_WARM_UP=0` disables it.
+- `tools/sidecar_smoke.py`: also times `runtime.info`/`project.state`, the
+  first sheet's `drawing.scene` and `settings.get`, reads the warm-up time
+  from the log, and `--idle SECONDS` waits after the open before the first
+  analysis.
+
+### Measurements (`tools/sidecar_smoke.py`, `sample.gepro`, Windows 11, 12 threads)
+
+Development backend (`python -m modern.backend`), `master` 3b93b63 without
+and with the change (the *before* runs use the same smoke script on an
+extracted copy of `master`):
+
+| Case | Ready (first response) | Open / scene | First `settings.get` | First analysis | Second analysis |
+| --- | --- | --- | --- | --- | --- |
+| Before, 3 runs | 8.76 / 7.87 / 7.98 s | 0.05–0.06 / 0.01–0.02 s | 0.001 s | 8.54 / 7.87 / 7.89 s | 4.40–4.53 s |
+| After, analysis at once, 3 runs | 1.18 / 0.96 / 0.95 s | 0.06–0.07 / 0.02 s | 1.05 / 0.98 / 0.94 s | 14.65 / 14.42 / 13.87 s | 4.39–4.47 s |
+| After, `--idle 15`, 2 runs | 0.95 / 0.96 s | 0.06 / 0.02 s | 0.93 / 0.95 s | 8.55 / 8.16 s | 4.53–4.95 s |
+
+Warm-up 6.9–7.5 s. The first `settings.get` (sent right after the open,
+while the warm-up runs) pays for Matplotlib's font manager (`font_families`
+of ADR 0026). On `master` 53cf519 (before M11–M14) with the same change:
+ready 0.91–0.95 s (before 7.74–7.91 s, and 19.86 s on the first start of a
+new pixi environment); with `GELECTRICAL_WARM_UP=0` the first analysis
+after a 15 s idle stayed at 15.1–16.1 s, with the warm-up 8.0–8.9 s.
+
+Frozen sidecar (`pixi run --locked -e bundle bundle-backend --weasyprint-dir …`,
+926.5 MB, 2542 files, import check 9.92 s; then
+`tools/sidecar_smoke.py --backend … --weasyprint …`):
+
+| Case | Ready | Open / scene | First `settings.get` | First analysis | Second analysis | Warm-up |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before (`master` 4b8035b build, 2026-11-30 packaged Windows checks) | 4.56 / 3.47 s | 0.06 / 0.05 s | — | 9.41 / 8.38 s | 4.52 / 4.67 s | — |
+| After (`master` 53cf519 + change), analysis at once, 3 runs | 0.56 / 0.62 / 0.61 s | 0.06 / 0.02 s | — | 15.93 / 10.89 / 11.04 s | 4.28–5.10 s | 7.17 / 3.06 / 3.12 s |
+| After (`master` 3b93b63 + change), analysis at once, 3 runs | 0.65 / 0.59 / 0.58 s | 0.06 / 0.02 s | 3.33 / 0.66 / 0.66 s | 9.66 / 10.06 / 9.96 s | 4.31–4.37 s | 4.14 / 3.03 / 3.04 s |
+| After (`master` 3b93b63 + change), `--idle 15`, 2 runs | 0.59 / 0.58 s | 0.06 / 0.02 s | 2.62 / 0.67 s | 14.74 / 8.92 s | 4.38 / 4.83 s | 3.34 / 2.97 s |
+
+The 2.6–3.3 s first `settings.get` is Matplotlib building its font cache
+on the first start of a set (fresh `MPLCONFIGDIR` contents); later starts
+take 0.66 s. The 14.74 s first analysis of the idle set is not explained
+(the next start took 8.92 s); not investigated. The frozen *before* row is
+the earlier build; `master` 3b93b63 was not built without the change.
+Orphan check: the backend exited 0.11 s after its parent was killed.
+
+Against [packaging §6](../architecture/packaging.md#6-startup-performance-targets-to-confirm-in-m5):
+backend ready < 3 s cold and < 1.5 s warm is met on Windows (0.6 s frozen,
+1.0 s development). Counting the first `settings.get`, which the window
+sends at start-up, the development backend is ready for the window in
+about 2 s and the frozen sidecar in about 1.3 s (warm). The first analysis
+(< 10 s cold) is met once the warm-up has finished; the warm second
+analysis (4.3–5.0 s against < 3 s) is unchanged and still misses.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| Before/after headless capture (`tools/baseline/capture.py --headless`, `master` 53cf519 extracted to a temporary folder, then the change; all `sample_files/` and `tests/projects/`) | Identical JSON apart from the checkout path in captured traceback frames (`status.json`) and `environment.json` (`pixi_lock_sha256` absent in the extracted copy). `sample__voltage_test/drawing_0.png` differs by 177 bytes, and also between two captures of the unchanged `master` code (raster noise; the baseline compares PNGs with a pixel threshold) |
+| `pixi run --locked -e test pytest tests` (`master` 3b93b63 + change) | 531 passed, 14 skipped, 11 failed (on 53cf519 + change: 429 passed, the same 11 failed). The failures also occur on unchanged `master` in this environment: 10 baseline cases (`cov_advanced`, `cov_impedance`, `cov_radial_lv`, `cov_trafo3w`, `cov_xward`, GTK and headless) whose only differences are traceback frames keeping the Windows checkout path instead of `<ROOT>` (`capture.py` replaces the backslash form of `ROOT`, the frames use forward slashes), and `test_symbols_extents.py::test_cairo_extents_within_one_grid_unit_of_pango` (Windows Pango metrics). Engine, service (MCP, fonts, properties, reports) and schematic tests pass |
+| `python -X importtime` start probe | Ready 0.91–0.95 s in process, open 0.05 s, no heavy module in `sys.modules` (`master` 3b93b63: 1.66 s with Matplotlib) |
+| `pixi run --locked smoke` (GTK window, 53cf519 + change) | 3/3 sample projects pass (diagnostics, power flow, short circuits, rules check, JSON, report HTML/PDF, drawing PDF) |
+
+### Not run or not verified
+
+- `pixi run smoke` and the separate before/after capture on `master`
+  3b93b63 (the full pytest run there includes the GTK and headless
+  baselines); `npm run tauri:dev` and the packaged Tauri app by hand; Linux
+  and macOS timings (the CI `sidecar` workflow runs the extended smoke
+  script).
+- Moving `font_families` out of `settings.get` (for example a separate
+  query when the settings dialog opens) would take the remaining 0.7–1 s
+  off the window's start; that is a protocol change to ADR 0026. Owner
+  decision 2026-12-01: keep `font_families` in `settings.get`.
+- The Windows path normalisation in `tools/baseline/capture.py` and the
+  Pango extents test are not fixed here (pre-existing, unrelated).

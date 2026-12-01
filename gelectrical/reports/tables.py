@@ -26,7 +26,9 @@ comparison tables. No GUI imports (graphs use Matplotlib without a GUI
 backend through :mod:`gelectrical.reports.graph`)."""
 
 import base64
-import pandas as pd
+
+# pandas is imported in the functions (about 0.9 s) to keep it off the backend
+# start path (packaging section 6).
 
 from ..core import paths
 from ..core.constants import ELEMENT_FIELD, ELEMENT_RESULT, ELEMENT_PLACEHOLDER
@@ -41,6 +43,7 @@ def clean_markup(text):
 
 def elements_to_table(elements, col_codes, col_captions, code_sources, table_class=None, 
                       show_slno=True, show_element_class=True, modifyfunc=None, sum_cols=None):
+    import pandas as pd
     table = dict()
     clean = lambda x: clean_markup(str(x)).replace('\n','</br>')
     # Add unit line
@@ -106,6 +109,7 @@ def elements_to_table(elements, col_codes, col_captions, code_sources, table_cla
     return pd.DataFrame(table).to_html(index=False, escape=False, classes=table_class)
     
 def fields_to_table(fields, insert_image=True, insert_graph=True):
+    import pandas as pd
     table = {'Sl.No.':[], 'Description': [], 'Value': [], 'Unit': []}
     clean = lambda x: clean_markup(str(x)).replace('\n','</br>')
     index = 1
@@ -190,6 +194,7 @@ def fields_to_table(fields, insert_image=True, insert_graph=True):
     
 def params_to_table(fields_list, titles):
     """Return pandas table with comparison of field values"""
+    import pandas as pd
 
     def get_frame(fields, caption):
         table = {'REF':[], 'DESCRIPTION': [], 'UNIT': [], caption: []}

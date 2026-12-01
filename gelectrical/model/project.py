@@ -32,7 +32,6 @@ from ..core.undoable import group, undoable
 from ..elementmodel import registry
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
-from .pandapower import PandaPowerModel
 from .rulescheck import electrical_rules_check
 
 # Get logger object
@@ -359,6 +358,7 @@ class ProjectModel:
         if self.status['net_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             f_hz = sim_settings['grid_frequency']['value']
+            from .pandapower import PandaPowerModel  # lazy: pandapower loads on the first analysis
             self.powermodel = PandaPowerModel(self.networkmodel, self.loadprofiles, f_hz)
             
             if which in ('all', 'lf'):

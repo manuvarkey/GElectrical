@@ -100,7 +100,32 @@ Exclude GTK, PyGObject GUI typelibs, Tk and test packages from the sidecar.
 | First analysis on `sample.gepro` | < 10 s cold (including Numba JIT), < 3 s warm |
 | Installer size | Recorded; compare with the current 128 MB Flatpak bundle |
 
-Heavy imports (pandapower, Matplotlib, WeasyPrint) load lazily on first use.
+Status (Windows 11, 2026-12-01, `master` 3b93b63 plus the lazy imports
+below): backend ready (first response) 0.95–1.18 s for `pixi run backend`
+and 0.58–0.65 s for the frozen sidecar (before: 7.9–8.8 s and 3.5–4.6 s).
+The window's first `settings.get` adds 0.66–0.95 s (its `font_families`
+list loads Matplotlib's font manager; ADR 0026). First analysis 8.2–8.6 s
+once the warm-up has finished (14–15 s when started immediately after
+start-up); warm second analysis 4.3–5.0 s, still above the target.
+
+Heavy imports load lazily on first use (*current*, 2026-12-01): the
+backend start path (`modern.backend` → `Runtime` → services →
+`gelectrical.model`, `gelectrical.reports`) imports no pandapower, pandas,
+Matplotlib, SciPy, networkx or WeasyPrint. Bundled fonts register with
+Matplotlib on first use (`register_bundled_fonts(matplotlib=False)` at
+start-up; ADR 0026 amended), and the settings font check reads
+Matplotlib's font list only for a configured family that is neither
+generic nor bundled. They are imported inside the
+functions that analyse and export (`ProjectModel.build_power_model`,
+`NetworkModel` graph methods, `core.interpolation`, `model.graph`,
+`reports.tables`, the load-profile graphs in `reports.export`; WeasyPrint in
+`reports.pdf`). After its first response the backend imports them on a
+background thread (`Runtime.warm_up`, `WARM_UP_MODULES`; disable with
+`GELECTRICAL_WARM_UP=0`), so a first analysis started a few seconds later
+does not wait for pandapower. Keep new engine imports of these packages
+inside functions; `python -X importtime -m modern.backend` shows the start
+path. Measurements: [validation log](../migration/validation.md) (backend
+start time).
 
 ## 7. Channels
 
@@ -156,7 +181,7 @@ Decisions: [ADR 0020](../decisions/0020-sidecar-shell-and-lifecycle.md).
 | Tauri shell | `modern/src-tauri/` | `sidecar.rs` (launch, JSON Lines routing, events), `lifecycle.rs` (spawner thread + `PR_SET_PDEATHSIG`, Windows job object), `lib.rs` (commands, start at start-up, stop on exit; since M9 the dialog, opener and single-instance plugins and the `.gepro` open queue, ADR 0021). The window is the Vue app (`frontendDist: ../dist`, dev URL `http://127.0.0.1:1420`) |
 | PoC window | `modern/public/sidecar-poc/` (M5: `modern/src-tauri/poc/`) | Static page: open, analyse, export report and drawing, restart, progress and timings; `GELECTRICAL_POC_AUTORUN=1` redirects the app window to it for unattended runs (M9, ADR 0021) |
 | Bundle configuration | `tauri.bundle.conf.json`, `tauri.bundle.windows.conf.json` | Resources `backend/`, (`weasyprint/`), `sidecar-manifest.json`, `samples/sample.gepro`; `npm run tauri:build` / `tauri:build:windows` |
-| Smoke and timings | `tools/sidecar_smoke.py` (standard library only) | Ready, open, first and second analysis, report, drawing, shutdown per start; killed-parent check |
+| Smoke and timings | `tools/sidecar_smoke.py` (standard library only) | Ready, open, first sheet scene, first and second analysis, report, drawing, shutdown and warm-up time per start (`--idle` waits before the analysis); killed-parent check |
 | CI | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows: build sidecar, smoke (3 starts, fresh Numba cache), bundle, install `.deb`/NSIS, autorun, orphan check, sizes; artefacts `sidecar-measurements-*` |
 
 Resource layout inside the installed application:

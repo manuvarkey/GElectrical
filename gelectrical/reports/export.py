@@ -37,7 +37,6 @@ from ..core import constants, fonts, style
 from ..core.fields import get_field_dict
 from ..core.paths import abs_path, posix_path
 from .tables import elements_to_table, fields_to_table
-from .graph import GraphImage
 from .pdf import render_report_pdf
 
 # Get logger object
@@ -268,6 +267,7 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
         xlabel = 'Time (Hr)'
         ylabel = 'Diversity Factor'
         params = {}
+        from .graph import GraphImage  # lazy: Matplotlib stays off the backend start path
         for loadprofile_caption in loadprofile_captions:
             title, graph_model = project.loadprofiles[loadprofile_caption]
             graph_image = GraphImage(xlim, ylim, '', xlabel, ylabel, graph_params=params)

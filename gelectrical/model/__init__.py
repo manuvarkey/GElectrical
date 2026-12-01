@@ -20,4 +20,8 @@
 #  
 #  
 
-from . import drawing, graph, networkmodel, pandapower, project, rulescheck, protection
+# ``pandapower`` (the pandapower model) is not imported here: importing the
+# pandapower package takes several seconds, so it loads on the first analysis
+# (ProjectModel.build_power_model) and the backend answers its first requests
+# without it (packaging section 6).
+from . import drawing, graph, networkmodel, project, rulescheck, protection

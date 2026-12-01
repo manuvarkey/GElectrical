@@ -13,9 +13,11 @@ and wait for the future. Analysis and exports run on a job thread against
 immutable snapshots; their results are handed back to the owner thread.
 """
 
+import importlib
 import itertools
 import logging
 import threading
+import time
 import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
 from queue import Queue, Full
@@ -30,6 +32,12 @@ log = logging.getLogger(__name__)
 MAIN_SESSION = 'main'
 MAX_SESSIONS = 32
 QUEUE_SIZE = 256
+
+# Imported by :meth:`Runtime.warm_up` after start-up. The engine imports these
+# lazily (in the functions that analyse and export), so the backend answers
+# its first requests without them (packaging section 6).
+WARM_UP_MODULES = ('scipy.interpolate', 'networkx', 'pandas', 'gelectrical.model.pandapower',
+                   'gelectrical.reports.graph')
 
 
 class Context:
@@ -86,9 +94,11 @@ class Job:
 
 class Runtime:
     def __init__(self, emit=None, settings=None, history_limit=DEFAULT_HISTORY_LIMIT, create_main=True):
-        # Bundled fonts before any text is measured or drawn (A11)
+        # Bundled fonts before any text is measured or drawn (A11); Matplotlib
+        # registers when first used (report graphs, font lists), keeping it
+        # off the start path (packaging section 6)
         from gelectrical.core.fonts import register_bundled_fonts
-        register_bundled_fonts()
+        register_bundled_fonts(matplotlib=False)
         registry.load_services()
         from .services.settings import SettingsStore
         self._emit = emit or (lambda message: None)
@@ -106,6 +116,32 @@ class Runtime:
         self.thread.start()
         if create_main:
             self.call('session.create', {'session': MAIN_SESSION})
+
+    # -- warm-up --------------------------------------------------------------
+
+    def warm_up(self):
+        """Import the analysis and report modules on a background thread, so
+        that the first analysis does not wait for pandapower. Only imports:
+        no project state is touched. A daemon thread, so that a shutdown
+        during the warm-up does not wait for it; a job that needs a module
+        meanwhile waits for its import to finish (import lock)."""
+        def run():
+            start = time.perf_counter()
+            for name in WARM_UP_MODULES:
+                if self.closed:
+                    return
+                try:
+                    importlib.import_module(name)
+                except Exception:
+                    log.exception('Runtime - warm_up - %s could not be imported', name)
+                    return
+            # Bundled fonts for Matplotlib (report graphs, font list of settings.get)
+            from gelectrical.core.fonts import register_bundled_fonts
+            register_bundled_fonts()
+            log.info('Runtime - warm_up - analysis modules loaded in %.2f s', time.perf_counter() - start)
+        thread = threading.Thread(target=run, name='gelectrical-warm-up', daemon=True)
+        thread.start()
+        return thread
 
     # -- events ---------------------------------------------------------------
 

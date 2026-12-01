@@ -22,7 +22,6 @@
 
 import logging, copy, bisect
 from math import sin, cos, acos, asin, exp, log, log10
-from scipy.interpolate import interp1d
 
 # local files import
 from ..core import constants
@@ -55,6 +54,7 @@ class GraphModel():
         return self.model
     
     def get_value_func(self):
+        from scipy.interpolate import interp1d  # lazy (backend start time)
         return interp1d(self.xval, self.yval)
     
     def add_point(self, x, y):

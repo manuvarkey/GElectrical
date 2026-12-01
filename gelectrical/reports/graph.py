@@ -35,7 +35,7 @@ import matplotlib.style as mplstyle
 from matplotlib import ticker
 
 # local files import
-from ..core import constants, style
+from ..core import constants, fonts, style
 from ..model.graph import GraphModel
 
 mplstyle.use('fast')
@@ -56,6 +56,8 @@ class GraphImage():
         self.graph_params = graph_params
         self.models = []
         self.colors = constants.GRAPH_COLORS
+        # Bundled fonts for Matplotlib (registered on first use; no-op later)
+        fonts.register_bundled_fonts()
         # Plot
         self.figure = Figure()
         self.plot = self.figure.add_subplot(111)

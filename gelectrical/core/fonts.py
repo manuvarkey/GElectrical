@@ -28,7 +28,11 @@ them available to every renderer of the process without installing them:
 
 WeasyPrint creates its own fontconfig configuration, so reports reference
 the bundled files with ``@font-face`` rules (:func:`css_font_faces`).
-Registration is idempotent and never fails the caller.
+Registration is idempotent and never fails the caller. The backend
+registers with Matplotlib only when Matplotlib is first used
+(``register_bundled_fonts(matplotlib=False)`` at start-up, then
+:class:`gelectrical.reports.graph.GraphImage` and the font lists), so that
+start-up does not import Matplotlib (packaging section 6).
 """
 
 import ctypes
@@ -36,6 +40,7 @@ import ctypes.util
 import logging
 import os
 import sys
+import threading
 from pathlib import Path
 
 from .paths import abs_path
@@ -50,7 +55,8 @@ BUNDLED_FONTS = {
 }
 GENERIC_FAMILIES = ('monospace', 'sans-serif', 'serif')
 
-_registered = None
+_registered = {}   # renderer -> registered (each renderer once)
+_lock = threading.Lock()   # the backend warm-up thread may register concurrently
 
 
 def bundled_font_files():
@@ -114,23 +120,29 @@ def _register_matplotlib():
     return True
 
 
-def register_bundled_fonts():
-    """Register the bundled fonts with every renderer of this process; returns
-    ``{renderer: registered}`` (cached after the first call)"""
-    global _registered
-    if _registered is not None:
-        return dict(_registered)
-    result = {}
-    for name, func in (('fontconfig', _register_fontconfig), ('gdi', _register_gdi),
-                       ('matplotlib', _register_matplotlib)):
-        try:
-            result[name] = func()
-        except Exception:
-            log.warning('register_bundled_fonts - %s registration failed', name, exc_info=True)
-            result[name] = False
-    _registered = result
-    log.info('register_bundled_fonts - %s', result)
-    return dict(result)
+def register_bundled_fonts(matplotlib=True):
+    """Register the bundled fonts with every renderer of this process (without
+    Matplotlib when ``matplotlib`` is false; a later call adds it); returns
+    ``{renderer: registered}`` of the renderers done so far (each renderer is
+    registered once)"""
+    renderers = [('fontconfig', _register_fontconfig), ('gdi', _register_gdi)]
+    if matplotlib:
+        renderers.append(('matplotlib', _register_matplotlib))
+    done = {}
+    with _lock:
+        for name, func in renderers:
+            if name in _registered:
+                continue
+            try:
+                done[name] = func()
+            except Exception:
+                log.warning('register_bundled_fonts - %s registration failed', name, exc_info=True)
+                done[name] = False
+            _registered[name] = done[name]
+        result = dict(_registered)
+    if done:
+        log.info('register_bundled_fonts - %s', done)
+    return result
 
 
 def css_font_faces():

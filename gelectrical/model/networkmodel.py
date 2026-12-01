@@ -22,8 +22,6 @@
 #
 
 import logging, json, itertools, copy
-import networkx as nx
-from networkx.algorithms.components.connected import connected_components
 import numpy as np
 from html import escape
 
@@ -220,6 +218,7 @@ class NetworkModel:
 
     def build_graph_model(self):
         """Build graph model for network"""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         self.graph = nx.Graph()
         self.graph_source_nodes = set()
         self.graph_source_nodes_with_status = set()
@@ -334,6 +333,7 @@ class NetworkModel:
     # Graph analysis functions
 
     def get_nodes_between_gnodes(self, gnode1, gnode2, ignore_disabled=True):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         # Select graph
         if ignore_disabled:
             graph = self.graph_with_status
@@ -348,6 +348,7 @@ class NetworkModel:
             return set()
         
     def get_upstream_nodes(self, ekey, source_node=None, ignore_disabled=True):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         # Select graph
         if ignore_disabled:
             graph = self.graph_with_status
@@ -375,6 +376,7 @@ class NetworkModel:
         return result
 
     def get_upstream_element(self, ekey, codes=None, ignore_disabled=True):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         # Select graph
         if ignore_disabled:
             graph = self.graph_with_status
@@ -415,6 +417,7 @@ class NetworkModel:
         return results
 
     def get_downstream_element(self, ekey, codes=None, ignore_disabled=True):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         # Select graph
         if ignore_disabled:
             graph = self.graph_with_status
@@ -478,6 +481,7 @@ class NetworkModel:
         return results
     
     def get_downstream_element_of_node(self, gnode, codes=None, ignore_disabled=True):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         # Select graph
         if ignore_disabled:
             graph = self.graph_with_status
@@ -538,6 +542,7 @@ class NetworkModel:
     # Export results routines
 
     def export_element_graph_matplotlib(self, filename):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         import matplotlib
         import matplotlib.pyplot as plt
         matplotlib.use('Agg')
@@ -575,6 +580,8 @@ class NetworkModel:
     # Private functions
 
     def combine_connected_nodes(self, duplicate_ports_list):
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        from networkx.algorithms.components.connected import connected_components
         def to_edges(ports):
             """ 
                 treat `ports` as a Graph and returns it's edges 

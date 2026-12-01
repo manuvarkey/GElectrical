@@ -19,6 +19,12 @@ sidecar (no pixi environment needed on a clean machine)::
 
 ``--runs`` starts the backend several times: run 1 is the cold start (empty
 Numba cache when ``--fresh-cache`` is given), later runs are warm starts.
+``ready`` is the first response (``session.list``); ``scene`` is the
+``drawing.scene`` of the first sheet after the open, then ``settings.get``
+(its font list loads Matplotlib's font manager unless the warm-up did). The backend imports
+pandapower in the background after its first response (warm-up, disabled by
+``GELECTRICAL_WARM_UP=0``); ``--idle SECONDS`` waits after the open before
+the first analysis, as a user would, so that the warm-up can finish.
 Exit code 0 when every step passed.
 """
 
@@ -168,6 +174,17 @@ def timed(timings, name, function, *args, **kwargs):
     return value
 
 
+def warm_up_seconds(lines):
+    """Warm-up time from the backend log (``None`` when it did not finish)"""
+    for line in lines:
+        if 'warm_up - analysis modules loaded in' in line:
+            try:
+                return float(line.rsplit(' in ', 1)[1].split()[0])
+            except (IndexError, ValueError):
+                return None
+    return None
+
+
 def check_file(path, magic=None):
     if not os.path.isfile(path) or os.path.getsize(path) == 0:
         raise BackendError('missing or empty output: %s' % path)
@@ -186,7 +203,17 @@ def run_once(args, run, cache_dir, out_dir):
     try:
         backend.request('session.list', timeout=120)
         timings['ready_s'] = round(time.perf_counter() - backend.started, 3)
-        timed(timings, 'open_s', backend.request, 'project.open', {'path': os.path.abspath(args.project)})
+        backend.request('runtime.info')
+        backend.request('project.state')
+        timings['first_requests_s'] = round(time.perf_counter() - backend.started, 3)
+        state = timed(timings, 'open_s', backend.request, 'project.open', {'path': os.path.abspath(args.project)})
+        sheets = state.get('sheets') or [] if isinstance(state, dict) else []
+        if sheets:
+            timed(timings, 'scene_s', backend.request, 'drawing.scene', {'sheet': sheets[0]['uid']})
+        timings['interactive_s'] = round(time.perf_counter() - backend.started, 3)
+        timed(timings, 'settings_s', backend.request, 'settings.get')
+        if args.idle:
+            time.sleep(args.idle)
         timed(timings, 'analysis_first_s', backend.run_job, 'analysis.start', {'rules_check': True})
         timed(timings, 'analysis_second_s', backend.run_job, 'analysis.start', {'rules_check': True})
         results = backend.request('analysis.results')
@@ -201,6 +228,7 @@ def run_once(args, run, cache_dir, out_dir):
         timings['drawing_pdf_bytes'] = check_file(drawing, b'%PDF')
         timed(timings, 'shutdown_s', backend.shutdown)
         timings['total_s'] = round(time.perf_counter() - backend.started, 3)
+        timings['warm_up_s'] = warm_up_seconds(backend.stderr)
         timings['stages'] = sorted({event.get('stage') for event in backend.events
                                     if event.get('event') == 'progress' and event.get('stage')})
     except BackendError:
@@ -286,6 +314,8 @@ def main(argv=None):
     parser.add_argument('--out', help='output folder (default: temporary, removed)')
     parser.add_argument('--fresh-cache', action='store_true',
                         help='start with an empty Numba cache and user data folder')
+    parser.add_argument('--idle', type=float, default=0,
+                        help='seconds to wait after the open before the first analysis')
     parser.add_argument('--no-orphan-check', action='store_true')
     parser.add_argument('--json', help='write the measurements to this file')
     args = parser.parse_args(argv)
@@ -308,11 +338,11 @@ def main(argv=None):
                 failed = True
                 break
             measurements['runs'].append(timings)
-            print('Run %d: ready %.2f s, open %.2f s, analysis %.2f s then %.2f s, report %.2f s, '
-                  'drawing %.2f s, total %.2f s'
-                  % (run, timings['ready_s'], timings['open_s'], timings['analysis_first_s'],
+            print('Run %d: ready %.2f s, open %.2f s, scene %.2f s, analysis %.2f s then %.2f s, report %.2f s, '
+                  'drawing %.2f s, total %.2f s, warm-up %s s'
+                  % (run, timings['ready_s'], timings['open_s'], timings.get('scene_s', 0), timings['analysis_first_s'],
                      timings['analysis_second_s'], timings['export_report_s'], timings['export_drawing_s'],
-                     timings['total_s']))
+                     timings['total_s'], timings['warm_up_s']))
         if not args.no_orphan_check and not failed:
             try:
                 measurements['orphan'] = orphan_check(args, cache_dir)

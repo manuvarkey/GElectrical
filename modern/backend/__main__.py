@@ -70,9 +70,12 @@ def protocol_stream():
     return os.fdopen(stdout_fd, 'w', encoding='utf-8', newline='\n')
 
 
-def serve(stdin, stdout, runtime_factory=None):
-    """Run the JSON Lines loop until ``shutdown`` or end of input"""
+def serve(stdin, stdout, runtime_factory=None, warm_up=False):
+    """Run the JSON Lines loop until ``shutdown`` or end of input. With
+    ``warm_up``, the analysis modules are imported in the background once
+    the first response has been written (:meth:`Runtime.warm_up`)."""
     lock = threading.Lock()
+    warm_up_pending = [warm_up]
 
     def write(message):
         line = encode(message)
@@ -96,6 +99,11 @@ def serve(stdin, stdout, runtime_factory=None):
             write(message)
         except Exception:
             log.exception('Response %s could not be written', identity)
+        if warm_up_pending[0]:
+            with lock:
+                start, warm_up_pending[0] = warm_up_pending[0], False
+            if start:
+                runtime.warm_up()
 
     if runtime_factory is None:
         from .runtime import Runtime
@@ -148,7 +156,7 @@ def main(argv=None):
     sys.modules.setdefault('gi', None)  # the backend never loads GTK
     log.info('Backend starting (pid %d)', os.getpid())
     try:
-        serve(sys.stdin, out)
+        serve(sys.stdin, out, warm_up=os.environ.get('GELECTRICAL_WARM_UP', '1') != '0')
     finally:
         log.info('Backend stopped')
         out.close()

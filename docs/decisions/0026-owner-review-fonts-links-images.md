@@ -33,7 +33,13 @@ the drawing. Four rows needed work:
    registers the files for the process: `FcConfigAppFontAddDir` on the
    fontconfig library Cairo uses, `AddFontResourceExW` (private) on Windows,
    and Matplotlib's `fontManager.addfont`. The backend runtime registers them
-   before any text is measured; the legacy launcher does too. Registration
+   before any text is measured; the legacy launcher does too. *Amended
+   2026-12-01 (backend start time, [packaging §6](../architecture/packaging.md#6-startup-performance-targets-to-confirm-in-m5)):*
+   the backend registers fontconfig and GDI at start-up and Matplotlib on
+   first use (`GraphImage`, the font lists, the background warm-up), so that
+   start-up does not import Matplotlib; the settings font check looks up
+   Matplotlib's list only when a configured family is neither generic nor
+   bundled. Registration
    must happen before a family is first used (Cairo caches the resolved
    face). WeasyPrint creates its own fontconfig set-up, so the report
    stylesheet starts with `@font-face` rules pointing at the bundled files,
