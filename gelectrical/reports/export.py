@@ -267,7 +267,7 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
         xlabel = 'Time (Hr)'
         ylabel = 'Diversity Factor'
         params = {}
-        from .graph import GraphImage  # lazy: Matplotlib stays off the backend start path
+        from .graph import GraphImage
         for loadprofile_caption in loadprofile_captions:
             title, graph_model = project.loadprofiles[loadprofile_caption]
             graph_image = GraphImage(xlim, ylim, '', xlabel, ylabel, graph_params=params)

@@ -23,16 +23,15 @@ them available to every renderer of the process without installing them:
 * fontconfig (Cairo drawing text on Linux and macOS, Pango of the legacy UI):
   ``FcConfigAppFontAddDir`` on the current configuration;
 * Windows GDI (Cairo's win32 font backend): ``AddFontResourceExW`` private to
-  the process;
-* Matplotlib (report graphs): ``fontManager.addfont``.
+  the process.
 
-WeasyPrint creates its own fontconfig configuration, so reports reference
-the bundled files with ``@font-face`` rules (:func:`css_font_faces`).
-Registration is idempotent and never fails the caller. The backend
-registers with Matplotlib only when Matplotlib is first used
-(``register_bundled_fonts(matplotlib=False)`` at start-up, then
-:class:`gelectrical.reports.graph.GraphImage` and the font lists), so that
-start-up does not import Matplotlib (packaging section 6).
+WeasyPrint creates its own fontconfig configuration, so reports (and the
+SVG report graphs in them) reference the bundled files with ``@font-face``
+rules (:func:`css_font_faces`). Registration is idempotent and never fails
+the caller. The legacy GTK graph view registers the fonts with Matplotlib
+itself (``gelectrical.gtk.view.graph``); the engine does not use Matplotlib
+(ADR 0028). :func:`system_font_families` lists the families known to
+fontconfig.
 """
 
 import ctypes
@@ -111,23 +110,10 @@ def _register_gdi():
     return all(gdi32.AddFontResourceExW(path, FR_PRIVATE, 0) > 0 for path in bundled_font_files())
 
 
-def _register_matplotlib():
-    from matplotlib import font_manager
-    known = {os.path.realpath(entry.fname) for entry in font_manager.fontManager.ttflist}
-    for path in bundled_font_files():
-        if os.path.realpath(path) not in known:
-            font_manager.fontManager.addfont(path)
-    return True
-
-
-def register_bundled_fonts(matplotlib=True):
-    """Register the bundled fonts with every renderer of this process (without
-    Matplotlib when ``matplotlib`` is false; a later call adds it); returns
-    ``{renderer: registered}`` of the renderers done so far (each renderer is
-    registered once)"""
+def register_bundled_fonts():
+    """Register the bundled fonts with every renderer of this process;
+    returns ``{renderer: registered}`` (each renderer is registered once)"""
     renderers = [('fontconfig', _register_fontconfig), ('gdi', _register_gdi)]
-    if matplotlib:
-        renderers.append(('matplotlib', _register_matplotlib))
     done = {}
     with _lock:
         for name, func in renderers:
@@ -156,13 +142,63 @@ def css_font_faces():
     return '\n'.join(rules) + '\n'
 
 
+class _FcFontSet(ctypes.Structure):
+    _fields_ = [('nfont', ctypes.c_int), ('sfont', ctypes.c_int), ('fonts', ctypes.POINTER(ctypes.c_void_p))]
+
+
+def _fontconfig_families():
+    """Family names of every font known to fontconfig (English or untagged
+    names; a font with several names contributes each), or ``None``"""
+    library = _fontconfig_library()
+    if library is None:
+        return None
+    library.FcPatternCreate.restype = ctypes.c_void_p
+    library.FcObjectSetBuild.restype = ctypes.c_void_p
+    library.FcFontList.restype = ctypes.POINTER(_FcFontSet)
+    library.FcFontList.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    library.FcPatternGetString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int,
+                                           ctypes.POINTER(ctypes.c_char_p)]
+    library.FcPatternGetString.restype = ctypes.c_int
+    library.FcFontSetDestroy.argtypes = [ctypes.c_void_p]
+    library.FcObjectSetDestroy.argtypes = [ctypes.c_void_p]
+    library.FcPatternDestroy.argtypes = [ctypes.c_void_p]
+    FC_RESULT_MATCH = 0
+    pattern = library.FcPatternCreate()
+    objects = library.FcObjectSetBuild(b'family', b'familylang', None)
+    font_set = library.FcFontList(None, pattern, objects)
+    families = set()
+    try:
+        if not font_set:
+            return None
+        for i in range(font_set.contents.nfont):
+            font = font_set.contents.fonts[i]
+            index = 0
+            while True:
+                family = ctypes.c_char_p()
+                if library.FcPatternGetString(font, b'family', index, ctypes.byref(family)) != FC_RESULT_MATCH:
+                    break
+                lang = ctypes.c_char_p()
+                has_lang = library.FcPatternGetString(font, b'familylang', index, ctypes.byref(lang)) == FC_RESULT_MATCH
+                if family.value and (not has_lang or lang.value.lower().startswith(b'en')):
+                    families.add(family.value.decode('utf-8', 'replace'))
+                index += 1
+    finally:
+        if font_set:
+            library.FcFontSetDestroy(font_set)
+        library.FcObjectSetDestroy(objects)
+        library.FcPatternDestroy(pattern)
+    return families
+
+
 def system_font_families():
-    """Font family names known to Matplotlib's font manager (headless), with
-    the bundled families registered first"""
+    """Font family names known to fontconfig (the library Cairo and Pango
+    resolve fonts with), with the bundled families registered first"""
     register_bundled_fonts()
     try:
-        from matplotlib import font_manager
-        return sorted({entry.name for entry in font_manager.fontManager.ttflist}, key=str.lower)
+        families = _fontconfig_families()
     except Exception:
         log.warning('system_font_families - font list unavailable', exc_info=True)
+        families = None
+    if not families:
         return list(BUNDLED_FONTS)
+    return sorted(families | set(BUNDLED_FONTS), key=str.lower)

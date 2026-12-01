@@ -12,7 +12,7 @@ protocol tests since M4).
 
 | Check | Command | Notes |
 | --- | --- | --- |
-| Smoke test | `pixi run smoke` (`--keep` to inspect outputs; pass `.gepro` paths to limit) | Opens each sample, runs diagnostics, PF, both SC, rules check, exports JSON/report/drawing. Needs a display (`xvfb-run` on Linux) |
+| Smoke test | `pixi run -e legacy smoke` (`--keep` to inspect outputs; pass `.gepro` paths to limit) | Opens each sample, runs diagnostics, PF, both SC, rules check, exports JSON/report/drawing. Needs a display (`xvfb-run` on Linux) |
 | Regression baseline | `xvfb-run -a pixi run -e test test` | Captures every sample and coverage project with the legacy GTK code and compares with `tests/baseline/` ([regression baseline](migration/regression-baseline.md#7-implementation-current-m1)); about 4 minutes |
 | Engine unit tests | `pixi run -e test test-engine` | `tests/engine/` (PyGObject blocked: fields, registry, geometry vs `cairo.Region`, symbols, persistence round trip, pipeline, headless import; M3: safe expressions with every stored curve expression checked against Python `eval`, static check for `eval`/`exec`/`pickle`/Mako, malicious projects, clipboard, report escaping) and `tests/test_symbols_extents.py` (headless text metrics vs PangoCairo, needs PyGObject but no display). No display needed |
 | Headless baseline | `pixi run -e test test-headless` | Captures every baseline project with the headless engine (`capture.py --headless`, no GTK, no display) and compares with `tests/baseline/` ([regression baseline](migration/regression-baseline.md#7-implementation-current-m1)) |
@@ -38,7 +38,7 @@ protocol tests since M4).
 | Storybook build | `npm run build-storybook` | Static Storybook in `packages/engineering-ui/storybook-static/` |
 | CI | `.github/workflows/quality.yml` | Linux: smoke + `pytest tests` (baseline, engine, services) under `xvfb-run`; Windows: smoke, engine and service tests; Linux: frontend job (all npm checks + Storybook build); Linux: shell workflows (`npm run e2e`, M9) |
 | CI (packaging) | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows (manual, or pull requests touching the sidecar/shell): sidecar build, smoke with timings, Tauri bundle, install, autorun, orphan check, sizes (M5) |
-| Manual UI | `pixi run start [file.gepro]` | Exercise the change by hand |
+| Manual UI | `pixi run -e legacy start [file.gepro]` (legacy GTK) | Exercise the change by hand |
 | Calculation changes | Compare before/after on `sample_files/` | State what moved and why |
 
 ## 2. Test layers (proposed)

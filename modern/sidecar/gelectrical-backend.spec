@@ -68,12 +68,14 @@ excludes = [
     'wx', 'IPython', 'jupyter', 'notebook',
     # Test and development packages
     'pytest', '_pytest', 'pandapower.test', 'numba.tests', 'numpy.tests', 'scipy.tests',
-    'pandas.tests', 'networkx.tests', 'matplotlib.tests',
+    'pandas.tests', 'networkx.tests',
+    # Plotting: report graphs are plain SVG (ADR 0028); Matplotlib is only in
+    # the legacy pixi feature, excluded here in case it is installed
+    'matplotlib', 'mpl_toolkits',
     # Optional pandapower extras not used by GElectrical
     'plotly', 'geopandas', 'psycopg2', 'sqlalchemy', 'lightsim2grid', 'ortools', 'julia',
 ]
 if not WITH_WEASYPRINT:
-    # fontTools stays: Matplotlib's Agg, SVG and PDF back ends need it
     excludes += ['weasyprint', 'pydyf', 'tinycss2', 'cssselect2', 'pyphen', 'tinyhtml5']
 
 a = Analysis(
@@ -83,8 +85,6 @@ a = Analysis(
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
-    # Agg (PNG), svg (report graphs, graph.py) and pdf; no GUI back ends
-    hooksconfig={'matplotlib': {'backends': ['Agg', 'svg', 'pdf']}},
     runtime_hooks=[],
     excludes=excludes,
     # Numba caches compiled functions next to their source; it needs the .py

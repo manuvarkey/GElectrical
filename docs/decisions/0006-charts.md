@@ -1,6 +1,7 @@
 # 0006. Apache ECharts for interactive graphs; Matplotlib kept for reports
 
-- Status: Accepted — approved by the owner 2026-11-29 on the M8 evidence (direction accepted 2026-11-26)
+- Status: Accepted — approved by the owner 2026-11-29 on the M8 evidence (direction accepted 2026-11-26).
+  The report-graph part is superseded by [ADR 0028](0028-report-graphs-plain-svg.md) (plain SVG, 2026-12-01)
 - Date: 2026-11-26 (acceptance 2026-11-29)
 - Related: [graphing](../architecture/graphing.md)
 

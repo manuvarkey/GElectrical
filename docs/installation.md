@@ -57,4 +57,5 @@ npm run tauri:dev     # the desktop application against the pixi backend
 ```
 
 The legacy GTK interface of version 1.x still runs from the same checkout
-with `pixi run start` until it is retired.
+with `pixi run -e legacy start` until it is retired (the `legacy`
+environment adds Matplotlib for its graph view).

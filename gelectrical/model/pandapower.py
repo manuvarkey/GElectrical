@@ -33,7 +33,6 @@ import pandas as pd
 import pandapower as pp
 import pandapower.plotting as pplot
 import pandapower.control as control
-import pandapower.networks as nw
 import pandapower.timeseries as timeseries
 import pandapower.shortcircuit as sc
 from pandapower.timeseries import OutputWriter

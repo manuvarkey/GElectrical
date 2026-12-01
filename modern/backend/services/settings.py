@@ -57,12 +57,10 @@ def font_str_parse(text):
 
 
 def installed_font_families():
-    """Lower-case font family names known to Matplotlib's font manager
-    (headless), the bundled fonts included"""
+    """Lower-case font family names known to fontconfig, the bundled
+    fonts included"""
     try:
-        from matplotlib import font_manager
-        fonts.register_bundled_fonts()
-        return {entry.name.lower() for entry in font_manager.fontManager.ttflist}
+        return {name.lower() for name in fonts.system_font_families()}
     except Exception:
         log.warning('installed_font_families - font list unavailable', exc_info=True)
         return None
@@ -138,7 +136,7 @@ class SettingsStore:
         """Installed font families for :meth:`check_fonts`. When every
         configured family is generic, bundled or empty (the defaults), none
         needs looking up and the bundled and generic names are returned
-        without loading Matplotlib's font list (backend start time, packaging
+        without listing the system fonts (backend start time, packaging
         section 6); otherwise :func:`installed_font_families`."""
         known = set(GENERIC_FONTS) | {name.lower() for name in fonts.bundled_families()}
         codes = [code for code, _caption in FONT_SETTINGS] + ['interface_font']

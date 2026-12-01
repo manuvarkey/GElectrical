@@ -22,8 +22,8 @@
 #
 
 """HTML tables for reports: element fields, results and parameter
-comparison tables. No GUI imports (graphs use Matplotlib without a GUI
-backend through :mod:`gelectrical.reports.graph`)."""
+comparison tables. No GUI imports (graphs are plain SVG from
+:mod:`gelectrical.reports.graph`)."""
 
 import base64
 

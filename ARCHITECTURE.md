@@ -25,7 +25,7 @@ flowchart LR
     PM --> NM[NetworkModel: coordinate connectivity, NetworkX]
     NM --> PP[PandaPowerModel: PF, time series, SC, diagnostics]
     PM --> RC[Rules check]
-    PM --> RP[Reports: Jinja2/WeasyPrint, Cairo PDF, Matplotlib]
+    PM --> RP[Reports: Jinja2/WeasyPrint, Cairo PDF, SVG graphs]
     GTK -. program_state dict .- PM
 ```
 
@@ -53,7 +53,7 @@ flowchart LR
     SVC --> ENG[Engineering engine<br/>gelectrical package, headless]
     ENG --> PPW[pandapower / NumPy / SciPy / NetworkX / Shapely]
     SVC --> IO[Persistence: .gepro]
-    SVC --> OUT[Reports and exports<br/>Jinja2, WeasyPrint, Cairo, Matplotlib Agg]
+    SVC --> OUT[Reports and exports<br/>Jinja2, WeasyPrint, Cairo, SVG graphs]
 ```
 
 | Layer | Location (proposed) | Owns | Must not |

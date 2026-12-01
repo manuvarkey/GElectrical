@@ -3,8 +3,8 @@
 # Windows, Linux and macOS, avoiding the gvsbuild/MSYS2 build steps.
 #
 #   pixi install        # create .pixi/envs/default
-#   pixi run start      # launch the application
-#   pixi run smoke      # end-to-end check through the GTK window
+#   pixi run -e legacy start   # launch the legacy GTK application
+#   pixi run -e legacy smoke   # end-to-end check through the GTK window
 #   pixi run headless x.gepro  # open, analyse, export without GTK
 #   pixi run -e bundle bundle-backend  # frozen backend sidecar (M5)
 
@@ -29,7 +29,6 @@ scipy = ">=1.15"
 pandas = "2.3.*"
 networkx = ">=3.6,<4"
 shapely = "*"
-matplotlib = "*"
 packaging = ">=26,<27"
 tqdm = ">=4.68,<5"
 colorama = "==0.4.6"
@@ -72,14 +71,23 @@ scripts = ["tools/pixi_activate.sh"]
 scripts = ["tools/pixi_activate.bat"]
 
 [tasks]
-start = "python gelectrical_launcher.py"
-smoke = "python tools/smoke_test.py"
 headless = "python tools/headless_run.py"
 # Headless backend (milestone M4): JSON Lines on stdin/stdout
 backend = "python -m modern.backend"
 # Packaged-backend smoke test and timings (M5); standard library only, so it
 # also runs against the frozen sidecar: --backend <path to gelectrical-backend>
 sidecar-smoke = "python tools/sidecar_smoke.py"
+
+# Legacy feature: the GTK application's Matplotlib graph view (ADR 0028).
+# The engine, the backend and the sidecar do not use Matplotlib; pandapower
+# imports matplotlib.pyplot whenever it is installed, so it stays out of the
+# default and bundle environments. Removed with the legacy UI (M15).
+[feature.legacy.dependencies]
+matplotlib = "*"
+
+[feature.legacy.tasks]
+start = "python gelectrical_launcher.py"
+smoke = "python tools/smoke_test.py"
 
 # Test feature (milestone M1): pytest for the regression baseline.
 # Shares the default solve group, so the test environment has exactly the
@@ -105,5 +113,7 @@ bundle-backend = "python modern/bundle_backend.py"
 
 [environments]
 default = { solve-group = "default" }
-test = { features = ["test"], solve-group = "default" }
+legacy = { features = ["legacy"], solve-group = "default" }
+# The regression baseline captures with the legacy GTK code (needs legacy)
+test = { features = ["test", "legacy"], solve-group = "default" }
 bundle = { features = ["bundle"], solve-group = "default" }

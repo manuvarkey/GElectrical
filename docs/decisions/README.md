@@ -17,7 +17,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0003](0003-backend-transport.md) | Multiplexed JSON Lines transport with events and analysis jobs | Accepted in direction (M4 details) |
 | [0004](0004-canonical-schematic-model.md) | Canonical schematic data and coordinate connectivity stay in Python | Accepted in direction (M7 details) |
 | [0005](0005-schematic-library.md) | Schematic rendering library: maxGraph vs custom SVG | Accepted (custom SVG, 2026-11-29) |
-| [0006](0006-charts.md) | Apache ECharts for interactive graphs; Matplotlib kept for reports | Accepted (ECharts; report graphs on Matplotlib, 2026-11-29) |
+| [0006](0006-charts.md) | Apache ECharts for interactive graphs; Matplotlib kept for reports | Accepted (ECharts, 2026-11-29); report-graph part superseded by 0028 |
 | [0007](0007-mcp-server.md) | MCP server with the official Python SDK, in-process, local HTTP | Accepted |
 | [0008](0008-project-format-compatibility.md) | `.gepro` compatibility policy and stable identifiers | Accepted |
 | [0009](0009-undo-transactions.md) | Snapshot-based command transactions for undo/redo | Accepted |
@@ -39,6 +39,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0025](0025-mcp-server-implementation.md) | MCP server: SDK low-level server on stateless local HTTP in the backend, owner-thread tools with listener generation, eighteen intent-level tools in one transaction per call, skills as resources, AI changes review | Proposed (implemented in M13) |
 | [0026](0026-owner-review-fonts-links-images.md) | Bundled osifont and Iosevka registered per process, font chooser, link dialog with the drawing, selection list images | Accepted |
 | [0027](0027-distribution.md) | Distribution: version 2.0.0, release workflow, `.gepro` association, AppImage without the sidecar in linuxdeploy, Snap from the `.deb`, Flatpak with the sidecar archive, `open_local`, no splash screen | Proposed |
+| [0028](0028-report-graphs-plain-svg.md) | Report graphs as plain SVG; Matplotlib only in the legacy UI | Accepted (owner, 2026-12-01) |
 
 ## Template
 

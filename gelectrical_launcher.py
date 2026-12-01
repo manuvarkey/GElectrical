@@ -68,7 +68,7 @@ if __name__ == '__main__':
         log.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
     sys.excepthook = handle_exception
     
-    # Bundled fonts (osifont, Iosevka) for Pango, Cairo and Matplotlib
+    # Bundled fonts (osifont, Iosevka) for Pango and Cairo (Matplotlib: gtk.view.graph)
     from gelectrical.core.fonts import register_bundled_fonts
     register_bundled_fonts()
 

@@ -50,7 +50,7 @@ changing engineering behaviour ([ADR 0014](../decisions/0014-legacy-gtk-location
 | `gelectrical/model/networkmodel.py`, `pandapower.py`, `protection.py`, `rulescheck.py`, `graph.py` | Unchanged semantics; take explicit inputs instead of `program_state` | Same files |
 | `gelectrical/analysis/` | Pipeline orchestration (diagnostics → PF → SC → results → rules) returning typed results | `ProjectModel.run_*`, `MainWindow.on_run_analysis` |
 | `gelectrical/persistence/` | `.gepro` load/save, version detection, migrations, atomic write | `MainWindow.open_project/on_save`, `get_model/set_model` |
-| `gelectrical/reports/` | Report HTML/PDF (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs with Matplotlib `Agg` | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
+| `gelectrical/reports/` | Report HTML/PDF (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs as plain SVG ([ADR 0028](../decisions/0028-report-graphs-plain-svg.md)) | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
 | `gelectrical/gtk/` | Legacy GTK UI (`MainApp`, views, Glade files) until retirement | `__init__.py`, `view/`, `interface/`, GTK parts of `misc.py` |
 
 Rules for the engine refactor:

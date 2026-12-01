@@ -1,7 +1,7 @@
 # Bundled fonts
 
 Registered for the process at start-up by `gelectrical/core/fonts.py`
-(fontconfig, Windows GDI, Matplotlib) and referenced with `@font-face` in
+(fontconfig, Windows GDI; the legacy GTK graph view adds Matplotlib) and referenced with `@font-face` in
 reports and in the desktop frontend. Owner decision A11 (2026-11-30).
 
 | File | Font | Version / source | Licence |

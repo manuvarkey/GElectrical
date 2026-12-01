@@ -10,12 +10,10 @@ Before importing the backend it sets process defaults that the packaged
 application needs:
 
 * ``NUMBA_CACHE_DIR``: Numba's on-disk cache in the user cache directory
-  (the installation folder may be read-only);
-* ``MPLBACKEND=Agg``: Matplotlib never looks for GUI back ends;
-* ``MPLCONFIGDIR``: Matplotlib's font cache in the user cache directory
-  (``GELECTRICAL_MPLCONFIGDIR`` overrides it). PyInstaller's run-time hook
-  points it at a new temporary folder on every start, which rebuilds the
-  font cache each time (about 4.7 s on Linux, M5 measurement).
+  (the installation folder may be read-only).
+
+Matplotlib is not bundled (ADR 0028), so its back end and font cache
+settings (``MPLBACKEND``, ``MPLCONFIGDIR``) are no longer needed.
 
 ``--check-imports`` imports the heavy dependencies, prints their versions as
 JSON and exits (used by ``modern/bundle_backend.py`` after a build).
@@ -39,12 +37,7 @@ def cache_subdir(name):
 
 
 def set_process_defaults():
-    os.environ.setdefault('MPLBACKEND', 'Agg')
     try:
-        if getattr(sys, 'frozen', False) or 'GELECTRICAL_MPLCONFIGDIR' in os.environ:
-            path = os.environ.get('GELECTRICAL_MPLCONFIGDIR') or cache_subdir('matplotlib')
-            os.makedirs(path, exist_ok=True)
-            os.environ['MPLCONFIGDIR'] = path  # replaces PyInstaller's temporary folder
         if 'NUMBA_CACHE_DIR' not in os.environ:
             os.environ['NUMBA_CACHE_DIR'] = cache_subdir('numba')
     except OSError:
@@ -56,11 +49,9 @@ def check_imports():
     import importlib
     import time
     report = {'frozen': bool(getattr(sys, 'frozen', False)), 'python': sys.version.split()[0],
-              'executable': sys.executable, 'numba_cache_dir': os.environ.get('NUMBA_CACHE_DIR'), 'mplconfigdir': os.environ.get('MPLCONFIGDIR'),
+              'executable': sys.executable, 'numba_cache_dir': os.environ.get('NUMBA_CACHE_DIR'),
               'modules': {}, 'errors': {}}
-    modules = ['numpy', 'scipy', 'pandas', 'numba', 'networkx', 'shapely', 'matplotlib',
-               'matplotlib.backends.backend_agg', 'matplotlib.backends.backend_svg', 'cairo',
-               'pandapower', 'openpyxl', 'jinja2', 'modern.backend.runtime', 'gelectrical.analysis.pipeline',
+    modules = ['numpy', 'scipy', 'pandas', 'numba', 'networkx', 'shapely', 'cairo', 'pandapower', 'openpyxl', 'jinja2', 'modern.backend.runtime', 'gelectrical.analysis.pipeline',
                'gelectrical.reports.export']
     if not os.environ.get('GELECTRICAL_WEASYPRINT'):
         modules.append('weasyprint')  # Windows packaged builds use the executable (ADR 0016)
@@ -74,7 +65,7 @@ def check_imports():
         version = getattr(module, '__version__', None) or getattr(module, 'version', None)
         report['modules'][name] = {'version': version if isinstance(version, str) else None,
                                    'import_s': round(time.perf_counter() - start, 3)}
-    for name in ('gi', 'gelectrical.gtk', 'tkinter'):
+    for name in ('gi', 'gelectrical.gtk', 'tkinter', 'matplotlib'):
         if sys.modules.get(name) is not None:  # gi is blocked with None
             report['errors'][name] = 'excluded module was imported'
     print(json.dumps(report, indent=2))

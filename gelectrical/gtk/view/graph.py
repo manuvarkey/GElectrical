@@ -22,7 +22,7 @@
 #  
 # 
 
-import platform, logging, copy, codecs, bisect, math, base64
+import os, platform, logging, copy, codecs, bisect, math, base64
 from io import BytesIO
 from gi.repository import Gtk, Gdk, GLib
 import cairo
@@ -43,6 +43,22 @@ mplstyle.use('fast')
 
 # Get logger object
 log = logging.getLogger(__name__)
+
+
+def register_matplotlib_fonts():
+    """Bundled fonts (osifont, Iosevka) for the Matplotlib graph view (the
+    engine no longer uses Matplotlib, ADR 0028)"""
+    from matplotlib import font_manager
+    from ...core import fonts
+    try:
+        known = {os.path.realpath(entry.fname) for entry in font_manager.fontManager.ttflist}
+        for path in fonts.bundled_font_files():
+            if os.path.realpath(path) not in known:
+                font_manager.fontManager.addfont(path)
+    except Exception:
+        log.warning('register_matplotlib_fonts - registration failed', exc_info=True)
+
+register_matplotlib_fonts()
 
 
 class MouseButtons:

@@ -21,7 +21,7 @@ sidecar (no pixi environment needed on a clean machine)::
 Numba cache when ``--fresh-cache`` is given), later runs are warm starts.
 ``ready`` is the first response (``session.list``); ``scene`` is the
 ``drawing.scene`` of the first sheet after the open, then ``settings.get``
-(its font list loads Matplotlib's font manager unless the warm-up did). The backend imports
+(its font list queries fontconfig). The backend imports
 pandapower in the background after its first response (warm-up, disabled by
 ``GELECTRICAL_WARM_UP=0``); ``--idle SECONDS`` waits after the open before
 the first analysis, as a user would, so that the warm-up can finish.
@@ -161,7 +161,6 @@ def backend_env(args, cache_dir):
         env.pop('PYTHONHOME', None)
     env['GELECTRICAL_USER_DATA_DIR'] = os.path.join(cache_dir, 'user-data')
     env['NUMBA_CACHE_DIR'] = os.path.join(cache_dir, 'numba')
-    env['GELECTRICAL_MPLCONFIGDIR'] = os.path.join(cache_dir, 'matplotlib')  # frozen sidecar (entry.py)
     if args.weasyprint:
         env['GELECTRICAL_WEASYPRINT'] = os.path.abspath(args.weasyprint)
     return env

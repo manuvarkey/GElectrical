@@ -74,7 +74,7 @@ jobs:
           cache: true
 
       - name: Smoke test
-        run: pixi run smoke
+        run: pixi run -e test smoke
 
       - name: Engine tests (headless)
         run: pixi run -e test test-engine
@@ -83,7 +83,7 @@ jobs:
         run: pixi run -e test test-services
 
       - name: Headless run
-        run: pixi run -e test headless sample_files/sample.gepro --out ${{ runner.temp }}/headless-run
+        run: pixi run headless sample_files/sample.gepro --out ${{ runner.temp }}/headless-run
 
   frontend:
     name: Frontend (npm workspaces)

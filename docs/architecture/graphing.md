@@ -23,9 +23,10 @@ Curve data comes from Python: `GraphModel` lists, `ProtectionModel.evaluate_curv
 ## 2. Target
 
 Interactive graphs move to **Apache ECharts** (Apache-2.0) wrapped by
-EngineeringUI `charts/` components. Report graphs keep Matplotlib (with the
-`Agg` backend, moved out of the GTK module) until ECharts SVG output is shown to
-match report requirements.
+EngineeringUI `charts/` components. Report graphs are written as plain SVG by
+`gelectrical/reports/graph.py` (*current*, [ADR 0028](../decisions/0028-report-graphs-plain-svg.md);
+standard library only, text as text in the report graph font). Matplotlib
+remains only in the legacy GTK graph view (pixi `legacy` feature).
 
 Python remains responsible for:
 
@@ -99,7 +100,7 @@ Types (`EuiCurveSeries`, `EuiBand`, `EuiMarker`) contain only presentation data
 | Piece | Location | Notes |
 | --- | --- | --- |
 | Coordination data set (engine) | `gelectrical/model/coordination.py` | Headless copy of what `ProtectionViewDialog` plots for a selection: bands scaled to the highest voltage, damage/starting curves, disconnection-time line, node fault markers. Items carry a `role` and keep the legacy graph-model format and order. `tests/test_coordination_legacy.py` checks equality with the GTK dialog on six projects. M11: the coordination view uses it through `protection.coordination` ([ADR 0023](../decisions/0023-properties-settings-protection.md)) |
-| Fixture exporter | `tools/charts/export.py` | `fixtures [--check]`: four coordination cases (sheets of `sample.gepro`, `cov_radial_lv`, `cov_advanced`), 16 load profiles (projects and the first 12 library rows), six 24 h time-series results, written in the EngineeringUI presentation types to `packages/engineering-ui/stories/fixtures/charts/` (6 significant digits; `--check` uses a relative tolerance of 1e-6). `report-svg`: the Matplotlib report graph of a case |
+| Fixture exporter | `tools/charts/export.py` | `fixtures [--check]`: four coordination cases (sheets of `sample.gepro`, `cov_radial_lv`, `cov_advanced`), 16 load profiles (projects and the first 12 library rows), six 24 h time-series results, written in the EngineeringUI presentation types to `packages/engineering-ui/stories/fixtures/charts/` (6 significant digits; `--check` uses a relative tolerance of 1e-6). `report-svg`: the report graph (`GraphImage`, plain SVG) of a case |
 | Chart components | `packages/engineering-ui/src/charts/` | `EuiChart` (init, option merge keeping zoom, resize, dispose, SVG export through ECharts SSR), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`; pure option builders (`logLogOption.ts`, `linearOption.ts`), point editing (`editing.ts`), zoom keys (`zoom.ts`), theme from tokens (`theme.ts`, `useChartTheme`) |
 | Stories and tests | `stories/EuiLogLogPlot.stories.ts`, `EuiCurveEditor.stories.ts`, `EuiSeriesChart.stories.ts`; `tests/charts.spec.ts` | Light/dark, read-only/disabled, validation error, narrow/wide, 25 devices, 10 × 8,760 points, keyboard play functions, axe |
 | Benchmark | `tools/charts_poc_bench.mjs` (+ `tools/charts_bench/`) | Production bundle in headless Chromium: render, zoom and update timings, SVG export, subpath bundle size |
@@ -143,7 +144,10 @@ interactive scrolling legend, so a static export shows only its first page;
 the SVG text needs the report font available to WeasyPrint; Matplotlib
 report bands are unhatched. **Decision:** report graphs stay on Matplotlib.
 Switching later needs an export-specific legend layout and a font check in
-the WeasyPrint pipeline (M12 may revisit).
+the WeasyPrint pipeline (M12 may revisit). *Superseded 2026-12-01:* report
+graphs moved from Matplotlib to plain SVG written by `GraphImage` itself
+(ADR 0028), not to ECharts; the legend is laid out for static output and the
+text uses the report's `@font-face` fonts.
 
 ### Limits found
 

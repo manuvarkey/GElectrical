@@ -36,7 +36,7 @@ def test_css_font_faces_reference_the_bundled_files():
 @pytest.mark.skipif(not sys.platform.startswith('linux'), reason='isolated fontconfig set-up is Linux only')
 def test_registration_makes_bundled_fonts_available_without_installing(tmp_path):
     """A fontconfig configuration with one system folder knows neither font;
-    after registration Cairo and Matplotlib resolve both"""
+    after registration Cairo resolves both and the font list has them"""
     dejavu = '/usr/share/fonts/truetype/dejavu'
     if not os.path.isdir(dejavu):
         pytest.skip('DejaVu fonts not installed')
@@ -57,10 +57,11 @@ def test_registration_makes_bundled_fonts_available_without_installing(tmp_path)
         from gelectrical.core import fonts
         result = fonts.register_bundled_fonts()
         families = fonts.system_font_families()
-        print(result['fontconfig'], result['matplotlib'], width('osifont') != fallback,
-              width('Iosevka') != fallback, 'osifont' in families, 'Iosevka' in families)
+        print(result['fontconfig'], width('osifont') != fallback, width('Iosevka') != fallback,
+              'osifont' in families, 'Iosevka' in families, 'DejaVu Sans' in families,
+              'matplotlib' in sys.modules)
     ''')
-    env = dict(os.environ, FONTCONFIG_FILE=str(conf), PYTHONPATH=ROOT, MPLCONFIGDIR=str(tmp_path / 'mpl'))
+    env = dict(os.environ, FONTCONFIG_FILE=str(conf), PYTHONPATH=ROOT)
     out = subprocess.run([sys.executable, '-c', script], env=env, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-2000:]
-    assert out.stdout.split() == ['True'] * 6, out.stdout
+    assert out.stdout.split() == ['True'] * 6 + ['False'], out.stdout

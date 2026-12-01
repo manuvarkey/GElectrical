@@ -94,11 +94,9 @@ class Job:
 
 class Runtime:
     def __init__(self, emit=None, settings=None, history_limit=DEFAULT_HISTORY_LIMIT, create_main=True):
-        # Bundled fonts before any text is measured or drawn (A11); Matplotlib
-        # registers when first used (report graphs, font lists), keeping it
-        # off the start path (packaging section 6)
+        # Bundled fonts before any text is measured or drawn (A11)
         from gelectrical.core.fonts import register_bundled_fonts
-        register_bundled_fonts(matplotlib=False)
+        register_bundled_fonts()
         registry.load_services()
         from .services.settings import SettingsStore
         self._emit = emit or (lambda message: None)
@@ -135,9 +133,6 @@ class Runtime:
                 except Exception:
                     log.exception('Runtime - warm_up - %s could not be imported', name)
                     return
-            # Bundled fonts for Matplotlib (report graphs, font list of settings.get)
-            from gelectrical.core.fonts import register_bundled_fonts
-            register_bundled_fonts()
             log.info('Runtime - warm_up - analysis modules loaded in %.2f s', time.perf_counter() - start)
         thread = threading.Thread(target=run, name='gelectrical-warm-up', daemon=True)
         thread.start()

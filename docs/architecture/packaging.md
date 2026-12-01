@@ -71,7 +71,7 @@ on clean machines.
 | WeasyPrint | cffi loads Pango, HarfBuzz, fontconfig, GLib at runtime | **Windows:** official `weasyprint-windows-onedir` executable as a Tauri resource, not bundled in the sidecar (ADR 0016). **Linux/macOS/Flatpak:** Python package with conda-forge or runtime libraries and a fontconfig configuration for bundled fonts. Same pinned version on all platforms |
 | Pycairo / cairo | Drawing PDF | Bundle cairo, freetype, fontconfig |
 | PangoCairo (`gi`) | Only if chosen for headless text metrics | Avoid if the M2 metrics decision allows; otherwise bundle `gi` typelibs |
-| Matplotlib | Report graphs (Agg) | Exclude GUI backends and Tk |
+| Matplotlib | Legacy GTK graph view only (ADR 0028) | Not in the `default`/`bundle` environments; excluded from the sidecar |
 | MCP SDK | `mcp`, `uvicorn`, `starlette`, `pydantic` (compiled core), `anyio`, `httpx` | Available on conda-forge; measure size |
 | Fonts | Schematic font (osifont), report font (Iosevka) | Bundled in `gelectrical/fonts/` with their licences (osifont GPL-3.0 with font exception; Iosevka SIL OFL 1.1, subset) and registered per process (ADR 0026) |
 
@@ -104,18 +104,18 @@ Status (Windows 11, 2026-12-01, `master` 3b93b63 plus the lazy imports
 below): backend ready (first response) 0.95–1.18 s for `pixi run backend`
 and 0.58–0.65 s for the frozen sidecar (before: 7.9–8.8 s and 3.5–4.6 s).
 The window's first `settings.get` adds 0.66–0.95 s (its `font_families`
-list loads Matplotlib's font manager; ADR 0026). First analysis 8.2–8.6 s
+list loaded Matplotlib's font manager; since ADR 0028 it queries fontconfig). First analysis 8.2–8.6 s
 once the warm-up has finished (14–15 s when started immediately after
 start-up); warm second analysis 4.3–5.0 s, still above the target.
 
 Heavy imports load lazily on first use (*current*, 2026-12-01): the
 backend start path (`modern.backend` → `Runtime` → services →
 `gelectrical.model`, `gelectrical.reports`) imports no pandapower, pandas,
-Matplotlib, SciPy, networkx or WeasyPrint. Bundled fonts register with
-Matplotlib on first use (`register_bundled_fonts(matplotlib=False)` at
-start-up; ADR 0026 amended), and the settings font check reads
-Matplotlib's font list only for a configured family that is neither
-generic nor bundled. They are imported inside the
+SciPy, networkx or WeasyPrint (Matplotlib is not installed in the backend
+environments, ADR 0028; pandapower imports it whenever it is installed).
+Bundled fonts register with fontconfig and GDI at start-up, and the
+settings font check lists fontconfig's families only for a configured
+family that is neither generic nor bundled. They are imported inside the
 functions that analyse and export (`ProjectModel.build_power_model`,
 `NetworkModel` graph methods, `core.interpolation`, `model.graph`,
 `reports.tables`, the load-profile graphs in `reports.export`; WeasyPrint in
@@ -174,8 +174,8 @@ Decisions: [ADR 0020](../decisions/0020-sidecar-shell-and-lifecycle.md).
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Sidecar entry | `modern/sidecar/entry.py` | Sets `MPLBACKEND=Agg`, `MPLCONFIGDIR` (persistent font cache; PyInstaller's hook would use a new temporary folder each start) and `NUMBA_CACHE_DIR` (user cache), then runs `modern.backend`; `--check-imports` prints dependency versions as JSON |
-| PyInstaller spec | `modern/sidecar/gelectrical-backend.spec` | Onedir `gelectrical-backend`; engine data (`database/`, `templates/`, `icons/`), pandapower data and submodules; Matplotlib back ends `Agg`, `svg` (report graphs), `pdf`; excludes GTK, Tk, Qt, tests; pandapower collected as source as well (`pyz+py`; pandapower itself compiles with `cache=False`, so this is not needed for Numba on Linux); WeasyPrint excluded on Windows |
+| Sidecar entry | `modern/sidecar/entry.py` | Sets `NUMBA_CACHE_DIR` (user cache; the Matplotlib settings `MPLBACKEND`/`MPLCONFIGDIR` were dropped with Matplotlib, ADR 0028), then runs `modern.backend`; `--check-imports` prints dependency versions as JSON |
+| PyInstaller spec | `modern/sidecar/gelectrical-backend.spec` | Onedir `gelectrical-backend`; engine data (`database/`, `templates/`, `icons/`), pandapower data and submodules; excludes GTK, Tk, Qt, Matplotlib (ADR 0028), tests; pandapower collected as source as well (`pyz+py`; pandapower itself compiles with `cache=False`, so this is not needed for Numba on Linux); WeasyPrint excluded on Windows |
 | Build driver | `modern/bundle_backend.py` (`pixi run -e bundle bundle-backend`) | Builds into `build/sidecar/`, installs `modern/src-tauri/resources/backend/` (shared-library links kept: 527 MB on Linux; the Tauri bundler copies them as files, 1010 MB installed), runs `--check-imports`, writes `resources/sidecar-manifest.json` (sizes, largest folders, versions). Windows: `--weasyprint-dir` copies the official onedir release to `resources/weasyprint/` and checks its version against the Python package |
 | Report PDF adapter | `gelectrical/reports/pdf.py` | Python package (default, D10 fetcher) or executable (`GELECTRICAL_WEASYPRINT`) |
 | Tauri shell | `modern/src-tauri/` | `sidecar.rs` (launch, JSON Lines routing, events), `lifecycle.rs` (spawner thread + `PR_SET_PDEATHSIG`, Windows job object), `lib.rs` (commands, start at start-up, stop on exit; since M9 the dialog, opener and single-instance plugins and the `.gepro` open queue, ADR 0021). The window is the Vue app (`frontendDist: ../dist`, dev URL `http://127.0.0.1:1420`) |

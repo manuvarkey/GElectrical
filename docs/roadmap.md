@@ -40,7 +40,6 @@ contract and does not authorize implementation outside its milestone.
 - Compliance checking against selectable standards libraries.
 - Editor enhancements: multi-element move with connection keeping, mirroring,
   automatic orthogonal routing.
-- Replace Matplotlib report graphs with ECharts SVG if parity is shown.
 - Explicit connection records in the file format (only with a proven
   topology-preserving migration).
 - EngineeringUI extraction to its own repository.

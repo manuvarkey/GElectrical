@@ -108,8 +108,8 @@ GTK3, PyGObject, pandapower and WeasyPrint for Windows, Linux and macOS.
 
 ```bash
 pixi install          # creates .pixi/envs/default (git-ignored)
-pixi run start        # launch the GUI
-pixi run smoke        # end-to-end check on sample_files/**/*.gepro (GTK window)
+pixi run -e legacy start   # launch the legacy GTK GUI (Matplotlib graph view, ADR 0028)
+pixi run -e legacy smoke   # end-to-end check on sample_files/**/*.gepro (GTK window)
 pixi run headless x.gepro   # headless open, analyse, export (no GTK, no display)
 pixi run backend      # headless backend: JSON Lines on stdin/stdout (M4)
 pixi run -e test test # regression baseline (pytest; needs a display / xvfb-run)
@@ -166,13 +166,13 @@ npm run e2e              # Playwright workflows against the real backend (pixi o
 
 ## Verifying changes (current)
 
-1. `pixi run smoke`: builds the main window (mapped but never run), opens each sample
+1. `pixi run -e legacy smoke`: builds the main window (mapped but never run), opens each sample
    project, runs diagnostics → power flow → symmetric and line-to-ground short
    circuit → rules check, then exports JSON, the HTML/PDF report and the drawing PDF.
    Use `--keep` to inspect outputs, or pass specific `.gepro` paths. It needs a
    desktop session/display (on Linux CI, use `xvfb-run`).
-2. For UI changes, run `pixi run start` and exercise the change by hand.
-   `pixi run start path/to/file.gepro` opens a project directly.
+2. For legacy UI changes, run `pixi run -e legacy start` and exercise the change by hand.
+   `pixi run -e legacy start path/to/file.gepro` opens a project directly.
 3. `xvfb-run -a pixi run -e test test`: regression baseline (M1). Captures
    every project in `sample_files/` and `tests/projects/` with the legacy code
    and compares with `tests/baseline/` using the documented tolerances. Any
@@ -227,7 +227,7 @@ gelectrical/model/           project (headless, event notifications), drawing, n
 gelectrical/analysis/        pipeline.py: diagnostics -> power flow -> short circuit -> results; rules check
 gelectrical/persistence/     gepro.py: .gepro read/write
 gelectrical/reports/         report HTML/PDF (pdf.py: WeasyPrint package or executable), drawing PDF,
-                             JSON exports, tables, graphs (Agg), spreadsheet
+                             JSON exports, tables, graphs (plain SVG), spreadsheet
 gelectrical/undo.py          vendored undo library (undo.Stack)
 gelectrical/gtk/             legacy GTK UI (ADR 0014): app.py (MainApp, MainWindow), project.py
                              (GtkProjectModel: views + dialogs), view/, interface/ (Glade),

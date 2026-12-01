@@ -541,19 +541,6 @@ class NetworkModel:
     
     # Export results routines
 
-    def export_element_graph_matplotlib(self, filename):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        import matplotlib
-        import matplotlib.pyplot as plt
-        matplotlib.use('Agg')
-        figure = plt.figure()
-        ax = figure.add_subplot(111)
-        pos = nx.spring_layout(self.graph)
-        nx.draw_networkx(self.graph, pos, ax=ax)
-        edge_labels=dict([((n1, n2), d['ref']) for n1, n2, d in self.graph.edges(data=True)])
-        nx.draw_networkx_edge_labels(self.graph, pos, edge_labels=edge_labels, ax=ax)
-        figure.savefig(filename)
-
     def export_element_graph_html(self, filename):
         HTML, HEAD, STYLE, BODY, DIV = Tag('html'), Tag('head'), Tag('style'), Tag('body'), Tag('div')
         TABLE, TR, TH, TD, SCRIPT = Tag('table'), Tag('tr'), Tag('th'), Tag('td'), Tag('script')

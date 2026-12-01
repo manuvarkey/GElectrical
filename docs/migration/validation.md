@@ -1514,3 +1514,79 @@ the time of this entry.
 - `npm run build-storybook` (no EngineeringUI change); backend, engine and
   baseline tests (no Python change); the Tauri window by hand and both
   themes by eye.
+
+## 2026-12-01 — Report graphs as plain SVG; Matplotlib to the legacy feature (branch `claude/matplotlib-deps-cleanup-742f4c`)
+
+[ADR 0028](../decisions/0028-report-graphs-plain-svg.md), approved by the
+owner 2026-12-01.
+
+- `reports.graph.GraphImage` writes SVG directly (standard library only),
+  same interface; `core.fonts.system_font_families()` lists fontconfig's
+  families; Matplotlib moved to the pixi `legacy` feature (`legacy` and
+  `test` environments, with the `start` and `smoke` tasks) and is excluded
+  from the sidecar. Lock file: same package versions, only environment
+  membership changed.
+- Removed `NetworkModel.export_element_graph_matplotlib` (no caller) and the
+  unused `pandapower.networks` import.
+- Engineering results: unchanged by construction (graphs are presentation;
+  no engine code path changed).
+
+### Measurements (Windows 11, 12 threads)
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| Report graph, 512×384 protection graph (3 data sets) | 1.46 s, 61.6 KB | 3.4 ms, 6.2 KB |
+| Report graph, 200×200 table graph | 0.52 s, 41.7 KB | 1.6 ms, 4.2 KB |
+| Report graph, 500×175 load profile (2 data sets) | 0.65 s, 47.0 KB | 1.2 ms, 3.8 KB |
+| Repeated 200×200 graph, warm (6 runs) | 0.38–0.42 s | — |
+| `import pandapower` (3 runs, noisy) | 4.9–6.5 s | 4.2–4.8 s with Matplotlib blocked |
+| Settings font list, first call | Matplotlib font manager (310 families) | fontconfig 0.32 s (293 families), then 5 ms |
+
+Rendering checked by eye: before/after graphs side by side through
+WeasyPrint (log and linear axes, autoscaled limits, legends), the load
+profile graphs of `sample.gepro`'s report and the `sample-s1` line
+coordination graph (`tools/charts/export.py report-svg`). In the PDF the
+graph text is real (extractable) text drawn in the report graph font
+(Iosevka glyphs).
+
+Frozen sidecar (`pixi run -e bundle bundle-backend --with-weasyprint`,
+922.3 MB, 2446 files, import check 10.67 s; the earlier
+`--weasyprint-dir` build was 926.5 MB, so the sizes are not directly
+comparable), `tools/sidecar_smoke.py --backend … --runs 3 --idle 20`:
+
+| Case | Ready | First `settings.get` | First analysis | Second analysis | Report export | Warm-up |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before (previous entry, `master` 3b93b63 + lazy imports) | 0.58–0.65 s | 0.66–3.33 s | 8.92–14.74 s | 4.31–4.83 s | — | 2.97–4.14 s |
+| After, 3 runs | 0.70 / 0.61 / 0.61 s | 0.012 / 0.011 / 0.015 s | 9.02 / 7.72 / 7.74 s | 4.37–4.52 s | 5.10–5.79 s | 2.52–2.58 s |
+
+The first `settings.get` no longer builds Matplotlib's font cache
+(fontconfig is already initialised by the start-up font registration;
+293 families). `sample.gepro` has only three report graphs, so the report
+export time mostly reflects WeasyPrint; the graph saving grows with the
+number of graphs (about 0.4 s each before). Orphan check: the backend
+exited 0.15 s after its parent was killed.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `pytest tests/engine/test_report_graph.py` (new) and `tests/engine/test_fonts.py` | 12 passed, 1 skipped (fontconfig isolation test is Linux only) |
+| `pixi run -e test test-engine` | 305 passed, 1 skipped, 1 failed: `test_symbols_extents.py::test_cairo_extents_within_one_grid_unit_of_pango` (display text, up to 40 units); fails the same way on unchanged `HEAD` 1ad83fc on Windows (pre-existing, not caused by this change) |
+| `pixi run -e test test-services` | 189 passed, 12 skipped |
+| `pixi run headless sample_files/sample.gepro` (default environment, no Matplotlib) | Passes; `network.json`, report HTML/PDF and drawing PDF exported |
+| `pixi run -e legacy smoke` | 3/3 projects passed (GTK window, Matplotlib graph view module loads) |
+| `pixi run -e bundle bundle-backend --with-weasyprint` + `sidecar-smoke` | Passes (above); `--check-imports` confirms Matplotlib is not imported |
+| `pixi lock` | Same package set and versions; Matplotlib only in `legacy` and `test` |
+| `pixi run -e test test` (regression baseline, GTK and headless) | 540 passed, 14 skipped, 11 failed: the same 11 known Windows failures recorded on unchanged `master` in the previous entries (10 `cov_*` baseline cases with Windows paths in traceback frames, and the Pango extents test); 540 = 531 + the 9 new graph tests |
+
+### Not run or not verified
+
+- Linux and macOS: fontconfig font list, the sidecar build and the CI
+  workflow change (`quality.yml`: Windows smoke in the `test` environment,
+  Windows headless run in the default environment) were not run.
+- The legacy GTK graph view was not exercised by hand (the smoke test only
+  builds the window).
+- Large-report timing (many element graphs) was not measured end to end;
+  the per-graph saving is from the graph micro-benchmark above.
+- The frozen sidecar was built with the bundled WeasyPrint package, not the
+  `--weasyprint-dir` executable that release builds use.

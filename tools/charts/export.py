@@ -11,7 +11,7 @@ Usage::
         --check regenerates in memory and compares (relative tolerance 1e-6).
 
     pixi run python tools/charts/export.py report-svg [CASE] [-g line|ground] [-o out.svg]
-        Matplotlib report graph (reports.graph.GraphImage, as the report uses it)
+        Report graph (reports.graph.GraphImage, as the report uses it)
         of a coordination case, for comparison with the ECharts SVG export.
 
 Fixtures are presentation data only (labels, points, style roles) in the
@@ -232,7 +232,7 @@ def main(argv=None):
     p = sub.add_parser('fixtures', help='coordination and load profile fixtures')
     p.add_argument('--check', action='store_true')
     p.set_defaults(func=cmd_fixtures)
-    p = sub.add_parser('report-svg', help='Matplotlib report graph of a coordination case')
+    p = sub.add_parser('report-svg', help="report graph (SVG) of a coordination case")
     p.add_argument('case', nargs='?', default='sample-s1', choices=[c[0] for c in COORDINATION_CASES])
     p.add_argument('-g', '--graph', default='line', choices=('line', 'ground'))
     p.add_argument('-o', '--output')
