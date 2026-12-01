@@ -112,8 +112,14 @@ impl Sidecar {
             command.current_dir(cwd);
         }
         if spec.mode != "development" {
-            // A frozen sidecar must not pick up a developer's Python setup
-            command.env_remove("PYTHONPATH").env_remove("PYTHONHOME");
+            // A frozen sidecar must not pick up a developer's Python setup,
+            // nor the library path the AppImage and Snap launchers set for
+            // the shell (the sidecar carries its own libraries)
+            command
+                .env_remove("PYTHONPATH")
+                .env_remove("PYTHONHOME")
+                .env_remove("LD_LIBRARY_PATH")
+                .env_remove("LD_PRELOAD");
         }
         if let Some(weasyprint) = &spec.weasyprint {
             command.env("GELECTRICAL_WEASYPRINT", weasyprint);
@@ -300,8 +306,20 @@ fn read_stdout(stdout: std::process::ChildStdout, shared: Arc<Shared>, app: AppH
     if let Some(status) = status {
         eprintln!("[sidecar] backend {pid} exited unexpectedly: {status}");
         *shared.last_exit.lock().unwrap() = Some(status.clone());
-        let tail: Vec<String> = shared.stderr_tail.lock().unwrap().iter().rev().take(20).rev().cloned().collect();
-        let _ = app.emit("backend-exited", json!({ "pid": pid, "status": status, "stderr": tail }));
+        let tail: Vec<String> = shared
+            .stderr_tail
+            .lock()
+            .unwrap()
+            .iter()
+            .rev()
+            .take(20)
+            .rev()
+            .cloned()
+            .collect();
+        let _ = app.emit(
+            "backend-exited",
+            json!({ "pid": pid, "status": status, "stderr": tail }),
+        );
     }
 }
 

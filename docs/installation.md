@@ -1,58 +1,60 @@
 # Installation
 
-Application can be installed for use on your OS as described below.
-
-```{admonition} Font for schematic drawings
-It is recommended to install `osifont` for schematic capture. This can be downloaded from [https://github.com/hikikomori82/osifont/blob/master/osifont.ttf](https://github.com/hikikomori82/osifont/blob/master/osifont.ttf).
-```
+This page describes GElectrical 2.0 and later. The drawing font (osifont)
+and the report font (Iosevka) ship with the application, so no font needs to
+be installed.
 
 ## Binary
 
+Packages of each release are attached to the
+[latest release](https://github.com/manuvarkey/GElectrical/releases/latest).
+Every package registers `.gepro` project files, so a project opens with
+GElectrical from the file manager.
+
 ### Windows
 
-Use `.EXE` installation package available under the latest [Release](https://github.com/manuvarkey/GElectrical/releases/latest).
+Download `GElectrical_<version>_x64-setup.exe` and run it. It installs for
+the current user, or for all users when started as administrator. Windows
+10 and 11 include the WebView2 runtime the application needs; the installer
+downloads it on older systems.
+
+The installer is not code-signed. Windows SmartScreen may warn that the
+publisher is unknown; choose **More info**, then **Run anyway**.
 
 ### Linux
 
-Application is published on `Flathub` repository at [GElectrical](https://flathub.org/apps/details/com.kavilgroup.gelectrical). 
+- **Flathub:** install [GElectrical](https://flathub.org/apps/com.kavilgroup.gelectrical)
+  from your software centre, or run
+  `flatpak install flathub com.kavilgroup.gelectrical`. See
+  [flatpak.org/setup](https://flatpak.org/setup/) to set up Flathub. The
+  Flatpak reaches your files through the system file chooser.
+- **Snap Store:** `sudo snap install gelectrical`.
+- **Debian and Ubuntu (22.04 or later):** download `GElectrical_<version>_amd64.deb`
+  and install it with `sudo apt install ./GElectrical_<version>_amd64.deb`.
+- **Other distributions:** download `GElectrical_<version>_amd64.AppImage`,
+  make it executable (`chmod +x`) and run it. AppImages need FUSE 2
+  (`libfuse2`); without it, run the file with `--appimage-extract-and-run`.
 
-It should be possible to install the application using the default package manager on most linux systems if flathub is setup. Please see [https://flatpak.org/setup/](https://flatpak.org/setup/) to setup flahub for your linux distribution.
+### macOS
+
+Builds for macOS are experimental and not code-signed. After moving
+GElectrical to Applications, open it once with **right-click → Open** to
+pass the Gatekeeper warning.
 
 ## Source
 
-### Linux
+The development environment is managed with [pixi](https://pixi.sh) and
+Node.js; see the
+[development guidelines](https://github.com/manuvarkey/GElectrical/blob/master/docs/development-guidelines.md)
+in the repository. In short:
 
-* Install GTK3 from your distribution package manager.
-* Run `pip install appdirs pycairo numpy numba scipy pandas networkx matplotlib pandapower jinja2 weasyprint openpyxl shapely`.
-* Clone this repository `git clone https://github.com/manuvarkey/GElectrical.git`
-* Run `gelectrical_launcher.py` from cloned directory.
+```bash
+git clone https://github.com/manuvarkey/GElectrical.git
+cd GElectrical
+pixi install
+npm ci
+npm run tauri:dev     # the desktop application against the pixi backend
+```
 
-### Windows
-
-* Install `git`, `msys2`, `visualstudio2022-workload-vctools` and `gvs_build` by folowing this link [gvsbuild](https://github.com/wingtk/gvsbuild).
-* Setup GTK3 and PyGObject development envirnonment using `gvs_build` by running `gvsbuild build --enable-gi --py-wheel gtk3 pygobject adwaita-icon-theme`.
-* Add required environment variables as suggested in the above link. Please see [Create and Modify Environment Variables on Windows](https://docs.oracle.com/en/database/oracle/machine-learning/oml4r/1.5.1/oread/creating-and-modifying-environment-variables-on-windows.html) for more information about setting up environment varables.
-* Run `pip install appdirs pycairo numpy numba scipy pandas networkx matplotlib pandapower jinja2 weasyprint openpyxl shapely` in powershell.
-* Clone this repository using `git clone https://github.com/manuvarkey/GElectrical.git`.
-* Run `python gelectrical_launcher.py` from the cloned directory.
-
-### Dependencies
-
-* Python 3 (v3.10+)
-    * undo - Included along with distribution.
-    * appdirs (v1.4.4) - Not included
-    * openpyxl - Not included
-    * numba - Not included
-    * pandapower (v2.10.1) - Not included
-    * numpy - Not included
-    * pandas - Not included
-    * networkx - Not included
-    * shapely - Not included
-    * matplotlib (v3.5.1) - Not included
-    * jinja2 - Not included
-    * weasyprint - Not included
-    * pycairo - Not included
-    * PyGObject - Not included
-
-* GTK3  (v3.36+)
-
+The legacy GTK interface of version 1.x still runs from the same checkout
+with `pixi run start` until it is retired.

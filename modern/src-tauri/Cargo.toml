@@ -3,7 +3,7 @@
 # sidecar (M5, docs/architecture/packaging.md) and hosts the Vue app (M9).
 [package]
 name = "gelectrical"
-version = "0.1.0"
+version = "2.0.0"
 description = "GElectrical - LV/MV electrical network analysis"
 authors = ["Manu Varkey"]
 license = "GPL-3.0-or-later"
@@ -24,7 +24,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync", "time"] }
 tauri-plugin-clipboard-manager = "2"
-tauri-plugin-dialog = "2"
+tauri-plugin-dialog = { version = "2", default-features = false }
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
@@ -46,3 +46,9 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[features]
+default = ["tauri-plugin-dialog/gtk3"]
+custom-protocol = ["tauri/custom-protocol"]
+# Flatpak (packaging/flathub): file dialogs through the XDG desktop portal
+flatpak-portal = ["tauri-plugin-dialog/xdg-portal"]

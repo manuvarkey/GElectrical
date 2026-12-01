@@ -1302,3 +1302,63 @@ on the branch with this entry.
   macOS; the frontend `@font-face` in the Tauri window.
 - Investigation of the order-dependent busbar workflow failure (pre-existing).
 - Visual check of the dialogs by eye in both themes.
+
+## 2026-12-01 — M14 distribution and interface font (branch `feat/m14-distribution`)
+
+Status: **in progress; packages built and checked on Linux (local machine),
+release workflow not yet run on GitHub, Windows and macOS not built.**
+Branched from `master` at `7af369b` (after PR #43). Committed on the branch with this entry.
+
+- Interface font (owner request): program setting `interface_font` (font
+  field, empty by default = system font). `settings.get` adds
+  `interface_font` (`{family, size}`; an unavailable family falls back to
+  the system font with a warning). EngineeringUI font fields take
+  `font-defaults` (code → caption of the no-family entry); the Settings
+  dialog lists *System font* first. The window applies it through the theme
+  (`setFonts`, points × 4/3 to CSS pixels; EngineeringUI accepts 10–30 px).
+  The legacy GTK settings dialog shows the field but ignores it.
+- M14 ([ADR 0027](../decisions/0027-distribution.md), proposed): version
+  2.0.0; `.gepro` file association (`application/x-gelectrical-project`)
+  and `packaging/linux/` desktop, MIME and metainfo files; macOS
+  `RunEvent::Opened` into the open queue; `icon.icns`; release workflow
+  `.github/workflows/release.yml`; AppImage through
+  `modern/bundle_appimage.py`; Snap `snapcraft.yaml` from the `.deb` (legacy
+  snap moved to `packaging/legacy/`); Flatpak `packaging/flathub/`; Cargo
+  features `flatpak-portal` and `custom-protocol` (dialog plugin GTK by
+  default); `open_local` replaces the opener path scope; the frozen sidecar
+  starts without `LD_LIBRARY_PATH`/`LD_PRELOAD`.
+- AppImage cause (M5 failure): linuxdeploy deploys dependencies of every
+  ELF file in the AppDir, including the sidecar; it copied host BLAS,
+  LAPACK and gfortran and stopped at
+  `ERROR: Could not find dependency: libcblas.so.3` (the sidecar's own
+  library, found through its loader path only). A `.deb` build also leaves
+  the sidecar in `target/release/backend`, which the AppImage bundler picks
+  up even with a configuration without it.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `xvfb-run -a pixi run -e test test` | 543 passed, 13 skipped (regression baseline unchanged; new interface font tests 2) |
+| `xvfb-run -a pixi run smoke` | 3/3 projects passed |
+| `npm run check` | Passes; EngineeringUI 205 tests, app 33 |
+| `npm run build-storybook` | Passes |
+| `cargo test --lib`, `cargo clippy --lib` (`modern/src-tauri`) | 1 passed (`open_local` accepts folders and output files, refuses `.sh`, `.exe`, no extension, missing files); no clippy warnings |
+| `pixi run -e bundle bundle-backend` | 559.1 MB, 2142 files; import check 2.18 s |
+| `npm run tauri:build -- --bundles deb,appimage` | `.deb` 380 MiB (Installed-Size 1.05 GB); its desktop file has `%F` and the MIME type, MIME XML and metainfo installed. AppImage failed in linuxdeploy (cause above) |
+| `python3 modern/bundle_appimage.py` | AppImage 272.5 MiB; default appimagetool from Tauri's cached linuxdeploy plugin works |
+| AppImage autorun (`GELECTRICAL_POC_AUTORUN=1`, `dbus-run-session`, `xvfb-run`) | `ok: true`; frozen sidecar from the mounted AppImage, backend ready 1.7 s; open, analysis, report, drawing; no orphan backend |
+| `appstreamcli validate --no-net`, `desktop-file-validate`, `xmllint` | Metainfo valid (3 pedantic notes); desktop file and MIME XML valid |
+| `packaging/flathub/build-local.sh` | Flatpak built (GNOME 51; shell from source offline, 1037 Cargo and 373 npm sources); bundle 128 MiB. Built before the manifest got `strip: false`/`no-debuginfo` for the sidecar module and the PoC sample; not rebuilt after |
+| Sidecar in the Flatpak runtime (`flatpak-builder --run`, `tools/sidecar_smoke.py`) | `--check-imports` passes; ready 1.65 s, analysis 3.07 s then 1.49 s, report 2.74 s, drawing 0.01 s |
+| Flatpak window (`flatpak-builder --run`, isolated D-Bus) | Not verified: GTK aborted loading `image-missing.svg` through the glycin loader, which needs the Flatpak portal that the test session lacks. The legacy 1.1 Flatpak is installed on this machine, so the bundle was not installed |
+| `npm run e2e` | 26 passed, including the extended font workflow (interface font chosen from the list, applied to the window as `--eui-font-family`/`--eui-font-size`, back to *System font*); the order-dependent busbar failure of the previous entry did not recur |
+
+### Not run or not verified
+
+- The release workflow on GitHub (Snap build, Flatpak job, Windows NSIS,
+  macOS); Windows and macOS packages were not built.
+- Clean-machine checks of any channel, `.deb` installation, double-click
+  opening from a file manager, the Flatpak window and portals, the Snap.
+- The interface font by eye in the Tauri window and both themes.
+- Agreed installer size and start-time targets (owner).

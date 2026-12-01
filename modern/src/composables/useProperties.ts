@@ -51,6 +51,9 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     programSettings.value = settings;
     const family = settings.drawing_font?.family;
     document.documentElement.style.setProperty("--gel-drawing-font", family ? `"${family}"` : "");
+    // Interface font (empty: system font); points to CSS pixels
+    const ui = settings.interface_font;
+    theme.setFonts({ family: ui?.family ?? "", size: ui?.size ? Math.round((ui.size * 4) / 3) : null });
     // The legacy dark theme setting (A13) selects the dark theme at start-up
     if (startup && settings.pages.Interface?.values.dark_mode === true) theme.setPreference("dark");
   }

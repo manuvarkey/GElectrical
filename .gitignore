@@ -30,3 +30,10 @@ coverage/
 
 # Tauri shell and sidecar builds (M5): see also modern/src-tauri/.gitignore
 build/sidecar/
+
+# Flatpak local builds (M14): packaging/flathub/build-local.sh
+packaging/flathub/build-dir/
+packaging/flathub/repo/
+packaging/flathub/.flatpak-builder/
+packaging/flathub/local.json
+packaging/flathub/gelectrical.flatpak

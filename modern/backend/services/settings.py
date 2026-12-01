@@ -8,8 +8,9 @@ directory) and the user equipment library folder.
 ``GELECTRICAL_USER_DATA_DIR`` overrides the user data directory (tests,
 portable installs). The drawing, report and report graph fonts apply to the
 process-wide style (``core.style``) as in the legacy app; unavailable fonts
-fall back to ``monospace`` with a warning (A11, A12). The dark theme and
-graph font settings are applied by the frontend.
+fall back to ``monospace`` with a warning (A11, A12). The dark theme, the
+interface font (empty: system font) and the graph font settings are applied
+by the frontend.
 """
 
 import copy
@@ -110,6 +111,14 @@ class SettingsStore:
                 warnings.append({'code': code, 'caption': caption, 'family': family, 'fallback': 'monospace'})
                 family = 'monospace'
             effective[code] = (family, size)
+        # Interface font of the desktop window: empty family is the system font;
+        # an unavailable family falls back to it
+        family, size = font_str_parse(interface['interface_font']['value'])
+        if family and families is not None and family not in GENERIC_FONTS and family not in families:
+            warnings.append({'code': 'interface_font', 'caption': interface['interface_font']['caption'],
+                             'family': family, 'fallback': 'system font'})
+            family = ''
+        effective['interface_font'] = (family, size)
         self.font_warnings = warnings
         self.effective_fonts = effective
         if self.apply_style:
@@ -213,7 +222,10 @@ def get(ctx):
             'font_families': fonts.system_font_families(),
             'bundled_fonts': fonts.bundled_families(),
             'drawing_font': {'family': store.effective_fonts['drawing_font'][0],
-                             'size': store.effective_fonts['drawing_font'][1]}}
+                             'size': store.effective_fonts['drawing_font'][1]},
+            # Empty family: the system font; size in points (None: default size)
+            'interface_font': {'family': store.effective_fonts['interface_font'][0],
+                               'size': store.effective_fonts['interface_font'][1]}}
 
 
 @runtime_method('settings.set')

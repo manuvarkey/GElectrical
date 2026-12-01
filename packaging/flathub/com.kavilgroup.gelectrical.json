@@ -1,0 +1,82 @@
+{
+    "id": "com.kavilgroup.gelectrical",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "51",
+    "sdk": "org.gnome.Sdk",
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable",
+        "org.freedesktop.Sdk.Extension.node24"
+    ],
+    "command": "gelectrical",
+    "finish-args": [
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--share=ipc",
+        "--share=network"
+    ],
+    "modules": [
+        {
+            "name": "gelectrical-backend",
+            "buildsystem": "simple",
+            "build-options": {
+                "no-debuginfo": true,
+                "strip": false
+            },
+            "build-commands": [
+                "mkdir -p ${FLATPAK_DEST}/lib/GElectrical/backend",
+                "cp -a . ${FLATPAK_DEST}/lib/GElectrical/backend/",
+                "${FLATPAK_DEST}/lib/GElectrical/backend/gelectrical-backend --check-imports"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/manuvarkey/GElectrical/releases/download/v2.0.0/gelectrical-backend-2.0.0-linux-x86_64.tar.gz",
+                    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                    "only-arches": ["x86_64"]
+                }
+            ]
+        },
+        {
+            "name": "gelectrical",
+            "buildsystem": "simple",
+            "build-options": {
+                "append-path": "/usr/lib/sdk/node24/bin:/usr/lib/sdk/rust-stable/bin",
+                "env": {
+                    "CARGO_HOME": "/run/build/gelectrical/cargo",
+                    "CARGO_NET_OFFLINE": "true",
+                    "npm_config_cache": "/run/build/gelectrical/npm-cache",
+                    "npm_config_offline": "true"
+                }
+            },
+            "build-commands": [
+                "for tarball in npm-tarballs/*; do npm cache add \"$PWD/$tarball\"; done",
+                "npm ci --no-audit --no-fund --ignore-scripts",
+                "npm run build",
+                "cd modern/src-tauri && cargo build --offline --release --no-default-features --features custom-protocol,flatpak-portal",
+                "install -Dm755 modern/src-tauri/target/release/gelectrical -t ${FLATPAK_DEST}/bin/",
+                "install -Dm644 sample_files/sample.gepro ${FLATPAK_DEST}/lib/GElectrical/samples/sample.gepro",
+                "install -Dm644 packaging/linux/applications/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications/",
+                "install -Dm644 packaging/flathub/fontconfig-local.conf ${FLATPAK_DEST}/etc/fonts/local.conf",
+                "install -Dm644 packaging/linux/metainfo/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo/",
+                "install -Dm644 packaging/linux/mime/${FLATPAK_ID}.xml -t ${FLATPAK_DEST}/share/mime/packages/",
+                "install -Dm644 packaging/linux/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/",
+                "install -Dm644 modern/src-tauri/icons/128x128.png ${FLATPAK_DEST}/share/icons/hicolor/128x128/apps/${FLATPAK_ID}.png",
+                "install -Dm644 modern/src-tauri/icons/icon.png ${FLATPAK_DEST}/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://github.com/manuvarkey/GElectrical.git",
+                    "tag": "v2.0.0",
+                    "x-checker-data": {
+                        "type": "git",
+                        "tag-pattern": "^v([\\d.]+)$"
+                    }
+                },
+                "cargo-sources.json",
+                "node-sources.json"
+            ]
+        }
+    ]
+}

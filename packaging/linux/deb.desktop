@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=Electrical Network Analysis
+Comment={{comment}}
+Exec={{exec}} %F
+StartupNotify=true
+StartupWMClass={{exec}}
+Icon={{icon}}
+MimeType=application/x-gelectrical-project;
+Categories=Science;Engineering;Electricity;
+Keywords=electrical;power flow;short circuit;voltage drop;pandapower;protection;schematic;
+Terminal=false

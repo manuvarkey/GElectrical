@@ -6,7 +6,8 @@
 // events back to it, and stops the backend when the application exits. The
 // window is the Vue application (M9). Project files given on the command
 // line, by the file manager or to a second instance are queued and opened by
-// the window (feature A03); Rust never reads them.
+// the window (feature A03); Rust never reads them. Folders and output files
+// named by the backend open with the system (`open_local`, M14).
 
 mod lifecycle;
 mod sidecar;
@@ -17,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
+use tauri_plugin_opener::OpenerExt;
 
 use sidecar::{Sidecar, Status};
 
@@ -66,6 +68,45 @@ fn backend_restart(app: AppHandle, sidecar: State<'_, Sidecar>) -> Result<Status
     sidecar.stop(Duration::from_secs(3));
     sidecar.ensure_started(&app)?;
     Ok(sidecar.status())
+}
+
+/// Extensions of files `open_local` hands to the system: the outputs of the
+/// application (reports, drawings, exports, logs), never programs or scripts.
+const OPENABLE_EXTENSIONS: &[&str] = &[
+    "pdf", "html", "htm", "json", "csv", "xlsx", "ods", "svg", "png", "txt", "log", "md",
+];
+
+/// Whether `path` may be opened with the system: an existing folder, or an
+/// existing file with an output extension.
+fn openable(path: &Path) -> Result<PathBuf, String> {
+    let path = path
+        .canonicalize()
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if path.is_dir() {
+        return Ok(path);
+    }
+    let extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_lowercase)
+        .unwrap_or_default();
+    if path.is_file() && OPENABLE_EXTENSIONS.contains(&extension.as_str()) {
+        Ok(path)
+    } else {
+        Err(format!("{} is not a folder or an output file", path.display()))
+    }
+}
+
+/// Open a folder (user library, skills, export folder) in the file manager
+/// or an output file (report, drawing, print PDF) with its default
+/// application. Replaces the opener plugin's path scope, which could not
+/// name the user's folders and export locations.
+#[tauri::command]
+fn open_local(app: AppHandle, path: String) -> Result<(), String> {
+    let path = openable(Path::new(&path))?;
+    app.opener()
+        .open_path(path.display().to_string(), None::<&str>)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -123,15 +164,54 @@ pub fn run() {
             backend_status,
             backend_restart,
             pending_open_files,
+            open_local,
             poc_paths,
             poc_autorun,
             poc_finish
         ])
         .build(tauri::generate_context!())
         .expect("error while building the GElectrical shell");
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
+    app.run(|handle, event| match event {
+        RunEvent::Exit => {
             handle.state::<Sidecar>().stop(Duration::from_secs(3));
         }
+        // macOS delivers files opened from Finder as events, not arguments
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            let files: Vec<String> = urls
+                .iter()
+                .filter_map(|url| url.to_file_path().ok())
+                .map(|path| path.display().to_string())
+                .filter(|path| path.to_lowercase().ends_with(".gepro"))
+                .collect();
+            if !files.is_empty() {
+                if handle.get_webview_window("main").is_some() {
+                    let _ = handle.emit("open-files", files.clone());
+                }
+                handle.state::<OpenQueue>().0.lock().unwrap().extend(files);
+            }
+        }
+        _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opens_folders_and_output_files_only() {
+        let dir = std::env::temp_dir().join(format!("gelectrical-open-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["report.PDF", "drawing.svg", "tool.sh", "setup.exe", "noext"] {
+            std::fs::write(dir.join(name), b"x").unwrap();
+        }
+        assert!(openable(&dir).is_ok());
+        assert!(openable(&dir.join("report.PDF")).is_ok());
+        assert!(openable(&dir.join("drawing.svg")).is_ok());
+        for name in ["tool.sh", "setup.exe", "noext", "missing.pdf"] {
+            assert!(openable(&dir.join(name)).is_err(), "{name}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

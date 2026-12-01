@@ -438,6 +438,13 @@ later option (Q14).
 
 ## M14 — Distribution
 
+Status: **in progress on `feat/m14-distribution` (2026-12-01)**;
+[ADR 0027](../decisions/0027-distribution.md) (proposed), evidence in the
+[validation log](validation.md) M14 entry. Packages, file association and the
+release workflow are in place; clean-machine checks per channel, the first
+release run on GitHub, the Flathub submission and agreed size and start-time
+targets are open.
+
 - **Scope:** Windows NSIS, `.deb`, AppImage, Flatpak, Snap, optional macOS;
   file associations; release workflow; manual and website updates.
 - **Dependencies:** M5 decision, M10–M13.
