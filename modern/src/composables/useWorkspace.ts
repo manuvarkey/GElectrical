@@ -350,6 +350,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       doc.activeSheet = state.sheets[0]?.uid ?? "";
       await refresh(doc);
       await activate(doc.id);
+      notify({ tone: "success", title: "Project opened", text: state.path ?? path });
     } catch (error) {
       if (created) await client.closeSession(created).catch(() => undefined);
       report(error, `Could not open ${fileName(path)}`);
@@ -534,6 +535,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     try {
       await client.clearResults(doc.id);
       doc.highlight = false;
+      notify({ tone: "info", title: "Analysis results cleared" });
     } catch (error) {
       report(error, "Could not clear the results");
     }
@@ -611,14 +613,34 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     await startJob(doc, "export", "Network export", () => client.exportNetworkJson(doc.id, path), path);
   }
 
+  /**
+   * Undo and redo report the step taken, like the legacy infobar (A18). The
+   * legacy "Nothing to undo" is not shown: the commands are disabled then.
+   */
   async function undo() {
     const doc = active.value;
-    if (doc?.state.history.can_undo) await client.undo(doc.id).catch((e) => report(e, "Undo failed"));
+    if (!doc) return;
+    const { can_undo, undo_text } = doc.state.history;
+    if (!can_undo) return;
+    try {
+      await client.undo(doc.id);
+      notify({ tone: "info", title: undo_text || "Undo" });
+    } catch (error) {
+      report(error, "Undo failed");
+    }
   }
 
   async function redo() {
     const doc = active.value;
-    if (doc?.state.history.can_redo) await client.redo(doc.id).catch((e) => report(e, "Redo failed"));
+    if (!doc) return;
+    const { can_redo, redo_text } = doc.state.history;
+    if (!can_redo) return;
+    try {
+      await client.redo(doc.id);
+      notify({ tone: "info", title: redo_text || "Redo" });
+    } catch (error) {
+      report(error, "Redo failed");
+    }
   }
 
   return {

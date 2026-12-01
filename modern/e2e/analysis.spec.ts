@@ -143,10 +143,12 @@ test("messages select their elements in the warning colour", async ({ page }) =>
 test("clear results removes results and node markers", async ({ page }) => {
   await startApp(page);
   await openProject(page, SAMPLES[2]!.file);
+  await waitForNotice(page, "Project opened");
   await runAnalysis(page, PF_BAL_DIALOG);
   await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
   await expect(page.locator(".sch-overlay [data-id]").first()).toBeAttached();
   await ribbon(page, "Analysis", "clear-results");
+  await waitForNotice(page, "Analysis results cleared");
   await expect(statusBar(page)).not.toContainText("Results");
   await expect(page.locator(".sch-overlay [data-id]")).toHaveCount(0);
   await expect(page.locator("section.messages")).toContainText("No analysis results");

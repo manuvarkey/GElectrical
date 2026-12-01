@@ -438,12 +438,16 @@ later option (Q14).
 
 ## M14 — Distribution
 
-Status: **in progress on `feat/m14-distribution` (2026-12-01)**;
+Status: **deferred (owner decision 2026-12-01): the remaining packaging
+work is taken up last, after the application has stabilised.** The first
+part is merged (PR #44, `feat/m14-distribution`);
 [ADR 0027](../decisions/0027-distribution.md) (proposed), evidence in the
 [validation log](validation.md) M14 entry. Packages, file association and the
-release workflow are in place; clean-machine checks per channel, the first
+release workflow are in place. Still open: the Windows NSIS 2.0.0 build and
+its file-association check, clean-machine checks per channel, the first
 release run on GitHub, the Flathub submission and agreed size and start-time
-targets are open.
+targets. Until then, stabilisation of the application (open feature-inventory
+rows, bugs found in owner review) comes first.
 
 - **Scope:** Windows NSIS, `.deb`, AppImage, Flatpak, Snap, optional macOS;
   file associations; release workflow; manual and website updates.

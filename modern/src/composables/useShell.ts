@@ -52,7 +52,9 @@ function inTextField(target: EventTarget | null): boolean {
 export function useShell(client: BackendClient = useBackendClient()) {
   const theme = useTheme();
   const dialogs = useDialogs();
-  const notifications = createNotificationQueue();
+  // A18: transient notices hide after the legacy infobar time
+  // (core.constants.MESSAGE_TIMEOUT, 10 s); errors stay until dismissed.
+  const notifications = createNotificationQueue({ defaultTimeout: 10_000 });
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));

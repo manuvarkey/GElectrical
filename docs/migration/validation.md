@@ -1477,3 +1477,40 @@ analysis (4.3–5.0 s against < 3 s) is unchanged and still misses.
   decision 2026-12-01: keep `font_families` in `settings.get`.
 - The Windows path normalisation in `tools/baseline/capture.py` and the
   Pango extents test are not fixed here (pre-existing, unrelated).
+
+## 2026-12-01 — M14 deferred; A18 notifications and A21 panel toggles (branch `claude/check-continue-plan-0c3546`)
+
+Status: **implemented; checked on Windows 11 (Chromium workflows on the
+development backend).** Started from `master` 7a48837. Nothing committed at
+the time of this entry.
+
+- Owner decision 2026-12-01: the remaining M14 packaging work (Windows NSIS
+  2.0.0 build and file-association check, clean-machine checks, first
+  release run, Flathub, size and start-time targets) is taken up last, after
+  the application has stabilised. A local Windows sidecar build was started
+  and stopped before it finished; no package was produced.
+- A18 (status/info bar messages): the shell already used the EngineeringUI
+  notification stack (`createNotificationQueue`, `EuiNotifications`). Added
+  the legacy messages that had no equivalent: *Project opened* (with the
+  path), the undo/redo step (`Undo …`/`Redo …` from the history state before
+  the step) and *Analysis results cleared*. Transient notices now hide after
+  10 s (legacy `MESSAGE_TIMEOUT`; was 5 s); errors still stay until
+  dismissed. Not carried over (proposed as Changed): "Nothing to undo/redo"
+  (the commands are disabled and shortcuts skip disabled commands), the
+  zoom-limit warnings and the rules-check prerequisite warnings.
+- A21 (show/hide panes): the *View → Panels* toggles existed; the left
+  toggle is renamed from *Sheets* to *Elements* (the panel holds the element
+  palette and the sheets) and the three toggles have tooltips.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes; EngineeringUI 205 tests, app 35 (new: panel toggles hide and show each panel with `aria-pressed`; open and undo notices) |
+| `npm run e2e` | 26 passed (6.1 min); extended: *Project opened* and *Analysis results cleared* notices, the undo notice in the document workflow |
+
+### Not run or not verified
+
+- `npm run build-storybook` (no EngineeringUI change); backend, engine and
+  baseline tests (no Python change); the Tauri window by hand and both
+  themes by eye.

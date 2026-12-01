@@ -296,9 +296,27 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "panels",
           label: "Panels",
           commands: [
-            { id: "toggle-left", label: "Sheets", icon: "panel-left", pressed: state.showLeft },
-            { id: "toggle-right", label: "Inspector", icon: "panel", pressed: state.showRight },
-            { id: "toggle-bottom", label: "Messages", icon: "panel-bottom", pressed: state.showBottom },
+            {
+              id: "toggle-left",
+              label: "Elements",
+              icon: "panel-left",
+              pressed: state.showLeft,
+              tooltip: "Show or hide the elements and sheets panel",
+            },
+            {
+              id: "toggle-right",
+              label: "Inspector",
+              icon: "panel",
+              pressed: state.showRight,
+              tooltip: "Show or hide the properties and results panel",
+            },
+            {
+              id: "toggle-bottom",
+              label: "Messages",
+              icon: "panel-bottom",
+              pressed: state.showBottom,
+              tooltip: "Show or hide the messages panel",
+            },
           ],
         },
         {

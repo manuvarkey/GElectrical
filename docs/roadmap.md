@@ -25,7 +25,7 @@ contract and does not authorize implementation outside its milestone.
 | M11 | Properties, databases, load profiles, protection editors | Not started |
 | M12 | Analysis, results, messages, rules check, reports | Not started |
 | M13 | MCP server and initial skills | Not started |
-| M14 | Distribution (Windows, Linux, Flatpak, Snap, optional macOS) | Not started |
+| M14 | Distribution (Windows, Linux, Flatpak, Snap, optional macOS) | Partly done (PR #44, ADR 0027 proposed); rest deferred until the application has stabilised (owner, 2026-12-01) |
 | M15 | Parity sign-off and GTK retirement | Not started |
 
 ## After parity (not to be implemented during migration)

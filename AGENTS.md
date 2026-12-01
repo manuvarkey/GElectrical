@@ -39,8 +39,9 @@ print through the system PDF viewer, report and drawing parity tests;
 ADR 0024) and the M13 MCP server (`modern/backend/mcp/`: official SDK,
 stateless local HTTP inside the backend, eighteen tools on the owner
 thread, skills in `modern/backend/data/skills/`, Assistant ribbon tab, MCP
-settings and AI changes panel; ADR 0025); M14 distribution is in progress
-(`.github/workflows/release.yml`, `packaging/linux/`, `packaging/flathub/`,
+settings and AI changes panel; ADR 0025); M14 distribution is partly done
+and deferred until the application has stabilised (owner, 2026-12-01;
+`.github/workflows/release.yml`, `packaging/linux/`, `packaging/flathub/`,
 root `snapcraft.yaml`, `modern/bundle_appimage.py`; legacy snap in
 `packaging/legacy/`; ADR 0027).
 Do not start a migration milestone unless the user asks for it.

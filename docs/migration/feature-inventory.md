@@ -36,10 +36,10 @@ Update status only with evidence.
 | A15 | Help | Opens online documentation | M9 | Done (M9: *Help → Documentation* and `F1` open the online documentation; workflows) |
 | A16 | Keyboard shortcuts window | `shortcuts-overlay.ui` | M10 | Done (M10: *Help → Shortcuts* and `Ctrl+?`; legacy entries plus the new keys; `modern/e2e/editing.spec.ts`) |
 | A17 | About dialog | `aboutdialog.glade` | M9 | Done (M9: *Help → About*; workflows) |
-| A18 | Status/info bar messages | Info/warning/error infobar with timeout | M6 | Not started |
+| A18 | Status/info bar messages | Info/warning/error infobar with timeout | M6 | Changed (proposed 2026-12-01, awaiting approval: EngineeringUI notification stack instead of one infobar; info, success and warning notices hide after 10 s like the legacy `MESSAGE_TIMEOUT`, errors stay until dismissed. Legacy messages carried over: project opened, saved, exports, undo/redo step, results cleared, renumbered, references linked, job results. Not carried over: "Nothing to undo/redo" (the commands are disabled then), the zoom-limit warnings (zoom is continuous and clamped, the scale shows in the status bar) and the rules-check prerequisite warnings (the job reports its own error). `modern/src/App.spec.ts`, `modern/e2e/analysis.spec.ts`, `modern/e2e/workflows.spec.ts`) |
 | A19 | Progress display for long operations | `ProgressRevealer` with messages and fraction | M9 | Done (M9: job stage and percentage in the status bar with a busy indicator; cancel between stages) |
 | A20 | Splash screen | `SplashScreen` at startup | M14 | Dropped (proposed in ADR 0027, awaiting approval: the window shows in under 1 s and the backend starts while it loads) |
-| A21 | Show/hide left and right panes | Header bar toggles | M6 | Not started |
+| A21 | Show/hide left and right panes | Header bar toggles | M6 | Done (*View → Panels*: *Elements* (elements and sheets panel), *Inspector* and *Messages* toggle buttons with their pressed state; `modern/src/App.spec.ts`) |
 | A22 | Logging to user log directory | `gelectrical_launcher.py` | M4 | In progress (M4: backend logs to stderr and `<user data>/logs/gelectrical-backend.log`; Done with the desktop shell, M9) |
 
 ## B. Schematic capture

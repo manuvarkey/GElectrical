@@ -169,6 +169,9 @@ class FakeTransport implements Transport {
           field_schema: [{ code: "name", type: "str", caption: "Sheet Name" }],
           elements: [],
         };
+      case "history.undo":
+      case "history.redo":
+        return { label: "Move element(s)" };
       case "drawing.set_fields":
         return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
       case "mcp.status":
@@ -216,6 +219,10 @@ async function showTab(wrapper: ReturnType<typeof mount>, label: string) {
   const tab = wrapper.findAll('[role="tab"]').find((t) => t.text() === label)!;
   await tab.trigger("click");
   await flushPromises();
+}
+
+function notices(wrapper: ReturnType<typeof mount>): string {
+  return wrapper.get('section[aria-label="Notifications"]').text();
 }
 
 afterEach(() => {
@@ -281,6 +288,45 @@ describe("App shell", () => {
     });
     expect(transport.calls.some((c) => c.method === "session.create")).toBe(false);
     expect(document.title).toBe("plant.gepro – GElectrical");
+    // A18: the legacy infobar's "Project successfully opened"
+    expect(notices(wrapper)).toContain("Project opened");
+    expect(notices(wrapper)).toContain("/projects/plant.gepro");
+  });
+
+  it("shows and hides the side and bottom panels from the View tab (A21)", async () => {
+    const { wrapper } = await mountApp();
+    await showTab(wrapper, "View");
+    const panels = [
+      ["toggle-left", "Elements and sheets"],
+      ["toggle-right", "Inspector"],
+      ["toggle-bottom", "Messages"],
+    ] as const;
+    for (const [command, label] of panels) {
+      const button = () => wrapper.get(`[data-command="${command}"]`);
+      const panel = () => wrapper.find(`[aria-label="${label}"].eui-workspace__panel`);
+      expect(button().attributes("aria-pressed")).toBe("true");
+      expect(panel().exists()).toBe(true);
+      await button().trigger("click");
+      await flushPromises();
+      expect(button().attributes("aria-pressed")).toBe("false");
+      expect(panel().exists()).toBe(false);
+      await button().trigger("click");
+      await flushPromises();
+      expect(button().attributes("aria-pressed")).toBe("true");
+      expect(panel().exists()).toBe(true);
+    }
+  });
+
+  it("reports the undone step in the notifications (A18)", async () => {
+    const transport = new FakeTransport();
+    const state = projectState("main", null, true);
+    state.history = { ...state.history, undo_text: "Undo Move element(s)" };
+    transport.states.set("main", state);
+    const { wrapper } = await mountApp(transport);
+    await wrapper.get('[data-command="undo"]').trigger("click");
+    await flushPromises();
+    expect(transport.calls.some((c) => c.method === "history.undo" && c.session === "main")).toBe(true);
+    expect(notices(wrapper)).toContain("Undo Move element(s)");
   });
 
   it("asks before closing a document with unsaved changes", async () => {

@@ -153,6 +153,8 @@ test("unsaved changes guard, documents and errors", async ({ page }) => {
   // Undo through the ribbon clears the change (one entry per command)
   await ribbon(page, "Home", "undo");
   await expect(page).toHaveTitle("voltage_test.gepro – GElectrical");
+  // A18: the step taken is reported, as in the legacy infobar
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText(/Undo \S/);
   await ribbon(page, "Home", "redo");
   await expect(page).toHaveTitle("*voltage_test.gepro – GElectrical");
 
