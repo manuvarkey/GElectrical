@@ -17,7 +17,7 @@
 -->
 <template>
   <section class="eui-inspector" :aria-label="label">
-    <div v-if="filterable" class="eui-inspector__filter">
+    <div v-if="filterable" class="eui-search eui-inspector__filter">
       <label :for="`${uid}-filter`" class="eui-visually-hidden">{{ filterLabel }}</label>
       <EuiIcon name="search" :size="14" />
       <input
@@ -40,12 +40,17 @@
             class="eui-inspector__caption"
             :class="{ 'eui-inspector__caption--error': !!errors[row.field.code] }"
             :for="row.kind === 'action' ? undefined : row.id"
-            :title="row.field.tooltip || undefined"
+            :data-tooltip="row.field.tooltip || undefined"
           >
             {{ row.field.caption
             }}<span v-if="row.field.unit" class="eui-visually-hidden"> ({{ row.field.unit }})</span>
           </component>
-          <div class="eui-inspector__control" :data-field="row.field.code">
+          <div
+            class="eui-inspector__control"
+            :data-field="row.field.code"
+            :data-tooltip="row.field.tooltip || undefined"
+            :data-tooltip-heading="row.field.tooltip ? row.field.caption : undefined"
+          >
             <QBtn
               v-if="row.locked"
               class="eui-compact eui-inspector__reveal"
@@ -66,7 +71,6 @@
               :error="errors[row.field.code]"
               :mixed="row.mixed"
               :mixed-placeholder="mixedLabel"
-              :tooltip="row.field.tooltip"
               @commit="emit('change', { code: row.field.code, value: $event.text, number: $event.value })"
             />
             <QSelect
@@ -85,7 +89,6 @@
               :readonly="row.readonly"
               :error="!!errors[row.field.code]"
               :error-message="errors[row.field.code]"
-              :title="row.field.tooltip"
               @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
             >
               <template v-if="row.images" #option="scope">
@@ -123,7 +126,6 @@
               :error="errors[row.field.code]"
               :mixed="row.mixed"
               :mixed-placeholder="mixedLabel"
-              :tooltip="row.field.tooltip"
               @commit="emit('change', { code: row.field.code, value: $event })"
             />
             <input
@@ -135,11 +137,10 @@
               :indeterminate="row.mixed"
               :disabled="row.readonly"
               :aria-invalid="errors[row.field.code] ? 'true' : undefined"
-              :title="row.field.tooltip"
               @change="emit('change', { code: row.field.code, value: ($event.target as HTMLInputElement).checked })"
             />
             <div v-else-if="row.kind === 'action'" class="eui-inspector__action">
-              <span class="eui-inspector__value" :title="stringValue(row.field.code)">{{
+              <span class="eui-inspector__value" :data-tooltip="stringValue(row.field.code) || undefined">{{
                 row.mixed ? mixedLabel : stringValue(row.field.code)
               }}</span>
               <QBtn
@@ -162,7 +163,6 @@
               :error="errors[row.field.code]"
               :mixed="row.mixed"
               :mixed-placeholder="mixedLabel"
-              :tooltip="row.field.tooltip"
               @commit="emit('change', { code: row.field.code, value: $event })"
             />
             <div v-if="errors[row.field.code] && row.kind === 'check'" class="eui-inspector__error" role="alert">
@@ -326,32 +326,7 @@ function stringValue(code: string): string {
   background: var(--eui-panel);
 }
 .eui-inspector__filter {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-3);
   margin: var(--eui-space-4);
-  padding: 0 var(--eui-space-3);
-  height: var(--eui-control-height);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text-muted);
-}
-.eui-inspector__filter:focus-within {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -1px;
-}
-.eui-inspector__filter-input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--eui-text);
-  font: inherit;
-}
-.eui-inspector__filter-input::placeholder {
-  color: var(--eui-text-hint);
 }
 .eui-inspector__empty {
   margin: var(--eui-space-5) var(--eui-space-4);

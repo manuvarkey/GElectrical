@@ -7,9 +7,9 @@
     :width="400"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <fieldset class="renumber__modes">
-      <legend class="renumber__legend">Elements to renumber</legend>
-      <label v-for="option in RENUMBER_MODES" :key="option" class="renumber__option">
+    <fieldset class="eui-fieldset eui-fieldset--plain">
+      <legend>Elements to renumber</legend>
+      <label v-for="option in RENUMBER_MODES" :key="option" class="eui-check">
         <input
           v-model="mode"
           type="radio"
@@ -52,22 +52,4 @@ watch(
 );
 </script>
 
-<style scoped>
-.renumber__modes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--eui-space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.renumber__legend {
-  margin-bottom: var(--eui-space-2);
-  color: var(--eui-text-muted);
-}
-.renumber__option {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-}
-</style>
+<style scoped></style>

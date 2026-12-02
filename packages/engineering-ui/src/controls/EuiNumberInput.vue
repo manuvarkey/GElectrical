@@ -26,7 +26,7 @@
     :readonly="readonly"
     :error="!!error"
     :error-message="error"
-    :title="tooltip"
+    :data-tooltip="tooltip"
     inputmode="decimal"
     autocomplete="off"
     spellcheck="false"

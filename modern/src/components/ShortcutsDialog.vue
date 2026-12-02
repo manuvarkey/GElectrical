@@ -9,11 +9,11 @@
   >
     <section v-for="section in SHORTCUT_SECTIONS" :key="section.title" class="shortcuts__section">
       <h3 class="shortcuts__heading">{{ section.title }}</h3>
-      <table class="shortcuts__table" :aria-label="section.title">
+      <table class="eui-table eui-table--plain shortcuts__table" :aria-label="section.title">
         <tbody>
           <tr v-for="[keys, text] in section.items" :key="text">
             <td class="shortcuts__keys">
-              <kbd v-for="key in keys.split(' ')" :key="key">{{ key }}</kbd>
+              <kbd v-for="key in keys.split(' ')" :key="key" class="eui-kbd">{{ key }}</kbd>
             </td>
             <td>{{ text }}</td>
           </tr>
@@ -37,26 +37,14 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
   font-size: var(--eui-font-size);
   font-weight: 600;
 }
-.shortcuts__table {
-  width: 100%;
-  border-collapse: collapse;
-}
 .shortcuts__table td {
-  padding: 2px var(--eui-space-2) 2px 0;
-  vertical-align: top;
+  padding-left: 0;
 }
 .shortcuts__keys {
   width: 40%;
   white-space: nowrap;
 }
 kbd {
-  display: inline-block;
-  margin-right: 4px;
-  padding: 0 6px;
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  font: inherit;
-  font-size: var(--eui-font-size-small);
+  margin-right: var(--eui-space-2);
 }
 </style>

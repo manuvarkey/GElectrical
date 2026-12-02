@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
-/* Global EngineeringUI stylesheet: tokens, Quasar bridge and base rules.
+/* Global EngineeringUI stylesheet: tokens, Quasar bridge, shared controls and base rules.
  * Component styles ship with their components. Load after Quasar's CSS. */
 @import "./theme/tokens.css";
 @import "./theme/quasar-bridge.css";
+@import "./theme/controls.css";
 @import "./theme/base.css";

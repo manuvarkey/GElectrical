@@ -56,7 +56,7 @@
       class="eui-rail__add eui-plain-button"
       type="button"
       :aria-label="addLabel"
-      :title="addLabel"
+      :data-tooltip="addLabel"
       :disabled="busy"
       @click="emit('add')"
     >

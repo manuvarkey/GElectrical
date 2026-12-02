@@ -1,0 +1,247 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Manu Varkey
+ * Adapted from GEstimator modern/src/style.css at 09cc2b88a86b01581351f46b16125d6a0495360f
+ *
+ * Shared native control classes: text fields, selects, list boxes, search
+ * fields, checkboxes and radios, fieldsets, helper text, keys and compact
+ * tables. Opt-in classes rather than element selectors, so a host page keeps
+ * its own defaults. Use these before adding a component-local copy.
+ */
+
+/* Text inputs, selects and text areas. */
+.eui-input {
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--eui-control-height);
+  padding: 0 var(--eui-space-3);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-field);
+  color: var(--eui-text);
+  font: inherit;
+}
+.eui-input::placeholder {
+  color: var(--eui-text-hint);
+}
+.eui-input:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+  outline-offset: -1px;
+}
+.eui-input:disabled {
+  color: var(--eui-text-disabled);
+  cursor: default;
+}
+.eui-input:read-only:not(select) {
+  border-style: dashed;
+}
+.eui-input[aria-invalid="true"] {
+  border-color: var(--eui-danger);
+}
+textarea.eui-input,
+select.eui-input[size],
+select.eui-input[multiple] {
+  height: auto;
+  padding: var(--eui-space-2) var(--eui-space-3);
+}
+textarea.eui-input {
+  resize: vertical;
+  line-height: var(--eui-line-height);
+}
+select.eui-input[size] option,
+select.eui-input[multiple] option {
+  padding: var(--eui-space-1) var(--eui-space-2);
+  border-radius: var(--eui-radius);
+}
+/* Single-value selects: drawn chevron instead of the platform arrow. */
+select.eui-input:not([size]):not([multiple]),
+select.eui-input[size="1"]:not([multiple]) {
+  appearance: none;
+  padding-right: 24px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--eui-text-muted) 50%),
+    linear-gradient(135deg, var(--eui-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 13px) 50%,
+    calc(100% - 9px) 50%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+/* A gradient overrides the platform's grey selected-option fill. */
+select.eui-input[size] option:checked,
+select.eui-input[multiple] option:checked {
+  background: linear-gradient(var(--eui-selection), var(--eui-selection));
+  color: var(--eui-text);
+}
+.eui-input--block {
+  width: 100%;
+}
+.eui-input--mono {
+  font-family: var(--eui-mono-font-family);
+}
+
+/* Search field: an icon plus a borderless input sharing one frame. */
+.eui-search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--eui-space-2);
+  min-width: 0;
+  height: var(--eui-control-height);
+  padding: 0 var(--eui-space-3);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-field);
+  color: var(--eui-text-muted);
+}
+.eui-search:focus-within {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+  outline-offset: -1px;
+}
+.eui-search > input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--eui-text);
+  font: inherit;
+}
+.eui-search > input::placeholder {
+  color: var(--eui-text-hint);
+}
+
+/* Checkboxes and radios: 16 px controls aligned with the first label line. */
+.eui-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--eui-space-4);
+  line-height: var(--eui-line-height);
+  text-align: start;
+  cursor: pointer;
+}
+.eui-check > input[type="checkbox"],
+.eui-check > input[type="radio"] {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: max(0px, calc((1lh - 16px) / 2)) 0 0;
+  padding: 0;
+  accent-color: var(--eui-accent-fill);
+  cursor: pointer;
+}
+.eui-check > input:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+  outline-offset: 2px;
+}
+.eui-check:has(> input:disabled) {
+  color: var(--eui-text-disabled);
+  cursor: default;
+}
+
+/* Fieldsets: a bordered group, or a plain group with a caption legend. */
+.eui-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--eui-space-3) var(--eui-space-4);
+  border: var(--eui-border-width) solid var(--eui-border-soft);
+  border-radius: var(--eui-radius-large);
+}
+.eui-fieldset > legend {
+  padding: 0 var(--eui-space-2);
+  color: var(--eui-text-muted);
+}
+.eui-fieldset--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--eui-space-2) var(--eui-space-5);
+}
+.eui-fieldset--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.eui-fieldset--plain > legend {
+  margin-bottom: var(--eui-space-1);
+  padding: 0;
+}
+
+/* Section captions: small, muted, upper case (dialog groups, panels). */
+.eui-section-title {
+  margin: 0;
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Helper text. Meaning never depends on colour: messages carry words. */
+.eui-hint {
+  margin: 0;
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+}
+.eui-empty {
+  margin: 0;
+  color: var(--eui-text-muted);
+}
+.eui-text-error {
+  margin: 0;
+  color: var(--eui-danger);
+}
+.eui-text-warning {
+  margin: 0;
+  color: var(--eui-warning);
+}
+
+/* Keyboard keys. */
+.eui-kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 var(--eui-space-3);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-bottom-width: 2px;
+  border-radius: var(--eui-radius);
+  background: var(--eui-field);
+  color: var(--eui-text);
+  font: inherit;
+  font-size: var(--eui-font-size-small);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Compact read-only tables: property lists, shortcuts, values. */
+.eui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.eui-table th,
+.eui-table td {
+  padding: var(--eui-space-1) var(--eui-space-2);
+  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.eui-table th {
+  color: var(--eui-text-muted);
+  font-weight: normal;
+}
+.eui-table thead th {
+  font-weight: 600;
+}
+.eui-table--plain th,
+.eui-table--plain td {
+  border-bottom: 0;
+}
+.eui-table .eui-numeric {
+  text-align: right;
+}

@@ -22,7 +22,7 @@
     :error="!!error"
     :error-message="error"
     :aria-invalid="error ? 'true' : undefined"
-    :title="tooltip"
+    :data-tooltip="tooltip"
     autocomplete="off"
     @update:model-value="draft = $event === null ? '' : String($event)"
     @blur="commit"

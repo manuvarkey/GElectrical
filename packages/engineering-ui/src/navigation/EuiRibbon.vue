@@ -64,7 +64,7 @@
               :aria-label="command.label"
               :aria-pressed="command.pressed === undefined ? undefined : command.pressed"
               :aria-keyshortcuts="ariaShortcut(command.shortcut)"
-              :title="tooltip(command)"
+              :data-tooltip="tooltip(command)"
               :disabled="busy || command.disabled"
               :tabindex="command.id === focusId ? 0 : -1"
               @click="run(command)"
@@ -137,9 +137,11 @@ function run(command: EuiRibbonCommand) {
   if (!props.busy && !command.disabled) emit("command", command.id);
 }
 
+/** Tooltip detail below the command name: its help text and shortcut, without repeating the name. */
 function tooltip(command: EuiRibbonCommand) {
-  const text = command.tooltip || command.label;
-  return command.shortcut ? `${text} (${command.shortcut})` : text;
+  const text = command.tooltip && command.tooltip !== command.label ? command.tooltip : "";
+  if (!command.shortcut) return text || command.label;
+  return text ? `${text} (${command.shortcut})` : command.shortcut;
 }
 
 function ariaShortcut(shortcut?: string) {

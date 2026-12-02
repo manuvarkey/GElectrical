@@ -14,7 +14,7 @@
         :key="item.id"
         class="eui-statusbar__item"
         :class="`eui-statusbar__item--${item.tone || 'neutral'}`"
-        :title="item.title"
+        :data-tooltip="item.title"
         :data-status="item.id"
       >
         <EuiIcon v-if="item.icon" :name="item.icon" :size="14" />{{ item.text }}
@@ -30,7 +30,7 @@
         :key="item.id"
         class="eui-statusbar__item"
         :class="`eui-statusbar__item--${item.tone || 'neutral'}`"
-        :title="item.title"
+        :data-tooltip="item.title"
         :data-status="item.id"
       >
         <EuiIcon v-if="item.icon" :name="item.icon" :size="14" />{{ item.text }}

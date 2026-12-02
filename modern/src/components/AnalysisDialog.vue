@@ -12,12 +12,12 @@
     @update:model-value="(open) => !open && emit('cancel')"
   >
     <form v-if="settings" class="analysis" data-testid="analysis-settings" @submit.prevent="run">
-      <fieldset class="analysis__group">
-        <legend>Diagnostics</legend>
+      <fieldset class="eui-fieldset eui-fieldset--plain">
+        <legend class="eui-section-title">Diagnostics</legend>
         <QToggle v-model="values.diagnostics" label="Run diagnostics" data-testid="analysis-diagnostics" />
       </fieldset>
-      <fieldset class="analysis__group">
-        <legend>Power flow</legend>
+      <fieldset class="eui-fieldset eui-fieldset--plain">
+        <legend class="eui-section-title">Power flow</legend>
         <QToggle v-model="values.powerflow" label="Run power flow" data-testid="analysis-powerflow" />
         <div data-testid="analysis-pf-method">
           <QSelect
@@ -36,13 +36,13 @@
           data-testid="analysis-three-phase"
         />
       </fieldset>
-      <fieldset class="analysis__group">
-        <legend>Short circuit</legend>
+      <fieldset class="eui-fieldset eui-fieldset--plain">
+        <legend class="eui-section-title">Short circuit</legend>
         <QToggle v-model="values.sc_sym" label="Symmetric short circuit" data-testid="analysis-sc-sym" />
         <QToggle v-model="values.sc_gf" label="Line-to-ground short circuit" data-testid="analysis-sc-gf" />
       </fieldset>
-      <fieldset class="analysis__group">
-        <legend>Export</legend>
+      <fieldset class="eui-fieldset eui-fieldset--plain">
+        <legend class="eui-section-title">Export</legend>
         <QToggle v-model="values.export" label="Export results to a folder" data-testid="analysis-export" />
         <div class="analysis__folder">
           <div class="analysis__folder-input" data-testid="analysis-folder">
@@ -135,21 +135,6 @@ function run() {
   display: flex;
   flex-direction: column;
   gap: var(--eui-space-3);
-}
-.analysis__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--eui-space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.analysis__group legend {
-  margin-bottom: var(--eui-space-1);
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-  font-weight: 600;
-  text-transform: uppercase;
 }
 .analysis__folder {
   display: flex;

@@ -17,6 +17,17 @@ two-tone icon grammar, used as references only).
   tokens, never literal colours or ad-hoc sizes.
 - Shared behaviour lives in EngineeringUI components or app composables; do not
   copy a component to change one detail.
+- Native controls use the shared classes in EngineeringUI `theme/controls.css`
+  (*current*): `eui-input`, `eui-search`, `eui-check`, `eui-fieldset`,
+  `eui-hint`, `eui-empty`, `eui-kbd`, `eui-table`. Change the shared rule
+  before adding a local override; component styles keep only layout (as in
+  GEstimator's `style.css`).
+- Help text uses `data-tooltip` (shown by `EuiTooltips` on hover and keyboard
+  focus, themed), never `title`. The detail adds to the accessible name
+  (help text, shortcut); it does not repeat it.
+- Single-value choices are `<select class="eui-input">` (themed listbox from
+  `EuiDropdowns`) or `QSelect` in inspectors; both present options the same
+  way. Command menus are for commands only, never for picking a value.
 - User-facing text describes GElectrical behaviour only; never mention the GTK
   application or implementation references in labels or messages.
 
@@ -48,6 +59,8 @@ two-tone icon grammar, used as references only).
 - Light, dark and system themes; light and dark equally usable. Schematic
   colours come from tokens (normal, inactive, selected, warning, grid, overlay)
   and the PDF always uses print colours.
+- Checkboxes and radios are 16 px, aligned with the first line of a wrapping
+  label (`eui-check`); they never inherit text-field sizing.
 - Warm amber accent for selection and focus emphasis; semantic green (apply),
   red (destructive), amber (warning), blue (info) with text labels so meaning
   never depends on colour alone.

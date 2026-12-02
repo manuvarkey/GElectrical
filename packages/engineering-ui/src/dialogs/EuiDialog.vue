@@ -26,7 +26,7 @@
           type="button"
           class="eui-dialog__close eui-plain-button"
           :aria-label="closeLabel"
-          :title="closeLabel"
+          :data-tooltip="closeLabel"
           :disabled="busy"
           @click="cancel"
         >

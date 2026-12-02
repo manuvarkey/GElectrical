@@ -19,19 +19,19 @@
     @edit="(_page, code) => code === 'library_path' && emit('open-library')"
   >
     <template v-if="settings?.font_warnings?.length" #description>
-      <span class="settings__warning" role="note" data-testid="font-warnings">
+      <span class="eui-text-warning" role="note" data-testid="font-warnings">
         Fonts not installed, using {{ settings.font_warnings[0]!.fallback }}:
         {{ settings.font_warnings.map((w) => `${w.caption} (${w.family})`).join(", ") }}
       </span>
     </template>
     <template #page-before="{ page }">
-      <fieldset v-if="page === 'Interface'" class="settings__group">
+      <fieldset v-if="page === 'Interface'" class="eui-fieldset eui-fieldset--row settings__group">
         <legend>Theme</legend>
-        <label v-for="option in options" :key="option.value" class="settings__option">
+        <label v-for="option in options" :key="option.value" class="eui-check">
           <input v-model="choice" type="radio" name="theme" :value="option.value" />{{ option.label }}
         </label>
       </fieldset>
-      <p v-if="page === 'Paths'" class="settings__hint">
+      <p v-if="page === 'Paths'" class="eui-hint settings__hint">
         Library files placed in this folder replace the bundled files of the same name.
       </p>
     </template>
@@ -92,26 +92,9 @@ function apply(values: PageValues) {
 
 <style scoped>
 .settings__group {
-  display: flex;
-  gap: var(--eui-space-5);
   margin: var(--eui-space-3) var(--eui-space-4) 0;
-  padding: var(--eui-space-3) var(--eui-space-4);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-}
-.settings__option {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-}
-.settings__option input {
-  accent-color: var(--eui-accent-fill);
 }
 .settings__hint {
   margin: var(--eui-space-3) var(--eui-space-4) 0;
-  color: var(--eui-text-muted);
-}
-.settings__warning {
-  color: var(--eui-warning);
 }
 </style>

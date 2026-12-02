@@ -14,23 +14,23 @@
     <div v-if="data" class="coordination">
       <div class="coordination__main">
         <div class="coordination__modes" role="radiogroup" aria-label="Protection">
-          <label v-for="mode in modes" :key="mode.id" class="coordination__mode">
+          <label v-for="mode in modes" :key="mode.id" class="eui-check">
             <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
           </label>
         </div>
         <div class="coordination__plot" data-testid="coordination-plot">
           <EuiLogLogPlot v-if="plot" :data="plot" :label="plot.title || 'Coordination'" />
-          <p v-else class="coordination__empty">
+          <p v-else class="eui-empty coordination__empty">
             Select protection devices, cables, transformers, motors or result nodes to coordinate.
           </p>
         </div>
       </div>
       <div class="coordination__side">
-        <label class="coordination__caption" :for="`${uid}-tab`">Curve</label>
+        <label class="eui-hint" :for="`${uid}-tab`">Curve</label>
         <select
           :id="`${uid}-tab`"
           v-model="tabIndex"
-          class="coordination__select"
+          class="eui-input"
           :disabled="!data.tabs.length"
           data-testid="coordination-tab"
         >
@@ -151,14 +151,6 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
   display: flex;
   gap: var(--eui-space-4);
 }
-.coordination__mode {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-}
-.coordination__mode input {
-  accent-color: var(--eui-accent-fill);
-}
 .coordination__plot {
   flex: 1;
   min-height: 0;
@@ -166,25 +158,8 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
   border-radius: var(--eui-radius);
   overflow: hidden;
 }
-.coordination__caption {
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-}
-.coordination__select {
-  height: var(--eui-control-height);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-}
-.coordination__select:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -1px;
-}
 .coordination__empty {
   margin: var(--eui-space-4);
-  color: var(--eui-text-muted);
 }
 .coordination__spacer {
   flex: 1;

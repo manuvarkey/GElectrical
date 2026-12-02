@@ -4,6 +4,8 @@ import { Dark, Quasar } from "quasar";
 import "quasar/src/css/index.sass";
 import "../src/style.css";
 import { bindQuasarDark, bindQuasarIcons, useTheme, type EuiThemePreference } from "../src/theme";
+import { EuiDropdowns } from "../src/controls";
+import { EuiTooltips } from "../src/workspace";
 
 setup((app) => {
   app.use(Quasar, { plugins: { Dark } });
@@ -34,8 +36,8 @@ const preview: Preview = {
     (story, context) => {
       theme.setPreference((context.globals.theme as EuiThemePreference) || "light");
       return {
-        components: { story },
-        template: '<div class="eui-story"><story /></div>',
+        components: { story, EuiTooltips, EuiDropdowns },
+        template: '<div class="eui-story"><story /><EuiTooltips /><EuiDropdowns /></div>',
       };
     },
   ],

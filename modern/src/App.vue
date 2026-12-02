@@ -164,6 +164,8 @@
     </EuiWorkspace>
     <EuiStatusBar :items="shell.statusItems.value" :busy="shell.busy.value" />
     <EuiNotifications :items="shell.notifications.items.value" @dismiss="shell.notifications.dismiss" />
+    <EuiTooltips />
+    <EuiDropdowns />
     <SettingsDialog
       v-model="shell.settingsOpen.value"
       :settings="properties.programSettings.value"
@@ -253,7 +255,8 @@ import { computed, defineAsyncComponent, ref, watch } from "vue";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { QTab, QTabs } from "quasar";
 import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
-import { EuiNotifications, EuiStatusBar, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
+import { EuiNotifications, EuiStatusBar, EuiTooltips, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
+import { EuiDropdowns } from "@kavilgroup/engineering-ui/controls";
 import AboutDialog from "./components/AboutDialog.vue";
 import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";

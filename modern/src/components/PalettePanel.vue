@@ -4,19 +4,18 @@
      Advanced elements show with advanced mode (A14, a program setting). -->
 <template>
   <section class="palette" aria-label="Elements">
-    <div class="palette__search">
+    <div class="eui-search">
       <EuiIcon name="search" :size="16" />
       <input
         v-model="query"
         type="search"
-        class="palette__input"
         placeholder="Search elements"
         aria-label="Search elements"
         data-testid="palette-search"
       />
     </div>
-    <p v-if="!catalog" class="palette__empty">Loading elements…</p>
-    <p v-else-if="!groups.length" class="palette__empty">No element matches “{{ query }}”.</p>
+    <p v-if="!catalog" class="eui-empty palette__empty">Loading elements…</p>
+    <p v-else-if="!groups.length" class="eui-empty palette__empty">No element matches “{{ query }}”.</p>
     <div v-for="group in groups" :key="group.name" class="palette__group" role="group" :aria-label="group.name">
       <h3 class="palette__heading">{{ group.name }}</h3>
       <ul class="palette__list">
@@ -26,7 +25,7 @@
             class="palette__item"
             :class="{ 'palette__item--active': type.code === activeCode }"
             :aria-pressed="type.code === activeCode"
-            :title="type.tooltip || type.name"
+            :data-tooltip="type.tooltip || type.name"
             :data-code="type.code"
             @click="emit('insert', type.code)"
           >
@@ -37,7 +36,7 @@
         </li>
       </ul>
     </div>
-    <label class="palette__advanced">
+    <label class="eui-check palette__advanced">
       <input
         type="checkbox"
         :checked="advanced"
@@ -96,29 +95,6 @@ const groups = computed(() => {
   gap: var(--eui-space-2);
   padding: var(--eui-space-2);
 }
-.palette__search {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-  padding: 0 var(--eui-space-2);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text-muted);
-}
-.palette__input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--eui-row-height);
-  border: 0;
-  background: transparent;
-  color: var(--eui-text);
-  font: inherit;
-  outline: none;
-}
-.palette__search:focus-within {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-}
 .palette__heading {
   margin: var(--eui-space-2) var(--eui-space-1) var(--eui-space-1);
   color: var(--eui-text-muted);
@@ -160,7 +136,9 @@ const groups = computed(() => {
   height: 24px;
 }
 
-:global([data-theme="dark"]) .palette__icon {
+/* The whole selector goes inside :global(); Vue drops anything after it,
+   which turned this into a filter on the root element. */
+:global([data-theme="dark"] .palette__icon) {
   filter: invert(0.9);
 }
 .palette__name {
@@ -170,12 +148,8 @@ const groups = computed(() => {
 }
 .palette__empty {
   margin: var(--eui-space-2);
-  color: var(--eui-text-muted);
 }
 .palette__advanced {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
   margin-top: var(--eui-space-2);
   padding: 0 var(--eui-space-1);
 }

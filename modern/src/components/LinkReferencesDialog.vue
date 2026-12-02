@@ -16,7 +16,7 @@
     <template #description>
       Select the cross-reference elements to link with {{ request?.label }}, in the list or on the drawing.
     </template>
-    <p v-if="request && !request.sheets.some((s) => s.targets.length)" class="link__empty">
+    <p v-if="request && !request.sheets.some((s) => s.targets.length)" class="eui-empty">
       There are no other cross-reference elements in the project.
     </p>
     <div v-else-if="request" class="link">
@@ -26,7 +26,7 @@
             <h3 class="link__heading">
               <button
                 type="button"
-                class="link__sheet-button"
+                class="eui-plain-button"
                 :class="{ 'link__sheet-button--shown': sheet.uid === shown }"
                 :aria-pressed="sheet.uid === shown"
                 @click="shown = sheet.uid"
@@ -34,7 +34,12 @@
                 {{ sheet.name }}
               </button>
             </h3>
-            <label v-for="target in sheet.targets" :key="target.uid" class="link__option" @focusin="shown = sheet.uid">
+            <label
+              v-for="target in sheet.targets"
+              :key="target.uid"
+              class="eui-check link__option"
+              @focusin="shown = sheet.uid"
+            >
               <input v-model="chosen" type="checkbox" :value="target.uid" />
               <span>{{ target.label }}</span>
             </label>
@@ -51,7 +56,7 @@
           :label="`Drawing of ${shownSheet.name}`"
           @toggle="toggle"
         />
-        <p v-else class="link__empty">Drawing not available.</p>
+        <p v-else class="eui-empty">Drawing not available.</p>
       </div>
     </div>
     <template #actions>
@@ -128,19 +133,8 @@ function toggle(uid: string) {
   border-radius: var(--eui-radius);
   overflow: hidden;
 }
-.link__sheet-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
 .link__sheet-button--shown {
   color: var(--eui-accent);
-}
-.link__sheet-button:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
 .link__heading {
   margin: var(--eui-space-3) 0 var(--eui-space-1);
@@ -148,12 +142,6 @@ function toggle(uid: string) {
   font-weight: 600;
 }
 .link__option {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
   min-height: var(--eui-row-height);
-}
-.link__empty {
-  color: var(--eui-text-muted);
 }
 </style>

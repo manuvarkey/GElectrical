@@ -14,7 +14,13 @@
     <div v-if="draft" class="profiles">
       <div class="profiles__list">
         <label class="eui-visually-hidden" :for="`${uid}-list`">Load profiles</label>
-        <select :id="`${uid}-list`" v-model="current" class="profiles__select" size="10" data-testid="profile-list">
+        <select
+          :id="`${uid}-list`"
+          v-model="current"
+          class="eui-input eui-input--block"
+          size="10"
+          data-testid="profile-list"
+        >
           <option v-for="(entry, key) in draft" :key="key" :value="key">{{ entry[0] || "(untitled)" }}</option>
         </select>
         <div class="profiles__buttons">
@@ -29,10 +35,10 @@
             @click="remove"
           />
         </div>
-        <label class="profiles__caption" :for="`${uid}-library`">Add from library</label>
+        <label class="eui-hint" :for="`${uid}-library`">Add from library</label>
         <select
           :id="`${uid}-library`"
-          class="profiles__select"
+          class="eui-input eui-input--block"
           data-testid="profile-library"
           v-model="libraryChoice"
           :disabled="!library.length"
@@ -44,10 +50,10 @@
         </select>
       </div>
       <div v-if="entry" class="profiles__edit">
-        <label class="profiles__caption" :for="`${uid}-title`">Title</label>
+        <label class="eui-hint" :for="`${uid}-title`">Title</label>
         <input
           :id="`${uid}-title`"
-          class="profiles__title"
+          class="eui-input eui-input--block"
           :value="entry[0]"
           data-testid="profile-title"
           @change="rename(($event.target as HTMLInputElement).value)"
@@ -219,34 +225,12 @@ function importProfile(index: number) {
   min-width: 0;
   min-height: 0;
 }
-.profiles__select,
-.profiles__title {
-  width: 100%;
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-}
-.profiles__title {
-  height: var(--eui-control-height);
-  padding: 0 var(--eui-space-3);
-}
-.profiles__select:focus-visible,
-.profiles__title:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -1px;
-}
 .profiles__buttons {
   display: flex;
   gap: var(--eui-space-2);
 }
 .profiles__buttons :deep(.q-btn) {
   color: var(--eui-accent);
-}
-.profiles__caption {
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
 }
 .profiles__chart {
   flex: 1;

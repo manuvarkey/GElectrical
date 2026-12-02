@@ -11,7 +11,7 @@
   the value is then the size alone, or empty.
 -->
 <template>
-  <div class="eui-font-field" :title="tooltip">
+  <div class="eui-font-field" :data-tooltip="tooltip">
     <QSelect
       class="eui-compact eui-font-field__family"
       dense
@@ -46,7 +46,7 @@
       </template>
     </QSelect>
     <input
-      class="eui-font-field__size"
+      class="eui-input eui-font-field__size"
       type="number"
       min="1"
       max="96"
@@ -128,16 +128,6 @@ function commit(family: string, size: number | null) {
 }
 .eui-font-field__size {
   width: 4.5rem;
-  height: var(--eui-control-height);
   padding: 0 var(--eui-space-2);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-}
-.eui-font-field__size:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -1px;
 }
 </style>

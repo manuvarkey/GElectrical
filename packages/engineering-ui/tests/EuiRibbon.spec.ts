@@ -43,7 +43,7 @@ describe("EuiRibbon", () => {
     const wrapper = mountEui(EuiRibbon, { props: { tabs, modelValue: "home" } });
     const save = wrapper.get('[data-command="save"]');
     expect(save.attributes("aria-keyshortcuts")).toBe("Control+S");
-    expect(save.attributes("title")).toBe("Save (Ctrl+S)");
+    expect(save.attributes("data-tooltip")).toBe("Ctrl+S");
     expect(wrapper.get('[data-command="grid"]').attributes("aria-pressed")).toBe("true");
     await save.trigger("click");
     await wrapper.get('[data-command="undo"]').trigger("click");

@@ -6,7 +6,7 @@
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Zoom in"
-      title="Zoom in (+)"
+      data-tooltip="Zoom in (+)"
       @click="emit('zoom', 0.8)"
     >
       <EuiIcon name="zoom-in" :size="16" />
@@ -15,7 +15,7 @@
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Zoom out"
-      title="Zoom out (−)"
+      data-tooltip="Zoom out (−)"
       @click="emit('zoom', 1.25)"
     >
       <EuiIcon name="zoom-out" :size="16" />
@@ -24,7 +24,7 @@
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Reset zoom"
-      title="Reset zoom (0)"
+      data-tooltip="Reset zoom (0)"
       @click="emit('reset')"
     >
       <EuiIcon name="refresh" :size="16" />
@@ -34,7 +34,6 @@
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Export SVG"
-      title="Export SVG"
       @click="emit('export')"
     >
       <EuiIcon name="export" :size="16" />

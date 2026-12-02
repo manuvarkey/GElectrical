@@ -112,6 +112,11 @@
   --eui-doc-7: #a16207;
   --eui-doc-8: #0f766e;
 
+  /* Stacking: popups above Quasar dialogs and menus (6000), tooltips above
+     both (Quasar tooltips use 9000 too). */
+  --eui-z-popup: 6100;
+  --eui-z-tooltip: 9000;
+
   --eui-shadow: 0 8px 32px #27364b33;
   --eui-backdrop: #18181b66;
 

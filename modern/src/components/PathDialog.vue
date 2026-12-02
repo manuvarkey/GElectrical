@@ -17,12 +17,12 @@
       :id="inputId"
       ref="input"
       v-model="path"
-      class="path__input"
+      class="eui-input eui-input--block eui-input--mono"
       type="text"
       spellcheck="false"
       data-testid="path-input"
     />
-    <p class="path__hint">Browser mode: type a path on the computer running the backend.</p>
+    <p class="eui-hint path__hint">Browser mode: type a path on the computer running the backend.</p>
   </EuiDialog>
 </template>
 
@@ -55,23 +55,7 @@ function focus() {
   display: block;
   margin-bottom: var(--eui-space-1);
 }
-.path__input {
-  width: 100%;
-  height: var(--eui-control-height);
-  padding: 0 var(--eui-space-2);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-  font-family: var(--eui-mono-font-family);
-}
-.path__input:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-}
 .path__hint {
-  margin: var(--eui-space-2) 0 0;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
+  margin-top: var(--eui-space-2);
 }
 </style>

@@ -31,13 +31,13 @@ host application.
 | `@kavilgroup/engineering-ui/icons` | `EuiIcon` and the icon set (`iconNames`) | `vue` |
 | `@kavilgroup/engineering-ui/composables` | Roving-focus keyboard helpers | none |
 | `@kavilgroup/engineering-ui/navigation` | `EuiRibbon`, `EuiDocumentRail` | `vue` |
-| `@kavilgroup/engineering-ui/workspace` | `EuiWorkspace`, `EuiStatusBar`, `EuiNotifications`, `createNotificationQueue()` | `vue` |
-| `@kavilgroup/engineering-ui/controls` | `EuiNumberInput`, number formatting helpers | `vue`, `quasar` |
+| `@kavilgroup/engineering-ui/workspace` | `EuiWorkspace`, `EuiStatusBar`, `EuiNotifications`, `EuiTooltips`, `createNotificationQueue()` | `vue` |
+| `@kavilgroup/engineering-ui/controls` | `EuiNumberInput`, `EuiDropdowns`, number formatting helpers | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/dialogs` | `EuiDialog` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/inspectors` | `EuiPropertyInspector` (schema-driven) | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/drawing` | Viewport (zoom/pan), grid snapping, box/toggle selection helpers (no components yet) | none |
 | `@kavilgroup/engineering-ui/charts` | `EuiChart` (ECharts adapter, SVG export), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`, option builders, point-editing helpers | `vue`, `echarts` |
-| `@kavilgroup/engineering-ui/style.css` | Tokens, Quasar bridge, base and component styles | — |
+| `@kavilgroup/engineering-ui/style.css` | Tokens, Quasar bridge, shared control classes, base and component styles | — |
 
 Planned: `datagrid` (Tabulator), drawing components, `EuiAppMenu`,
 `EuiCommandPalette`, `EuiSelect`.
@@ -56,6 +56,11 @@ bindQuasarDark(Dark);
 app.use(Quasar, { plugins: { Dark } });
 bindQuasarIcons(app.config.globalProperties.$q); // SVG icons inside Quasar components
 ```
+
+Mount the window overlays once near the root: `<EuiTooltips />` draws the
+themed help for every `data-tooltip` element (EngineeringUI components use
+`data-tooltip`, not `title`), and `<EuiDropdowns />` replaces the platform
+popup of `select.eui-input` with a themed listbox.
 
 Inside this repository the exports carry a `source` condition, so `modern/`
 uses the sources without a library build ([ADR 0017](../../docs/decisions/0017-frontend-workspace-build.md)).
@@ -80,13 +85,16 @@ axe checks; any violation fails).
 
 GEstimator code is relicensed from GPL-3.0-or-later to MIT by its copyright
 holder when adapted; adapted files carry the MIT header plus an
-`Adapted from GEstimator <path> at <commit>` line. All rows below use GEstimator
-commit `e4e4fb295899feda5253ba216613c70c1f256d4e`.
+`Adapted from GEstimator <path> at <commit>` line. Rows use GEstimator commit
+`e4e4fb295899feda5253ba216613c70c1f256d4e` unless they name another.
 
 | EngineeringUI file | GEstimator source | Licence |
 | --- | --- | --- |
 | `src/icons/iconPaths.ts`, `src/icons/EuiIcon.vue` | `modern/src/components/AppIcon.vue` | GPL-3.0-or-later → MIT |
 | `src/theme/tokens.css` | `modern/src/theme.css` | GPL-3.0-or-later → MIT |
+| `src/theme/controls.css` | field, checkbox, fieldset, `kbd` and table rules in `modern/src/style.css` at `09cc2b88a86b01581351f46b16125d6a0495360f` | GPL-3.0-or-later → MIT |
+| `src/workspace/EuiTooltips.vue` | `modern/src/components/ButtonTooltips.vue` at `09cc2b88a86b01581351f46b16125d6a0495360f` | GPL-3.0-or-later → MIT |
+| `src/controls/EuiDropdowns.vue` | `modern/src/components/ThemedDropdowns.vue` at `09cc2b88a86b01581351f46b16125d6a0495360f` | GPL-3.0-or-later → MIT |
 | `src/theme/useTheme.ts` | `modern/src/appearance.ts` | GPL-3.0-or-later → MIT |
 | `src/navigation/EuiRibbon.vue`, `src/navigation/ribbonFit.ts` | `modern/src/components/RibbonToolbar.vue`, ribbon rules in `modern/src/style.css` | GPL-3.0-or-later → MIT |
 | `src/navigation/EuiDocumentRail.vue` | `modern/src/components/DocumentRail.vue`, rail rules in `modern/src/style.css` | GPL-3.0-or-later → MIT |

@@ -57,7 +57,7 @@
             class="sheets__action"
             :aria-label="`Delete ${label(sheet, index)}`"
             :disabled="index === 0"
-            :title="index === 0 ? 'The first sheet cannot be deleted' : undefined"
+            :data-tooltip="index === 0 ? 'The first sheet cannot be deleted' : undefined"
             @click="emit('remove', sheet.uid)"
           >
             <EuiIcon name="trash" :size="14" />

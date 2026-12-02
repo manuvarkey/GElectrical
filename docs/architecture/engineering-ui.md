@@ -42,7 +42,7 @@ EngineeringUI **must not**:
 packages/engineering-ui/
 ├── package.json            # name "@kavilgroup/engineering-ui", licence MIT
 ├── src/
-│   ├── theme/              # tokens.css, quasar-bridge.css, typography, useTheme()
+│   ├── theme/              # tokens.css, quasar-bridge.css, controls.css, useTheme()
 │   ├── icons/              # EuiIcon + local SVG icon set (24-unit grid)
 │   ├── controls/           # EuiNumberInput (units), EuiSelect, EuiAutocomplete, EuiToggle
 │   ├── dialogs/            # EuiDialog, EuiConfirm, EuiSettingsPage
@@ -100,6 +100,29 @@ for development inside the workspace ([ADR 0017](../decisions/0017-frontend-work
 - Light, dark and system themes switch by attribute on the root element
   (`data-theme`), mapped onto Quasar's `Dark` plugin and `--q-*` brand variables
   by `theme/quasar-bridge.css`.
+- `theme/controls.css` (current) holds the shared native control classes,
+  adapted from GEstimator's shared `style.css` rules: `eui-input` (text
+  fields, selects, list boxes and text areas, with `--block` and `--mono`
+  variants, dashed read-only and `aria-invalid` states), `eui-search` (icon
+  plus borderless input), `eui-check` (16 px checkbox or radio aligned with
+  the first label line), `eui-fieldset` (`--row`, `--plain`),
+  `eui-section-title`, `eui-hint`, `eui-empty`, `eui-text-error`,
+  `eui-text-warning`, `eui-kbd` and `eui-table` (`--plain`,
+  `eui-numeric` cells). They are opt-in classes, not element selectors, so a
+  host page keeps its own defaults. Components and app views use them instead
+  of local copies; the Theme/Controls story shows each in both themes.
+- Tooltips and value lists (current) follow GEstimator. `EuiTooltips`, mounted
+  once, shows a themed panel (raised surface, border, shadow) for any element
+  with `data-tooltip`, on hover after 300 ms and immediately on keyboard focus:
+  the accessible name (or `data-tooltip-heading`) as heading, the help as
+  detail, linked with `aria-describedby`. Components use `data-tooltip`, never
+  `title`. `EuiDropdowns`, mounted once, replaces the platform popup of
+  single-value `select.eui-input` controls with an anchored, field-width
+  listbox (groups, disabled options, arrows, Home/End, type-to-select,
+  Enter/Space, Escape without closing the dialog, Tab). The Quasar bridge
+  gives `QSelect`/`QMenu` options the same states (hover or keyboard: soft
+  amber with an amber outline; chosen value: amber text) and `QTooltip` the
+  same surface. `--eui-z-popup` (6100) keeps lists above Quasar dialogs.
 - No icon font is loaded: `bindQuasarIcons($q)` (current, M9) installs an
   `iconMapFn` with SVG paths for the Material names Quasar components use
   internally (select arrow, tab arrows, clear buttons).
@@ -122,7 +145,9 @@ removing GEstimator-specific state and command names.
 | `theme.css`, `style.css`, `appearance.ts` | `theme/` | Reuse token naming and themes; split app-specific rules out |
 | `statusNotice.ts` | `workspace/EuiNotifications` + composable | Reuse; bridge to Quasar Notify or keep custom |
 | `PersistentDialog.vue` | `dialogs/EuiDialog` | Adapt to `QDialog` |
-| `ThemedDropdowns.vue`, `ThemedAutocomplete.vue` | `controls/EuiSelect`, `EuiAutocomplete` | Evaluate against `QSelect`; keep GEstimator keyboard behaviour |
+| `ButtonTooltips.vue` | `workspace/EuiTooltips` | Done (current): any `data-tooltip` element; `data-tooltip-heading` for field wrappers |
+| `ThemedDropdowns.vue` | `controls/EuiDropdowns` | Done (current): enhances `select.eui-input`; `QSelect` menus share its option states through the Quasar bridge |
+| `ThemedAutocomplete.vue` | `controls/EuiAutocomplete` | Evaluate against `QSelect`; keep GEstimator keyboard behaviour |
 | `DataTable.vue`, `cellNavigation.ts`, `tableSelection.ts`, `tableTextEditor.ts`, `virtualRows.ts` | `datagrid/` | Reuse Tabulator integration and navigation helpers; remove schedule-specific logic |
 | `WorkbookSheetGrid.vue` | `datagrid/EuiSheetPreview` | Reuse for spreadsheet import preview |
 | `ProgramSettings.vue`, `MCPSettings.vue`, `MCPRibbon.vue`, `mcp.ts` | `dialogs/EuiSettingsPage`, `workspace/EuiServiceStatus` | Reuse generic layout and status display; MCP specifics stay in the app |

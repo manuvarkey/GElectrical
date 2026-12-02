@@ -38,7 +38,7 @@
           type="button"
           class="eui-notice__dismiss eui-plain-button"
           :aria-label="`${dismissLabel}: ${item.title}`"
-          :title="dismissLabel"
+          :data-tooltip="dismissLabel"
           @click="emit('dismiss', item.id)"
         >
           <EuiIcon name="close" :size="14" />

@@ -14,7 +14,7 @@
           type="button"
           class="recent__item"
           :disabled="!item.exists"
-          :title="item.exists ? item.path : `${item.path} (not found)`"
+          :data-tooltip="item.exists ? item.path : `${item.path} (not found)`"
           @click="emit('open', item.path)"
         >
           <span class="recent__name">{{ item.name }}</span>

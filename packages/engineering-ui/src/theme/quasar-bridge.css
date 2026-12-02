@@ -146,23 +146,57 @@ body.body--light {
   color: var(--eui-text-disabled);
 }
 
-/* Menus, select popups, dialogs. */
+/* Menus and select popups: the same surface and option states as the
+   EuiDropdowns listbox (hover/keyboard: soft amber with an amber outline;
+   chosen value: amber text). */
 .q-menu {
+  padding: var(--eui-space-1);
   background: var(--eui-raised);
   color: var(--eui-text);
   border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
   box-shadow: var(--eui-shadow);
+}
+.q-menu .q-item {
+  border-radius: var(--eui-radius);
 }
 .q-item {
   min-height: var(--eui-row-height);
-  padding: var(--eui-space-1) var(--eui-space-4);
+  padding: var(--eui-space-1) var(--eui-space-3);
   color: var(--eui-text);
 }
-.q-item.q-manual-focusable--focused > .q-focus-helper,
-.q-item--active {
+.q-item .q-focus-helper {
+  display: none;
+}
+.q-menu .q-item--clickable:hover,
+.q-item.q-manual-focusable--focused {
   background: var(--eui-accent-soft);
-  color: var(--eui-text);
+  outline: var(--eui-border-width) solid var(--eui-accent);
+  outline-offset: -1px;
 }
+/* QSelect marks the chosen option with .text-primary (!important), whose
+   amber fill colour lacks text contrast; use the accent text colour. */
+.q-item--active,
+.q-menu .q-item--active.text-primary {
+  color: var(--eui-accent) !important;
+  font-weight: 600;
+}
+.q-item.disabled {
+  opacity: 1 !important;
+  color: var(--eui-text-disabled);
+}
+.q-item__label--header {
+  padding: var(--eui-space-3) var(--eui-space-3) var(--eui-space-1);
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+  font-weight: 600;
+}
+.q-menu .q-separator {
+  margin: var(--eui-space-1) 0;
+  background: var(--eui-border-soft);
+}
+
+/* Dialogs. */
 .q-dialog__backdrop {
   background: var(--eui-backdrop);
 }
@@ -170,8 +204,17 @@ body.body--light {
   background: var(--eui-panel);
   color: var(--eui-text);
 }
+
+/* Tooltips: the EuiTooltips surface (raised panel, border, shadow) rather
+   than Quasar's inverted grey chip, so both read the same in either theme. */
 .q-tooltip {
-  background: var(--eui-text);
-  color: var(--eui-panel);
-  font-size: var(--eui-font-size-small);
+  padding: var(--eui-space-3) var(--eui-space-4);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-raised);
+  box-shadow: var(--eui-shadow);
+  color: var(--eui-text);
+  font-size: var(--eui-font-size);
+  line-height: var(--eui-line-height);
+  max-width: min(300px, calc(100vw - 16px));
 }

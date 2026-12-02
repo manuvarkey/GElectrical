@@ -15,18 +15,18 @@
         project shown in the window. Every change they make appears under <em>AI changes</em> and can be undone.
       </p>
 
-      <label class="mcp__check">
+      <label class="eui-check">
         <input v-model="enabled" type="checkbox" data-testid="mcp-enabled" />
         Enable the MCP server
       </label>
 
-      <fieldset class="mcp__group" :disabled="status.running">
+      <fieldset class="eui-fieldset" :disabled="status.running">
         <legend>Access</legend>
-        <label class="mcp__check">
+        <label class="eui-check">
           <input v-model="access" type="radio" name="mcp-access" value="read" />
           Read only: assistants can inspect the project and results
         </label>
-        <label class="mcp__check">
+        <label class="eui-check">
           <input v-model="access" type="radio" name="mcp-access" value="read-write" data-testid="mcp-read-write" />
           Read and write: assistants can also edit, analyse, save and export
         </label>
@@ -37,19 +37,19 @@
         <input
           id="mcp-port"
           v-model.number="port"
-          class="mcp__input mcp__input--port"
+          class="eui-input mcp__port"
           type="number"
           min="1024"
           max="65535"
           :disabled="status.running"
         />
         <label for="mcp-library">Skill library</label>
-        <select id="mcp-library" v-model="library" class="mcp__input">
+        <select id="mcp-library" v-model="library" class="eui-input">
           <option v-for="item in status.skills.libraries" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </div>
 
-      <fieldset class="mcp__group">
+      <fieldset class="eui-fieldset">
         <legend>Connection</legend>
         <div class="mcp__row">
           <span class="mcp__key">Address</span>
@@ -78,7 +78,7 @@
           data-testid="mcp-copy"
           @click="emit('copy')"
         />
-        <p class="mcp__hint">
+        <p class="eui-hint">
           Paste it into the assistant's MCP settings. The token gives access to your project: do not share it.
         </p>
       </fieldset>
@@ -86,10 +86,10 @@
       <p class="mcp__status" role="status" data-testid="mcp-state">
         {{ statusText }}
       </p>
-      <p v-if="status.skills.issues.length" class="mcp__hint">
+      <p v-if="status.skills.issues.length" class="eui-hint">
         Skill library problems: {{ status.skills.issues.join("; ") }}
       </p>
-      <p v-if="error" class="mcp__error" role="alert">{{ error }}</p>
+      <p v-if="error" class="eui-text-error" role="alert">{{ error }}</p>
     </div>
     <template #actions>
       <QBtn flat no-caps label="Skills folder" @click="emit('skills-folder')" />
@@ -197,31 +197,12 @@ function apply() {
 .mcp__status {
   margin: 0;
 }
-.mcp__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--eui-space-2);
-  margin: 0;
-  padding: var(--eui-space-2) var(--eui-space-3);
-  border: var(--eui-border-width) solid var(--eui-border-soft);
-  border-radius: var(--eui-radius);
-}
-.mcp__check,
 .mcp__row {
   display: flex;
   align-items: center;
   gap: var(--eui-space-2);
 }
-.mcp__input {
-  min-height: var(--eui-row-height);
-  padding: 0 var(--eui-space-2);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-}
-.mcp__input--port {
+.mcp__port {
   width: 6rem;
 }
 .mcp__key {
@@ -231,15 +212,6 @@ function apply() {
 .mcp__value {
   flex: 1;
   overflow-wrap: anywhere;
-}
-.mcp__hint {
-  margin: 0;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-}
-.mcp__error {
-  margin: 0;
-  color: var(--eui-danger);
 }
 .mcp__spacer {
   flex: 1;

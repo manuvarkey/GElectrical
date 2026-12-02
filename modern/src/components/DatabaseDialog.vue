@@ -20,7 +20,7 @@
         <input
           :id="`${uid}-search`"
           v-model="search"
-          class="database__search"
+          class="eui-input eui-input--block"
           type="search"
           placeholder="Search"
           autocomplete="off"
@@ -28,7 +28,7 @@
         />
         <select
           v-model="selected"
-          class="database__items"
+          class="eui-input eui-input--block database__items"
           size="14"
           aria-label="Database items"
           data-testid="database-items"
@@ -40,9 +40,9 @@
             </option>
           </optgroup>
         </select>
-        <p v-if="catalogue && !catalogue.categories.length" class="database__empty">No matching items.</p>
+        <p v-if="catalogue && !catalogue.categories.length" class="eui-empty">No matching items.</p>
       </div>
-      <table v-if="values" class="database__values" aria-label="Item values" data-testid="database-values">
+      <table v-if="values" class="eui-table database__values" aria-label="Item values" data-testid="database-values">
         <tbody>
           <tr v-for="(value, code) in values" :key="code">
             <th scope="row">{{ code }}</th>
@@ -50,7 +50,7 @@
           </tr>
         </tbody>
       </table>
-      <p v-else class="database__empty">Choose an item to see its values.</p>
+      <p v-else class="eui-empty">Choose an item to see its values.</p>
     </div>
   </EuiDialog>
 </template>
@@ -128,46 +128,11 @@ function apply() {
   gap: var(--eui-space-2);
   min-width: 0;
 }
-.database__search,
-.database__items {
-  width: 100%;
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-field);
-  color: var(--eui-text);
-  font: inherit;
-}
-.database__search {
-  height: var(--eui-control-height);
-  padding: 0 var(--eui-space-3);
-}
 .database__items {
   flex: 1;
   min-height: 280px;
 }
-.database__items:focus-visible,
-.database__search:focus-visible {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -1px;
-}
 .database__values {
   align-self: start;
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.database__values th,
-.database__values td {
-  padding: var(--eui-space-1) var(--eui-space-2);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-  text-align: left;
-  font-weight: normal;
-  overflow-wrap: anywhere;
-}
-.database__values th {
-  color: var(--eui-text-muted);
-}
-.database__empty {
-  color: var(--eui-text-muted);
 }
 </style>
