@@ -4,7 +4,8 @@
      reference and the sheet numbers (ProjectModel.link_references). The legacy
      dialog picked the targets on drawings of every sheet; this one lists them
      by sheet next to the drawing of the sheet in view, where they can be
-     picked too (owner decision B15, 2026-11-30). -->
+     picked too (owner decision B15, 2026-11-30). Targets already linked (same
+     reference code) start selected. -->
 <template>
   <EuiDialog
     :model-value="!!request"
@@ -94,6 +95,8 @@ export interface LinkRequest {
   scenes?: Record<string, BackendScene>;
   /** Sheet of the element being linked. */
   sheet?: string;
+  /** Targets already linked (same reference code), selected when the dialog opens. */
+  linked?: string[];
 }
 
 const props = defineProps<{ request: LinkRequest | null }>();
@@ -104,7 +107,7 @@ const shown = ref("");
 watch(
   () => props.request,
   (request) => {
-    chosen.value = [];
+    chosen.value = [...(request?.linked ?? [])];
     const sheets = request?.sheets.filter((s) => s.targets.length) ?? [];
     shown.value = sheets.find((s) => s.uid !== request?.sheet)?.uid ?? sheets[0]?.uid ?? "";
   },

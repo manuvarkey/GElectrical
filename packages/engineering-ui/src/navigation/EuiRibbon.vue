@@ -7,11 +7,18 @@
   Data-driven ribbon: a tab strip (one tab stop, arrow keys switch tabs) and
   a command toolbar for the active tab (one tab stop, arrow keys move between
   commands). Commands are reported by id; the host decides what they do.
+  With `window-drag` the tab strip is also the window title bar.
 -->
 <template>
   <div class="eui-ribbon" :class="{ 'eui-ribbon--busy': busy }">
-    <div class="eui-ribbon__strip">
-      <div ref="tabList" class="eui-ribbon__tabs" role="tablist" :aria-label="label">
+    <div class="eui-ribbon__strip" :data-tauri-drag-region="windowDrag || undefined">
+      <div
+        ref="tabList"
+        class="eui-ribbon__tabs"
+        role="tablist"
+        :aria-label="label"
+        :data-tauri-drag-region="windowDrag || undefined"
+      >
         <button
           v-for="tab in tabs"
           :id="`${uid}-tab-${tab.id}`"
@@ -29,7 +36,9 @@
           {{ tab.label }}
         </button>
       </div>
-      <div v-if="$slots.end" class="eui-ribbon__end"><slot name="end" /></div>
+      <div v-if="$slots.end" class="eui-ribbon__end" :data-tauri-drag-region="windowDrag || undefined">
+        <slot name="end" />
+      </div>
     </div>
     <div
       v-if="active"
@@ -94,9 +103,15 @@ export interface EuiRibbonProps {
   label?: string;
   /** Disables every command while a long operation runs. */
   busy?: boolean;
+  /**
+   * Client-side title bar: the empty parts of the tab strip move the window
+   * (`data-tauri-drag-region`; double click maximises). Put the window
+   * buttons in the `end` slot.
+   */
+  windowDrag?: boolean;
 }
 
-const props = withDefaults(defineProps<EuiRibbonProps>(), { label: "Ribbon", busy: false });
+const props = withDefaults(defineProps<EuiRibbonProps>(), { label: "Ribbon", busy: false, windowDrag: false });
 const activeId = defineModel<string>({ default: "" });
 const emit = defineEmits<{ command: [id: string] }>();
 

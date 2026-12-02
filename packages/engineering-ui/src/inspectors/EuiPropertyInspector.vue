@@ -8,7 +8,9 @@
   elsewhere (graph, data and path fields: the host opens its editor). It never
   validates: messages in `errors` come from the host and keep the typed text
   visible. A field with `click_to_edit_message` shows the message until it is
-  clicked. The `field-after` slot adds host content under a field (for
+  clicked. `field-actions` replaces the edit button of a field (or adds to
+  its selector) with icon buttons that emit `action` with the field code
+  and action id. The `field-after` slot adds host content under a field (for
   example a preview). Font fields get a family list and a size when the host
   passes `font-families`; selection lists show their images when the host
   passes `images` (URL by image name). Keyboard: Tab
@@ -73,6 +75,41 @@
               :mixed-placeholder="mixedLabel"
               @commit="emit('change', { code: row.field.code, value: $event.text, number: $event.value })"
             />
+            <div v-else-if="row.kind === 'select' && row.actions" class="eui-inspector__action">
+              <QSelect
+                class="eui-compact eui-inspector__select"
+                dense
+                outlined
+                options-dense
+                hide-bottom-space
+                :for="row.id"
+                :model-value="row.mixed ? null : stringValue(row.field.code)"
+                :options="options(row.field)"
+                emit-value
+                map-options
+                :placeholder="row.mixed ? mixedLabel : undefined"
+                :readonly="row.readonly"
+                :error="!!errors[row.field.code]"
+                :error-message="errors[row.field.code]"
+                @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
+              />
+              <span class="eui-inspector__actions" role="group" :aria-label="`${row.field.caption} actions`">
+                <button
+                  v-for="action in row.actions"
+                  :key="action.id"
+                  type="button"
+                  class="eui-plain-button eui-inspector__action-button"
+                  :aria-label="`${action.label} – ${row.field.caption}`"
+                  :data-tooltip-heading="action.label"
+                  :data-tooltip="action.tooltip || action.label"
+                  :data-action="action.id"
+                  :disabled="action.disabled"
+                  @click="emit('action', row.field.code, action.id)"
+                >
+                  <EuiIcon :name="action.icon" :size="16" />
+                </button>
+              </span>
+            </div>
             <QSelect
               v-else-if="row.kind === 'select'"
               class="eui-compact eui-inspector__select"
@@ -143,7 +180,29 @@
               <span class="eui-inspector__value" :data-tooltip="stringValue(row.field.code) || undefined">{{
                 row.mixed ? mixedLabel : stringValue(row.field.code)
               }}</span>
+              <span
+                v-if="row.actions"
+                class="eui-inspector__actions"
+                role="group"
+                :aria-label="`${row.field.caption} actions`"
+              >
+                <button
+                  v-for="action in row.actions"
+                  :key="action.id"
+                  type="button"
+                  class="eui-plain-button eui-inspector__action-button"
+                  :aria-label="`${action.label} – ${row.field.caption}`"
+                  :data-tooltip-heading="action.label"
+                  :data-tooltip="action.tooltip || action.label"
+                  :data-action="action.id"
+                  :disabled="action.disabled"
+                  @click="emit('action', row.field.code, action.id)"
+                >
+                  <EuiIcon :name="action.icon" :size="16" />
+                </button>
+              </span>
               <QBtn
+                v-else
                 class="eui-compact"
                 flat
                 no-caps
@@ -185,7 +244,7 @@ import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
 import InspectorFontField from "./InspectorFontField.vue";
 import InspectorTextField from "./InspectorTextField.vue";
-import type { EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "./types";
+import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "./types";
 
 export interface EuiPropertyInspectorProps {
   fields: EuiFieldSchema[];
@@ -212,6 +271,8 @@ export interface EuiPropertyInspectorProps {
   fontDefaults?: Record<string, string>;
   /** Image URLs by name for `selection_images` of selection lists. */
   images?: Record<string, string>;
+  /** Icon buttons by field code, in place of the edit button (or next to a selector). */
+  fieldActions?: Record<string, EuiFieldAction[]>;
 }
 
 const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
@@ -227,7 +288,11 @@ const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
   editLabel: "Edit…",
   openLabel: "Open",
 });
-const emit = defineEmits<{ change: [change: EuiFieldChange]; edit: [code: string] }>();
+const emit = defineEmits<{
+  change: [change: EuiFieldChange];
+  edit: [code: string];
+  action: [code: string, id: string];
+}>();
 
 const uid = useId();
 const filter = ref("");
@@ -270,6 +335,7 @@ const rows = computed(() => {
     mixed: props.mixed.includes(field.code),
     locked: !!field.click_to_edit_message && !revealed.has(field.code),
     images: selectionImages(field),
+    actions: props.fieldActions?.[field.code]?.length ? props.fieldActions[field.code]! : null,
   }));
 });
 
@@ -386,6 +452,32 @@ function stringValue(code: string): string {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.eui-inspector__action .eui-inspector__select {
+  flex: 1;
+  min-width: 0;
+}
+.eui-inspector__actions {
+  display: inline-flex;
+  flex: none;
+  gap: var(--eui-space-1);
+}
+.eui-inspector__action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--eui-control-height);
+  height: var(--eui-control-height);
+  border: var(--eui-border-width) solid transparent;
+  border-radius: var(--eui-radius);
+  color: var(--eui-icon);
+}
+.eui-inspector__action-button:disabled {
+  opacity: 0.4;
+}
+.eui-inspector__action-button:not(:disabled):hover {
+  background: var(--eui-hover);
+  border-color: var(--eui-border-soft);
 }
 .eui-inspector__action :deep(.q-btn) {
   color: var(--eui-accent);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import {
+  clampToRect,
   exactPoint,
   fitRect,
   gridLines,
@@ -47,6 +48,16 @@ describe("viewport", () => {
     const view = fitRect({ x: 100, y: 100, width: 400, height: 200 }, 440, 440, 20);
     expect(view.scale).toBe(1);
     expect(worldToScreen(view, { x: 300, y: 200 })).toEqual({ x: 220, y: 220 });
+  });
+
+  it("keeps a page within the screen, anchored at its top-left corner", () => {
+    const page = { x: 0, y: 0, width: 400, height: 100 };
+    // Wider than the screen: no scrolling past either edge; lower than it: anchored at the top
+    expect(clampToRect({ scale: 2, tx: 50, ty: 30 }, page, 300, 300)).toEqual({ scale: 2, tx: 0, ty: 0 });
+    expect(clampToRect({ scale: 2, tx: -900, ty: -50 }, page, 300, 300)).toEqual({ scale: 2, tx: -500, ty: 0 });
+    expect(clampToRect({ scale: 2, tx: -200, ty: -50 }, page, 300, 300)).toEqual({ scale: 2, tx: -200, ty: 0 });
+    // Smaller than the screen: anchored at the top-left
+    expect(clampToRect({ scale: 0.5, tx: 80, ty: -20 }, page, 300, 300)).toEqual({ scale: 0.5, tx: 0, ty: 0 });
   });
 
   it("formats an SVG transform and wheel factors", () => {

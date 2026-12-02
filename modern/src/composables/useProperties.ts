@@ -17,6 +17,7 @@ import type {
   ProgramSettings,
   ProjectSettings,
 } from "../services/types";
+import type { GraphView } from "../charts";
 import type { CurveRequest } from "../components/CurveFieldDialog.vue";
 import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
@@ -227,8 +228,9 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     await loadCurve();
   }
 
-  async function loadCurveFile() {
-    const request = curveRequest.value;
+  /** Load a JSON curve file into the curve of the dialog, or of `target` (field action). */
+  async function loadCurveFile(target?: { uid: string; code: string }) {
+    const request = target ?? curveRequest.value;
     if (!request) return;
     const path = await choosePath({ kind: "open", title: "Open data file", extension: "json", filterName: "JSON" });
     if (!path) return;
@@ -237,8 +239,17 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
       { uid: request.uid, curve: request.code, path },
       "Data not loaded",
     );
-    if (result) await loadCurve();
+    if (result && curveRequest.value) await loadCurve();
   }
+
+  /** Curve field buttons (legacy field view): load a data file, or edit the parameters in the curve dialog. */
+  function fieldAction(element: ElementDetail, code: string, action: "load" | "parameters") {
+    if (action === "load") void loadCurveFile({ uid: element.uid, code });
+    else editField(element, code);
+  }
+
+  /** Graph shown in the graph dialog (legacy "Display graph"). */
+  const graphView = shallowRef<GraphView | null>(null);
 
   // -- load profiles (D01, D02) --------------------------------------------------------------
 
@@ -411,6 +422,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     editField,
     applyCurve,
     loadCurveFile,
+    fieldAction,
+    graphView,
     profiles,
     profileEditor,
     profileLibrary,

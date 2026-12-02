@@ -1590,3 +1590,63 @@ exited 0.15 s after its parent was killed.
   the per-graph saving is from the graph micro-benchmark above.
 - The frozen sidecar was built with the bundled WeasyPrint package, not the
   `--weasyprint-dir` executable that release builds use.
+
+## 2026-12-03 — Owner corrections and GEstimator parity (branch `master`, uncommitted)
+
+Owner corrections to the modern application and behaviour matched with
+GEstimator. No engine, service or `.gepro` change; no engineering result
+moved.
+
+- Rules check: failed rules (warnings) and errors show in the warning and
+  danger colours (text, category and icon), as the legacy message view.
+- Link references: targets already linked (same reference code, not a
+  placeholder `''`, `?`, `CR?`) start selected.
+- Drawing: the view is clamped to the page like the legacy scrolled window
+  (`clampToRect`): no scrolling past the page edges, top-left anchored when
+  the page is smaller than the view. The grid pattern was transformed twice
+  (pattern inside the viewport group with the viewport as
+  `patternTransform`); it now tiles in drawing units, so grid lines are the
+  snap points.
+- Graph and data fields: the legacy buttons "Load data from file", "Edit
+  parameters" and "Display graph" (inspector `field-actions`). Damage and
+  starting curve parameters can be edited again (the single "Edit…" button
+  was disabled for computed curves). "Display graph" opens a graph dialog;
+  result graphs have the same button.
+- Compact graphs in the properties and results panes (no toolbar, title,
+  legend, sliders or zoom). Profile curves (damage, starting, coordination)
+  mark their points.
+- Chart zoom: ECharts `dataZoom` windows are linear in the axis value, so a
+  zoom on a log axis jumped to the top decade (measured: x window
+  32,969–100,000 A after one zoom step) and the curves left the plot.
+  Log-log plots now use log10 value axes; wheel: Ctrl zooms about the
+  pointer, wheel and Shift+wheel scroll.
+- Palette tooltips: the leading `<b>Name</b>` heading of the legacy markup
+  is dropped (the tooltip heading names the element) and the markup removed.
+- Load profile and coordination dialogs: adjustable splitters (1/3 and 2/3
+  for the left pane); the profile "Title" caption is visually hidden.
+- GEstimator parity: tabs without animation (`EuiTabs`, accent underline),
+  menus without transitions or ripple, client-side decorations (undecorated
+  window, window buttons and title in the ribbon tab strip, which drags the
+  window; Linux GTK titlebar fix for the compositor shadow and resize
+  border) and the window starts hidden and shows after the first layout,
+  the program settings (theme) and the palette are loaded (Rust shows it
+  after 10 s if the page never does).
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes (format, boundaries, licences, type check, Vitest 30 + 5 files, builds) |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 26 passed (curve field test updated for the new buttons, plus damage curve parameters); one earlier run had one failure that two reruns did not reproduce |
+| `cargo check` (`modern/src-tauri`) | Passes |
+| Browser (dev bridge) on `sample.gepro` | Page clamping at all four edges, grid cell size, compact damage curve with points and the three buttons, graph dialog wheel zoom (even decades, curves kept), load profile splitter, palette tooltip |
+
+### Not run or not verified
+
+- The Tauri window itself was not started: client-side decorations, window
+  buttons, drag, the GTK shadow fix and show-after-load were only compiled.
+  Windows and macOS were not checked.
+- Rules check colours and the link dialog preselection were checked by code
+  and existing e2e workflows only, not by eye.
+- Python tests (`test-services`, baseline) were not run; no Python changed.

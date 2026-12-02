@@ -117,13 +117,13 @@ each committed change; the M11 load profile editor sends all changes of the dial
 
 | Requirement | Result |
 | --- | --- |
-| Linear and log axes | Verified. Log axes label decades only (`1`, `10`, `100`, `1 k` …); ECharts places log ticks at decades only and its minor ticks are linear in log space, so the 2…9 × decade **minor grid is drawn as mark lines** below the curves |
+| Linear and log axes | Verified. Log axes label decades only (`1`, `10`, `100`, `1 k` …); the 2…9 × decade **minor grid is drawn as mark lines** below the curves. *Current (2026-12-03):* log-log plots use **value axes of log10(value)** instead of ECharts log axes (points, bands, markers and the minor grid are transformed; labels, tooltips and slider labels show 10^v), because `dataZoom` windows are linear in the axis value: on a log axis a zoom jumped to the top decade and the curves left the window |
 | Log-log protection plots | Verified with the legacy limits: 1 A–100 kA (ground 0.01 A–10 kA), 0.01–3600 s |
 | Multiple curves | Verified: fixtures with up to 31 markers and 12 curves; 25- and 50-device stress cases (18.3 ms first render for 50) |
 | Shaded tolerance bands | Verified: one `custom` series per band, polygon through `api.coord` on log axes, clipped to the grid, fill + outline + 45° `decal` hatching (the legacy `////`); works in canvas, SVG and SSR |
 | Operating regions/limits | Verified: disconnection-time line and If min/max markers as `markLine`s, label on hover, tooltip |
 | Legends and tooltips | Verified: scrolling legend in its own column, toggles each band/curve/marker; tooltips with engineering units |
-| Zoom and pan | Verified: inside zoom (wheel, drag) and sliders on both log axes, linear in log space; window limited to one decade (no labels inside a decade); keyboard `+ - 0` and arrows; toolbar buttons |
+| Zoom and pan | Verified: drag pans, sliders on both axes, even in log space (log10 axes, see above); window limited to one decade (no labels inside a decade); keyboard `+ - 0` and arrows; toolbar buttons. *Current (2026-12-03):* the wheel works as in the drawing (`wheelNavigate`): Ctrl+wheel zooms about the pointer, the wheel scrolls vertically, Shift+wheel horizontally. Compact charts (`compact`: properties and results panes) have no toolbar, title, legend or zoom, so the wheel scrolls the pane; their "Display graph" button opens the full chart in a dialog. Profile curves (damage and starting curves) mark their points, as the legacy graph view did |
 | Draggable control points | Verified: invisible `graphic` handles with `convertFromPixel`, snap to 1 h / 0.05, clamp to the domain, profile points never pass their neighbours; `preview` while dragging, `change` on release |
 | Load-profile editing | Verified: click an empty spot to add, right-click a point to remove; keyboard (arrows select/change, Shift+arrows move in x, Insert, Delete, Home/End) with a live status line; a linked number list story. A data-grid link waits for the M11 data grid |
 | Engineering units and labels | Verified: `formatEngineering` (`1 k`, `10 k`, `1.5 kA`) on axes, sliders and tooltips |

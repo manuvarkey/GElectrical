@@ -24,3 +24,18 @@ export function formatResult(field: ResultField): string {
       : formatValue(value, field.decimal);
   return field.unit && text !== "–" ? `${text} ${field.unit}` : text;
 }
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/**
+ * Palette tooltip detail from the legacy Pango markup of an element type: the
+ * leading `<b>Name</b>` heading is dropped (the tooltip heading already names
+ * the element) and the remaining markup becomes plain text.
+ */
+export function tooltipText(markup: string): string {
+  return markup
+    .replace(/^\s*<b>[^<]*<\/b>\s*/, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => ENTITIES[name]!)
+    .trim();
+}

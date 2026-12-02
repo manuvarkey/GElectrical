@@ -11,55 +11,59 @@
     :width="1100"
     @update:model-value="(open) => !open && emit('close')"
   >
-    <div v-if="data" class="coordination">
-      <div class="coordination__main">
-        <div class="coordination__modes" role="radiogroup" aria-label="Protection">
-          <label v-for="mode in modes" :key="mode.id" class="eui-check">
-            <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
-          </label>
+    <SplitPane v-if="data" class="coordination" :fraction="2 / 3" label="Resize the graph" :min-end="240">
+      <template #start>
+        <div class="coordination__main">
+          <div class="coordination__modes" role="radiogroup" aria-label="Protection">
+            <label v-for="mode in modes" :key="mode.id" class="eui-check">
+              <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
+            </label>
+          </div>
+          <div class="coordination__plot" data-testid="coordination-plot">
+            <EuiLogLogPlot v-if="plot" :data="plot" :label="plot.title || 'Coordination'" />
+            <p v-else class="eui-empty coordination__empty">
+              Select protection devices, cables, transformers, motors or result nodes to coordinate.
+            </p>
+          </div>
         </div>
-        <div class="coordination__plot" data-testid="coordination-plot">
-          <EuiLogLogPlot v-if="plot" :data="plot" :label="plot.title || 'Coordination'" />
-          <p v-else class="eui-empty coordination__empty">
-            Select protection devices, cables, transformers, motors or result nodes to coordinate.
-          </p>
+      </template>
+      <template #end>
+        <div class="coordination__side">
+          <label class="eui-hint" :for="`${uid}-tab`">Curve</label>
+          <select
+            :id="`${uid}-tab`"
+            v-model="tabIndex"
+            class="eui-input"
+            :disabled="!data.tabs.length"
+            data-testid="coordination-tab"
+          >
+            <option v-for="(item, index) in data.tabs" :key="`${item.uid}.${item.curve}`" :value="index">
+              {{ item.title }}
+            </option>
+          </select>
+          <template v-if="tab">
+            <EuiPropertyInspector
+              v-if="tab.element.fields.length"
+              :fields="tab.element.fields"
+              :values="tab.element.values"
+              :errors="errors"
+              :label="`Fields of ${tab.title}`"
+              data-testid="coordination-fields"
+              @change="emit('element-change', tab.uid, $event)"
+            />
+            <EuiPropertyInspector
+              :fields="tab.parameters.fields"
+              :values="tab.parameters.values"
+              :errors="parameterErrors"
+              :label="`Parameters of ${tab.title}`"
+              empty-label="No parameters"
+              data-testid="coordination-parameters"
+              @change="emit('parameter-change', tab.uid, tab.curve, $event)"
+            />
+          </template>
         </div>
-      </div>
-      <div class="coordination__side">
-        <label class="eui-hint" :for="`${uid}-tab`">Curve</label>
-        <select
-          :id="`${uid}-tab`"
-          v-model="tabIndex"
-          class="eui-input"
-          :disabled="!data.tabs.length"
-          data-testid="coordination-tab"
-        >
-          <option v-for="(item, index) in data.tabs" :key="`${item.uid}.${item.curve}`" :value="index">
-            {{ item.title }}
-          </option>
-        </select>
-        <template v-if="tab">
-          <EuiPropertyInspector
-            v-if="tab.element.fields.length"
-            :fields="tab.element.fields"
-            :values="tab.element.values"
-            :errors="errors"
-            :label="`Fields of ${tab.title}`"
-            data-testid="coordination-fields"
-            @change="emit('element-change', tab.uid, $event)"
-          />
-          <EuiPropertyInspector
-            :fields="tab.parameters.fields"
-            :values="tab.parameters.values"
-            :errors="parameterErrors"
-            :label="`Parameters of ${tab.title}`"
-            empty-label="No parameters"
-            data-testid="coordination-parameters"
-            @change="emit('parameter-change', tab.uid, tab.curve, $event)"
-          />
-        </template>
-      </div>
-    </div>
+      </template>
+    </SplitPane>
     <template #actions>
       <QBtn
         flat
@@ -84,6 +88,7 @@ import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { coordinationData } from "../charts";
 import type { Coordination } from "../services/types";
+import SplitPane from "./SplitPane.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -131,14 +136,12 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 
 <style scoped>
 .coordination {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr);
-  gap: var(--eui-space-4);
   height: min(70vh, 620px);
 }
 .coordination__main,
 .coordination__side {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--eui-space-2);
   min-width: 0;

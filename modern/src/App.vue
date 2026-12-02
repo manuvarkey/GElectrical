@@ -9,8 +9,13 @@
         :tabs="shell.tabs.value"
         label="GElectrical ribbon"
         :busy="!!shell.busy.value"
+        :window-drag="desktop"
         @command="shell.command"
-      />
+      >
+        <template v-if="desktop" #end>
+          <WindowControls :title="shell.windowTitle.value" />
+        </template>
+      </EuiRibbon>
     </header>
     <EuiWorkspace
       v-model:sizes="shell.sizes.value"
@@ -36,10 +41,7 @@
       </template>
       <template #left>
         <div class="left">
-          <QTabs v-model="leftTab" dense align="left" no-caps class="left__tabs" aria-label="Left panel">
-            <QTab name="elements" label="Elements" />
-            <QTab name="sheets" label="Sheets" />
-          </QTabs>
+          <EuiTabs v-model="leftTab" :tabs="LEFT_TABS" label="Left panel" />
           <PalettePanel
             v-show="leftTab === 'elements'"
             :catalog="editor.catalog.value"
@@ -62,24 +64,13 @@
         </div>
       </template>
       <div class="drawing">
-        <QTabs
+        <EuiTabs
           v-if="doc && doc.state.sheets.length > 1"
           :model-value="doc.activeSheet"
-          dense
-          align="left"
-          no-caps
-          outside-arrows
-          class="drawing__tabs"
-          aria-label="Sheets"
+          :tabs="sheetTabs"
+          label="Sheets"
           @update:model-value="workspace.showSheet"
-        >
-          <QTab
-            v-for="(sheet, index) in doc.state.sheets"
-            :key="sheet.uid"
-            :name="sheet.uid"
-            :label="sheet.name || `Sheet ${index + 1}`"
-          />
-        </QTabs>
+        />
         <SchematicView
           v-if="doc && workspace.activeScene.value"
           :ref="(instance) => (shell.schematic.value = instance as SchematicHandle | null)"
@@ -132,21 +123,18 @@
           @sheet-change="editor.setSheetField"
           @edit="onFieldEdit"
           @database="onDatabase"
+          @field-action="onFieldAction"
+          @graph="properties.graphView.value = $event"
         />
       </template>
       <template #bottom>
         <div class="bottom">
-          <QTabs
-            v-model="shell.bottomTab.value"
-            dense
-            align="left"
-            no-caps
-            class="bottom__tabs"
-            aria-label="Bottom panel"
-          >
-            <QTab name="messages" label="Messages" />
-            <QTab name="ai" :label="aiTabLabel" data-testid="ai-tab" />
-          </QTabs>
+          <EuiTabs
+            :model-value="shell.bottomTab.value"
+            :tabs="bottomTabs"
+            label="Bottom panel"
+            @update:model-value="shell.bottomTab.value = $event as typeof shell.bottomTab.value"
+          />
           <MessagesPanel
             v-show="shell.bottomTab.value === 'messages'"
             :results="doc?.results ?? null"
@@ -196,6 +184,7 @@
       @apply="properties.applyCurve"
       @load-file="properties.loadCurveFile"
     />
+    <GraphDialog :graph="properties.graphView.value" @close="properties.graphView.value = null" />
     <LoadProfileDialog
       :profiles="properties.profileEditor.value"
       :library="properties.profileLibrary.value"
@@ -253,8 +242,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
-import { QTab, QTabs } from "quasar";
-import { EuiDocumentRail, EuiRibbon } from "@kavilgroup/engineering-ui/navigation";
+import { EuiDocumentRail, EuiRibbon, EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiTooltips, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import { EuiDropdowns } from "@kavilgroup/engineering-ui/controls";
 import AboutDialog from "./components/AboutDialog.vue";
@@ -275,15 +263,17 @@ import SchematicView from "./components/SchematicView.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
+import WindowControls from "./components/WindowControls.vue";
 import { displayValues, useSelectionDetail } from "./composables/useSelectionDetail";
 import { useShell, type SchematicHandle } from "./composables/useShell";
 import type { BackendClient } from "./services/backend";
-import { choosePath, openUrl } from "./services/native";
+import { choosePath, isDesktop, openUrl } from "./services/native";
 
 // Chart dialogs load with ECharts on first use
 const CoordinationDialog = defineAsyncComponent(() => import("./components/CoordinationDialog.vue"));
 const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFieldDialog.vue"));
 const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
+const GraphDialog = defineAsyncComponent(() => import("./components/GraphDialog.vue"));
 
 const props = defineProps<{ client?: BackendClient }>();
 const shell = useShell(props.client);
@@ -294,11 +284,24 @@ const editor = shell.editor;
 const properties = shell.properties;
 const mcp = shell.mcp;
 const doc = computed(() => workspace.active.value);
-const leftTab = ref<"elements" | "sheets">("elements");
+/** Desktop shell: client-side title bar in the ribbon tab strip. */
+const desktop = isDesktop();
+const LEFT_TABS = [
+  { id: "elements", label: "Elements" },
+  { id: "sheets", label: "Sheets" },
+];
+const leftTab = ref("elements");
+const sheetTabs = computed(() =>
+  (doc.value?.state.sheets ?? []).map((sheet, index) => ({ id: sheet.uid, label: sheet.name || `Sheet ${index + 1}` })),
+);
 const aiTabLabel = computed(() => {
   const count = doc.value?.aiChanges.length ?? 0;
   return count ? `AI changes (${count})` : "AI changes";
 });
+const bottomTabs = computed(() => [
+  { id: "messages", label: "Messages" },
+  { id: "ai", label: aiTabLabel.value, testid: "ai-tab" },
+]);
 const viewKey = computed(() => (doc.value ? `${doc.value.id}:${doc.value.activeSheet}` : ""));
 
 const insertCode = computed(() => {
@@ -355,6 +358,11 @@ function onFieldEdit(uid: string, code: string) {
   if (element?.uid === uid) properties.editField(element, code);
 }
 
+function onFieldAction(uid: string, code: string, action: "load" | "parameters") {
+  const element = detail.element.value;
+  if (element?.uid === uid) properties.fieldAction(element, code, action);
+}
+
 function onDatabase(uids: string[]) {
   const name = detail.element.value?.name ?? detail.multiple.value?.name ?? "";
   properties.openDatabase(uids, name);
@@ -375,11 +383,6 @@ function onDatabase(uids: string[]) {
   height: 100%;
   min-height: 0;
 }
-.drawing__tabs {
-  flex: none;
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-  background: var(--eui-panel);
-}
 .left {
   display: flex;
   flex-direction: column;
@@ -389,11 +392,6 @@ function onDatabase(uids: string[]) {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-}
-.left__tabs,
-.bottom__tabs {
-  flex: none;
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }
 .drawing__placeholder {
   margin: auto;

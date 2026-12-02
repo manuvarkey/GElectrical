@@ -16,6 +16,8 @@ export interface EuiCurveSeries {
   label: string;
   role?: EuiCurveRole;
   points: EuiPoint[];
+  /** Draws a marker at each data point. */
+  showPoints?: boolean;
 }
 
 /** Closed polygon (for example a protection device tolerance band). */

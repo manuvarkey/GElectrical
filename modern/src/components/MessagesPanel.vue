@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Diagnostics and rules-check messages of the active project (C06, E02,
-     E11). Selecting a message selects its elements, the elements at its
+     E11). Warnings (failed rules) and errors show in their colour, as in the
+     legacy message view. Selecting a message selects its elements, the elements at its
      nodes and the node markers in the warning colour (B26). -->
 <template>
   <section class="messages" aria-label="Messages">
@@ -114,10 +115,12 @@ function countText(message: AnalysisMessage) {
 .messages__item:focus-visible {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
-.messages__item--error :deep(svg) {
+.messages__item--error,
+.messages__item--error .messages__category {
   color: var(--eui-danger);
 }
-.messages__item--warning :deep(svg) {
+.messages__item--warning,
+.messages__item--warning .messages__category {
   color: var(--eui-warning);
 }
 .messages__category {

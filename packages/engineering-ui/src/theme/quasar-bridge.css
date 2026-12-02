@@ -160,6 +160,16 @@ body.body--light {
 .q-menu .q-item {
   border-radius: var(--eui-radius);
 }
+/* Menus open and close at once, like the EuiDropdowns listbox (no fade or
+   scale transition; Vue ends a transition without a duration immediately). */
+.q-menu[class*="q-transition--"] {
+  transition: none !important;
+  animation: none !important;
+}
+/* No ripple on menu items, tabs or buttons */
+.q-ripple {
+  display: none !important;
+}
 .q-item {
   min-height: var(--eui-row-height);
   padding: var(--eui-space-1) var(--eui-space-3);

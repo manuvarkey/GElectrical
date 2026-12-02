@@ -30,5 +30,5 @@ export {
 export { axisCaption, formatEngineering, isDecade } from "./format";
 export { FALLBACK_CHART_THEME, readChartTheme, withAlpha } from "./theme";
 export { useChartTheme } from "./useChartTheme";
-export { handleZoomKey, panBy, resetZoom, zoomBy, type EuiZoomAxis } from "./zoom";
+export { handleZoomKey, panBy, resetZoom, wheelNavigate, zoomBy, type EuiZoomAxis } from "./zoom";
 export type * from "./types";

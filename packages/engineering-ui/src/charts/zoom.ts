@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Keyboard and button zoom for charts with dataZoom components (percent
-// windows work on log axes too, where they are linear in log space).
+// Keyboard, wheel and button zoom for charts with dataZoom components.
+// Percent windows are linear in the axis value, so log-log plots use log10
+// value axes (logLogOption.ts) to zoom evenly across decades.
 
 import type { ECharts } from "./echarts";
 
@@ -28,16 +29,27 @@ function windows(chart: ECharts): { index: number; axis: EuiZoomAxis; start: num
   return out;
 }
 
-/** Scales the zoom window about its centre (factor < 1 zooms in). */
-export function zoomBy(chart: ECharts, factor: number, axes: EuiZoomAxis[] = ["x", "y"]): void {
+/**
+ * Scales the zoom window (factor < 1 zooms in) about an anchor given per axis
+ * as a fraction of the window (0 left or bottom, 1 right or top; default the
+ * centre).
+ */
+export function zoomBy(
+  chart: ECharts,
+  factor: number,
+  axes: EuiZoomAxis[] = ["x", "y"],
+  anchor: Partial<Record<EuiZoomAxis, number>> = {},
+): void {
   for (const w of windows(chart)) {
     if (!axes.includes(w.axis)) continue;
-    const centre = (w.start + w.end) / 2;
-    const half = Math.min(50, Math.max(0.5, ((w.end - w.start) / 2) * factor));
-    let start = centre - half;
-    let end = centre + half;
-    if (start < 0) [start, end] = [0, end - start];
-    if (end > 100) [start, end] = [start - (end - 100), 100];
+    const fraction = Math.min(1, Math.max(0, anchor[w.axis] ?? 0.5));
+    const width = w.end - w.start;
+    const next = Math.min(100, Math.max(1, width * factor));
+    const at = w.start + fraction * width;
+    let start = at - fraction * next;
+    let end = start + next;
+    if (start < 0) [start, end] = [0, next];
+    if (end > 100) [start, end] = [100 - next, 100];
     chart.dispatchAction({
       type: "dataZoom",
       dataZoomIndex: w.index,
@@ -45,6 +57,57 @@ export function zoomBy(chart: ECharts, factor: number, axes: EuiZoomAxis[] = ["x
       end: Math.min(100, end),
     });
   }
+}
+
+/** Plot area of the first grid in pixels (numeric grid margins of the option). */
+function plotArea(chart: ECharts): { left: number; top: number; width: number; height: number } {
+  const grid = ((chart.getOption() as { grid?: Record<string, unknown>[] }).grid ?? [])[0] ?? {};
+  const px = (value: unknown) => (typeof value === "number" ? value : 0);
+  const left = px(grid.left);
+  const top = px(grid.top);
+  return {
+    left,
+    top,
+    width: Math.max(1, chart.getWidth() - left - px(grid.right)),
+    height: Math.max(1, chart.getHeight() - top - px(grid.bottom)),
+  };
+}
+
+/**
+ * Mouse wheel navigation like a drawing view: Ctrl (or Cmd) with the wheel
+ * zooms about the pointer, the wheel scrolls vertically and Shift with the
+ * wheel (or a horizontal wheel) scrolls horizontally. Axes without zoom are
+ * left alone, so the event can scroll the page instead. `x` and `y` are the
+ * pointer position relative to the chart. Returns true when the event was used.
+ */
+export function wheelNavigate(
+  chart: ECharts,
+  event: Pick<WheelEvent, "deltaX" | "deltaY" | "ctrlKey" | "metaKey" | "shiftKey">,
+  x: number,
+  y: number,
+  axes: EuiZoomAxis[] = ["x", "y"],
+): boolean {
+  const area = plotArea(chart);
+  if (event.ctrlKey || event.metaKey) {
+    if (!event.deltaY) return false;
+    zoomBy(chart, Math.exp(event.deltaY * 0.002), axes, {
+      x: (x - area.left) / area.width,
+      y: 1 - (y - area.top) / area.height,
+    });
+    return true;
+  }
+  const horizontal = event.shiftKey ? event.deltaY || event.deltaX : event.deltaX;
+  const vertical = event.shiftKey ? 0 : event.deltaY;
+  let used = false;
+  if (horizontal && axes.includes("x")) {
+    panBy(chart, "x", horizontal / area.width);
+    used = true;
+  }
+  if (vertical && axes.includes("y")) {
+    panBy(chart, "y", -vertical / area.height);
+    used = true;
+  }
+  return used;
 }
 
 /** Moves the zoom window by `fraction` of its width (positive: right/up). */

@@ -14,9 +14,7 @@
   >
     <template v-if="$slots.description" #description><slot name="description" /></template>
     <div v-if="pages" class="pages">
-      <QTabs v-model="page" dense align="left" no-caps class="pages__tabs" :aria-label="`${title} pages`">
-        <QTab v-for="name in pageNames" :key="name" :name="name" :label="name" />
-      </QTabs>
+      <EuiTabs v-model="page" :tabs="pageNames.map((name) => ({ id: name, label: name }))" :label="`${title} pages`" />
       <div class="pages__body">
         <slot name="page-before" :page="page" />
         <EuiPropertyInspector
@@ -51,7 +49,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { QBtn, QTab, QTabs } from "quasar";
+import { QBtn } from "quasar";
+import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import type { EuiFieldChange, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
@@ -118,10 +117,6 @@ defineExpose({ reset: () => (pending.value = {}) });
   display: flex;
   flex-direction: column;
   height: min(60vh, 480px);
-}
-.pages__tabs {
-  flex: none;
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }
 .pages__body {
   flex: 1;

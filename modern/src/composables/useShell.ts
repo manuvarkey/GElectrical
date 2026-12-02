@@ -2,12 +2,12 @@
 // Shell view state (panels, ribbon tab, theme, status bar) and the mapping of
 // ribbon commands and shortcuts to workspace workflows. Engineering state
 // lives in Python; documents and their caches live in useWorkspace.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { createNotificationQueue } from "@kavilgroup/engineering-ui/workspace";
 import { useTheme } from "@kavilgroup/engineering-ui/theme";
 import type { EuiDocumentItem, EuiStatusItem } from "@kavilgroup/engineering-ui";
 import { useBackendClient, type BackendClient } from "../services/backend";
-import { onCloseRequested, onOpenFiles, openUrl, setPathPrompt, setWindowTitle } from "../services/native";
+import { onCloseRequested, onOpenFiles, openUrl, setPathPrompt, setWindowTitle, showWindow } from "../services/native";
 import { HELP_URL } from "../links";
 import { ribbonTabs } from "../ribbon";
 import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
@@ -18,6 +18,8 @@ import { createProperties } from "./useProperties";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
 
 const REFERENCE_CODES = ["element_reference", "element_reference_box"];
+/** Reference codes of unlinked cross references (ProjectModel.link_references). */
+const UNLINKED_REFERENCES = ["", "?", "CR?"];
 
 const STAGES: Record<string, string> = {
   queued: "Waiting",
@@ -136,23 +138,25 @@ export function useShell(client: BackendClient = useBackendClient()) {
       const describe = (fields: Record<string, unknown>) =>
         [fields.ref, fields.title, fields.sub_title].filter((v) => v !== undefined && v !== "").join(" – ") ||
         "(no reference)";
-      let label = "";
+      const references = sheets.flatMap((sheet) => sheet.elements.filter((e) => REFERENCE_CODES.includes(e.code)));
+      const source = references.find((e) => e.uid === uid);
+      // Already linked: the other references with the same code (placeholders do not link)
+      const code = String(source?.fields.ref ?? "");
+      const linked = UNLINKED_REFERENCES.includes(code)
+        ? []
+        : references.filter((e) => e.uid !== uid && String(e.fields.ref ?? "") === code).map((e) => e.uid);
       const request: LinkRequest = {
         uid,
-        label: "",
+        label: source ? describe(source.fields) : "",
         sheets: sheets.map((sheet, index) => ({
           uid: sheet.uid,
           name: sheet.name || `Sheet ${index + 1}`,
           targets: sheet.elements
-            .filter((e) => REFERENCE_CODES.includes(e.code))
-            .filter((e) => {
-              if (e.uid === uid) label = describe(e.fields);
-              return e.uid !== uid;
-            })
+            .filter((e) => REFERENCE_CODES.includes(e.code) && e.uid !== uid)
             .map((e) => ({ uid: e.uid, label: describe(e.fields) })),
         })),
+        linked,
       };
-      request.label = label;
       request.scenes = Object.fromEntries(
         doc.state.sheets.flatMap((s, i) => (scenes[i] ? [[s.uid, scenes[i]!] as const] : [])),
       );
@@ -235,12 +239,14 @@ export function useShell(client: BackendClient = useBackendClient()) {
     return items;
   });
 
-  // Window title (A08): project file, unsaved mark
+  // Window title (A08): project file, unsaved mark; also shown in the client-side title bar
+  const windowTitle = ref("GElectrical");
   watch(
     () => [active.value?.state.path, active.value?.state.dirty] as const,
     ([path, dirty]) => {
       const name = fileName(path ?? null) || "Untitled";
-      void setWindowTitle(`${dirty ? "*" : ""}${name} – GElectrical`);
+      windowTitle.value = `${dirty ? "*" : ""}${name} – GElectrical`;
+      void setWindowTitle(windowTitle.value);
     },
     { immediate: true },
   );
@@ -478,9 +484,15 @@ export function useShell(client: BackendClient = useBackendClient()) {
     setPathPrompt(dialogs.askPath);
     window.addEventListener("keydown", onShortcut);
     void (async () => {
-      await workspace.init();
-      await properties.loadProgramSettings(true);
-      await editor.loadCatalog();
+      try {
+        await workspace.init();
+        // The theme and interface font of the program settings apply before the window shows
+        await properties.loadProgramSettings(true);
+        await editor.loadCatalog();
+      } finally {
+        await nextTick();
+        void showWindow().catch(() => undefined);
+      }
       await mcp.load();
       version.value = (await client.info().catch(() => null))?.version ?? "";
       await onCloseRequested(
@@ -500,6 +512,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
   });
 
   return {
+    windowTitle,
     theme,
     dialogs,
     notifications,

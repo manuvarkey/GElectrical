@@ -25,7 +25,7 @@
             class="palette__item"
             :class="{ 'palette__item--active': type.code === activeCode }"
             :aria-pressed="type.code === activeCode"
-            :data-tooltip="type.tooltip || type.name"
+            :data-tooltip="tooltipText(type.tooltip) || type.name"
             :data-code="type.code"
             @click="emit('insert', type.code)"
           >
@@ -51,6 +51,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
+import { tooltipText } from "../format";
 import type { ElementCatalog, ElementType } from "../services/types";
 
 const props = defineProps<{

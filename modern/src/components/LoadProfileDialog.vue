@@ -11,69 +11,73 @@
     :width="900"
     @update:model-value="(open) => !open && emit('close')"
   >
-    <div v-if="draft" class="profiles">
-      <div class="profiles__list">
-        <label class="eui-visually-hidden" :for="`${uid}-list`">Load profiles</label>
-        <select
-          :id="`${uid}-list`"
-          v-model="current"
-          class="eui-input eui-input--block"
-          size="10"
-          data-testid="profile-list"
-        >
-          <option v-for="(entry, key) in draft" :key="key" :value="key">{{ entry[0] || "(untitled)" }}</option>
-        </select>
-        <div class="profiles__buttons">
-          <QBtn class="eui-compact" flat no-caps label="Add" data-testid="profile-add" @click="add" />
-          <QBtn
-            class="eui-compact"
-            flat
-            no-caps
-            label="Delete"
-            :disable="Object.keys(draft).length < 2"
-            data-testid="profile-delete"
-            @click="remove"
-          />
+    <SplitPane v-if="draft" class="profiles" :fraction="1 / 3" label="Resize the profile list">
+      <template #start>
+        <div class="profiles__list">
+          <label class="eui-visually-hidden" :for="`${uid}-list`">Load profiles</label>
+          <select
+            :id="`${uid}-list`"
+            v-model="current"
+            class="eui-input eui-input--block"
+            size="10"
+            data-testid="profile-list"
+          >
+            <option v-for="(entry, key) in draft" :key="key" :value="key">{{ entry[0] || "(untitled)" }}</option>
+          </select>
+          <div class="profiles__buttons">
+            <QBtn class="eui-compact" flat no-caps label="Add" data-testid="profile-add" @click="add" />
+            <QBtn
+              class="eui-compact"
+              flat
+              no-caps
+              label="Delete"
+              :disable="Object.keys(draft).length < 2"
+              data-testid="profile-delete"
+              @click="remove"
+            />
+          </div>
+          <label class="eui-hint" :for="`${uid}-library`">Add from library</label>
+          <select
+            :id="`${uid}-library`"
+            class="eui-input eui-input--block"
+            data-testid="profile-library"
+            v-model="libraryChoice"
+            :disabled="!library.length"
+          >
+            <option value="">{{ library.length ? "Choose a library profile…" : "Library unavailable" }}</option>
+            <optgroup v-for="group in libraryGroups" :key="group.category" :label="group.category">
+              <option v-for="entry in group.items" :key="entry.index" :value="entry.index">{{ entry.item }}</option>
+            </optgroup>
+          </select>
         </div>
-        <label class="eui-hint" :for="`${uid}-library`">Add from library</label>
-        <select
-          :id="`${uid}-library`"
-          class="eui-input eui-input--block"
-          data-testid="profile-library"
-          v-model="libraryChoice"
-          :disabled="!library.length"
-        >
-          <option value="">{{ library.length ? "Choose a library profile…" : "Library unavailable" }}</option>
-          <optgroup v-for="group in libraryGroups" :key="group.category" :label="group.category">
-            <option v-for="entry in group.items" :key="entry.index" :value="entry.index">{{ entry.item }}</option>
-          </optgroup>
-        </select>
-      </div>
-      <div v-if="entry" class="profiles__edit">
-        <label class="eui-hint" :for="`${uid}-title`">Title</label>
-        <input
-          :id="`${uid}-title`"
-          class="eui-input eui-input--block"
-          :value="entry[0]"
-          data-testid="profile-title"
-          @change="rename(($event.target as HTMLInputElement).value)"
-        />
-        <div class="profiles__chart">
-          <EuiCurveEditor
-            :points="points"
-            :label="`Load profile ${entry[0]}`"
-            :x="axes.x"
-            :y="axes.y"
-            :x-step="axes.xStep"
-            :y-step="axes.yStep"
-            :min-points="2"
-            :error="error"
-            mode="profile"
-            @change="setPoints"
+      </template>
+      <template #end>
+        <div v-if="entry" class="profiles__edit">
+          <label class="eui-visually-hidden" :for="`${uid}-title`">Title</label>
+          <input
+            :id="`${uid}-title`"
+            class="eui-input eui-input--block"
+            :value="entry[0]"
+            data-testid="profile-title"
+            @change="rename(($event.target as HTMLInputElement).value)"
           />
+          <div class="profiles__chart">
+            <EuiCurveEditor
+              :points="points"
+              :label="`Load profile ${entry[0]}`"
+              :x="axes.x"
+              :y="axes.y"
+              :x-step="axes.xStep"
+              :y-step="axes.yStep"
+              :min-points="2"
+              :error="error"
+              mode="profile"
+              @change="setPoints"
+            />
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </SplitPane>
     <template #actions>
       <QBtn flat no-caps label="Cancel" @click="emit('close')" />
       <QBtn
@@ -97,6 +101,7 @@ import { EuiCurveEditor } from "@kavilgroup/engineering-ui/charts";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { GRAPH_MODE, modelPoints, profileAxes } from "../charts";
 import type { LibraryProfile, LoadProfiles } from "../services/types";
+import SplitPane from "./SplitPane.vue";
 
 const props = defineProps<{ profiles: LoadProfiles | null; library: LibraryProfile[]; error?: string }>();
 const emit = defineEmits<{ close: []; apply: [profiles: LoadProfiles] }>();
@@ -212,14 +217,12 @@ function importProfile(index: number) {
 
 <style scoped>
 .profiles {
-  display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr);
-  gap: var(--eui-space-4);
   height: min(60vh, 480px);
 }
 .profiles__list,
 .profiles__edit {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--eui-space-2);
   min-width: 0;

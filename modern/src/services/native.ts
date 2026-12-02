@@ -70,6 +70,30 @@ export async function setWindowTitle(title: string): Promise<void> {
   await getCurrentWindow().setTitle(title);
 }
 
+/** Title bar buttons of the desktop window (client-side decorations). */
+export async function windowAction(action: "minimize" | "maximize" | "close"): Promise<void> {
+  if (!inTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const appWindow = getCurrentWindow();
+  if (action === "minimize") await appWindow.minimize();
+  else if (action === "maximize") await appWindow.toggleMaximize();
+  else await appWindow.close();
+}
+
+/**
+ * Shows the desktop window, which starts hidden so that it never appears
+ * before the page has laid out (adapted from GEstimator App.vue at b658e6d4).
+ */
+export async function showWindow(): Promise<void> {
+  if (!inTauri()) return;
+  // Hidden windows may throttle animation frames: finish the first layout
+  // explicitly instead of waiting for a frame.
+  document.documentElement.getBoundingClientRect();
+  await document.fonts?.ready;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().show();
+}
+
 /**
  * Calls `guard` when the user closes the window; the window closes only if
  * it resolves to true. Browser: a generic `beforeunload` warning while

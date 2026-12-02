@@ -3,6 +3,7 @@
 
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
+import { INSIDE } from "./logLogOption";
 import { withAlpha } from "./theme";
 import type { EuiAxisSpec, EuiChartTheme, EuiPoint, EuiSeries } from "./types";
 
@@ -122,6 +123,8 @@ export interface EuiSeriesChartOptions {
   /** Step lines (values held until the next point). */
   step?: boolean;
   zoom?: boolean;
+  /** Small inline chart: no title or legend and narrow margins (combine with `zoom` off). */
+  compact?: boolean;
   /** Points per series above which sampling and progressive rendering start. */
   largeThreshold?: number;
 }
@@ -135,6 +138,8 @@ export function buildSeriesOption(
   const textStyle = { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize };
   const threshold = options.largeThreshold ?? 2000;
   const zoom = options.zoom ?? true;
+  const compact = options.compact ?? false;
+  const title = compact ? undefined : options.title;
   const total = series.reduce((sum, item) => sum + item.points.length, 0);
   return {
     animation: false,
@@ -146,17 +151,21 @@ export function buildSeriesOption(
         description: `${options.title ?? "Series chart"}: ${series.length} series, ${total} points. ${axisCaption(options.x.label, options.x.unit)} against ${axisCaption(options.y.label, options.y.unit)}.`,
       },
     },
-    title: options.title
-      ? { text: options.title, left: "center", top: 0, textStyle: { ...textStyle, fontSize: theme.fontSize + 1 } }
+    title: title
+      ? { text: title, left: "center", top: 0, textStyle: { ...textStyle, fontSize: theme.fontSize + 1 } }
       : undefined,
-    grid: { left: 60, right: 16, top: options.title ? 52 : 32, bottom: zoom ? 64 : 40 },
-    legend: {
-      type: "scroll",
-      top: options.title ? 22 : 2,
-      textStyle,
-      inactiveColor: theme.border,
-      pageIconColor: theme.text,
-    },
+    grid: compact
+      ? { left: 52, right: 10, top: 10, bottom: zoom ? 60 : 36 }
+      : { left: 60, right: 16, top: title ? 52 : 32, bottom: zoom ? 64 : 40 },
+    legend: compact
+      ? undefined
+      : {
+          type: "scroll",
+          top: title ? 22 : 2,
+          textStyle,
+          inactiveColor: theme.border,
+          pageIconColor: theme.text,
+        },
     color: theme.palette,
     xAxis: valueAxis(options.x, theme, "x"),
     yAxis: { ...valueAxis(options.y, theme, "y"), scale: true },
@@ -170,7 +179,8 @@ export function buildSeriesOption(
     },
     dataZoom: zoom
       ? [
-          { type: "inside", xAxisIndex: 0, filterMode: "filter" },
+          // Drag pans; the wheel is handled by the component (wheelNavigate)
+          { ...INSIDE, xAxisIndex: 0, filterMode: "filter" },
           {
             type: "slider",
             xAxisIndex: 0,

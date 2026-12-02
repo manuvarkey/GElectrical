@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 // ECharts option of a log-log plot (for example a time-current protection
 // coordination plot): hatched polygon bands, curves and marker lines.
+//
+// The axes are value axes of log10(value), not ECharts log axes: dataZoom
+// windows (percent, drag, sliders) are linear in the axis value, which on a
+// log axis jumps to the top decade when zooming. In log10 space they zoom
+// and pan evenly; labels, tooltips and slider labels show 10^v.
 
 import type { CustomSeriesRenderItem } from "echarts/types/dist/option";
 import type { EuiChartOption } from "./echarts";
-import { axisCaption, formatEngineering, isDecade } from "./format";
+import { axisCaption, formatEngineering } from "./format";
 import { withAlpha } from "./theme";
 import type { EuiChartTheme, EuiLogLogData, EuiPoint, EuiRange } from "./types";
 
@@ -18,10 +23,19 @@ export interface EuiLogLogOptions {
   zoom?: boolean;
   /** Hatching of bands (decal pattern). */
   hatch?: boolean;
+  /** Small inline plot: no title and narrow margins (combine with `zoom` and `legend` off). */
+  compact?: boolean;
 }
 
 export const MINOR_GRID_ID = "__eui_minor_grid";
 const LEGEND_WIDTH = 168;
+/** Inside zoom without wheel behaviour (see `wheelNavigate`). */
+export const INSIDE = {
+  type: "inside",
+  zoomOnMouseWheel: false,
+  moveOnMouseWheel: false,
+  moveOnMouseMove: true,
+} as const;
 
 /**
  * Smallest zoom window (percent) that still shows one decade: ECharts places
@@ -45,12 +59,35 @@ export function minorGridValues([min, max]: EuiRange): number[] {
   return values;
 }
 
+/** log10 of a positive value, else NaN. */
+function lg(value: number): number {
+  return value > 0 ? Math.log10(value) : NaN;
+}
+
+/** Points in log10 space (points with a non-positive coordinate are dropped). */
+function logPoints(points: EuiPoint[]): EuiPoint[] {
+  return points.map(([x, y]) => [lg(x), lg(y)] as EuiPoint).filter(([x, y]) => Number.isFinite(x + y));
+}
+
+function isWhole(value: number): boolean {
+  return Math.abs(value - Math.round(value)) < 1e-9;
+}
+
+/** Text of an axis value in log10 space: decades only. */
+export function logAxisLabel(value: number): string {
+  return isWhole(value) ? formatEngineering(Number((10 ** Math.round(value)).toPrecision(12))) : "";
+}
+
 function logAxis(spec: EuiLogLogData["x"], theme: EuiChartTheme, position: "x" | "y") {
   return {
-    type: "log" as const,
-    logBase: 10,
-    min: spec.range[0],
-    max: spec.range[1],
+    type: "value" as const,
+    min: lg(spec.range[0]),
+    max: lg(spec.range[1]),
+    // Decade ticks and grid lines, aligned to whole decades also in a zoomed
+    // window (a fixed interval would start at the window edge); the minor
+    // grid draws 2…9 × each decade
+    minInterval: 1,
+    maxInterval: 1,
     name: axisCaption(spec.label, spec.unit),
     nameLocation: "middle" as const,
     nameGap: position === "x" ? 26 : 44,
@@ -62,7 +99,7 @@ function logAxis(spec: EuiLogLogData["x"], theme: EuiChartTheme, position: "x" |
       fontFamily: theme.fontFamily,
       fontSize: theme.fontSize,
       hideOverlap: true,
-      formatter: (value: number) => (isDecade(value) ? formatEngineering(value) : ""),
+      formatter: logAxisLabel,
     },
     splitLine: { show: true, lineStyle: { color: theme.grid } },
     minorTick: { show: false },
@@ -72,7 +109,7 @@ function logAxis(spec: EuiLogLogData["x"], theme: EuiChartTheme, position: "x" |
 function bandRenderer(points: EuiPoint[], colour: string, selected: boolean, hatch: boolean): CustomSeriesRenderItem {
   return (_params, api) => ({
     type: "polygon",
-    shape: { points: points.map((point) => api.coord(point)) },
+    shape: { points: logPoints(points).map((point) => api.coord(point)) },
     style: {
       fill: withAlpha(colour, selected ? 0.32 : 0.18),
       stroke: colour,
@@ -99,7 +136,8 @@ export function buildLogLogOption(
   theme: EuiChartTheme,
   options: EuiLogLogOptions = {},
 ): EuiChartOption {
-  const { selected = null, minorGrid = true, legend = true, zoom = true, hatch = true } = options;
+  const { selected = null, minorGrid = true, legend = true, zoom = true, hatch = true, compact = false } = options;
+  const title = compact ? undefined : data.title;
   const colour = (index: number) => theme.palette[index % theme.palette.length]!;
   const textStyle = { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize };
   const xUnit = data.x.unit;
@@ -116,7 +154,7 @@ export function buildLogLogOption(
       coordinateSystem: "cartesian2d" as const,
       clip: true,
       z: isSelected ? 4 : 2,
-      data: band.points.length ? [band.points[0]!] : [],
+      data: logPoints(band.points).slice(0, 1),
       renderItem: bandRenderer(band.points, colour(colourIndex++), isSelected, hatch),
       tooltip: { formatter: () => band.label },
       itemStyle: { color: colour(colourIndex - 1) },
@@ -130,8 +168,10 @@ export function buildLogLogOption(
       type: "line" as const,
       id: curve.id,
       name: curve.label,
-      data: curve.points,
-      showSymbol: false,
+      data: logPoints(curve.points),
+      showSymbol: !!curve.showPoints,
+      symbol: "circle",
+      symbolSize: 5,
       clip: true,
       z: isSelected ? 5 : 3,
       color: lineColour,
@@ -144,7 +184,7 @@ export function buildLogLogOption(
       tooltip: {
         formatter: (params: unknown) => {
           const value = (params as { value?: EuiPoint }).value;
-          return value ? `${curve.label}<br/>${pointText(value)}` : curve.label;
+          return value ? `${curve.label}<br/>${pointText([10 ** value[0], 10 ** value[1]])}` : curve.label;
         },
       },
     };
@@ -174,7 +214,7 @@ export function buildLogLogOption(
         },
         lineStyle: { color: lineColour, type: "dashed" as const, width: 1.5 },
         tooltip: { formatter: marker.label },
-        data: [marker.axis === "x" ? { xAxis: marker.value } : { yAxis: marker.value }],
+        data: [marker.axis === "x" ? { xAxis: lg(marker.value) } : { yAxis: lg(marker.value) }],
       },
     };
   });
@@ -196,8 +236,8 @@ export function buildLogLogOption(
             label: { show: false },
             lineStyle: { color: theme.gridMinor, type: "solid" as const, width: 1 },
             data: [
-              ...minorGridValues(data.x.range).map((value) => ({ xAxis: value })),
-              ...minorGridValues(data.y.range).map((value) => ({ yAxis: value })),
+              ...minorGridValues(data.x.range).map((value) => ({ xAxis: lg(value) })),
+              ...minorGridValues(data.y.range).map((value) => ({ yAxis: lg(value) })),
             ],
           },
         },
@@ -218,14 +258,14 @@ export function buildLogLogOption(
           `${data.markers.length} markers. ${axisCaption(data.x.label, xUnit)} against ${axisCaption(data.y.label, yUnit)}.`,
       },
     },
-    title: data.title
-      ? { text: data.title, left: "center", top: 0, textStyle: { ...textStyle, fontSize: theme.fontSize + 1 } }
+    title: title
+      ? { text: title, left: "center", top: 0, textStyle: { ...textStyle, fontSize: theme.fontSize + 1 } }
       : undefined,
     grid: {
-      left: 64,
-      right: (legend ? LEGEND_WIDTH + 12 : 0) + (zoom ? 40 : 16),
-      top: data.title ? 28 : 12,
-      bottom: zoom ? 72 : 44,
+      left: compact ? 58 : 64,
+      right: (legend ? LEGEND_WIDTH + 12 : 0) + (zoom ? 40 : compact ? 10 : 16),
+      top: title ? 28 : compact ? 8 : 12,
+      bottom: zoom ? 72 : compact ? 38 : 44,
       containLabel: false,
     },
     xAxis: logAxis(data.x, theme, "x"),
@@ -235,7 +275,7 @@ export function buildLogLogOption(
           type: "scroll",
           orient: "vertical",
           right: zoom ? 36 : 8,
-          top: data.title ? 28 : 12,
+          top: title ? 28 : 12,
           bottom: zoom ? 72 : 44,
           width: LEGEND_WIDTH,
           itemWidth: 18,
@@ -259,8 +299,9 @@ export function buildLogLogOption(
     },
     dataZoom: zoom
       ? [
-          { type: "inside", xAxisIndex: 0, filterMode: "none", minSpan: decadeSpan(data.x.range) },
-          { type: "inside", yAxisIndex: 0, filterMode: "none", minSpan: decadeSpan(data.y.range) },
+          // Drag pans; the wheel is handled by the component (wheelNavigate)
+          { ...INSIDE, xAxisIndex: 0, filterMode: "none", minSpan: decadeSpan(data.x.range) },
+          { ...INSIDE, yAxisIndex: 0, filterMode: "none", minSpan: decadeSpan(data.y.range) },
           {
             type: "slider",
             xAxisIndex: 0,
@@ -269,7 +310,7 @@ export function buildLogLogOption(
             height: 14,
             bottom: 8,
             showDataShadow: false,
-            labelFormatter: (value: number) => formatEngineering(value),
+            labelFormatter: (value: number) => formatEngineering(Number((10 ** value).toPrecision(3))),
             textStyle,
             borderColor: theme.border,
             fillerColor: withAlpha(theme.accent, 0.2),
@@ -283,7 +324,7 @@ export function buildLogLogOption(
             width: 14,
             right: 8,
             showDataShadow: false,
-            labelFormatter: (value: number) => formatEngineering(value),
+            labelFormatter: (value: number) => formatEngineering(Number((10 ** value).toPrecision(3))),
             textStyle,
             borderColor: theme.border,
             fillerColor: withAlpha(theme.accent, 0.2),

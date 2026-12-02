@@ -90,6 +90,24 @@ export function fitRect(
   };
 }
 
+/**
+ * Keeps `rect` (world) within a `width` x `height` screen area like a
+ * scrolled page: it never scrolls past its edges, and an axis on which it is
+ * smaller than the screen stays anchored at its top-left corner.
+ */
+export function clampToRect(view: EuiViewport, rect: EuiRect, width: number, height: number): EuiViewport {
+  const axis = (offset: number, start: number, extent: number, screen: number) => {
+    const max = -start * view.scale + 0;
+    const min = Math.min(max, screen - (start + extent) * view.scale);
+    return Math.min(max, Math.max(min, offset)) + 0; // no -0
+  };
+  return {
+    scale: view.scale,
+    tx: axis(view.tx, rect.x, rect.width, width),
+    ty: axis(view.ty, rect.y, rect.height, height),
+  };
+}
+
 /** World rectangle visible in a `width` x `height` screen area. */
 export function visibleWorldRect(view: EuiViewport, width: number, height: number): EuiRect {
   const topLeft = screenToWorld(view, { x: 0, y: 0 });

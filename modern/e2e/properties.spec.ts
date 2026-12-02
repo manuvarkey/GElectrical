@@ -225,14 +225,26 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   const inspector = page.getByTestId("element-properties");
   await inspector.locator('[data-field="custom"] input[type="checkbox"]').check();
   await expectUndo(page.request, "Modify 'custom' field  of 'Circuit Breaker' element");
-  await inspector.getByRole("button", { name: "Edit… Line Protection" }).click();
-  const dialog = page.getByRole("dialog", { name: /Line Protection/ });
-  await expect(dialog).toBeVisible();
-  await dialog.getByTestId("curve-load-file").click();
+  // Legacy field view buttons: load data from file, edit parameters, display graph
+  await inspector.getByRole("button", { name: "Load data from file – Line Protection" }).click();
   await answerPath(page, file);
   await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element");
   const loaded = (await fieldsOf(page, target.uid)).pcurve_l as { parameters: Record<string, unknown> };
   expect(loaded.parameters).toEqual((source.fields.pcurve_l as { parameters: unknown }).parameters);
+
+  await inspector.getByRole("button", { name: "Display graph – Line Protection" }).click();
+  const graph = page.getByTestId("graph-dialog");
+  await expect(graph).toBeVisible();
+  await page
+    .getByRole("dialog", { name: /Line Protection/ })
+    .getByRole("button", { name: "Close" })
+    .first()
+    .click();
+  await expect(graph).toBeHidden();
+
+  await inspector.getByRole("button", { name: "Edit parameters – Line Protection" }).click();
+  const dialog = page.getByRole("dialog", { name: /Line Protection/ });
+  await expect(dialog).toBeVisible();
 
   const parameters = dialog.getByTestId("curve-parameters");
   await expect(parameters).toBeVisible();
@@ -249,6 +261,14 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   expect(edited.parameters[code!]![2]).not.toEqual(current);
   await dialog.getByRole("button", { name: "Close" }).first().click();
   await expect(dialog).toBeHidden();
+
+  // Damage curves are computed (no data file) but their parameters can be edited (legacy)
+  const transformer = (await elementsOf(page, "element_transformer"))[0]!;
+  await select(page, transformer);
+  await expect(inspector.getByRole("button", { name: "Edit parameters – Damage curve" })).toBeEnabled();
+  await expect(inspector.getByRole("button", { name: "Load data from file – Damage curve" })).toBeDisabled();
+  await inspector.getByRole("button", { name: "Edit parameters – Damage curve" }).click();
+  await expect(page.getByTestId("curve-parameters")).toBeVisible();
 });
 
 test("font chooser with bundled fonts (A11), interface font and selection list images (C01)", async ({ page }) => {

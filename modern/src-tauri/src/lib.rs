@@ -130,6 +130,36 @@ fn poc_finish(app: AppHandle, report: Value) {
     app.exit(if ok { 0 } else { 1 });
 }
 
+/// The window starts hidden and undecorated: the web page draws the title
+/// bar and shows the window once its first layout is done (no blank
+/// window at start-up). It is shown anyway after a while in case the page
+/// never does (a failed load).
+fn window_setup(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        // Undecorated GTK windows get no compositor shadow or resize border.
+        // Keep client-side decorations with an empty, hidden titlebar widget
+        // instead: GTK draws the shadow while the web title bar stays the only
+        // title bar. Must run before the window is first shown. A shown
+        // titlebar widget would take at least 1 px above the webview (adapted
+        // from GEstimator modern/src-tauri/src/main.rs at b658e6d4).
+        if let Ok(gtk_window) = window.gtk_window() {
+            let titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            titlebar.set_no_show_all(true);
+            gtk_window.set_titlebar(Some(&titlebar));
+            gtk_window.set_decorated(true);
+        }
+    }
+    let window = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(10));
+        if !window.is_visible().unwrap_or(true) {
+            let _ = window.show();
+        }
+    });
+}
+
 pub fn run() {
     let started = Instant::now();
     let cwd = std::env::current_dir().unwrap_or_default();
@@ -140,6 +170,7 @@ pub fn run() {
             let files = project_args(args, Path::new(&cwd));
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
+                let _ = window.show();
                 let _ = window.set_focus();
             }
             if !files.is_empty() {
@@ -152,6 +183,9 @@ pub fn run() {
         .manage(Sidecar::new(started))
         .manage(OpenQueue(Mutex::new(initial)))
         .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                window_setup(&window);
+            }
             let handle = app.handle().clone();
             if let Err(error) = app.state::<Sidecar>().ensure_started(&handle) {
                 // Reported to the window through backend_status/requests

@@ -118,17 +118,24 @@ describe("curve editing", () => {
 describe("log-log option", () => {
   const data = coordination["sample-s1/line"]!;
 
-  it("uses fixed log axes, one series per band, curve and marker", () => {
+  it("uses fixed log10 value axes, one series per band, curve and marker", () => {
     const option = buildLogLogOption(data, theme) as Record<string, any>;
-    expect(option.xAxis).toMatchObject({ type: "log", min: 1, max: 100000 });
-    expect(option.yAxis).toMatchObject({ type: "log", min: 0.01, max: 3600 });
+    expect(option.xAxis).toMatchObject({ type: "value", min: 0, max: 5, minInterval: 1, maxInterval: 1 });
+    expect(option.yAxis).toMatchObject({ type: "value", min: -2, minInterval: 1, maxInterval: 1 });
+    expect(option.yAxis.max).toBeCloseTo(Math.log10(3600));
     const series = option.series as { id: string; type: string }[];
     expect(series[0]!.id).toBe(MINOR_GRID_ID);
     expect(series.filter((s) => s.type === "custom")).toHaveLength(data.bands.length);
     expect(series).toHaveLength(1 + data.bands.length + data.series.length + data.markers.length);
     expect(option.legend.data).toEqual([...data.bands, ...data.series, ...data.markers].map((i) => i.label));
-    expect(option.xAxis.axisLabel.formatter(1000)).toBe("1 k");
-    expect(option.xAxis.axisLabel.formatter(2000)).toBe("");
+    expect(option.xAxis.axisLabel.formatter(3)).toBe("1 k");
+    expect(option.xAxis.axisLabel.formatter(-2)).toBe("0.01");
+    expect(option.xAxis.axisLabel.formatter(Math.log10(2000))).toBe("");
+    // Points are plotted in log10 space
+    const curve = (option.series as any[]).find((s) => s.id === data.series[0]!.id);
+    const [x, y] = data.series[0]!.points[0]!;
+    expect(curve.data[0][0]).toBeCloseTo(Math.log10(x));
+    expect(curve.data[0][1]).toBeCloseTo(Math.log10(y));
   });
 
   it("marks starting curves dotted and markers with role colours", () => {
@@ -139,7 +146,7 @@ describe("log-log option", () => {
     const limit = data.markers.find((m) => m.role === "limit")!;
     const marker = series.find((s) => s.id === limit.id);
     expect(marker.markLine.lineStyle.color).toBe(theme.roles.limit);
-    expect(marker.markLine.data).toEqual([{ yAxis: limit.value }]);
+    expect(marker.markLine.data).toEqual([{ yAxis: Math.log10(limit.value) }]);
     expect(option.dataZoom).toBeUndefined();
   });
 

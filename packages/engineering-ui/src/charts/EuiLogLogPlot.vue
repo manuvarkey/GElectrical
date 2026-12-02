@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Log-log plot (time-current coordination): hatched bands, curves, markers. -->
 <template>
-  <div ref="root" class="eui-loglog">
-    <div class="eui-loglog__bar">
+  <div ref="root" class="eui-loglog" :class="{ 'eui-loglog--compact': compact }">
+    <div v-if="!compact" class="eui-loglog__bar">
       <span class="eui-loglog__status" aria-hidden="true">{{ statusText }}</span>
       <ChartToolbar
         :label="`${chartLabel} tools`"
@@ -17,8 +17,9 @@
       tabindex="0"
       role="group"
       :aria-label="chartLabel"
-      :aria-describedby="hintId"
+      :aria-describedby="compact ? undefined : hintId"
       @keydown="onKeydown"
+      @wheel="onWheel"
     >
       <EuiChart
         ref="chartRef"
@@ -29,9 +30,10 @@
         @click="onClick"
       />
     </div>
-    <p :id="hintId" class="eui-visually-hidden">
-      Plus and minus zoom, arrow keys pan, 0 resets the zoom. Right and left square brackets select the next or previous
-      band or curve; Escape clears the selection.
+    <p v-if="!compact" :id="hintId" class="eui-visually-hidden">
+      Ctrl with the mouse wheel zooms, the wheel and Shift with the wheel scroll. Plus and minus zoom, arrow keys pan, 0
+      resets the zoom. Right and left square brackets select the next or previous band or curve; Escape clears the
+      selection.
     </p>
     <p class="eui-visually-hidden" aria-live="polite">{{ statusText }}</p>
   </div>
@@ -45,7 +47,7 @@ import type { ECharts, EuiChartRenderer } from "./echarts";
 import type { EuiChartClick } from "./EuiChart.vue";
 import { buildLogLogOption } from "./logLogOption";
 import { useChartTheme } from "./useChartTheme";
-import { handleZoomKey, resetZoom, zoomBy } from "./zoom";
+import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiLogLogData } from "./types";
 
 export interface EuiLogLogPlotProps {
@@ -59,6 +61,11 @@ export interface EuiLogLogPlotProps {
   hatch?: boolean;
   legend?: boolean;
   exportable?: boolean;
+  /**
+   * Small inline plot without toolbar, title, legend or zoom (the wheel
+   * scrolls the page); the host offers a larger view.
+   */
+  compact?: boolean;
 }
 
 const props = withDefaults(defineProps<EuiLogLogPlotProps>(), {
@@ -69,6 +76,7 @@ const props = withDefaults(defineProps<EuiLogLogPlotProps>(), {
   hatch: true,
   legend: true,
   exportable: true,
+  compact: false,
 });
 const emit = defineEmits<{
   "update:selected": [id: string | null];
@@ -90,7 +98,9 @@ const option = computed(() =>
     selected: props.selected,
     minorGrid: props.minorGrid,
     hatch: props.hatch,
-    legend: props.legend,
+    legend: props.legend && !props.compact,
+    zoom: !props.compact,
+    compact: props.compact,
   }),
 );
 const statusText = computed(() => {
@@ -131,10 +141,16 @@ function onKeydown(event: KeyboardEvent) {
   } else if (event.key === "Escape" && props.selected) {
     select(null);
     used = true;
-  } else if (chart.value) {
+  } else if (chart.value && !props.compact) {
     used = handleZoomKey(chart.value, event);
   }
   if (used) event.preventDefault();
+}
+
+function onWheel(event: WheelEvent) {
+  if (!chart.value || props.compact) return;
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top)) event.preventDefault();
 }
 
 function zoom(factor: number) {
@@ -162,6 +178,10 @@ defineExpose({ chart, exportSvg: () => chartRef.value?.exportSvg() ?? "" });
   min-height: 240px;
   color: var(--eui-text);
   background: var(--eui-workspace);
+}
+
+.eui-loglog--compact {
+  min-height: 0;
 }
 
 .eui-loglog__bar {

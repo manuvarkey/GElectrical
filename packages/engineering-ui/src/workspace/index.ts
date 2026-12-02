@@ -9,3 +9,4 @@ export { default as EuiTooltips } from "./EuiTooltips.vue";
 export type { EuiTooltipsProps } from "./EuiTooltips.vue";
 export { createNotificationQueue, type EuiNotificationQueue } from "./notifications";
 export type { EuiNotification, EuiStatusItem, EuiTone, EuiWorkspaceSizes } from "./types";
+export { default as EuiSplitter } from "./WorkspaceSplitter.vue";

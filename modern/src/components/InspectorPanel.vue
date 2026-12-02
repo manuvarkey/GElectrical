@@ -7,10 +7,15 @@
      equipment database offer "Load from database" (C07). -->
 <template>
   <div class="inspector">
-    <QTabs v-model="tab" dense align="left" no-caps class="inspector__tabs" aria-label="Inspector">
-      <QTab name="properties" label="Properties" />
-      <QTab name="results" :label="resultsLabel" />
-    </QTabs>
+    <EuiTabs
+      :model-value="tab"
+      :tabs="[
+        { id: 'properties', label: 'Properties' },
+        { id: 'results', label: resultsLabel },
+      ]"
+      label="Inspector"
+      @update:model-value="tab = $event as typeof tab"
+    />
     <div v-show="tab === 'properties'" class="inspector__body">
       <template v-if="insert">
         <h2 class="inspector__title">Insert {{ insert.name }}</h2>
@@ -49,9 +54,11 @@
           :errors="errors"
           :label="`Properties of ${title}`"
           filterable
+          :field-actions="fieldActions"
           data-testid="element-properties"
           @change="emit('change', $event)"
           @edit="emit('edit', element.uid, $event)"
+          @action="onFieldAction"
         >
           <template v-if="showGraphs" #field-after="{ field }">
             <FieldPreview
@@ -116,7 +123,22 @@
           <template v-for="field in results" :key="field.code">
             <tr :data-result="field.code">
               <th scope="row">{{ field.caption || field.code }}</th>
-              <td>{{ formatResult(field) }}</td>
+              <td>
+                <span class="inspector__result">
+                  {{ formatResult(field) }}
+                  <button
+                    v-if="isResultGraph(field)"
+                    type="button"
+                    class="eui-plain-button inspector__graph-button"
+                    :aria-label="`Display graph – ${field.caption || field.code}`"
+                    data-tooltip-heading="Display graph"
+                    data-tooltip="Show the graph in a larger window"
+                    @click="emit('graph', resultGraph(field))"
+                  >
+                    <EuiIcon name="chart" :size="16" />
+                  </button>
+                </span>
+              </td>
             </tr>
             <tr v-if="showResultGraphs && isResultGraph(field)" class="inspector__graph-row">
               <td colspan="2"><ResultGraph :field="field" /></td>
@@ -139,12 +161,15 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from "vue";
-import { QBtn, QTab, QTabs } from "quasar";
+import { QBtn } from "quasar";
+import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
-import { isResultGraph } from "../charts";
+import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
+import { fieldGraph, isResultGraph, resultGraph, type GraphView } from "../charts";
 import { formatResult } from "../format";
-import type { EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
+import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type {
+  CurveData,
   ElementDetail,
   FieldSchema,
   LoadProfiles,
@@ -210,7 +235,63 @@ const emit = defineEmits<{
   edit: [uid: string, code: string];
   /** Load from database for these elements. */
   database: [uids: string[]];
+  /** Curve field actions of the legacy field view: load a data file or edit the parameters. */
+  "field-action": [uid: string, code: string, action: "load" | "parameters"];
+  /** Show a graph in the graph dialog. */
+  graph: [graph: GraphView];
 }>();
+
+/**
+ * Buttons of graph and data fields (legacy field view): load a data file
+ * (editable curves only), edit the parameters (curves with parameters) and
+ * display the graph in a larger window.
+ */
+const fieldActions = computed<Record<string, EuiFieldAction[]>>(() => {
+  const element = props.element;
+  if (!element) return {};
+  const out: Record<string, EuiFieldAction[]> = {};
+  for (const field of element.field_schema) {
+    const value = element.fields[field.code];
+    const graph: EuiFieldAction = {
+      id: "graph",
+      label: "Display graph",
+      icon: "chart",
+      tooltip: "Show the graph in a larger window",
+      disabled: !fieldGraph(field, value, props.profiles),
+    };
+    if (field.type === "data") {
+      const parameters = (value as CurveData | null)?.parameters;
+      out[field.code] = [
+        {
+          id: "load",
+          label: "Load data from file",
+          icon: "import",
+          tooltip: "Replace the curve with a JSON data file",
+          disabled: field.editable === false,
+        },
+        {
+          id: "parameters",
+          label: "Edit parameters",
+          icon: "settings",
+          tooltip: "Edit the parameters of the curve",
+          disabled: !parameters || !Object.keys(parameters).length,
+        },
+        graph,
+      ];
+    } else if (field.type === "graph") out[field.code] = [graph];
+  }
+  return out;
+});
+
+function onFieldAction(code: string, id: string) {
+  const element = props.element;
+  if (!element) return;
+  if (id === "graph") {
+    const field = element.field_schema.find((f) => f.code === code);
+    const graph = field && fieldGraph(field, element.fields[code], props.profiles);
+    if (graph) emit("graph", graph);
+  } else if (id === "load" || id === "parameters") emit("field-action", element.uid, code, id);
+}
 
 function previewable(field: FieldSchema): boolean {
   return field.type === "graph" || field.type === "data";
@@ -231,10 +312,6 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   flex-direction: column;
   height: 100%;
   min-height: 0;
-}
-.inspector__tabs {
-  flex: none;
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }
 .inspector__head {
   display: flex;
@@ -290,6 +367,20 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 }
 .inspector__results td {
   text-align: right;
+}
+.inspector__result {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eui-space-2);
+}
+.inspector__graph-button {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--eui-radius);
+  color: var(--eui-icon);
+}
+.inspector__graph-button:hover {
+  background: var(--eui-hover);
 }
 .inspector__results .inspector__graph-row td {
   padding: 0;

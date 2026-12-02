@@ -17,6 +17,6 @@ if (inTauri()) {
 useTheme({ initial: "system" });
 bindQuasarDark(Dark);
 
-const app = createApp(App).use(Quasar, { plugins: { Dark } });
+const app = createApp(App).use(Quasar, { plugins: { Dark }, config: { ripple: false } });
 bindQuasarIcons(app.config.globalProperties.$q);
 app.mount("#app");

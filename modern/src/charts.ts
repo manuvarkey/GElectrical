@@ -10,7 +10,15 @@ import type {
   EuiMarker,
   EuiPoint,
 } from "@kavilgroup/engineering-ui/charts";
-import type { CoordinationGraph, CurveData, GraphModel, GraphOptions } from "./services/types";
+import type {
+  CoordinationGraph,
+  CurveData,
+  FieldSchema,
+  GraphModel,
+  GraphOptions,
+  LoadProfiles,
+  ResultField,
+} from "./services/types";
 
 /** Legacy graph model modes (gelectrical/core/constants.py). */
 export const GRAPH_MODE = { free: 0, profile: 1, polygon: 2, marker: 3 } as const;
@@ -41,7 +49,8 @@ export function coordinationData(graph: CoordinationGraph): EuiLogLogData {
     if (item.role === "device") bands.push({ id: key, label: model.title, points: modelPoints(model) });
     else if (item.role === "damage" || item.role === "starting") {
       // The legacy view adds empty curves with no title
-      if (model.xval.length) series.push({ id: key, label: model.title, role: item.role, points: modelPoints(model) });
+      if (model.xval.length)
+        series.push({ id: key, label: model.title, role: item.role, points: modelPoints(model), showPoints: true });
     } else {
       const axis = item.role === "limit" ? "y" : "x";
       const value = axis === "y" ? model.yval[0] : model.xval[0];
@@ -72,6 +81,8 @@ export function curveFieldData(
         label: model.title,
         role: value?.type === "damage" ? (index === 0 ? "damage" : "starting") : "curve",
         points: modelPoints(model),
+        // The legacy graph view marks the points of profile curves
+        showPoints: model.mode === GRAPH_MODE.profile,
       });
   });
   return {
@@ -117,4 +128,57 @@ export function resultGraphAxes(options?: GraphOptions | null): { x: EuiAxisSpec
 export function isResultGraph(field: { type: string | null; value: unknown }): boolean {
   const value = field.value;
   return field.type === "graph" && Array.isArray(value) && typeof value[0] === "string" && Array.isArray(value[1]);
+}
+
+/** A graph to draw: a step series (load profiles, time-series results) or a log-log plot (curves). */
+export type GraphView = { title: string; label: string } & (
+  | { kind: "series"; series: { id: string; label: string; points: EuiPoint[] }[]; x: EuiAxisSpec; y: EuiAxisSpec }
+  | { kind: "loglog"; data: EuiLogLogData }
+);
+
+/** Graph of a graph field (load profile) or data field (protection or damage curve), or null. */
+export function fieldGraph(field: FieldSchema, value: unknown, profiles: LoadProfiles | null): GraphView | null {
+  if (field.type === "graph") {
+    const entry = typeof value === "string" ? profiles?.[value] : undefined;
+    if (!entry) return null;
+    const [title, models] = entry;
+    const axes = profileAxes(field.graph_options);
+    return {
+      kind: "series",
+      title,
+      label: `${field.caption}: ${title}`,
+      x: axes.x,
+      y: axes.y,
+      series: models.map((model, index) => ({
+        id: `${index}`,
+        label: model.title || title,
+        points: modelPoints(model),
+      })),
+    };
+  }
+  if (field.type === "data") {
+    const data = curveFieldData(value as CurveData | null, field.graph_options);
+    return data
+      ? { kind: "loglog", title: data.title ?? "", label: `${field.caption}: ${data.title ?? ""}`, data }
+      : null;
+  }
+  return null;
+}
+
+/** Graph of a time-series result field. */
+export function resultGraph(field: ResultField): GraphView {
+  const [title, models] = field.value as [string, GraphModel[]];
+  const axes = resultGraphAxes(field.graph_options);
+  return {
+    kind: "series",
+    title,
+    label: `${field.caption}: ${title}`,
+    x: axes.x,
+    y: axes.y,
+    series: models.map((model, index) => ({
+      id: `${index}`,
+      label: model.title || field.caption,
+      points: modelPoints(model),
+    })),
+  };
 }

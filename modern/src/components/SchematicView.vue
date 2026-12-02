@@ -35,14 +35,13 @@
   >
     <svg class="sch-svg" :width="size.width" :height="size.height">
       <defs>
-        <pattern
-          :id="gridId"
-          :width="scene.grid"
-          :height="scene.grid"
-          patternUnits="userSpaceOnUse"
-          :patternTransform="viewportTransform(view)"
-        >
-          <path :d="`M ${scene.grid} 0 H 0 V ${scene.grid}`" class="sch-grid" />
+        <!-- Used inside the viewport group: tiles in drawing units, so the lines are the snap points -->
+        <pattern :id="gridId" :width="scene.grid" :height="scene.grid" patternUnits="userSpaceOnUse">
+          <path
+            :d="`M ${scene.grid} 0 H 0 V ${scene.grid}`"
+            class="sch-grid"
+            :stroke-width="GRID_STROKE / view.scale"
+          />
         </pattern>
       </defs>
       <rect class="sch-desk" :width="size.width" :height="size.height" />
@@ -166,6 +165,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
 import {
+  clampToRect,
   fitRect,
   itemsInBox,
   panBy,
@@ -289,7 +289,17 @@ function hitId(target: EventTarget | null): string | null {
   return (target as Element | null)?.closest?.("[data-id]")?.getAttribute("data-id") ?? null;
 }
 
+/** Grid line width in screen pixels. */
+const GRID_STROKE = 0.5;
+
 function setView(next: EuiViewport) {
+  // Like the legacy scrolled page: no scrolling past its edges, top-left anchored when smaller
+  next = clampToRect(
+    next,
+    { x: 0, y: 0, width: props.scene.width, height: props.scene.height },
+    size.value.width,
+    size.value.height,
+  );
   view.value = next;
   emit("zoom", next.scale);
   emit("view", next);
@@ -554,6 +564,7 @@ onMounted(() => {
   if (!el) return;
   const measure = () => {
     size.value = { width: el.clientWidth || 800, height: el.clientHeight || 600 };
+    setView(view.value);
   };
   measure();
   if (props.initialView) setView(props.initialView);
@@ -562,6 +573,10 @@ onMounted(() => {
   observer?.observe(el);
 });
 onBeforeUnmount(() => observer?.disconnect());
+watch(
+  () => [props.scene.width, props.scene.height],
+  () => setView(view.value),
+);
 watch(
   () => tool.value.mode,
   () => {
@@ -606,8 +621,6 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-grid {
   fill: none;
   stroke: var(--eui-schematic-grid);
-  vector-effect: non-scaling-stroke;
-  stroke-width: 0.5;
 }
 .sch-page-grid,
 .sch-frame,

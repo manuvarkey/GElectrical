@@ -3,6 +3,7 @@
 //
 // Field schema for schema-driven inspectors. The shape follows the backend
 // FieldSchema contract (snake_case keys) so hosts can pass it unchanged.
+import type { EuiIconName } from "../icons/iconPaths";
 
 export type EuiFieldType =
   "int" | "float" | "str" | "multiline_str" | "bool" | "font" | "graph" | "data" | "path" | "heading";
@@ -45,4 +46,15 @@ export interface EuiFieldChange {
   value: string | boolean;
   /** Parsed number for int/float when the text is a plain number. */
   number?: number | null;
+}
+
+/** Icon button of a field (`field-actions` of the inspector). */
+export interface EuiFieldAction {
+  id: string;
+  /** Accessible name; the field caption is added. */
+  label: string;
+  icon: EuiIconName;
+  /** Tooltip detail (the label is the heading). */
+  tooltip?: string;
+  disabled?: boolean;
 }

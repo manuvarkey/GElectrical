@@ -2,6 +2,7 @@
 export {
   DEFAULT_ZOOM_LIMITS,
   IDENTITY_VIEWPORT,
+  clampToRect,
   fitRect,
   panBy,
   screenToWorld,

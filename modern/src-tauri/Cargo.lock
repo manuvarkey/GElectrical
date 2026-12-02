@@ -1352,6 +1352,7 @@ dependencies = [
 name = "gelectrical"
 version = "2.0.0"
 dependencies = [
+ "gtk",
  "libc",
  "serde",
  "serde_json",
