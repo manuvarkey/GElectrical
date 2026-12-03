@@ -39,11 +39,18 @@ two-tone icon grammar, used as references only).
   (New, Open, Save, Undo, Redo, Run analysis), the project name with the
   unsaved mark, theme and shortcuts buttons and, in the desktop window, the
   window buttons; its empty parts move the window.
-- Context-sensitive **ribbon** below the header bar with tabs Home, Drawing,
-  Analysis, Assistant, View and contextual tabs (for example a selected
+- Context-sensitive **ribbon** below the header bar with tabs Home (clipboard,
+  editing, drawing, sheet and project commands), Analysis, Assistant, View
+  and contextual tabs (for example a selected
   element type). Short captions, icons and explanatory tooltips; measured
-  overflow (GEstimator `RibbonToolbar` behaviour). File and help commands
-  live in the header bar, not in the ribbon.
+  overflow (GEstimator `RibbonToolbar` behaviour). Small commands (icon
+  with the caption beside it) stack three high in a column, for example
+  Cut, Copy and Paste. The button at the end of the tab strip switches to a
+  compact ribbon of one row of icons, kept with the view state
+  (`ribbon_compact`). Commands use GEstimator's toolbar hover: square
+  corners, an amber tint and a 1 px inset outline (red for destructive
+  commands); disabled commands fade to 38 % opacity. File and help
+  commands live in the header bar, not in the ribbon.
 - **Document rail** at the left edge for open projects (two-letter tiles, dirty
   marker, flyout with name and path, add tile).
 - **Left panel**: searchable component palette (grouped like today, advanced

@@ -130,7 +130,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   });
 
   // B06: the ribbon's Wire command; grid points, ending on a port
-  await ribbon(page, "Drawing", "wire");
+  await ribbon(page, "Home", "wire");
   await clickAt(page, 720, 320);
   await clickAt(page, 800, 320);
   await clickAt(page, 800, 288);
@@ -145,7 +145,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   ]);
 
   // B07: T-connection by ending a wire on a port; double click finishes; junction dot from the backend
-  await ribbon(page, "Drawing", "wire");
+  await ribbon(page, "Home", "wire");
   await clickAt(page, 640, 384);
   await clickAt(page, 640, 320);
   await clickAt(page, 720, 320);
@@ -159,7 +159,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await expect(page.locator(".sch-junctions circle[cx='720'][cy='320']")).toHaveCount(1);
 
   // A double click on a grid point finishes a wire (legacy 2BUTTON_PRESS)
-  await ribbon(page, "Drawing", "wire");
+  await ribbon(page, "Home", "wire");
   await clickAt(page, 960, 320);
   await dblclickAt(page, 960, 400);
   await step(/^Add draw element at '\d+'$/);
@@ -373,7 +373,7 @@ test("sheets: add, properties and title block, reorder, delete", async ({ page }
   await expect(page.locator(".sch-frame")).toContainText("DWG-0042");
 
   // B18: new sheet copies the active sheet's fields
-  await ribbon(page, "Drawing", "add-sheet");
+  await ribbon(page, "Home", "add-sheet");
   await expectUndo(page.request, /^Add page at /, 2);
   await expect(page.getByRole("tablist", { name: "Sheets" }).getByRole("tab")).toHaveCount(2);
   const second = await sheetOf(page.request, 1);
@@ -401,7 +401,7 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await insertFromPalette(page, "element_reference");
   await clickAt(page, 320, 320);
   const first = newest(await sheetOf(page.request));
-  await ribbon(page, "Drawing", "add-sheet");
+  await ribbon(page, "Home", "add-sheet");
   await expectUndo(page.request, /^Add page at /);
   await insertFromPalette(page, "element_reference");
   await clickAt(page, 320, 320);
@@ -412,7 +412,7 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await canvas(page).focus();
   await canvas(page).press("]");
   await expect(page.locator(`[data-id="${first.uid}"][aria-selected="true"]`)).toHaveCount(1);
-  await ribbon(page, "Drawing", "link-references");
+  await ribbon(page, "Home", "link-references");
   const dialog = page.getByRole("dialog", { name: "Link references" });
   // B15 (owner decision): the target is picked on the drawing of its sheet; the list follows
   const drawing = dialog.getByTestId("link-drawing");
@@ -432,7 +432,7 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await insertFromPalette(page, "element_circuitbreaker");
   await clickAt(page, 480, 320);
   await expectUndo(page.request, "Insert element(s) at None");
-  await ribbon(page, "Drawing", "renumber");
+  await ribbon(page, "Home", "renumber");
   await page.getByRole("dialog", { name: "Renumber elements" }).getByLabel("All").check();
   await page.getByTestId("renumber-apply").click();
   await expectUndo(page.request, "Renumber Elements - All");
@@ -486,7 +486,7 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   const scale = Number(zoomed!.split(",")[0]);
   expect(Math.round(scale * 10) % 2).toBe(0);
   await expect(statusBar(page)).toContainText(`${Math.round(scale * 100)} %`);
-  await ribbon(page, "Drawing", "add-sheet");
+  await ribbon(page, "Home", "add-sheet");
   await expectUndo(page.request, /^Add page at /);
   await page.getByRole("tablist", { name: "Sheets" }).getByRole("tab").first().click();
   await expect(canvas(page)).toHaveAttribute("data-view", zoomed!);

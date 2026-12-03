@@ -23,6 +23,7 @@
       </EuiHeaderBar>
       <EuiRibbon
         v-model="shell.activeTab.value"
+        v-model:compact="shell.ribbonCompact.value"
         :tabs="shell.tabs.value"
         label="GElectrical ribbon"
         :busy="!!shell.busy.value"

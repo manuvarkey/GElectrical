@@ -166,3 +166,18 @@ test("print opens the drawing PDF for printing", async ({ page }) => {
   expect(path).toBeTruthy();
   expect(existsSync(path!)).toBe(true);
 });
+
+test("cancel stays available while the analysis runs", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, SAMPLES[0]!.file);
+  // A time series analysis runs long enough to cancel between stages
+  await runAnalysis(page, { ...PF_BAL_DIALOG, method: "Time series" });
+  await page.getByRole("tablist", { name: "GElectrical ribbon" }).getByRole("tab", { name: "Analysis" }).click();
+  const cancel = page.locator('.eui-ribbon [data-command="cancel"]');
+  const analyse = page.locator('.eui-ribbon [data-command="analyse"]');
+  await expect(cancel).toBeEnabled();
+  await expect(analyse).toBeDisabled();
+  await cancel.click();
+  await waitForNotice(page, "Analysis cancelled");
+  await expect(cancel).toBeDisabled();
+});

@@ -97,7 +97,7 @@ export async function openProject(page: Page, file: string) {
   await expect(page).toHaveTitle(`${name} – GElectrical`);
 }
 
-export async function waitForNotice(page: Page, title: string) {
+export async function waitForNotice(page: Page, title: string | RegExp) {
   await expect(page.getByRole("region", { name: "Notifications" })).toContainText(title, { timeout: 120_000 });
 }
 

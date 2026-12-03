@@ -132,8 +132,13 @@ test("result nodes show node results and messages select elements", async ({ pag
   await node.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
   await expect(page.locator(`[data-id="${key}"][aria-selected="true"]`)).toHaveCount(1);
   await expect(page.getByTestId("results")).toContainText("V");
+  // A rules check opens the hidden messages pane
+  await ribbon(page, "View", "toggle-bottom");
+  const messages = page.locator("section.messages");
+  await expect(messages).toBeHidden();
   await ribbon(page, "Analysis", "rules-check");
   await waitForNotice(page, "Rules check finished");
+  await expect(messages).toBeVisible();
   const message = page.getByRole("region", { name: "Messages" }).locator("button:not([disabled])").first();
   await message.click();
   await expect(statusBar(page)).not.toContainText("Nothing selected");

@@ -76,10 +76,14 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const mcp = createMcp(client, (notice) => notifications.notify(notice));
 
   const activeTab = ref("home");
+  /** One row of ribbon icons (GEstimator compact ribbon), kept with the view state. */
+  const ribbonCompact = ref(false);
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
   // Panel widths: defaults until the program settings load the saved ones
   const sizes = ref({ left: 260, right: 380, bottom: 150 });
   function restoreSizes() {
+    ribbonCompact.value = viewSize("ribbon_compact", 0) === 1;
+    watch(ribbonCompact, (value) => setView("ribbon_compact", value ? 1 : 0));
     sizes.value = {
       left: viewSize("left_width", sizes.value.left),
       right: viewSize("right_width", sizes.value.right),
@@ -103,6 +107,25 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const summary = computed(() => active.value?.state.analysis ?? null);
   const hasResults = computed(() => !!summary.value && summary.value.completed && !summary.value.stale);
   const job = computed(() => active.value?.job ?? null);
+
+  /** Shows the messages tab of the bottom panel, opening the panel if hidden. */
+  function showMessages() {
+    if (!panels.value.showBottom) panels.value = { ...panels.value, showBottom: true };
+    bottomTab.value = "messages";
+  }
+  // New diagnostics or rules-check messages of the active project open the
+  // messages pane. Switching projects or refreshing unchanged results does not.
+  const messageKey = computed(() => {
+    const results = active.value?.results;
+    const messages = [...(results?.diagnostics ?? []), ...(results?.rules ?? [])];
+    return messages.length ? JSON.stringify(messages.map((m) => [m.severity, m.category, m.text])) : "";
+  });
+  watch(
+    () => [active.value?.id, messageKey.value] as const,
+    ([id, key], [previousId, previousKey]) => {
+      if (key && id === previousId && key !== previousKey) showMessages();
+    },
+  );
   /** Progress of the running job (A19), shown with a busy indicator in the status bar. */
   const busy = computed(() => {
     const running = job.value;
@@ -328,6 +351,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
         void workspace.analyse();
         break;
       case "rules-check":
+        showMessages();
         void workspace.rulesCheck();
         break;
       case "clear-results":
@@ -582,6 +606,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     mcp,
     bottomTab,
     activeTab,
+    ribbonCompact,
     panels,
     sizes,
     inspectorTab,

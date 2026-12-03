@@ -42,16 +42,117 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
   const selected = state.selected ?? 0;
   return [
     {
+      // Home holds the drawing commands too: editing the drawing is the main task.
       id: "home",
       label: "Home",
       groups: [
         {
+          id: "draw",
+          label: "Draw",
+          commands: [
+            {
+              id: "wire",
+              label: "Wire",
+              icon: "wire",
+              shortcut: "Ctrl+W",
+              disabled: offline,
+              pressed: state.drawing === "wire",
+              tooltip: "Draw a wire: click points, finish on a port, with a double click or Enter",
+            },
+          ],
+        },
+        {
+          id: "assembly",
+          label: "Assembly",
+          commands: [
+            {
+              id: "group",
+              label: "Group",
+              icon: "group",
+              shortcut: "Ctrl+G",
+              disabled: offline || !selected,
+            },
+            {
+              id: "ungroup",
+              label: "Ungroup",
+              icon: "ungroup",
+              disabled: offline || !state.assemblySelected,
+            },
+          ],
+        },
+        {
+          id: "references",
+          label: "References",
+          commands: [
+            {
+              id: "link-references",
+              label: "Link",
+              icon: "link",
+              disabled: offline || !state.referenceSelected,
+              tooltip: "Link the selected cross reference with cross references on other sheets",
+            },
+            { id: "renumber", label: "Renumber", icon: "renumber", disabled: offline },
+          ],
+        },
+        {
           id: "clipboard",
           label: "Clipboard",
           commands: [
-            { id: "cut", label: "Cut", icon: "cut", shortcut: "Ctrl+X", disabled: offline || !selected },
-            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", disabled: offline || !selected },
-            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", disabled: offline },
+            { id: "cut", label: "Cut", icon: "cut", small: true, shortcut: "Ctrl+X", disabled: offline || !selected },
+            {
+              id: "copy",
+              label: "Copy",
+              icon: "copy",
+              small: true,
+              shortcut: "Ctrl+C",
+              disabled: offline || !selected,
+            },
+            { id: "paste", label: "Paste", icon: "paste", small: true, shortcut: "Ctrl+V", disabled: offline },
+          ],
+        },
+        {
+          id: "edit",
+          label: "Edit",
+          commands: [
+            {
+              id: "select-all",
+              label: "Select all",
+              icon: "pointer",
+              small: true,
+              shortcut: "Ctrl+A",
+              disabled: offline,
+            },
+            {
+              id: "rotate",
+              label: "Rotate",
+              icon: "rotate",
+              small: true,
+              shortcut: "R",
+              disabled: offline || selected !== 1,
+            },
+            {
+              id: "delete",
+              label: "Delete",
+              icon: "trash",
+              small: true,
+              shortcut: "Delete",
+              disabled: offline || !selected,
+              danger: true,
+            },
+          ],
+        },
+        {
+          id: "sheet",
+          label: "Sheet",
+          commands: [
+            { id: "add-sheet", label: "New sheet", icon: "sheet", shortcut: "Ctrl+Shift+N", disabled: offline },
+            {
+              id: "remove-sheet",
+              label: "Delete sheet",
+              icon: "trash",
+              disabled: offline || !state.canDeleteSheet,
+              danger: true,
+            },
           ],
         },
         {
@@ -71,66 +172,6 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               icon: "chart",
               disabled: offline,
               tooltip: "Daily load profiles used by time series analysis",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "drawing",
-      label: "Drawing",
-      groups: [
-        {
-          id: "draw",
-          label: "Draw",
-          commands: [
-            {
-              id: "wire",
-              label: "Wire",
-              icon: "wire",
-              shortcut: "Ctrl+W",
-              disabled: offline,
-              pressed: state.drawing === "wire",
-              tooltip: "Draw a wire: click points, finish on a port, with a double click or Enter",
-            },
-            { id: "rotate", label: "Rotate", icon: "rotate", shortcut: "R", disabled: offline || selected !== 1 },
-            { id: "delete", label: "Delete", icon: "trash", shortcut: "Delete", disabled: offline || !selected },
-            { id: "select-all", label: "Select all", icon: "pointer", shortcut: "Ctrl+A", disabled: offline },
-          ],
-        },
-        {
-          id: "assembly",
-          label: "Assembly",
-          commands: [
-            { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", disabled: offline || !selected },
-            { id: "ungroup", label: "Ungroup", icon: "ungroup", disabled: offline || !state.assemblySelected },
-          ],
-        },
-        {
-          id: "references",
-          label: "References",
-          commands: [
-            {
-              id: "link-references",
-              label: "Link",
-              icon: "link",
-              disabled: offline || !state.referenceSelected,
-              tooltip: "Link the selected cross reference with cross references on other sheets",
-            },
-            { id: "renumber", label: "Renumber", icon: "renumber", disabled: offline },
-          ],
-        },
-        {
-          id: "sheet",
-          label: "Sheet",
-          commands: [
-            { id: "add-sheet", label: "New sheet", icon: "sheet", shortcut: "Ctrl+Shift+N", disabled: offline },
-            {
-              id: "remove-sheet",
-              label: "Delete sheet",
-              icon: "trash",
-              disabled: offline || !state.canDeleteSheet,
-              danger: true,
             },
           ],
         },
@@ -166,7 +207,14 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               tooltip: "Removes the analysis results and node markers",
               disabled: offline || state.running || !state.anyResults,
             },
-            { id: "cancel", label: "Cancel", icon: "stop", disabled: !state.running },
+            {
+              id: "cancel",
+              label: "Cancel",
+              icon: "stop",
+              disabled: !state.running,
+              whileBusy: true,
+              tooltip: "Stops the running job after its current stage",
+            },
           ],
         },
         {
@@ -291,9 +339,9 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "zoom",
           label: "Zoom",
           commands: [
-            { id: "zoom-in", label: "Zoom in", icon: "zoom-in", shortcut: "Ctrl++" },
-            { id: "zoom-out", label: "Zoom out", icon: "zoom-out", shortcut: "Ctrl+-" },
-            { id: "zoom-fit", label: "Fit sheet", icon: "expand", shortcut: "Ctrl+0" },
+            { id: "zoom-in", label: "Zoom in", icon: "zoom-in", small: true, shortcut: "Ctrl++" },
+            { id: "zoom-out", label: "Zoom out", icon: "zoom-out", small: true, shortcut: "Ctrl+-" },
+            { id: "zoom-fit", label: "Fit sheet", icon: "expand", small: true, shortcut: "Ctrl+0" },
           ],
         },
         {
