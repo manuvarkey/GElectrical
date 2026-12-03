@@ -457,7 +457,9 @@ function onWheel(event: WheelEvent) {
     zoomTo(steppedScale(view.value.scale, direction), localPoint(event));
     return;
   }
-  const dx = event.shiftKey ? event.deltaY : event.deltaX;
+  // Chromium and WebKitGTK already turn Shift with the wheel into deltaX
+  // (deltaY 0); other engines keep deltaY, so take whichever moved
+  const dx = event.shiftKey ? event.deltaY || event.deltaX : event.deltaX;
   const dy = event.shiftKey ? 0 : event.deltaY;
   setView(panBy(view.value, -dx, -dy));
 }

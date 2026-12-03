@@ -490,6 +490,18 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   await expectUndo(page.request, /^Add page at /);
   await page.getByRole("tablist", { name: "Sheets" }).getByRole("tab").first().click();
   await expect(canvas(page)).toHaveAttribute("data-view", zoomed!);
+  // Shift with the wheel scrolls horizontally, whether the engine reports
+  // the wheel in deltaY (Firefox) or already in deltaX (Chromium, WebKitGTK)
+  const [, tx, ty] = zoomed!.split(",").map(Number);
+  // Left and back, so neither step reaches a page edge
+  expect(tx).toBeLessThan(-100);
+  for (const [delta, x] of [
+    [{ deltaY: -100 }, tx! + 100],
+    [{ deltaX: 100 }, tx!],
+  ] as const) {
+    await canvas(page).dispatchEvent("wheel", { ...delta, shiftKey: true, bubbles: true, cancelable: true });
+    await expect(canvas(page)).toHaveAttribute("data-view", `${scale},${x},${ty}`);
+  }
 
   // A16: shortcuts window
   await appMenu(page, "shortcuts");

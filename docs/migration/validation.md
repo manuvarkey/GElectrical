@@ -1829,3 +1829,21 @@ No engineering result changed.
 - In the browser pane's scaled viewport emulation the dialog and panel
   sizes measured larger and were saved without a user change; a Playwright
   probe at normal scale measured 960 x 620 and saved nothing.
+
+## 2026-12-04 — Shift with the wheel scrolls the drawing horizontally
+
+- Chromium and WebKitGTK report Shift with the wheel as `deltaX` (with
+  `deltaY` 0), so `SchematicView.vue` read a zero horizontal step and the
+  drawing did not move. The view now takes `deltaY || deltaX` while Shift
+  is held, as `wheelNavigate` already did for charts.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passed |
+| `npx playwright test -g "zoom steps"` (new Shift+wheel steps, both delta forms), `--repeat-each 3` | Passed |
+| Browser (dev bridge), synthetic Shift+wheel events | `deltaX` 100 and `deltaY` 100 each pan 100 px horizontally |
+
+### Not run or not verified
+
+- Full `npm run e2e`, `npm run build-storybook` and the Tauri window were
+  not run; Python tests not run (no Python changed).
