@@ -169,7 +169,7 @@ function tooltip(action: Exclude<EuiHeaderAction, "separator">) {
   color: var(--eui-accent);
 }
 .eui-header-bar__button:disabled {
-  color: var(--eui-text-disabled);
+  opacity: 0.38;
 }
 .eui-header-bar__button:focus-visible {
   outline-offset: -2px;

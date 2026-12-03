@@ -18,6 +18,13 @@ export interface EuiRibbonCommand {
   danger?: boolean;
   /** Never collapse to an icon-only button when space runs out. */
   keepLabel?: boolean;
+  /**
+   * Small icon button with its caption beside it; consecutive small commands
+   * stack three high in one column of the group.
+   */
+  small?: boolean;
+  /** Stays enabled while the ribbon is busy (for example Cancel of a running job). */
+  whileBusy?: boolean;
 }
 
 export interface EuiRibbonGroup {

@@ -4,7 +4,8 @@
 //
 // Measured ribbon overflow: captions are sized to their best two-line split,
 // then the rightmost commands collapse to icon-only buttons until the groups
-// fit, keeping a constant ribbon height.
+// fit, keeping a constant ribbon height. Small commands keep their natural
+// width; the compact ribbon shows every command as an icon already.
 
 let measure: CanvasRenderingContext2D | null | undefined;
 
@@ -22,7 +23,9 @@ function context() {
 function sizeCaptions(host: HTMLElement) {
   const ctx = context();
   if (!ctx) return;
-  for (const button of Array.from(host.querySelectorAll<HTMLElement>(".eui-ribbon__command"))) {
+  for (const button of Array.from(
+    host.querySelectorAll<HTMLElement>(".eui-ribbon__command:not(.eui-ribbon__command--small)"),
+  )) {
     const label = button.querySelector<HTMLElement>(".eui-ribbon__label");
     const text = label?.textContent?.trim();
     if (!label || !text) continue;
@@ -48,8 +51,9 @@ function sizeCaptions(host: HTMLElement) {
 }
 
 /** Fits the ribbon panel `host` to its width. Returns the number of collapsed commands. */
-export function fitRibbon(host: HTMLElement): number {
+export function fitRibbon(host: HTMLElement, compact = false): number {
   host.querySelectorAll("[data-mini]").forEach((button) => button.removeAttribute("data-mini"));
+  if (compact) return 0;
   sizeCaptions(host);
   const groups = Array.from(host.querySelectorAll<HTMLElement>(".eui-ribbon__group"));
   const used = () => groups.reduce((total, group) => total + group.getBoundingClientRect().width, 0);

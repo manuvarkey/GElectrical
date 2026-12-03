@@ -60,6 +60,32 @@ export const Wide: Story = {
   },
 };
 
+export const Compact: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const ribbon = canvasElement.querySelector(".eui-ribbon")!;
+    await userEvent.click(canvas.getByRole("button", { name: "Compact ribbon" }));
+    await expect(ribbon).toHaveClass("eui-ribbon--compact");
+    // Icon-only commands keep their accessible names.
+    await expect(canvas.getByRole("button", { name: "Paste" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Expand ribbon" }));
+    await expect(ribbon).not.toHaveClass("eui-ribbon--compact");
+  },
+};
+
+export const SmallCommands: Story = {
+  args: { modelValue: "home" },
+  play: async ({ canvasElement }) => {
+    // Cut, Copy and Paste stack in one column, captions beside the icons.
+    const [cut, copy, paste] = ["cut", "copy", "paste"].map((id) =>
+      canvasElement.querySelector<HTMLElement>(`[data-command="${id}"]`)!.getBoundingClientRect(),
+    );
+    await waitFor(() => expect(Math.round(cut!.left)).toBe(Math.round(paste!.left)));
+    await expect(copy!.top).toBeGreaterThan(cut!.top);
+    await expect(paste!.top).toBeGreaterThan(copy!.top);
+  },
+};
+
 export const Keyboard: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -70,7 +96,8 @@ export const Keyboard: Story = {
     await userEvent.keyboard("{End}");
     await expect(canvas.getByRole("tab", { name: "Transformer" })).toHaveFocus();
     await userEvent.keyboard("{Home}");
-    // The tab strip's end slot (Help) comes before the command toolbar.
+    // The tab strip's end slot (Help) and the compact switch come before the command toolbar.
+    await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "New sheet" })).toHaveFocus();

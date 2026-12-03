@@ -60,6 +60,59 @@ describe("EuiRibbon", () => {
     expect(wrapper.get('[data-command="grid"]').attributes("tabindex")).toBe("0");
   });
 
+  it("switches to the compact ribbon and back through v-model:compact", async () => {
+    const wrapper = mountEui(EuiRibbon, { props: { tabs, modelValue: "home", compact: false } });
+    const toggle = wrapper.get(".eui-ribbon__mode-button");
+    expect(toggle.attributes("aria-label")).toBe("Compact ribbon");
+    await toggle.trigger("click");
+    expect(wrapper.emitted("update:compact")?.[0]).toEqual([true]);
+    await wrapper.setProps({ compact: true });
+    expect(wrapper.classes()).toContain("eui-ribbon--compact");
+    expect(toggle.attributes("aria-label")).toBe("Expand ribbon");
+  });
+
+  it("hides the compact switch with compact-toggle false", () => {
+    const wrapper = mountEui(EuiRibbon, { props: { tabs, modelValue: "home", compactToggle: false } });
+    expect(wrapper.find(".eui-ribbon__mode-button").exists()).toBe(false);
+  });
+
+  it("marks small commands", () => {
+    const small: EuiRibbonTab[] = [
+      {
+        id: "home",
+        label: "Home",
+        groups: [{ id: "g", label: "G", commands: [{ id: "cut", label: "Cut", icon: "cut", small: true }] }],
+      },
+    ];
+    const wrapper = mountEui(EuiRibbon, { props: { tabs: small, modelValue: "home" } });
+    expect(wrapper.get('[data-command="cut"]').classes()).toContain("eui-ribbon__command--small");
+  });
+
+  it("keeps whileBusy commands enabled while busy", async () => {
+    const busyTabs: EuiRibbonTab[] = [
+      {
+        id: "run",
+        label: "Run",
+        groups: [
+          {
+            id: "g",
+            label: "G",
+            commands: [
+              { id: "pf", label: "Power flow", icon: "power-flow" },
+              { id: "cancel", label: "Cancel", icon: "stop", whileBusy: true },
+            ],
+          },
+        ],
+      },
+    ];
+    const wrapper = mountEui(EuiRibbon, { props: { tabs: busyTabs, modelValue: "run", busy: true } });
+    expect(wrapper.get('[data-command="pf"]').attributes("disabled")).toBeDefined();
+    const cancel = wrapper.get('[data-command="cancel"]');
+    expect(cancel.attributes("disabled")).toBeUndefined();
+    await cancel.trigger("click");
+    expect(wrapper.emitted("command")).toEqual([["cancel"]]);
+  });
+
   it("disables every command while busy", () => {
     const wrapper = mountEui(EuiRibbon, { props: { tabs, modelValue: "home", busy: true } });
     expect(wrapper.findAll(".eui-ribbon__command").every((button) => button.attributes("disabled") !== undefined)).toBe(

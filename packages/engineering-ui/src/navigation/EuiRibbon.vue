@@ -8,9 +8,12 @@
   a command toolbar for the active tab (one tab stop, arrow keys move between
   commands). Commands are reported by id; the host decides what they do.
   With `window-drag` the tab strip is also the window title bar.
+  `v-model:compact` switches between captioned commands and one row of
+  icons (the button at the end of the tab strip); `small` commands are icon
+  buttons with the caption beside them, stacked three high in a column.
 -->
 <template>
-  <div class="eui-ribbon" :class="{ 'eui-ribbon--busy': busy }">
+  <div class="eui-ribbon" :class="{ 'eui-ribbon--busy': busy, 'eui-ribbon--compact': compact }">
     <div class="eui-ribbon__strip" :data-tauri-drag-region="windowDrag || undefined">
       <div
         ref="tabList"
@@ -39,6 +42,20 @@
       <div v-if="$slots.end" class="eui-ribbon__end" :data-tauri-drag-region="windowDrag || undefined">
         <slot name="end" />
       </div>
+      <div v-if="compactToggle" class="eui-ribbon__mode">
+        <button
+          class="eui-ribbon__mode-button eui-plain-button"
+          type="button"
+          :aria-controls="`${uid}-panel`"
+          :aria-label="compact ? 'Expand ribbon' : 'Compact ribbon'"
+          :data-tooltip="
+            compact ? 'Show command and group captions' : 'Use one row of icons to make more room for the workspace'
+          "
+          @click="compact = !compact"
+        >
+          <EuiIcon :name="compact ? 'down' : 'up'" />
+        </button>
+      </div>
     </div>
     <div
       v-if="active"
@@ -66,7 +83,10 @@
               v-for="command in group.commands"
               :key="command.id"
               class="eui-ribbon__command eui-plain-button"
-              :class="{ 'eui-ribbon__command--danger': command.danger }"
+              :class="{
+                'eui-ribbon__command--danger': command.danger,
+                'eui-ribbon__command--small': command.small,
+              }"
               type="button"
               :data-command="command.id"
               :data-keep-label="command.keepLabel || command.danger || undefined"
@@ -74,12 +94,12 @@
               :aria-pressed="command.pressed === undefined ? undefined : command.pressed"
               :aria-keyshortcuts="ariaShortcut(command.shortcut)"
               :data-tooltip="tooltip(command)"
-              :disabled="busy || command.disabled"
+              :disabled="blocked(command)"
               :tabindex="command.id === focusId ? 0 : -1"
               @click="run(command)"
               @focus="focusId = command.id"
             >
-              <EuiIcon :name="command.icon" :size="24" />
+              <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
               <span class="eui-ribbon__label" aria-hidden="true">{{ command.label }}</span>
             </button>
           </div>
@@ -101,7 +121,7 @@ export interface EuiRibbonProps {
   tabs: EuiRibbonTab[];
   /** Accessible name of the tab strip. */
   label?: string;
-  /** Disables every command while a long operation runs. */
+  /** Disables every command, except `whileBusy` ones, while a long operation runs. */
   busy?: boolean;
   /**
    * Client-side title bar: the empty parts of the tab strip move the window
@@ -109,10 +129,19 @@ export interface EuiRibbonProps {
    * buttons in the `end` slot.
    */
   windowDrag?: boolean;
+  /** Shows the compact ribbon switch at the end of the tab strip. */
+  compactToggle?: boolean;
 }
 
-const props = withDefaults(defineProps<EuiRibbonProps>(), { label: "Ribbon", busy: false, windowDrag: false });
+const props = withDefaults(defineProps<EuiRibbonProps>(), {
+  label: "Ribbon",
+  busy: false,
+  windowDrag: false,
+  compactToggle: true,
+});
 const activeId = defineModel<string>({ default: "" });
+/** One row of icon-only commands without group captions. */
+const compact = defineModel<boolean>("compact", { default: false });
 const emit = defineEmits<{ command: [id: string] }>();
 
 const uid = useId();
@@ -148,8 +177,13 @@ function commandKeydown(event: KeyboardEvent) {
   moveRovingFocus(event, items, "horizontal");
 }
 
+/** Disabled, or held while busy (commands marked `whileBusy`, such as Cancel, stay available). */
+function blocked(command: EuiRibbonCommand) {
+  return !!command.disabled || (props.busy && !command.whileBusy);
+}
+
 function run(command: EuiRibbonCommand) {
-  if (!props.busy && !command.disabled) emit("command", command.id);
+  if (!blocked(command)) emit("command", command.id);
 }
 
 /** Tooltip detail below the command name: its help text and shortcut, without repeating the name. */
@@ -168,12 +202,12 @@ let frame = 0;
 function fit() {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    if (panel.value) fitRibbon(panel.value);
+    if (panel.value) fitRibbon(panel.value, compact.value);
   });
 }
 
 watch(
-  () => [active.value, props.tabs],
+  () => [active.value, props.tabs, compact.value],
   () => nextTick(fit),
   { deep: true },
 );
@@ -208,18 +242,19 @@ defineExpose({ fit });
 .eui-ribbon__strip {
   display: flex;
   align-items: stretch;
-  justify-content: space-between;
+  gap: 3px;
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-  min-height: 30px;
-  padding: 0 var(--eui-space-5);
+  min-height: max(30px, calc(1lh + 8px));
+  padding: 0 17px;
 }
 .eui-ribbon__tabs {
   display: flex;
-  gap: var(--eui-space-1);
+  gap: 3px;
+  margin-inline-end: auto;
   overflow: hidden;
 }
 .eui-ribbon__tab {
-  padding: 0 var(--eui-space-5);
+  padding: 0 11px;
   border-bottom: 2px solid transparent;
   color: var(--eui-text-muted);
   white-space: nowrap;
@@ -236,12 +271,32 @@ defineExpose({ fit });
   font-weight: 600;
 }
 .eui-ribbon__tab:focus-visible {
-  outline-offset: -2px;
+  outline-offset: -4px;
 }
 .eui-ribbon__end {
   display: flex;
   align-items: center;
   gap: var(--eui-space-2);
+}
+.eui-ribbon__mode {
+  display: flex;
+  align-items: center;
+}
+.eui-ribbon__mode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: var(--eui-radius);
+  color: var(--eui-icon);
+}
+.eui-ribbon__mode-button:hover {
+  background: var(--eui-accent-soft);
+  color: var(--eui-accent);
+}
+.eui-ribbon__mode-button:focus-visible {
+  outline-offset: -2px;
 }
 .eui-ribbon__panel {
   height: calc(56px + 2.1em);
@@ -258,7 +313,7 @@ defineExpose({ fit });
   flex-direction: column;
   flex-shrink: 0;
   gap: var(--eui-space-1);
-  padding: 0 var(--eui-space-2);
+  padding: 0 5px;
   border-right: var(--eui-border-width) solid var(--eui-border);
 }
 .eui-ribbon__group:last-child {
@@ -271,27 +326,30 @@ defineExpose({ fit });
   grid-template-rows: repeat(3, calc((32px + 2.1em) / 3));
   align-content: start;
   flex: 1;
-  gap: 1px var(--eui-space-1);
+  gap: 1px 3px;
 }
 .eui-ribbon__group-label {
-  font-size: var(--eui-font-size-caption);
+  font-size: 0.72em;
   color: var(--eui-text-hint);
   text-align: center;
   text-transform: uppercase;
+  letter-spacing: 0;
   line-height: 1;
 }
+/* Large commands: icon at the top, a two-line caption below. */
 .eui-ribbon__command {
   grid-row: span 3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 3px;
   width: var(--eui-ribbon-button-width, auto);
   min-width: 52px;
   max-width: 96px;
-  padding: var(--eui-space-1) var(--eui-space-2);
-  border-radius: var(--eui-radius-large);
+  padding: 5px var(--eui-space-2) var(--eui-space-1);
+  /* Square, inset hover outline keeps hit areas and caption layout stable (GEstimator). */
+  border-radius: 0;
   text-align: center;
   color: var(--eui-text);
 }
@@ -301,33 +359,64 @@ defineExpose({ fit });
 .eui-ribbon__command:hover:not(:disabled),
 .eui-ribbon__command[aria-pressed="true"] {
   background: var(--eui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--eui-ribbon-hover-border, var(--eui-accent));
   color: var(--eui-accent);
 }
-.eui-ribbon__command:disabled {
-  color: var(--eui-text-disabled);
-}
-.eui-ribbon__command:disabled .eui-icon {
-  color: var(--eui-text-disabled);
-}
-.eui-ribbon__command--danger:not(:disabled) .eui-icon {
+.eui-ribbon__command--danger {
+  --eui-ribbon-hover-border: var(--eui-danger);
   color: var(--eui-danger);
 }
-/* Command captions one point (4/3 px) below the interface font */
+.eui-ribbon__command--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--eui-danger) 12%, transparent);
+  color: var(--eui-danger);
+}
+.eui-ribbon__command--danger .eui-icon {
+  color: var(--eui-danger);
+}
+/* Disabled commands fade as a whole, keeping their colours (GEstimator). */
+.eui-ribbon__command:disabled {
+  opacity: 0.38;
+}
 .eui-ribbon__label {
   display: -webkit-box;
+  flex: 0 0 auto;
   overflow: hidden;
-  font-size: calc(var(--eui-font-size) - 4px / 3);
+  font-size: 0.95em;
   white-space: normal;
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-height: 1.05;
-  min-height: 2.1em;
+  height: 2.1em;
   max-width: var(--eui-ribbon-caption-width, 86px);
 }
-.eui-ribbon__command[data-mini] {
+/* Small commands: icon and caption in a row, three stacked in a column. */
+.eui-ribbon__command--small {
   grid-row: auto;
   flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: auto;
+  min-width: 30px;
+  max-width: 140px;
+  padding: 0 var(--eui-space-2);
+  text-align: start;
+}
+.eui-ribbon__command--small .eui-ribbon__label {
+  display: block;
+  height: auto;
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Icon-only commands: collapsed when space runs out, or the compact ribbon. */
+.eui-ribbon__command[data-mini],
+.eui-ribbon--compact .eui-ribbon__command {
+  grid-row: auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
   width: 30px;
   min-width: 30px;
   max-width: 30px;
@@ -337,7 +426,20 @@ defineExpose({ fit });
   width: 20px;
   height: 20px;
 }
-.eui-ribbon__command[data-mini] .eui-ribbon__label {
+.eui-ribbon__command[data-mini] .eui-ribbon__label,
+.eui-ribbon--compact .eui-ribbon__label {
+  display: none;
+}
+.eui-ribbon--compact .eui-ribbon__panel {
+  height: auto;
+  padding-block: var(--eui-space-1);
+  overflow-x: auto;
+}
+.eui-ribbon--compact .eui-ribbon__commands {
+  grid-template-rows: minmax(30px, auto);
+  align-content: center;
+}
+.eui-ribbon--compact .eui-ribbon__group-label {
   display: none;
 }
 </style>

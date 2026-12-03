@@ -21,9 +21,9 @@ export const ribbonTabs: EuiRibbonTab[] = [
         commands: [
           { id: "undo", label: "Undo", icon: "undo", shortcut: "Ctrl+Z" },
           { id: "redo", label: "Redo", icon: "redo", shortcut: "Ctrl+Shift+Z", disabled: true },
-          { id: "cut", label: "Cut", icon: "cut", shortcut: "Ctrl+X" },
-          { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C" },
-          { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V" },
+          { id: "cut", label: "Cut", icon: "cut", small: true, shortcut: "Ctrl+X" },
+          { id: "copy", label: "Copy", icon: "copy", small: true, shortcut: "Ctrl+C" },
+          { id: "paste", label: "Paste", icon: "paste", small: true, shortcut: "Ctrl+V" },
           { id: "delete", label: "Delete", icon: "trash", shortcut: "Delete", danger: true },
         ],
       },
