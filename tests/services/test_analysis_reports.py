@@ -24,6 +24,7 @@ import zlib
 import pytest
 
 from conftest import ROOT, RADIAL, SAMPLE, wait_job
+from modern.backend.protocol import ServiceError
 
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 import canonical  # noqa: E402
@@ -227,6 +228,30 @@ def test_print_pdf_goes_to_the_print_folder(runtime):
     with open(path, 'rb') as fp:
         assert fp.read(5) == b'%PDF-'
     os.remove(path)
+
+
+# -- graph view PDF -----------------------------------------------------------
+
+CHART_SVG = ('<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg" version="1.1">'
+             '<rect width="400" height="300" fill="#ffffff"/>'
+             '<path d="M40 260L380 40" fill="none" stroke="#2563eb" stroke-width="2"/>'
+             '<text x="200" y="20" text-anchor="middle" font-size="12">Load profile</text>'
+             '<image href="file:///etc/passwd" width="10" height="10"/></svg>')
+
+
+def test_chart_pdf_writes_a_vector_pdf_of_the_graph(runtime, tmp_path):
+    path = str(tmp_path / 'graph')
+    job = wait_job(runtime, runtime.call('export.chart_pdf', {'path': path, 'svg': CHART_SVG})['job'])
+    assert job['status'] == 'finished', job
+    assert job['result']['path'] == path + '.pdf'
+    with open(path + '.pdf', 'rb') as fp:
+        assert fp.read(5) == b'%PDF-'
+
+
+def test_chart_pdf_rejects_documents_without_a_size(runtime, tmp_path):
+    with pytest.raises(ServiceError) as error:
+        runtime.call('export.chart_pdf', {'path': str(tmp_path / 'graph.pdf'), 'svg': '<html></html>'})
+    assert error.value.code == 'INVALID_REQUEST' and error.value.field == 'svg'
 
 
 # -- C05 result graphs --------------------------------------------------------

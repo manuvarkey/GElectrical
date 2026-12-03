@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { activeSession, backend, openProject, ribbon, ROOT, startApp, statusBar } from "./harness";
+import { activeSession, appMenu, backend, openProject, ribbon, ROOT, startApp, statusBar } from "./harness";
 import {
   canvas,
   clickAt,
@@ -492,7 +492,7 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   await expect(canvas(page)).toHaveAttribute("data-view", zoomed!);
 
   // A16: shortcuts window
-  await ribbon(page, "Help", "shortcuts");
+  await appMenu(page, "shortcuts");
   const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(dialog).toContainText("Draw wire");
   await expect(dialog).toContainText("Cycle through ports of element while adding");

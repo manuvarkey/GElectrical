@@ -171,7 +171,7 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   await page.keyboard.press("Control+a");
   await ribbon(page, "Analysis", "coordination");
   const dialog = page.getByRole("dialog", { name: "Coordination view" });
-  await expect(dialog.getByTestId("coordination-plot").locator("canvas").first()).toBeVisible();
+  await expect(dialog.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
   const tabs = dialog.getByTestId("coordination-tab");
   const titles = await tabs.locator("option").allTextContents();
   const session = await activeSession(page.request);
@@ -199,7 +199,7 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   expect((await fieldsOf(page, data.tabs[index]!.uid)).Isc).toBe(36);
 
   await dialog.getByLabel("Ground protection").check();
-  await expect(dialog.getByTestId("coordination-plot").locator("canvas").first()).toBeVisible();
+  await expect(dialog.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
 
   const folder = mkdtempSync(join(tmpdir(), "gelectrical-m11-"));
   await dialog.getByTestId("coordination-export").click();

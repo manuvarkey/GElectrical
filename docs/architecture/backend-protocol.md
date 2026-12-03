@@ -234,6 +234,7 @@ Generated from the service registry
 | `drawing.sheet` | query | `sheet`, `detail?` | Sheet fields, page size and elements (``detail`` adds field schemas) |
 | `drawing.sheets` | query | - | Sheets in order |
 | `drawing.ungroup` | command | `uid`, `preview?`, `if_revision?` | Remove an assembly; its children stay |
+| `export.chart_pdf` | session | `path`, `svg` | Write a graph view to a vector PDF (job). ``svg`` is the SVG document of the graph as drawn by the desktop app (light theme, full range); its size is the page size |
 | `export.drawing_pdf` | session | `path`, `with_results?` | Export all sheets to a vector PDF (job) |
 | `export.element_graph` | session | `path` | Export the element graph HTML (job) |
 | `export.network_html` | session | `path` | Export the pandapower HTML report (job) |

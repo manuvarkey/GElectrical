@@ -20,7 +20,15 @@
             </label>
           </div>
           <div class="coordination__plot" data-testid="coordination-plot">
-            <EuiLogLogPlot v-if="plot" :data="plot" :label="plot.title || 'Coordination'" />
+            <EuiLogLogPlot
+              v-if="plot"
+              :data="plot"
+              :label="plot.title || 'Coordination'"
+              renderer="svg"
+              :exportable="!!exportPdf"
+              export-label="Export PDF"
+              @export="exportPdf?.($event, plot.title || 'Coordination')"
+            />
             <p v-else class="eui-empty coordination__empty">
               Select protection devices, cables, transformers, motors or result nodes to coordinate.
             </p>
@@ -84,6 +92,7 @@ import { computed, ref, useId, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
+import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { coordinationData } from "../charts";
@@ -104,6 +113,7 @@ const emit = defineEmits<{
   "element-change": [uid: string, change: EuiFieldChange];
   "parameter-change": [uid: string, curve: string, change: EuiFieldChange];
 }>();
+const exportPdf = useChartExport();
 
 const uid = useId();
 const graphId = ref<"line" | "ground">("line");

@@ -3,7 +3,15 @@
 // imported from their subpaths (controls, dialogs, inspectors, ...).
 export * from "./theme/index";
 export * from "./icons/index";
-export type { EuiDocumentItem, EuiRibbonCommand, EuiRibbonGroup, EuiRibbonTab } from "./navigation/types";
+export type {
+  EuiDocumentItem,
+  EuiHeaderAction,
+  EuiMenuEntry,
+  EuiMenuItem,
+  EuiRibbonCommand,
+  EuiRibbonGroup,
+  EuiRibbonTab,
+} from "./navigation/types";
 export type { EuiNotification, EuiStatusItem, EuiTone, EuiWorkspaceSizes } from "./workspace/types";
 export type {
   EuiFieldAction,

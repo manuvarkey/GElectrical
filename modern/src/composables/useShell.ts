@@ -7,9 +7,19 @@ import { createNotificationQueue } from "@kavilgroup/engineering-ui/workspace";
 import { useTheme } from "@kavilgroup/engineering-ui/theme";
 import type { EuiDocumentItem, EuiStatusItem } from "@kavilgroup/engineering-ui";
 import { useBackendClient, type BackendClient } from "../services/backend";
-import { onCloseRequested, onOpenFiles, openUrl, setPathPrompt, setWindowTitle, showWindow } from "../services/native";
+import {
+  isDesktop,
+  onCloseRequested,
+  onOpenFiles,
+  openUrl,
+  setPathPrompt,
+  setWindowTitle,
+  showWindow,
+  windowAction,
+} from "../services/native";
 import { HELP_URL } from "../links";
-import { ribbonTabs } from "../ribbon";
+import { applicationMenu, headerActions, headerEndActions, type HeaderState } from "../header";
+import { ribbonTabs, type RibbonState } from "../ribbon";
 import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import { useDialogs } from "./useDialogs";
 import { createEditor, type RenumberMode } from "./useEditor";
@@ -84,29 +94,39 @@ export function useShell(client: BackendClient = useBackendClient()) {
     return `${running.label}: ${STAGES[running.stage] ?? running.stage}… ${Math.round(running.fraction * 100)} %`;
   });
 
-  const tabs = computed(() =>
-    ribbonTabs({
-      ...panels.value,
-      dark: theme.resolved.value === "dark",
-      connected: workspace.connected.value,
-      running: !!job.value,
-      canUndo: !!active.value?.state.history.can_undo,
-      canRedo: !!active.value?.state.history.can_redo,
-      hasResults: hasResults.value,
-      anyResults: !!summary.value,
-      undoText: active.value?.state.history.undo_text,
-      redoText: active.value?.state.history.redo_text,
-      selected: editor.selectedElements.value.length,
-      referenceSelected: !!selectedReference(),
-      assemblySelected: selectedCodes().includes("element_assembly"),
-      canDeleteSheet: (active.value?.state.sheets.findIndex((s) => s.uid === active.value?.activeSheet) ?? 0) > 0,
-      drawing: editor.tool.value.mode,
-      mcpAvailable: !!mcp.status.value,
-      mcpRunning: mcp.running.value,
-      aiChanges: active.value?.aiChanges.length ?? 0,
-      aiPanel: panels.value.showBottom && bottomTab.value === "ai",
-    }),
-  );
+  const ribbonState = computed<RibbonState>(() => ({
+    ...panels.value,
+    dark: theme.resolved.value === "dark",
+    connected: workspace.connected.value,
+    running: !!job.value,
+    canUndo: !!active.value?.state.history.can_undo,
+    canRedo: !!active.value?.state.history.can_redo,
+    hasResults: hasResults.value,
+    anyResults: !!summary.value,
+    undoText: active.value?.state.history.undo_text,
+    redoText: active.value?.state.history.redo_text,
+    selected: editor.selectedElements.value.length,
+    referenceSelected: !!selectedReference(),
+    assemblySelected: selectedCodes().includes("element_assembly"),
+    canDeleteSheet: (active.value?.state.sheets.findIndex((s) => s.uid === active.value?.activeSheet) ?? 0) > 0,
+    drawing: editor.tool.value.mode,
+    mcpAvailable: !!mcp.status.value,
+    mcpRunning: mcp.running.value,
+    aiChanges: active.value?.aiChanges.length ?? 0,
+    aiPanel: panels.value.showBottom && bottomTab.value === "ai",
+  }));
+  const tabs = computed(() => ribbonTabs(ribbonState.value));
+  // Header bar (as GEstimator): application menu, common actions, theme and help
+  const headerState = computed<HeaderState>(() => ({
+    ...ribbonState.value,
+    desktop: isDesktop(),
+    documents: workspace.documents.value.length,
+  }));
+  const menu = computed(() => applicationMenu(headerState.value));
+  const actions = computed(() => headerActions(headerState.value));
+  const endActions = computed(() => headerEndActions(headerState.value));
+  /** Project file name of the header bar title. */
+  const projectName = computed(() => fileName(active.value?.state.path ?? null) || "Untitled");
 
   function selectedCodes(): string[] {
     const scene = workspace.activeScene.value;
@@ -275,6 +295,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
         break;
       case "save-as":
         void workspace.saveAs();
+        break;
+      case "close-project":
+        if (active.value) void workspace.close(active.value.id);
+        break;
+      case "close-window":
+        void windowAction("close");
         break;
       case "undo":
         void workspace.undo();
@@ -535,6 +561,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
     job,
     busy,
     tabs,
+    menu,
+    actions,
+    endActions,
+    projectName,
     documentItems,
     statusItems,
     command,

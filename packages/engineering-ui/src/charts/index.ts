@@ -10,10 +10,12 @@ export type { EuiCurveEditorProps } from "./EuiCurveEditor.vue";
 export { default as EuiSeriesChart } from "./EuiSeriesChart.vue";
 export type { EuiSeriesChartProps } from "./EuiSeriesChart.vue";
 export { renderSvg, type EuiChartOption, type EuiChartRenderer } from "./echarts";
-export { buildLogLogOption, decadeSpan, minorGridValues, type EuiLogLogOptions } from "./logLogOption";
+export { buildLogLogOption, decadeSpan, logLogReadout, minorGridValues, type EuiLogLogOptions } from "./logLogOption";
+export { rangeAt, valueAt } from "./pick";
 export {
   buildCurveEditorOption,
   buildSeriesOption,
+  seriesReadout,
   type EuiCurveEditorOptions,
   type EuiSeriesChartOptions,
 } from "./linearOption";

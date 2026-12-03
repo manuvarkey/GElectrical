@@ -65,7 +65,18 @@ export function statusBar(page: Page) {
 
 export async function ribbon(page: Page, tab: string, command: string) {
   await page.getByRole("tablist", { name: "GElectrical ribbon" }).getByRole("tab", { name: tab, exact: true }).click();
-  await page.locator(`[data-command="${command}"]`).click();
+  await page.locator(`.eui-ribbon [data-command="${command}"]`).click();
+}
+
+/** A common action of the header bar (New, Open, Save, Undo, Redo, …). */
+export async function header(page: Page, command: string) {
+  await page.locator(`.eui-header-bar [data-command="${command}"]`).click();
+}
+
+/** A command of the application menu. */
+export async function appMenu(page: Page, command: string) {
+  await page.getByRole("button", { name: "Application menu" }).click();
+  await page.locator(`[role="menu"] [data-menu-command="${command}"]`).click();
 }
 
 export async function answerPath(page: Page, path: string) {
@@ -77,7 +88,7 @@ export async function answerPath(page: Page, path: string) {
 }
 
 export async function openProject(page: Page, file: string) {
-  await ribbon(page, "Home", "open");
+  await header(page, "open");
   await page.getByRole("button", { name: "Other projects…" }).click();
   await answerPath(page, join(ROOT, file));
   const name = file.split("/").pop()!;

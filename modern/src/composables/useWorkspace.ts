@@ -18,6 +18,7 @@ import type {
   ProjectState,
   RecentProject,
 } from "../services/types";
+import { chartFileName } from "../chartExport";
 import { useDialogs } from "./useDialogs";
 
 export interface RunningJob {
@@ -591,6 +592,25 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     await startJob(doc, "export", "Drawing export", () => client.exportDrawing(doc.id, path, withResults), path);
   }
 
+  /** Graph view to PDF (graph dialog, curve and coordination views). */
+  async function exportChartPdf(svg: string, name: string) {
+    const doc = active.value;
+    if (!doc) return;
+    // Next to the project file, named after the graph
+    const separator = doc.state.path?.includes("\\") ? "\\" : "/";
+    const folder = doc.state.path ? doc.state.path.slice(0, doc.state.path.lastIndexOf(separator)) : "";
+    const file = `${chartFileName(name)}.pdf`;
+    const path = await choosePath({
+      kind: "save",
+      title: "Export graph PDF",
+      defaultPath: folder ? `${folder}${separator}${file}` : file,
+      extension: "pdf",
+      filterName: "PDF document",
+    });
+    if (!path) return;
+    await startJob(doc, "export", "Graph export", () => client.exportChartPdf(doc.id, path, svg), path);
+  }
+
   async function exportReport() {
     const doc = active.value;
     if (!doc) return;
@@ -677,6 +697,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     rulesCheck,
     cancelJob,
     exportDrawing,
+    exportChartPdf,
     exportReport,
     exportNetworkJson,
     undo,

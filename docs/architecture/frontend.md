@@ -44,7 +44,7 @@ Current commands (repository root): `npm ci`, `npm run dev` (shell on
 ```text
 modern/src/
 ├── main.ts                 # createApp, Quasar plugin, EngineeringUI theme, router-less shell
-├── App.vue                 # shell composition only (ribbon, rail, panels, status bar)
+├── App.vue                 # shell composition only (header bar, ribbon, rail, panels, status bar)
 ├── views/                  # workspace views: SchematicView, DatabaseView, ProtectionView,
 │                           # LoadProfileView, AnalysisView, ReportView, StartView
 ├── components/             # GElectrical-specific components (ribbons, dialogs, inspectors)
@@ -67,7 +67,7 @@ Current layout (M9–M12):
 | `services/native.ts` | Dialogs (Tauri plugin or the in-app path prompt), opener, window title, close guard, file-open queue and drag-and-drop |
 | `services/types.ts` | Hand-written DTO subset (generation from the JSON Schemas still proposed) |
 | `composables/useWorkspace.ts` | Documents = backend sessions, caches of state, scenes and results, unsaved guard, open/save/close, analysis settings dialog and analysis, rules check, clear, export and print jobs, message selection (warning colour) |
-| `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), ribbon commands and shortcuts, window title |
+| `composables/useShell.ts` | View state (panels, ribbon, status bar, zoom), header bar and ribbon commands and shortcuts, window title |
 | `composables/useEditor.ts` | M10: editing tool, insert preview, palette catalogue, every editing command (with `if_revision`), clipboard, sheets, references, inspector edits, view memory per sheet |
 | `composables/useProperties.ts` | M11: program and project settings, multiple selection edits, database dialog, curve fields, load profiles, coordination view (each change one command; refetch per revision) |
 | `composables/useSelectionDetail.ts`, `useDialogs.ts` | Inspector data for the selection (element, common fields of several elements of one type, or the sheet when nothing is selected); promise-based dialogs |
@@ -75,7 +75,8 @@ Current layout (M9–M12):
 | `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles, result graphs) to the EngineeringUI chart types; no calculation |
 | `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
 | `shortcuts.ts` | Shortcuts window content (A16) |
-| `format.ts`, `links.ts`, `ribbon.ts` | Display formatting of result values, help URLs, ribbon definition |
+| `format.ts`, `links.ts`, `ribbon.ts`, `header.ts` | Display formatting of result values, help URLs, ribbon definition, header bar definition (application menu, common actions) |
+| `chartExport.ts` | PDF export of graph views (`export.chart_pdf`), provided by `App.vue` to the graph components |
 | `../vite/backendBridge.ts` | Dev-server plugin relaying the protocol to `python -m modern.backend` |
 | `../e2e/` | Playwright workflows against the real backend |
 

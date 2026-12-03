@@ -11,10 +11,12 @@ import { expect, test } from "@playwright/test";
 import {
   activeSession,
   answerPath,
+  appMenu,
   backend,
   baseline,
   displayedNumber,
   fileSize,
+  header,
   matches,
   openProject,
   PF_BAL_DIALOG,
@@ -102,7 +104,7 @@ for (const sample of SAMPLES) {
     expect(fileSize(join(out, "network.json"))).toBeGreaterThan(100);
 
     // Save as (A06), recent list (A04), unsaved mark cleared (A08)
-    await ribbon(page, "Home", "save-as");
+    await appMenu(page, "save-as");
     await answerPath(page, join(out, "copy"));
     await expect(page).toHaveTitle("copy.gepro – GElectrical");
     expect(fileSize(join(out, "copy.gepro"))).toBeGreaterThan(1000);
@@ -151,11 +153,11 @@ test("unsaved changes guard, documents and errors", async ({ page }) => {
   await backend(page.request, "project.set_settings", { values: { Simulation: { run_sc_gf: !runScGf } } }, session);
   await expect(page).toHaveTitle("*voltage_test.gepro – GElectrical");
   // Undo through the ribbon clears the change (one entry per command)
-  await ribbon(page, "Home", "undo");
+  await header(page, "undo");
   await expect(page).toHaveTitle("voltage_test.gepro – GElectrical");
   // A18: the step taken is reported, as in the legacy infobar
   await expect(page.getByRole("region", { name: "Notifications" })).toContainText(/Undo \S/);
-  await ribbon(page, "Home", "redo");
+  await header(page, "redo");
   await expect(page).toHaveTitle("*voltage_test.gepro – GElectrical");
 
   // A second project opens in its own document; closing the changed one asks first
@@ -176,7 +178,7 @@ test("unsaved changes guard, documents and errors", async ({ page }) => {
   await expect(page).toHaveTitle("sample.gepro – GElectrical");
 
   // Opening a file that is not a project reports the error and keeps the document
-  await ribbon(page, "Home", "open");
+  await header(page, "open");
   await page.getByRole("button", { name: "Other projects…" }).click();
   await answerPath(page, join(tmpdir(), "missing-project.gepro"));
   await waitForNotice(page, "Could not open missing-project.gepro");
@@ -185,13 +187,13 @@ test("unsaved changes guard, documents and errors", async ({ page }) => {
 
 test("help and about", async ({ page }) => {
   await startApp(page);
-  await ribbon(page, "Help", "about");
+  await appMenu(page, "about");
   const about = page.getByRole("dialog", { name: "About GElectrical" });
   await expect(about).toBeVisible();
   await expect(about).toContainText("GNU General Public License");
   await about.getByRole("button", { name: "Close dialog" }).click();
   await expect(about).toBeHidden();
   const popup = page.waitForEvent("popup");
-  await ribbon(page, "Help", "help");
+  await appMenu(page, "help");
   expect((await popup).url()).toContain("gelectrical.readthedocs.io");
 });

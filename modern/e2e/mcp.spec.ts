@@ -5,7 +5,7 @@
 // undo removes it (mcp.md §4, §6).
 import { createServer } from "node:net";
 import { expect, test } from "@playwright/test";
-import { backend, ribbon, startApp, statusBar } from "./harness";
+import { backend, header, ribbon, startApp, statusBar } from "./harness";
 
 interface McpStatus {
   url: string;
@@ -90,7 +90,7 @@ test("an assistant edits the open project through MCP and the user reviews and u
   await expect(statusBar(page)).toContainText("2 selected");
 
   // One undo removes the whole assistant call
-  await ribbon(page, "Home", "undo");
+  await header(page, "undo");
   await expect(page.getByTestId("schematic")).toHaveAttribute("aria-label", /0 elements/);
   await panel.getByTestId("ai-review").click();
   await expect(panel).toContainText("No AI changes to review");

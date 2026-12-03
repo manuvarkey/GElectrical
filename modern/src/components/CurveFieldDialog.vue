@@ -11,7 +11,15 @@
   >
     <div class="curve">
       <div class="curve__plot">
-        <EuiLogLogPlot v-if="plot" :data="plot" :label="plot.title || 'Curve'" />
+        <EuiLogLogPlot
+          v-if="plot"
+          :data="plot"
+          :label="plot.title || 'Curve'"
+          renderer="svg"
+          :exportable="!!exportPdf"
+          export-label="Export PDF"
+          @export="exportPdf?.($event, plot.title || request?.name || 'Curve')"
+        />
         <p v-else class="curve__empty">No curve data.</p>
       </div>
       <div class="curve__side">
@@ -56,6 +64,7 @@ import { computed, ref, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiFieldChange, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
+import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { curveFieldData } from "../charts";
@@ -78,6 +87,7 @@ const emit = defineEmits<{
   apply: [values: Record<string, EuiFieldValue>];
   "load-file": [];
 }>();
+const exportPdf = useChartExport();
 
 const pending = ref<Record<string, EuiFieldValue>>({});
 watch(

@@ -21,6 +21,8 @@ const graph = computed(() => resultGraph(props.field));
 
 <style scoped>
 .result-graph {
+  /* Shrinks with the panel (the chart keeps its last pixel width otherwise) */
+  min-width: 0;
   height: 180px;
   margin: var(--eui-space-1) var(--eui-space-2) var(--eui-space-2);
   border: var(--eui-border-width) solid var(--eui-border-soft);

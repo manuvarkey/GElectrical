@@ -1,10 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Client-side title bar of the desktop window (as GEstimator): the
-     document title, which drags the window like the rest of the ribbon tab
-     strip, and minimise, maximise and close buttons. Only in the desktop
+<!-- Window buttons of the client-side title bar (as GEstimator): minimise,
+     maximise and close, at the end of the header bar. Only in the desktop
      shell; a browser keeps its own window frame. -->
 <template>
-  <span class="window-title" data-tauri-drag-region :title="title">{{ title }}</span>
   <div class="window-controls" role="toolbar" aria-label="Window controls">
     <button
       type="button"
@@ -39,37 +37,32 @@
 <script setup lang="ts">
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { windowAction } from "../services/native";
-
-defineProps<{ title: string }>();
 </script>
 
 <style scoped>
-.window-title {
-  overflow: hidden;
-  max-width: 40vw;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: default;
-}
 .window-controls {
   display: flex;
-  align-self: stretch;
-  margin-right: calc(-1 * var(--eui-space-5));
+  align-items: center;
+  gap: 1px;
+  padding-left: 4px;
+  border-left: var(--eui-border-width) solid var(--eui-border);
 }
 .window-controls__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  width: 30px;
+  height: 30px;
   color: var(--eui-icon);
 }
 .window-controls__button:hover {
-  background: var(--eui-hover);
+  background: var(--eui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--eui-accent);
+  color: var(--eui-accent);
 }
 .window-controls__button--close:hover {
-  background: #c42b1c;
+  background: #b91c1c;
+  box-shadow: inset 0 0 0 1px #b91c1c;
   color: #fff;
 }
 .window-controls__button:focus-visible {

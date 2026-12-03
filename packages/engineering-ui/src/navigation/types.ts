@@ -43,3 +43,32 @@ export interface EuiDocumentItem {
   /** Tile colour index 1–8; derived from the id when omitted. */
   colour?: number;
 }
+
+/** Item of a menu (for example the application menu). */
+export interface EuiMenuItem {
+  id: string;
+  label: string;
+  icon?: EuiIconName;
+  /** Display form of the shortcut, for example "Ctrl+S". */
+  shortcut?: string;
+  disabled?: boolean;
+  danger?: boolean;
+}
+
+/** Menu item or a separator line. */
+export type EuiMenuEntry = EuiMenuItem | "separator";
+
+/** Icon button of the header bar, or a separator line. */
+export type EuiHeaderAction =
+  | {
+      id: string;
+      /** Accessible name; also the tooltip without `tooltip`. */
+      label: string;
+      icon: EuiIconName;
+      tooltip?: string;
+      shortcut?: string;
+      disabled?: boolean;
+      /** Present for toggle actions; reflects the on/off state. */
+      pressed?: boolean;
+    }
+  | "separator";

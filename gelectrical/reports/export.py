@@ -25,7 +25,7 @@
 step 9): pandapower HTML/JSON, element graph, report HTML/PDF (Jinja2 and
 WeasyPrint) and drawing PDF (Cairo). No GTK imports."""
 
-import logging, copy, datetime, math, os
+import logging, copy, datetime, math, os, re, shutil, tempfile
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 import cairo
@@ -347,6 +347,42 @@ def export_pdf_report(project, foldername, settings, call_at_exit=None):
     if call_at_exit:
         call_at_exit()
     
+SVG_SIZE = re.compile(r'<svg\b[^>]*?\swidth="([0-9.]+)(?:px)?"[^>]*?\sheight="([0-9.]+)(?:px)?"')
+
+def svg_document_size(svg):
+    """Width and height (CSS pixels) of the root element of an SVG document
+    whose root has numeric width and height attributes"""
+    match = SVG_SIZE.match(svg.lstrip())
+    if not match:
+        raise ValueError('SVG document without a numeric width and height')
+    width, height = float(match.group(1)), float(match.group(2))
+    if not (0 < width <= 20000 and 0 < height <= 20000):
+        raise ValueError('SVG document size out of range')
+    return width, height
+
+def export_svg_pdf(svg, filename_pdf):
+    """Vector PDF of an SVG document (graph views of the desktop app): one
+    page of the size of the SVG, rendered by WeasyPrint like the report
+    graphs, with the restricted URL fetcher of the report (D10)."""
+    width, height = svg_document_size(svg)
+    folder = tempfile.mkdtemp(prefix='gelectrical-graph-')
+    try:
+        html_out = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Graph</title></head>'
+                    '<body>' + svg + '</body></html>')
+        css_out = ('@page { size: %.2fpx %.2fpx; margin: 0 } html, body { margin: 0; padding: 0 } '
+                   'svg { display: block }' % (width, height))
+        filename_html = os.path.join(folder, 'graph.html')
+        filename_css = os.path.join(folder, 'graph.css')
+        with open(filename_html, 'w', encoding='utf-8') as file:
+            file.write(html_out)
+        with open(filename_css, 'w', encoding='utf-8') as file:
+            file.write(css_out)
+        render_report_pdf(html_out, css_out, folder, filename_html, filename_css, filename_pdf,
+                          url_fetcher_factory=report_url_fetcher)
+        log.info('export_svg_pdf - graph exported - ' + filename_pdf)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
 def export_drawing(project, filename, call_at_exit=None):
     surface = cairo.PDFSurface(filename, 0, 0)
     proj_fields = project.get_project_fields()

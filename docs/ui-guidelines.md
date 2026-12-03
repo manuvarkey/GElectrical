@@ -33,10 +33,17 @@ two-tone icon grammar, used as references only).
 
 ## 2. Layout
 
-- Custom title bar; context-sensitive **ribbon** with tabs Home, Insert,
-  Analysis, Protection, View and contextual tabs (for example MCP or a selected
+- **Header bar** (GEstimator title bar, `EuiHeaderBar`; *current*,
+  [ADR 0029](decisions/0029-header-bar-and-graph-views.md)): application menu
+  (brand button: file, export, settings and help commands), common actions
+  (New, Open, Save, Undo, Redo, Run analysis), the project name with the
+  unsaved mark, theme and shortcuts buttons and, in the desktop window, the
+  window buttons; its empty parts move the window.
+- Context-sensitive **ribbon** below the header bar with tabs Home, Drawing,
+  Analysis, Assistant, View and contextual tabs (for example a selected
   element type). Short captions, icons and explanatory tooltips; measured
-  overflow (GEstimator `RibbonToolbar` behaviour).
+  overflow (GEstimator `RibbonToolbar` behaviour). File and help commands
+  live in the header bar, not in the ribbon.
 - **Document rail** at the left edge for open projects (two-letter tiles, dirty
   marker, flyout with name and path, add tile).
 - **Left panel**: searchable component palette (grouped like today, advanced

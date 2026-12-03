@@ -22,6 +22,8 @@ const graph = computed(() => fieldGraph(props.field, props.value, props.profiles
 
 <style scoped>
 .preview {
+  /* Shrinks with the panel (the chart keeps its last pixel width otherwise) */
+  min-width: 0;
   height: 180px;
   margin: 0 var(--eui-space-2) var(--eui-space-2);
   border: var(--eui-border-width) solid var(--eui-border-soft);

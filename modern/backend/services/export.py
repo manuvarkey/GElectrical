@@ -2,7 +2,7 @@
 # Copyright 2026 Manu Varkey
 
 """Exports (jobs; they never change project state): drawing PDF, project
-report (HTML + PDF), pandapower JSON and HTML, element graph.
+report (HTML + PDF), pandapower JSON and HTML, element graph, graph view PDF.
 
 Analysis-based exports use the stored analysis copy and require results of
 the current revision. The drawing PDF uses the analysis copy when its results
@@ -17,7 +17,7 @@ import tempfile
 from gelectrical.reports import export as reports
 
 from .. import document
-from ..protocol import ServiceError, FILE_ERROR
+from ..protocol import ServiceError, FILE_ERROR, INVALID_REQUEST
 from ..registry import session_method
 from .analysis import _state, report_options
 from .common import require_bool, require_str
@@ -127,3 +127,26 @@ def network_html(ctx, path):
 def element_graph(ctx, path):
     """Export the element graph HTML (job)"""
     return _analysis_job(ctx, 'element_graph', _output_path(path, '.html'), reports.export_element_graph)
+
+
+MAX_CHART_SVG = 1_500_000  # characters (the request line limit is 2 MB)
+
+
+@session_method('export.chart_pdf')
+def chart_pdf(ctx, path, svg):
+    """Write a graph view to a vector PDF (job). ``svg`` is the SVG document
+    of the graph as drawn by the desktop app (light theme, full range); its
+    size is the page size"""
+    path = _output_path(path, '.pdf')
+    require_str(svg, 'svg', allow_empty=False, max_length=MAX_CHART_SVG)
+    try:
+        reports.svg_document_size(svg)
+    except ValueError as exc:
+        raise ServiceError(INVALID_REQUEST, str(exc), field='svg') from None
+
+    def work(job):
+        job.report(0, 'Exporting graph...', 'chart_pdf')
+        reports.export_svg_pdf(svg, path)
+        return {'path': path}
+
+    return ctx.runtime.start_job(ctx.session, 'chart_pdf', work).summary()

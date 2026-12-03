@@ -3,7 +3,8 @@
 
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
-import { INSIDE } from "./logLogOption";
+import { INSIDE, insideLegend, pickerLabel } from "./optionParts";
+import { readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
 import type { EuiAxisSpec, EuiChartTheme, EuiPoint, EuiSeries } from "./types";
 
@@ -122,11 +123,39 @@ export interface EuiSeriesChartOptions {
   y: EuiAxisSpec;
   /** Step lines (values held until the next point). */
   step?: boolean;
+  /** Drag panning and wheel zoom (inside zoom; there are no slider bars). */
   zoom?: boolean;
-  /** Small inline chart: no title or legend and narrow margins (combine with `zoom` off). */
+  /** Small inline chart: no title or legend and narrow margins. */
   compact?: boolean;
+  /** Legend inside the plot area, at the top right (default on unless compact). */
+  legend?: boolean;
+  /**
+   * Point picker (default on): a crosshair with the pointer position on both
+   * axes and a read-out of every series at the pointer, between data points.
+   */
+  picker?: boolean;
   /** Points per series above which sampling and progressive rendering start. */
   largeThreshold?: number;
+}
+
+/**
+ * Point picker read-out (HTML) at `x`: the pointer position and the value of
+ * each series there, between data points.
+ */
+export function seriesReadout(
+  series: EuiSeries[],
+  theme: EuiChartTheme,
+  options: Pick<EuiSeriesChartOptions, "x" | "y" | "step">,
+  x: number,
+): string {
+  if (!Number.isFinite(x)) return "";
+  const lines = series.map((item, index) => {
+    const value = valueAt(item.points, x, options.step ?? false);
+    return value === null
+      ? ""
+      : readoutLine(theme.palette[index % theme.palette.length]!, item.label, formatEngineering(value, options.y.unit));
+  });
+  return readoutHeader(axisCaption(options.x.label, ""), formatEngineering(x, options.x.unit)) + lines.join("");
 }
 
 /** Result time series; large series use LTTB sampling and progressive rendering. */
@@ -139,8 +168,14 @@ export function buildSeriesOption(
   const threshold = options.largeThreshold ?? 2000;
   const zoom = options.zoom ?? true;
   const compact = options.compact ?? false;
+  const legend = (options.legend ?? !compact) && series.length > 0;
+  const picker = options.picker ?? true;
+  const step = options.step ?? false;
   const title = compact ? undefined : options.title;
   const total = series.reduce((sum, item) => sum + item.points.length, 0);
+  const grid = compact
+    ? { left: 52, right: 10, top: 10, bottom: 36 }
+    : { left: 60, right: 16, top: title ? 32 : 14, bottom: 40 };
   return {
     animation: false,
     backgroundColor: "transparent",
@@ -151,46 +186,40 @@ export function buildSeriesOption(
         description: `${options.title ?? "Series chart"}: ${series.length} series, ${total} points. ${axisCaption(options.x.label, options.x.unit)} against ${axisCaption(options.y.label, options.y.unit)}.`,
       },
     },
-    title: title
-      ? { text: title, left: "center", top: 0, textStyle: { ...textStyle, fontSize: theme.fontSize + 1 } }
-      : undefined,
-    grid: compact
-      ? { left: 52, right: 10, top: 10, bottom: zoom ? 60 : 36 }
-      : { left: 60, right: 16, top: title ? 52 : 32, bottom: zoom ? 64 : 40 },
-    legend: compact
-      ? undefined
-      : {
-          type: "scroll",
-          top: title ? 22 : 2,
-          textStyle,
-          inactiveColor: theme.border,
-          pageIconColor: theme.text,
-        },
-    color: theme.palette,
-    xAxis: valueAxis(options.x, theme, "x"),
-    yAxis: { ...valueAxis(options.y, theme, "y"), scale: true },
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: theme.panel,
-      borderColor: theme.border,
-      textStyle,
-      confine: true,
-      valueFormatter: (value: unknown) => (typeof value === "number" ? formatEngineering(value, options.y.unit) : ""),
+    title: {
+      show: !!title,
+      text: title ?? "",
+      left: "center",
+      top: 0,
+      textStyle: { ...textStyle, fontSize: theme.fontSize + 1 },
     },
+    grid,
+    legend: legend ? insideLegend(theme, grid) : { show: false },
+    color: theme.palette,
+    xAxis: {
+      ...valueAxis(options.x, theme, "x"),
+      axisPointer: {
+        show: picker,
+        snap: false,
+        label: pickerLabel(theme, (v) => formatEngineering(v, options.x.unit)),
+      },
+    },
+    yAxis: {
+      ...valueAxis(options.y, theme, "y"),
+      scale: true,
+      axisPointer: {
+        show: picker,
+        snap: false,
+        label: pickerLabel(theme, (v) => formatEngineering(v, options.y.unit)),
+      },
+    },
+    axisPointer: { lineStyle: { color: theme.axis, type: "dashed" as const } },
+    // The point picker read-out is drawn by the component (seriesReadout)
+    tooltip: { show: false },
     dataZoom: zoom
       ? [
           // Drag pans; the wheel is handled by the component (wheelNavigate)
-          { ...INSIDE, xAxisIndex: 0, filterMode: "filter" },
-          {
-            type: "slider",
-            xAxisIndex: 0,
-            height: 14,
-            bottom: 8,
-            textStyle,
-            borderColor: theme.border,
-            fillerColor: withAlpha(theme.accent, 0.2),
-            handleStyle: { color: theme.panel, borderColor: theme.axis },
-          },
+          { ...INSIDE, xAxisIndex: 0, filterMode: "none" },
         ]
       : undefined,
     series: series.map((item) => {
@@ -200,7 +229,7 @@ export function buildSeriesOption(
         id: item.id,
         name: item.label,
         data: item.points,
-        step: options.step ? ("end" as const) : false,
+        step: step ? ("end" as const) : false,
         showSymbol: !large && item.points.length <= 96,
         symbolSize: 5,
         sampling: large ? ("lttb" as const) : undefined,

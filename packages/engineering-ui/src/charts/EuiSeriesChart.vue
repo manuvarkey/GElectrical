@@ -6,8 +6,11 @@
       <ChartToolbar
         :label="`${chartLabel} tools`"
         :exportable="exportable"
+        :export-label="exportLabel"
+        :legend="series.length ? showLegend : undefined"
         @zoom="zoom"
         @reset="reset"
+        @legend="showLegend = $event"
         @export="exportSvg"
       />
     </div>
@@ -16,26 +19,34 @@
       tabindex="0"
       role="group"
       :aria-label="chartLabel"
-      :aria-describedby="compact ? undefined : hintId"
+      :aria-describedby="hintId"
       @keydown="onKeydown"
       @wheel="onWheel"
     >
       <EuiChart ref="chartRef" :option="option" :label="chartLabel" :renderer="renderer" @ready="onReady" />
+      <ChartReadout :state="picker ? pick : null" />
     </div>
-    <p v-if="!compact" :id="hintId" class="eui-visually-hidden">
-      Ctrl with the mouse wheel zooms, Shift with the wheel scrolls. Plus and minus zoom, left and right arrows pan, 0
-      resets the zoom.
+    <p :id="hintId" class="eui-visually-hidden">
+      {{
+        compact
+          ? "Ctrl with the mouse wheel zooms, dragging pans."
+          : "Ctrl with the mouse wheel zooms, Shift with the wheel scrolls, dragging pans. Plus and minus zoom, left and right arrows pan, 0 resets the zoom."
+      }}
+      The pointer shows its position on both axes and the value of each series.
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, useId } from "vue";
+import ChartReadout from "./ChartReadout.vue";
 import ChartToolbar from "./ChartToolbar.vue";
 import EuiChart from "./EuiChart.vue";
-import type { ECharts, EuiChartRenderer } from "./echarts";
-import { buildSeriesOption } from "./linearOption";
+import { renderSvg, type ECharts, type EuiChartRenderer } from "./echarts";
+import { buildSeriesOption, seriesReadout } from "./linearOption";
+import { FALLBACK_CHART_THEME } from "./theme";
 import { useChartTheme } from "./useChartTheme";
+import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiAxisSpec, EuiSeries } from "./types";
 
@@ -43,12 +54,21 @@ export interface EuiSeriesChartProps {
   series: EuiSeries[];
   x: EuiAxisSpec;
   y: EuiAxisSpec;
+  /** Title of the chart (also of the exported document). */
   title?: string;
+  /** Draws the title above the plot; off when the host shows it already. */
+  showTitle?: boolean;
   label?: string;
   step?: boolean;
   renderer?: EuiChartRenderer;
   exportable?: boolean;
-  /** Small inline chart without toolbar, title, legend or zoom; the host offers a larger view. */
+  /** Name of the export button. */
+  exportLabel?: string;
+  /** Legend inside the plot (initial state of the legend toggle). */
+  legend?: boolean;
+  /** Crosshair with the pointer position and the series values at the pointer. */
+  picker?: boolean;
+  /** Small inline chart without toolbar, title or legend; Ctrl with the wheel zooms. The host offers a larger view. */
   compact?: boolean;
   /** Points per series above which LTTB sampling and progressive rendering start. */
   largeThreshold?: number;
@@ -56,35 +76,51 @@ export interface EuiSeriesChartProps {
 
 const props = withDefaults(defineProps<EuiSeriesChartProps>(), {
   title: "",
+  showTitle: true,
   label: "",
   step: false,
   renderer: "canvas",
   exportable: true,
+  exportLabel: "Export SVG",
+  legend: true,
+  picker: true,
   compact: false,
   largeThreshold: 2000,
 });
-const emit = defineEmits<{ export: [svg: string] }>();
+const emit = defineEmits<{
+  /** SVG document of the chart in the light theme with title and legend (the host saves it). */
+  export: [svg: string];
+}>();
 
 const root = ref<HTMLElement | null>(null);
 const chartRef = ref<InstanceType<typeof EuiChart> | null>(null);
 const chart = shallowRef<ECharts | null>(null);
 const theme = useChartTheme(root);
 const hintId = `eui-series-hint-${useId()}`;
+const showLegend = ref(props.legend);
 const chartLabel = computed(() => props.label || props.title || "Series chart");
 const option = computed(() =>
   buildSeriesOption(props.series, theme.value, {
-    title: props.title || undefined,
+    title: props.showTitle ? props.title || undefined : undefined,
     x: props.x,
     y: props.y,
     step: props.step,
-    zoom: !props.compact,
+    zoom: true,
     compact: props.compact,
+    legend: !props.compact && showLegend.value,
+    picker: props.picker,
     largeThreshold: props.largeThreshold,
   }),
 );
 
+const { pick, attach } = usePicker(
+  (x) => seriesReadout(props.series, theme.value, { x: props.x, y: props.y, step: props.step }, x),
+  () => props.picker,
+);
+
 function onReady(instance: ECharts) {
   chart.value = instance;
+  attach(instance);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -92,7 +128,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onWheel(event: WheelEvent) {
-  if (!chart.value || props.compact) return;
+  if (!chart.value) return;
+  // Compact charts only zoom (Ctrl with the wheel); the wheel scrolls the panel
+  if (props.compact && !(event.ctrlKey || event.metaKey)) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top, ["x"]))
     event.preventDefault();
@@ -106,12 +144,29 @@ function reset() {
   if (chart.value) resetZoom(chart.value);
 }
 
-function exportSvg() {
-  const svg = chartRef.value?.exportSvg();
-  if (svg) emit("export", svg);
+/** SVG document for export: light theme, title, legend as shown, full range. */
+function exportDocument(width?: number, height?: number): string {
+  const box = root.value?.getBoundingClientRect();
+  const w = width ?? Math.max(640, Math.round(box?.width ?? 0));
+  const h = height ?? Math.max(400, Math.round((box?.height ?? 0) - 36));
+  const exported = buildSeriesOption(props.series, FALLBACK_CHART_THEME, {
+    title: props.title || undefined,
+    x: props.x,
+    y: props.y,
+    step: props.step,
+    zoom: false,
+    legend: showLegend.value,
+    picker: false,
+    largeThreshold: props.largeThreshold,
+  });
+  return renderSvg({ ...exported, backgroundColor: FALLBACK_CHART_THEME.background }, w, h);
 }
 
-defineExpose({ chart });
+function exportSvg() {
+  emit("export", exportDocument());
+}
+
+defineExpose({ chart, exportDocument });
 </script>
 
 <style scoped>
@@ -120,6 +175,7 @@ defineExpose({ chart });
   flex-direction: column;
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 200px;
   color: var(--eui-text);
   background: var(--eui-workspace);
@@ -136,8 +192,11 @@ defineExpose({ chart });
 }
 
 .eui-series-chart__plot {
+  position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
   border-radius: var(--eui-radius);
 }
 

@@ -46,7 +46,7 @@ packages/engineering-ui/
 │   ├── icons/              # EuiIcon + local SVG icon set (24-unit grid)
 │   ├── controls/           # EuiNumberInput (units), EuiSelect, EuiAutocomplete, EuiToggle
 │   ├── dialogs/            # EuiDialog, EuiConfirm, EuiSettingsPage
-│   ├── navigation/         # EuiRibbon, EuiAppMenu, EuiCommandPalette, EuiDocumentRail
+│   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon, EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
 │   ├── inspectors/         # EuiPropertyInspector (schema-driven), EuiResultList, EuiMessageList

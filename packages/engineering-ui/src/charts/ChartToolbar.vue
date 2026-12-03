@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: MIT -->
-<!-- Internal: zoom and export buttons shared by the chart components. -->
+<!-- Internal: zoom, legend and export buttons shared by the chart components. -->
 <template>
   <div class="eui-chart-toolbar" role="toolbar" :aria-label="label">
     <button
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Zoom in"
-      data-tooltip="Zoom in (+)"
+      data-tooltip="Zoom in (+, Ctrl with the mouse wheel)"
       @click="emit('zoom', 0.8)"
     >
       <EuiIcon name="zoom-in" :size="16" />
@@ -15,7 +15,7 @@
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Zoom out"
-      data-tooltip="Zoom out (−)"
+      data-tooltip="Zoom out (−, Ctrl with the mouse wheel)"
       @click="emit('zoom', 1.25)"
     >
       <EuiIcon name="zoom-out" :size="16" />
@@ -30,10 +30,23 @@
       <EuiIcon name="refresh" :size="16" />
     </button>
     <button
+      v-if="legend !== undefined"
+      type="button"
+      class="eui-chart-toolbar__button"
+      aria-label="Legend"
+      :aria-pressed="legend"
+      data-tooltip="Show or hide the legend"
+      @click="emit('legend', !legend)"
+    >
+      <EuiIcon name="rows" :size="16" />
+    </button>
+    <button
       v-if="exportable"
       type="button"
       class="eui-chart-toolbar__button"
-      aria-label="Export SVG"
+      :aria-label="exportLabel"
+      :data-tooltip="exportLabel"
+      data-chart-export
       @click="emit('export')"
     >
       <EuiIcon name="export" :size="16" />
@@ -45,8 +58,17 @@
 <script setup lang="ts">
 import EuiIcon from "../icons/EuiIcon.vue";
 
-defineProps<{ label: string; exportable?: boolean }>();
-const emit = defineEmits<{ zoom: [factor: number]; reset: []; export: [] }>();
+withDefaults(
+  defineProps<{
+    label: string;
+    exportable?: boolean;
+    exportLabel?: string;
+    /** Legend toggle state; no toggle when undefined. */
+    legend?: boolean;
+  }>(),
+  { exportable: false, exportLabel: "Export SVG", legend: undefined },
+);
+const emit = defineEmits<{ zoom: [factor: number]; reset: []; export: []; legend: [show: boolean] }>();
 </script>
 
 <style scoped>
@@ -73,6 +95,11 @@ const emit = defineEmits<{ zoom: [factor: number]; reset: []; export: [] }>();
 .eui-chart-toolbar__button:hover {
   background: var(--eui-hover);
   border-color: var(--eui-border-soft);
+}
+
+.eui-chart-toolbar__button[aria-pressed="true"] {
+  background: var(--eui-accent-soft);
+  color: var(--eui-accent);
 }
 
 .eui-chart-toolbar__button:focus-visible {

@@ -40,6 +40,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0026](0026-owner-review-fonts-links-images.md) | Bundled osifont and Iosevka registered per process, font chooser, link dialog with the drawing, selection list images | Accepted |
 | [0027](0027-distribution.md) | Distribution: version 2.0.0, release workflow, `.gepro` association, AppImage without the sidecar in linuxdeploy, Snap from the `.deb`, Flatpak with the sidecar archive, `open_local`, no splash screen | Proposed |
 | [0028](0028-report-graphs-plain-svg.md) | Report graphs as plain SVG; Matplotlib only in the legacy UI | Accepted (owner, 2026-12-01) |
+| [0029](0029-header-bar-and-graph-views.md) | Header bar (GEstimator title bar) and graph view improvements | Proposed |
 
 ## Template
 

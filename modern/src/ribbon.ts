@@ -46,13 +46,12 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
       label: "Home",
       groups: [
         {
-          id: "file",
-          label: "File",
+          id: "clipboard",
+          label: "Clipboard",
           commands: [
-            { id: "new", label: "New", icon: "file", shortcut: "Ctrl+N", disabled: offline },
-            { id: "open", label: "Open", icon: "folder", shortcut: "Ctrl+O", disabled: offline },
-            { id: "save", label: "Save", icon: "save", shortcut: "Ctrl+S", disabled: offline },
-            { id: "save-as", label: "Save as", icon: "save", shortcut: "Ctrl+Shift+S", disabled: offline },
+            { id: "cut", label: "Cut", icon: "cut", shortcut: "Ctrl+X", disabled: offline || !selected },
+            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", disabled: offline || !selected },
+            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", disabled: offline },
           ],
         },
         {
@@ -75,43 +74,12 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
             },
           ],
         },
-        {
-          id: "edit",
-          label: "Edit",
-          commands: [
-            {
-              id: "undo",
-              label: "Undo",
-              icon: "undo",
-              shortcut: "Ctrl+Z",
-              disabled: !state.canUndo,
-              tooltip: state.canUndo && state.undoText ? state.undoText : undefined,
-            },
-            {
-              id: "redo",
-              label: "Redo",
-              icon: "redo",
-              shortcut: "Ctrl+Shift+Z",
-              disabled: !state.canRedo,
-              tooltip: state.canRedo && state.redoText ? state.redoText : undefined,
-            },
-          ],
-        },
       ],
     },
     {
       id: "drawing",
       label: "Drawing",
       groups: [
-        {
-          id: "clipboard",
-          label: "Clipboard",
-          commands: [
-            { id: "cut", label: "Cut", icon: "cut", shortcut: "Ctrl+X", disabled: offline || !selected },
-            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", disabled: offline || !selected },
-            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", disabled: offline },
-          ],
-        },
         {
           id: "draw",
           label: "Draw",
@@ -334,21 +302,6 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           commands: [
             { id: "toggle-theme", label: state.dark ? "Light theme" : "Dark theme", icon: state.dark ? "sun" : "moon" },
             { id: "settings", label: "Settings", icon: "settings" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "help",
-      label: "Help",
-      groups: [
-        {
-          id: "help",
-          label: "Help",
-          commands: [
-            { id: "help", label: "Documentation", icon: "help", shortcut: "F1" },
-            { id: "shortcuts", label: "Shortcuts", icon: "keyboard", shortcut: "Ctrl+?" },
-            { id: "about", label: "About", icon: "info" },
           ],
         },
       ],

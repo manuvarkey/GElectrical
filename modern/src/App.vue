@@ -4,18 +4,30 @@
   <div class="shell">
     <header>
       <h1 class="eui-visually-hidden">GElectrical</h1>
-      <EuiRibbon
-        v-model="shell.activeTab.value"
-        :tabs="shell.tabs.value"
-        label="GElectrical ribbon"
+      <EuiHeaderBar
+        name="GElectrical"
+        mark="G"
+        mark-suffix="Ω"
+        :menu="shell.menu.value"
+        :actions="shell.actions.value"
+        :end-actions="shell.endActions.value"
+        :title="shell.projectName.value"
+        :dirty="!!doc?.state.dirty"
         :busy="!!shell.busy.value"
         :window-drag="desktop"
         @command="shell.command"
       >
         <template v-if="desktop" #end>
-          <WindowControls :title="shell.windowTitle.value" />
+          <WindowControls />
         </template>
-      </EuiRibbon>
+      </EuiHeaderBar>
+      <EuiRibbon
+        v-model="shell.activeTab.value"
+        :tabs="shell.tabs.value"
+        label="GElectrical ribbon"
+        :busy="!!shell.busy.value"
+        @command="shell.command"
+      />
     </header>
     <EuiWorkspace
       v-model:sizes="shell.sizes.value"
@@ -177,6 +189,7 @@
       @apply="properties.applyDatabase"
     />
     <CurveFieldDialog
+      v-if="properties.curveRequest.value"
       :request="properties.curveRequest.value"
       :detail="properties.curveDetail.value"
       :errors="properties.curveErrors.value"
@@ -184,8 +197,13 @@
       @apply="properties.applyCurve"
       @load-file="properties.loadCurveFile"
     />
-    <GraphDialog :graph="properties.graphView.value" @close="properties.graphView.value = null" />
+    <GraphDialog
+      v-if="properties.graphView.value"
+      :graph="properties.graphView.value"
+      @close="properties.graphView.value = null"
+    />
     <LoadProfileDialog
+      v-if="properties.profileEditor.value"
       :profiles="properties.profileEditor.value"
       :library="properties.profileLibrary.value"
       :error="properties.profileError.value"
@@ -193,6 +211,7 @@
       @apply="properties.applyLoadProfiles"
     />
     <CoordinationDialog
+      v-if="properties.coordination.value"
       :data="properties.coordination.value"
       :errors="properties.coordinationErrors.value"
       :parameter-errors="properties.parameterErrors.value"
@@ -240,9 +259,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, provide, ref, watch } from "vue";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
-import { EuiDocumentRail, EuiRibbon, EuiTabs } from "@kavilgroup/engineering-ui/navigation";
+import { EuiDocumentRail, EuiHeaderBar, EuiRibbon, EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import { EuiNotifications, EuiStatusBar, EuiTooltips, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import { EuiDropdowns } from "@kavilgroup/engineering-ui/controls";
 import AboutDialog from "./components/AboutDialog.vue";
@@ -267,9 +286,11 @@ import WindowControls from "./components/WindowControls.vue";
 import { displayValues, useSelectionDetail } from "./composables/useSelectionDetail";
 import { useShell, type SchematicHandle } from "./composables/useShell";
 import type { BackendClient } from "./services/backend";
+import { CHART_EXPORT } from "./chartExport";
 import { choosePath, isDesktop, openUrl } from "./services/native";
 
-// Chart dialogs load with ECharts on first use
+// Chart dialogs load with ECharts on first use (mounted only while open, so
+// ECharts is not loaded at start-up)
 const CoordinationDialog = defineAsyncComponent(() => import("./components/CoordinationDialog.vue"));
 const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFieldDialog.vue"));
 const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
@@ -284,7 +305,9 @@ const editor = shell.editor;
 const properties = shell.properties;
 const mcp = shell.mcp;
 const doc = computed(() => workspace.active.value);
-/** Desktop shell: client-side title bar in the ribbon tab strip. */
+// PDF export of the graph views (export.chart_pdf)
+provide(CHART_EXPORT, (svg, name) => void workspace.exportChartPdf(svg, name));
+/** Desktop shell: client-side title bar in the header bar. */
 const desktop = isDesktop();
 const LEFT_TABS = [
   { id: "elements", label: "Elements" },

@@ -13,8 +13,9 @@ import {
 } from "../src/charts/editing";
 import { renderSvg } from "../src/charts/echarts";
 import { axisCaption, formatEngineering, isDecade } from "../src/charts/format";
-import { buildCurveEditorOption, buildSeriesOption } from "../src/charts/linearOption";
-import { MINOR_GRID_ID, buildLogLogOption, minorGridValues } from "../src/charts/logLogOption";
+import { buildCurveEditorOption, buildSeriesOption, seriesReadout } from "../src/charts/linearOption";
+import { MINOR_GRID_ID, buildLogLogOption, logLogReadout, minorGridValues } from "../src/charts/logLogOption";
+import { escapeHtml, rangeAt, valueAt } from "../src/charts/pick";
 import { FALLBACK_CHART_THEME, withAlpha } from "../src/charts/theme";
 import type { EuiPoint } from "../src/charts/types";
 import { coordination, manyDevices, profiles, yearSeries } from "../stories/fixtures/charts";
@@ -195,6 +196,79 @@ describe("linear options", () => {
     }) as Record<string, any>;
     expect(small.series[0]).toMatchObject({ step: "end", showSymbol: true });
     expect(small.series[0].sampling).toBeUndefined();
+  });
+});
+
+describe("chart layout and point picker", () => {
+  const axes = {
+    x: { label: "Time", unit: "h", range: [0, 23] as [number, number] },
+    y: { label: "Load", unit: "kW", range: [0, 100] as [number, number] },
+  };
+
+  it("draws the legend inside the plot area and no slider bars", () => {
+    const option = buildSeriesOption(yearSeries(3, 24), theme, axes) as Record<string, any>;
+    expect(option.legend).toMatchObject({ show: true, orient: "vertical" });
+    expect(option.legend.right).toBeGreaterThan(option.grid.right);
+    expect(option.legend.top).toBeGreaterThan(option.grid.top);
+    expect(option.dataZoom.every((zoom: { type: string }) => zoom.type === "inside")).toBe(true);
+    const loglog = buildLogLogOption(coordination["sample-s1/line"]!, theme) as Record<string, any>;
+    expect(loglog.legend.right).toBeGreaterThan(loglog.grid.right);
+    expect(loglog.grid.right).toBeLessThan(40);
+    expect(loglog.dataZoom.every((zoom: { type: string }) => zoom.type === "inside")).toBe(true);
+  });
+
+  it("hides the title and legend with show: false (merged option updates drop them)", () => {
+    const option = buildSeriesOption(yearSeries(2, 24), theme, { ...axes, legend: false }) as Record<string, any>;
+    expect(option.legend).toEqual({ show: false });
+    expect(option.title.show).toBe(false);
+  });
+
+  it("interpolates between points, holds steps and finds band ranges", () => {
+    const points: EuiPoint[] = [
+      [0, 0],
+      [10, 100],
+      [20, 50],
+    ];
+    expect(valueAt(points, 5)).toBe(50);
+    expect(valueAt(points, 15)).toBe(75);
+    expect(valueAt(points, 25)).toBeNull();
+    expect(valueAt(points, 15, true)).toBe(100);
+    expect(valueAt(points, 9.9, true)).toBe(0);
+    const band: EuiPoint[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 20],
+    ];
+    expect(rangeAt(band, 5)).toEqual([0, 15]);
+    expect(rangeAt(band, 11)).toBeNull();
+  });
+
+  it("reads out every series at the pointer, with escaped names", () => {
+    const series = [
+      {
+        id: "a",
+        label: "Pa <b>",
+        points: [
+          [0, 10],
+          [10, 20],
+        ] as EuiPoint[],
+      },
+    ];
+    const html = seriesReadout(series, theme, axes, 5);
+    expect(html).toContain("5 h");
+    expect(html).toContain("15 kW");
+    expect(html).toContain(escapeHtml("Pa <b>"));
+    expect(html).not.toContain("<b>");
+  });
+
+  it("reads out curve times and band ranges at a current", () => {
+    const data = coordination["sample-s1/line"]!;
+    const curve = data.series[0]!;
+    const [x] = curve.points[1]!;
+    const html = logLogReadout(data, theme, Math.log10(x));
+    expect(html).toContain(escapeHtml(curve.label));
+    expect(logLogReadout(data, theme, Number.NaN)).toBe("");
   });
 });
 

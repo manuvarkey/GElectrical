@@ -1650,3 +1650,54 @@ moved.
 - Rules check colours and the link dialog preselection were checked by code
   and existing e2e workflows only, not by eye.
 - Python tests (`test-services`, baseline) were not run; no Python changed.
+
+## 2026-12-03 — Header bar and graph views (branch `claude/app-ui-graph-improvements-cc5890`)
+
+Owner feedback; [ADR 0029](../decisions/0029-header-bar-and-graph-views.md)
+(proposed). No engineering values changed.
+
+- **Header bar** as GEstimator's title bar (`EuiHeaderBar`,
+  `EuiApplicationMenu`, `modern/src/header.ts`): application menu, common
+  actions, project name with unsaved mark, theme and shortcuts, window
+  buttons. The ribbon moved below it without File, Edit and Help.
+- **Graph views:** legend inside the plot with a toggle; no slider bars;
+  Ctrl+wheel zoom also in compact graphs; the graph dialog draws no title (the
+  dialog shows it); point picker (crosshair labels and a read-out
+  interpolated between points, bands as time ranges); Export PDF in the graph
+  dialog, curve and coordination views (`export.chart_pdf`, WeasyPrint);
+  SVG renderer in the app; inline graphs shrink with the side panel.
+- **Start-up:** chart dialogs are mounted only while open (ECharts no longer
+  loads at start-up); the Vite dev server warms up `src/main.ts`.
+
+### Start-up investigation
+
+The reported log had about 70 s between the backend start and its first
+response. Measured on the owner's machine: the backend answers the start-up
+requests (`runtime.info` through `mcp.status`) within 1.5 s of starting
+(in-process `runtime.info` 0.95 s), and the warm-up imports take 5–6 s after
+the first response. A `npm run tauri:dev` run with a cleared Vite cache had
+the first response about 1 s after the backend start and the warm-up done
+7 s after it, so the 70 s gap (the WebView not yet requesting) was not
+reproduced. The Rust shell shows the window after 10 s if the page has not,
+so a slow dev page load looks like a slow interface.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes (format, boundaries, licences, type check, Vitest 31 + 5 files, builds) |
+| `npm run build-storybook` | Passes |
+| `npm run e2e` | 26 passed (coordination test now looks for the SVG plot) |
+| `pixi run -e test test-services` | 191 passed, 12 skipped (new `export.chart_pdf` tests) |
+| `python -m modern.backend --write-docs`, `--write-schemas` | Method table updated; schemas unchanged |
+| Browser (dev bridge) on `sample.gepro` | Header bar and menu; coordination plot (inside legend, point picker values equal to the axis labels, Ctrl+wheel zoom, Export PDF: vector, 2,493 path operations, embedded fonts, no images); time-series Pa, Pb, Pc graph dialog without the long title; inline graph 520 px → 120 px with the panel |
+
+### Not run or not verified
+
+- The Tauri window with the new header bar was not opened: window drag on the
+  title, window buttons and Close window were only built and type checked.
+- The exported PDF was checked structurally, not viewed.
+- The blur in the old canvas charts was not measured; the SVG renderer
+  avoids canvas scaling.
+- Regression baseline and legacy smoke test were not run (no engine
+  calculation changed; `reports/export.py` gained `export_svg_pdf` only).

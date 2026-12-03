@@ -168,6 +168,8 @@ export class BackendClient {
   exportReport = (session: string, folder: string) => this.request<JobStarted>("export.report", { folder }, session);
   exportNetworkJson = (session: string, path: string) =>
     this.request<JobStarted>("export.network_json", { path }, session);
+  exportChartPdf = (session: string, path: string, svg: string) =>
+    this.request<JobStarted>("export.chart_pdf", { path, svg }, session);
   printPdf = (session: string, withResults: boolean) =>
     this.request<JobStarted>("export.print_pdf", { with_results: withResults }, session);
 }

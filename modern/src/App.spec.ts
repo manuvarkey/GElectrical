@@ -293,6 +293,28 @@ describe("App shell", () => {
     expect(notices(wrapper)).toContain("/projects/plant.gepro");
   });
 
+  it("has a header bar with the application menu, common actions and the project title", async () => {
+    const { wrapper } = await mountApp();
+    const header = wrapper.get(".eui-header-bar");
+    expect(header.text()).toContain("Untitled");
+    for (const command of ["new", "open", "save", "undo", "redo", "analyse", "toggle-theme", "shortcuts"]) {
+      expect(header.find(`[data-command="${command}"]`).exists()).toBe(true);
+    }
+    // File and help commands moved from the ribbon to the header bar and the application menu
+    expect(wrapper.find('.eui-ribbon [data-command="save"]').exists()).toBe(false);
+    expect(wrapper.findAll('[role="tab"]').some((tab) => tab.text() === "Help")).toBe(false);
+    await header.get('[aria-haspopup="menu"]').trigger("click");
+    await flushPromises();
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menu"] [data-menu-command]')];
+    expect(items.map((item) => item.dataset.menuCommand)).toEqual(
+      expect.arrayContaining(["new", "open", "save", "save-as", "close-project", "export-drawing", "about"]),
+    );
+    items.find((item) => item.dataset.menuCommand === "about")!.click();
+    await flushPromises();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.body.textContent).toContain("About GElectrical");
+  });
+
   it("shows and hides the side and bottom panels from the View tab (A21)", async () => {
     const { wrapper } = await mountApp();
     await showTab(wrapper, "View");

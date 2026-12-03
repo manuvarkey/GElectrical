@@ -11,7 +11,14 @@ export default defineConfig({
   // "source" resolves @kavilgroup/engineering-ui to its sources during development,
   // so the workspace needs no library build before `npm run dev`.
   resolve: { conditions: ["source", ...defaultClientConditions] },
-  server: { host: "127.0.0.1", port: 1420, strictPort: true },
+  server: {
+    host: "127.0.0.1",
+    port: 1420,
+    strictPort: true,
+    // Transform the app and its imports when the dev server starts (during
+    // `tauri dev` while the shell still compiles), not on the window's first load
+    warmup: { clientFiles: ["./src/main.ts"] },
+  },
   build: {
     target: "es2022",
     rolldownOptions: {
