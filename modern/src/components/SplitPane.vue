@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Two panes side by side with a draggable, keyboard-operable splitter.
      The first pane starts at `fraction` of the width and keeps its share
-     when the dialog is resized. -->
+     when the dialog is resized. `collapsed` hides the second pane. -->
 <template>
   <div ref="root" class="split" :style="{ gridTemplateColumns: columns }">
     <div class="split__pane"><slot name="start" /></div>
     <EuiSplitter
+      v-if="!collapsed"
       orientation="vertical"
       :label="label"
       :model-value="share * width"
@@ -14,7 +15,7 @@
       :direction="1"
       @update:model-value="resize"
     />
-    <div class="split__pane"><slot name="end" /></div>
+    <div v-show="!collapsed" class="split__pane"><slot name="end" /></div>
   </div>
 </template>
 
@@ -22,18 +23,20 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { EuiSplitter } from "@kavilgroup/engineering-ui/workspace";
 
-const props = withDefaults(defineProps<{ fraction: number; label: string; minStart?: number; minEnd?: number }>(), {
-  minStart: 160,
-  minEnd: 200,
-});
+const props = withDefaults(
+  defineProps<{ fraction: number; label: string; minStart?: number; minEnd?: number; collapsed?: boolean }>(),
+  { minStart: 160, minEnd: 200, collapsed: false },
+);
 
 const root = ref<HTMLElement | null>(null);
 const width = ref(0);
 const share = ref(props.fraction);
 const columns = computed(() =>
-  width.value
-    ? `${Math.round(share.value * width.value)}px var(--eui-splitter-size) minmax(0, 1fr)`
-    : `minmax(0, ${props.fraction}fr) var(--eui-splitter-size) minmax(0, ${1 - props.fraction}fr)`,
+  props.collapsed
+    ? "minmax(0, 1fr)"
+    : width.value
+      ? `${Math.round(share.value * width.value)}px var(--eui-splitter-size) minmax(0, 1fr)`
+      : `minmax(0, ${props.fraction}fr) var(--eui-splitter-size) minmax(0, ${1 - props.fraction}fr)`,
 );
 
 function resize(value: number) {

@@ -103,6 +103,19 @@ function position() {
   const box = panel.value.getBoundingClientRect();
   const margin = 8;
   const gap = 5;
+  // Large image help goes beside its element (left, then right), so it never
+  // covers the control; vertically it stays inside the window
+  if (content.value?.image) {
+    const top = Math.max(margin, Math.min(target.top, window.innerHeight - box.height - margin));
+    if (target.left - gap - box.width >= margin) {
+      placement.value = { left: target.left - gap - box.width, top };
+      return;
+    }
+    if (target.right + gap + box.width <= window.innerWidth - margin) {
+      placement.value = { left: target.right + gap, top };
+      return;
+    }
+  }
   const below = target.bottom + gap;
   placement.value = {
     left: Math.max(margin, Math.min(target.left, window.innerWidth - box.width - margin)),

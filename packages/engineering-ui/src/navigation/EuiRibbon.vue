@@ -289,7 +289,7 @@ defineExpose({ fit });
   gap: 3px;
   width: var(--eui-ribbon-button-width, auto);
   min-width: 52px;
-  max-width: 88px;
+  max-width: 96px;
   padding: var(--eui-space-1) var(--eui-space-2);
   border-radius: var(--eui-radius-large);
   text-align: center;
@@ -312,16 +312,18 @@ defineExpose({ fit });
 .eui-ribbon__command--danger:not(:disabled) .eui-icon {
   color: var(--eui-danger);
 }
+/* Command captions one point (4/3 px) below the interface font */
 .eui-ribbon__label {
   display: -webkit-box;
   overflow: hidden;
+  font-size: calc(var(--eui-font-size) - 4px / 3);
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-height: 1.05;
   min-height: 2.1em;
-  max-width: var(--eui-ribbon-caption-width, 80px);
+  max-width: var(--eui-ribbon-caption-width, 86px);
 }
 .eui-ribbon__command[data-mini] {
   grid-row: auto;

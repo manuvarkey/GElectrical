@@ -80,6 +80,54 @@ export async function windowAction(action: "minimize" | "maximize" | "close"): P
   else await appWindow.close();
 }
 
+/** Window size in logical pixels and the maximised state. */
+export interface WindowGeometry {
+  size: [number, number];
+  maximized: boolean;
+}
+
+/**
+ * Sizes the hidden desktop window before it shows: the saved size, or 90 %
+ * of the screen work area when there is none (both kept inside the screen),
+ * centred; maximised again when it was closed maximised.
+ */
+export async function restoreWindow(saved: WindowGeometry | null): Promise<void> {
+  if (!inTauri()) return;
+  const { getCurrentWindow, currentMonitor, LogicalSize } = await import("@tauri-apps/api/window");
+  const appWindow = getCurrentWindow();
+  const monitor = await currentMonitor().catch(() => null);
+  const scale = monitor?.scaleFactor || 1;
+  const areaWidth = monitor ? monitor.workArea.size.width / scale : 0;
+  const areaHeight = monitor ? monitor.workArea.size.height / scale : 0;
+  let width = saved ? saved.size[0] : areaWidth ? areaWidth * 0.9 : 1400;
+  let height = saved ? saved.size[1] : areaHeight ? areaHeight * 0.9 : 900;
+  if (areaWidth && areaHeight) {
+    width = Math.min(width, areaWidth);
+    height = Math.min(height, areaHeight);
+  }
+  await appWindow.setSize(new LogicalSize(Math.max(800, Math.round(width)), Math.max(560, Math.round(height))));
+  await appWindow.center();
+  if (saved?.maximized) await appWindow.maximize();
+}
+
+/** Calls `save` with the window geometry after the user resizes or maximises it. */
+export async function onWindowResized(save: (geometry: WindowGeometry) => void): Promise<void> {
+  if (!inTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const appWindow = getCurrentWindow();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await appWindow.onResized(() => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const maximized = await appWindow.isMaximized();
+      const scale = await appWindow.scaleFactor();
+      const inner = await appWindow.innerSize();
+      // A maximised window keeps the last normal size
+      save({ size: [inner.width / scale, inner.height / scale], maximized });
+    }, 400);
+  });
+}
+
 /**
  * Shows the desktop window, which starts hidden so that it never appears
  * before the page has laid out (adapted from GEstimator App.vue at b658e6d4).

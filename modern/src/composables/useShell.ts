@@ -11,7 +11,9 @@ import {
   isDesktop,
   onCloseRequested,
   onOpenFiles,
+  onWindowResized,
   openUrl,
+  restoreWindow,
   setPathPrompt,
   setWindowTitle,
   showWindow,
@@ -26,6 +28,7 @@ import { createEditor, type RenumberMode } from "./useEditor";
 import { createMcp } from "./useMcp";
 import { createProperties } from "./useProperties";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
+import { flushView, setView, viewBox, viewSize } from "../viewState";
 
 const REFERENCE_CODES = ["element_reference", "element_reference_box"];
 /** Reference codes of unlinked cross references (ProjectModel.link_references). */
@@ -74,7 +77,20 @@ export function useShell(client: BackendClient = useBackendClient()) {
 
   const activeTab = ref("home");
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
-  const sizes = ref({ left: 200, right: 320, bottom: 150 });
+  // Panel widths: defaults until the program settings load the saved ones
+  const sizes = ref({ left: 260, right: 380, bottom: 150 });
+  function restoreSizes() {
+    sizes.value = {
+      left: viewSize("left_width", sizes.value.left),
+      right: viewSize("right_width", sizes.value.right),
+      bottom: viewSize("bottom_height", sizes.value.bottom),
+    };
+    watch(sizes, (value) => {
+      setView("left_width", value.left);
+      setView("right_width", value.right);
+      setView("bottom_height", value.bottom);
+    });
+  }
   const inspectorTab = ref<"properties" | "results">("properties");
   const bottomTab = ref<"messages" | "ai">("messages");
   const settingsOpen = properties.settingsOpen;
@@ -509,11 +525,23 @@ export function useShell(client: BackendClient = useBackendClient()) {
   onMounted(() => {
     setPathPrompt(dialogs.askPath);
     window.addEventListener("keydown", onShortcut);
+    window.addEventListener("pagehide", flushView);
     void (async () => {
       try {
-        await workspace.init();
-        // The theme and interface font of the program settings apply before the window shows
+        // The theme, interface font and view state (panel widths, drawing
+        // zoom) of the program settings apply before the first sheet shows
         await properties.loadProgramSettings(true);
+        await workspace.init();
+        restoreSizes();
+        // Desktop window: saved size (or most of the screen), before it shows
+        const saved = viewBox("window_size", [0, 0]);
+        await restoreWindow(saved[0] ? { size: saved, maximized: viewSize("window_maximized", 0) === 1 } : null).catch(
+          () => undefined,
+        );
+        void onWindowResized(({ size, maximized }) => {
+          setView("window_maximized", maximized ? 1 : 0);
+          if (!maximized) setView("window_size", size);
+        });
         await editor.loadCatalog();
       } finally {
         await nextTick();
@@ -522,7 +550,11 @@ export function useShell(client: BackendClient = useBackendClient()) {
       await mcp.load();
       version.value = (await client.info().catch(() => null))?.version ?? "";
       await onCloseRequested(
-        () => workspace.confirmExit(),
+        () => {
+          // Panel widths and dialog sizes are saved before the window closes
+          flushView();
+          return workspace.confirmExit();
+        },
         () => workspace.hasUnsaved.value,
       );
       await onOpenFiles((paths) => {
@@ -533,6 +565,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     })();
   });
   onBeforeUnmount(() => {
+    flushView();
+    window.removeEventListener("pagehide", flushView);
     setPathPrompt(null);
     window.removeEventListener("keydown", onShortcut);
   });

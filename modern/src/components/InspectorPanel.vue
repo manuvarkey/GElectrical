@@ -125,7 +125,31 @@
               <th scope="row">{{ field.caption || field.code }}</th>
               <td>
                 <span class="inspector__result">
-                  {{ formatResult(field) }}
+                  <!-- Time series: minimum, mean and maximum (one row per series) -->
+                  <span
+                    v-if="resultSummary(field)"
+                    class="inspector__summary"
+                    :class="{ 'inspector__summary--labelled': resultSummary(field)!.some((row) => row.label) }"
+                    :aria-label="summaryText(field)"
+                    role="img"
+                  >
+                    <span v-if="resultSummary(field)!.some((row) => row.label)" />
+                    <span class="inspector__summary-head">min</span>
+                    <span class="inspector__summary-head">mean</span>
+                    <span class="inspector__summary-head">max</span>
+                    <template v-for="(row, index) in resultSummary(field)!" :key="index">
+                      <span v-if="resultSummary(field)!.some((item) => item.label)" class="inspector__summary-label">
+                        {{ row.label }}
+                      </span>
+                      <span>{{ row.min }}</span>
+                      <span>{{ row.mean }}</span>
+                      <span>{{ row.max }}</span>
+                    </template>
+                  </span>
+                  <span v-if="resultSummary(field) && field.unit" class="inspector__summary-unit">{{
+                    field.unit
+                  }}</span>
+                  <template v-else-if="!resultSummary(field)">{{ formatResult(field) }}</template>
                   <button
                     v-if="isResultGraph(field)"
                     type="button"
@@ -166,7 +190,7 @@ import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { fieldGraph, isResultGraph, resultGraph, type GraphView } from "../charts";
-import { formatResult } from "../format";
+import { formatResult, resultSummary } from "../format";
 import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type {
   CurveData,
@@ -293,6 +317,14 @@ function onFieldAction(code: string, id: string) {
   } else if (id === "load" || id === "parameters") emit("field-action", element.uid, code, id);
 }
 
+/** Spoken form of a time-series summary. */
+function summaryText(field: ResultField): string {
+  const unit = field.unit ? ` ${field.unit}` : "";
+  return (resultSummary(field) ?? [])
+    .map((row) => `${row.label ? `${row.label}: ` : ""}min ${row.min}, mean ${row.mean}, max ${row.max}${unit}`)
+    .join("; ");
+}
+
 function previewable(field: FieldSchema): boolean {
   return field.type === "graph" || field.type === "data";
 }
@@ -328,7 +360,7 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   white-space: nowrap;
 }
 .inspector__title {
-  margin: var(--eui-space-3) var(--eui-space-4) var(--eui-space-2);
+  margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
   font-size: var(--eui-font-size);
   font-weight: 600;
 }
@@ -357,7 +389,7 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 }
 .inspector__results th,
 .inspector__results td {
-  padding: var(--eui-space-1) var(--eui-space-4);
+  padding: var(--eui-space-1) var(--eui-space-6);
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
   text-align: left;
   font-weight: normal;
@@ -372,6 +404,29 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   display: inline-flex;
   align-items: center;
   gap: var(--eui-space-2);
+}
+.inspector__summary {
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  column-gap: var(--eui-space-4);
+  row-gap: 0;
+  text-align: right;
+}
+.inspector__summary--labelled {
+  grid-template-columns: auto repeat(3, auto);
+}
+.inspector__summary-head {
+  color: var(--eui-text-hint);
+  font-size: var(--eui-font-size-caption);
+  text-transform: uppercase;
+}
+.inspector__summary-label {
+  color: var(--eui-text-muted);
+  text-align: left;
+}
+.inspector__summary-unit {
+  align-self: flex-end;
+  color: var(--eui-text-muted);
 }
 .inspector__graph-button {
   display: inline-flex;

@@ -38,8 +38,8 @@ function sizeCaptions(host: HTMLElement) {
         Math.max(width(words.slice(0, split).join(" ")), width(words.slice(split).join(" "))),
       );
     }
-    // 3 px margin over canvas measurement avoids subpixel wrapping; cap under the 80 px button width.
-    caption = Math.min(71, Math.ceil(caption) + 3);
+    // 3 px margin over canvas measurement avoids subpixel wrapping; cap under the 96 px button width.
+    caption = Math.min(86, Math.ceil(caption) + 3);
     const padding = getComputedStyle(button);
     const total = caption + parseFloat(padding.paddingLeft) + parseFloat(padding.paddingRight);
     button.style.setProperty("--eui-ribbon-caption-width", `${caption}px`);

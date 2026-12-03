@@ -106,7 +106,7 @@ test("time-series results show their graphs in the inspector", async ({ page }) 
   const graph = page.locator(`[data-result-graph="${code}"]`);
   await expect(graph).toBeVisible();
   await expect(graph.locator("canvas, svg").first()).toBeVisible();
-  await expect(page.locator(`[data-result="${code}"] td`)).toContainText("μ:");
+  await expect(page.locator(`[data-result="${code}"] td`)).toContainText(/min.*mean.*max/i);
 });
 
 test("messages select their elements in the warning colour", async ({ page }) => {

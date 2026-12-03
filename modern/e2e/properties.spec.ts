@@ -114,9 +114,9 @@ test("multiple selection editing (C02) and load from database (C07)", async ({ p
   const dialog = page.getByRole("dialog", { name: /Load from database/ });
   await expect(dialog).toContainText("cable_iec.csv");
   await dialog.getByTestId("database-search").fill("240");
+  // A search opens every category of the tree
   const items = dialog.getByTestId("database-items");
-  const value = await items.locator("option").first().getAttribute("value");
-  await items.selectOption(value!);
+  await items.locator("[data-item]").first().click();
   await expect(dialog.getByTestId("database-values")).toBeVisible();
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(dialog).toBeHidden();

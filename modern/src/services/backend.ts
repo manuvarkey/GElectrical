@@ -29,6 +29,7 @@ import type {
   RecentProject,
   RuntimeInfo,
   ProgramSettings,
+  ViewValue,
   SessionList,
   SheetDetail,
 } from "./types";
@@ -96,6 +97,9 @@ export class BackendClient {
   mcpRefreshSkills = () => this.request<McpStatus>("mcp.refresh_skills");
   mcpSkillsFolder = () => this.request<{ path: string }>("mcp.open_skills_folder");
   setSettings = (values: Record<string, Params>) => this.request<ProgramSettings>("settings.set", { values });
+  /** Saves window view state (panel widths, dialog sizes); null removes a key. */
+  setView = (values: Record<string, ViewValue | null>) =>
+    this.request<{ view: Record<string, ViewValue> }>("settings.set_view", { values });
   recent = () => this.request<RecentProject[]>("recent.list");
   removeRecent = (path: string) => this.request<RecentProject[]>("recent.remove", { path });
 

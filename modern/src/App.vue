@@ -185,6 +185,7 @@
       :request="properties.databaseRequest.value"
       :load="properties.loadCatalogue"
       :item="properties.loadItem"
+      :fields="detail.element.value?.field_schema ?? detail.multiple.value?.field_schema ?? []"
       @cancel="properties.databaseRequest.value = null"
       @apply="properties.applyDatabase"
     />

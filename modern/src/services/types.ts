@@ -426,7 +426,12 @@ export interface ProgramSettings {
   font_families?: string[];
   /** Fonts shipped with GElectrical (osifont, Iosevka). */
   bundled_fonts?: string[];
+  /** Window view state: panel widths and dialog sizes in px (settings.set_view). */
+  view?: Record<string, ViewValue>;
 }
+
+/** A view state value: a size or [width, height] in px. */
+export type ViewValue = number | number[];
 
 /** protection.curve_field */
 export interface CurveField {

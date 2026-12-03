@@ -23,6 +23,7 @@ import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
 import type { Editor } from "./useEditor";
 import type { Notice, Workspace } from "./useWorkspace";
+import { initViewState } from "../viewState";
 
 type PageErrors = Record<string, Record<string, string>>;
 
@@ -62,6 +63,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
       chartFamily: graph?.family ?? "",
       chartSize: graph?.size ? Math.round((graph.size * 4) / 3) : null,
     });
+    // Window view state (panel widths, dialog sizes) is read once
+    if (startup) initViewState(settings.view, (values) => client.setView(values));
     // The legacy dark theme setting (A13) selects the dark theme at start-up
     if (startup && settings.pages.Interface?.values.dark_mode === true) theme.setPreference("dark");
   }

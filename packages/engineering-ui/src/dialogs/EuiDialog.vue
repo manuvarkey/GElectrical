@@ -5,7 +5,9 @@
 
   Modal dialog for bounded tasks, built on Quasar's QDialog (focus trap and
   focus restore). Enter applies (outside multi-line fields and buttons),
-  Escape cancels; both are blocked while busy.
+  Escape cancels; both are blocked while busy. A `resizable` dialog has a
+  size grip at its lower right corner and reports the size the user drags
+  it to (`resize`), so the host can keep it.
 -->
 <template>
   <QDialog
@@ -18,8 +20,14 @@
     @update:model-value="update"
     @keydown="keydown"
     @show="emit('show')"
+    @before-hide="measure"
   >
-    <QCard class="eui-dialog" :style="{ width: `${width}px` }">
+    <QCard
+      ref="card"
+      class="eui-dialog"
+      :class="{ 'eui-dialog--resizable': resizable }"
+      :style="{ width: `${width}px`, height: height ? `${height}px` : undefined }"
+    >
       <header class="eui-dialog__header">
         <h2 :id="`${uid}-title`" class="eui-dialog__title">{{ title }}</h2>
         <button
@@ -65,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { useId } from "vue";
+import { onBeforeUnmount, ref, useId, watch } from "vue";
 import { QBtn, QCard, QDialog } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 
@@ -81,6 +89,10 @@ export interface EuiDialogProps {
   busy?: boolean;
   /** Card width in px (capped to the viewport). */
   width?: number;
+  /** Card height in px (capped to the viewport); default fits the content. */
+  height?: number;
+  /** The user can drag the lower right corner to resize the dialog. */
+  resizable?: boolean;
 }
 
 const props = withDefaults(defineProps<EuiDialogProps>(), {
@@ -90,10 +102,60 @@ const props = withDefaults(defineProps<EuiDialogProps>(), {
   applyDisabled: false,
   busy: false,
   width: 480,
+  height: undefined,
+  resizable: false,
 });
-const emit = defineEmits<{ "update:modelValue": [value: boolean]; apply: []; cancel: []; show: [] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: boolean];
+  apply: [];
+  cancel: [];
+  show: [];
+  /** Size the user resized a `resizable` dialog to (px, after the drag settles). */
+  resize: [width: number, height: number];
+}>();
 
 const uid = useId();
+const card = ref<{ $el: HTMLElement } | null>(null);
+let observer: ResizeObserver | undefined;
+let settle: ReturnType<typeof setTimeout> | undefined;
+let reported: [number, number] | null = null;
+let observed: HTMLElement | undefined;
+
+/** Reports the card size when the user changed it (the first call records the opening size). */
+function measure() {
+  const element = observed;
+  if (!element?.isConnected || !element.offsetWidth) return;
+  const size: [number, number] = [element.offsetWidth, element.offsetHeight];
+  if (!reported) reported = size;
+  else if (Math.abs(size[0] - reported[0]) > 2 || Math.abs(size[1] - reported[1]) > 2) {
+    reported = size;
+    emit("resize", size[0], size[1]);
+  }
+}
+
+function observe(element: HTMLElement | undefined) {
+  observer?.disconnect();
+  observed = props.resizable ? element : undefined;
+  reported = null;
+  if (!observed) return;
+  measure(); // the opening size
+  if (typeof ResizeObserver === "function") {
+    observer = new ResizeObserver(() => {
+      clearTimeout(settle);
+      settle = setTimeout(measure, 250);
+    });
+    observer.observe(observed);
+  }
+}
+
+watch(
+  () => card.value?.$el as HTMLElement | undefined,
+  (element) => observe(element),
+);
+onBeforeUnmount(() => {
+  clearTimeout(settle);
+  observer?.disconnect();
+});
 
 function update(value: boolean) {
   if (!value && props.busy) return;
@@ -138,6 +200,12 @@ function keydown(event: KeyboardEvent) {
   box-shadow: var(--eui-shadow);
   font-family: var(--eui-font-family);
   font-size: var(--eui-font-size);
+}
+.eui-dialog--resizable {
+  resize: both;
+  overflow: hidden;
+  min-width: 360px;
+  min-height: 240px;
 }
 .eui-dialog__header {
   display: flex;

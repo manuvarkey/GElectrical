@@ -278,4 +278,5 @@ Generated from the service registry
 | `session.list` | runtime | - | Open document sessions and the active one |
 | `settings.get` | runtime | - | Program settings pages with field schemas and values |
 | `settings.set` | runtime | `values` | Change program settings (``{page: {code: value}}``; not undoable, like the legacy dialog) |
+| `settings.set_view` | runtime | `values` | Save window view state such as panel widths and dialog sizes (``{key: size or [width, height]}`` in pixels; null removes a key) |
 <!-- END GENERATED METHOD TABLE -->

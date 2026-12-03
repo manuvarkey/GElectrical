@@ -8,16 +8,42 @@
   <EuiDialog
     :model-value="!!data"
     title="Coordination view"
-    :width="1100"
+    :width="size[0]"
+    :height="size[1]"
+    resizable
+    @resize="(w, h) => setView('coordination_dialog', [w, h])"
     @update:model-value="(open) => !open && emit('close')"
   >
-    <SplitPane v-if="data" class="coordination" :fraction="2 / 3" label="Resize the graph" :min-end="240">
+    <SplitPane
+      v-if="data"
+      class="coordination"
+      :fraction="2 / 3"
+      label="Resize the graph"
+      :min-end="240"
+      :collapsed="sideHidden"
+    >
       <template #start>
         <div class="coordination__main">
-          <div class="coordination__modes" role="radiogroup" aria-label="Protection">
-            <label v-for="mode in modes" :key="mode.id" class="eui-check">
-              <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
-            </label>
+          <div class="coordination__modes">
+            <span class="coordination__radios" role="radiogroup" aria-label="Protection">
+              <label v-for="mode in modes" :key="mode.id" class="eui-check">
+                <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
+              </label>
+            </span>
+            <button
+              type="button"
+              class="eui-plain-button coordination__side-toggle"
+              :aria-pressed="!sideHidden"
+              :aria-label="sideHidden ? 'Show curve details' : 'Hide curve details'"
+              :data-tooltip="
+                sideHidden ? 'Show the curve fields and parameters' : 'Hide the curve fields and parameters'
+              "
+              data-testid="coordination-side-toggle"
+              @click="toggleSide"
+            >
+              <EuiIcon name="chevron" :size="16" :class="{ 'coordination__side-icon--hidden': sideHidden }" />
+              {{ sideHidden ? "Show details" : "Hide details" }}
+            </button>
           </div>
           <div class="coordination__plot" data-testid="coordination-plot">
             <EuiLogLogPlot
@@ -98,6 +124,8 @@ import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { coordinationData } from "../charts";
 import type { Coordination } from "../services/types";
 import SplitPane from "./SplitPane.vue";
+import { setView, viewBox, viewSize } from "../viewState";
+import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 
 const props = withDefaults(
   defineProps<{
@@ -107,6 +135,15 @@ const props = withDefaults(
   }>(),
   { errors: () => ({}), parameterErrors: () => ({}) },
 );
+/** Curve details pane hidden (kept with the view state). */
+const sideHidden = ref(viewSize("coordination_side_hidden", 0) === 1);
+function toggleSide() {
+  sideHidden.value = !sideHidden.value;
+  setView("coordination_side_hidden", sideHidden.value ? 1 : 0);
+}
+
+/** Saved dialog size (read when the dialog opens). */
+const size = computed<[number, number]>(() => (props.data ? viewBox("coordination_dialog", [1100, 720]) : [1100, 720]));
 const emit = defineEmits<{
   close: [];
   export: [];
@@ -145,8 +182,10 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 </script>
 
 <style scoped>
+/* Fills the dialog, which the user can resize */
 .coordination {
-  height: min(70vh, 620px);
+  height: 100%;
+  min-height: 320px;
 }
 .coordination__main,
 .coordination__side {
@@ -162,7 +201,28 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 }
 .coordination__modes {
   display: flex;
+  align-items: center;
   gap: var(--eui-space-4);
+}
+.coordination__radios {
+  display: flex;
+  gap: var(--eui-space-4);
+}
+.coordination__side-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eui-space-1);
+  margin-left: auto;
+  padding: var(--eui-space-1) var(--eui-space-2);
+  border-radius: var(--eui-radius);
+  color: var(--eui-text-muted);
+}
+.coordination__side-toggle:hover {
+  background: var(--eui-hover);
+  color: var(--eui-text);
+}
+.coordination__side-icon--hidden {
+  transform: rotate(180deg);
 }
 .coordination__plot {
   flex: 1;

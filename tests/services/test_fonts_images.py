@@ -5,6 +5,7 @@ images (C01)."""
 import os
 import re
 import zlib
+import pytest
 
 from conftest import RADIAL, wait_job
 
@@ -80,3 +81,21 @@ def test_report_embeds_the_bundled_report_font(runtime, tmp_path):
     pdf = (tmp_path / 'report.pdf').read_bytes()
     assert any(name.endswith(b'+Iosevka') for name in pdf_fonts(pdf)), pdf_fonts(pdf)
     assert os.path.getsize(tmp_path / 'report.pdf') > 1000
+
+
+def test_view_state_is_validated_merged_and_persisted(runtime, tmp_path):
+    from modern.backend.protocol import ServiceError
+    from modern.backend.services.settings import SettingsStore
+    assert runtime.call('settings.get')['view'] == {}
+    view = runtime.call('settings.set_view', {'values': {'left_width': 260, 'library_dialog': [900, 600]}})
+    assert view == {'view': {'left_width': 260, 'library_dialog': [900, 600]}}
+    view = runtime.call('settings.set_view', {'values': {'left_width': None, 'right_width': 360}})
+    assert view['view'] == {'library_dialog': [900, 600], 'right_width': 360}
+    assert runtime.call('settings.get')['view'] == view['view']
+    for bad in ({'Bad-Key': 1}, {'left_width': -1}, {'left_width': 'wide'}, {'size': [1, 2, 3]},
+                {'left_width': True}):
+        with pytest.raises(ServiceError):
+            runtime.call('settings.set_view', {'values': bad})
+    store = SettingsStore(str(tmp_path), apply_style=False)
+    store.update_view({'coordination_dialog': [1000, 700]})
+    assert SettingsStore(str(tmp_path), apply_style=False).view == {'coordination_dialog': [1000, 700]}

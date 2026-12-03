@@ -1748,3 +1748,84 @@ No engineering result changed.
   calculation changed).
 - The full exported report PDF was not regenerated; a single report graph
   was rendered through WeasyPrint and viewed.
+
+## 2026-12-04 — Panel widths, resizable dialogs, library tree
+
+- Window view state (`settings.set_view`, `settings.get` → `view`): panel
+  widths and dialog sizes in pixels, kept by the backend settings store in
+  `view.json` next to `settings.ini` (the legacy app ignores it). The
+  frontend saves after a 600 ms pause and before the window closes
+  (`modern/src/viewState.ts`).
+- Side panels default to 260 px (elements) and 380 px (inspector); saved
+  widths override them.
+- `EuiDialog` takes `height` and `resizable` (size grip, `resize` event
+  after the drag settles and when the dialog closes). The library dialog
+  (960 x 620) and the coordination view (1100 x 720) are resizable and keep
+  their size.
+- Library dialog: categories in a tree, collapsed unless there is one
+  category or a search is active, with item counts; the list takes 60 % of
+  the width; Up/Down, Right/Left, Enter and double click.
+- Selection images beside their text in the field; field view, results and
+  inline graphs have 16 px side padding.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes |
+| `pixi run -e test test-services` | 192 passed, 12 skipped (new view state test) |
+| `python -m modern.backend --write-docs` | Method table updated |
+| `npm run e2e` | 25 passed, 1 failed: `editing.spec.ts` busbar width (ports 96, expected 128). The same test fails intermittently on `master` before this change (1 of 8 runs; 2 of 7 with it); it passes alone |
+| Browser (dev bridge) on `sample.gepro` | Default widths; a widened left panel kept after reload; tree collapsed with counts, keyboard selection shows values; library dialog resized and saved; coordination plot fills the dialog |
+
+### Not run or not verified
+
+- The Tauri window was not opened (saving on window close only in the browser).
+- ResizeObserver does not run while the browser pane is hidden; the size was
+  saved through the close fallback there. One drag saved an intermediate
+  size before the fallback existed; the final size is now also measured
+  when the dialog closes.
+
+## 2026-12-04 — Window size, drawing zoom and UI review items
+
+- Desktop window: the saved size (view state `window_size`,
+  `window_maximized`), or 90 % of the screen work area, kept inside the
+  screen and centred before the window shows (`restoreWindow`,
+  `onWindowResized` in `services/native.ts`; capabilities
+  `allow-set-size`, `allow-center`, `allow-maximize`).
+- Sheets open at 140 % from their top left corner (view state
+  `drawing_zoom`, 0 fits the sheet; the e2e harness sets 0). Program
+  settings now load before the first document so the view state applies
+  to it.
+- Ribbon captions one point smaller; caption width cap 86 px and no breaks
+  inside words, so "Coordinate" and "Clear results" show whole.
+- Library dialog: items indented under their category with guide lines;
+  values with the element's field captions and units; search matches
+  highlighted; open categories and the chosen item remembered per element
+  type while the app runs.
+- Selection images: caption beside the image unless it would take more
+  than about four lines (then below).
+- Large image tooltips go beside their element (left, then right).
+- Inspector captions stop at two lines; long ones get the whole caption as
+  tooltip.
+- Time-series results show min, mean and max (one row per series), read
+  from the summary text Python writes.
+- Coordination view: Hide/Show details collapses the curve pane (kept in
+  the view state).
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes (new `resultSummary` tests) |
+| `npm run e2e` | 26 passed (analysis test checks the min/mean/max summary; library test clicks a tree item) |
+| `cargo check` (`modern/src-tauri`) | Passes |
+| Browser (dev bridge) on `sample.gepro` | 140 % zoom from the top left; no clipped ribbon captions; tree guide lines, highlights, captions and units; summary grid; coordination pane toggle (plot 711 → 1066 px); image caption below the image in the 380 px panel |
+
+### Not run or not verified
+
+- Window size restore and saving were only type and capability checked;
+  the Tauri window was not opened.
+- In the browser pane's scaled viewport emulation the dialog and panel
+  sizes measured larger and were saved without a user change; a Playwright
+  probe at normal scale measured 960 x 620 and saved nothing.

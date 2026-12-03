@@ -14,6 +14,7 @@ by the frontend.
 """
 
 import copy
+import re
 import json
 import logging
 import os
@@ -29,6 +30,10 @@ from .common import validate_field_value
 log = logging.getLogger(__name__)
 
 MAX_RECENT_FILES = 10
+# Window view state (panel widths, dialog sizes): numbers or [width, height]
+VIEW_KEY = re.compile(r'^[a-z][a-z0-9_]{0,39}$')
+MAX_VIEW_KEYS = 32
+MAX_VIEW_SIZE = 10000
 GENERIC_FONTS = ('monospace', 'sans', 'sans-serif', 'serif', 'cursive', 'fantasy', 'system-ui')
 FONT_SETTINGS = (('drawing_font', 'Drawing Font'), ('graph_font', 'Graph Font'), ('report_font', 'Report Font'),
                  ('report_graph_font', 'Report Graph Font'))
@@ -87,11 +92,14 @@ class SettingsStore:
         self.filename = os.path.join(self.data_dir, 'settings.ini')
         self.recent_filename = os.path.join(self.data_dir, 'recent.json')
         self.recent_files = []
+        self.view_filename = os.path.join(self.data_dir, 'view.json')
+        self.view = {}
         self.library_dir = os.path.join(self.data_dir, 'database')
         self.values = new_program_settings()
         if persist:
             self._load()
             self._load_recent()
+            self._load_view()
         self.values['Paths']['library_path']['value'] = self.library_dir
         paths.set_user_library_dir(self.library_dir)
         self.check_fonts()
@@ -205,6 +213,64 @@ class SettingsStore:
         except OSError:
             log.warning('SettingsStore - _save_recent - recent files list not saved', exc_info=True)
 
+    @staticmethod
+    def _view_value(value):
+        """A view state value (a size or ``[width, height]``), or None"""
+        def size(item):
+            return (isinstance(item, (int, float)) and not isinstance(item, bool)
+                    and 0 <= item <= MAX_VIEW_SIZE)
+        if size(value):
+            return value
+        if isinstance(value, list) and len(value) == 2 and all(size(item) for item in value):
+            return list(value)
+        return None
+
+    def _load_view(self):
+        try:
+            with open(self.view_filename, 'r', encoding='utf-8') as fp:
+                stored = json.load(fp)
+            self.view = {key: value for key, value in
+                         ((key, self._view_value(value)) for key, value in stored.items()
+                          if isinstance(key, str) and VIEW_KEY.match(key))
+                         if value is not None}
+            self.view = dict(list(self.view.items())[:MAX_VIEW_KEYS])
+        except FileNotFoundError:
+            self.view = {}
+        except (OSError, ValueError, TypeError, AttributeError):
+            log.warning('SettingsStore - _load_view - view state unreadable, using defaults')
+            self.view = {}
+
+    def update_view(self, values):
+        """Merge window view state (``{key: size or [width, height]}``; None
+        removes a key) and save it"""
+        if not isinstance(values, dict) or not values:
+            raise invalid('Expected an object of view values', field='values')
+        view = dict(self.view)
+        for key, value in values.items():
+            if not isinstance(key, str) or not VIEW_KEY.match(key):
+                raise invalid('Invalid view key %r' % key, field='values')
+            if value is None:
+                view.pop(key, None)
+                continue
+            checked = self._view_value(value)
+            if checked is None:
+                raise invalid('View value of %r must be a size or [width, height] from 0 to %d'
+                              % (key, MAX_VIEW_SIZE), field='values.' + key)
+            view[key] = checked
+        if len(view) > MAX_VIEW_KEYS:
+            raise invalid('At most %d view values' % MAX_VIEW_KEYS, field='values')
+        self.view = view
+        if not self.persist:
+            return
+        try:
+            os.makedirs(self.data_dir, exist_ok=True)
+            temp = self.view_filename + '.tmp'
+            with open(temp, 'w', encoding='utf-8') as fp:
+                json.dump(self.view, fp, indent=1)
+            os.replace(temp, self.view_filename)
+        except OSError:
+            log.warning('SettingsStore - update_view - view state not saved', exc_info=True)
+
     def update(self, values):
         """Validate ``{page: {code: value}}`` completely, then apply and save"""
         if not isinstance(values, dict) or not values:
@@ -241,7 +307,9 @@ def get(ctx):
                            'size': store.effective_fonts['graph_font'][1]},
             # Empty family: the system font; size in points (None: default size)
             'interface_font': {'family': store.effective_fonts['interface_font'][0],
-                               'size': store.effective_fonts['interface_font'][1]}}
+                               'size': store.effective_fonts['interface_font'][1]},
+            # Window view state: panel widths and dialog sizes (settings.set_view)
+            'view': dict(store.view)}
 
 
 @runtime_method('settings.set')
@@ -249,6 +317,14 @@ def set_settings(ctx, values):
     """Change program settings (``{page: {code: value}}``; not undoable, like the legacy dialog)"""
     ctx.runtime.settings.update(values)
     return get(ctx)
+
+
+@runtime_method('settings.set_view')
+def set_view(ctx, values):
+    """Save window view state such as panel widths and dialog sizes
+    (``{key: size or [width, height]}`` in pixels; null removes a key)"""
+    ctx.runtime.settings.update_view(values)
+    return {'view': dict(ctx.runtime.settings.view)}
 
 
 @runtime_method('recent.list')

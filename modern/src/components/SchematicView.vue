@@ -192,6 +192,7 @@ import {
 } from "../schematic/tools";
 import type { Point, SceneElement } from "../schematic/types";
 import type { BackendScene, FloatingScene } from "../services/types";
+import { viewSize } from "../viewState";
 
 const props = withDefaults(
   defineProps<{
@@ -470,6 +471,16 @@ function zoomStep(direction: 1 | -1) {
   zoomTo(steppedScale(view.value.scale, direction), { x: size.value.width / 2, y: size.value.height / 2 });
 }
 
+/** Default zoom of a newly shown sheet in percent (view state `drawing_zoom`; 0 fits the sheet). */
+const DEFAULT_ZOOM = 140;
+
+/** A sheet opens at the default zoom from its top left corner, as the legacy drawing did. */
+function openingView() {
+  const zoom = viewSize("drawing_zoom", DEFAULT_ZOOM);
+  if (zoom > 0) setView({ scale: zoom / 100, tx: 0, ty: 0 });
+  else fit();
+}
+
 function fit() {
   setView(
     fitRect({ x: 0, y: 0, width: props.scene.width, height: props.scene.height }, size.value.width, size.value.height),
@@ -568,7 +579,7 @@ onMounted(() => {
   };
   measure();
   if (props.initialView) setView(props.initialView);
-  else fit();
+  else openingView();
   observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   observer?.observe(el);
 });

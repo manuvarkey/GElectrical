@@ -26,7 +26,7 @@ const graph = computed(() => resultGraph(props.field));
   position: relative;
   min-width: 0;
   height: 180px;
-  margin: var(--eui-space-1) var(--eui-space-2) var(--eui-space-2);
+  margin: var(--eui-space-1) var(--eui-space-6) var(--eui-space-2);
   border: var(--eui-border-width) solid var(--eui-border-soft);
   border-radius: var(--eui-radius);
   overflow: hidden;

@@ -25,6 +25,33 @@ export function formatResult(field: ResultField): string {
   return field.unit && text !== "–" ? `${text} ${field.unit}` : text;
 }
 
+export interface ResultSummary {
+  /** Series name (several series in one result), or empty. */
+  label: string;
+  min: string;
+  mean: string;
+  max: string;
+}
+
+const SUMMARY = /^(?:(.+?): )?\[(.+?) \| μ: (.+?) \| (.+?)\]$/;
+
+/**
+ * Minimum, mean and maximum of a time-series result, read from the summary
+ * text Python writes (`[min | μ: mean | max]`, one line per series); null
+ * for other results.
+ */
+export function resultSummary(field: ResultField): ResultSummary[] | null {
+  const value = field.value;
+  if (field.type !== "graph" || !Array.isArray(value) || typeof value[0] !== "string") return null;
+  const rows: ResultSummary[] = [];
+  for (const line of value[0].split("\n")) {
+    const match = SUMMARY.exec(line.trim());
+    if (!match) return null;
+    rows.push({ label: match[1] ?? "", min: match[2]!, mean: match[3]!, max: match[4]! });
+  }
+  return rows.length ? rows : null;
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 /**

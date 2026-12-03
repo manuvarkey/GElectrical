@@ -54,6 +54,8 @@ export async function activeSession(request: APIRequestContext): Promise<string>
 
 export async function startApp(page: Page) {
   await resetBackend(page.request);
+  // Sheets open fitted (default 140 %), so drawing coordinates stay on screen
+  await backend(page.request, "settings.set_view", { values: { drawing_zoom: 0 } });
   await page.goto("/");
   await expect(statusBar(page)).toContainText("Nothing selected");
   await expect(page.getByTestId("schematic")).toBeVisible();

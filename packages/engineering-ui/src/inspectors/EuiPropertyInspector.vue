@@ -42,10 +42,14 @@
             class="eui-inspector__caption"
             :class="{ 'eui-inspector__caption--error': !!errors[row.field.code] }"
             :for="row.kind === 'action' ? undefined : row.id"
-            :data-tooltip="row.field.tooltip || undefined"
+            :data-tooltip="row.field.tooltip || (row.field.caption.length > CLAMP_HINT ? row.field.caption : undefined)"
           >
-            {{ row.field.caption
-            }}<span v-if="row.field.unit" class="eui-visually-hidden"> ({{ row.field.unit }})</span>
+            <span class="eui-inspector__caption-text">{{ row.field.caption }}</span><span
+              v-if="row.field.unit"
+              class="eui-visually-hidden"
+            >
+              ({{ row.field.unit }})</span
+            >
           </component>
           <div
             class="eui-inspector__control"
@@ -150,7 +154,9 @@
                     :src="imageOf(row, scope.opt.value)"
                     alt=""
                   />
-                  {{ scope.opt.label }}
+                  <span class="eui-inspector__image-label" :style="imageLabelStyle(scope.opt.label)">{{
+                    scope.opt.label
+                  }}</span>
                 </span>
               </template>
             </QSelect>
@@ -351,6 +357,19 @@ function selectionImages(field: EuiFieldSchema): (string | undefined)[] | null {
   return urls.some(Boolean) ? urls : null;
 }
 
+/**
+ * Beside the image the caption needs about a quarter of its length per line
+ * to stay within four lines; where the row is narrower it wraps below the
+ * image (flex-basis in ch).
+ */
+/** Captions longer than this may be cut at two lines; their tooltip shows them whole. */
+const CLAMP_HINT = 24;
+
+function imageLabelStyle(label: unknown) {
+  const length = String(label ?? "").length;
+  return { flexBasis: `${Math.max(6, Math.ceil(length / 4))}ch` };
+}
+
 function imageOf(row: { field: EuiFieldSchema; images: (string | undefined)[] | null }, value: string) {
   const index = options(row.field).findIndex((option) => option.value === value);
   return index >= 0 ? row.images?.[index] : undefined;
@@ -379,13 +398,23 @@ function stringValue(code: string): string {
   background: #fff;
   border-radius: var(--eui-radius);
 }
+/* Image and text side by side; the text wraps next to the image and moves
+   below it when it would take more than about four lines */
 .eui-inspector__image-selected {
   padding: var(--eui-space-1) 0;
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--eui-space-2);
+  gap: var(--eui-space-3);
   min-width: 0;
+}
+.eui-inspector__image-label {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+  line-height: 1.25;
 }
 .eui-inspector {
   display: flex;
@@ -395,7 +424,7 @@ function stringValue(code: string): string {
   background: var(--eui-panel);
 }
 .eui-inspector__filter {
-  margin: var(--eui-space-4);
+  margin: var(--eui-space-4) var(--eui-space-6);
 }
 .eui-inspector__empty {
   margin: var(--eui-space-5) var(--eui-space-4);
@@ -403,10 +432,11 @@ function stringValue(code: string): string {
 }
 .eui-inspector__grid {
   display: grid;
-  grid-template-columns: minmax(80px, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(80px, 36%) minmax(0, 1fr);
   align-items: start;
   gap: var(--eui-space-2) var(--eui-space-4);
-  padding: var(--eui-space-2) var(--eui-space-4) var(--eui-space-4);
+  /* Room on both sides, also next to the panel's scroll bar */
+  padding: var(--eui-space-2) var(--eui-space-6) var(--eui-space-4);
 }
 .eui-inspector__heading {
   grid-column: 1 / -1;
@@ -426,6 +456,14 @@ function stringValue(code: string): string {
   min-height: var(--eui-control-height);
   color: var(--eui-text-muted);
   overflow-wrap: anywhere;
+}
+/* Long captions stop at two lines (the tooltip has the whole caption) */
+.eui-inspector__caption-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
 }
 .eui-inspector__caption--error {
   color: var(--eui-danger);
