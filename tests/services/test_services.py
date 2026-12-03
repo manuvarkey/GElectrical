@@ -502,6 +502,33 @@ def test_floating_scene_validates_its_input(runtime):
     assert placed['ports'] == _translated(floating['ports'], 4000, 4000)
 
 
+def test_field_edits_update_ports_without_a_scene(runtime, tmp_path):
+    # Ports follow the fields at once: sheet data, undo, redo and save must not
+    # wait for a scene render (intermittent e2e failure of the busbar width step)
+    sheet = first_sheet(runtime)
+    call = runtime.call
+    uid = call('drawing.insert', {'sheet': sheet, 'code': 'element_busbar', 'x': 4000, 'y': 4000,
+                                  'fields': {'n_top': 4}})['value']['uids'][0]
+
+    def spacing():
+        element = next(e for e in call('drawing.sheet', {'sheet': sheet})['elements'] if e['uid'] == uid)
+        return element['ports'][1][0] - element['ports'][0][0]
+
+    assert spacing() == 12 * 8
+    call('drawing.set_fields', {'uids': [uid], 'values': {'width': 16}})
+    assert spacing() == 16 * 8
+    call('history.undo')
+    assert spacing() == 12 * 8
+    call('history.redo')
+    assert spacing() == 16 * 8
+    path = str(tmp_path / 'ports.gepro')
+    call('project.save_as', {'path': path})
+    project = ProjectModel()
+    persistence.load_project(project, path)
+    stored_ports = [e for e in project.drawing_models[0].elements if e.code == 'element_busbar'][-1].ports
+    assert stored_ports[1][0] - stored_ports[0][0] == 16
+
+
 def test_palette_icons_are_svg_files(runtime):
     icons = runtime.call('catalog.icons')
     types = runtime.call('catalog.element_types', {'advanced': True})['types']

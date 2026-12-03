@@ -69,11 +69,23 @@ class ElementModel:
         self.text_extends = []
         self.schem_extends = []
         self.extents_stale = True  # Extents not computed since last change
+        # Ports and symbol not updated since a field edit (stored models keep their ports)
+        self.symbol_stale = False
     
     def set_text_field_value(self, code, value):
         if code in self.fields:
             self.fields[code]['value'] = value
             self.extents_stale = True
+            if not self.model_loading:
+                self.symbol_stale = True
+
+    def refresh_symbol(self):
+        """Update the symbol (ports) after field edits; a view drawing the
+        element does this anyway, headless callers (sheet data, connectivity,
+        analysis, save) must not see the ports of the previous field values"""
+        if self.symbol_stale:
+            self.symbol_stale = False
+            self.update_symbol()
             
     def get_text_field(self, code):
         if code in self.fields:
@@ -130,6 +142,7 @@ class ElementModel:
         self.y += dy
     
     def get_ports(self):
+        self.refresh_symbol()
         if self.orientation == 'vertical':
             ports_v = []
             for port in self.ports:
@@ -142,6 +155,7 @@ class ElementModel:
             return ports_h
         
     def get_ports_global(self):
+        self.refresh_symbol()
         if self.orientation == 'vertical':
             ports_v = []
             for port in self.ports:
@@ -155,6 +169,7 @@ class ElementModel:
         
     def get_model(self):
         """Get storage model"""
+        self.refresh_symbol()
         # Get reference for child
         return {'code': self.code,
                 'x': self.x,
@@ -197,6 +212,7 @@ class ElementModel:
                 ref = model['fields'].get('ref', {}).get('value', '')
                 raise ExpressionNotAllowed('Element %s %s, %s: %s' % (self.code, ref, stage, e)) from None
             self.extents_stale = True
+            self.symbol_stale = False
             
     def set_gid(self, gid):
         self.gid = gid
@@ -257,6 +273,7 @@ class ElementModel:
     def get_symbol_layers(self):
         """Ordered symbol layers [(kind, model, color), ...] where kind is
         'schem' or 'text' and color None means the element draw colour"""
+        self.symbol_stale = False
         self.update_symbol()
         color = None if self.symbol_active() else style.COLOR_INACTIVE
         return [('schem', self.schem_model, color), ('text', self.text_model, color)]
