@@ -7,6 +7,19 @@ body,
   overflow: hidden;
 }
 
+/* Desktop application: dragging over labels, buttons and panels does not
+   select their text; text fields keep normal selection */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Fonts bundled with GElectrical (A11; gelectrical/fonts/README.md): the
    drawing default osifont and the report default Iosevka, so the window draws
    the same text as the PDF output whether or not they are installed. */

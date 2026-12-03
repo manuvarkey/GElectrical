@@ -54,7 +54,14 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     document.documentElement.style.setProperty("--gel-drawing-font", family ? `"${family}"` : "");
     // Interface font (empty: system font); points to CSS pixels
     const ui = settings.interface_font;
-    theme.setFonts({ family: ui?.family ?? "", size: ui?.size ? Math.round((ui.size * 4) / 3) : null });
+    // Graph font (graph views and their PDF export)
+    const graph = settings.graph_font;
+    theme.setFonts({
+      family: ui?.family ?? "",
+      size: ui?.size ? Math.round((ui.size * 4) / 3) : null,
+      chartFamily: graph?.family ?? "",
+      chartSize: graph?.size ? Math.round((graph.size * 4) / 3) : null,
+    });
     // The legacy dark theme setting (A13) selects the dark theme at start-up
     if (startup && settings.pages.Interface?.values.dark_mode === true) theme.setPreference("dark");
   }

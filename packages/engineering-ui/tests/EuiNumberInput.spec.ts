@@ -69,7 +69,7 @@ describe("EuiNumberInput", () => {
     expect(input.attributes("aria-invalid")).toBe("true");
     expect(wrapper.text()).toContain("Rated power must be positive");
     await wrapper.setProps({ modelValue: 2, error: "" });
-    expect(input.element.value).toBe("2.00");
+    expect(input.element.value).toBe("2");
   });
 
   it("reverts with Escape and does not commit unchanged text", async () => {
@@ -77,7 +77,7 @@ describe("EuiNumberInput", () => {
     await input.setValue("9");
     await input.trigger("keydown", { key: "Escape" });
     expect(wrapper.emitted("revert")).toHaveLength(1);
-    expect(input.element.value).toBe("0.80");
+    expect(input.element.value).toBe("0.8");
     (input.element as HTMLInputElement).focus();
     await input.setValue("0.8");
     await blur(input.element as HTMLInputElement);

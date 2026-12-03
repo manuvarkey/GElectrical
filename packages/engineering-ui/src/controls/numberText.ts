@@ -7,11 +7,16 @@
 
 const plainNumber = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
-/** Formats `value` with `decimal` places; empty for null/undefined/non-finite. */
+/**
+ * Formats `value` rounded to at most `decimal` places, without trailing
+ * zeroes; empty for null/undefined/non-finite.
+ */
 export function formatNumber(value: number | null | undefined, decimal?: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "";
   if (decimal === undefined || decimal < 0) return String(value);
-  return value.toFixed(Math.min(20, Math.floor(decimal)));
+  const text = value.toFixed(Math.min(20, Math.floor(decimal)));
+  const trimmed = text.includes(".") ? text.replace(/\.?0+$/, "") : text;
+  return trimmed === "-0" ? "0" : trimmed;
 }
 
 /** Raw editing text: the full-precision value, unrounded. */

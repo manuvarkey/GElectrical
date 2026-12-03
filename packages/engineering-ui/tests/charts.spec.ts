@@ -16,7 +16,7 @@ import { axisCaption, formatEngineering, isDecade } from "../src/charts/format";
 import { buildCurveEditorOption, buildSeriesOption, seriesReadout } from "../src/charts/linearOption";
 import { MINOR_GRID_ID, buildLogLogOption, logLogReadout, minorGridValues } from "../src/charts/logLogOption";
 import { escapeHtml, rangeAt, valueAt } from "../src/charts/pick";
-import { FALLBACK_CHART_THEME, withAlpha } from "../src/charts/theme";
+import { FALLBACK_CHART_THEME, exportChartTheme, readChartTheme, withAlpha } from "../src/charts/theme";
 import type { EuiPoint } from "../src/charts/types";
 import { coordination, manyDevices, profiles, yearSeries } from "../stories/fixtures/charts";
 
@@ -157,6 +157,19 @@ describe("log-log option", () => {
     expect(svg).toContain("<pattern");
     expect((svg.match(/<path /g) ?? []).length).toBeGreaterThan(data.bands.length + data.series.length);
     expect(svg).toContain("Line protection");
+  });
+
+  it("exports multi-line, wrapped titles as well-formed SVG with a quoted font family", () => {
+    const quoted = { ...theme, fontFamily: "'Iosevka', sans-serif" };
+    const title = "A long protection coordination heading that needs wrapping\\nSecond line";
+    const option = buildLogLogOption({ ...data, title }, quoted, { zoom: false, width: 320 });
+    expect((option.title as { text: string }).text.split("\n")).toHaveLength(2);
+    expect((option.grid as { top: number }).top).toBeGreaterThan(28 + 17);
+    const svg = renderSvg(option, 320, 400);
+    // ECharts writes the family unescaped into style attributes: no double quotes
+    expect(svg).toContain("font-family:'Iosevka', sans-serif;");
+    expect(svg).not.toMatch(/font-family:"/);
+    expect(svg).toContain("Second line");
   });
 
   it("renders 25 devices", () => {
@@ -331,5 +344,21 @@ describe("EuiCurveEditor keyboard", () => {
     expect(plot.attributes("aria-invalid")).toBe("true");
     expect(wrapper.text()).toContain("Values must not exceed 1.2");
     wrapper.unmount();
+  });
+});
+
+describe("chart theme font", () => {
+  it("uses the host chart font in single quotes and exports it with light colours", () => {
+    const element = document.createElement("div");
+    element.style.setProperty("--eui-chart-font-family", '"Iosevka", sans-serif');
+    element.style.setProperty("--eui-chart-font-size", "11px");
+    document.body.append(element);
+    const read = readChartTheme(element);
+    element.remove();
+    expect(read.fontFamily).toBe("'Iosevka', sans-serif");
+    expect(read.fontSize).toBe(11);
+    const exported = exportChartTheme({ ...read, background: "#000000" });
+    expect(exported.background).toBe(FALLBACK_CHART_THEME.background);
+    expect(exported.fontFamily).toBe(read.fontFamily);
   });
 });

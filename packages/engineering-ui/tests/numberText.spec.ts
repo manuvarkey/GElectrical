@@ -4,8 +4,11 @@ import { formatNumber, parsePlainNumber, rawNumberText } from "../src/controls/n
 
 describe("formatNumber", () => {
   it("applies the display precision", () => {
-    expect(formatNumber(0.8, 2)).toBe("0.80");
-    expect(formatNumber(11.0004, 3)).toBe("11.000");
+    expect(formatNumber(0.8, 2)).toBe("0.8");
+    expect(formatNumber(11.0004, 3)).toBe("11");
+    expect(formatNumber(1.23456, 3)).toBe("1.235");
+    expect(formatNumber(1200, 2)).toBe("1200");
+    expect(formatNumber(-0.0004, 2)).toBe("0");
     expect(formatNumber(5, 0)).toBe("5");
   });
   it("keeps full precision without a decimal and blanks missing values", () => {

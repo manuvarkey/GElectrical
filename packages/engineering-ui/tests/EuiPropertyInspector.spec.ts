@@ -13,7 +13,7 @@ describe("EuiPropertyInspector", () => {
     const wrapper = setup();
     expect(wrapper.findAll("h3").map((heading) => heading.text())).toEqual(["General", "Rating"]);
     expect(wrapper.find('[data-field="hidden"]').exists()).toBe(false);
-    expect(wrapper.get<HTMLInputElement>('[data-field="sn_kva"] input').element.value).toBe("12.50");
+    expect(wrapper.get<HTMLInputElement>('[data-field="sn_kva"] input').element.value).toBe("12.5");
     expect(wrapper.get<HTMLInputElement>('[data-field="phases"] input').element.value).toBe("3");
     expect(wrapper.get<HTMLInputElement>('[data-field="mode"] input[type="checkbox"]').element.checked).toBe(true);
     expect(wrapper.find('[data-field="notes"] textarea').exists()).toBe(true);

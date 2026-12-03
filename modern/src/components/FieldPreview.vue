@@ -5,7 +5,7 @@
      action opens it in the graph dialog. -->
 <template>
   <div v-if="graph" class="preview" :class="{ 'preview--curve': graph.kind === 'loglog' }" :data-preview="field.code">
-    <GraphChart :graph="graph" compact />
+    <div class="preview__chart"><GraphChart :graph="graph" compact /></div>
   </div>
 </template>
 
@@ -22,7 +22,9 @@ const graph = computed(() => fieldGraph(props.field, props.value, props.profiles
 
 <style scoped>
 .preview {
-  /* Shrinks with the panel (the chart keeps its last pixel width otherwise) */
+  /* Shrinks with the panel: the chart is out of the flow, so its last pixel
+     width never holds the panel (or the results table) wide */
+  position: relative;
   min-width: 0;
   height: 180px;
   margin: 0 var(--eui-space-2) var(--eui-space-2);
@@ -32,5 +34,9 @@ const graph = computed(() => fieldGraph(props.field, props.value, props.profiles
 }
 .preview--curve {
   height: 220px;
+}
+.preview__chart {
+  position: absolute;
+  inset: 0;
 }
 </style>

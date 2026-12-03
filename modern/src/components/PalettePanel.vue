@@ -103,6 +103,9 @@ const groups = computed(() => {
   font-weight: 600;
 }
 .palette__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -110,10 +113,10 @@ const groups = computed(() => {
 .palette__item {
   display: flex;
   align-items: center;
-  gap: var(--eui-space-2);
+  gap: var(--eui-space-4);
   width: 100%;
   min-height: var(--eui-row-height);
-  padding: 2px var(--eui-space-2);
+  padding: 3px var(--eui-space-2);
   border: 0;
   border-radius: var(--eui-radius);
   background: transparent;
@@ -133,8 +136,8 @@ const groups = computed(() => {
 }
 .palette__icon {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 
 /* The whole selector goes inside :global(); Vue drops anything after it,

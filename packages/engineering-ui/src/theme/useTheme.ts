@@ -19,6 +19,10 @@ export interface EuiFontSettings {
   tableFamily?: string;
   /** Table font size in px (10–30); null or undefined follows the interface size. */
   tableSize?: number | null;
+  /** Chart font family; empty follows the interface font. */
+  chartFamily?: string;
+  /** Chart font size in px (6–30); null or undefined is one size below the interface font. */
+  chartSize?: number | null;
 }
 
 export interface EuiThemeController {
@@ -28,10 +32,13 @@ export interface EuiThemeController {
   /** Switch between light and dark (leaves "system"). */
   toggle(): void;
   setFonts(fonts: EuiFontSettings): void;
+  /** Counts `setFonts` calls (components that read font tokens watch it). */
+  fontsVersion: Readonly<Ref<number>>;
 }
 
 const preference = ref<EuiThemePreference>("system");
 const resolved = ref<EuiResolvedTheme>("light");
+const fontsVersion = ref(0);
 let root: HTMLElement | undefined;
 let media: MediaQueryList | undefined;
 let started = false;
@@ -65,6 +72,8 @@ export function normalizeFontSize(px: unknown): number | null {
   return typeof px === "number" && Number.isFinite(px) && px >= 10 && px <= 30 ? px : null;
 }
 
+const GENERIC_FAMILIES = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"]);
+
 function setFonts(fonts: EuiFontSettings) {
   if (!root) return;
   const style = root.style;
@@ -80,6 +89,16 @@ function setFonts(fonts: EuiFontSettings) {
     tableFamily ? `${JSON.stringify(tableFamily)}, var(--eui-font-family)` : "",
   );
   style.setProperty("--eui-table-font-size", tableSize ? `${tableSize}px` : "");
+  const chartFamily = normalizeFontFamily(fonts.chartFamily);
+  const chartSize =
+    typeof fonts.chartSize === "number" && fonts.chartSize >= 6 && fonts.chartSize <= 30 ? fonts.chartSize : null;
+  // Generic families (monospace, sans-serif...) must stay unquoted
+  const chartFont = GENERIC_FAMILIES.has(chartFamily.toLowerCase())
+    ? chartFamily.toLowerCase()
+    : `'${chartFamily.replace(/['"\\]/g, "")}', sans-serif`;
+  style.setProperty("--eui-chart-font-family", chartFamily ? chartFont : "");
+  style.setProperty("--eui-chart-font-size", chartSize ? `${chartSize}px` : "");
+  fontsVersion.value += 1;
 }
 
 const controller: EuiThemeController = {
@@ -92,6 +111,7 @@ const controller: EuiThemeController = {
     preference.value = resolved.value === "dark" ? "light" : "dark";
   },
   setFonts,
+  fontsVersion: readonly(fontsVersion),
 };
 
 /**

@@ -78,6 +78,26 @@ def _text_width(text, size):
     return len(text)*size*CHAR_WIDTH
 
 
+def _wrap_lines(text, size, width):
+    """Lines of ``text`` for a line ``width`` long: explicit line breaks
+    (newlines, or a literal backslash-n as typed in single-line fields) are
+    kept and longer lines wrap at spaces (a single long word overflows)"""
+    lines = []
+    for paragraph in str(text).replace('\\n', '\n').splitlines():
+        words = paragraph.split()
+        if not words:
+            continue
+        line = words[0]
+        for word in words[1:]:
+            if _text_width(line + ' ' + word, size) <= width:
+                line += ' ' + word
+            else:
+                lines.append(line)
+                line = word
+        lines.append(line)
+    return lines
+
+
 def _num(value):
     return format(value, '.2f').rstrip('0').rstrip('.') if math.isfinite(value) else '0'
 
@@ -222,18 +242,27 @@ class GraphImage():
             return face or 'sans-serif'
         return "'%s', sans-serif" % face
 
+    @staticmethod
+    def font_size():
+        """Text size (pt): the report graph font size, at most one point below
+        the report text size"""
+        size = float(style.REPORT_GRAPH_FONT_SIZE)
+        return max(min(size, float(style.REPORT_FONT_SIZE) - 1), 4.0)
+
     def render_svg(self, figsize=(512, 384)):
         """SVG document of the graph for an image of ``figsize`` pixels"""
         width = figsize[0]*PT_PER_INCH/PX_PER_INCH
         height = figsize[1]*PT_PER_INCH/PX_PER_INCH
-        size = float(style.REPORT_GRAPH_FONT_SIZE)
+        size = self.font_size()
         xvals = [v for model in self.models for v in model.xval]
         yvals = [v for model in self.models for v in model.yval]
         xaxis = Axis(self.xlim, xvals)
         yaxis = Axis(self.ylim, yvals)
 
-        # Layout: margins from the text around the plot area
-        top = MARGIN + (size*1.2 + LABEL_PAD if self.title else size*0.6)
+        # Layout: margins from the text around the plot area; the title wraps
+        # to the figure width
+        title_lines = _wrap_lines(self.title, size, width - 2*MARGIN) if self.title else []
+        top = MARGIN + (size*1.2*len(title_lines) + LABEL_PAD if title_lines else size*0.6)
         bottom = MARGIN + MAJOR_TICK + TICK_PAD + size + (LABEL_PAD + size*1.2 if self.xlabel else 0)
         # Two passes: tick labels depend on the plot height, the margin on the labels
         ymajor, yminor = yaxis.ticks(max(height - top - bottom, 10), size*(1.5 if yaxis.log else 2))
@@ -326,9 +355,14 @@ class GraphImage():
         for value, label in zip(ymajor, ylabels):
             if yaxis.inside(value):
                 add('<text x="%s" y="%s" text-anchor="end">%s</text>' % (_num(label_x), _num(py(value) + size*0.35), escape(label)))
-        if self.title:
-            add('<text x="%s" y="%s" text-anchor="middle">%s</text>'
-                % (_num(left + plot_w/2), _num(top - LABEL_PAD - size*0.25), escape(str(self.title))))
+        if title_lines:
+            # Centred on the plot unless a line would leave the figure
+            widest = max(_text_width(line, size) for line in title_lines)
+            centre = min(max(left + plot_w/2, MARGIN + widest/2), width - MARGIN - widest/2)
+            first = top - LABEL_PAD - size*0.25 - size*1.2*(len(title_lines) - 1)
+            add('<text text-anchor="middle">%s</text>' % ''.join(
+                '<tspan x="%s" y="%s">%s</tspan>' % (_num(centre), _num(first + size*1.2*index), escape(line))
+                for index, line in enumerate(title_lines)))
         if self.xlabel:
             add('<text x="%s" y="%s" text-anchor="middle">%s</text>'
                 % (_num(left + plot_w/2), _num(height - MARGIN - size*0.25), escape(str(self.xlabel))))

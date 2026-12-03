@@ -28,6 +28,8 @@ export function readChartTheme(element?: Element | null): EuiChartTheme {
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   const f = FALLBACK_CHART_THEME;
   const fontSize = Number.parseFloat(read("--eui-font-size", "13px"));
+  // Chart font (host setting) or one size below the interface font
+  const chartSize = Number.parseFloat(read("--eui-chart-font-size", ""));
   return {
     text: read("--eui-text", f.text),
     textMuted: read("--eui-text-muted", f.textMuted),
@@ -45,9 +47,19 @@ export function readChartTheme(element?: Element | null): EuiChartTheme {
       "fault-max": read("--eui-chart-fault-max", f.roles["fault-max"]),
       "fault-min": read("--eui-chart-fault-min", f.roles["fault-min"]),
     },
-    fontFamily: read("--eui-font-family", f.fontFamily),
-    fontSize: Number.isFinite(fontSize) ? Math.max(10, fontSize - 1) : f.fontSize,
+    // Single quotes: ECharts writes the family unescaped into SVG style attributes
+    fontFamily: (read("--eui-chart-font-family", "") || read("--eui-font-family", f.fontFamily)).replace(/"/g, "'"),
+    fontSize: Number.isFinite(chartSize)
+      ? chartSize
+      : Number.isFinite(fontSize)
+        ? Math.max(10, fontSize - 1)
+        : f.fontSize,
   };
+}
+
+/** Theme of exported charts: light colours with the font of `theme`. */
+export function exportChartTheme(theme: EuiChartTheme): EuiChartTheme {
+  return { ...FALLBACK_CHART_THEME, fontFamily: theme.fontFamily, fontSize: theme.fontSize };
 }
 
 /** `#rrggbb` with an alpha channel (other colour forms are returned unchanged). */

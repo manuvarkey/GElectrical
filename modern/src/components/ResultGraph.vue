@@ -4,7 +4,7 @@
      every point, limit and label comes from Python. -->
 <template>
   <div class="result-graph" :data-result-graph="field.code">
-    <GraphChart :graph="graph" compact />
+    <div class="result-graph__chart"><GraphChart :graph="graph" compact /></div>
   </div>
 </template>
 
@@ -21,12 +21,18 @@ const graph = computed(() => resultGraph(props.field));
 
 <style scoped>
 .result-graph {
-  /* Shrinks with the panel (the chart keeps its last pixel width otherwise) */
+  /* Shrinks with the panel: the chart is out of the flow, so its last pixel
+     width never holds the panel (or the results table) wide */
+  position: relative;
   min-width: 0;
   height: 180px;
   margin: var(--eui-space-1) var(--eui-space-2) var(--eui-space-2);
   border: var(--eui-border-width) solid var(--eui-border-soft);
   border-radius: var(--eui-radius);
   overflow: hidden;
+}
+.result-graph__chart {
+  position: absolute;
+  inset: 0;
 }
 </style>

@@ -236,6 +236,9 @@ def get(ctx):
             'bundled_fonts': fonts.bundled_families(),
             'drawing_font': {'family': store.effective_fonts['drawing_font'][0],
                              'size': store.effective_fonts['drawing_font'][1]},
+            # Graph views and their PDF export (size in points; None: default size)
+            'graph_font': {'family': store.effective_fonts['graph_font'][0],
+                           'size': store.effective_fonts['graph_font'][1]},
             # Empty family: the system font; size in points (None: default size)
             'interface_font': {'family': store.effective_fonts['interface_font'][0],
                                'size': store.effective_fonts['interface_font'][1]}}

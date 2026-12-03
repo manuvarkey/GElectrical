@@ -77,13 +77,36 @@ describe("EuiTooltips", () => {
     vi.useFakeTimers();
     wrappers.push(mount(EuiTooltips, { attachTo: holder() }));
     const page = host(
-      '<div data-tooltip="Rated current of the device" data-tooltip-heading="Rating"><input aria-label="value" /></div>',
+      '<div data-tooltip="Rated current of the device" data-tooltip-heading="Rating"><button aria-label="value"></button></div>',
     );
-    const input = page.querySelector("input")!;
-    input.focus();
+    const button = page.querySelector("button")!;
+    button.focus();
     await hover(page.firstElementChild!);
     expect(document.querySelector(".eui-tooltip__heading")!.textContent).toBe("Rating");
-    expect(input.getAttribute("aria-describedby")).toBe(document.querySelector(".eui-tooltip")!.id);
+    expect(button.getAttribute("aria-describedby")).toBe(document.querySelector(".eui-tooltip")!.id);
+  });
+
+  it("shows no help while a control inside is edited or its dropdown is open", async () => {
+    vi.useFakeTimers();
+    wrappers.push(mount(EuiTooltips, { attachTo: holder() }));
+    const page = host(
+      '<div data-tooltip="Rated current" id="a"><input aria-label="value" /></div>' +
+        '<div data-tooltip="Curve type" id="b"><div role="button" aria-expanded="true"></div></div>',
+    );
+    page.querySelector("input")!.focus();
+    await hover(page.querySelector("#a")!);
+    expect(document.querySelector(".eui-tooltip")).toBeNull();
+    await hover(page.querySelector("#b")!);
+    expect(document.querySelector(".eui-tooltip")).toBeNull();
+  });
+
+  it("shows the image of data-tooltip-image", async () => {
+    vi.useFakeTimers();
+    wrappers.push(mount(EuiTooltips, { attachTo: holder() }));
+    const page = host('<div data-tooltip-heading="Laying" data-tooltip-image="data:image/svg+xml,%3Csvg/%3E">A1</div>');
+    await hover(page.firstElementChild!);
+    expect(document.querySelector(".eui-tooltip__heading")!.textContent).toBe("Laying");
+    expect(document.querySelector<HTMLImageElement>(".eui-tooltip__image")!.src).toContain("data:image/svg+xml");
   });
 
   it("closes on pointer down", async () => {

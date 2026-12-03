@@ -3,7 +3,7 @@
 
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
-import { INSIDE, insideLegend, pickerLabel } from "./optionParts";
+import { chartTitle, INSIDE, insideLegend, pickerLabel } from "./optionParts";
 import { readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
 import type { EuiAxisSpec, EuiChartTheme, EuiPoint, EuiSeries } from "./types";
@@ -136,6 +136,8 @@ export interface EuiSeriesChartOptions {
   picker?: boolean;
   /** Points per series above which sampling and progressive rendering start. */
   largeThreshold?: number;
+  /** Chart width in pixels: long titles wrap to it (exports). */
+  width?: number;
 }
 
 /**
@@ -172,10 +174,11 @@ export function buildSeriesOption(
   const picker = options.picker ?? true;
   const step = options.step ?? false;
   const title = compact ? undefined : options.title;
+  const heading = chartTitle(title, theme, options.width);
   const total = series.reduce((sum, item) => sum + item.points.length, 0);
   const grid = compact
     ? { left: 52, right: 10, top: 10, bottom: 36 }
-    : { left: 60, right: 16, top: title ? 32 : 14, bottom: 40 };
+    : { left: 60, right: 16, top: heading.height ? 14 + heading.height : 14, bottom: 40 };
   return {
     animation: false,
     backgroundColor: "transparent",
@@ -186,13 +189,7 @@ export function buildSeriesOption(
         description: `${options.title ?? "Series chart"}: ${series.length} series, ${total} points. ${axisCaption(options.x.label, options.x.unit)} against ${axisCaption(options.y.label, options.y.unit)}.`,
       },
     },
-    title: {
-      show: !!title,
-      text: title ?? "",
-      left: "center",
-      top: 0,
-      textStyle: { ...textStyle, fontSize: theme.fontSize + 1 },
-    },
+    title: heading.option,
     grid,
     legend: legend ? insideLegend(theme, grid) : { show: false },
     color: theme.palette,

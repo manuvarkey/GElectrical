@@ -28,7 +28,11 @@ CURVE = {'mode': constants.GRAPH_DATATYPE_POLYGON, 'title': 'Breaker',
 
 
 def texts(root):
-    return [element.text for element in root.iter(SVG + 'text')]
+    return [''.join(element.itertext()) for element in root.iter(SVG + 'text')]
+
+
+def title_lines(root):
+    return [tspan.text for tspan in root.iter(SVG + 'tspan')]
 
 
 def test_svg_is_well_formed_and_sized_like_the_former_figure():
@@ -36,6 +40,29 @@ def test_svg_is_well_formed_and_sized_like_the_former_figure():
     assert root.tag == SVG + 'svg'
     assert root.get('width') == '180pt' and root.get('height') == '180pt'  # 200 px at 80 px/in
     assert 'Q1 <protection>' in texts(root)  # escaped in the SVG, intact when parsed
+
+
+def test_title_keeps_line_breaks_and_wraps_to_the_figure():
+    image = GraphImage(constants.GRAPH_PROT_CURRENT_LIMITS, constants.GRAPH_PROT_TIME_LIMITS,
+                       'A long protection device heading that is wider than the figure\nSecond line\\nThird',
+                       'Current (A)', 'Time (s)')
+    image.add_plots([CURVE])
+    root = ET.fromstring(image.render_svg((200, 200)))
+    lines = title_lines(root)
+    assert len(lines) > 3
+    assert lines[-2:] == ['Second line', 'Third']
+    size = float(root.get('font-size'))
+    for line in lines:
+        assert len(line)*size*0.6 <= 180 - 8  # estimated width inside the margins
+
+
+def test_graph_text_is_one_point_below_the_report_text(monkeypatch):
+    from gelectrical.core import style
+    monkeypatch.setattr(style, 'REPORT_FONT_SIZE', 10)
+    monkeypatch.setattr(style, 'REPORT_GRAPH_FONT_SIZE', 10)
+    assert protection_graph([CURVE]).get('font-size') == '9'
+    monkeypatch.setattr(style, 'REPORT_GRAPH_FONT_SIZE', 7)
+    assert protection_graph([CURVE]).get('font-size') == '7'
 
 
 def test_log_axes_label_decades():

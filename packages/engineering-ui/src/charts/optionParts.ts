@@ -53,3 +53,40 @@ export function pickerLabel(theme: EuiChartTheme, formatter: (value: number) => 
     padding: [3, 5],
   };
 }
+
+/** Estimated text advance per character (em) for wrapping estimates. */
+const CHAR_WIDTH = 0.55;
+
+/**
+ * Chart title: explicit line breaks (newlines, or a literal `\n` as typed in
+ * single-line fields) are kept; with a chart `width` long lines wrap. Returns
+ * the title option and the height it takes (for the grid top margin).
+ */
+export function chartTitle(title: string | undefined, theme: EuiChartTheme, width?: number) {
+  const text = (title ?? "").replace(/\\n/g, "\n").trim();
+  const fontSize = theme.fontSize + 1;
+  const lineHeight = Math.round(fontSize * 1.3);
+  const available = width && width > 80 ? width - 32 : undefined;
+  const lines = text
+    ? text.split("\n").reduce((count, line) => {
+        const advance = line.length * fontSize * CHAR_WIDTH;
+        return count + (available ? Math.max(1, Math.ceil(advance / available)) : 1);
+      }, 0)
+    : 0;
+  return {
+    option: {
+      show: !!text,
+      text,
+      left: "center",
+      top: 0,
+      textStyle: {
+        color: theme.text,
+        fontFamily: theme.fontFamily,
+        fontSize,
+        lineHeight,
+        ...(available ? { width: available, overflow: "break" as const } : {}),
+      },
+    },
+    height: lines * lineHeight,
+  };
+}

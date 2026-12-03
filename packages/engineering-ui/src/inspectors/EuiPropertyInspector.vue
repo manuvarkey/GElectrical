@@ -51,7 +51,8 @@
             class="eui-inspector__control"
             :data-field="row.field.code"
             :data-tooltip="row.field.tooltip || undefined"
-            :data-tooltip-heading="row.field.tooltip ? row.field.caption : undefined"
+            :data-tooltip-heading="row.field.tooltip || row.images ? row.field.caption : undefined"
+            :data-tooltip-image="row.images ? imageOf(row, stringValue(row.field.code)) : undefined"
           >
             <QBtn
               v-if="row.locked"
@@ -145,7 +146,7 @@
                 <span class="eui-inspector__image-selected">
                   <img
                     v-if="imageOf(row, scope.opt.value)"
-                    class="eui-inspector__image eui-inspector__image--small"
+                    class="eui-inspector__image"
                     :src="imageOf(row, scope.opt.value)"
                     alt=""
                   />
@@ -367,19 +368,21 @@ function stringValue(code: string): string {
 </script>
 
 <style scoped>
+/* Selection images at their own size (90 x 60 px), as in the legacy field
+   view, in the list and for the selected entry; the tooltip shows the
+   selected one large */
 .eui-inspector__image {
-  width: 48px;
-  height: 48px;
+  flex: none;
+  width: 90px;
+  height: 60px;
   object-fit: contain;
   background: #fff;
   border-radius: var(--eui-radius);
 }
-.eui-inspector__image--small {
-  width: 20px;
-  height: 20px;
-}
 .eui-inspector__image-selected {
+  padding: var(--eui-space-1) 0;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--eui-space-2);
   min-width: 0;

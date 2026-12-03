@@ -1701,3 +1701,50 @@ so a slow dev page load looks like a slow interface.
   avoids canvas scaling.
 - Regression baseline and legacy smoke test were not run (no engine
   calculation changed; `reports/export.py` gained `export_svg_pdf` only).
+
+## 2026-12-04 — Graph fonts, report graph titles and inspector polish
+
+Owner feedback after the header bar and graph view work:
+
+- Graph views and their PDF export use the program setting *Graph Font*
+  (`settings.get` returns `graph_font`; EngineeringUI `setFonts` takes
+  `chartFamily`/`chartSize` and sets `--eui-chart-font-*`). Exported charts
+  keep the light colours with that font; the PDF CSS now carries the
+  bundled `@font-face` rules. Font families are written in single quotes
+  because ECharts' SVG string output does not escape `"` in `style`.
+- Report graphs (`reports/graph.py`): titles keep line breaks (newlines and
+  a literal `\n`) and wrap to the figure width; text size is the report
+  graph font size, at most one point below the report text size. ECharts
+  titles keep the same line breaks and wrap to the export width.
+- Inline result and field graphs are out of the layout flow, so the results
+  panel shrinks after it was widened.
+- Damage and starting curve points are 7 px filled circles (series chart
+  points are 5 px empty circles with a 2 px stroke).
+- The window text is not selectable by dragging (inputs still are).
+- No tooltip while a control inside its element is edited or a dropdown in
+  it is open; `data-tooltip-image` shows a large image.
+- Number fields drop trailing zeroes (`formatNumber`).
+- Selection images at their own size (90 x 60 px) in the list and the
+  selected entry, 400 px high in the tooltip, as in the legacy field view.
+- Element palette: 28 px icons, more space between icon and name and
+  between entries.
+
+No engineering result changed.
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passes (Vitest 31 + 5 files; tests updated for trailing zeroes and editing tooltips; new title, chart font and image tooltip tests) |
+| `pixi run -e test test-services` | 191 passed, 12 skipped |
+| `pytest tests/engine/test_report_graph.py tests/engine/test_fonts.py` | Passes (new title wrap and font size tests) |
+| Browser (dev bridge) on `sample.gepro` | Trailing zeroes gone; laying type images 90 x 60 in list and field; large image tooltip; no tooltip with the dropdown open; result graph 536 px → 240 px with the panel; graph dialog Export PDF embeds Iosevka (the owner's graph font) |
+
+### Not run or not verified
+
+- `npm run build-storybook` and `npm run e2e` were not run.
+- The Tauri window was not opened.
+- Regression baseline and legacy smoke test were not run (no engine
+  calculation changed).
+- The full exported report PDF was not regenerated; a single report graph
+  was rendered through WeasyPrint and viewed.

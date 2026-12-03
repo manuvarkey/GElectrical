@@ -44,7 +44,7 @@ import ChartToolbar from "./ChartToolbar.vue";
 import EuiChart from "./EuiChart.vue";
 import { renderSvg, type ECharts, type EuiChartRenderer } from "./echarts";
 import { buildSeriesOption, seriesReadout } from "./linearOption";
-import { FALLBACK_CHART_THEME } from "./theme";
+import { exportChartTheme } from "./theme";
 import { useChartTheme } from "./useChartTheme";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
@@ -146,10 +146,12 @@ function reset() {
 
 /** SVG document for export: light theme, title, legend as shown, full range. */
 function exportDocument(width?: number, height?: number): string {
+  const exportTheme = exportChartTheme(theme.value);
   const box = root.value?.getBoundingClientRect();
   const w = width ?? Math.max(640, Math.round(box?.width ?? 0));
   const h = height ?? Math.max(400, Math.round((box?.height ?? 0) - 36));
-  const exported = buildSeriesOption(props.series, FALLBACK_CHART_THEME, {
+  const exported = buildSeriesOption(props.series, exportTheme, {
+    width: w,
     title: props.title || undefined,
     x: props.x,
     y: props.y,
@@ -159,7 +161,7 @@ function exportDocument(width?: number, height?: number): string {
     picker: false,
     largeThreshold: props.largeThreshold,
   });
-  return renderSvg({ ...exported, backgroundColor: FALLBACK_CHART_THEME.background }, w, h);
+  return renderSvg({ ...exported, backgroundColor: exportTheme.background }, w, h);
 }
 
 function exportSvg() {

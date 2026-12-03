@@ -369,8 +369,10 @@ def export_svg_pdf(svg, filename_pdf):
     try:
         html_out = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Graph</title></head>'
                     '<body>' + svg + '</body></html>')
-        css_out = ('@page { size: %.2fpx %.2fpx; margin: 0 } html, body { margin: 0; padding: 0 } '
-                   'svg { display: block }' % (width, height))
+        # Bundled fonts (the graph font may be one of them)
+        css_out = fonts.css_font_faces() + (
+            '@page { size: %.2fpx %.2fpx; margin: 0 } html, body { margin: 0; padding: 0 } '
+            'svg { display: block }' % (width, height))
         filename_html = os.path.join(folder, 'graph.html')
         filename_css = os.path.join(folder, 'graph.css')
         with open(filename_html, 'w', encoding='utf-8') as file:

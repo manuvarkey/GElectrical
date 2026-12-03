@@ -8,7 +8,9 @@
   delay) and on keyboard focus: its accessible name is the heading and the
   `data-tooltip` text the detail below it. Escape, a click or leaving the
   element closes it. `data-tooltip-heading` overrides the heading, for
-  example a field caption on a wrapper around a control. Use it instead of
+  example a field caption on a wrapper around a control.
+  `data-tooltip-image` adds a large image (URL) below the text, for example
+  the picture of the selected entry of a list. Use it instead of
   `title`, which the platform draws unthemed and never shows on keyboard
   focus.
 -->
@@ -20,12 +22,14 @@
       ref="panel"
       role="tooltip"
       class="eui-tooltip"
+      :class="{ 'eui-tooltip--image': !!content.image }"
       :style="placement ? { left: `${placement.left}px`, top: `${placement.top}px` } : { visibility: 'hidden' }"
     >
       <strong class="eui-tooltip__heading" :aria-hidden="content.detail ? 'true' : undefined">{{
         content.heading
       }}</strong>
       <span v-if="content.detail" class="eui-tooltip__detail">{{ content.detail }}</span>
+      <img v-if="content.image" class="eui-tooltip__image" :src="content.image" alt="" @load="position" />
     </div>
   </Teleport>
 </template>
@@ -42,7 +46,7 @@ const props = withDefaults(defineProps<EuiTooltipsProps>(), { delay: 300 });
 
 const tooltipId = `eui-tooltip-${useId()}`;
 const panel = ref<HTMLElement>();
-const content = ref<{ heading: string; detail: string }>();
+const content = ref<{ heading: string; detail: string; image?: string }>();
 const placement = ref<{ left: number; top: number }>();
 let anchor: HTMLElement | undefined;
 // The element the help describes: the focused control inside the anchor, or the anchor.
@@ -58,6 +62,17 @@ function isElement(value: unknown): value is HTMLElement {
 }
 function isNode(value: unknown): value is Node {
   return typeof (value as Node | null)?.nodeType === "number";
+}
+
+const EDITING =
+  "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, " +
+  "[contenteditable='true'], [role=combobox], [aria-expanded='true']";
+
+/** A control inside `element` has focus for editing, or a dropdown in it is open. */
+function editing(element: HTMLElement): boolean {
+  if (element.matches("[aria-expanded='true']") || element.querySelector("[aria-expanded='true']")) return true;
+  const focused = document.activeElement;
+  return isElement(focused) && element.contains(focused) && focused.matches(EDITING);
 }
 
 function describe(element: HTMLElement, add: boolean) {
@@ -120,11 +135,12 @@ function heading(element: HTMLElement): string {
 }
 
 async function show(element: HTMLElement) {
-  if (anchor !== element || !element.isConnected) return close();
-  const detail = element.dataset.tooltip?.trim();
-  if (!detail) return close();
+  if (anchor !== element || !element.isConnected || editing(element)) return close();
+  const detail = element.dataset.tooltip?.trim() ?? "";
+  const image = element.dataset.tooltipImage?.trim() || undefined;
+  if (!detail && !image) return close();
   const title = heading(element);
-  content.value = { heading: title || detail, detail: title && detail !== title ? detail : "" };
+  content.value = { heading: title || detail, detail: title && detail !== title ? detail : "", image };
   if (content.value.detail) {
     const focused = document.activeElement;
     described = isElement(focused) && focused !== element && element.contains(focused) ? focused : element;
@@ -141,8 +157,9 @@ async function show(element: HTMLElement) {
 
 function enter(target: EventTarget | null, delay: number) {
   if (!isElement(target)) return;
-  const element = target.closest<HTMLElement>("[data-tooltip]");
+  const element = target.closest<HTMLElement>("[data-tooltip], [data-tooltip-image]");
   if (!element) return;
+  if (editing(element)) return close();
   clearTimeout(hideTimer);
   if (element === anchor) return;
   close();
@@ -188,7 +205,10 @@ function pointerOut(event: PointerEvent) {
 }
 
 function focusIn(event: FocusEvent) {
-  if (isElement(event.target) && event.target.matches(":focus-visible")) enter(event.target, 0);
+  if (!isElement(event.target)) return;
+  // Editing starts: no help over the control (or its dropdown)
+  if (event.target.matches(EDITING)) return close();
+  if (event.target.matches(":focus-visible")) enter(event.target, 0);
 }
 
 function focusOut(event: FocusEvent) {
@@ -196,7 +216,7 @@ function focusOut(event: FocusEvent) {
 }
 
 function escape(event: KeyboardEvent) {
-  if (event.key === "Escape") close();
+  if (event.key === "Escape" || (anchor && editing(anchor))) close();
 }
 
 onMounted(() => {
@@ -251,5 +271,17 @@ onBeforeUnmount(() => {
 }
 .eui-tooltip__detail {
   color: var(--eui-text-muted);
+}
+.eui-tooltip--image {
+  max-inline-size: calc(100vw - 16px);
+}
+.eui-tooltip__image {
+  display: block;
+  block-size: min(400px, 60vh);
+  inline-size: auto;
+  max-inline-size: calc(100vw - 40px);
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--eui-radius);
 }
 </style>

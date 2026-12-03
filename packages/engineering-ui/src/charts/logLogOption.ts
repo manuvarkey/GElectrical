@@ -10,7 +10,7 @@
 import type { CustomSeriesRenderItem } from "echarts/types/dist/option";
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
-import { INSIDE, insideLegend, pickerLabel } from "./optionParts";
+import { chartTitle, INSIDE, insideLegend, pickerLabel } from "./optionParts";
 
 export { INSIDE };
 import { rangeAt, readoutHeader, readoutLine, valueAt } from "./pick";
@@ -36,6 +36,8 @@ export interface EuiLogLogOptions {
   hatch?: boolean;
   /** Small inline plot: no title and narrow margins (combine with `zoom` and `legend` off). */
   compact?: boolean;
+  /** Chart width in pixels: long titles wrap to it (exports). */
+  width?: number;
 }
 
 export const MINOR_GRID_ID = "__eui_minor_grid";
@@ -180,8 +182,10 @@ export function buildLogLogOption(
     hatch = true,
     compact = false,
     picker = true,
+    width,
   } = options;
   const title = compact ? undefined : data.title;
+  const heading = chartTitle(title, theme, width);
   const colour = (index: number) => theme.palette[index % theme.palette.length]!;
   const textStyle = { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize };
   const xUnit = data.x.unit;
@@ -213,7 +217,9 @@ export function buildLogLogOption(
       data: logPoints(curve.points),
       showSymbol: !!curve.showPoints,
       symbol: "circle",
-      symbolSize: 5,
+      // Filled points as large as the series chart points (5 px empty
+      // circles with a 2 px stroke)
+      symbolSize: 7,
       clip: true,
       z: isSelected ? 5 : 3,
       color: lineColour,
@@ -283,7 +289,7 @@ export function buildLogLogOption(
   const grid = {
     left: compact ? 58 : 64,
     right: compact ? 10 : 16,
-    top: title ? 28 : compact ? 8 : 12,
+    top: heading.height ? 11 + heading.height : compact ? 8 : 12,
     bottom: compact ? 38 : 44,
     containLabel: false,
   };
@@ -299,13 +305,7 @@ export function buildLogLogOption(
           `${data.markers.length} markers. ${axisCaption(data.x.label, xUnit)} against ${axisCaption(data.y.label, yUnit)}.`,
       },
     },
-    title: {
-      show: !!title,
-      text: title ?? "",
-      left: "center",
-      top: 0,
-      textStyle: { ...textStyle, fontSize: theme.fontSize + 1 },
-    },
+    title: heading.option,
     grid,
     xAxis: {
       ...logAxis(data.x, theme, "x"),

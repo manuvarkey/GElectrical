@@ -41,7 +41,7 @@ export const Narrow: Story = {
 export const Keyboard: Story = {
   play: async ({ canvasElement, args }) => {
     const input = within(canvasElement).getByRole("textbox", { name: "Rated power (kVA)" });
-    await expect(input).toHaveValue("12.50");
+    await expect(input).toHaveValue("12.5");
     await userEvent.click(input);
     await expect(input).toHaveValue("12.5");
     await userEvent.clear(input);
@@ -54,6 +54,6 @@ export const Keyboard: Story = {
     await userEvent.type(input, "15{Enter}");
     await expect(args.onCommit).toHaveBeenLastCalledWith({ text: "15", value: 15 });
     await userEvent.tab();
-    await expect(input).toHaveValue("15.00");
+    await expect(input).toHaveValue("15");
   },
 };
