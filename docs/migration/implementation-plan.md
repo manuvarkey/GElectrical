@@ -438,8 +438,10 @@ later option (Q14).
 
 ## M14 — Distribution
 
-Status: **deferred (owner decision 2026-12-01): the remaining packaging
-work is taken up last, after the application has stabilised.** The first
+Status: **resumed (owner decision 2026-12-04; deferred on 2026-12-01).**
+First local Windows NSIS build on 2026-12-04 (215 MiB, release-layout
+autorun passed; install, double-click opening and uninstall checked by the
+owner; [validation log](validation.md)). The first
 part is merged (PR #44, `feat/m14-distribution`);
 [ADR 0027](../decisions/0027-distribution.md) (proposed), evidence in the
 [validation log](validation.md) M14 entry. Packages, file association and the

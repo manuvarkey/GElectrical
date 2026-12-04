@@ -1930,3 +1930,71 @@ is rewritten in a separate pass.
 - `archive/gtk` is local only; pushing it is for the owner.
 - User manual (Sphinx) still describes the GTK interface; rewrite is a
   separate pass. Release notes listing every Changed row are not written.
+
+## 2026-12-04 — M14 resumed: first local Windows NSIS build (branch `claude/next-milestone-c35cf2`)
+
+Owner decision of 2026-12-04: M14 packaging is resumed (it was deferred on
+2026-12-01). Built from `f3e49e5` (M15) on Windows 11 (26200, 12 threads)
+with the local toolchain (pixi `bundle` environment, Node 24.20, Cargo
+1.99, Tauri CLI 2.12.4); no code changed. The WeasyPrint 70.0
+`weasyprint-windows-onedir` executable was reused from an earlier local
+extraction (the bundle script checks its version against the pinned
+package).
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e bundle bundle-backend --weasyprint-dir <onedir>` | Passed: 905.0 MB, 2,319 files; import check 8.86 s. MKL accounts for the size gap to Linux (541.9 MB in the M15 entry) |
+| `tools/sidecar_smoke.py --fresh-cache --runs 1 --backend <exe> --weasyprint <exe>` | OK: ready 0.65 s, open 0.07 s, scene 0.03 s, analysis 11.26 s then 4.37 s, report 5.81 s, drawing 0.18 s; warm-up 2.51 s; backend exited 0.12 s after its parent was killed |
+| `npm run tauri:build:windows -- --bundles nsis` | Passed: `GElectrical_2.0.0_x64-setup.exe`, 215.20 MiB (unsigned) |
+| Release-layout autorun (`target/release/gelectrical.exe`, `GELECTRICAL_POC_AUTORUN=1`) | `ok: true`, 30.8 s in all: window script 0.93 s, first response 2.57 s (sidecar `ready_ms` 2,966, the warm-up starts at once), open 0.11 s, analysis 14.11 s then 4.46 s, report HTML + PDF through the WeasyPrint executable 7.58 s, drawing PDF 0.24 s; no `gelectrical-backend` or `weasyprint` process left afterwards |
+
+Observed, not investigated: the frozen sidecar logs `Fontconfig error:
+Cannot load default config file` at start-up; the bundled fonts still
+register (`{'fontconfig': True, 'gdi': True}`) and the report and drawing
+exported.
+
+### Not run or not verified
+
+- The installer was not run. This machine has an earlier machine-wide
+  *GElectrical 0.1.0* install (M5 proof of concept) in
+  `C:\Program Files\GElectrical`; upgrading it needs elevation. So the
+  install, `.gepro` double-click (A03), Start-menu entry, uninstall and the
+  clean-machine check (G01) are still open, as are the packaged Open/Save As
+  dialogs and the window close guard (A02, A06, A07).
+- The autorun was the unbundled release layout (resources next to the
+  executable), not an installed copy.
+- First analysis 11–14 s cold and 4.4 s warm stay above the
+  [packaging §6](../architecture/packaging.md#6-startup-performance-targets-to-confirm-in-m5)
+  targets (< 10 s, < 3 s); installer size and start-time targets still need
+  the owner's agreement.
+- The release workflow, Linux, Snap, Flatpak and macOS builds were not run.
+
+## 2026-12-04 — M14: Windows NSIS install checked by the owner (branch `claude/next-milestone-c35cf2`)
+
+The owner installed `GElectrical_2.0.0_x64-setup.exe` from the previous
+entry over the earlier *GElectrical 0.1.0* install on the same Windows 11
+machine and reported every check working: installation (SmartScreen and
+elevation prompts approved by the owner), the Start-menu entry, opening
+`sample.gepro` by double-click in Explorer (A03), *Open* and *Save as*
+through the native dialogs (A02, A06), the unsaved-change guard on closing
+the window (A07) and the uninstaller.
+
+After the uninstall (checked with PowerShell): no uninstall registry entry,
+no `C:\Program Files\GElectrical`, no Start-menu shortcut and no running
+process. Left behind: an empty `HKLM\Software\Classes\.gepro` key holding
+only a `GElectrical project_backup` value (Tauri's NSIS file-association
+backup); `HKCU\Software\Classes\Applications\gelectrical.exe` (created by
+Windows for *Open with*, not by the installer); the log folder
+`%LOCALAPPDATA%\com.kavilgroup.gelectrical` (kept unless *delete app data*
+is ticked in the uninstaller).
+
+### Not run or not verified
+
+- Not a clean machine: the development toolchain, an earlier install and a
+  WebView2 runtime were already present; the clean-machine check (G01)
+  stays open.
+- The owner's checks are recorded as reported; Claude did not observe the
+  installed window, the dialogs or the installed copy's run.
+- Report and drawing exports from the installed copy were not run
+  unattended (the release-layout autorun of the previous entry covers the
+  same binaries and resources).
