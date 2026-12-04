@@ -457,6 +457,15 @@ rows, bugs found in owner review) comes first.
 
 ## M15 — Parity sign-off and GTK retirement
 
+Status: **GTK retired on `feat/m15-gtk-retirement` (2026-12-04)**;
+[ADR 0030](../decisions/0030-gtk-retirement.md), evidence in the
+[validation log](validation.md) M15 entry. Owner decisions of 2026-12-04:
+retire GTK now, with the packaged-app checks (A02, A03, A06, A07) and the
+M14 rows (G01–G08) moved after M15; the headless capture is the only
+regression baseline (both captures passed before the removal); the user
+manual is rewritten in a separate pass. Still open: that manual rewrite,
+release notes listing every Changed row, and the owner's final sign-off.
+
 - **Objective:** confirm parity and remove the legacy UI from `master`.
 - **Approach:** every feature-inventory row Done or approved Dropped/Changed;
   full baseline green; legacy GTK code moved to an `archive/gtk` branch

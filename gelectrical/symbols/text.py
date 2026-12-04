@@ -23,13 +23,11 @@
 
 """Text measurement and drawing for schematic symbols.
 
-Two interchangeable backends implement :class:`TextBackend`:
-
-* :class:`CairoTextBackend` (default, headless): Cairo "toy" text API. No
-  PyGObject; fonts are resolved by Cairo's font backend (fontconfig on Linux).
-* ``gelectrical.gtk.pango_text.PangoTextBackend``: PangoCairo, installed by the
-  legacy GTK application so that its screen, print and PDF output stay as
-  before.
+Backends implement :class:`TextBackend`. :class:`CairoTextBackend` (the
+default and, since the GTK application was retired in M15, the only one;
+ADR 0030) uses the Cairo "toy" text API: no PyGObject, fonts resolved by
+Cairo's font backend (fontconfig on Linux). The legacy PangoCairo backend
+is on the ``archive/gtk`` branch.
 
 Extents (``measure_text``) are computed on an identity-scaled context, so
 element geometry does not depend on the zoom level or the output surface.

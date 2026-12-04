@@ -65,7 +65,7 @@ def check_imports():
         version = getattr(module, '__version__', None) or getattr(module, 'version', None)
         report['modules'][name] = {'version': version if isinstance(version, str) else None,
                                    'import_s': round(time.perf_counter() - start, 3)}
-    for name in ('gi', 'gelectrical.gtk', 'tkinter', 'matplotlib'):
+    for name in ('gi', 'tkinter', 'matplotlib'):
         if sys.modules.get(name) is not None:  # gi is blocked with None
             report['errors'][name] = 'excluded module was imported'
     print(json.dumps(report, indent=2))

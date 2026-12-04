@@ -1,12 +1,21 @@
-"""Regression baseline (milestone M1).
+"""Regression baseline (milestones M1, M2; headless only since M15).
 
-A fresh capture of every sample and coverage project is compared with the
-committed baseline in ``tests/baseline/`` using the tolerances of
-``docs/migration/regression-baseline.md`` (implemented in
-``tools/baseline/canonical.py``).
+Every sample and coverage project is captured with the headless engine
+(``tools/baseline/capture.py``: no GTK, no display; PyGObject blocked) and
+compared with the committed baseline in ``tests/baseline/`` using the
+tolerances of ``docs/migration/regression-baseline.md`` (implemented in
+``tools/baseline/canonical.py``). The baseline itself was captured with the
+legacy GTK application, so:
 
-The capture builds the legacy GTK ``MainWindow``, so a display is required:
-run ``xvfb-run -a pixi run -e test test`` on headless Linux.
+* GTK-only warnings (``PyGTKDeprecationWarning``) are not expected.
+* Drawings: the engine draws text with the Cairo toy API, the baseline was
+  drawn with PangoCairo, so glyph pixels differ. Drawings are checked
+  against ``HEADLESS_CAIRO_TEXT_PIXEL_FRACTION`` (1 %, owner decision,
+  validation log M2 entry).
+
+Before the GTK application was retired (ADR 0030) both captures were
+compared with the baseline on the same commit and both passed (validation
+log M15 entry).
 
 Set ``GELECTRICAL_BASELINE_CAPTURE=/path`` to compare an existing capture
 instead of capturing again (the folder is created and filled if missing).
@@ -56,13 +65,21 @@ def test_environment(capture_root):
         warnings.warn('Environment differs from baseline:\n' + '\n'.join(diffs))
 
 
+def test_capture_did_not_load_gtk(capture_root):
+    env = canonical.read_json(os.path.join(capture_root, 'environment.json'))
+    assert 'gtk' not in env
+    assert env.get('text_backend') == 'cairo'
+
+
 @pytest.mark.parametrize('project', BASELINE_PROJECTS)
 def test_project_matches_baseline(capture_root, project):
     actual = os.path.join(capture_root, project)
     assert os.path.isdir(actual), 'project not captured'
     failures, notes = compare.compare_project(
         actual, os.path.join(BASELINE, project),
-        compare_drawings=compare.fonts_match(capture_root, BASELINE))
+        compare_drawings=compare.fonts_match(capture_root, BASELINE),
+        headless=True,
+        pixel_fraction=canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION)
     for note in notes:
         warnings.warn('%s: %s' % (project, note))
     assert not failures, '\n'.join(failures[:60])

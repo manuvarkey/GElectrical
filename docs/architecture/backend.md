@@ -51,7 +51,7 @@ changing engineering behaviour ([ADR 0014](../decisions/0014-legacy-gtk-location
 | `gelectrical/analysis/` | Pipeline orchestration (diagnostics → PF → SC → results → rules) returning typed results | `ProjectModel.run_*`, `MainWindow.on_run_analysis` |
 | `gelectrical/persistence/` | `.gepro` load/save, version detection, migrations, atomic write | `MainWindow.open_project/on_save`, `get_model/set_model` |
 | `gelectrical/reports/` | Report HTML/PDF (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs as plain SVG ([ADR 0028](../decisions/0028-report-graphs-plain-svg.md)) | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
-| `gelectrical/gtk/` | Legacy GTK UI (`MainApp`, views, Glade files) until retirement | `__init__.py`, `view/`, `interface/`, GTK parts of `misc.py` |
+| `gelectrical/gtk/` | Legacy GTK UI (`MainApp`, views, Glade files); retired in M15 ([ADR 0030](../decisions/0030-gtk-retirement.md), branch `archive/gtk`) | `__init__.py`, `view/`, `interface/`, GTK parts of `misc.py` |
 
 Rules for the engine refactor:
 
@@ -86,10 +86,11 @@ for PDF export and headless queries.
 *Current (M2, [ADR 0018](../decisions/0018-headless-engine-split.md)):*
 option 1 is used. `gelectrical.symbols.text.CairoTextBackend` (Cairo toy API,
 point sizes at 96 dpi like Pango, lines aligned like a Pango layout) is the
-engine default; the legacy GTK app installs the PangoCairo backend. Measured
+engine default (the only backend since the GTK app, which installed the
+PangoCairo backend, was retired in M15). Measured
 on all 249 elements of the baseline projects, Cairo extents differ from
 PangoCairo extents by at most 3 drawing units (one grid unit is 16;
-`tests/test_symbols_extents.py`). Glyph rendering differs (kerning, synthetic
+`tests/test_symbols_extents.py`, on `archive/gtk` since M15). Glyph rendering differs (kerning, synthetic
 bold), so headless drawings differ from the legacy raster by 0.12–0.61 % of
 pixels at 150 dpi (all 25 drawings above the 0.1 % limit); with PangoCairo text they are pixel-identical. Headless
 captures with Cairo text are checked against a separate 1 % raster limit

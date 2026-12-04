@@ -3,15 +3,18 @@
 Guidance for AI coding agents working on GElectrical: an LV/MV electrical
 network analysis desktop application with pandapower as the solver backend.
 
-**Current implementation:** GTK3/PyGObject application (`gelectrical/`).
-**In progress:** migration to Tauri 2 + Vue 3/TypeScript + Quasar with a
-headless Python backend, an MCP server and the EngineeringUI library. Phase 1
-(planning) is complete and was reviewed by the owner on 2026-11-26 (decisions in
+**Current implementation:** Tauri 2 + Vue 3/TypeScript + Quasar desktop
+application (`modern/`) on the headless Python engine (`gelectrical/`) and
+backend (`modern/backend/`), with an MCP server and the EngineeringUI
+library. The legacy GTK3/PyGObject application was retired in M15
+(2026-12-04, [ADR 0030](docs/decisions/0030-gtk-retirement.md)); it is kept on
+the `archive/gtk` branch.
+**Migration history:** Phase 1 (planning) was reviewed by the owner on
+2026-11-26 (decisions in
 [risks and decisions](docs/migration/risks-and-decisions.md#2-owner-decisions)).
-Migration code so far: the M1 regression baseline, the M1b environment, the
-M2 headless engine (`gelectrical/` importable without GTK; legacy UI in
-`gelectrical/gtk/`), M3 safe expressions (`core/expressions.py`; no `eval`,
-pickle or Mako), the M4 application services and JSON Lines backend
+Milestones so far: the M1 regression baseline, the M1b environment, the M2
+headless engine (`gelectrical/` importable without GTK), M3 safe expressions
+(`core/expressions.py`; no `eval`, pickle or Mako), the M4 application services and JSON Lines backend
 (`modern/backend/`, `python -m modern.backend`), the M6 frontend foundation
 (`modern/` shell, `packages/engineering-ui/`) and the M5 sidecar packaging proof of concept
 (`modern/sidecar/`, `modern/bundle_backend.py`, `modern/src-tauri/` shell
@@ -42,8 +45,11 @@ thread, skills in `modern/backend/data/skills/`, Assistant ribbon tab, MCP
 settings and AI changes panel; ADR 0025); M14 distribution is partly done
 and deferred until the application has stabilised (owner, 2026-12-01;
 `.github/workflows/release.yml`, `packaging/linux/`, `packaging/flathub/`,
-root `snapcraft.yaml`, `modern/bundle_appimage.py`; legacy snap in
-`packaging/legacy/`; ADR 0027).
+root `snapcraft.yaml`, `modern/bundle_appimage.py`; ADR 0027); M15 retired
+the GTK application (2026-12-04; headless regression baseline, legacy UI,
+tests and packaging removed; ADR 0030). The packaged-app checks (A02, A03,
+A06, A07) and the M14 rows stay open after M15; the user manual rewrite is
+a separate pass.
 Do not start a migration milestone unless the user asks for it.
 
 ## Read first
@@ -75,8 +81,7 @@ Do not start a migration milestone unless the user asks for it.
 2. **One writer.** Desktop and MCP use the same service commands on one owner
    thread. No second writable project copy, no MCP-only write path.
 3. **Do not change engineering results while refactoring.** Compare before and
-   after (smoke test now; [regression baseline](docs/migration/regression-baseline.md)
-   once M1 exists). Intended changes need an ADR, before/after values and owner
+   after with the [regression baseline](docs/migration/regression-baseline.md). Intended changes need an ADR, before/after values and owner
    approval. Never widen tolerances or regenerate baselines to make a change pass.
 4. **Keep old `.gepro` files loadable.** Element codes and field codes are
    permanent. Follow the [compatibility policy](docs/architecture/project-format.md#4-compatibility-policy-proposed).
@@ -90,8 +95,8 @@ Do not start a migration milestone unless the user asks for it.
    (`@kavilgroup/engineering-ui`) is **MIT** licensed and never imports
    application code or backend method names. Only MIT-compatible code enters
    it; the rest of the repository is GPL-3.0-or-later.
-8. **Mutations are undoable.** Legacy code: `@undoable` generators and
-   `with group(self, "...")`. Modern services: one transaction, one undo entry,
+8. **Mutations are undoable.** Engine models: `@undoable` generators and
+   `with group(self, "...")`. Services: one transaction, one undo entry,
    one revision, one change event per command.
 9. **Document decisions.** Significant architectural or behavioural decisions
    get an ADR in [docs/decisions/](docs/decisions/README.md). Mark documentation
@@ -104,15 +109,15 @@ Do not start a migration milestone unless the user asks for it.
 
 The Python dev environment is managed by [pixi](https://pixi.sh) from
 conda-forge (`pixi.toml` + committed `pixi.lock`). conda-forge ships prebuilt
-GTK3, PyGObject, pandapower and WeasyPrint for Windows, Linux and macOS.
+Cairo, Pango (for WeasyPrint) and the scientific stack for Windows, Linux and
+macOS.
 
 ```bash
 pixi install          # creates .pixi/envs/default (git-ignored)
-pixi run -e legacy start   # launch the legacy GTK GUI (Matplotlib graph view, ADR 0028)
-pixi run -e legacy smoke   # end-to-end check on sample_files/**/*.gepro (GTK window)
-pixi run headless x.gepro   # headless open, analyse, export (no GTK, no display)
+pixi run headless x.gepro   # headless open, analyse, export (no display)
 pixi run backend      # headless backend: JSON Lines on stdin/stdout (M4)
-pixi run -e test test # regression baseline (pytest; needs a display / xvfb-run)
+pixi run -e test test # all Python tests: regression baseline, engine, services (no display)
+pixi run -e test test-baseline  # regression baseline only (headless capture)
 pixi run -e test test-services  # service, undo-label, baseline-through-services, protocol, MCP tests
 pixi run -e bundle bundle-backend   # frozen backend sidecar -> modern/src-tauri/resources/ (M5)
 pixi run sidecar-smoke [--backend <frozen exe>]   # protocol smoke test + timings (M5)
@@ -120,7 +125,7 @@ python3 modern/bundle_appimage.py   # Linux AppImage with the sidecar (after bun
 pixi run python ...   # any ad-hoc script inside the env
 ```
 
-- Always run Python through `pixi run`. The system Python does not have GTK.
+- Always run Python through `pixi run`. The system Python lacks the pinned packages.
 - Do **not** use pip or MSYS2 for dependencies. pandapower pins `pandas~=2.3` and
   `numpy<2.5`, and MSYS2 ships newer versions. Several transitive deps
   (cachebox, brotli, zopfli) don't build under MinGW. Add dependencies with
@@ -134,12 +139,8 @@ pixi run python ...   # any ad-hoc script inside the env
 - The environment is Python 3.14 with pandapower 3.5.6 and WeasyPrint 70.0
   (milestone M1b). When a PyPI package's dependency is solved by conda-forge,
   mirror the package's version bounds in `[dependencies]` (see `pixi.toml`).
-- `requirements.txt` / `setup.py` are legacy pins used by packaging
-  (Flatpak/Snap/PyInstaller). Keep them in sync when changing deps, but they are
-  not the dev environment. The Flatpak manifest still pins pandapower 2.14.9
-  (see the M1b entry in the validation log).
-- Activation (`tools/pixi_activate.*`) registers the librsvg gdk-pixbuf loader
-  (the SVG icons fail to load without it).
+- The sidecar (`pixi run -e bundle bundle-backend`) freezes exactly the
+  default environment; there are no separate pip requirement files.
 - Node.js (24 LTS, `.nvmrc`) with npm workspaces `modern` and `packages/*`
   (M6). Run `npm ci` at the repository root; dependencies are pinned to exact
   versions (`.npmrc`), so add them with `npm install -w <workspace> <pkg>@<version>`
@@ -166,19 +167,17 @@ npm run e2e              # Playwright workflows against the real backend (pixi o
 
 ## Verifying changes (current)
 
-1. `pixi run -e legacy smoke`: builds the main window (mapped but never run), opens each sample
-   project, runs diagnostics → power flow → symmetric and line-to-ground short
-   circuit → rules check, then exports JSON, the HTML/PDF report and the drawing PDF.
-   Use `--keep` to inspect outputs, or pass specific `.gepro` paths. It needs a
-   desktop session/display (on Linux CI, use `xvfb-run`).
-2. For legacy UI changes, run `pixi run -e legacy start` and exercise the change by hand.
-   `pixi run -e legacy start path/to/file.gepro` opens a project directly.
-3. `xvfb-run -a pixi run -e test test`: regression baseline (M1). Captures
-   every project in `sample_files/` and `tests/projects/` with the legacy code
-   and compares with `tests/baseline/` using the documented tolerances. Any
+1. `pixi run -e test test`: regression baseline (M1/M2) plus engine and
+   service tests; no display needed. The baseline captures every project in
+   `sample_files/` and `tests/projects/` with the headless engine and
+   compares with `tests/baseline/` using the documented tolerances. Any
    engine change must keep it green; intended result changes follow
    [regression baseline §6](docs/migration/regression-baseline.md#6-intentional-changes).
    Never regenerate `tests/baseline/` to make a change pass.
+2. `pixi run headless path/to/file.gepro`: open, analyse and export one
+   project end to end (JSON, report HTML/PDF, drawing PDF).
+3. For UI changes, run the app (`npm run dev` or `npm run tauri:dev`) and
+   exercise the change by hand.
 4. If you change calculations, compare results before and after on
    `sample_files/` and `tests/projects/` and say what moved.
 5. Frontend changes (`modern/`, `packages/engineering-ui/`): `npm run check`
@@ -212,7 +211,6 @@ Storybook story tests, Playwright workflows) are in
 ## Current layout
 
 ```
-gelectrical_launcher.py      entry point (logging setup, runs gelectrical.gtk.app.MainApp)
 gelectrical/__init__.py      version only (no GTK import)
 gelectrical/core/            constants, style (run-time colours/fonts), fields, paths, ids,
                              undoable/group, geometry (replaces cairo.Region), interpolation,
@@ -229,10 +227,6 @@ gelectrical/persistence/     gepro.py: .gepro read/write
 gelectrical/reports/         report HTML/PDF (pdf.py: WeasyPrint package or executable), drawing PDF,
                              JSON exports, tables, graphs (plain SVG), spreadsheet
 gelectrical/undo.py          vendored undo library (undo.Stack)
-gelectrical/gtk/             legacy GTK UI (ADR 0014): app.py (MainApp, MainWindow), project.py
-                             (GtkProjectModel: views + dialogs), view/, interface/ (Glade),
-                             widgets.py, pango_text.py (PangoCairo text backend)
-gelectrical/misc.py          legacy re-export shim for gelectrical.gtk only (imports GTK)
 gelectrical/database/        CSV/JSON equipment libraries
 gelectrical/templates/       Jinja2 HTML/CSS report templates (WeasyPrint)
 gelectrical/fonts/           bundled osifont and Iosevka (registered by core/fonts.py; ADR 0026)
@@ -261,16 +255,15 @@ packages/engineering-ui/     EngineeringUI (@kavilgroup/engineering-ui, MIT): th
                              Storybook and Vitest tests
 packaging/linux/             desktop file, .deb desktop template, MIME XML, AppStream metainfo, icon (M14)
 packaging/flathub/           Flathub manifest (shell from source + sidecar archive), source lists, local build
-packaging/legacy/            legacy GTK snap (until M15)
 snapcraft.yaml               Snap of the Tauri app (repackages the release .deb, M14)
-sample_files/                sample .gepro projects (used by the smoke test)
-tools/                       smoke test, headless_run.py, measure_services.py, sidecar_smoke.py,
+sample_files/                sample .gepro projects (regression baseline, e2e workflows)
+tools/                       headless_run.py, measure_services.py, sidecar_smoke.py,
                              schematic_poc_bench.mjs, schematic/export.py (symbols, fixtures),
                              charts/export.py (M8 chart fixtures), charts_poc_bench.mjs,
                              pixi activation scripts, npm checks
-tools/baseline/              regression baseline capture (legacy GTK or --headless)/compare,
+tools/baseline/              regression baseline capture (headless engine)/compare,
                              coverage project generator
-tests/                       test_baseline.py (+ headless), engine/ (unit tests, no GTK),
+tests/                       test_baseline.py (headless), engine/ (unit tests, no GTK),
                              services/ (M4 services and protocol), baseline/ (canonical
                              JSON), projects/ (.gepro), schematic/ (M7 PoC and M10 editor
                              scenarios, replayed against the legacy engine)
@@ -288,14 +281,12 @@ The proposed structure is in [ARCHITECTURE.md](ARCHITECTURE.md#proposed-reposito
   `element_load` for other touch points), an icon, and pandapower mapping in
   `model/pandapower.py`. Symbol data stays in the class (`schem_model`,
   `text_model`, `update_symbol()`, `symbol_active()`); drawing is in `symbols/`.
-- Engine modules (everything outside `gelectrical/gtk/` and `misc.py`) import
-  `gelectrical.core.*`, never `misc` or `gi`; `tests/engine` blocks `gi`.
+- Engine modules import `gelectrical.core.*`, never `gi`; `tests/engine`
+  blocks `gi`.
 - `.gepro` files are zips with `document.json` plus per-drawing JSON, versioned
   by `core.constants.PROJECT_FILE_VER`; read/write through `persistence/gepro.py`.
-- New data files (database, templates, icons, glade) must also be added to the
-  packaging manifests: `pyinstaller_spec.spec`, `MANIFEST.in`, the sidecar
-  spec `modern/sidecar/gelectrical-backend.spec` (new directories), and the
-  Flatpak/Snap configs if relevant.
+- New engine data directories (database, templates, icons, fonts) must also
+  be added to the sidecar spec `modern/sidecar/gelectrical-backend.spec`.
 - Open text files with `encoding='utf-8'`. Windows users don't run with UTF-8 mode.
 - Use pandapower 3.x APIs. Check `model/pandapower.py` for current usage
   before adding calls.

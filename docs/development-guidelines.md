@@ -22,8 +22,7 @@ how to follow them.
   dependencies with `pixi add` and commit `pixi.toml` and `pixi.lock`. Use
   `pixi add --pypi` only for pure-Python packages missing or outdated on
   conda-forge (pandapower, [ADR 0015](decisions/0015-python-and-pandapower-versions.md)).
-  Target Python 3.14 from M1b. Keep legacy pins (`requirements.txt`,
-  `setup.py`) in sync while they exist.
+  Target Python 3.14 from M1b.
 - JavaScript (current since M6): Node.js 24 LTS (`.nvmrc`) with npm; `npm ci`
   at the repository root installs all workspaces (`modern`, `packages/*`).
   Dependencies are pinned to exact versions (`.npmrc` `save-exact=true`);
@@ -80,8 +79,8 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 ## 7. Modularity
 
 - Treat ~600 lines per module and ~80 lines per function as review triggers
-  (GEstimator rule), not targets. The legacy files `misc.py`, `line.py`,
-  `pandapower.py`, `switch.py`, `project.py` and `__init__.py` already exceed
+  (GEstimator rule), not targets. The legacy files `line.py`,
+  `pandapower.py`, `switch.py` and `project.py` already exceed
   this; do not add unrelated responsibilities to them.
 - Extract a named helper, component or composable before growing a shell file
   (`App.vue`, service routers).
@@ -117,10 +116,9 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 
 ## 10. Packaging manifests
 
-New data files (databases, templates, icons, symbols, skills, Glade files while
-they exist) must be added to every packaging manifest in use: currently
-`pyinstaller_spec.spec`, `MANIFEST.in`, Flatpak and Snap configs; from M5 the
-sidecar build script and Tauri resources.
+New data directories (databases, templates, icons, symbols, skills, fonts)
+must be added to the sidecar spec (`modern/sidecar/gelectrical-backend.spec`)
+and, where the shell reads them, to the Tauri resources.
 
 ## 11. Finish a change
 

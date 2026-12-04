@@ -28,10 +28,8 @@ them available to every renderer of the process without installing them:
 WeasyPrint creates its own fontconfig configuration, so reports (and the
 SVG report graphs in them) reference the bundled files with ``@font-face``
 rules (:func:`css_font_faces`). Registration is idempotent and never fails
-the caller. The legacy GTK graph view registers the fonts with Matplotlib
-itself (``gelectrical.gtk.view.graph``); the engine does not use Matplotlib
-(ADR 0028). :func:`system_font_families` lists the families known to
-fontconfig.
+the caller. The engine does not use Matplotlib (ADR 0028).
+:func:`system_font_families` lists the families known to fontconfig.
 """
 
 import ctypes

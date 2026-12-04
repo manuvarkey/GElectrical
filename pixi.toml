@@ -1,11 +1,10 @@
 # Development environment for GElectrical (conda-forge via pixi).
-# conda-forge provides prebuilt GTK3/PyGObject and all scientific deps on
-# Windows, Linux and macOS, avoiding the gvsbuild/MSYS2 build steps.
+# conda-forge provides prebuilt scientific and reporting deps (Cairo,
+# Pango for WeasyPrint) on Windows, Linux and macOS.
 #
 #   pixi install        # create .pixi/envs/default
-#   pixi run -e legacy start   # launch the legacy GTK application
-#   pixi run -e legacy smoke   # end-to-end check through the GTK window
-#   pixi run headless x.gepro  # open, analyse, export without GTK
+#   pixi run backend    # headless backend (JSON Lines) used by the desktop app
+#   pixi run headless x.gepro  # open, analyse, export
 #   pixi run -e bundle bundle-backend  # frozen backend sidecar (M5)
 
 [workspace]
@@ -15,12 +14,8 @@ platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
 
 [dependencies]
 python = "3.14.*"
-# GUI stack
-gtk3 = ">=3.24"
-pygobject = "*"
+# Drawing (Cairo; the GTK stack was retired in M15, ADR 0030)
 pycairo = "*"
-adwaita-icon-theme = "*"
-librsvg = "*"  # gdk-pixbuf SVG loader for the element icons
 # Analysis. pandapower itself comes from PyPI (see [pypi-dependencies]);
 # its compiled and pure-Python dependencies come from conda-forge here.
 numpy = "<2.5"  # pandapower 3.5.6 requirements mirrored here
@@ -64,12 +59,6 @@ pandapower = "==3.5.6"
 # Same version as the official weasyprint-windows-onedir executable (ADR 0016).
 weasyprint = "==70.0"
 
-[activation]
-scripts = ["tools/pixi_activate.sh"]
-
-[target.win-64.activation]
-scripts = ["tools/pixi_activate.bat"]
-
 [tasks]
 headless = "python tools/headless_run.py"
 # Headless backend (milestone M4): JSON Lines on stdin/stdout
@@ -78,27 +67,17 @@ backend = "python -m modern.backend"
 # also runs against the frozen sidecar: --backend <path to gelectrical-backend>
 sidecar-smoke = "python tools/sidecar_smoke.py"
 
-# Legacy feature: the GTK application's Matplotlib graph view (ADR 0028).
-# The engine, the backend and the sidecar do not use Matplotlib; pandapower
-# imports matplotlib.pyplot whenever it is installed, so it stays out of the
-# default and bundle environments. Removed with the legacy UI (M15).
-[feature.legacy.dependencies]
-matplotlib = "*"
-
-[feature.legacy.tasks]
-start = "python gelectrical_launcher.py"
-smoke = "python tools/smoke_test.py"
-
 # Test feature (milestone M1): pytest for the regression baseline.
 # Shares the default solve group, so the test environment has exactly the
 # same package versions as the default environment.
 [feature.test.dependencies]
 pytest = "*"
+librsvg = "*"  # rsvg-convert renders symbol SVGs in tests/engine/test_symbol_scene.py
 
 [feature.test.tasks]
 test = "pytest tests"
-test-engine = "pytest tests/engine tests/test_symbols_extents.py"
-test-headless = "pytest tests/test_headless_baseline.py"
+test-engine = "pytest tests/engine"
+test-baseline = "pytest tests/test_baseline.py"
 test-services = "pytest tests/services"
 baseline-capture = "python tools/baseline/capture.py"
 build-test-projects = "python tools/baseline/build_projects.py"
@@ -113,7 +92,5 @@ bundle-backend = "python modern/bundle_backend.py"
 
 [environments]
 default = { solve-group = "default" }
-legacy = { features = ["legacy"], solve-group = "default" }
-# The regression baseline captures with the legacy GTK code (needs legacy)
-test = { features = ["test", "legacy"], solve-group = "default" }
+test = { features = ["test"], solve-group = "default" }
 bundle = { features = ["bundle"], solve-group = "default" }

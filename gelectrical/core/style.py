@@ -55,7 +55,7 @@ REPORT_FONT_SIZE = 10
 REPORT_GRAPH_FONT_FACE = 'Iosevka'  # bundled (gelectrical/fonts)
 REPORT_GRAPH_FONT_SIZE = 10
 
-# Names that may be changed at run time (forwarded live by gelectrical.misc)
+# Names that may be changed at run time (program settings)
 MUTABLE_NAMES = ('COLOR_NORMAL', 'COLOR_INACTIVE', 'COLOR_OVERLAY_BG', 'COLOR_OVERLAY_TEXT',
                  'COLOR_GRID', 'COLOR_GRID_MINOR', 'COLOR_SELECTED', 'COLOR_SELECTED_WARNING',
                  'COLOR_SELECTION_BAND', 'COLOR_PLOT_BG',

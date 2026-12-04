@@ -9,21 +9,16 @@ Navigation: [index](../README.md) · [backend](backend.md) ·
 [ADR 0015](../decisions/0015-python-and-pandapower-versions.md) ·
 [ADR 0016](../decisions/0016-weasyprint-windows-executable.md).
 
-## 1. Legacy distribution (GTK application, until M15)
+## 1. Legacy distribution (retired in M15)
 
-| Channel | Mechanism | Files |
-| --- | --- | --- |
-| Windows | PyInstaller bundle + NSIS installer | `pyinstaller_spec.spec`, `installer.nsi` |
-| Flatpak | GNOME 46 runtime; builds GEOS and Python deps | `com.kavilgroup.gelectrical.json`, `build_flatpak.sh` |
-| Snap | core22 | `packaging/legacy/snapcraft.yaml`, `packaging/legacy/snap/` (moved in M14) |
-| Python package | `setup.py`, `MANIFEST.in` | legacy |
-| Development | pixi (conda-forge; pandapower and WeasyPrint from PyPI), Python 3.14 | `pixi.toml`, `pixi.lock` |
-
-`requirements.txt` and `setup.py` pin pandapower 3.5.6 and WeasyPrint 70.0 like
-`pixi.lock` (M1b, defect D11). The Flatpak manifest still builds pandapower
-2.14.9 and WeasyPrint 62.3 on GNOME 46 (Python 3.11), and Snap (core22,
-Python 3.10) cannot install the new pins; both need updating before their next
-release.
+The GTK application shipped as a PyInstaller bundle with an NSIS installer
+(`pyinstaller_spec.spec`, `installer.nsi`), a GNOME 46 Flatpak
+(`com.kavilgroup.gelectrical.json`, `build_flatpak.sh`, `app/`), a core22
+Snap (`packaging/legacy/`) and a Python package (`setup.py`, `MANIFEST.in`,
+`requirements.txt`). All of them were removed from `master` with the GTK
+application in M15 ([ADR 0030](../decisions/0030-gtk-retirement.md)); they
+remain on the `archive/gtk` branch. Development uses pixi (conda-forge;
+pandapower and WeasyPrint from PyPI, Python 3.14: `pixi.toml`, `pixi.lock`).
 
 ## 2. Target shape
 
@@ -44,7 +39,7 @@ flowchart LR
   Python.
 - Data files (databases, report templates, symbols, skills, schematic font) ship
   inside the sidecar or as Tauri resources; the manifest lists every new data
-  directory (successor of the current `pyinstaller_spec.spec`/`MANIFEST.in` rule).
+  directory (`modern/sidecar/gelectrical-backend.spec`).
 
 ## 3. Sidecar options
 
@@ -145,7 +140,7 @@ come from their standard toolchains; npm `package-lock.json` and Cargo
 ## 8. CI/CD (GitHub Actions)
 
 - **Quality** (pull requests): pixi install, pytest (engine, services, MCP,
-  regression), legacy smoke test under `xvfb-run` while GTK exists, npm ci,
+  regression; no display), npm ci,
   type-check, Vitest, Storybook test run, Playwright against the real backend.
 - **Release** (tags/manual): per-OS matrix builds the sidecar on the target OS
   (no cross-compilation), then Tauri bundles; uploads artefacts; Snap and

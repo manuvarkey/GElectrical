@@ -10,6 +10,12 @@ the modern app, with evidence linked from the validation log) or **Dropped**
 (explicitly approved by the repository owner, with a reason). Nothing is removed
 silently.
 
+M15 (2026-12-04, [ADR 0030](../decisions/0030-gtk-retirement.md)): the GTK
+application was retired by owner decision with the rows still In progress
+below (packaged-app checks A02, A03, A06, A07 and the M14 rows G01–G08)
+moved after M15. "Current behaviour / location" names the legacy code, now
+on the `archive/gtk` branch.
+
 Columns: **ID** (stable, cite in commits/tests), **Feature**, **Current
 behaviour/location**, **Target milestone** ([plan](implementation-plan.md)),
 **Status** (`Not started`, `In progress`, `Done`, `Dropped`, `Changed`).

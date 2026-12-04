@@ -1,7 +1,8 @@
 """model.coordination (M8): coordination data set, headless, and chart fixtures.
 
-Equality with the legacy GTK coordination view is checked in
-``tests/test_coordination_legacy.py`` (needs a display).
+Equality with the legacy GTK coordination view was checked by
+``tests/test_coordination_legacy.py`` until the GTK application was retired
+(M15, ADR 0030; the test is on the ``archive/gtk`` branch).
 """
 
 import importlib.util

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Capture the GElectrical regression baseline from the legacy GTK code.
+"""Capture the GElectrical regression baseline with the headless engine.
 
-Milestone M1 (docs/migration/regression-baseline.md). For every project the
-legacy ``MainWindow`` is built (needs a display; use ``xvfb-run`` on Linux),
-the project is opened and canonical JSON artefacts are written to
-``<out>/<project-name>/``. Each project runs in its own subprocess so that
-module-level state (defect D4) cannot leak between projects.
+Milestones M1 and M2 (docs/migration/regression-baseline.md). For every
+project the engine opens the project (no GTK, no display) and canonical JSON
+artefacts are written to ``<out>/<project-name>/``. Each project runs in its
+own subprocess so that module-level state (defect D4) cannot leak between
+projects. The committed baseline was captured with the legacy GTK
+application, retired in M15 (ADR 0030).
 
 Usage::
 
@@ -14,7 +15,7 @@ Usage::
     pixi run -e test baseline-capture path/to/x.gepro # selected projects
 
 The capture is read-only with respect to the engine: it calls existing
-legacy methods in the order the GTK callbacks use them.
+engine methods in the order the legacy GTK callbacks used them.
 """
 
 import argparse
@@ -150,15 +151,6 @@ def environment_manifest(misc=None):
         manifest['program_version'] = misc.PROGRAM_VER
         manifest['project_file_version'] = misc.PROJECT_FILE_VER
         manifest['fonts'] = font_fingerprint(misc)
-    try:
-        import gi
-        gi.require_version('Gtk', '3.0')
-        from gi.repository import Gtk
-        manifest['gtk'] = '%d.%d.%d' % (Gtk.get_major_version(), Gtk.get_minor_version(),
-                                        Gtk.get_micro_version())
-        manifest['pygobject'] = gi.__version__
-    except Exception:  # pragma: no cover
-        pass
     return manifest
 
 
@@ -957,16 +949,14 @@ def undo_capture(session):
 # Command line
 # ---------------------------------------------------------------------------
 
-def session_module(headless=False):
-    """Capture backend: legacy GTK window (default) or headless engine (M2)"""
-    if headless:
-        import headless as module
-    else:
-        import legacy as module
+def session_module(headless=True):
+    """Capture backend: the headless engine (the GTK capture was retired in
+    M15; ``headless`` is kept for callers)"""
+    import headless as module
     return module
 
 
-def run_single(filename, out_dir, headless=False):
+def run_single(filename, out_dir, headless=True):
     legacy = session_module(headless)
     legacy.isolate_environment()
     logging.basicConfig(level=logging.ERROR, format='%(levelname)s - %(name)s - %(message)s')
@@ -974,7 +964,7 @@ def run_single(filename, out_dir, headless=False):
     print(json.dumps(summary))
 
 
-def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, headless=False):
+def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, headless=True):
     """Capture ``projects`` into ``out_root``; return (summaries, failures).
 
     ``reason`` is stored as ``baseline_reason`` in ``environment.json``: for an
@@ -990,8 +980,7 @@ def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, head
         env = dict(os.environ)
         env['PYTHONHASHSEED'] = str(hash_seed)
         proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--single',
-                               os.path.abspath(filename), '--out', out_dir]
-                              + (['--headless'] if headless else []),
+                               os.path.abspath(filename), '--out', out_dir],
                               capture_output=True, text=True, env=env, cwd=ROOT)
         if proc.returncode != 0:
             failures.append((name, proc.stdout[-4000:] + proc.stderr[-4000:]))
@@ -1002,8 +991,7 @@ def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, head
         print('OK  ', name, summaries[name].get('modes'), file=sys.stderr)
     # Environment manifest (from a child process with the same isolation)
     env = dict(os.environ)
-    proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--environment']
-                          + (['--headless'] if headless else []),
+    proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--environment'],
                           capture_output=True, text=True, env=env, cwd=ROOT)
     if proc.returncode == 0:
         manifest = json.loads(proc.stdout.strip().splitlines()[-1])
@@ -1024,8 +1012,8 @@ def main(argv):
     parser.add_argument('--environment', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--hash-seed', default='0',
                         help='PYTHONHASHSEED for the capture subprocesses (default 0)')
-    parser.add_argument('--headless', action='store_true',
-                        help='capture with the headless engine instead of the GTK window (M2)')
+    # Accepted for older scripts: every capture is headless since M15
+    parser.add_argument('--headless', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--reason',
                         help='approved re-baseline: validation-log reference stored in environment.json')
     args = parser.parse_args(argv)

@@ -26,7 +26,8 @@
 """GElectrical engine package.
 
 Importing ``gelectrical`` (or any engine subpackage) does not import GTK.
-The legacy GTK application lives in ``gelectrical.gtk`` (ADR 0014).
+The legacy GTK application was retired in M15 (ADR 0030; branch
+``archive/gtk``).
 """
 
 __version__ = '1'

@@ -1,44 +1,41 @@
 """Drive the headless GElectrical engine for baseline capture (M2).
 
-Same interface as ``legacy.py`` (``isolate_environment``, ``import_legacy``,
-``LegacySession``) so that ``capture.py --headless`` runs every capture step
-on the engine alone: no GTK, no display. PyGObject is blocked, so a GTK
-import anywhere in the engine fails the capture.
+``capture.py`` runs every capture step on the engine alone: no GTK, no
+display. PyGObject is blocked, so a GTK import anywhere in the engine fails
+the capture. The names (``import_legacy``, ``LegacySession``) are those of
+the retired GTK capture module (ADR 0030), whose interface this keeps.
 """
 
 import copy
 import os
 import sys
+import tempfile
 import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def isolate_environment(scratch_dir=None):
-    """Same isolation as the legacy capture (locale, Matplotlib backend).
-
-    ``GELECTRICAL_TEXT_BACKEND=pango`` (diagnostics only) draws text with
-    PangoCairo like the GTK application; PyGObject is then importable, but
-    GTK itself is still not loaded."""
-    import legacy
-    scratch = legacy.isolate_environment(scratch_dir)
-    if os.environ.get('GELECTRICAL_TEXT_BACKEND') == 'pango':
-        if ROOT not in sys.path:
-            sys.path.insert(0, ROOT)
-        from gelectrical.gtk.pango_text import PangoTextBackend
-        from gelectrical.symbols.text import set_text_backend
-        set_text_backend(PangoTextBackend())
-    else:
-        sys.modules['gi'] = None
-    return scratch
+    """Point per-user directories at a scratch folder, fix the locale and
+    block PyGObject, so that user settings and locale cannot change
+    captured values. Must run before ``gelectrical`` is imported."""
+    scratch_dir = scratch_dir or tempfile.mkdtemp(prefix='gelectrical_baseline_home_')
+    for var, sub in (('XDG_DATA_HOME', 'data'), ('XDG_CONFIG_HOME', 'config'),
+                     ('XDG_CACHE_HOME', 'cache'), ('XDG_STATE_HOME', 'state')):
+        path = os.path.join(scratch_dir, sub)
+        os.makedirs(path, exist_ok=True)
+        os.environ[var] = path
+    os.environ['LC_ALL'] = 'C.UTF-8'
+    os.environ['LANG'] = 'C.UTF-8'
+    sys.modules['gi'] = None
+    return scratch_dir
 
 
 def import_legacy():
     """Return (None, misc-like namespace) built from the engine modules."""
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
-    if os.environ.get('GELECTRICAL_TEXT_BACKEND') != 'pango':
-        sys.modules.setdefault('gi', None)
+    sys.modules.setdefault('gi', None)
     from gelectrical.core import constants, style, undoable, fields
     ns = types.SimpleNamespace()
     for module in (constants, fields, undoable):

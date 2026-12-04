@@ -12,10 +12,8 @@ protocol tests since M4).
 
 | Check | Command | Notes |
 | --- | --- | --- |
-| Smoke test | `pixi run -e legacy smoke` (`--keep` to inspect outputs; pass `.gepro` paths to limit) | Opens each sample, runs diagnostics, PF, both SC, rules check, exports JSON/report/drawing. Needs a display (`xvfb-run` on Linux) |
-| Regression baseline | `xvfb-run -a pixi run -e test test` | Captures every sample and coverage project with the legacy GTK code and compares with `tests/baseline/` ([regression baseline](migration/regression-baseline.md#7-implementation-current-m1)); about 4 minutes |
-| Engine unit tests | `pixi run -e test test-engine` | `tests/engine/` (PyGObject blocked: fields, registry, geometry vs `cairo.Region`, symbols, persistence round trip, pipeline, headless import; M3: safe expressions with every stored curve expression checked against Python `eval`, static check for `eval`/`exec`/`pickle`/Mako, malicious projects, clipboard, report escaping) and `tests/test_symbols_extents.py` (headless text metrics vs PangoCairo, needs PyGObject but no display). No display needed |
-| Headless baseline | `pixi run -e test test-headless` | Captures every baseline project with the headless engine (`capture.py --headless`, no GTK, no display) and compares with `tests/baseline/` ([regression baseline](migration/regression-baseline.md#7-implementation-current-m1)) |
+| Regression baseline | `pixi run -e test test-baseline` (part of `pixi run -e test test`) | Captures every sample and coverage project with the headless engine (`tools/baseline/capture.py`: no GTK, no display) and compares with `tests/baseline/` ([regression baseline](migration/regression-baseline.md#7-implementation-current-m1)); the baseline was captured with the legacy GTK application, retired in M15 (ADR 0030); about 3 minutes |
+| Engine unit tests | `pixi run -e test test-engine` | `tests/engine/` (PyGObject blocked: fields, registry, geometry vs `cairo.Region`, symbols, persistence round trip, pipeline, headless import; M3: safe expressions with every stored curve expression checked against Python `eval`, static check for `eval`/`exec`/`pickle`/Mako, malicious projects, clipboard, report escaping) No display needed |
 | Headless run | `pixi run headless path/to/x.gepro [--out DIR]` | Open, analyse, rules check, export JSON/report/drawing without GTK |
 | Service and protocol tests | `pixi run -e test test-services` | `tests/services/` (M4, PyGObject blocked, no display): legacy action vs service command table (undo label, one entry, same document, undo/redo), command contract (validation, injected-failure rollback, preview, stale revision, bounded history), sessions, uid persistence, atomic save, analysis of every baseline project through `analysis.start` compared with `tests/baseline/*/pf_bal`, JSON Lines tests against a spawned `python -m modern.backend`, JSON Schemas and the generated method table current. M11: `test_properties.py` (field behaviour of every placeable element type equal to the legacy field view path, multiple selection, databases and the user library, load profiles, coordination equal to the engine data set, settings spreadsheet, curve files, project and program settings, fonts). About 2 minutes |
 | Snapshot cost | `pixi run python tools/measure_services.py [--synthetic N]` | Capture, command, undo and delete times (ADR 0019) |
@@ -26,7 +24,6 @@ protocol tests since M4).
 | Schematic PoC replay | `pixi run -e test pytest tests/services/test_schematic_replay.py` | M7: commands recorded by the PoC editor (both candidates recorded the same ones before maxGraph was removed) replayed through the services; connectivity equals the legacy engine driven like the GTK view; displayed geometry equals the backend's. Part of `test-services` |
 | Schematic PoC scenario and measurements | `node tools/schematic_poc_bench.mjs [--out FILE] [--screenshots DIR] [--update]` | M7: builds `modern/`, runs the scripted scenario in the custom SVG editor in Chromium (commands and geometry equal to `tests/schematic/poc_scenario.json`), coordinate fidelity, load, pan/zoom and selection timings on a 1,000-element sheet, bundle size. About 2 minutes; not in CI |
 | Coordination data set | `pixi run -e test pytest tests/engine/test_coordination.py`; `pixi run python tools/charts/export.py fixtures --check` | M8: headless coordination graphs (order, roles, limits) and chart fixtures current (relative tolerance 1e-6). Part of `test-engine` |
-| Coordination equals the legacy view | `pixi run -e test pytest tests/test_coordination_legacy.py` (display needed) | M8: `gelectrical.model.coordination` equals the graph database of the GTK `ProtectionViewDialog` for every sheet of six projects |
 | Chart components | `npm run test -w @kavilgroup/engineering-ui` (part of `npm run check`) | M8: `tests/charts.spec.ts` (formatting, minor grid, point editing, option builders, SSR SVG export, editor keyboard) and the chart stories (keyboard play functions, axe in light and dark) |
 | Chart measurements | `node tools/charts_poc_bench.mjs [--out FILE] [--svg DIR]` | M8: render, zoom and update timings in Chromium (production build), SVG export, `charts` bundle size. About 1 minute; not in CI |
 | Frontend (all) | `npm run check` | Prettier, dependency boundary, licences, tool tests, `vue-tsc`, Vitest, library and app builds |
@@ -36,9 +33,9 @@ protocol tests since M4).
 | Dev shell against the real backend | `npm run dev` | M9: the Vite dev server spawns `python -m modern.backend` (bridge, ADR 0021); `GELECTRICAL_BRIDGE=0` disables it |
 | Dependency boundary | `npm run check:boundaries` | EngineeringUI imports nothing outside its package, no app code or Tauri; root/theme/icons/composables never reach Quasar |
 | Storybook build | `npm run build-storybook` | Static Storybook in `packages/engineering-ui/storybook-static/` |
-| CI | `.github/workflows/quality.yml` | Linux: smoke + `pytest tests` (baseline, engine, services) under `xvfb-run`; Windows: smoke, engine and service tests; Linux: frontend job (all npm checks + Storybook build); Linux: shell workflows (`npm run e2e`, M9) |
+| CI | `.github/workflows/quality.yml` | Linux: headless run and `pytest tests` (baseline, engine, services); Windows: engine and service tests, headless run; Linux: frontend job (all npm checks + Storybook build); Linux: shell workflows (`npm run e2e`, M9) |
 | CI (packaging) | `.github/workflows/sidecar.yml` | Ubuntu 22.04 and Windows (manual, or pull requests touching the sidecar/shell): sidecar build, smoke with timings, Tauri bundle, install, autorun, orphan check, sizes (M5) |
-| Manual UI | `pixi run -e legacy start [file.gepro]` (legacy GTK) | Exercise the change by hand |
+| Manual UI | `npm run dev` (browser, real backend) or `npm run tauri:dev` (desktop window) | Exercise the change by hand |
 | Calculation changes | Compare before/after on `sample_files/` | State what moved and why |
 
 ## 2. Test layers (proposed)
@@ -61,7 +58,7 @@ protocol tests since M4).
 
 | Change | Required checks |
 | --- | --- |
-| Engine (`gelectrical/`) | Engine unit tests, regression baseline, smoke test while GTK exists |
+| Engine (`gelectrical/`) | Engine unit tests, regression baseline, headless run |
 | Services / protocol | Service and protocol tests, baseline subset through services |
 | MCP | MCP tests, service tests |
 | EngineeringUI | Vitest, Storybook build and test run, boundary check |
@@ -101,8 +98,8 @@ Numerical tolerances are defined once in the
 
 ## 6. CI (proposed)
 
-- `quality.yml` on pull requests: pixi install; pytest (all Python layers);
-  smoke test under `xvfb-run` while GTK exists; `npm ci`; type check; Vitest;
+- `quality.yml` on pull requests: pixi install; pytest (all Python layers,
+  no display); `npm ci`; type check; Vitest;
   Storybook test run; Playwright (Chromium and WebKit) against the real backend;
   Rust checks; dependency boundary and licence checks; static check forbidding
   `eval`/`exec`/`pickle.loads` in engine and backend code.

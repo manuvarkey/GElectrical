@@ -1,8 +1,10 @@
 # GElectrical architecture overview
 
-This page is the top-level map. It separates the **current implementation**
-(GTK3 desktop application) from the **proposed architecture** (Tauri + Vue
-frontend over a headless Python backend). Detailed contracts live in
+This page is the top-level map. The **current implementation** is the
+Tauri + Vue frontend over the headless Python backend (the *proposed
+architecture* below, built in M4–M13). The legacy GTK3 application was
+retired in M15 ([ADR 0030](docs/decisions/0030-gtk-retirement.md); branch
+`archive/gtk`); its section is kept as history. Detailed contracts live in
 [docs/architecture/](docs/architecture/); the migration plan lives in
 [docs/migration/](docs/migration/README.md). Start at the
 [documentation index](docs/README.md).
@@ -10,12 +12,13 @@ frontend over a headless Python backend). Detailed contracts live in
 Status: Phase 1 (planning) complete and reviewed by the owner on 2026-11-26
 ([decisions](docs/migration/risks-and-decisions.md#2-owner-decisions)). Implemented
 so far: regression baseline (M1, M1b), headless engine (M2: `gelectrical/` imports
-without GTK, legacy UI in `gelectrical/gtk/`), safe expressions (M3), application
-services and the JSON Lines backend (M4: `modern/backend/`, see
-[backend protocol and services](docs/architecture/backend-protocol.md)) and the
-frontend foundation (M6).
+without GTK), safe expressions (M3), application services and the JSON Lines
+backend (M4: `modern/backend/`, see
+[backend protocol and services](docs/architecture/backend-protocol.md)), the
+frontend, sidecar, editors, analysis and MCP server (M5–M13) and the GTK
+retirement (M15).
 
-## Current implementation (GTK3)
+## Legacy implementation (GTK3, retired in M15)
 
 ```mermaid
 flowchart LR
@@ -35,9 +38,9 @@ Cairo rendering, `ProjectModel` owned GTK views; see the
 [existing application audit](docs/migration/existing-application-audit.md)).
 Since M2 (*current*): the engine (`core`, `elementmodel`, `symbols`, `model`,
 `analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` notifies
-subscribers instead of owning views; the GTK UI (`gelectrical/gtk/`) subclasses
-it as `GtkProjectModel`, opens the dialogs and keeps PangoCairo text rendering.
-`program_state` survives only inside the GTK UI.
+subscribers instead of owning views. Until M15 the GTK UI (`gelectrical/gtk/`)
+subclassed it as `GtkProjectModel`, opened the dialogs and kept PangoCairo
+text rendering; since M15 the engine has only the Cairo text backend.
 
 ## Proposed architecture
 
@@ -100,7 +103,7 @@ GElectrical/
 │   └── e2e/                     # Playwright tests against the real backend
 ├── packages/engineering-ui/     # reusable UI library (npm workspace)
 ├── tests/                       # pytest: engine, services, MCP, regression baseline
-├── tools/                       # smoke test, baseline capture, checks
+├── tools/                       # headless run, baseline capture, checks
 ├── sample_files/
 ├── docs/                        # user manual (Sphinx) + developer docs
 ├── package.json, package-lock.json   # npm workspaces root

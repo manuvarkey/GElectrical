@@ -41,7 +41,6 @@ def _python_files():
     files = glob.glob(os.path.join(ROOT, 'gelectrical', '**', '*.py'), recursive=True)
     files += glob.glob(os.path.join(ROOT, 'tools', '**', '*.py'), recursive=True)
     files += glob.glob(os.path.join(ROOT, 'modern', '**', '*.py'), recursive=True)
-    files.append(os.path.join(ROOT, 'gelectrical_launcher.py'))
     # Build output is third-party code, not repository code: npm packages and
     # the frozen sidecar (M5, git-ignored resources/ and Cargo target/)
     excluded = ('/node_modules/', '/modern/src-tauri/resources/', '/modern/src-tauri/target/')

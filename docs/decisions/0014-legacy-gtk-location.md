@@ -1,6 +1,6 @@
 # 0014. Legacy GTK UI moves to `gelectrical/gtk/` and retires at parity
 
-- Status: Accepted (owner 2026-11-26)
+- Status: Superseded by [0030](0030-gtk-retirement.md) (GTK retired in M15, 2026-12-04); accepted by the owner 2026-11-26
 - Date: 2026-11-26
 - Related: [implementation plan M2, M15](../migration/implementation-plan.md), [backend §2](../architecture/backend.md#2-engine-package-gelectrical)
 

@@ -25,7 +25,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0011](0011-safe-expressions.md) | Safe expression evaluation replaces `eval`, Mako and pickle | Accepted |
 | [0012](0012-engineering-ui-package.md) | EngineeringUI package `@kavilgroup/engineering-ui`, MIT, subpath exports | Accepted |
 | [0013](0013-licensing.md) | Distribute under GPL-3.0-or-later; align headers | Accepted |
-| [0014](0014-legacy-gtk-location.md) | Legacy GTK UI moves to `gelectrical/gtk/` and retires at parity | Accepted |
+| [0014](0014-legacy-gtk-location.md) | Legacy GTK UI moves to `gelectrical/gtk/` and retires at parity | Superseded by 0030 |
 | [0015](0015-python-and-pandapower-versions.md) | Python 3.14 with Numba; latest pandapower from PyPI through pixi | Accepted |
 | [0016](0016-weasyprint-windows-executable.md) | WeasyPrint executable on Windows; one pinned version everywhere | Accepted |
 | [0017](0017-frontend-workspace-build.md) | Frontend workspace resolution, EngineeringUI build and toolchain pins | Proposed (implemented in M6) |
@@ -41,6 +41,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0027](0027-distribution.md) | Distribution: version 2.0.0, release workflow, `.gepro` association, AppImage without the sidecar in linuxdeploy, Snap from the `.deb`, Flatpak with the sidecar archive, `open_local`, no splash screen | Proposed |
 | [0028](0028-report-graphs-plain-svg.md) | Report graphs as plain SVG; Matplotlib only in the legacy UI | Accepted (owner, 2026-12-01) |
 | [0029](0029-header-bar-and-graph-views.md) | Header bar (GEstimator title bar) and graph view improvements | Proposed |
+| [0030](0030-gtk-retirement.md) | Retire the legacy GTK application: headless baseline, `archive/gtk` branch, legacy UI, tests and packaging removed | Accepted (owner, 2026-12-04) |
 
 ## Template
 

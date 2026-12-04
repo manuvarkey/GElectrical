@@ -117,35 +117,34 @@ changing display-node handling) requires:
 
 | Item | Location |
 | --- | --- |
-| Capture harness | `tools/baseline/capture.py` (one subprocess per project), `tools/baseline/legacy.py` (drives `MainWindow`), `tools/baseline/headless.py` (`--headless`: drives the headless `ProjectModel`, PyGObject blocked, M2) |
+| Capture harness | `tools/baseline/capture.py` (one subprocess per project), `tools/baseline/headless.py` (drives the headless `ProjectModel`, PyGObject blocked, M2). The GTK capture (`tools/baseline/legacy.py`, which drove `MainWindow`) was retired in M15 (ADR 0030; branch `archive/gtk`) |
 | Canonical form and tolerances | `tools/baseline/canonical.py` (section 3 table as constants) |
 | Comparison | `tools/baseline/compare.py` (CLI and test helper) |
 | Coverage project generator | `tools/baseline/build_projects.py` |
 | Coverage and edge projects | `tests/projects/*.gepro`, `tests/projects/edge/*.gepro` |
 | Baseline | `tests/baseline/<project>/`, `tests/baseline/environment.json` |
-| Test | `tests/test_baseline.py` (legacy GTK capture), `tests/test_headless_baseline.py` (headless capture, M2) |
+| Test | `tests/test_baseline.py` (headless capture; until M15 also a GTK capture, and the headless one was `tests/test_headless_baseline.py`) |
 | CI | `.github/workflows/quality.yml` |
 
 Commands:
 
 ```bash
-xvfb-run -a pixi run -e test test                    # capture afresh and compare
-xvfb-run -a pixi run -e test baseline-capture --out /tmp/cap
+pixi run -e test test-baseline                       # capture afresh and compare
+pixi run -e test baseline-capture --out /tmp/cap
 pixi run -e test python tools/baseline/compare.py /tmp/cap tests/baseline
-xvfb-run -a pixi run -e test build-test-projects     # regenerate tests/projects
-pixi run -e test baseline-capture --headless --out /tmp/caph   # headless engine, no display
-pixi run -e test test-headless                       # headless capture and compare
+pixi run -e test build-test-projects                 # regenerate tests/projects
 ```
 
 The headless comparison uses the same tolerances. Two differences are
 expected and handled without widening any tolerance: GTK-only warnings
 (`PyGTKDeprecationWarning`) are not expected in its `status.json`, and drawing
 rasters are checked against the separate 1 % limit for Cairo toy text
-(section 3, [ADR 0018](../decisions/0018-headless-engine-split.md)). A capture
-with `GELECTRICAL_TEXT_BACKEND=pango` (PangoCairo text, still no GTK) checks
-the rasters with the normal 0.1 % limit. `compare.py` selects the limit from
-`text_backend` in the capture's `environment.json`; the legacy capture always
-uses 0.1 %.
+(section 3, [ADR 0018](../decisions/0018-headless-engine-split.md)). Until
+M15 a capture with `GELECTRICAL_TEXT_BACKEND=pango` (PangoCairo text) checked
+the rasters with the normal 0.1 % limit and the legacy GTK capture always
+used 0.1 %; both were retired with the GTK application (ADR 0030). Before
+the removal both captures passed against `tests/baseline/` on the same
+commit (validation log, M15 entry).
 
 `baseline-capture` without `--out` overwrites `tests/baseline/`. Do this only
 for an approved re-baseline (section 6), never to make a change pass, and pass
@@ -233,4 +232,4 @@ settings spreadsheet export, database application to elements, clipboard
 copy/paste, printing, pandapower HTML/JSON and element-graph exports, link
 references dialog, 60 Hz projects, OLTC tap control (`oltc=True`), page
 add/remove/reorder undo, and the legacy UI itself. The Windows CI job runs
-only the smoke test.
+the engine and service tests, not the baseline.

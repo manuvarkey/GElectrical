@@ -12,8 +12,7 @@
 #                                      the official executable is used, ADR 0016)
 #
 # Every data directory the engine reads at run time is listed in DATA_DIRS;
-# a new one must be added here as well as to pyinstaller_spec.spec and
-# MANIFEST.in (AGENTS.md).
+# a new one must be added here (AGENTS.md).
 
 import os
 
@@ -50,11 +49,7 @@ for package in ('mcp', 'mcp-types', 'uvicorn', 'starlette', 'pydantic'):
         pass
 
 
-def engine_module(name):
-    return not (name.startswith('gelectrical.gtk') or name == 'gelectrical.misc')
-
-
-hiddenimports = collect_submodules('modern.backend') + collect_submodules('gelectrical', filter=engine_module)
+hiddenimports = collect_submodules('modern.backend') + collect_submodules('gelectrical')
 # pandapower imports parts of itself lazily (estimation, protection, plotting)
 hiddenimports += collect_submodules('pandapower', filter=lambda name: '.test' not in name)
 hiddenimports += ['llvmlite']
@@ -63,8 +58,8 @@ hiddenimports += collect_submodules('mcp', filter=lambda name: not name.startswi
 hiddenimports += collect_submodules('mcp_types') + collect_submodules('uvicorn')
 
 excludes = [
-    # GUI toolkits: the backend never loads GTK (ADR 0014, ADR 0018)
-    'gi', 'gelectrical.gtk', 'gelectrical.misc', 'tkinter', '_tkinter', 'PyQt5', 'PyQt6', 'PySide2', 'PySide6',
+    # GUI toolkits: the backend never loads GTK (ADR 0018, ADR 0030)
+    'gi', 'tkinter', '_tkinter', 'PyQt5', 'PyQt6', 'PySide2', 'PySide6',
     'wx', 'IPython', 'jupyter', 'notebook',
     # Test and development packages
     'pytest', '_pytest', 'pandapower.test', 'numba.tests', 'numpy.tests', 'scipy.tests',

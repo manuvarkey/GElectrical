@@ -1877,3 +1877,56 @@ No engineering result changed.
   only, and the owner's GTK font and *Interface Font* are both Iosevka 11.
 - The Windows metrics path (ctypes) was not run; it is the GEstimator code.
 - Regression baseline and legacy smoke test not run (no engine change).
+
+## 2026-12-04 — M15: GTK retirement (branch `feat/m15-gtk-retirement`)
+
+Owner decisions of 2026-12-04 (ADR 0030): retire GTK now, with the
+packaged-app checks (A02, A03, A06, A07) and the M14 rows moved after M15;
+the headless capture becomes the only regression baseline; the user manual
+is rewritten in a separate pass.
+
+- **Proof before removal.** On `c888be5` both captures were compared with
+  `tests/baseline/`: the GTK capture (`xvfb-run -a pixi run -e test pytest
+  tests/test_baseline.py`) 38 passed; the headless capture (`pytest
+  tests/test_headless_baseline.py`) 18 passed. No baseline file changed;
+  no tolerance changed (headless drawings keep the owner's 1 % Cairo-text
+  limit from M2).
+- **Archive.** Local branch `archive/gtk` at `c888be5` (not pushed).
+- **Removed.** `gelectrical/gtk/`, `gelectrical/misc.py`,
+  `gelectrical_launcher.py`; `tools/smoke_test.py`,
+  `tools/baseline/legacy.py`, `tests/test_coordination_legacy.py`,
+  `tests/test_symbols_extents.py`, `tests/test_headless_baseline.py`
+  (merged into `tests/test_baseline.py`), the PangoCairo diagnostic capture;
+  `pyinstaller_spec.spec`, `installer.nsi`, `setup.py`, `MANIFEST.in`,
+  `requirements.txt`, the root Flatpak manifest with `build_flatpak.sh` and
+  `app/`, `packaging/legacy/`; `tools/pixi_activate.*`.
+- **Environment.** pixi: `gtk3`, `pygobject`, `adwaita-icon-theme`, the
+  `legacy` feature (Matplotlib) and the activation scripts removed;
+  `librsvg` moved to the test feature (`rsvg-convert` for
+  `tests/engine/test_symbol_scene.py`, otherwise 11 tests skip). `pixi.lock`
+  shrank by about 3,400 lines.
+- **Baseline tooling.** `capture.py` always captures headless (`--headless`
+  accepted and ignored); `headless.py` owns the environment isolation;
+  `tests/test_baseline.py` checks the headless capture (Cairo text, no
+  `gtk` in the manifest), the round trip and the coverage checks. CI
+  (`quality.yml`) runs without Xvfb or the smoke test.
+
+| Check (after the removal) | Result |
+| --- | --- |
+| `pixi run -e test test` without a display (`DISPLAY` unset) | 540 passed, 12 skipped (the 12 report raster skips that were there before) |
+| `pixi run headless sample_files/sample.gepro` | Passed: network JSON, report HTML/PDF, drawing PDF |
+| `pixi run -e bundle bundle-backend` | Passed (541.9 MB, 1,927 files; import check 1.75 s) |
+| `tools/sidecar_smoke.py --backend <frozen sidecar>` | OK, two runs, orphan check passed |
+| `cargo check`, `npm run check`, `npm run e2e` | Passed; e2e 27 passed |
+
+### Not run or not verified
+
+- Drawing rasters: on this machine `compare.fonts_match` is false for every
+  capture (GTK and headless alike, before and after the removal), so drawing
+  pixels were not compared; text, model, results and topology were.
+- Windows (CI `quality.yml` Windows job, sidecar workflow) and the release
+  workflow were not run; hosted CI was not run.
+- The Tauri window was not opened.
+- `archive/gtk` is local only; pushing it is for the owner.
+- User manual (Sphinx) still describes the GTK interface; rewrite is a
+  separate pass. Release notes listing every Changed row are not written.
