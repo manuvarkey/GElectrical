@@ -7,7 +7,8 @@
 // window is the Vue application (M9). Project files given on the command
 // line, by the file manager or to a second instance are queued and opened by
 // the window (feature A03); Rust never reads them. Folders and output files
-// named by the backend open with the system (`open_local`, M14).
+// named by the backend open with the system (`open_local`, M14). On Linux
+// the desktop interface font comes from the GTK settings (`desktop_font`).
 
 mod lifecycle;
 mod sidecar;
@@ -37,6 +38,46 @@ fn project_args<I: IntoIterator<Item = String>>(args: I, cwd: &Path) -> Vec<Stri
             path.display().to_string()
         })
         .collect()
+}
+
+/// Desktop interface font (`{"family", "size"}`, size as CSS text such as
+/// `11pt`); null values where the platform gives none (Windows reads it in
+/// the backend, other platforms use the CSS `menu` font).
+struct DesktopFont(Mutex<Value>);
+
+#[tauri::command]
+fn desktop_font(font: State<'_, DesktopFont>) -> Value {
+    font.0.lock().unwrap().clone()
+}
+
+/// GTK interface font (adapted from GEstimator modern/src-tauri/src/main.rs
+/// at d2b57e82).
+#[cfg(target_os = "linux")]
+fn gtk_font(settings: &gtk::Settings) -> Value {
+    use gtk::prelude::*;
+    let name = settings.gtk_font_name().unwrap_or_else(|| "Sans 11".into());
+    let font = gtk::pango::FontDescription::from_string(&name);
+    let size = f64::from(font.size()) / f64::from(gtk::pango::SCALE);
+    let unit = if font.is_size_absolute() { "px" } else { "pt" };
+    serde_json::json!({
+        "family": font.family().map(|family| family.to_string()),
+        "size": (size > 0.0).then(|| format!("{size}{unit}")),
+    })
+}
+
+/// Reads the desktop font and follows changes (`desktop-font` event).
+fn watch_desktop_font(_app: &AppHandle) {
+    #[cfg(target_os = "linux")]
+    if let Some(settings) = gtk::Settings::default() {
+        use gtk::prelude::*;
+        *_app.state::<DesktopFont>().0.lock().unwrap() = gtk_font(&settings);
+        let handle = _app.clone();
+        settings.connect_gtk_font_name_notify(move |settings| {
+            let font = gtk_font(settings);
+            *handle.state::<DesktopFont>().0.lock().unwrap() = font.clone();
+            let _ = handle.emit("desktop-font", font);
+        });
+    }
 }
 
 /// Files queued before the window was ready (drained once).
@@ -182,10 +223,14 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(Sidecar::new(started))
         .manage(OpenQueue(Mutex::new(initial)))
+        .manage(DesktopFont(Mutex::new(
+            serde_json::json!({"family": null, "size": null}),
+        )))
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 window_setup(&window);
             }
+            watch_desktop_font(app.handle());
             let handle = app.handle().clone();
             if let Err(error) = app.state::<Sidecar>().ensure_started(&handle) {
                 // Reported to the window through backend_status/requests
@@ -199,6 +244,7 @@ pub fn run() {
             backend_restart,
             pending_open_files,
             open_local,
+            desktop_font,
             poc_paths,
             poc_autorun,
             poc_finish

@@ -4,6 +4,7 @@
 // dialog and opener plugins and window events; in a browser (dev bridge,
 // Playwright) paths are typed into an in-app path prompt.
 import { inTauri } from "./transport";
+import type { DesktopFont } from "./types";
 
 export interface PathRequest {
   kind: "open" | "save" | "folder";
@@ -178,6 +179,18 @@ export async function onOpenFiles(handler: (paths: string[]) => void): Promise<v
   });
   const pending = await invoke<string[]>("pending_open_files");
   if (pending.length) handler(pending);
+}
+
+/**
+ * Desktop interface font from the shell (GTK settings on Linux), followed
+ * through the `desktop-font` event; empty values elsewhere.
+ */
+export async function onDesktopFont(handler: (font: DesktopFont) => void): Promise<void> {
+  if (!inTauri()) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  const { listen } = await import("@tauri-apps/api/event");
+  await listen<DesktopFont>("desktop-font", (event) => handler(event.payload));
+  handler(await invoke<DesktopFont>("desktop_font"));
 }
 
 /** True when the page runs in the desktop shell. */

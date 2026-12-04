@@ -22,6 +22,7 @@ import os
 from gelectrical.core import constants, fonts, paths, style
 from gelectrical.core.fields import new_program_settings, update_fields_dict, get_fields_dict_trunc
 
+from ..desktop_font import desktop_font
 from ..dto import fields_schema, field_values
 from ..protocol import ServiceError, FILE_ERROR, invalid
 from ..registry import runtime_method
@@ -308,6 +309,9 @@ def get(ctx):
             # Empty family: the system font; size in points (None: default size)
             'interface_font': {'family': store.effective_fonts['interface_font'][0],
                                'size': store.effective_fonts['interface_font'][1]},
+            # Desktop interface font used while interface_font is empty
+            # (Windows only; the shell reads it on Linux): family and CSS size
+            'desktop_font': desktop_font(),
             # Window view state: panel widths and dialog sizes (settings.set_view)
             'view': dict(store.view)}
 

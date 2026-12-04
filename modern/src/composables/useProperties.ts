@@ -7,8 +7,10 @@ import { computed, ref, shallowRef, watch } from "vue";
 import type { EuiFieldChange, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import { useTheme } from "@kavilgroup/engineering-ui/theme";
 import { BackendError } from "../services/backend";
-import { choosePath, openPath, writeClipboard } from "../services/native";
+import { choosePath, isDesktop, onDesktopFont, openPath, writeClipboard } from "../services/native";
+import { menuFont, resolveDesktopFont } from "../desktopFont";
 import type {
+  DesktopFont,
   Coordination,
   CurveField,
   ElementDetail,
@@ -32,6 +34,14 @@ function errorPath(error: unknown): string[] {
   return error instanceof BackendError && error.field ? error.field.split(".") : [];
 }
 
+/** Desktop font from the shell (Linux GTK settings; `desktop-font` event). */
+let shellFont: DesktopFont = {};
+
+/** Desktop interface font used while the interface font setting is empty. */
+function desktopFont(settings: ProgramSettings) {
+  return resolveDesktopFont(shellFont, settings.desktop_font ?? {}, isDesktop() ? menuFont() : {});
+}
+
 export function createProperties(workspace: Workspace, editor: Editor, notify: (notice: Notice) => void) {
   const client = workspace.client;
   const theme = useTheme();
@@ -53,13 +63,15 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     programSettings.value = settings;
     const family = settings.drawing_font?.family;
     document.documentElement.style.setProperty("--gel-drawing-font", family ? `"${family}"` : "");
-    // Interface font (empty: system font); points to CSS pixels
+    // Interface font; an empty family or size takes the desktop font (A11,
+    // as GEstimator); points to CSS pixels
     const ui = settings.interface_font;
+    const desktop = desktopFont(settings);
     // Graph font (graph views and their PDF export)
     const graph = settings.graph_font;
     theme.setFonts({
-      family: ui?.family ?? "",
-      size: ui?.size ? Math.round((ui.size * 4) / 3) : null,
+      family: ui?.family || desktop.family,
+      size: ui?.size ? Math.round((ui.size * 4) / 3) : desktop.size,
       chartFamily: graph?.family ?? "",
       chartSize: graph?.size ? Math.round((graph.size * 4) / 3) : null,
     });
@@ -73,6 +85,11 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     try {
       const settings = await client.settings();
       applyProgramSettings(settings, startup);
+      if (startup)
+        void onDesktopFont((font) => {
+          shellFont = font;
+          if (programSettings.value) applyProgramSettings(programSettings.value);
+        }).catch(() => undefined);
       if (startup && settings.font_warnings?.length) {
         notify({
           tone: "warning",

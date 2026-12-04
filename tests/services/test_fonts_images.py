@@ -4,6 +4,7 @@ images (C01)."""
 
 import os
 import re
+import sys
 import zlib
 import pytest
 
@@ -37,6 +38,9 @@ def test_interface_font_defaults_to_the_system_font(runtime):
     data = runtime.call('settings.get')
     assert data['pages']['Interface']['values']['interface_font'] == ''
     assert data['interface_font'] == {'family': '', 'size': None}
+    # Windows metrics only; the shell or the CSS menu font gives it elsewhere
+    if sys.platform != 'win32':
+        assert data['desktop_font'] == {}
     data = runtime.call('settings.set', {'values': {'Interface': {'interface_font': 'Iosevka 11'}}})
     assert data['interface_font'] == {'family': 'iosevka', 'size': 11}
     data = runtime.call('settings.set', {'values': {'Interface': {'interface_font': '12'}}})

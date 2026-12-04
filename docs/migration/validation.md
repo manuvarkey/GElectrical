@@ -1847,3 +1847,33 @@ No engineering result changed.
 
 - Full `npm run e2e`, `npm run build-storybook` and the Tauri window were
   not run; Python tests not run (no Python changed).
+
+## 2026-12-04 — Owner approvals, A22 and the desktop interface font
+
+- Owner approved A18 (notification stack) and A20 (no splash screen); the
+  feature inventory and ADR 0027 record both. A22 is Done: the shell passes
+  `--log-file` in the Tauri app log directory and the desktop log
+  (`~/.local/share/com.kavilgroup.gelectrical/logs/gelectrical-backend.log`)
+  holds the 2026-12-04 session of a project opened in the app.
+- Owner decision: the system font is the default interface font, following
+  GEstimator (`d2b57e82`). With *Interface Font* empty the window uses the
+  desktop font and size: the shell reads the GTK font (`desktop_font`
+  command, `desktop-font` event on change), the backend adds the Windows
+  message font to `settings.get` (`desktop_font`, empty elsewhere), and the
+  shell WebView falls back to the CSS `menu` font. A browser (dev bridge)
+  keeps `system-ui` at 13 px. A set *Interface Font* still wins; the owner's
+  own `settings.ini` sets `Iosevka 11`.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` (includes `modern/src/desktopFont.spec.ts`) | Passed |
+| `pixi run -e test test-services` | 193 passed, 12 skipped |
+| `npm run e2e` | 27 passed (also run before the font change) |
+| `cargo check` in `modern/src-tauri/` | Passed |
+
+### Not run or not verified
+
+- The Tauri window was not opened: the GTK font path is compile-checked
+  only, and the owner's GTK font and *Interface Font* are both Iosevka 11.
+- The Windows metrics path (ctypes) was not run; it is the GEstimator code.
+- Regression baseline and legacy smoke test not run (no engine change).

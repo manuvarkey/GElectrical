@@ -1,8 +1,8 @@
 # 0027. Distribution of the Tauri application
 
 - Status: Proposed (M14, 2026-12-01; owner approval pending for the version
-  number, the Flatpak backend source and permissions, and dropping the splash
-  screen)
+  number and the Flatpak backend source and permissions; dropping the splash
+  screen approved 2026-12-04)
 - Date: 2026-12-01
 - Related: [packaging](../architecture/packaging.md),
   [ADR 0010](0010-python-environment-and-sidecar.md),
@@ -68,7 +68,7 @@ folder.
    SVG, PNG, TXT, log, Markdown) with the system; it never opens programs or
    scripts. This covers the user library, the skills folder, the print
    folder and exported reports wherever they were saved.
-7. **No splash screen (A20 dropped, proposed).** The window shows in under
+7. **No splash screen (A20 dropped, approved 2026-12-04).** The window shows in under
    1 s and the backend starts while it loads (ADR 0020), so a splash screen
    adds nothing.
 8. **Signing.** Windows and macOS builds stay unsigned (certificate and

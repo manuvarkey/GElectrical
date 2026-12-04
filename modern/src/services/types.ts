@@ -412,6 +412,12 @@ export interface FontWarning {
   fallback: string;
 }
 
+/** Desktop interface font: family and size as CSS text (`11pt`, `12px`). */
+export interface DesktopFont {
+  family?: string | null;
+  size?: string | null;
+}
+
 /** settings.get: program settings pages. */
 export interface ProgramSettings {
   pages: Record<string, FieldPage>;
@@ -422,6 +428,8 @@ export interface ProgramSettings {
   graph_font?: { family: string; size: number | null };
   /** Window font: empty family is the system font; size in points (null: default). */
   interface_font?: { family: string; size: number | null };
+  /** Windows interface font (system metrics; size as CSS text); empty elsewhere. */
+  desktop_font?: DesktopFont;
   /** Installed font families with the bundled ones (A11). */
   font_families?: string[];
   /** Fonts shipped with GElectrical (osifont, Iosevka). */
