@@ -2029,6 +2029,7 @@ was drawn unscaled, before and after an analysis.
 | New `test_coordination_refers_curves_to_the_highest_voltage` | Passed: LV breaker scaled by 0.415/11, unchanged after analysis, kept after a curve change, 0.415/22 after the grid and transformer HV change to 22 kV |
 | `protection.coordination` on `sample.gepro`, every element | First call 6.3 s (pandapower import), then 0.017 s (0.018 s without voltages); uncached refresh 0.87 s |
 | `pixi run -e test test` (Windows) | 535 passed, 13 skipped, 5 failed: `test_project_matches_baseline` for `cov_advanced`, `cov_impedance`, `cov_radial_lv`, `cov_trafo3w`, `cov_xward`, only on traceback paths of expected-failure statuses (`normalize_message` replaces the backslash `ROOT`, while the tracebacks use forward slashes). Not caused by this change; no result values differed |
+| Baseline path normalisation (`tools/baseline/capture.py`): `normalize_message` now replaces `ROOT` and the temporary folder in native and forward-slash form; on POSIX both are the same string, so Linux captures are unchanged; `tests/baseline/` not touched | `tests/test_baseline.py` on Windows: 39 passed (the five projects above now pass) |
 
 ### Not run or not verified
 

@@ -92,9 +92,17 @@ def project_name(filename):
     return 'other__' + stem
 
 
+def _path_forms(path):
+    """``path`` as written natively and with forward slashes (equal on POSIX;
+    on Windows, ``stable_traceback`` writes frame paths with forward slashes)"""
+    return dict.fromkeys((path, path.replace(os.sep, '/')))
+
+
 def normalize_message(text):
-    text = str(text).replace(ROOT, '<ROOT>')
-    text = text.replace(tempfile.gettempdir(), '<TMP>')
+    text = str(text)
+    for path, token in ((ROOT, '<ROOT>'), (tempfile.gettempdir(), '<TMP>')):
+        for form in _path_forms(path):
+            text = text.replace(form, token)
     return _HEX_RE.sub('0x?', text)
 
 
