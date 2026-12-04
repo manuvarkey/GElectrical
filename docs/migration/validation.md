@@ -1998,3 +1998,42 @@ is ticked in the uninstaller).
 - Report and drawing exports from the installed copy were not run
   unattended (the release-layout autorun of the previous entry covers the
   same binaries and resources).
+
+## 2026-12-04 — Coordination view: curves referred to the highest voltage (branch `fix/coordination-voltage-base`)
+
+Compared with the legacy view (`origin/archive/gtk`,
+`gelectrical/gtk/view/protection.py` and `gtk/project.py`). The scaling
+rule in `gelectrical/model/coordination.py` equals the legacy one
+(transformers `vn_lv_kv`, other elements `res_fields['vn_kv']`, base the
+highest voltage of the selection, scale 1 when unknown). The legacy view
+first ran `ProjectModel.prepare_protection_coordination` (base model,
+power flow model, results) so that elements carried their voltages. The
+modern `protection.coordination` skipped that step, and analysis runs on
+detached copies, so live elements never had `vn_kv`: with 11 kV and
+0.415 kV elements selected (`sample.gepro`, `cov_multisheet`), every curve
+was drawn unscaled, before and after an analysis.
+
+- **Engine.** `coordination.refresh_voltages(project)` (the legacy steps);
+  `coordination_dataset`/`project_dataset` take optional `voltages`;
+  `_voltage` renamed `element_voltage`.
+- **Service.** `protection.coordination` runs `refresh_voltages` on a copy
+  of the committed snapshot and caches `{uid: voltage}` per session while
+  the snapshots differ only in `pcurve_l`, `pcurve_g`, `dcurve` (redraw
+  after a parameter change stays fast). If the network model cannot be
+  built, curves are shown unscaled and a warning is logged (the legacy view
+  raised).
+
+| Check | Result |
+| --- | --- |
+| Service data equals the legacy flow (engine project + `refresh_voltages` + data set), all sheets | Equal on `sample.gepro` (0.415/11 kV), `cov_multisheet` (0.415/11 kV), `cov_radial_lv` (0.415 kV) |
+| New `test_coordination_refers_curves_to_the_highest_voltage` | Passed: LV breaker scaled by 0.415/11, unchanged after analysis, kept after a curve change, 0.415/22 after the grid and transformer HV change to 22 kV |
+| `protection.coordination` on `sample.gepro`, every element | First call 6.3 s (pandapower import), then 0.017 s (0.018 s without voltages); uncached refresh 0.87 s |
+| `pixi run -e test test` (Windows) | 535 passed, 13 skipped, 5 failed: `test_project_matches_baseline` for `cov_advanced`, `cov_impedance`, `cov_radial_lv`, `cov_trafo3w`, `cov_xward`, only on traceback paths of expected-failure statuses (`normalize_message` replaces the backslash `ROOT`, while the tracebacks use forward slashes). Not caused by this change; no result values differed |
+
+### Not run or not verified
+
+- `npm run check`, `npm run e2e` (no frontend change); the app was not
+  opened.
+- Display node fault markers: the modern live document has no display node
+  elements (they exist only in analysis copies), so the coordination view
+  shows no fault current markers; unchanged here.

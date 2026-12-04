@@ -24,7 +24,7 @@ from gelectrical.model import coordination
 from modern.backend import dto
 from modern.backend.protocol import ServiceError
 
-from conftest import MULTISHEET, RADIAL, SAMPLE, first_sheet
+from conftest import MULTISHEET, RADIAL, SAMPLE, first_sheet, wait_job
 
 STEPS_PER_FIELD = 4
 
@@ -221,6 +221,7 @@ def test_coordination_equals_engine_dataset(runtime, path):
     uids = [e['uid'] for e in runtime.call('drawing.sheet', {'sheet': sheet})['elements']]
     data = runtime.call('protection.coordination', {'uids': uids})
     project = legacy_project(path)
+    coordination.refresh_voltages(project)  # legacy prepare_protection_coordination
     expected = coordination.project_dataset(project, list(project.drawing_models[0].elements))
     assert set(data['graphs']) == set(expected)
     for name, graph in expected.items():
@@ -237,6 +238,60 @@ def test_coordination_equals_engine_dataset(runtime, path):
                     (attribute == 'damage_model' or element.code in constants.PROTECTION_ELEMENT_CODES):
                 titles.append(model.title)
     assert [tab['title'] for tab in data['tabs']] == titles
+
+
+def _first_x(data, uid, curve):
+    return next(item['model']['xval'][0] for item in data['graphs']['line']['items']
+                if item['uid'] == uid and item['curve'] == curve and item['role'] in ('device', 'damage'))
+
+
+def test_coordination_refers_curves_to_the_highest_voltage(runtime):
+    """Curves of a selection with several voltage levels are referred to the
+    highest voltage (legacy ProtectionViewDialog). Analysis runs on copies, so the
+    service finds the element voltages itself, before or after an analysis."""
+    runtime.call('project.open', {'path': SAMPLE})
+    all_elements = [e for sheet in runtime.call('project.state')['sheets']
+                    for e in runtime.call('drawing.sheet', {'sheet': sheet['uid']})['elements']]
+    uids = [e['uid'] for e in all_elements]
+    data = runtime.call('protection.coordination', {'uids': uids})
+
+    project = legacy_project(SAMPLE)
+    coordination.refresh_voltages(project)
+    elements = [e for drawing_model in project.drawing_models for e in drawing_model.elements]
+    voltages = [coordination.element_voltage(e) for e in elements]
+    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    assert {v for e, v in zip(elements, voltages) if e.code in codes} == {0.415, 11.0}
+    expected = coordination.project_dataset(project, elements)
+    for name, graph in expected.items():
+        assert [item['model'] for item in data['graphs'][name]['items']] == \
+            dto.json_safe(coordination.legacy_graph_models(graph))
+
+    # An LV breaker curve alone is unscaled; with the 11 kV elements it is scaled by 0.415/11
+    index = next(i for i, (e, v) in enumerate(zip(elements, voltages))
+                 if e.code == 'element_circuitbreaker' and v == 0.415 and e.line_protection_model)
+    uid = uids[index]
+    alone = _first_x(runtime.call('protection.coordination', {'uids': [uid]}), uid, 'pcurve_l')
+    assert _first_x(data, uid, 'pcurve_l') == pytest.approx(alone*0.415/11)
+
+    # Unchanged after an analysis (results stay in the analysis copy)
+    job = runtime.call('analysis.start', {})['job']
+    assert wait_job(runtime, job)['status'] == 'finished'
+    assert runtime.call('protection.coordination', {'uids': uids})['graphs'] == data['graphs']
+
+    # A parameter change keeps the voltage base; a voltage change moves it
+    tab = next(t for t in data['tabs'] if t['uid'] == uid and t['curve'] == 'pcurve_l')
+    field = next(f for f in tab['parameters']['fields'] if f['type'] == 'float' and f['enabled'] and f['editable'])
+    runtime.call('protection.set_parameters', {'uid': uid, 'curve': 'pcurve_l',
+                                               'parameters': {field['code']: '%s' % (tab['parameters']['values'][field['code']]*2 + 0.01)}})
+    alone = _first_x(runtime.call('protection.coordination', {'uids': [uid]}), uid, 'pcurve_l')
+    assert _first_x(runtime.call('protection.coordination', {'uids': uids}), uid, 'pcurve_l') == \
+        pytest.approx(alone*0.415/11)
+    grid = next(e['uid'] for e in all_elements if e['code'] == 'element_grid')
+    runtime.call('drawing.set_fields', {'uids': [grid], 'values': {'vn_kv': 22}})
+    trafo = next(e['uid'] for e in all_elements if e['code'] == 'element_transformer')
+    runtime.call('drawing.set_fields', {'uids': [trafo], 'values': {'vn_hv_kv': 22}})
+    assert _first_x(runtime.call('protection.coordination', {'uids': uids}), uid, 'pcurve_l') == \
+        pytest.approx(alone*0.415/22)
 
 
 def test_coordination_parameter_change_redraws_and_applies_defaults(runtime):

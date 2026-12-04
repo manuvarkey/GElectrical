@@ -8,18 +8,23 @@ files and the settings spreadsheet (D03-D07, milestone M11)."""
 
 import copy
 import json
+import logging
 import os
+import weakref
 
 from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
-from gelectrical.model.coordination import project_dataset
+from gelectrical.model.coordination import element_voltage, project_dataset, refresh_voltages
 
+from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, json_safe, validation
 from ..registry import query, command
 from .common import find_element, find_elements, require_choice, require_str, require_values, validate_field_value
+
+log = logging.getLogger(__name__)
 
 CURVES = ('pcurve_l', 'pcurve_g', 'dcurve')
 MAX_CURVE_FILE = 5_000_000
@@ -28,6 +33,8 @@ _CURVE_FIELDS = {'pcurve_l': ('In', 'Isc', 'prot_curve_type'), 'pcurve_g': ('I0'
                  'dcurve': ()}
 _MODEL_ATTRIBUTES = {'pcurve_l': 'line_protection_model', 'pcurve_g': 'ground_protection_model',
                      'dcurve': 'damage_model'}
+# Session -> (snapshot, {uid: voltage} or None) of the coordination view
+_VOLTAGE_CACHE = weakref.WeakKeyDictionary()
 
 
 def element_curves(element):
@@ -72,6 +79,66 @@ def _tab_fields(element, curve, model):
     return fields, model.get_data_fields()
 
 
+def _without_curves(model):
+    fields = model.get('fields', {})
+    return dict(model, fields={code: value for code, value in fields.items() if code not in CURVES})
+
+
+def _same_network(before, after):
+    """Whether two snapshots differ at most in curve fields (the element
+    voltages are then equal; unchanged elements are shared objects)"""
+    if before is after:
+        return True
+    if len(before.sheets) != len(after.sheets):
+        return False
+    for sheet_before, sheet_after in zip(before.sheets, after.sheets):
+        if len(sheet_before.elements) != len(sheet_after.elements):
+            return False
+        for (uid_before, model_before), (uid_after, model_after) in zip(sheet_before.elements, sheet_after.elements):
+            if uid_before != uid_after:
+                return False
+            if model_before is not model_after and _without_curves(model_before) != _without_curves(model_after):
+                return False
+    return True
+
+
+def _snapshot_voltages(session):
+    """``{uid: voltage}`` of the committed state, or None when the network
+    model cannot be built. Cached per session while only curve parameters
+    change, so that redrawing after a parameter change stays fast."""
+    snapshot = session.snapshot
+    cached = _VOLTAGE_CACHE.get(session)
+    if cached is not None and _same_network(cached[0], snapshot):
+        _VOLTAGE_CACHE[session] = (snapshot, cached[1])
+        return cached[1]
+    try:
+        project = document.new_project_from(snapshot, session.project_factory())
+        refresh_voltages(project)
+        voltages = {element.uid: element_voltage(element) for drawing_model in project.drawing_models
+                    for element in drawing_model.elements if getattr(element, 'uid', None)}
+    except Exception:
+        # The legacy view failed here; show the curves unscaled instead
+        log.warning('protection - coordination - element voltages not found; curves not scaled', exc_info=True)
+        voltages = None
+    _VOLTAGE_CACHE[session] = (snapshot, voltages)
+    return voltages
+
+
+def _voltages(ctx, elements):
+    """Voltages of ``elements`` for scaling the coordination curves to one
+    voltage base. The legacy view first refreshed the element voltages from
+    the power flow model (``prepare_protection_coordination``); analysis runs
+    on detached copies here, so the live elements carry no voltages and the
+    refresh is done on a copy of the committed state."""
+    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    if not any(element.code in codes for element in elements):
+        return None
+    voltages = _snapshot_voltages(ctx.session)
+    if voltages is None:
+        return None
+    return [voltages.get(element.uid, 0) for element in elements]
+
+
 @query('protection.coordination')
 def coordination(ctx, uids):
     """Coordination view of a selection (legacy order): line and ground graphs
@@ -82,7 +149,7 @@ def coordination(ctx, uids):
     for element in elements:
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
-    graphs = project_dataset(ctx.project, elements)
+    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements))
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [{'role': item['role'], 'curve': item['curve'], 'model': item['model'],

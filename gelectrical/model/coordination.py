@@ -34,15 +34,26 @@ ROLE_FAULT_MAX = 'fault-max'
 MARKER_SPAN = (1e-8, 1e8)  # extent of the legacy marker lines
 
 
-def _voltage(element):
+def element_voltage(element):
     """Voltage the legacy view uses for scaling (0 when unknown)"""
     try:
         if element.code in constants.TRAFO_ELEMENT_CODES:
             return element.fields['vn_lv_kv']['value']
         return element.res_fields['vn_kv']['value']
     except (KeyError, TypeError):
-        # The legacy view needs power flow results; without them the curve is not scaled
+        # Needs the voltages of refresh_voltages(); without them the curve is not scaled
         return 0
+
+
+def refresh_voltages(project):
+    """Element voltages for the coordination view (legacy
+    ``ProjectModel.prepare_protection_coordination``): builds the network
+    and power flow models and copies the nominal node voltages into the
+    elements' ``res_fields``. Changes the project's analysis state, so the
+    modern backend calls it on a detached copy."""
+    project.setup_base_model(add_node_elements=False)
+    project.build_power_model(which='powerflow')
+    project.update_results(update_node_elements=False)
 
 
 def _graphs(model, fields, scale):
@@ -67,8 +78,13 @@ def node_markers(element):
                               'xval': [i_max, i_max], 'yval': list(MARKER_SPAN)})]
 
 
-def coordination_dataset(elements, max_disc_time):
+def coordination_dataset(elements, max_disc_time, voltages=None):
     """Coordination graphs of ``elements`` (an ordered selection).
+
+    Curves are referred to the highest voltage of the selection. ``voltages``
+    (one per element, 0 when unknown) replaces the voltages read from the
+    elements (``element_voltage``), for elements whose voltages were found on
+    a copy of the project.
 
     Returns ``{'line': graph, 'ground': graph}`` with graphs present only when
     the legacy view shows them. A graph is ``{'title', 'x_limits', 'y_limits',
@@ -77,7 +93,9 @@ def coordination_dataset(elements, max_disc_time):
     disconnection time line) and ``curve`` is the element field code.
     """
     codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
-    voltages = [_voltage(element) if element.code in codes else 0 for element in elements]
+    if voltages is None:
+        voltages = [element_voltage(element) for element in elements]
+    voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
     max_voltage = max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
 
     line, ground, damage, nodes = [], [], [], []
@@ -126,10 +144,10 @@ def coordination_dataset(elements, max_disc_time):
     return out
 
 
-def project_dataset(project, elements):
+def project_dataset(project, elements, voltages=None):
     """``coordination_dataset`` with the project's maximum disconnection time"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
-    return coordination_dataset(elements, max_disc_time)
+    return coordination_dataset(elements, max_disc_time, voltages)
 
 
 def legacy_graph_models(graph):
