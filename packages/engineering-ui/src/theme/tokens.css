@@ -29,15 +29,15 @@
   --eui-space-6: 16px;
   /* 30 px, growing with larger interface fonts (one line plus 8 px). */
   --eui-control-height: max(30px, calc(1lh + 8px));
-  --eui-row-height: 24px;
-  --eui-icon-size: 18px;
-  --eui-icon-size-large: 24px;
+  --eui-row-height: 28px;
+  --eui-icon-size: 20px;
+  --eui-icon-size-large: 32px;
   --eui-radius: 4px;
   --eui-radius-large: 6px;
   --eui-border-width: 1px;
   --eui-focus-width: 2px;
   --eui-rail-width: 48px;
-  --eui-statusbar-height: 24px;
+  --eui-statusbar-height: 28px;
   --eui-splitter-size: 5px;
 
   /* Surfaces. */
