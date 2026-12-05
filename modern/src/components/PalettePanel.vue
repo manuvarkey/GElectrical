@@ -105,7 +105,7 @@ const groups = computed(() => {
 .palette__list {
   display: flex;
   flex-direction: column;
-  gap: var(--eui-space-1);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -113,10 +113,10 @@ const groups = computed(() => {
 .palette__item {
   display: flex;
   align-items: center;
-  gap: var(--eui-space-4);
+  gap: var(--eui-space-3);
   width: 100%;
   min-height: var(--eui-row-height);
-  padding: 3px var(--eui-space-2);
+  padding: 1px var(--eui-space-2);
   border: 0;
   border-radius: var(--eui-radius);
   background: transparent;

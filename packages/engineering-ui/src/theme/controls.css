@@ -35,6 +35,10 @@
 .eui-input:read-only:not(select) {
   border-style: dashed;
 }
+.eui-input:read-only:not(select),
+.eui-input:disabled {
+  background-color: var(--eui-field-readonly);
+}
 .eui-input[aria-invalid="true"] {
   border-color: var(--eui-danger);
 }

@@ -417,6 +417,8 @@ function stringValue(code: string): string {
   line-height: 1.25;
 }
 .eui-inspector {
+  /* Compact rows: 30 px controls (growing with larger interface fonts) */
+  --eui-control-height: max(30px, calc(1lh + 4px));
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -434,13 +436,13 @@ function stringValue(code: string): string {
   display: grid;
   grid-template-columns: minmax(80px, 36%) minmax(0, 1fr);
   align-items: start;
-  gap: var(--eui-space-2) var(--eui-space-4);
+  gap: var(--eui-space-1) var(--eui-space-4);
   /* Room on both sides, also next to the panel's scroll bar */
   padding: var(--eui-space-2) var(--eui-space-6) var(--eui-space-4);
 }
 .eui-inspector__heading {
   grid-column: 1 / -1;
-  margin: var(--eui-space-4) 0 0;
+  margin: var(--eui-space-3) 0 0;
   padding-bottom: var(--eui-space-1);
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
   font-size: var(--eui-font-size-small);

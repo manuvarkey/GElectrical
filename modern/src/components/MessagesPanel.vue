@@ -73,15 +73,16 @@ function countText(message: AnalysisMessage) {
 
 <style scoped>
 .messages {
-  padding: var(--eui-space-2) var(--eui-space-4);
+  padding: 0 var(--eui-space-4) var(--eui-space-2);
 }
 .messages__empty {
   margin: var(--eui-space-2) 0;
   color: var(--eui-text-muted);
 }
 .messages__heading {
-  margin: var(--eui-space-3) 0 var(--eui-space-1);
+  margin: var(--eui-space-2) 0 0;
   font-size: var(--eui-font-size-small);
+  line-height: var(--eui-line-height);
   font-weight: 600;
   color: var(--eui-text-muted);
   text-transform: uppercase;
@@ -96,7 +97,7 @@ function countText(message: AnalysisMessage) {
   align-items: center;
   gap: var(--eui-space-3);
   width: 100%;
-  min-height: var(--eui-row-height);
+  min-height: 22px;
   padding: 0 var(--eui-space-2);
   border: 0;
   border-radius: var(--eui-radius);

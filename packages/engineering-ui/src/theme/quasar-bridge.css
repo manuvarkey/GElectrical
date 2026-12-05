@@ -83,6 +83,10 @@ body.body--light {
 .q-field--readonly .q-field__control::before {
   border-style: dashed;
 }
+.q-field--outlined.q-field--readonly .q-field__control,
+.q-field--outlined.q-field--disabled .q-field__control {
+  background: var(--eui-field-readonly);
+}
 
 /* Compact density: 26 px controls instead of Quasar's 40 px dense. */
 .eui-compact.q-field--dense .q-field__control,
@@ -93,6 +97,13 @@ body.body--light {
 }
 .eui-compact.q-field--dense .q-field__native {
   padding: 0;
+}
+/* The control height grows with one line of text (`1lh`), which resolves on
+   each element: inputs, selects and marginals use the body line height so all
+   compact fields are equally tall. */
+.eui-compact.q-field--dense .q-field__native,
+.eui-compact.q-field--dense .q-field__marginal {
+  line-height: var(--eui-line-height);
 }
 .eui-compact .q-field__marginal {
   font-size: var(--eui-font-size-small);

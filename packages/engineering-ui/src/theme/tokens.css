@@ -45,6 +45,8 @@
   --eui-panel: #ffffff;
   --eui-raised: #ffffff;
   --eui-field: #ffffff;
+  /* Read-only and disabled fields: a tinted surface besides the dashed border. */
+  --eui-field-readonly: #ececef;
   --eui-workspace: #ffffff;
   --eui-hover: #f0f0f2;
 
@@ -129,6 +131,7 @@
   --eui-panel: #33333c;
   --eui-raised: #3b3b45;
   --eui-field: #2c2c34;
+  --eui-field-readonly: #3d3d47;
   --eui-workspace: #26262d;
   --eui-hover: #41414b;
 
