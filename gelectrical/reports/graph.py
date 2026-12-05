@@ -74,6 +74,21 @@ def _parse_color(color):
     return color, 1.0
 
 
+def _blend(color, alpha, background='#ffffff'):
+    """Opaque ``#rrggbb`` of ``color`` drawn at ``alpha`` over ``background``
+    (report pages are white). Thin semi-transparent strokes rasterise
+    unevenly in PDF viewers and printers (some grid lines came out grey), so
+    the grid is drawn opaque. ``None`` when ``color`` is not ``#rrggbb``."""
+    try:
+        rgb = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+        bg = [int(background[i:i + 2], 16) for i in (1, 3, 5)]
+    except (TypeError, ValueError):
+        return None
+    if not color.startswith('#') or len(color) != 7:
+        return None
+    return '#' + ''.join('%02x' % round(c*alpha + b*(1 - alpha)) for c, b in zip(rgb, bg))
+
+
 def _text_width(text, size):
     return len(text)*size*CHAR_WIDTH
 
@@ -282,7 +297,10 @@ class GraphImage():
         def py(value):
             return top + (1 - yaxis.fraction(value))*plot_h
 
-        grid_color, grid_alpha = _parse_color(style.COLOR_GRID)
+        # Matplotlib (the former report graphs) replaced the colour's own alpha
+        # with the grid alpha; the same colour, blended over the white page
+        grid_color, _alpha = _parse_color(style.COLOR_GRID)
+        grid_opaque = _blend(grid_color, GRID_ALPHA)
         out = []
         add = out.append
         add('<svg xmlns="http://www.w3.org/2000/svg" width="%spt" height="%spt" viewBox="0 0 %s %s" '
@@ -310,9 +328,12 @@ class GraphImage():
         for value in yminor:
             if yaxis.inside(value):
                 minor.append('M%s %sh%s' % (_num(left), _num(py(value)), _num(-MINOR_TICK)))
-        if grid:
+        if grid and grid_opaque:
+            add('<path d="%s" fill="none" stroke="%s" stroke-width="%s"/>'
+                % (''.join(grid), grid_opaque, _num(GRID_WIDTH)))
+        elif grid:
             add('<path d="%s" fill="none" stroke="%s" stroke-opacity="%s" stroke-width="%s"/>'
-                % (''.join(grid), grid_color, _num(GRID_ALPHA*grid_alpha), _num(GRID_WIDTH)))
+                % (''.join(grid), grid_color, _num(GRID_ALPHA), _num(GRID_WIDTH)))
 
         # Data
         add('<g clip-path="url(#plot)" stroke-linejoin="round" stroke-linecap="round">')
