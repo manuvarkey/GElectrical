@@ -39,9 +39,10 @@
           <h2 class="inspector__title">{{ title }}</h2>
           <QBtn
             v-if="element.database"
-            class="eui-compact"
+            class="eui-compact inspector__database"
             flat
             no-caps
+            color="accent"
             label="Load from database…"
             data-testid="load-database"
             @click="emit('database', [element.uid])"
@@ -75,9 +76,10 @@
           <h2 class="inspector__title">{{ title }}</h2>
           <QBtn
             v-if="multiple.database"
-            class="eui-compact"
+            class="eui-compact inspector__database"
             flat
             no-caps
+            color="accent"
             label="Load from database…"
             data-testid="load-database"
             @click="emit('database', multiple.uids)"
@@ -353,10 +355,9 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   column-gap: var(--eui-space-2);
   padding-right: var(--eui-space-2);
 }
-.inspector__head :deep(.q-btn) {
+.inspector__database {
   flex: none;
   margin-left: var(--eui-space-2);
-  color: var(--eui-accent);
   white-space: nowrap;
 }
 /* Quasar's typography gives h2 a 60 px line height: reset it with the size */

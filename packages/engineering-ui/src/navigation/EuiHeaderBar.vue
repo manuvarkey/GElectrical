@@ -21,23 +21,31 @@
       @command="emit('command', $event)"
     />
     <div v-if="actions.length" class="eui-header-bar__actions" role="toolbar" :aria-label="actionsLabel">
-      <template v-for="(action, index) in actions" :key="index">
-        <span v-if="action === 'separator'" class="eui-header-bar__separator" aria-hidden="true" />
-        <button
+      <template v-for="(segment, index) in segments(actions)" :key="index">
+        <span v-if="segment === 'separator'" class="eui-header-bar__separator" aria-hidden="true" />
+        <div
           v-else
-          type="button"
-          class="eui-header-bar__button eui-plain-button"
-          :class="{ 'eui-header-bar__button--pressed': action.pressed }"
-          :data-command="action.id"
-          :aria-label="action.label"
-          :aria-pressed="action.pressed === undefined ? undefined : action.pressed"
-          :aria-keyshortcuts="action.shortcut ? action.shortcut.replace(/Ctrl/g, 'Control') : undefined"
-          :data-tooltip="tooltip(action)"
-          :disabled="busy || action.disabled"
-          @click="emit('command', action.id)"
+          class="eui-header-bar__group"
+          :role="segment.label ? 'group' : undefined"
+          :aria-label="segment.label"
         >
-          <EuiIcon :name="action.icon" :size="18" />
-        </button>
+          <button
+            v-for="action in segment.actions"
+            :key="action.id"
+            type="button"
+            class="eui-header-bar__button eui-plain-button"
+            :class="{ 'eui-header-bar__button--pressed': action.pressed }"
+            :data-command="action.id"
+            :aria-label="action.label"
+            :aria-pressed="action.pressed === undefined ? undefined : action.pressed"
+            :aria-keyshortcuts="shortcutKeys(action)"
+            :data-tooltip="tooltip(action)"
+            :disabled="busy || action.disabled"
+            @click="emit('command', action.id)"
+          >
+            <EuiIcon :name="action.icon" :size="18" />
+          </button>
+        </div>
       </template>
     </div>
     <div class="eui-header-bar__title" :data-tauri-drag-region="windowDrag || undefined" :title="title">
@@ -46,22 +54,31 @@
       <span v-if="dirty" class="eui-header-bar__dirty" role="img" aria-label="Unsaved changes" />
     </div>
     <div v-if="endActions.length" class="eui-header-bar__end-actions" role="toolbar" :aria-label="endActionsLabel">
-      <template v-for="(action, index) in endActions" :key="index">
-        <span v-if="action === 'separator'" class="eui-header-bar__separator" aria-hidden="true" />
-        <button
+      <template v-for="(segment, index) in segments(endActions)" :key="index">
+        <span v-if="segment === 'separator'" class="eui-header-bar__separator" aria-hidden="true" />
+        <div
           v-else
-          type="button"
-          class="eui-header-bar__button eui-plain-button"
-          :class="{ 'eui-header-bar__button--pressed': action.pressed }"
-          :data-command="action.id"
-          :aria-label="action.label"
-          :aria-pressed="action.pressed === undefined ? undefined : action.pressed"
-          :data-tooltip="tooltip(action)"
-          :disabled="action.disabled"
-          @click="emit('command', action.id)"
+          class="eui-header-bar__group"
+          :role="segment.label ? 'group' : undefined"
+          :aria-label="segment.label"
         >
-          <EuiIcon :name="action.icon" :size="18" />
-        </button>
+          <button
+            v-for="action in segment.actions"
+            :key="action.id"
+            type="button"
+            class="eui-header-bar__button eui-plain-button"
+            :class="{ 'eui-header-bar__button--pressed': action.pressed }"
+            :data-command="action.id"
+            :aria-label="action.label"
+            :aria-pressed="action.pressed === undefined ? undefined : action.pressed"
+            :aria-keyshortcuts="shortcutKeys(action)"
+            :data-tooltip="tooltip(action)"
+            :disabled="action.disabled"
+            @click="emit('command', action.id)"
+          >
+            <EuiIcon :name="action.icon" :size="18" />
+          </button>
+        </div>
       </template>
     </div>
     <div v-if="$slots.end" class="eui-header-bar__end">
@@ -117,7 +134,29 @@ withDefaults(defineProps<EuiHeaderBarProps>(), {
 });
 const emit = defineEmits<{ command: [id: string] }>();
 
-function tooltip(action: Exclude<EuiHeaderAction, "separator">) {
+type Button = Exclude<EuiHeaderAction, "separator">;
+/** A run of buttons: one button, or consecutive buttons of one group. */
+interface Segment {
+  label?: string;
+  actions: Button[];
+}
+
+function segments(list: EuiHeaderAction[]): (Segment | "separator")[] {
+  const out: (Segment | "separator")[] = [];
+  for (const action of list) {
+    const last = out[out.length - 1];
+    if (action === "separator") out.push(action);
+    else if (action.group && last !== "separator" && last?.label === action.group) last.actions.push(action);
+    else out.push({ label: action.group, actions: [action] });
+  }
+  return out;
+}
+
+function shortcutKeys(action: Button) {
+  return action.shortcut ? action.shortcut.replace(/Ctrl/g, "Control") : undefined;
+}
+
+function tooltip(action: Button) {
   const text = action.tooltip || action.label;
   return action.shortcut ? `${text} (${action.shortcut})` : text;
 }
@@ -152,6 +191,27 @@ function tooltip(action: Exclude<EuiHeaderAction, "separator">) {
   height: 19px;
   margin: 0 5px;
   background: var(--eui-border);
+}
+.eui-header-bar__group {
+  display: flex;
+  align-items: center;
+}
+/* A labelled group: joined buttons in one frame. */
+.eui-header-bar__group[role="group"] {
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  overflow: hidden;
+}
+.eui-header-bar__group[role="group"] > .eui-header-bar__button {
+  height: 27px;
+  border-radius: 0;
+}
+.eui-header-bar__group[role="group"] > .eui-header-bar__button + .eui-header-bar__button {
+  border-inline-start: var(--eui-border-width) solid var(--eui-border-soft);
+}
+/* Pressed buttons of a group: the fill alone; the outline marks hover. */
+.eui-header-bar__group[role="group"] > .eui-header-bar__button--pressed:not(:hover) {
+  box-shadow: none;
 }
 .eui-header-bar__button {
   display: inline-flex;

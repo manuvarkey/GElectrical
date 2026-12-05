@@ -77,5 +77,10 @@ export type EuiHeaderAction =
       disabled?: boolean;
       /** Present for toggle actions; reflects the on/off state. */
       pressed?: boolean;
+      /**
+       * Accessible name of a button group: consecutive actions with the same
+       * group are drawn joined in one frame (for example panel toggles).
+       */
+      group?: string;
     }
   | "separator";

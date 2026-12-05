@@ -24,7 +24,10 @@ const actions: EuiHeaderAction[] = [
 ];
 
 const endActions: EuiHeaderAction[] = [
-  { id: "theme", label: "Switch to dark theme", icon: "moon" },
+  { id: "left", label: "Left panel", icon: "panel-left", pressed: true, group: "View" },
+  { id: "bottom", label: "Bottom panel", icon: "panel-bottom", pressed: false, group: "View" },
+  { id: "right", label: "Right panel", icon: "panel", pressed: true, group: "View" },
+  { id: "theme", label: "Dark theme", icon: "moon", pressed: false, group: "View" },
   { id: "help", label: "Keyboard shortcuts", icon: "help" },
 ];
 
@@ -64,6 +67,18 @@ export const Commands: Story = {
     await expect(args.onCommand).toHaveBeenCalledWith("save");
     await expect(canvas.getByRole("button", { name: "Redo" })).toBeDisabled();
     await expect(canvas.getByRole("img", { name: "Unsaved changes" })).toBeInTheDocument();
+  },
+};
+
+export const ButtonGroup: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const group = canvas.getByRole("group", { name: "View" });
+    await expect(within(group).getAllByRole("button")).toHaveLength(4);
+    await expect(within(group).getByRole("button", { name: "Left panel" })).toHaveAttribute("aria-pressed", "true");
+    await expect(within(group).getByRole("button", { name: "Bottom panel" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(within(group).getByRole("button", { name: "Dark theme" }));
+    await expect(args.onCommand).toHaveBeenCalledWith("theme");
   },
 };
 

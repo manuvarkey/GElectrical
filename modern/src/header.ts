@@ -82,12 +82,40 @@ export function headerActions(state: HeaderState): EuiHeaderAction[] {
 }
 
 export function headerEndActions(state: HeaderState): EuiHeaderAction[] {
+  // One joined group of toggles: shown panels and the dark theme look pressed
+  const group = "View";
   return [
     {
+      id: "toggle-left",
+      label: "Elements and sheets panel",
+      icon: "panel-left",
+      pressed: state.showLeft,
+      tooltip: "Show or hide the elements and sheets panel",
+      group,
+    },
+    {
+      id: "toggle-bottom",
+      label: "Messages panel",
+      icon: "panel-bottom",
+      pressed: state.showBottom,
+      tooltip: "Show or hide the messages panel",
+      group,
+    },
+    {
+      id: "toggle-right",
+      label: "Inspector panel",
+      icon: "panel",
+      pressed: state.showRight,
+      tooltip: "Show or hide the properties and results panel",
+      group,
+    },
+    {
       id: "toggle-theme",
-      label: state.dark ? "Switch to light theme" : "Switch to dark theme",
-      icon: state.dark ? "sun" : "moon",
-      tooltip: state.dark ? "Use the light appearance" : "Use the dark appearance",
+      label: "Dark theme",
+      icon: "moon",
+      pressed: state.dark,
+      tooltip: "Use the dark appearance",
+      group,
     },
     {
       id: "shortcuts",

@@ -324,7 +324,8 @@ describe("App shell", () => {
       ["toggle-bottom", "Messages"],
     ] as const;
     for (const [command, label] of panels) {
-      const button = () => wrapper.get(`[data-command="${command}"]`);
+      const button = () => wrapper.get(`.eui-ribbon [data-command="${command}"]`);
+      const headerButton = () => wrapper.get(`.eui-header-bar [data-command="${command}"]`);
       const panel = () => wrapper.find(`[aria-label="${label}"].eui-workspace__panel`);
       expect(button().attributes("aria-pressed")).toBe("true");
       expect(panel().exists()).toBe(true);
@@ -332,9 +333,18 @@ describe("App shell", () => {
       await flushPromises();
       expect(button().attributes("aria-pressed")).toBe("false");
       expect(panel().exists()).toBe(false);
+      // The header bar's View group shows the same state
+      expect(headerButton().attributes("aria-pressed")).toBe("false");
       await button().trigger("click");
       await flushPromises();
       expect(button().attributes("aria-pressed")).toBe("true");
+      expect(panel().exists()).toBe(true);
+      // and toggles the panel too
+      await headerButton().trigger("click");
+      await flushPromises();
+      expect(panel().exists()).toBe(false);
+      await headerButton().trigger("click");
+      await flushPromises();
       expect(panel().exists()).toBe(true);
     }
   });

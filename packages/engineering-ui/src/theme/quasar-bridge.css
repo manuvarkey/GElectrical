@@ -4,7 +4,11 @@
  *
  * Maps EngineeringUI tokens onto Quasar: brand variables, dark mode and
  * compact desktop density. Quasar's own stylesheet must load first. Keep
- * overrides narrow: only what Quasar exposes poorly through its variables.
+ * overrides narrow: only what Quasar exposes poorly through its variables,
+ * props or config. Hosts install Quasar with `config: { ripple: false }`.
+ * Not styled here because EngineeringUI has its own: tooltips (EuiTooltips)
+ * and checkboxes (`.eui-check`). Quasar already draws error colours from
+ * `--q-negative` and dashed read-only outlines.
  */
 :root {
   --q-primary: var(--eui-accent-fill);
@@ -34,8 +38,7 @@ body.body--light {
 .q-item,
 .q-menu,
 .q-dialog,
-.q-card,
-.q-tooltip {
+.q-card {
   font-family: inherit;
   font-size: var(--eui-font-size);
   letter-spacing: normal;
@@ -57,21 +60,15 @@ body.body--light {
 .q-field__native,
 .q-field__input,
 .q-field__prefix,
-.q-field__suffix,
-.q-field__label,
-.q-field__marginal {
+.q-field__label {
   color: var(--eui-text);
 }
 .q-field__suffix,
 .q-field__marginal {
   color: var(--eui-text-muted);
 }
-.q-field--error .q-field__bottom,
 .q-field--error .q-field__native {
   color: var(--eui-danger);
-}
-.q-field--error.q-field--outlined .q-field__control::after {
-  border-color: var(--eui-danger);
 }
 .q-field--disabled .q-field__control > div {
   opacity: 1 !important;
@@ -79,9 +76,6 @@ body.body--light {
 }
 .q-field--disabled .q-field__native {
   color: var(--eui-text-disabled);
-}
-.q-field--readonly .q-field__control::before {
-  border-style: dashed;
 }
 .q-field--outlined.q-field--readonly .q-field__control,
 .q-field--outlined.q-field--disabled .q-field__control {
@@ -139,24 +133,6 @@ body.body--light {
   display: none;
 }
 
-/* Checkboxes and toggles. */
-.q-checkbox__inner {
-  color: var(--eui-text-muted);
-}
-.q-checkbox__inner--truthy,
-.q-checkbox__inner--indet {
-  color: var(--eui-accent-fill);
-}
-.q-checkbox:focus-visible .q-checkbox__inner {
-  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-  outline-offset: -4px;
-  border-radius: var(--eui-radius);
-}
-.q-checkbox.disabled {
-  opacity: 1 !important;
-  color: var(--eui-text-disabled);
-}
-
 /* Menus and select popups: the same surface and option states as the
    EuiDropdowns listbox (hover/keyboard: soft amber with an amber outline;
    chosen value: amber text). */
@@ -176,10 +152,6 @@ body.body--light {
 .q-menu[class*="q-transition--"] {
   transition: none !important;
   animation: none !important;
-}
-/* No ripple on menu items, tabs or buttons */
-.q-ripple {
-  display: none !important;
 }
 .q-item {
   min-height: var(--eui-row-height);
@@ -224,18 +196,4 @@ body.body--light {
 .q-card {
   background: var(--eui-panel);
   color: var(--eui-text);
-}
-
-/* Tooltips: the EuiTooltips surface (raised panel, border, shadow) rather
-   than Quasar's inverted grey chip, so both read the same in either theme. */
-.q-tooltip {
-  padding: var(--eui-space-3) var(--eui-space-4);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-raised);
-  box-shadow: var(--eui-shadow);
-  color: var(--eui-text);
-  font-size: var(--eui-font-size);
-  line-height: var(--eui-line-height);
-  max-width: min(300px, calc(100vw - 16px));
 }

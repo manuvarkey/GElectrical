@@ -25,11 +25,12 @@
             <option v-for="(entry, key) in draft" :key="key" :value="key">{{ entry[0] || "(untitled)" }}</option>
           </select>
           <div class="profiles__buttons">
-            <QBtn class="eui-compact" flat no-caps label="Add" data-testid="profile-add" @click="add" />
+            <QBtn class="eui-compact" flat no-caps color="accent" label="Add" data-testid="profile-add" @click="add" />
             <QBtn
               class="eui-compact"
               flat
               no-caps
+              color="accent"
               label="Delete"
               :disable="Object.keys(draft).length < 2"
               data-testid="profile-delete"
@@ -231,9 +232,6 @@ function importProfile(index: number) {
 .profiles__buttons {
   display: flex;
   gap: var(--eui-space-2);
-}
-.profiles__buttons :deep(.q-btn) {
-  color: var(--eui-accent);
 }
 .profiles__chart {
   flex: 1;

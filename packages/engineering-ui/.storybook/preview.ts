@@ -8,7 +8,7 @@ import { EuiDropdowns } from "../src/controls";
 import { EuiTooltips } from "../src/workspace";
 
 setup((app) => {
-  app.use(Quasar, { plugins: { Dark } });
+  app.use(Quasar, { plugins: { Dark }, config: { ripple: false } });
   bindQuasarIcons(app.config.globalProperties.$q);
 });
 
