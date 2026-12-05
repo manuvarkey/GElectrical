@@ -1,5 +1,9 @@
 # Features Overview
 
+### Generator slack participation
+
+Configure the `Slack ?` field on a Generator to include it in active-power balancing during balanced power flow. `Slack Weight` controls its relative contribution. Only in-service generators marked as slack participate, and their weights must be positive and finite. When no in-service generator is marked as slack, the existing external-grid slack calculation is retained. This option does not change three-phase power flow.
+
 This section displays the various features available in GElectrical for the analysis/ documentation of electrical networks.
 
 ## Add/ edit daily load profiles

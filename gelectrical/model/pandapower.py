@@ -49,6 +49,19 @@ from ..model.graph import GraphModel
 log = logging.getLogger(__name__)
 
 
+def _distributed_slack_enabled(generators):
+    """Return whether active generator slack participation is configured."""
+    active_slack = generators.loc[
+        generators['slack'] & generators['in_service']
+    ]
+    if active_slack.empty:
+        return False
+    weights = active_slack['slack_weight'].to_numpy(dtype=float)
+    if not np.isfinite(weights).all() or (weights <= 0).any():
+        raise ValueError('In-service slack generators must have positive finite slack weights.')
+    return True
+
+
 class PandaPowerModel:
     """Class for modelling a Panda Power Project"""
 
@@ -669,7 +682,13 @@ class PandaPowerModel:
                             # type='wye': pandapower < 3.5 default, now None
                             sgen_index = pp.create_sgen(self.power_model, bus_index,
                                 p_mw=p_mw, q_mvar=q_mvar, type='wye')
-            pp.runpp(self.power_model, run_control=True, calculate_voltage_angles = True)
+            distributed_slack = _distributed_slack_enabled(self.power_model.gen)
+            pp.runpp(
+                self.power_model,
+                run_control=True,
+                calculate_voltage_angles=True,
+                distributed_slack=distributed_slack,
+            )
 
         # Data modification functions
 
