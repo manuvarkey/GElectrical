@@ -1,13 +1,16 @@
 # Project format (`.gepro`)
 
-Status: sections 1–3 describe the **current implementation**; section 4 is
-**proposed** policy; sections 5–6 are current in the application services
-since M4 (the legacy GTK app is unchanged). Navigation: [index](../README.md) · [backend](backend.md)
+Status: sections 1–3 describe the **current** file format (first written by
+the legacy GTK application, read and written by `gelectrical/persistence/`
+since M2); section 4 is **proposed** policy; sections 5–6 are current in the
+application services since M4. The GTK application was retired in M15
+([ADR 0030](../decisions/0030-gtk-retirement.md)); notes about it below are historical. Navigation: [index](../README.md) · [backend](backend.md)
 · [ADR 0008](../decisions/0008-project-format-compatibility.md).
 
 ## 1. Container (current)
 
-A `.gepro` file is a ZIP archive written by `MainWindow.on_save`:
+A `.gepro` file is a ZIP archive (written by `MainWindow.on_save` in the legacy
+application, now by `gelectrical/persistence/gepro.py`):
 
 | Member | Content |
 | --- | --- |
@@ -84,7 +87,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
   copies values with `model_loading = True` and calls `set_model_cleanup()`
   (usually `calculate_parameters()`).
 - Derived field state (selection lists, enabled flags) is recomputed, not read.
-- Saving overwrites the target file directly (legacy GTK app). The services
+- The legacy GTK app overwrote the target file directly. The services
   (M4) save atomically, see section 6.
 
 ## 4. Compatibility policy (proposed)
@@ -117,7 +120,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 *Current (M4):* the services write all three keys
 (`modern/backend/document.py`, `storage_model`); files without them get new
-`uid`s on open. The legacy GTK app ignores them and drops them when it saves.
+`uid`s on open. The legacy GTK app (retired in M15) ignored them and dropped them when it saved.
 `tests/services/test_services.py` checks that a modern-saved file loads in
 the legacy loader to the same model.
 
@@ -137,7 +140,7 @@ Curve definitions stay embedded in element fields (owner decision Q8,
 
 *Current (M4):* `persistence.write_gepro(..., atomic=True, backup=True)`
 implements steps 1–6 with one backup (`<name>.gepro.bak`); the legacy GTK
-save still writes in place.
+save (retired in M15) wrote in place.
 
 Recovery checkpoints (autosave of the working document to the user data
 directory) follow GEstimator's model and are planned in milestone M9.

@@ -54,7 +54,7 @@ Do not start a migration milestone unless the user asks for it.
 
 ## Read first
 
-1. [ARCHITECTURE.md](ARCHITECTURE.md): current vs proposed layers and structure.
+1. [ARCHITECTURE.md](ARCHITECTURE.md): current layers and structure (legacy GTK section kept as history).
 2. [docs/README.md](docs/README.md): documentation index and task map.
 3. [docs/development-guidelines.md](docs/development-guidelines.md) and
    [docs/testing.md](docs/testing.md).
@@ -269,7 +269,7 @@ tests/                       test_baseline.py (headless), engine/ (unit tests, n
                              scenarios, replayed against the legacy engine)
 ```
 
-The proposed structure is in [ARCHITECTURE.md](ARCHITECTURE.md#proposed-repository-structure).
+The top-level structure is in [ARCHITECTURE.md](ARCHITECTURE.md#current-repository-structure).
 
 ## Conventions (current code)
 

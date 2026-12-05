@@ -1,7 +1,9 @@
 # Schematic editor
 
-Status: sections 1–6 **proposed** (design notes; section 5 realised in M10);
-sections 7 (M7 proof of concept) and 8 (M10 editor) **current**.
+Status: section 1 describes the **legacy** GTK editor (retired in M15,
+[ADR 0030](../decisions/0030-gtk-retirement.md)); sections 2–6 are the
+Phase 1 design notes, realised by the M7 proof of concept and the M10
+editor; sections 7 (M7 proof of concept) and 8 (M10 editor) are **current**.
 Library choice: **custom SVG**, accepted 2026-11-29
 ([ADR 0005](../decisions/0005-schematic-library.md)); the maxGraph prototype
 was removed after the decision.
@@ -9,7 +11,7 @@ Navigation: [index](../README.md) · [frontend](frontend.md) · [backend](backen
 · [project format](project-format.md) · [ADR 0004](../decisions/0004-canonical-schematic-model.md)
 · [ADR 0005](../decisions/0005-schematic-library.md).
 
-## 1. Current implementation
+## 1. Legacy implementation (GTK, retired in M15)
 
 - `view/drawing.py` (`DrawingView`) draws onto a `Gtk.DrawingArea` with Cairo:
   background grid, template border, title block, elements, selection, floating

@@ -1,6 +1,7 @@
 # UI guidelines
 
-Status: **proposed** rules for the modern desktop interface (Phase 1).
+Status: **current** rules for the desktop interface (written in Phase 1,
+applied since M6).
 Navigation: [documentation index](README.md) · [frontend](architecture/frontend.md)
 · [EngineeringUI](architecture/engineering-ui.md).
 

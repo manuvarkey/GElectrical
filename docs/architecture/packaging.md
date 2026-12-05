@@ -1,8 +1,10 @@
 # Packaging and distribution
 
-Status: **proposed architecture; decisions accepted 2026-11-26** (PyInstaller
-onedir, Python 3.14, WeasyPrint executable on Windows); M5 records measurements;
-M14 channels and release workflow *current* (section 11,
+Status: **current** for the sidecar shape and lifecycle (decisions accepted
+2026-11-26: PyInstaller onedir, Python 3.14, WeasyPrint executable on
+Windows; implemented in M5, section 10); sections 2–9 are the Phase 1 design
+and M5 records measurements; M14 channels and release workflow *current*,
+partly done and deferred (section 11,
 [ADR 0027](../decisions/0027-distribution.md), proposed).
 Navigation: [index](../README.md) · [backend](backend.md) ·
 [ADR 0010](../decisions/0010-python-environment-and-sidecar.md) ·

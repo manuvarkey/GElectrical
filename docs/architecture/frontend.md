@@ -6,8 +6,10 @@ client, documents and sessions, inspector, analysis jobs, exports, Tauri
 integration, Playwright workflows; [ADR 0021](../decisions/0021-desktop-vertical-slice.md))
 schematic editing (M10; [ADR 0022](../decisions/0022-schematic-editing.md))
 and the property, settings, database, load profile and protection editors
-(M11; [ADR 0023](../decisions/0023-properties-settings-protection.md));
-**proposed** for result graphs (M12). Navigation: [index](../README.md) ·
+(M11; [ADR 0023](../decisions/0023-properties-settings-protection.md))
+and the analysis outputs and result graphs (M12;
+[ADR 0024](../decisions/0024-analysis-results-reports.md)); items marked
+*proposed* below are not built yet. Navigation: [index](../README.md) ·
 [architecture overview](../../ARCHITECTURE.md) · [EngineeringUI](engineering-ui.md)
 · [UI guidelines](../ui-guidelines.md) · [backend](backend.md).
 

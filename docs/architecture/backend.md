@@ -1,10 +1,12 @@
 # Backend architecture
 
-Status: **proposed** (Phase 1); sections 3–8 are **implemented** by milestone
-M4 in `modern/backend/` (reference: [backend protocol and services](backend-protocol.md),
+Status: **current**. Written as the Phase 1 design; section 2 (headless
+engine) is implemented by M2 and sections 3–8 by milestone M4 in
+`modern/backend/` (reference: [backend protocol and services](backend-protocol.md),
 decisions in [ADR 0019](../decisions/0019-service-layer-implementation.md));
 *Current (M4)* notes below mark where the implementation refines this design.
-The legacy implementation is described in the
+The legacy GTK implementation (retired in M15,
+[ADR 0030](../decisions/0030-gtk-retirement.md)) is described in the
 [audit](../migration/existing-application-audit.md). Navigation:
 [index](../README.md) · [architecture overview](../../ARCHITECTURE.md) ·
 [project format](project-format.md) · [MCP](mcp.md) · [frontend](frontend.md).
@@ -34,15 +36,15 @@ The package name `gelectrical` is kept so that existing imports, packaging and
 project semantics stay stable. The refactor splits responsibilities without
 changing engineering behaviour ([ADR 0014](../decisions/0014-legacy-gtk-location.md)).
 
-| Proposed module | Content | Source today |
+| Module | Content | Source before M2 |
 | --- | --- | --- |
-| `gelectrical/__init__.py` | Version only; no GTK import | Today holds `MainApp`/`MainWindow` |
+| `gelectrical/__init__.py` | Version only; no GTK import | Held `MainApp`/`MainWindow` |
 | `gelectrical/core/constants.py` | Element-code groups, units, paper sizes, analysis modes, file version | `misc.py` constants |
 | `gelectrical/core/fields.py` | Field dict construction, truncation/update helpers, `FieldDict`, selection-list helper | `misc.get_field_dict`, `get_fields_*`, `update_fields*`, `set_field_selection_list`, `get_fields_from_params` |
 | `gelectrical/core/expressions.py` | Bounded safe evaluator for numeric entry, curve definitions and rules | Replaces `eval()` ([ADR 0011](../decisions/0011-safe-expressions.md)) |
 | `gelectrical/core/ids.py` | Stable element and sheet identifiers | New ([ADR 0008](../decisions/0008-project-format-compatibility.md)) |
 | `gelectrical/core/paths.py` | `abs_path`, library resolution (`open_library`) with traversal checks | `misc.py` |
-| `gelectrical/elementmodel/registry.py` | Single `code → class` registry, palette groups, advanced flags | Today built in `MainWindow.__init__` |
+| `gelectrical/elementmodel/registry.py` | Single `code → class` registry, palette groups, advanced flags | Built in `MainWindow.__init__` |
 | `gelectrical/elementmodel/*.py` | Fields, ports, `get_nodes`, `get_power_model`, `set_text_field_value`, `calculate_parameters`, curves | Same files, minus Cairo/Pango drawing |
 | `gelectrical/symbols/` | Declarative symbol definitions, label formatting, extents, Cairo renderer for PDF | `schem_model`, `text_model`, `render_*`, `misc.draw_*` |
 | `gelectrical/model/project.py` | Project document: sheets, fields, load profiles; no views | `model/project.py` minus GTK |
@@ -53,13 +55,14 @@ changing engineering behaviour ([ADR 0014](../decisions/0014-legacy-gtk-location
 | `gelectrical/reports/` | Report HTML/PDF (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs as plain SVG ([ADR 0028](../decisions/0028-report-graphs-plain-svg.md)) | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
 | `gelectrical/gtk/` | Legacy GTK UI (`MainApp`, views, Glade files); retired in M15 ([ADR 0030](../decisions/0030-gtk-retirement.md), branch `archive/gtk`) | `__init__.py`, `view/`, `interface/`, GTK parts of `misc.py` |
 
-Rules for the engine refactor:
+Rules for the engine refactor (applied in M2; still the rules for engine code):
 
 - Keep element classes as the single source of field definitions, field-change
   side effects and calculations. Do not re-express them in schemas, TypeScript
   or MCP descriptions; generate those views from the classes.
 - Replace `program_state` with explicit arguments (project settings, load
-  profiles, registry). A temporary adapter may keep the legacy GTK app working.
+  profiles, registry). A temporary adapter kept the legacy GTK app working
+  until its retirement in M15.
 - Remove GTK and Pango imports from engine modules. Cairo may remain for PDF
   output and headless text measurement.
 - Make geometry independent of rendering: `get_dimensions()` must not depend on
@@ -166,7 +169,7 @@ Every command:
 
 ### Transactions and undo ([ADR 0009](../decisions/0009-undo-transactions.md))
 
-Proposed: snapshot-based transactions over the canonical document.
+Design: snapshot-based transactions over the canonical document.
 
 - Before the first change, the transaction captures the serialized state of the
   parts it touches (per-element `get_model()` plus `uid`, sheet fields, project
@@ -175,7 +178,8 @@ Proposed: snapshot-based transactions over the canonical document.
 - Undo granularity and labels must match the current application for each
   user action (verified by the undo tests in the
   [regression baseline](../migration/regression-baseline.md)).
-- The vendored `undo.py` remains for the legacy GTK app until retirement.
+- The vendored `undo.py` stays as the engine's undo stack (`@undoable`); the
+  services record its actions (see *Current (M4)* below).
 - History is bounded (configurable, default 200 entries). Opening or creating a
   project clears history, as today.
 
