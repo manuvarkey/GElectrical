@@ -15,7 +15,7 @@ import { chartTitle, INSIDE, insideLegend, pickerLabel } from "./optionParts";
 export { INSIDE };
 import { rangeAt, readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
-import type { EuiChartTheme, EuiLogLogData, EuiPoint, EuiRange } from "./types";
+import type { EuiChartTheme, EuiLegendPosition, EuiLogLogData, EuiPoint, EuiRange } from "./types";
 
 export interface EuiLogLogOptions {
   /** Id of the highlighted band or curve. */
@@ -24,6 +24,8 @@ export interface EuiLogLogOptions {
   minorGrid?: boolean;
   /** Legend inside the plot area, at the top right. */
   legend?: boolean;
+  /** Legend position after dragging (default top right). */
+  legendPosition?: EuiLegendPosition | null;
   /** Inside zoom (drag panning, wheel zoom; there are no slider bars); off for export. */
   zoom?: boolean;
   /**
@@ -316,7 +318,10 @@ export function buildLogLogOption(
       axisPointer: { show: picker, snap: false, label: pickerLabel(theme, (v) => logValueText(v, yUnit)) },
     },
     axisPointer: { lineStyle: { color: theme.axis, type: "dashed" as const } },
-    legend: legend && legendNames.length ? { ...insideLegend(theme, grid), data: legendNames } : { show: false },
+    legend:
+      legend && legendNames.length
+        ? { ...insideLegend(theme, grid, options.legendPosition), data: legendNames }
+        : { show: false },
     // The point picker read-out is drawn by the component (logLogReadout)
     tooltip: { show: false },
     dataZoom: zoom

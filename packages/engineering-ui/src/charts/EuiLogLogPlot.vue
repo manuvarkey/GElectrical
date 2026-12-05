@@ -9,9 +9,11 @@
         :exportable="exportable"
         :export-label="exportLabel"
         :legend="legendCount ? showLegend : undefined"
+        :box-zoom="boxZoom.active.value"
         @zoom="zoom"
+        @box-zoom="boxZoom.toggle"
         @reset="reset"
-        @legend="showLegend = $event"
+        @legend="setLegend"
         @export="exportSvg"
       />
     </div>
@@ -21,8 +23,10 @@
       role="group"
       :aria-label="chartLabel"
       :aria-describedby="hintId"
+      :class="{ 'eui-loglog__plot--box': boxZoom.active.value }"
       @keydown="onKeydown"
-      @wheel="onWheel"
+      @wheel.capture="onWheel"
+      @mousedown.capture="boxZoom.onMouseDown"
     >
       <EuiChart
         ref="chartRef"
@@ -33,15 +37,27 @@
         @click="onClick"
       />
       <ChartReadout :state="picker ? pick : null" />
+      <div
+        v-if="boxZoom.box.value"
+        class="eui-loglog__box"
+        aria-hidden="true"
+        :style="{
+          left: `${boxZoom.box.value.left}px`,
+          top: `${boxZoom.box.value.top}px`,
+          width: `${boxZoom.box.value.width}px`,
+          height: `${boxZoom.box.value.height}px`,
+        }"
+      />
     </div>
     <p :id="hintId" class="eui-visually-hidden">
       <template v-if="compact">Ctrl with the mouse wheel zooms, dragging pans.</template>
       <template v-else>
-        Ctrl with the mouse wheel zooms, the wheel and Shift with the wheel scroll, dragging pans. Plus and minus zoom,
-        arrow keys pan, 0 resets the zoom. Right and left square brackets select the next or previous band or curve;
-        Escape clears the selection.
+        Ctrl with the mouse wheel zooms, the wheel and Shift with the wheel scroll, dragging pans, Shift and drag (or
+        the box zoom tool) zooms to a rectangle. Plus and minus zoom, arrow keys pan, 0 resets the zoom. Right and left
+        square brackets select the next or previous band or curve; Escape clears the selection.
       </template>
-      The pointer shows its position on both axes and the value of each curve and band at the pointer.
+      Drag the legend to move it. The pointer shows its position on both axes and the value of each curve and band at
+      the pointer.
     </p>
     <p class="eui-visually-hidden" aria-live="polite">{{ statusText }}</p>
   </div>
@@ -57,6 +73,8 @@ import type { EuiChartClick } from "./EuiChart.vue";
 import { buildLogLogOption, logLogReadout } from "./logLogOption";
 import { exportChartTheme } from "./theme";
 import { useChartTheme } from "./useChartTheme";
+import { useLegendDrag } from "./useLegendDrag";
+import { useBoxZoom } from "./useBoxZoom";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiLogLogData } from "./types";
@@ -113,6 +131,13 @@ const theme = useChartTheme(root);
 const hintId = `eui-loglog-hint-${useId()}`;
 
 const showLegend = ref(props.legend);
+const legendDrag = useLegendDrag();
+const boxZoom = useBoxZoom(chart);
+/** Hiding the legend returns it to the top right when shown again. */
+function setLegend(show: boolean) {
+  showLegend.value = show;
+  if (!show) legendDrag.reset();
+}
 const chartLabel = computed(() => props.label || props.data.title || "Log-log plot");
 const selectable = computed(() => [...props.data.bands, ...props.data.series]);
 const legendCount = computed(() => selectable.value.length + props.data.markers.length);
@@ -122,6 +147,7 @@ const option = computed(() =>
     minorGrid: props.minorGrid,
     hatch: props.hatch,
     legend: showLegend.value && !props.compact,
+    legendPosition: legendDrag.position.value,
     zoom: true,
     compact: props.compact,
     picker: props.picker,
@@ -145,6 +171,7 @@ const { pick, attach } = usePicker(
 function onReady(instance: ECharts) {
   chart.value = instance;
   attach(instance);
+  legendDrag.attach(instance);
 }
 
 function onClick(event: EuiChartClick) {
@@ -177,12 +204,20 @@ function onKeydown(event: KeyboardEvent) {
   if (used) event.preventDefault();
 }
 
+/**
+ * Wheel events are taken in the capture phase: the chart's renderer handles
+ * Ctrl with the wheel as a trackpad pinch and stops the event, so it would
+ * never reach a bubbling listener.
+ */
 function onWheel(event: WheelEvent) {
   if (!chart.value) return;
   // Compact plots only zoom (Ctrl with the wheel); the wheel scrolls the panel
   if (props.compact && !(event.ctrlKey || event.metaKey)) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top)) event.preventDefault();
+  if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top)) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
 }
 
 function zoom(factor: number) {
@@ -205,6 +240,7 @@ function exportDocument(width?: number, height?: number): string {
     minorGrid: props.minorGrid,
     hatch: props.hatch,
     legend: showLegend.value,
+    legendPosition: legendDrag.position.value,
     zoom: false,
     picker: false,
   });
@@ -251,6 +287,15 @@ defineExpose({ chart, exportDocument, exportSvg: () => exportDocument() });
   text-overflow: ellipsis;
 }
 
+.eui-loglog__plot--box {
+  cursor: crosshair;
+}
+.eui-loglog__box {
+  position: absolute;
+  border: var(--eui-border-width) dashed var(--eui-accent);
+  background: color-mix(in srgb, var(--eui-accent) 12%, transparent);
+  pointer-events: none;
+}
 .eui-loglog__plot {
   position: relative;
   flex: 1;

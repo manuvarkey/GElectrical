@@ -38,6 +38,12 @@ export interface EuiMarker {
 
 export type EuiRange = [number, number];
 
+/** Legend position set by dragging: its top left corner in percent of the chart width and height. */
+export interface EuiLegendPosition {
+  left: number;
+  top: number;
+}
+
 export interface EuiAxisSpec {
   label: string;
   unit: string;

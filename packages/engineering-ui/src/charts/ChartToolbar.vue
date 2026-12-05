@@ -21,6 +21,17 @@
       <EuiIcon name="zoom-out" :size="16" />
     </button>
     <button
+      v-if="boxZoom !== undefined"
+      type="button"
+      class="eui-chart-toolbar__button"
+      aria-label="Box zoom"
+      :aria-pressed="boxZoom"
+      data-tooltip="Box zoom: drag a rectangle to zoom to it (or Shift and drag)"
+      @click="emit('box-zoom', !boxZoom)"
+    >
+      <EuiIcon name="zoom-box" :size="16" />
+    </button>
+    <button
       type="button"
       class="eui-chart-toolbar__button"
       aria-label="Reset zoom"
@@ -65,10 +76,18 @@ withDefaults(
     exportLabel?: string;
     /** Legend toggle state; no toggle when undefined. */
     legend?: boolean;
+    /** Box zoom tool state; no button when undefined. */
+    boxZoom?: boolean;
   }>(),
-  { exportable: false, exportLabel: "Export SVG", legend: undefined },
+  { exportable: false, exportLabel: "Export SVG", legend: undefined, boxZoom: undefined },
 );
-const emit = defineEmits<{ zoom: [factor: number]; reset: []; export: []; legend: [show: boolean] }>();
+const emit = defineEmits<{
+  zoom: [factor: number];
+  reset: [];
+  export: [];
+  legend: [show: boolean];
+  "box-zoom": [on: boolean];
+}>();
 </script>
 
 <style scoped>

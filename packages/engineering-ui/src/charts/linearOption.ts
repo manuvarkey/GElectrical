@@ -6,7 +6,7 @@ import { axisCaption, formatEngineering } from "./format";
 import { chartTitle, INSIDE, insideLegend, pickerLabel } from "./optionParts";
 import { readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
-import type { EuiAxisSpec, EuiChartTheme, EuiPoint, EuiSeries } from "./types";
+import type { EuiAxisSpec, EuiChartTheme, EuiLegendPosition, EuiPoint, EuiSeries } from "./types";
 
 function valueAxis(spec: EuiAxisSpec, theme: EuiChartTheme, position: "x" | "y", interval?: number) {
   return {
@@ -129,6 +129,8 @@ export interface EuiSeriesChartOptions {
   compact?: boolean;
   /** Legend inside the plot area, at the top right (default on unless compact). */
   legend?: boolean;
+  /** Legend position after dragging (default top right). */
+  legendPosition?: EuiLegendPosition | null;
   /**
    * Point picker (default on): a crosshair with the pointer position on both
    * axes and a read-out of every series at the pointer, between data points.
@@ -191,7 +193,7 @@ export function buildSeriesOption(
     },
     title: heading.option,
     grid,
-    legend: legend ? insideLegend(theme, grid) : { show: false },
+    legend: legend ? insideLegend(theme, grid, options.legendPosition) : { show: false },
     color: theme.palette,
     xAxis: {
       ...valueAxis(options.x, theme, "x"),

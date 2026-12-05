@@ -2,7 +2,7 @@
 // Option pieces shared by the chart option builders.
 
 import { withAlpha } from "./theme";
-import type { EuiChartTheme } from "./types";
+import type { EuiChartTheme, EuiLegendPosition } from "./types";
 
 /** Inside zoom without wheel behaviour (see `wheelNavigate`). */
 export const INSIDE = {
@@ -12,15 +12,27 @@ export const INSIDE = {
   moveOnMouseMove: true,
 } as const;
 
-/** Legend drawn inside the plot area (top right) on a translucent panel. */
-export function insideLegend(theme: EuiChartTheme, grid: { top: number; right: number; bottom: number }) {
+/**
+ * Legend drawn inside the plot area (top right) on a translucent panel, or
+ * at `position` once the user has dragged it. Both corners are always set:
+ * the chart merges options, and a null value clears the one not used.
+ */
+export function insideLegend(
+  theme: EuiChartTheme,
+  grid: { top: number; right: number; bottom: number },
+  position?: EuiLegendPosition | null,
+) {
   const textStyle = { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize };
+  // ECharts treats a null side as unset (layout from the other side)
+  const unset = null as unknown as number;
+  const place = position
+    ? { left: `${position.left}%`, top: `${position.top}%`, right: unset }
+    : { left: unset, top: grid.top + 8, right: grid.right + 8 };
   return {
     show: true,
     type: "scroll" as const,
     orient: "vertical" as const,
-    right: grid.right + 8,
-    top: grid.top + 8,
+    ...place,
     bottom: grid.bottom + 8,
     align: "left" as const,
     itemWidth: 18,

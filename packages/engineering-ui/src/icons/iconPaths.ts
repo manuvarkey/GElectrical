@@ -60,6 +60,7 @@ export const iconPaths = {
   search: [circle(10.5, 10.5, 6.5), "m15.5 15.5 4.5 4.5"],
   "zoom-in": [circle(10.5, 10.5, 6.5) + " M10.5 8v5 M8 10.5h5", "m15.5 15.5 4.5 4.5"],
   "zoom-out": [circle(10.5, 10.5, 6.5) + " M8 10.5h5", "m15.5 15.5 4.5 4.5"],
+  "zoom-box": ["M3 8V3h5 M3 14v2 M14 3h2 M21 8v1", circle(15, 15, 4) + " m18 18 3 3"],
   copy: [rr(8, 8, 13, 13), backSheet],
   cut: [circle(6.5, 17.5, 2.5) + circle(17.5, 17.5, 2.5) + "M8.3 15.7 16 4 M15.7 15.7 8 4", "M12 11.2v.01"],
   paste: [

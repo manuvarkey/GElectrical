@@ -18,6 +18,9 @@ import { MINOR_GRID_ID, buildLogLogOption, logLogReadout, minorGridValues } from
 import { escapeHtml, rangeAt, valueAt } from "../src/charts/pick";
 import { FALLBACK_CHART_THEME, exportChartTheme, readChartTheme, withAlpha } from "../src/charts/theme";
 import type { EuiPoint } from "../src/charts/types";
+import { zoomToBox } from "../src/charts/zoom";
+import type { ECharts } from "../src/charts/echarts";
+import { legendPositionAt } from "../src/charts/useLegendDrag";
 import { coordination, manyDevices, profiles, yearSeries } from "../stories/fixtures/charts";
 
 const theme = FALLBACK_CHART_THEME;
@@ -230,6 +233,35 @@ describe("chart layout and point picker", () => {
     expect(loglog.dataZoom.every((zoom: { type: string }) => zoom.type === "inside")).toBe(true);
   });
 
+  it("places a dragged legend at its percent position and clears the other corner", () => {
+    const position = { left: 10, top: 20 };
+    const option = buildSeriesOption(yearSeries(3, 24), theme, { ...axes, legendPosition: position }) as Record<
+      string,
+      any
+    >;
+    expect(option.legend).toMatchObject({ left: "10%", top: "20%", right: null });
+    const loglog = buildLogLogOption(coordination["sample-s1/line"]!, theme, { legendPosition: position }) as Record<
+      string,
+      any
+    >;
+    expect(loglog.legend).toMatchObject({ left: "10%", top: "20%", right: null });
+    // Back at the top right: the left corner is cleared for merged updates
+    expect((buildSeriesOption(yearSeries(3, 24), theme, axes) as Record<string, any>).legend.left).toBeNull();
+    // Exports render with the moved legend
+    expect(
+      renderSvg({ ...buildSeriesOption(yearSeries(3, 24), theme, { ...axes, legendPosition: position }) }, 640, 400),
+    ).toContain("<svg");
+  });
+
+  it("keeps a dragged legend inside the chart", () => {
+    const chart = { width: 800, height: 400 };
+    const size = { width: 200, height: 100 };
+    expect(legendPositionAt({ x: 80, y: 40 }, size, chart)).toEqual({ left: 10, top: 10 });
+    expect(legendPositionAt({ x: -50, y: 390 }, size, chart)).toEqual({ left: 0, top: 75 });
+    expect(legendPositionAt({ x: 700, y: -5 }, size, chart)).toEqual({ left: 75, top: 0 });
+    expect(legendPositionAt({ x: 0, y: 0 }, size, { width: 0, height: 0 })).toBeNull();
+  });
+
   it("hides the title and legend with show: false (merged option updates drop them)", () => {
     const option = buildSeriesOption(yearSeries(2, 24), theme, { ...axes, legend: false }) as Record<string, any>;
     expect(option.legend).toEqual({ show: false });
@@ -360,5 +392,40 @@ describe("chart theme font", () => {
     const exported = exportChartTheme({ ...read, background: "#000000" });
     expect(exported.background).toBe(FALLBACK_CHART_THEME.background);
     expect(exported.fontFamily).toBe(read.fontFamily);
+  });
+});
+
+describe("box zoom", () => {
+  function fakeChart() {
+    const actions: Record<string, unknown>[] = [];
+    const chart = {
+      getOption: () => ({
+        dataZoom: [
+          { xAxisIndex: 0, start: 0, end: 100 },
+          { yAxisIndex: 0, start: 20, end: 60 },
+        ],
+        grid: [{ left: 50, top: 10, right: 10, bottom: 40 }],
+      }),
+      getWidth: () => 460,
+      getHeight: () => 250,
+      dispatchAction: (action: Record<string, unknown>) => actions.push(action),
+    } as unknown as ECharts;
+    return { chart, actions };
+  }
+
+  it("zooms each axis to the part of its window the rectangle spans", () => {
+    const { chart, actions } = fakeChart();
+    // Plot area 400 x 200 at (50, 10); drawn from right to left and bottom to top
+    zoomToBox(chart, [250, 110], [150, 60]);
+    expect(actions).toEqual([
+      { type: "dataZoom", dataZoomIndex: 0, start: 25, end: 50 },
+      { type: "dataZoom", dataZoomIndex: 1, start: 40, end: 50 },
+    ]);
+  });
+
+  it("leaves axes that do not zoom alone and keeps the smallest window", () => {
+    const { chart, actions } = fakeChart();
+    zoomToBox(chart, [150, 60], [151, 200], ["x"]);
+    expect(actions).toEqual([{ type: "dataZoom", dataZoomIndex: 0, start: 24.625, end: 25.625 }]);
   });
 });

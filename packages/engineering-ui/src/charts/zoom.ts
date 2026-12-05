@@ -59,8 +59,40 @@ export function zoomBy(
   }
 }
 
+/**
+ * Zooms to a rectangle given in chart pixels (box zoom): each zoomed axis
+ * shows the part of its current window that the rectangle spans.
+ */
+export function zoomToBox(
+  chart: ECharts,
+  from: [number, number],
+  to: [number, number],
+  axes: EuiZoomAxis[] = ["x", "y"],
+): void {
+  const area = plotArea(chart);
+  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+  const span: Record<EuiZoomAxis, [number, number]> = {
+    x: [clamp((from[0] - area.left) / area.width), clamp((to[0] - area.left) / area.width)],
+    y: [clamp(1 - (from[1] - area.top) / area.height), clamp(1 - (to[1] - area.top) / area.height)],
+  };
+  for (const w of windows(chart)) {
+    if (!axes.includes(w.axis)) continue;
+    const [a, b] = span[w.axis];
+    const width = w.end - w.start;
+    let start = w.start + Math.min(a, b) * width;
+    let end = w.start + Math.max(a, b) * width;
+    // Same smallest window as the zoom buttons (1 % of the range)
+    if (end - start < 1) {
+      const middle = (start + end) / 2;
+      start = Math.min(99, Math.max(0, middle - 0.5));
+      end = start + 1;
+    }
+    chart.dispatchAction({ type: "dataZoom", dataZoomIndex: w.index, start, end });
+  }
+}
+
 /** Plot area of the first grid in pixels (numeric grid margins of the option). */
-function plotArea(chart: ECharts): { left: number; top: number; width: number; height: number } {
+export function plotArea(chart: ECharts): { left: number; top: number; width: number; height: number } {
   const grid = ((chart.getOption() as { grid?: Record<string, unknown>[] }).grid ?? [])[0] ?? {};
   const px = (value: unknown) => (typeof value === "number" ? value : 0);
   const left = px(grid.left);

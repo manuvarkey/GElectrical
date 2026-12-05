@@ -8,9 +8,11 @@
         :exportable="exportable"
         :export-label="exportLabel"
         :legend="series.length ? showLegend : undefined"
+        :box-zoom="boxZoom.active.value"
         @zoom="zoom"
+        @box-zoom="boxZoom.toggle"
         @reset="reset"
-        @legend="showLegend = $event"
+        @legend="setLegend"
         @export="exportSvg"
       />
     </div>
@@ -20,19 +22,32 @@
       role="group"
       :aria-label="chartLabel"
       :aria-describedby="hintId"
+      :class="{ 'eui-series-chart__plot--box': boxZoom.active.value }"
       @keydown="onKeydown"
-      @wheel="onWheel"
+      @wheel.capture="onWheel"
+      @mousedown.capture="boxZoom.onMouseDown"
     >
       <EuiChart ref="chartRef" :option="option" :label="chartLabel" :renderer="renderer" @ready="onReady" />
       <ChartReadout :state="picker ? pick : null" />
+      <div
+        v-if="boxZoom.box.value"
+        class="eui-series-chart__box"
+        aria-hidden="true"
+        :style="{
+          left: `${boxZoom.box.value.left}px`,
+          top: `${boxZoom.box.value.top}px`,
+          width: `${boxZoom.box.value.width}px`,
+          height: `${boxZoom.box.value.height}px`,
+        }"
+      />
     </div>
     <p :id="hintId" class="eui-visually-hidden">
       {{
         compact
           ? "Ctrl with the mouse wheel zooms, dragging pans."
-          : "Ctrl with the mouse wheel zooms, Shift with the wheel scrolls, dragging pans. Plus and minus zoom, left and right arrows pan, 0 resets the zoom."
+          : "Ctrl with the mouse wheel zooms, Shift with the wheel scrolls, dragging pans, Shift and drag (or the box zoom tool) zooms to a rectangle. Plus and minus zoom, left and right arrows pan, 0 resets the zoom."
       }}
-      The pointer shows its position on both axes and the value of each series.
+      Drag the legend to move it. The pointer shows its position on both axes and the value of each series.
     </p>
   </div>
 </template>
@@ -46,6 +61,8 @@ import { renderSvg, type ECharts, type EuiChartRenderer } from "./echarts";
 import { buildSeriesOption, seriesReadout } from "./linearOption";
 import { exportChartTheme } from "./theme";
 import { useChartTheme } from "./useChartTheme";
+import { useLegendDrag } from "./useLegendDrag";
+import { useBoxZoom } from "./useBoxZoom";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiAxisSpec, EuiSeries } from "./types";
@@ -98,6 +115,13 @@ const chart = shallowRef<ECharts | null>(null);
 const theme = useChartTheme(root);
 const hintId = `eui-series-hint-${useId()}`;
 const showLegend = ref(props.legend);
+const legendDrag = useLegendDrag();
+const boxZoom = useBoxZoom(chart, ["x"]);
+/** Hiding the legend returns it to the top right when shown again. */
+function setLegend(show: boolean) {
+  showLegend.value = show;
+  if (!show) legendDrag.reset();
+}
 const chartLabel = computed(() => props.label || props.title || "Series chart");
 const option = computed(() =>
   buildSeriesOption(props.series, theme.value, {
@@ -108,6 +132,7 @@ const option = computed(() =>
     zoom: true,
     compact: props.compact,
     legend: !props.compact && showLegend.value,
+    legendPosition: legendDrag.position.value,
     picker: props.picker,
     largeThreshold: props.largeThreshold,
   }),
@@ -121,19 +146,27 @@ const { pick, attach } = usePicker(
 function onReady(instance: ECharts) {
   chart.value = instance;
   attach(instance);
+  legendDrag.attach(instance);
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (chart.value && !props.compact && handleZoomKey(chart.value, event, ["x"])) event.preventDefault();
 }
 
+/**
+ * Wheel events are taken in the capture phase: the chart's renderer handles
+ * Ctrl with the wheel as a trackpad pinch and stops the event, so it would
+ * never reach a bubbling listener.
+ */
 function onWheel(event: WheelEvent) {
   if (!chart.value) return;
   // Compact charts only zoom (Ctrl with the wheel); the wheel scrolls the panel
   if (props.compact && !(event.ctrlKey || event.metaKey)) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top, ["x"]))
+  if (wheelNavigate(chart.value, event, event.clientX - box.left, event.clientY - box.top, ["x"])) {
     event.preventDefault();
+    event.stopPropagation();
+  }
 }
 
 function zoom(factor: number) {
@@ -158,6 +191,7 @@ function exportDocument(width?: number, height?: number): string {
     step: props.step,
     zoom: false,
     legend: showLegend.value,
+    legendPosition: legendDrag.position.value,
     picker: false,
     largeThreshold: props.largeThreshold,
   });
@@ -193,6 +227,15 @@ defineExpose({ chart, exportDocument });
   padding: var(--eui-space-1) var(--eui-space-2);
 }
 
+.eui-series-chart__plot--box {
+  cursor: crosshair;
+}
+.eui-series-chart__box {
+  position: absolute;
+  border: var(--eui-border-width) dashed var(--eui-accent);
+  background: color-mix(in srgb, var(--eui-accent) 12%, transparent);
+  pointer-events: none;
+}
 .eui-series-chart__plot {
   position: relative;
   flex: 1;
