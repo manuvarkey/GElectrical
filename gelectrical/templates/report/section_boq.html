@@ -1,0 +1,9 @@
+<article id="{{view.anchor}}" class="report-section {{view.section.page_orientation}}">
+  <h2>{{view.section.heading}}</h2>
+  {%- for key in view.data.captions %}
+  <h3 id="{{key}}">{{view.data.captions[key]}}</h3>
+  <section>
+    {{view.data.tables[key]}}
+  </section>
+  {%- endfor %}
+</article>

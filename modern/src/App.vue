@@ -175,12 +175,20 @@
       @apply="properties.saveSettings"
       @open-library="properties.activatePath(properties.programSettings.value?.library_dir ?? '')"
     />
-    <FieldPagesDialog
-      title="Project settings"
+    <ProjectSettingsDialog
       :pages="properties.projectSettings.value?.pages ?? null"
       :errors="properties.projectErrors.value"
       @close="properties.projectSettings.value = null"
       @apply="properties.saveProjectSettings"
+      @open-report="openReportFromSettings"
+    />
+    <ReportDialog
+      :settings="shell.report.settings.value"
+      :preview="shell.report.preview"
+      :error="shell.report.error.value"
+      :busy="shell.report.busy.value"
+      @close="shell.report.close"
+      @apply="shell.report.apply"
     />
     <DatabaseDialog
       :request="properties.databaseRequest.value"
@@ -270,7 +278,7 @@ import AboutDialog from "./components/AboutDialog.vue";
 import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";
 import DatabaseDialog from "./components/DatabaseDialog.vue";
-import FieldPagesDialog from "./components/FieldPagesDialog.vue";
+import ProjectSettingsDialog from "./components/ProjectSettingsDialog.vue";
 import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
 import LinkReferencesDialog from "./components/LinkReferencesDialog.vue";
 import McpDialog from "./components/McpDialog.vue";
@@ -297,6 +305,7 @@ const CoordinationDialog = defineAsyncComponent(() => import("./components/Coord
 const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFieldDialog.vue"));
 const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
 const GraphDialog = defineAsyncComponent(() => import("./components/GraphDialog.vue"));
+const ReportDialog = defineAsyncComponent(() => import("./components/ReportDialog.vue"));
 
 const props = defineProps<{ client?: BackendClient }>();
 const shell = useShell(props.client);
@@ -306,6 +315,11 @@ const detail = useSelectionDetail(workspace);
 const editor = shell.editor;
 const properties = shell.properties;
 const mcp = shell.mcp;
+/** Project settings, Reports page: switch to the report settings. */
+function openReportFromSettings() {
+  properties.projectSettings.value = null;
+  void shell.report.open();
+}
 const doc = computed(() => workspace.active.value);
 // PDF export of the graph views (export.chart_pdf)
 provide(CHART_EXPORT, (svg, name) => void workspace.exportChartPdf(svg, name));

@@ -10,6 +10,7 @@ import os
 from gelectrical import persistence
 from gelectrical.core.expressions import ExpressionNotAllowed
 from gelectrical.core.fields import apply_alter_values
+from gelectrical.model.project import default_project_fields
 
 from .. import document
 from ..dto import fields_schema, field_values
@@ -117,7 +118,9 @@ def save_as(ctx, path):
 def settings(ctx):
     """Project settings pages (Information, Simulation, Reports, Rules Check)"""
     fields = ctx.project.get_project_fields(full=True)
-    return {'pages': {page: {'fields': fields_schema(page_fields), 'values': field_values(page_fields)}
+    defaults = default_project_fields(ctx.session.program_settings.get('Defaults'))
+    return {'pages': {page: {'fields': fields_schema(page_fields), 'values': field_values(page_fields),
+                             'defaults': field_values(defaults.get(page, {}))}
                       for page, page_fields in fields.items()}}
 
 

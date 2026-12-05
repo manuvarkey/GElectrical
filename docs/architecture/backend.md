@@ -52,7 +52,7 @@ changing engineering behaviour ([ADR 0014](../decisions/0014-legacy-gtk-location
 | `gelectrical/model/networkmodel.py`, `pandapower.py`, `protection.py`, `rulescheck.py`, `graph.py` | Unchanged semantics; take explicit inputs instead of `program_state` | Same files |
 | `gelectrical/analysis/` | Pipeline orchestration (diagnostics → PF → SC → results → rules) returning typed results | `ProjectModel.run_*`, `MainWindow.on_run_analysis` |
 | `gelectrical/persistence/` | `.gepro` load/save, version detection, migrations, atomic write | `MainWindow.open_project/on_save`, `get_model/set_model` |
-| `gelectrical/reports/` | Report HTML/PDF (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs as plain SVG ([ADR 0028](../decisions/0028-report-graphs-plain-svg.md)) | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
+| `gelectrical/reports/` | Report HTML/PDF from the report definition (`reports/document/`: specification, datasets, render, publish; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md)) (one PDF adapter: WeasyPrint Python API, or the WeasyPrint executable on Windows, [ADR 0016](../decisions/0016-weasyprint-windows-executable.md)), drawing PDF, spreadsheet export, report graphs as plain SVG ([ADR 0028](../decisions/0028-report-graphs-plain-svg.md)) | `ProjectModel.export_*`, `view/graph.GraphImage`, `misc.Spreadsheet` |
 | `gelectrical/gtk/` | Legacy GTK UI (`MainApp`, views, Glade files); retired in M15 ([ADR 0030](../decisions/0030-gtk-retirement.md), branch `archive/gtk`) | `__init__.py`, `view/`, `interface/`, GTK parts of `misc.py` |
 
 Rules for the engine refactor (applied in M2; still the rules for engine code):
@@ -275,7 +275,7 @@ evaluated by `core.expressions`.
 - No `eval`, `exec` or `pickle` on project, database, clipboard or MCP data
   ([ADR 0011](../decisions/0011-safe-expressions.md)). *Current since M3*
   (`core/expressions.py`, `core/database.py`, `model/clipboard.py`; report
-  autoescape and URL fetcher in `reports/export.py`).
+  autoescape and URL fetcher in `reports/document/render.py`, re-exported by `reports/export.py`).
 - Validate file paths; resolve library files only inside allowed roots.
 - Save atomically (temporary file in the same directory, fsync, replace) and
   keep the previous file as a backup. See [project format](project-format.md).

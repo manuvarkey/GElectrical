@@ -24,6 +24,9 @@ import type {
   McpSettings,
   McpStatus,
   ProjectSettings,
+  ReportDefinition,
+  ReportPreview,
+  ReportSettings,
   ProjectState,
   SelectionDetail,
   RecentProject,
@@ -122,6 +125,17 @@ export class BackendClient {
   selection = (session: string, uids: string[]) =>
     this.request<SelectionDetail>("drawing.selection", { uids }, session);
   projectSettings = (session: string) => this.request<ProjectSettings>("project.settings", {}, session);
+  reportDefinition = (session: string) => this.request<ReportSettings>("report.definition", {}, session);
+  /** HTML preview of the report; `definition` previews unapplied settings. */
+  reportPreview = (session: string, definition?: ReportDefinition, includeGraphs?: boolean) =>
+    this.request<ReportPreview>(
+      "report.preview",
+      {
+        ...(definition ? { definition } : {}),
+        ...(includeGraphs === undefined ? {} : { include_graphs: includeGraphs }),
+      },
+      session,
+    );
 
   // equipment library, load profiles, protection (M11) ---------------------------
   catalogue = (session: string, uid: string, search = "") =>

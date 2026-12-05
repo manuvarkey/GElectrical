@@ -24,6 +24,7 @@ export function applicationMenu(state: HeaderState): EuiMenuEntry[] {
     "separator",
     { id: "export-drawing", label: "Export drawing PDF…", icon: "export", disabled: exporting },
     { id: "export-report", label: "Export report…", icon: "file", disabled: exporting || !state.hasResults },
+    { id: "report-settings", label: "Report settings…", icon: "settings", disabled: offline },
     { id: "print", label: "Print…", icon: "print", shortcut: "Ctrl+P", disabled: exporting },
     "separator",
     { id: "project-settings", label: "Project settings…", icon: "settings", disabled: offline },

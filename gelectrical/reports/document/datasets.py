@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# datasets
+#
+#  Copyright 2020 Manu Varkey <manuvarkey@gmail.com>
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 2 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+#  MA 02110-1301, USA.
+#
+
+"""Data of the project report sections (moved from ``export_pdf_report``,
+ADR 0031): document variables, element tables, load profile graphs and
+analysis results. Reads the project; never changes engineering state."""
+
+import copy, datetime
+
+from markupsafe import Markup, escape
+
+from ...core import constants
+from ...core.fields import get_field_dict
+from ..tables import fields_to_table
+
+
+def now_iso():
+    return datetime.datetime.now().astimezone().replace(microsecond=0).isoformat()
+
+
+def general_variables(project):
+    """Document metadata and cover fields of the project ``Information`` page"""
+    project_settings = project.get_project_fields()
+    created = now_iso()
+    return {'program_version': 'v' + constants.PROGRAM_VER,
+            'project_name': project_settings['project_name']['value'],
+            'drawing_field_approved': project_settings['drawing_field_approved']['value'],
+            'drawing_field_dept': project_settings['drawing_field_dept']['value'],
+            'drawing_field_created': project_settings['drawing_field_created']['value'],
+            'drawing_field_address': escape(project_settings['drawing_field_address']['value']).replace('\n', Markup('</br>')),
+            'doc_title': project_settings['project_name']['value'],
+            'doc_author': project_settings['drawing_field_approved']['value'],
+            'doc_subject': "Project Report",
+            'doc_lang': project_settings['drawing_field_lang']['value'],
+            'doc_creator': constants.PROGRAM_NAME + ' v' + constants.PROGRAM_VER,
+            'doc_create_date': created,
+            'doc_mod_date': created}
+
+
+class ElementData:
+    """Elements of the project grouped for the report sections"""
+
+    def __init__(self, project, export_elements, export_graphs):
+        self.captions = dict()
+        self.tables = dict()
+        self.lines = []
+        self.loads = []
+        self.switches = []
+        self.nodes = dict()
+        self.loadprofiles_used = set()
+        refs = dict()
+        # Without an analysis model (preview of the document) a local one
+        # lists the elements; the project is not changed
+        network = project.networkmodel
+        if network is None:
+            from ...model.networkmodel import NetworkModel
+            network = NetworkModel(project)
+        network.setup_base_elements()
+        base_elements = network.base_elements
+        # First pass add all required elements
+        for key, model in base_elements.items():
+            if 'ref' in model.fields and model.code not in constants.NON_ELEMENT_CODES:
+                self.captions[key] = model.fields['ref']['value'] + ' - ' + model.name
+                refs[key] = model.fields['ref']['value']
+                if export_elements:
+                    self.tables[key] = fields_to_table(model.fields, insert_graph=export_graphs)
+            if model.code in constants.LINE_ELEMENT_CODES:
+                self.lines.append(model)
+            if model.code in constants.LOAD_ELEMENT_CODES:
+                self.loads.append(model)
+            if model.code in constants.SWITCH_ELEMENT_CODES:
+                self.switches.append(model)
+            if model.code in constants.DISPLAY_ELEMENT_CODES:
+                self.nodes[int(model.fields['ref']['value'])] = model
+            if model.code in constants.LOADPROFILE_CODES and model.fields['load_profile']['value'] in project.loadprofiles:
+                self.loadprofiles_used.add(model.fields['load_profile']['value'])
+        # Second pass for adding assembly details
+        for key, model in base_elements.items():
+            if model.code == 'element_assembly':
+                assembly_fields = copy.deepcopy(model.fields)
+                # Children codes are lists in documents loaded from files
+                children = [tuple(code) for code in model.children_codes]
+                children_list = [refs[code] for code in children if code in refs]
+                assembly_fields['children'] = get_field_dict('str', 'Sub-elements', '', ', '.join(children_list),
+                                                             status_inactivate=False)
+                self.captions[key] = model.fields['ref']['value'] + ' - ' + model.name
+                refs[key] = model.fields['ref']['value']
+                if export_elements:
+                    self.tables[key] = fields_to_table(assembly_fields, insert_graph=export_graphs)
+        # Sort by reference
+        self.captions = dict(sorted(self.captions.items(), key=lambda item: item[1]))
+        if export_elements:
+            self.tables = {key: Markup(self.tables[key]) for key in self.captions}
+
+
+def loadprofile_graphs(project, used):
+    """Captions and embedded graphs (``{key: caption}``, ``{key: html}``)
+    of the load profiles used by elements, sorted by caption"""
+    captions = {key: project.loadprofiles[key][0] for key in used}
+    captions = dict(sorted(captions.items(), key=lambda item: item[1]))
+    images = dict()
+    xlim = constants.GRAPH_LOAD_TIME_LIMITS
+    ylim = constants.GRAPH_LOAD_CURRENT_LIMITS
+    from ..graph import GraphImage
+    for caption in captions:
+        _title, graph_model = project.loadprofiles[caption]
+        graph_image = GraphImage(xlim, ylim, '', 'Time (Hr)', 'Diversity Factor', graph_params={})
+        graph_image.add_plots(graph_model)
+        images[caption] = Markup(graph_image.get_embedded_html_image(figsize=(500, 175)))
+    return captions, images
+
+
+def analysis_options_table(project):
+    return Markup(fields_to_table(project.get_project_fields(page='Simulation')))
+
+
+def analysis_results(project, export_graphs):
+    """Captions and result tables of the elements with results, sorted by
+    caption"""
+    captions = dict()
+    tables = dict()
+    for key, model in project.networkmodel.base_elements.items():
+        if 'ref' in model.fields and (model.code not in constants.REFERENCE_CODES) and (model.code != 'element_assembly'):
+            if model.res_fields:
+                tables[str(key) + '_res'] = fields_to_table(model.res_fields, insert_graph=export_graphs)
+                captions[str(key) + '_res'] = model.fields['ref']['value'] + ' - ' + model.name
+    captions = dict(sorted(captions.items(), key=lambda item: item[1]))
+    return captions, {key: Markup(tables[key]) for key in captions}

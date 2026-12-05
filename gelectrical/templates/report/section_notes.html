@@ -1,0 +1,7 @@
+{#- Plain-text notes: paragraphs separated by blank lines, line breaks kept. -#}
+<article id="{{view.anchor}}" class="report-section notes {{view.section.page_orientation}}">
+  <h2>{{view.section.heading}}</h2>
+  {%- for paragraph in view.data.paragraphs %}
+  <p>{{paragraph}}</p>
+  {%- endfor %}
+</article>

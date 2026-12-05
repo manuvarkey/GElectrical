@@ -117,8 +117,9 @@ missing keys keep defaults. This is the de facto migration mechanism.
 | `uid` | each element, each drawing page object | Stable identity for commands, MCP and the frontend |
 | `children_uids` | `element_assembly` | Robust assembly membership; `children_codes` kept for legacy readers |
 | `app` | `document.json` | `{"name": "GElectrical", "version": "...", "saved_by": "modern"}` provenance |
+| `proj_report` | `document.json` | Report definition (cover fields, logo, paper, ordered sections; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md)). Written only when it differs from the defaults; kept as stored when this version cannot read it |
 
-*Current (M4):* the services write all three keys
+*Current (M4):* the services write the first three keys
 (`modern/backend/document.py`, `storage_model`); files without them get new
 `uid`s on open. The legacy GTK app (retired in M15) ignored them and dropped them when it saved.
 `tests/services/test_services.py` checks that a modern-saved file loads in

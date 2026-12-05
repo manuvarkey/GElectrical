@@ -162,11 +162,70 @@ export interface SelectionDetail {
 export interface FieldPage {
   fields: FieldSchema[];
   values: Record<string, EuiFieldValue>;
+  /** Values of a new project / fresh program settings (reset to default). */
+  defaults?: Record<string, EuiFieldValue>;
 }
 
 /** project.settings */
 export interface ProjectSettings {
   pages: Record<string, FieldPage>;
+}
+
+/** Report definition (report.definition, ADR 0031). */
+export type ReportKind = "elements" | "boq" | "loadprofiles" | "analysis" | "notes" | "signoff";
+export type ReportOrientation = "" | "portrait" | "landscape";
+export interface ReportSignature {
+  caption: string;
+  name: string;
+}
+export interface ReportSection {
+  id: string;
+  kind: ReportKind;
+  /** Empty: the default title of the kind. */
+  title: string;
+  enabled: boolean;
+  /** Empty: the default orientation of the kind. */
+  orientation: ReportOrientation;
+  body?: string;
+  signatures?: ReportSignature[];
+}
+export interface ReportDefinition {
+  schema_version: number;
+  title: string;
+  reference: string;
+  revision: string;
+  issue_date: string;
+  /** Embedded image `data:` URL; empty: no logo. */
+  logo: string;
+  paper: string;
+  sections: ReportSection[];
+}
+export interface ReportKindInfo {
+  kind: ReportKind;
+  label: string;
+  repeatable: boolean;
+  default_title: string;
+  default_orientation: "portrait" | "landscape";
+}
+export interface ReportSettings {
+  definition: ReportDefinition;
+  defaults: ReportDefinition;
+  /** Default of the graphs option. */
+  default_include_graphs: boolean;
+  /** Set when the saved definition cannot be read by this version. */
+  warning: string;
+  include_graphs: boolean;
+  kinds: ReportKindInfo[];
+  templates: Record<"notes" | "signoff", Omit<ReportSection, "id">>;
+  papers: string[];
+  orientations: string[];
+  limits: { sections: number; signatures: number };
+}
+/** report.preview */
+export interface ReportPreview {
+  html: string;
+  /** The preview includes current analysis results. */
+  results: boolean;
 }
 
 /** Load profiles: `{key: [title, graphs]}`. */

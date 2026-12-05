@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Program settings (A11): the legacy pages Defaults, Interface and Paths
-     from Python (settings.get / settings.set), with the theme (A13) on the
-     Interface page: "Dark" stores the legacy dark theme setting and the
-     theme applies at once; the interface font offers "System font" (no
-     family, the default). Unavailable fonts are reported (A12). The user
-     library folder (C08) opens from the Paths page. -->
+     from Python (settings.get / settings.set), with the theme (A13) as
+     picture cards on the Interface page: "Dark" stores the legacy dark theme
+     setting and the theme applies at once; the interface font offers
+     "System font" (no family, the default). Unavailable fonts are reported
+     (A12). The user library folder (C08) opens from the Paths page. -->
 <template>
   <FieldPagesDialog
     title="Settings"
@@ -14,6 +14,7 @@
     :extra-dirty="choice !== theme.preference.value"
     :font-families="settings?.font_families"
     :font-defaults="{ interface_font: 'System font' }"
+    :page-meta="pageMeta"
     @close="emit('update:modelValue', false)"
     @apply="apply"
     @edit="(_page, code) => code === 'library_path' && emit('open-library')"
@@ -25,12 +26,14 @@
       </span>
     </template>
     <template #page-before="{ page }">
-      <fieldset v-if="page === 'Interface'" class="eui-fieldset eui-fieldset--row settings__group">
-        <legend>Theme</legend>
-        <label v-for="option in options" :key="option.value" class="eui-check">
-          <input v-model="choice" type="radio" name="theme" :value="option.value" />{{ option.label }}
-        </label>
-      </fieldset>
+      <div v-if="page === 'Interface'" class="settings__group" data-testid="theme-choice">
+        <span class="settings__label">Theme</span>
+        <EuiChoiceCards v-model="choice" :options="options" label="Theme">
+          <template #visual="{ option }">
+            <ThemeSketch :theme="option.value as EuiThemePreference" />
+          </template>
+        </EuiChoiceCards>
+      </div>
       <p v-if="page === 'Paths'" class="eui-hint settings__hint">
         Library files placed in this folder replace the bundled files of the same name.
       </p>
@@ -41,7 +44,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useTheme, type EuiThemePreference } from "@kavilgroup/engineering-ui/theme";
-import FieldPagesDialog, { type PageValues } from "./FieldPagesDialog.vue";
+import { EuiChoiceCards } from "@kavilgroup/engineering-ui/controls";
+import FieldPagesDialog, { type PageMeta, type PageValues } from "./FieldPagesDialog.vue";
+import ThemeSketch from "./ThemeSketch.vue";
 import type { ProgramSettings } from "../services/types";
 
 const props = defineProps<{
@@ -56,11 +61,16 @@ const emit = defineEmits<{
   "open-library": [];
 }>();
 const theme = useTheme();
-const options: { value: EuiThemePreference; label: string }[] = [
-  { value: "system", label: "Follow the system" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const options: { value: EuiThemePreference; label: string; description: string }[] = [
+  { value: "system", label: "Follow the system", description: "Light or dark as the operating system" },
+  { value: "light", label: "Light", description: "Light window and drawing" },
+  { value: "dark", label: "Dark", description: "Dark window and drawing" },
 ];
+const pageMeta: Record<string, PageMeta> = {
+  Defaults: { icon: "edit", description: "Title block information copied into new projects" },
+  Interface: { icon: "palette", description: "Theme, fonts and how the window shows information" },
+  Paths: { icon: "folder", description: "Folders of your own equipment libraries" },
+};
 const choice = ref<EuiThemePreference>(theme.preference.value);
 
 watch(
@@ -92,9 +102,15 @@ function apply(values: PageValues) {
 
 <style scoped>
 .settings__group {
-  margin: var(--eui-space-3) var(--eui-space-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-2);
+  margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
+}
+.settings__label {
+  color: var(--eui-text-muted);
 }
 .settings__hint {
-  margin: var(--eui-space-3) var(--eui-space-4) 0;
+  margin: var(--eui-space-3) var(--eui-space-6) 0;
 }
 </style>

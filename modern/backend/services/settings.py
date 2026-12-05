@@ -294,7 +294,9 @@ class SettingsStore:
 def get(ctx):
     """Program settings pages with field schemas and values"""
     store = ctx.runtime.settings
-    return {'pages': {page: {'fields': fields_schema(fields), 'values': field_values(fields)}
+    defaults = new_program_settings()
+    return {'pages': {page: {'fields': fields_schema(fields), 'values': field_values(fields),
+                             'defaults': field_values(defaults.get(page, {}))}
                       for page, fields in store.values.items()},
             'library_dir': store.library_dir,
             'font_warnings': list(store.font_warnings),

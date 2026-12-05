@@ -271,6 +271,9 @@ Generated from the service registry
 | `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `source?`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry). ``source`` ``coordination`` records the coordination view label, ``properties`` the field label of the properties pane parameter dialog. |
 | `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
 | `recent.remove` | runtime | `path` | Remove a project from the recent projects list |
+| `report.definition` | query | - | Report definition (cover fields, paper, ordered sections), section kinds and limits |
+| `report.preview` | query | `definition?`, `include_graphs?` | Report as one self-contained HTML document (a definition and graphs option not yet applied may be given) |
+| `report.set_definition` | command | `definition`, `include_graphs?`, `preview?`, `if_revision?` | Change the report definition (and the graphs option), one undo entry |
 | `runtime.info` | runtime | - | Backend version, limits, events and the method list |
 | `session.activate` | runtime | `session` | Mark the session the desktop shows (MCP acts on it) |
 | `session.close` | runtime | `session` | Close a document session (unsaved changes are discarded) |

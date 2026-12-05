@@ -90,7 +90,7 @@ export async function historyOf(request: APIRequestContext): Promise<HistoryDto>
 /** Waits until the last undo entry has `label` (one command, one entry). */
 export async function expectUndo(request: APIRequestContext, label: string | RegExp, count?: number) {
   await expect
-    .poll(async () => (await historyOf(request)).undo_text.replace(/^Undo /, ""), { timeout: 20_000 })
+    .poll(async () => ((await historyOf(request)).undo_text ?? "").replace(/^Undo /, ""), { timeout: 20_000 })
     .toMatch(typeof label === "string" ? new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) : label);
   if (count !== undefined) expect((await historyOf(request)).undo_count).toBe(count);
 }

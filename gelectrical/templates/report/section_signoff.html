@@ -1,0 +1,16 @@
+{#- Sign-off: optional text, then one signature block per entry. -#}
+<article id="{{view.anchor}}" class="report-section signoff {{view.section.page_orientation}}">
+  <h2>{{view.section.heading}}</h2>
+  {%- for paragraph in view.data.paragraphs %}
+  <p class="signoff-text">{{paragraph}}</p>
+  {%- endfor %}
+  <div class="signatures">
+    {%- for signature in view.data.signatures %}
+    <div class="signature">
+      <p class="signature-caption">{{signature.caption}}</p>
+      <p class="signature-name">{{signature.name}}</p>
+      <p class="signature-date">Date:</p>
+    </div>
+    {%- endfor %}
+  </div>
+</article>

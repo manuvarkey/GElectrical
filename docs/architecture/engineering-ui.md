@@ -44,8 +44,8 @@ packages/engineering-ui/
 ├── src/
 │   ├── theme/              # tokens.css, quasar-bridge.css, controls.css, useTheme()
 │   ├── icons/              # EuiIcon + local SVG icon set (24-unit grid)
-│   ├── controls/           # EuiNumberInput (units), EuiSelect, EuiAutocomplete, EuiToggle
-│   ├── dialogs/            # EuiDialog, EuiConfirm, EuiSettingsPage
+│   ├── controls/           # EuiNumberInput (units), EuiChoiceCards (picture cards), EuiDropdowns
+│   ├── dialogs/            # EuiDialog, EuiSettingsLayout (page rail, search, changed filter)
 │   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon, EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers

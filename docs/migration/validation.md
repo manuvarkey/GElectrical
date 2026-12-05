@@ -2038,3 +2038,62 @@ was drawn unscaled, before and after an analysis.
 - Display node fault markers: the modern live document has no display node
   elements (they exist only in analysis copies), so the coordination view
   shows no fault current markers; unchanged here.
+
+## 2026-12-05 — Report definition, report settings and settings refresh (ADR 0031, `master` working tree)
+
+Reporting modelled on GEstimator's report module (`modern/backend/reporting/`
+at `505d7df`): new headless package `gelectrical/reports/document/`
+(specification, logo, datasets, boq, render, publish), split templates
+(`templates/report.html`, `templates/report/`), optional `proj_report` key,
+services `report.definition`, `report.set_definition`, `report.preview`, and
+the *Report settings* dialog with a live preview. Settings dialogs on the new
+EngineeringUI `EuiSettingsLayout` and `EuiChoiceCards` (pattern from Open
+Planner Studio's settings dialog), `defaults` in `project.settings` and
+`settings.get`, reset to default in `EuiPropertyInspector`. Dropdown
+transitions turned off in the Quasar bridge.
+
+| Check | Result |
+| --- | --- |
+| Report text baseline (`test_report_text_equals_baseline`, all projects with `report.txt`) | Unchanged: passed with the default definition; `tests/baseline/` not touched |
+| `pixi run -e test test` (Linux) | 570 passed, 12 skipped |
+| New `tests/engine/test_report_definition.py`, `tests/services/test_report_settings.py` | 28 passed: validation (16 invalid cases), `.gepro` round trip and undo, files without a definition unchanged, escaping in HTML and CSS, ordering, one undo entry, results stay current across report-only edits and their undo, stale after an engineering change |
+| Fully configured report (`sample.gepro`, logo, notes, sign-off, elements off) rendered to PDF with WeasyPrint and inspected | Cover with logo and reference/revision/date, contents with leaders and page numbers, running header and "Page n of N" footer, landscape bill of quantities, notes and sign-off pages |
+| `npm run check` | Passed (format, boundary, licences, type check, Vitest 35 + 6 files, builds) |
+| `npm run e2e` (full) | 27 passed, 1 failed: `curve field dialog` in `expectUndo`, which threw on `undo_text: null` before the command landed (a race in the helper; `expect.poll` does not retry thrown errors). Helper fixed (`undo_text ?? ""`); `properties.spec.ts` + new `report.spec.ts` then 7 passed. The full suite was not rerun after the fix |
+| `npm run build-storybook` | Passed |
+| Dev app (`npm run dev`, browser), light and dark | Project and program settings (rail, search, changed filter, title-block preview, theme cards), report settings (edit, reorder, add notes, preview, Apply = "Update report settings"); dropdown arrow and option transitions measured at 0 s |
+
+### Not run or not verified
+
+- Sidecar bundle and smoke test (`bundle-backend`, `sidecar_smoke.py`): the
+  new templates are under `gelectrical/templates/` (already in the spec's
+  data directories); not rebuilt.
+- WeasyPrint executable route (Windows): the publish step passes the scratch
+  folder to the same adapter; not run.
+- Owner review of the default report's new layout (text unchanged) and of
+  ADR 0031.
+
+### Follow-up fixes (owner review, same day)
+
+- Numeric selection lists (*Grid voltage tolerance*, *Grid Frequency*)
+  showed no value or options: `EuiPropertyInspector` only mapped text and
+  value/caption entries. Numbers are now shown and a choice of an int/float
+  selector carries the parsed number.
+- The preview overlaid the stored *Reports* fields on the draft, so section
+  toggles and the graphs option had no effect until Apply. `report.preview`
+  takes `include_graphs` and previews the draft's toggles.
+- Without analysis results the preview shows the analysis options and a
+  placeholder for the results (the exported report still leaves the section
+  out without a run).
+- Contents links in the preview loaded the host page in the frame; the
+  preview document has `<base href="about:srcdoc">`.
+- *Reset to defaults* kept the cover fields and the current toggles; it now
+  restores a new project's report (cover, logo, paper, sections, graphs
+  option; `default_include_graphs` in `report.definition`).
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 572 passed, 12 skipped (2 new service tests) |
+| `npm run check` | Passed (new numeric selection test) |
+| `npm run e2e` (full) | 28 passed |
+| Dev app | Grid frequency 50/60 shown and chosen with changed marker; preview toggles, graphs before analysis, placeholder, contents link, reset checked |

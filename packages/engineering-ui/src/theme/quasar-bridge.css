@@ -153,6 +153,24 @@ body.body--light {
   transition: none !important;
   animation: none !important;
 }
+/* Selects and fields change at once when an option is chosen or the field
+   gains focus: no fading of option colours (Quasar: 0.3 s), turning of the
+   dropdown arrow (0.28 s), fading outline or floating label (0.36 s). */
+.q-item,
+.q-select__dropdown-icon,
+.q-field__control,
+.q-field__control::before,
+.q-field__control::after,
+.q-field__label,
+.q-field__native,
+.q-field__prefix,
+.q-field__suffix,
+.q-field__shadow,
+.q-field__messages--animated,
+.q-field--error .q-field__label {
+  transition: none !important;
+  animation: none !important;
+}
 .q-item {
   min-height: var(--eui-row-height);
   padding: var(--eui-space-1) var(--eui-space-3);

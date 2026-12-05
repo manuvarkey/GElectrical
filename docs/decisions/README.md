@@ -42,6 +42,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0028](0028-report-graphs-plain-svg.md) | Report graphs as plain SVG; Matplotlib only in the legacy UI | Accepted (owner, 2026-12-01) |
 | [0029](0029-header-bar-and-graph-views.md) | Header bar (GEstimator title bar) and graph view improvements | Proposed |
 | [0030](0030-gtk-retirement.md) | Retire the legacy GTK application: headless baseline, `archive/gtk` branch, legacy UI, tests and packaging removed | Accepted (owner, 2026-12-04) |
+| [0031](0031-report-definition-and-settings-refresh.md) | Report definition (`proj_report`), report package and settings dialog with preview; settings dialogs with page rail, search and defaults; no dropdown animation | Proposed |
 
 ## Template
 

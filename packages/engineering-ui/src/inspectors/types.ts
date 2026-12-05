@@ -21,8 +21,8 @@ export interface EuiFieldSchema {
   unit?: string;
   /** Display precision for numbers. */
   decimal?: number;
-  /** Allowed values (or value/caption pairs); renders a selector. */
-  selection_list?: (string | EuiFieldOption)[] | null;
+  /** Allowed values (text, numbers or value/caption pairs); renders a selector. */
+  selection_list?: (string | number | EuiFieldOption)[] | null;
   /** Image names per selection entry; drawn when the host passes their URLs (`images`). */
   selection_images?: (string | null)[] | null;
   /** false hides the field. */

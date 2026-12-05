@@ -122,6 +122,22 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "interface_font", value: "11" }]);
   });
 
+  it("shows numeric selection lists and emits the chosen number", async () => {
+    const fields = [
+      {
+        code: "grid_frequency",
+        type: "float" as const,
+        caption: "Grid frequency",
+        unit: "Hz",
+        selection_list: [50, 60],
+      },
+    ];
+    const wrapper = setup({ fields, values: { grid_frequency: 60 } });
+    expect(wrapper.get('[data-field="grid_frequency"]').text()).toContain("60");
+    wrapper.findComponent({ name: "QSelect" }).vm.$emit("update:modelValue", "50");
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "grid_frequency", value: "50", number: 50 }]);
+  });
+
   it("draws selection images given by the host", () => {
     const fields = [
       {
@@ -148,5 +164,22 @@ describe("font values", () => {
     expect(parseFontValue("11")).toEqual({ family: "", size: 11 });
     expect(formatFontValue({ family: "", size: 11 })).toBe("11");
     expect(formatFontValue({ family: "", size: null })).toBe("");
+  });
+});
+
+describe("EuiPropertyInspector defaults", () => {
+  it("marks changed fields and resets them to the default", async () => {
+    const wrapper = setup({ defaults: { sn_kva: 10, mode: true } });
+    expect(wrapper.findAll(".eui-inspector__changed")).toHaveLength(1);
+    const reset = wrapper.get('[data-action="reset"]');
+    expect(reset.attributes("aria-label")).toBe("Reset to default – Rated power");
+    expect(reset.attributes("data-tooltip")).toBe("Reset to default: 10");
+    await reset.trigger("click");
+    expect(wrapper.emitted("change")).toEqual([[{ code: "sn_kva", value: "10", number: 10 }]]);
+  });
+
+  it("treats number text equal to the default as unchanged", () => {
+    const wrapper = setup({ defaults: { sn_kva: 12.5 }, values: { ...loadValues, sn_kva: "12.50" } });
+    expect(wrapper.find(".eui-inspector__changed").exists()).toBe(false);
   });
 });

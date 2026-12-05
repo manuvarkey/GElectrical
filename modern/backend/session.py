@@ -204,6 +204,7 @@ class Session:
         resolved = self._label(texts, label)
         self.history.push(HistoryEntry(resolved, before, after, source))
         self._current = after
+        self._carry_results(before, after)
         self.revision += 1
         self.emit_changed(changes, source, resolved)
         return CommandResult(value=value, changes=changes, label=resolved, revision=self.revision)
@@ -240,6 +241,7 @@ class Session:
         self._restore_history(entry.before, entry, redo=False)
         self.history.redos.append(entry)
         changes = document.diff(entry.after, entry.before)
+        self._carry_results(entry.after, entry.before)
         self.revision += 1
         self.emit_changed(changes, source, 'Undo ' + entry.label)
         return CommandResult(changes=changes, label='Undo ' + entry.label, revision=self.revision)
@@ -251,9 +253,18 @@ class Session:
         self._restore_history(entry.after, entry, redo=True)
         self.history.undos.append(entry)
         changes = document.diff(entry.before, entry.after)
+        self._carry_results(entry.before, entry.after)
         self.revision += 1
         self.emit_changed(changes, source, 'Redo ' + entry.label)
         return CommandResult(changes=changes, label='Redo ' + entry.label, revision=self.revision)
+
+    def _carry_results(self, before, after):
+        """Before a revision step from ``before`` to ``after``: results of
+        the current revision stay current when only report settings changed
+        (ADR 0031: they are not engineering state)"""
+        analysis = self.analysis
+        if analysis is not None and analysis.revision == self.revision and document.report_only(before, after):
+            analysis.revision = self.revision + 1
 
     def _restore_history(self, target, entry, redo):
         try:

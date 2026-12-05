@@ -1,0 +1,139 @@
+# 0031. Report definition, report settings dialog and settings refresh
+
+- Status: Proposed
+- Date: 2026-12-05
+- Related: [ADR 0016](0016-weasyprint-windows-executable.md),
+  [ADR 0024](0024-analysis-results-reports.md),
+  [ADR 0028](0028-report-graphs-plain-svg.md),
+  [project format §5](../architecture/project-format.md#5-additive-keys-current-since-m4),
+  GEstimator report module (`modern/backend/reporting/` at `505d7df`),
+  Open Planner Studio settings dialog (`src/components/settings/`)
+
+## Context
+
+The project report was one Jinja2 template and one 330-line function in
+`gelectrical/reports/export.py`. Its content was fixed: cover, contents,
+elements, bill of quantities, load profiles and analysis, with four
+on/off switches on the project settings page *Reports*. GEstimator has
+since grown a report module with a validated, versioned report definition,
+a cover with logo and issue fields, running footers with page counts,
+page-numbered contents, landscape pages for wide tables, notes and sign-off
+sections, and a report workspace with a live preview.
+
+The project and program settings dialogs were a tab strip over a property
+list. Open Planner Studio's settings dialog shows a better pattern: a page
+rail, a search across pages, a "changed" filter, changed markers with
+reset to default and picture cards for visual choices.
+
+Selecting an option in a dropdown still animated: Quasar fades option
+colours (0.3 s), turns the arrow (0.28 s) and fades the outline (0.36 s).
+
+## Decision
+
+### Report
+
+1. **Report package.** Report code moves into
+   `gelectrical/reports/document/` (headless): `specification.py`
+   (definition and validation), `logo.py` (embedded logo check, adapted
+   from GEstimator), `datasets.py` and `boq.py` (section data, moved
+   unchanged from `export_pdf_report`), `render.py` (section views, Jinja2,
+   stylesheet, preview) and `publish.py` (writes HTML, CSS and PDF into a
+   scratch folder and replaces the report files only after the PDF
+   rendered). `reports/export.py` keeps its public functions and delegates.
+   Templates are split into `templates/report.html` and partials in
+   `templates/report/`.
+2. **Report definition.** Version 1: report title, reference, revision,
+   issue date, logo (`data:` URL of a PNG, JPEG, GIF, WebP or static SVG up
+   to 384 KiB), paper (A4, A3, Letter) and up to 20 ordered sections. Kinds:
+   the four original sections (one each, ids equal to their kind) and
+   repeatable notes and sign-off sections (plain text; sign-off with up to
+   four signatures). Each section has a title (empty: the original title),
+   enabled state and page orientation (empty: the kind's default; the bill
+   of quantities stays landscape). Unknown fields, versions and kinds are
+   rejected. Nothing is evaluated as a template or code; user text is
+   escaped in HTML and quoted in CSS.
+3. **Storage.** An optional `proj_report` key in `document.json` (additive,
+   no version bump, project format §5). It is written only when the
+   definition differs from the defaults, so files that never used report
+   settings do not change. An unreadable value (a newer version) is kept
+   as stored until replaced and gives a warning.
+4. **One owner per value.** The enabled state of the four original sections
+   and the graphs option stay in the *Reports* page fields (older versions
+   read them); `proj_report` does not store them. `report.set_definition`
+   writes the definition and those fields in one transaction and one undo
+   entry ("Update report settings").
+5. **Report settings are not engineering state.** A revision step that only
+   changes the definition or the *Reports* fields keeps current analysis
+   results current (`Session._carry_results`). The report export takes the
+   definition and *Reports* fields of the live document; the tables still
+   come from the analysis copy.
+6. **Default output text is unchanged.** With the default definition the
+   report text equals `tests/baseline/*/report.txt` (the cover keeps its
+   lines; the footer and page numbers come from the stylesheet). New cover
+   fields, notes and sign-off appear only when set. The layout changes:
+   running header with the section heading and program version, footer with
+   project, reference and revision and "Page n of N", contents with dot
+   leaders and page numbers, the organisation block at the foot of the cover,
+   repeated table headers.
+7. **Services and dialog.** `report.definition`, `report.set_definition` and
+   `report.preview` (self-contained HTML with a restrictive content
+   security policy, shown in a sandboxed iframe; it previews the dialog's
+   section toggles and graphs option before Apply and, without analysis
+   results, shows the analysis options and a placeholder). The *Report settings*
+   dialog (ribbon *Analysis › Export*, application menu, link on the
+   *Reports* page) edits the cover, logo, paper and sections and refreshes
+   the preview while typing. No MCP tool is added.
+
+### Settings dialogs
+
+8. EngineeringUI gets `EuiSettingsLayout` (page rail with changed counts,
+   search across pages, "Changed" filter, Ctrl+F) and `EuiChoiceCards`
+   (picture cards, radio group). `EuiPropertyInspector` gets `defaults`:
+   changed fields are marked and have a reset button. These are written
+   for EngineeringUI after the Open Planner Studio pattern; no code is
+   copied.
+9. `project.settings` and `settings.get` return `defaults` per page (a new
+   project with the program *Defaults*; fresh program settings). The
+   project settings show a live title-block preview on *Information*; the
+   program settings show the theme as picture cards.
+
+### Dropdowns
+
+10. The Quasar bridge turns off the transitions and animations of options,
+    the dropdown arrow, field outlines and labels; menus already opened
+    without transition.
+
+## Alternatives considered
+
+- **Store the whole definition, including enabled state, in `proj_report`.**
+  Two owners for the same switches (the *Reports* fields stay, older
+  versions and MCP `project.set_settings` write them); rejected.
+- **Store the definition in project fields** (JSON in a string field).
+  Field codes are permanent and the field view would show raw JSON;
+  rejected.
+- **User-editable Jinja templates** (GEstimator facing pages). Needs a
+  sandbox, size limits and template import; deferred.
+- **Re-run the analysis after report changes.** Report settings do not
+  change results; making the results stale would force a re-run before
+  every export; rejected.
+
+## Consequences
+
+- Report settings are a project edit (undo, unsaved marker) but do not
+  invalidate results.
+- Old files open unchanged; files saved with report settings open in older
+  versions with the original report (the key is ignored).
+- New report sections and layouts get a template partial and a branch in
+  `render.build_sections`; data code stays in `datasets.py`.
+- Owner review is needed for the layout changes of the default report
+  (text unchanged, appearance changed) and for this ADR.
+
+## Verification
+
+- `tests/engine/test_report_definition.py`: validation, storage round trip,
+  undo, enabled-state ownership, escaping, ordering.
+- `tests/services/test_report_settings.py`: services, one undo entry,
+  results stay current across report-only edits and undo, preview.
+- Report text baseline (`tests/services/test_analysis_reports.py`)
+  unchanged.
+- EngineeringUI Vitest and Storybook story tests for the new components.

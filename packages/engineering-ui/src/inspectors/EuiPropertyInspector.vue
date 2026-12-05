@@ -13,7 +13,9 @@
   and action id. The `field-after` slot adds host content under a field (for
   example a preview). Font fields get a family list and a size when the host
   passes `font-families`; selection lists show their images when the host
-  passes `images` (URL by image name). Keyboard: Tab
+  passes `images` (URL by image name). With `defaults` a field whose value
+  differs from its default has a marker and a reset button that emits
+  `change` with the default value. Keyboard: Tab
   moves between fields, Enter commits, Escape reverts, Space toggles a check
   box, Alt+Down or Enter opens a selector.
 -->
@@ -32,7 +34,7 @@
       />
     </div>
     <p v-if="!rows.length" class="eui-inspector__empty">{{ filter ? noMatchLabel : emptyLabel }}</p>
-    <div v-else class="eui-inspector__grid">
+    <div v-else class="eui-inspector__grid" :class="{ 'eui-inspector__grid--defaults': !!defaults }">
       <template v-for="row in rows" :key="row.field.code">
         <h3 v-if="row.field.type === 'heading'" class="eui-inspector__heading">{{ row.field.caption }}</h3>
         <template v-else>
@@ -40,16 +42,18 @@
             :is="row.kind === 'action' ? 'span' : 'label'"
             :id="`${row.id}-label`"
             class="eui-inspector__caption"
-            :class="{ 'eui-inspector__caption--error': !!errors[row.field.code] }"
+            :class="{
+              'eui-inspector__caption--error': !!errors[row.field.code],
+              'eui-inspector__caption--changed': row.changed,
+            }"
             :for="row.kind === 'action' ? undefined : row.id"
             :data-tooltip="row.field.tooltip || (row.field.caption.length > CLAMP_HINT ? row.field.caption : undefined)"
           >
-            <span class="eui-inspector__caption-text">{{ row.field.caption }}</span><span
-              v-if="row.field.unit"
-              class="eui-visually-hidden"
-            >
-              ({{ row.field.unit }})</span
-            >
+            <span v-if="row.changed" class="eui-inspector__changed" aria-hidden="true" /><span
+              class="eui-inspector__caption-text"
+              >{{ row.field.caption }}</span
+            ><span v-if="row.changed" class="eui-visually-hidden"> ({{ changedLabel }})</span
+            ><span v-if="row.field.unit" class="eui-visually-hidden"> ({{ row.field.unit }})</span>
           </component>
           <div
             class="eui-inspector__control"
@@ -96,7 +100,7 @@
                 :readonly="row.readonly"
                 :error="!!errors[row.field.code]"
                 :error-message="errors[row.field.code]"
-                @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
+                @update:model-value="selectChange(row.field, $event)"
               />
               <span class="eui-inspector__actions" role="group" :aria-label="`${row.field.caption} actions`">
                 <button
@@ -132,7 +136,7 @@
               :error="!!errors[row.field.code]"
               :error-message="errors[row.field.code]"
               :popup-content-style="row.images ? imageMenuStyle : undefined"
-              @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
+              @update:model-value="selectChange(row.field, $event)"
             >
               <template v-if="row.images" #option="scope">
                 <QItem v-bind="scope.itemProps" class="eui-inspector__image-option">
@@ -236,6 +240,19 @@
               {{ errors[row.field.code] }}
             </div>
           </div>
+          <span v-if="defaults" class="eui-inspector__reset-cell">
+            <button
+              v-if="row.changed && !row.readonly"
+              type="button"
+              class="eui-plain-button eui-inspector__reset"
+              :aria-label="`${resetLabel} – ${row.field.caption}`"
+              :data-tooltip="`${resetLabel}: ${defaultText(row.field)}`"
+              data-action="reset"
+              @click="reset(row.field.code)"
+            >
+              <EuiIcon name="undo" :size="14" />
+            </button>
+          </span>
           <div v-if="$slots['field-after']" class="eui-inspector__after">
             <slot name="field-after" :field="row.field" />
           </div>
@@ -281,6 +298,12 @@ export interface EuiPropertyInspectorProps {
   images?: Record<string, string>;
   /** Icon buttons by field code, in place of the edit button (or next to a selector). */
   fieldActions?: Record<string, EuiFieldAction[]>;
+  /** Default values by field code: changed fields get a marker and a reset button. */
+  defaults?: Record<string, EuiFieldValue>;
+  /** Label of the reset button (followed by the default value in its tooltip). */
+  resetLabel?: string;
+  /** Screen reader text of the changed marker. */
+  changedLabel?: string;
 }
 
 const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
@@ -295,6 +318,8 @@ const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
   mixedLabel: "Multiple values",
   editLabel: "Edit…",
   openLabel: "Open",
+  resetLabel: "Reset to default",
+  changedLabel: "changed",
 });
 const emit = defineEmits<{
   change: [change: EuiFieldChange];
@@ -350,7 +375,9 @@ watch(
 
 function options(field: EuiFieldSchema): { label: string; value: string }[] {
   return (field.selection_list ?? []).map((entry) =>
-    typeof entry === "string" ? { label: entry, value: entry } : { label: entry.caption, value: entry.value },
+    typeof entry === "object" && entry !== null
+      ? { label: entry.caption, value: entry.value }
+      : { label: String(entry), value: String(entry) },
   );
 }
 
@@ -369,8 +396,52 @@ const rows = computed(() => {
     locked: !!field.click_to_edit_message && !revealed.has(field.code),
     images: selectionImages(field),
     actions: props.fieldActions?.[field.code]?.length ? props.fieldActions[field.code]! : null,
+    changed: isChanged(field),
   }));
 });
+
+/** Values equal as shown: numbers also when one of them is number text. */
+function sameValue(a: EuiFieldValue | undefined, b: EuiFieldValue | undefined): boolean {
+  if (typeof a === "number" || typeof b === "number") {
+    const x = typeof a === "string" ? Number(a.trim() || NaN) : a;
+    const y = typeof b === "string" ? Number(b.trim() || NaN) : b;
+    if (typeof x === "number" && typeof y === "number") return x === y;
+  }
+  return (a ?? "") === (b ?? "");
+}
+
+/** The value differs from the default given by the host. */
+function isChanged(field: EuiFieldSchema): boolean {
+  if (!props.defaults || !(field.code in props.defaults) || props.mixed.includes(field.code)) return false;
+  return !sameValue(props.values[field.code], props.defaults[field.code]);
+}
+
+/** A choice of a selector; int and float fields also carry the parsed number. */
+function selectChange(field: EuiFieldSchema, value: unknown) {
+  const text = String(value ?? "");
+  const number = field.type === "int" || field.type === "float" ? Number(text) : NaN;
+  emit(
+    "change",
+    Number.isFinite(number) && text.trim()
+      ? { code: field.code, value: text, number }
+      : { code: field.code, value: text },
+  );
+}
+
+/** Emits the default value as a committed change (numbers as text and parsed). */
+function reset(code: string) {
+  const value = props.defaults?.[code];
+  if (typeof value === "number") emit("change", { code, value: String(value), number: value });
+  else emit("change", { code, value: typeof value === "boolean" ? value : (value ?? "") });
+}
+
+function defaultText(field: EuiFieldSchema): string {
+  const value = props.defaults?.[field.code];
+  if (value === "" || value === null || value === undefined) return "(empty)";
+  if (typeof value === "boolean") return value ? "on" : "off";
+  const option = options(field).find((entry) => entry.value === String(value));
+  return option ? option.label : String(value);
+}
 
 /** Image URL per selection entry, or null when the field has no images the host provided. */
 function selectionImages(field: EuiFieldSchema): (string | undefined)[] | null {
@@ -485,6 +556,39 @@ function stringValue(code: string): string {
   gap: var(--eui-space-1) var(--eui-space-4);
   /* Room on both sides, also next to the panel's scroll bar */
   padding: var(--eui-space-2) var(--eui-space-6) var(--eui-space-4);
+}
+.eui-inspector__grid--defaults {
+  grid-template-columns: minmax(80px, 36%) minmax(0, 1fr) 22px;
+}
+.eui-inspector__reset-cell {
+  display: flex;
+  align-items: center;
+  min-height: var(--eui-control-height);
+}
+.eui-inspector__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--eui-radius);
+  color: var(--eui-text-muted);
+}
+.eui-inspector__reset:hover {
+  background: var(--eui-hover);
+  color: var(--eui-text);
+}
+.eui-inspector__caption--changed {
+  position: relative;
+  color: var(--eui-text);
+}
+.eui-inspector__changed {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: var(--eui-space-2);
+  border-radius: 50%;
+  background: var(--eui-accent);
 }
 .eui-inspector__heading {
   grid-column: 1 / -1;

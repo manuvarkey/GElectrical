@@ -27,6 +27,7 @@ import { useDialogs } from "./useDialogs";
 import { createEditor, type RenumberMode } from "./useEditor";
 import { createMcp } from "./useMcp";
 import { createProperties } from "./useProperties";
+import { createReport } from "./useReport";
 import { createWorkspace, documentTitle, fileName } from "./useWorkspace";
 import { flushView, setView, viewBox, viewSize } from "../viewState";
 
@@ -73,6 +74,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
+  const report = createReport(workspace, editor, (notice) => notifications.notify(notice));
   const mcp = createMcp(client, (notice) => notifications.notify(notice));
 
   const activeTab = ref("home");
@@ -445,6 +447,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "project-settings":
         void properties.openProjectSettings();
         break;
+      case "report-settings":
+        void report.open();
+        break;
       case "load-profiles":
         void properties.openLoadProfiles();
         break;
@@ -515,6 +520,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       settingsOpen.value ||
       mcp.open.value ||
       p.projectSettings.value ||
+      report.settings.value ||
       p.databaseRequest.value ||
       p.curveRequest.value ||
       p.profileEditor.value ||
@@ -604,6 +610,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     workspace,
     editor,
     properties,
+    report,
     mcp,
     bottomTab,
     activeTab,

@@ -80,7 +80,7 @@ def runtime_method(name):
 def load_services():
     """Import the service modules (registration side effect)"""
     from .services import (sessions, project, catalog, drawing, library, loadprofiles,  # noqa: F401
-                           protection, analysis, export, history, settings, mcp)
+                           protection, analysis, export, report, history, settings, mcp)
     return METHODS
 
 

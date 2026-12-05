@@ -38,6 +38,20 @@ from .rulescheck import electrical_rules_check
 log = logging.getLogger(__name__)
 
 
+PROGRAM_DEFAULT_CODES = ('drawing_field_dept', 'drawing_field_techref', 'drawing_field_created',
+                         'drawing_field_approved', 'drawing_field_lang', 'drawing_field_address')
+
+
+def default_project_fields(program_settings=None):
+    """Settings of a new project: the defaults, with the Information values
+    of the program settings 'Defaults' page (when given)"""
+    fields = new_project_settings()
+    if program_settings:
+        for code in PROGRAM_DEFAULT_CODES:
+            fields['Information'][code]['value'] = copy.deepcopy(program_settings[code]['value'])
+    return fields
+
+
 class ProjectModel:
     """Project document: drawing sheets, project fields, load profiles and
     analysis state. Headless (M2 step 6): no views and no dialogs.
@@ -65,12 +79,11 @@ class ProjectModel:
     def __init__(self, stack=None, program_settings=None, element_models=None, listeners=None):
         # Data
         self.drawing_models = []
-        self.fields = new_project_settings()  # Own copy of the defaults (D4)
-        if program_settings:
-            for code in ('drawing_field_dept', 'drawing_field_techref', 'drawing_field_created',
-                         'drawing_field_approved', 'drawing_field_lang', 'drawing_field_address'):
-                self.fields['Information'][code]['value'] = copy.deepcopy(program_settings[code]['value'])
+        self.fields = default_project_fields(program_settings)  # Own copy of the defaults (D4)
         self.loadprofiles = constants.default_load_profile()  # Own copy (D4)
+        # Stored report definition (optional ``proj_report`` key, ADR 0031):
+        # kept as stored, validated by gelectrical.reports.document
+        self.report = None
         self.element_models = element_models if element_models is not None else registry.get_element_models()
         
         # State variables
@@ -128,6 +141,20 @@ class ProjectModel:
         yield "Update project settings"
         # Undo action
         self.update_project_fields(old_fields)
+
+    @undoable
+    def update_report_definition(self, report, new_fields):
+        """Set the stored report definition (``proj_report``, ADR 0031) and
+        the project fields that hold the enabled state of the original
+        report sections, as one undo entry"""
+        old_report, old_fields = self.report, self.fields
+        self.report = copy.deepcopy(report)
+        self.fields = new_fields
+        self.notify('fields_changed', fields=self.fields)
+
+        yield "Update report settings"
+        # Undo action
+        self.update_report_definition(old_report, old_fields)
         
     def prepare_protection_coordination(self):
         """Selected protection/damage elements with up-to-date voltages for
@@ -239,6 +266,7 @@ class ProjectModel:
         # Clear first page model
         blank_model = DrawingModel(self).get_model()
         self.drawing_models[0].set_model(blank_model)
+        self.report = None
         self.clear_status()
         self.clear_results()
         log.info('ProjectModel - clear_all - cleared all models')
@@ -748,6 +776,9 @@ class ProjectModel:
         proj_pages.append(('proj_loadprofiles.json', self.loadprofiles))
         proj_settings = {'proj_drawing_names'  : drawing_names,
                          'proj_fields'         : get_fields_dict_trunc(self.fields)}
+        # Additive optional key (ADR 0031): only written when set
+        if self.report is not None:
+            proj_settings['proj_report'] = copy.deepcopy(self.report)
         return [proj_settings, proj_pages]
             
     def set_model(self, document, pages):
@@ -757,6 +788,8 @@ class ProjectModel:
             'proj_fields' in document and 
             'proj_loadprofiles.json' in pages):
             self.fields = update_fields_dict(self.fields, document['proj_fields'])
+            # Kept as stored, also when this version cannot read it (ADR 0031)
+            self.report = copy.deepcopy(document.get('proj_report'))
             self.notify('fields_changed', fields=self.fields)
             self.loadprofiles = pages['proj_loadprofiles.json']
             slno = 0

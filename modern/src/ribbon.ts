@@ -247,6 +247,13 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               disabled: offline || state.running,
             },
             {
+              id: "report-settings",
+              label: "Report settings",
+              icon: "settings",
+              tooltip: "Cover page, sections and preview of the project report",
+              disabled: offline,
+            },
+            {
               id: "export-report",
               label: "Report",
               icon: "file",

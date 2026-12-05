@@ -1,0 +1,21 @@
+{#- Table of contents with page numbers (PDF) in section order. -#}
+<article id="contents" class="portrait">
+  <h2>Table of contents</h2>
+  {%- for view in sections %}
+  <h3><a href="#{{view.anchor}}">{{view.section.contents_label}}</a></h3>
+  {%- if view.entries %}
+  <ul>
+    {%- for entry in view.entries %}
+    <li><a href="#{{entry.anchor}}">{{entry.label}}</a></li>
+    {%- if entry.children %}
+    <ul>
+      {%- for child in entry.children %}
+      <li><a href="#{{child.anchor}}">{{child.label}}</a></li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+  {%- endfor %}
+</article>

@@ -15,7 +15,7 @@ value and never share mutable objects with live elements.
 import copy
 import json
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Optional, Tuple
 
 from gelectrical import __version__
 from gelectrical.core import constants
@@ -174,6 +174,8 @@ class Snapshot:
     loadprofiles: dict
     sheets: Tuple[SheetSnapshot, ...]
     page_no: int = 0
+    # Stored report definition (``proj_report``, ADR 0031), ``None`` if unset
+    report: Optional[dict] = None
 
     def element_index(self):
         """uid -> (sheet index, element index, model)"""
@@ -197,6 +199,8 @@ class Snapshot:
         pages.append(('proj_loadprofiles.json', copy.deepcopy(self.loadprofiles)))
         settings = {'proj_drawing_names': names,
                     'proj_fields': _plain(get_fields_dict_trunc(self.fields))}
+        if self.report is not None:
+            settings['proj_report'] = copy.deepcopy(self.report)
         return settings, pages
 
 
@@ -230,7 +234,13 @@ def capture(project, previous=None):
             loadprofiles = previous.loadprofiles
         if previous.fields == project.fields:
             fields = previous.fields
-    return Snapshot(fields=fields, loadprofiles=loadprofiles, sheets=tuple(sheets), page_no=project.page_no)
+    report = getattr(project, 'report', None)
+    if previous is not None and previous.report == report:
+        report = previous.report
+    else:
+        report = copy.deepcopy(report)
+    return Snapshot(fields=fields, loadprofiles=loadprofiles, sheets=tuple(sheets), page_no=project.page_no,
+                    report=report)
 
 
 def _fields_equal(a, b):
@@ -240,6 +250,24 @@ def _fields_equal(a, b):
         return False
 
 
+REPORT_PAGE = 'Reports'
+
+
+def report_only(before, after):
+    """Whether ``after`` differs from ``before`` only in report settings
+    (the report definition and the ``Reports`` page fields, ADR 0031)"""
+    if before.sheets != after.sheets or before.loadprofiles != after.loadprofiles:
+        return False
+    pages = set(before.fields) | set(after.fields)
+    for page in pages - {REPORT_PAGE}:
+        try:
+            if _plain(get_fields_trunc(before.fields.get(page, {}))) != _plain(get_fields_trunc(after.fields.get(page, {}))):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 def restore(project, snapshot):
     """Make the live document equal to ``snapshot``. Element objects whose
     model is unchanged are kept (cheap undo of local edits); others are
@@ -247,6 +275,7 @@ def restore(project, snapshot):
     a file."""
     project.fields = copy.deepcopy(snapshot.fields)
     project.loadprofiles = copy.deepcopy(snapshot.loadprofiles)
+    project.report = copy.deepcopy(snapshot.report)
     existing = {getattr(d, 'uid', None): d for d in project.drawing_models}
     drawing_models = []
     for sheet in snapshot.sheets:
@@ -308,7 +337,7 @@ def diff(before, after):
     """Changes between two snapshots as event entries
     ``[{"kind": ..., "uids": [...]}, ...]`` (empty list: no change)"""
     changes = []
-    if not _fields_equal(before.fields, after.fields):
+    if not _fields_equal(before.fields, after.fields) or before.report != after.report:
         changes.append({'kind': 'project'})
     if before.loadprofiles != after.loadprofiles:
         changes.append({'kind': 'loadprofiles'})
