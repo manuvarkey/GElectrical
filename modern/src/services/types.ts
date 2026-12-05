@@ -186,10 +186,22 @@ export interface LibraryCatalogue {
 }
 
 export interface CoordinationItem {
-  role: "device" | "damage" | "starting" | "limit" | "fault-min" | "fault-max";
+  role:
+    | "device"
+    | "damage"
+    | "starting"
+    | "limit"
+    | "fault-min"
+    | "fault-max"
+    | "fault-sym-min"
+    | "fault-sym-max"
+    | "fault-lg-min"
+    | "fault-lg-max";
   uid: string | null;
   curve: string | null;
   model: GraphModel;
+  /** Shown only on request at first (node markers other than the largest and smallest current). */
+  hidden?: boolean;
 }
 
 export interface CoordinationGraph {
@@ -213,6 +225,8 @@ export interface CoordinationTab {
 export interface Coordination {
   graphs: { line?: CoordinationGraph; ground?: CoordinationGraph };
   tabs: CoordinationTab[];
+  /** Element and result node names by uid (reference and type). */
+  labels?: Record<string, string>;
 }
 
 export interface ResultField {

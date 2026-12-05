@@ -358,8 +358,10 @@ function onPointerDown(event: PointerEvent) {
     selectBox(rect, false);
     return;
   }
-  // A highlighted port starts a wire (legacy MODE_DEFAULT)
-  const port = portAt([world.x, world.y], props.scene.elements);
+  // A highlighted port starts a wire (legacy MODE_DEFAULT); result node
+  // markers sit on ports and are selected instead
+  const onNode = hitId(event.target)?.startsWith("N[") ?? false;
+  const port = onNode ? null : portAt([world.x, world.y], props.scene.elements);
   if (port) {
     const repeat = finished && finished.at[0] === port[0] && finished.at[1] === port[1];
     if (!(repeat && performance.now() - finished!.time < 500)) tool.value = { mode: "wire", points: [port] };
@@ -474,7 +476,7 @@ function zoomStep(direction: 1 | -1) {
 }
 
 /** Default zoom of a newly shown sheet in percent (view state `drawing_zoom`; 0 fits the sheet). */
-const DEFAULT_ZOOM = 140;
+const DEFAULT_ZOOM = 120;
 
 /** A sheet opens at the default zoom from its top left corner, as the legacy drawing did. */
 function openingView() {

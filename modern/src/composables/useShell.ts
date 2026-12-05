@@ -145,6 +145,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     undoText: active.value?.state.history.undo_text,
     redoText: active.value?.state.history.redo_text,
     selected: editor.selectedElements.value.length,
+    nodesSelected: (active.value?.selection.length ?? 0) - editor.selectedElements.value.length,
     referenceSelected: !!selectedReference(),
     assemblySelected: selectedCodes().includes("element_assembly"),
     canDeleteSheet: (active.value?.state.sheets.findIndex((s) => s.uid === active.value?.activeSheet) ?? 0) > 0,

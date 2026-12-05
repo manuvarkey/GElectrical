@@ -245,6 +245,45 @@ def _first_x(data, uid, curve):
                 if item['uid'] == uid and item['curve'] == curve and item['role'] in ('device', 'damage'))
 
 
+def test_coordination_of_result_nodes(runtime):
+    """Selected result nodes add their short circuit currents (sym and L-G,
+    minimum and maximum) from the current analysis, referred to the voltage
+    of the curves; without current results they add nothing"""
+    runtime.call('project.open', {'path': SAMPLE})
+    elements = [e for sheet in runtime.call('project.state')['sheets']
+                for e in runtime.call('drawing.sheet', {'sheet': sheet['uid']})['elements']]
+    breaker = next(e['uid'] for e in elements if e['code'] == 'element_circuitbreaker')
+    job = runtime.call('analysis.start', {})['job']
+    assert wait_job(runtime, job)['status'] == 'finished'
+    nodes = runtime.call('analysis.results')['nodes']
+    node = next(n for n in nodes if any(r['code'] == 'ikss_ka_1ph_min' for r in n['results']))
+    results = {r['code']: r['value'] for r in node['results']}
+
+    data = runtime.call('protection.coordination', {'uids': [node['key']]})
+    items = [i for i in data['graphs']['line']['items'] if i['uid'] == node['key']]
+    assert [i['role'] for i in items] == ['fault-sym-min', 'fault-sym-max', 'fault-lg-min', 'fault-lg-max']
+    assert [i['model']['xval'][0] for i in items] == pytest.approx(
+        [results[c]*1000 for c in ('ikss_ka_3ph_min', 'ikss_ka_3ph_max', 'ikss_ka_1ph_min', 'ikss_ka_1ph_max')])
+    # Only the largest and smallest current are shown at first
+    currents = [i['model']['xval'][0] for i in items]
+    shown = [i['model']['xval'][0] for i in items if not i.get('hidden')]
+    assert sorted(shown) == [min(currents), max(currents)]
+    assert all(i.get('hidden') in (None, True) for i in items)
+    assert not data['tabs']
+    assert data['labels'] == {node['key']: 'Node %s' % node['gnode']}
+
+    # With a curve the markers are referred to the curve voltage; the curve is unchanged
+    alone = runtime.call('protection.coordination', {'uids': [breaker]})
+    both = runtime.call('protection.coordination', {'uids': [breaker, node['key']]})
+    assert both['graphs']['line']['items'][:len(alone['graphs']['line']['items'])] == alone['graphs']['line']['items']
+    assert both['tabs'] == alone['tabs']
+
+    # Stale results: no markers
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'ref': 'CBX'}})
+    data = runtime.call('protection.coordination', {'uids': [node['key']]})
+    assert not any(i['uid'] == node['key'] for g in data['graphs'].values() for i in g['items'])
+
+
 def test_coordination_refers_curves_to_the_highest_voltage(runtime):
     """Curves of a selection with several voltage levels are referred to the
     highest voltage (legacy ProtectionViewDialog). Analysis runs on copies, so the

@@ -30,6 +30,15 @@ ROLE_STARTING = 'starting'
 ROLE_LIMIT = 'limit'
 ROLE_FAULT_MIN = 'fault-min'
 ROLE_FAULT_MAX = 'fault-max'
+# Fault currents of a result node (analysis node results)
+ROLE_FAULT_SYM_MIN = 'fault-sym-min'
+ROLE_FAULT_SYM_MAX = 'fault-sym-max'
+ROLE_FAULT_LG_MIN = 'fault-lg-min'
+ROLE_FAULT_LG_MAX = 'fault-lg-max'
+NODE_RESULT_MARKERS = (('ikss_ka_3ph_min', ROLE_FAULT_SYM_MIN, 'Isc sym min'),
+                       ('ikss_ka_3ph_max', ROLE_FAULT_SYM_MAX, 'Isc sym max'),
+                       ('ikss_ka_1ph_min', ROLE_FAULT_LG_MIN, 'Isc L-G min'),
+                       ('ikss_ka_1ph_max', ROLE_FAULT_LG_MAX, 'Isc L-G max'))
 
 MARKER_SPAN = (1e-8, 1e8)  # extent of the legacy marker lines
 
@@ -78,7 +87,25 @@ def node_markers(element):
                               'xval': [i_max, i_max], 'yval': list(MARKER_SPAN)})]
 
 
-def coordination_dataset(elements, max_disc_time, voltages=None):
+def node_result_markers(ref, results, scale=1):
+    """Fault current markers of a result node: symmetrical and line to ground
+    short circuit currents, minimum and maximum, for those present in
+    ``results`` (``{code: value}`` of the node results, kA). The marker sits
+    at the current referred to the graph voltage (``scale``, the node voltage
+    over the graph voltage); the title gives the current at the node."""
+    out = []
+    for code, role, caption in NODE_RESULT_MARKERS:
+        value = results.get(code)
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value != value or value <= 0:
+            continue
+        current = value*1000*scale
+        out.append((role, {'mode': constants.GRAPH_DATATYPE_MARKER,
+                           'title': 'N{} {} = {:0.2f} kA'.format(ref, caption, value),
+                           'xval': [current, current], 'yval': list(MARKER_SPAN)}))
+    return out
+
+
+def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()):
     """Coordination graphs of ``elements`` (an ordered selection).
 
     Curves are referred to the highest voltage of the selection. ``voltages``
@@ -91,6 +118,12 @@ def coordination_dataset(elements, max_disc_time, voltages=None):
     'x_label', 'y_label', 'items'}``; items are ``{'role', 'element',
     'curve', 'model'}`` where ``element`` indexes ``elements`` (None for the
     disconnection time line) and ``curve`` is the element field code.
+
+    ``result_nodes`` adds the fault current markers of analysis result nodes
+    (``node_result_markers``) after the legacy items: dicts ``{'ref',
+    'results', 'voltage'}``. Their items carry ``'node'`` (index into
+    ``result_nodes``), no element, and ``'hidden'``: True for the markers
+    other than the largest and smallest current of the node (shown at first).
     """
     codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
     if voltages is None:
@@ -126,6 +159,19 @@ def coordination_dataset(elements, max_disc_time, voltages=None):
         for role, model in node_markers(element):
             nodes.append(item(role, None, model))
 
+    has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
+    for index, node in enumerate(result_nodes):
+        voltage = node.get('voltage') or 0
+        scale = voltage/max_voltage if has_curves and voltage and max_voltage else 1
+        markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
+        # The largest current sets the maximum short circuit duty and the
+        # smallest the disconnection check; the other markers start hidden
+        currents = [model['xval'][0] for role, model in markers]
+        shown = {currents.index(max(currents)), currents.index(min(currents))} if currents else set()
+        for position, (role, model) in enumerate(markers):
+            nodes.append({'role': role, 'element': None, 'node': index, 'curve': None, 'model': model,
+                          'hidden': position not in shown})
+
     limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
               'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
                         'title': 'Max disc. time = {} s'.format(max_disc_time),
@@ -144,10 +190,10 @@ def coordination_dataset(elements, max_disc_time, voltages=None):
     return out
 
 
-def project_dataset(project, elements, voltages=None):
+def project_dataset(project, elements, voltages=None, result_nodes=()):
     """``coordination_dataset`` with the project's maximum disconnection time"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
-    return coordination_dataset(elements, max_disc_time, voltages)
+    return coordination_dataset(elements, max_disc_time, voltages, result_nodes)
 
 
 def legacy_graph_models(graph):

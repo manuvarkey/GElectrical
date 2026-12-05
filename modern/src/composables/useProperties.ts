@@ -348,8 +348,9 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     }
   }
 
+  /** Elements and result nodes (their short circuit currents) of the selection. */
   async function openCoordination() {
-    const uids = editor.selectedElements.value;
+    const uids = active.value?.selection ?? [];
     if (!uids.length) {
       notify({ tone: "warning", title: "Select the elements to coordinate" });
       return;
@@ -370,6 +371,13 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     () => {
       if (coordinationUids.value) void loadCoordination();
       if (curveRequest.value && curveDetail.value) void loadCurve();
+    },
+  );
+  // Result node markers follow the analysis results
+  watch(
+    () => active.value?.results,
+    () => {
+      if (coordinationUids.value?.some((id) => id.startsWith("N["))) void loadCoordination();
     },
   );
 
@@ -401,8 +409,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
 
   async function exportCoordination() {
     const doc = active.value;
-    const uids = coordinationUids.value;
-    if (!doc || !uids) return;
+    const uids = coordinationUids.value?.filter((id) => !id.startsWith("N["));
+    if (!doc || !uids?.length) return;
     const path = await choosePath({
       kind: "save",
       title: "Save coordination settings as",

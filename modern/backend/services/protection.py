@@ -20,7 +20,7 @@ from gelectrical.model.coordination import element_voltage, project_dataset, ref
 
 from .. import document
 from ..dto import fields_schema, field_values
-from ..protocol import FILE_ERROR, ServiceError, json_safe, validation
+from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
 from .common import find_element, find_elements, require_choice, require_str, require_values, validate_field_value
 
@@ -139,21 +139,66 @@ def _voltages(ctx, elements):
     return [voltages.get(element.uid, 0) for element in elements]
 
 
+def _result_nodes(session, keys):
+    """Result nodes (``N[...]`` keys of the node overlay) of the current
+    analysis for the coordination view; nodes without current results are
+    left out"""
+    state = session.analysis
+    if not keys or state is None or state.result is None or not state.result.completed \
+            or state.revision != session.revision:
+        return [], []
+    by_key = {node['key']: node for node in state.nodes}
+    found, out = [], []
+    for key in keys:
+        node = by_key.get(key)
+        if node is None:
+            continue
+        results = {record['code']: record['value'] for record in node['results']}
+        found.append(key)
+        out.append({'ref': node['gnode'], 'results': results, 'voltage': results.get('vn_kv') or 0})
+    return found, out
+
+
+def _element_label(element):
+    """Name of an element in the coordination view curve list: reference and type"""
+    ref = element.fields.get('ref', {}).get('value') if isinstance(element.fields, dict) else None
+    return '%s (%s)' % (ref, element.name) if ref else str(element.name)
+
+
+def _item_uid(item, elements, node_keys):
+    if item.get('node') is not None:
+        return node_keys[item['node']]
+    return elements[item['element']].uid if item['element'] is not None else None
+
+
 @query('protection.coordination')
 def coordination(ctx, uids):
     """Coordination view of a selection (legacy order): line and ground graphs
     (items with role, element uid and curve) and one tab per curve model with
-    the element's curve fields and the model parameters"""
-    found = find_elements(ctx.project, uids)
+    the element's curve fields and the model parameters; ``labels`` names each
+    element and node by uid (reference and type). Result node keys
+    (``N[...]``) in ``uids`` add the node's short circuit currents (symmetrical
+    and line to ground, minimum and maximum) from the current analysis; their
+    items carry the node key as ``uid``, and ``hidden`` is true for the node
+    markers other than its largest and smallest current (shown at first)."""
+    if not isinstance(uids, list) or not uids:
+        raise invalid('Expected a list of identifiers', field='uids')
+    keys = [uid for uid in uids if isinstance(uid, str) and uid.startswith('N[')]
+    if len(set(keys)) != len(keys):
+        raise invalid('Duplicate identifiers', field='uids')
+    element_uids = [uid for uid in uids if uid not in keys]
+    found = find_elements(ctx.project, element_uids) if element_uids else []
     elements = [entry[3] for entry in found]
     for element in elements:
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
-    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements))
+    node_keys, result_nodes = _result_nodes(ctx.session, keys)
+    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements), result_nodes)
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
-        graph['items'] = [{'role': item['role'], 'curve': item['curve'], 'model': item['model'],
-                           'uid': elements[item['element']].uid if item['element'] is not None else None}
+        graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],
+                                'uid': _item_uid(item, elements, node_keys)},
+                               **({'hidden': True} if item.get('hidden') else {}))
                           for item in graph['items']]
     tabs = []
     for element in elements:
@@ -162,7 +207,9 @@ def coordination(ctx, uids):
             tabs.append({'uid': element.uid, 'curve': curve, 'title': model.title,
                          'element': {'fields': fields_schema(fields), 'values': field_values(fields)},
                          'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)}})
-    return json_safe({'graphs': graphs, 'tabs': tabs})
+    labels = {element.uid: _element_label(element) for element in elements}
+    labels.update({key: 'Node %s' % node['ref'] for key, node in zip(node_keys, result_nodes)})
+    return json_safe({'graphs': graphs, 'tabs': tabs, 'labels': labels})
 
 
 @query('protection.curve_field')

@@ -20,6 +20,8 @@ export interface RibbonState {
   redoText?: string;
   /** Elements selected on the drawing (result nodes excluded). */
   selected?: number;
+  /** Result nodes selected on the drawing. */
+  nodesSelected?: number;
   /** One cross-reference element selected. */
   referenceSelected?: boolean;
   /** An assembly in the selection. */
@@ -40,6 +42,7 @@ export interface RibbonState {
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
   const offline = !state.connected;
   const selected = state.selected ?? 0;
+  const nodesSelected = state.nodesSelected ?? 0;
   return [
     {
       // Home holds the drawing commands too: editing the drawing is the main task.
@@ -225,7 +228,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               id: "coordination",
               label: "Coordinate",
               icon: "chart",
-              disabled: offline || !selected,
+              disabled: offline || !(selected || nodesSelected),
               tooltip: "Time-current coordination of the selected protection devices, cables, transformers and nodes",
             },
           ],

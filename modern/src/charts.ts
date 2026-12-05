@@ -12,6 +12,7 @@ import type {
 } from "@kavilgroup/engineering-ui/charts";
 import type {
   CoordinationGraph,
+  CoordinationItem,
   CurveData,
   FieldSchema,
   GraphModel,
@@ -38,12 +39,55 @@ const TIME_AXIS = (range: number[]): EuiAxisSpec => ({
   range: [range[0] ?? 0.01, range[1] ?? 3600],
 });
 
-/** `EuiLogLogPlot` data of a coordination graph (same mapping as the M8 fixtures). */
-export function coordinationData(graph: CoordinationGraph): EuiLogLogData {
+/** Stable key of a coordination item (element or node, curve and role) for showing or hiding it. */
+export function coordinationKey(item: CoordinationItem): string {
+  return `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+}
+
+/** The legacy view adds empty damage and starting curves with no title; they are not drawn. */
+function drawable(item: CoordinationItem): boolean {
+  return !((item.role === "damage" || item.role === "starting") && !item.model.xval.length);
+}
+
+export interface CoordinationCurve {
+  key: string;
+  label: string;
+  /** Hidden until the user shows it (from the backend). */
+  hidden: boolean;
+}
+
+export interface CoordinationGroup {
+  /** Element uid or result node key; null for the disconnection time line. */
+  uid: string | null;
+  label: string;
+  curves: CoordinationCurve[];
+}
+
+/** Curves of a coordination graph grouped by element or node, in plot order (the curve list). */
+export function coordinationGroups(graph: CoordinationGraph, labels: Record<string, string> = {}): CoordinationGroup[] {
+  const groups: CoordinationGroup[] = [];
+  for (const item of graph.items) {
+    if (!drawable(item)) continue;
+    const uid = item.uid ?? null;
+    let group = groups.find((g) => g.uid === uid);
+    if (!group) {
+      group = { uid, label: uid === null ? "Limits" : (labels[uid] ?? uid), curves: [] };
+      groups.push(group);
+    }
+    const key = coordinationKey(item);
+    if (!group.curves.some((c) => c.key === key))
+      group.curves.push({ key, label: item.model.title || item.role, hidden: !!item.hidden });
+  }
+  return groups;
+}
+
+/** `EuiLogLogPlot` data of a coordination graph (same mapping as the M8 fixtures), without the `hidden` curves. */
+export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<string>): EuiLogLogData {
   const bands: EuiBand[] = [];
   const series: EuiCurveSeries[] = [];
   const markers: EuiMarker[] = [];
   graph.items.forEach((item, order) => {
+    if (hidden?.has(coordinationKey(item))) return;
     const key = `${item.uid ?? item.role}.${item.curve ?? item.role}.${order}`;
     const model = item.model;
     if (item.role === "device") bands.push({ id: key, label: model.title, points: modelPoints(model) });
@@ -55,7 +99,9 @@ export function coordinationData(graph: CoordinationGraph): EuiLogLogData {
       const axis = item.role === "limit" ? "y" : "x";
       const value = axis === "y" ? model.yval[0] : model.xval[0];
       if (value === undefined || value === null || !Number.isFinite(value)) return;
-      markers.push({ id: key, label: model.title, role: item.role, axis, value });
+      // Result node currents share the fault marker styles (the label tells them apart)
+      const role = item.role === "limit" ? "limit" : item.role.endsWith("-min") ? "fault-min" : "fault-max";
+      markers.push({ id: key, label: model.title, role, axis, value });
     }
   });
   return { title: graph.title, x: CURRENT_AXIS(graph.x_limits), y: TIME_AXIS(graph.y_limits), bands, series, markers };

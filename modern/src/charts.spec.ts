@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { isResultGraph, resultGraphAxes } from "./charts";
+import { coordinationData, coordinationGroups, coordinationKey, isResultGraph, resultGraphAxes } from "./charts";
+import type { CoordinationGraph } from "./services/types";
 
 describe("result graphs (C05)", () => {
   it("recognises time-series graph results", () => {
@@ -19,5 +20,63 @@ describe("result graphs (C05)", () => {
     });
     expect(axes.x).toEqual({ label: "Time (Hr)", unit: "", range: [0, 23] });
     expect(axes.y).toEqual({ label: "Voltage (pu)", unit: "", range: [0.9, 1.1] });
+  });
+});
+
+describe("coordination curve list", () => {
+  const model = (title: string, xval = [1, 2]) => ({ mode: 1, title, xval, yval: [10, 1] });
+  const graph = {
+    title: "Line protection",
+    x_limits: [1, 1e5],
+    y_limits: [0.01, 1e4],
+    x_label: "",
+    y_label: "",
+    items: [
+      { role: "device", uid: "a", curve: "pcurve_l", model: model("Q1 - L") },
+      { role: "damage", uid: "b", curve: "dcurve", model: model("W1 - Damage") },
+      { role: "starting", uid: "b", curve: "dcurve", model: model("", []) },
+      {
+        role: "limit",
+        uid: null,
+        curve: null,
+        model: { ...model("Max disc. time = 5 s"), xval: [1e-8, 1e8], yval: [5, 5] },
+      },
+      {
+        role: "fault-sym-max",
+        uid: "N[x]",
+        curve: null,
+        model: { ...model("N1 Isc sym max = 9 kA"), xval: [9e3, 9e3] },
+      },
+      {
+        role: "fault-lg-max",
+        uid: "N[x]",
+        curve: null,
+        model: { ...model("N1 Isc L-G max = 7 kA"), xval: [7e3, 7e3] },
+        hidden: true,
+      },
+    ],
+  } as unknown as CoordinationGraph;
+
+  it("groups curves by element and node, without empty curves", () => {
+    const groups = coordinationGroups(graph, { a: "Q1 (Circuit Breaker)", "N[x]": "Node 1" });
+    expect(groups.map((g) => [g.label, g.curves.map((c) => c.label)])).toEqual([
+      ["Q1 (Circuit Breaker)", ["Q1 - L"]],
+      ["b", ["W1 - Damage"]],
+      ["Limits", ["Max disc. time = 5 s"]],
+      ["Node 1", ["N1 Isc sym max = 9 kA", "N1 Isc L-G max = 7 kA"]],
+    ]);
+    expect(groups[3]!.curves.map((c) => c.hidden)).toEqual([false, true]);
+  });
+
+  it("leaves hidden curves out of the plot", () => {
+    const all = coordinationData(graph);
+    expect([all.bands.length, all.series.length, all.markers.length]).toEqual([1, 1, 3]);
+    const hidden = new Set([0, 4, 5].map((i) => coordinationKey(graph.items[i]!)));
+    const some = coordinationData(graph, hidden);
+    expect([some.bands.length, some.series.length, some.markers.map((m) => m.label)]).toEqual([
+      0,
+      1,
+      ["Max disc. time = 5 s"],
+    ]);
   });
 });
