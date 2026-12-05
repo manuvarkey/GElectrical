@@ -359,10 +359,12 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   color: var(--eui-accent);
   white-space: nowrap;
 }
+/* Quasar's typography gives h2 a 60 px line height: reset it with the size */
 .inspector__title {
   margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
   font-size: var(--eui-font-size);
   font-weight: 600;
+  line-height: var(--eui-line-height);
 }
 .inspector__body {
   flex: 1;

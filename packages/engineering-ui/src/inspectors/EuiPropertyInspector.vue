@@ -18,7 +18,7 @@
   box, Alt+Down or Enter opens a selector.
 -->
 <template>
-  <section class="eui-inspector" :aria-label="label">
+  <section ref="root" class="eui-inspector" :aria-label="label">
     <div v-if="filterable" class="eui-search eui-inspector__filter">
       <label :for="`${uid}-filter`" class="eui-visually-hidden">{{ filterLabel }}</label>
       <EuiIcon name="search" :size="14" />
@@ -131,6 +131,7 @@
               :readonly="row.readonly"
               :error="!!errors[row.field.code]"
               :error-message="errors[row.field.code]"
+              :popup-content-style="row.images ? imageMenuStyle : undefined"
               @update:model-value="emit('change', { code: row.field.code, value: String($event) })"
             >
               <template v-if="row.images" #option="scope">
@@ -245,7 +246,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, useId, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from "vue";
 import { QBtn, QItem, QItemSection, QSelect } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
@@ -303,6 +304,31 @@ const emit = defineEmits<{
 
 const uid = useId();
 const filter = ref("");
+
+/*
+ * Lists with images keep the width of the value column, widened only as far
+ * as needed to keep the image left of the text (which wraps), instead of
+ * growing to the longest entry.
+ */
+const IMAGE_MENU_MIN_WIDTH = 280;
+const root = ref<HTMLElement | null>(null);
+const controlWidth = ref(0);
+let resizeObserver: ResizeObserver | null = null;
+function measureControls() {
+  const control = root.value?.querySelector(".eui-inspector__control");
+  controlWidth.value = control ? control.getBoundingClientRect().width : 0;
+}
+onMounted(() => {
+  measureControls();
+  if (typeof ResizeObserver === "undefined" || !root.value) return;
+  resizeObserver = new ResizeObserver(measureControls);
+  resizeObserver.observe(root.value);
+});
+onBeforeUnmount(() => resizeObserver?.disconnect());
+const imageMenuStyle = computed(() => {
+  const width = `${Math.max(Math.round(controlWidth.value), IMAGE_MENU_MIN_WIDTH)}px`;
+  return { width, maxWidth: width };
+});
 
 type RowKind = "number" | "select" | "check" | "action" | "font" | "text";
 
@@ -408,6 +434,26 @@ function stringValue(code: string): string {
   gap: var(--eui-space-3);
   min-width: 0;
 }
+/* List entries as in the legacy combo box: the image in its own column and
+   the text centred beside it (wrapping, as the list keeps its width), with
+   padding and a faint rule between entries so neighbouring images stay apart */
+.eui-inspector__image-option {
+  align-items: center;
+  padding: var(--eui-space-3) var(--eui-space-4);
+}
+.eui-inspector__image-option + .eui-inspector__image-option {
+  border-top: var(--eui-border-width) solid var(--eui-border-soft);
+}
+.eui-inspector__image-option :deep(.q-item__section--avatar) {
+  min-width: 90px;
+  padding-right: var(--eui-space-5);
+}
+.eui-inspector__image-option :deep(.q-item__section--main) {
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+  line-height: 1.25;
+}
 .eui-inspector__image-label {
   flex-grow: 1;
   flex-shrink: 1;
@@ -426,7 +472,7 @@ function stringValue(code: string): string {
   background: var(--eui-panel);
 }
 .eui-inspector__filter {
-  margin: var(--eui-space-4) var(--eui-space-6);
+  margin: var(--eui-space-2) var(--eui-space-6) var(--eui-space-4);
 }
 .eui-inspector__empty {
   margin: var(--eui-space-5) var(--eui-space-4);
