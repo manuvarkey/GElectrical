@@ -1,13 +1,16 @@
 # Graphing and curve editors
 
-Status: **proposed** (Phase 1) for the target design; **current** for the M8
+Status: **current** for the target design in §2 (ECharts in the app, plain
+SVG report graphs), the M8
 proof of concept in [§7](#7-m8-proof-of-concept-current) and the M11
 coordination view, curve field dialog and load profile editor
-([ADR 0023](../decisions/0023-properties-settings-protection.md)). Navigation: [index](../README.md) ·
+([ADR 0023](../decisions/0023-properties-settings-protection.md)) and
+the M12 result graphs ([ADR 0024](../decisions/0024-analysis-results-reports.md)); §1 describes the
+retired GTK application. Navigation: [index](../README.md) ·
 [frontend](frontend.md) · [EngineeringUI](engineering-ui.md) ·
 [ADR 0006](../decisions/0006-charts.md).
 
-## 1. Current implementation
+## 1. Legacy implementation (GTK, retired in M15)
 
 | Use | Implementation |
 | --- | --- |
@@ -26,7 +29,7 @@ Interactive graphs move to **Apache ECharts** (Apache-2.0) wrapped by
 EngineeringUI `charts/` components. Report graphs are written as plain SVG by
 `gelectrical/reports/graph.py` (*current*, [ADR 0028](../decisions/0028-report-graphs-plain-svg.md);
 standard library only, text as text in the report graph font). Matplotlib
-remains only in the legacy GTK graph view (pixi `legacy` feature).
+was used only by the legacy GTK graph view, retired in M15.
 
 Python remains responsible for:
 

@@ -3,10 +3,11 @@
 Navigation: [documentation index](README.md) · [regression baseline](migration/regression-baseline.md)
 · [validation log](migration/validation.md).
 
-Status: section 1 is **current**; sections 2–6 are **proposed** and are created
-by the milestones noted (the regression baseline layer and `quality.yml` exist
-since M1; the frontend Vitest and Storybook layers since M6; service and
-protocol tests since M4).
+Status: sections 1–5 are **current** (section 2 lists each layer with the
+milestone that created it: the regression baseline layer and `quality.yml`
+since M1, service and protocol tests since M4, the frontend Vitest and
+Storybook layers since M6, Playwright since M9, MCP tests since M13);
+section 6 is **proposed** where it goes beyond the existing workflows.
 
 ## 1. Current checks
 
@@ -38,7 +39,7 @@ protocol tests since M4).
 | Manual UI | `npm run dev` (browser, real backend) or `npm run tauri:dev` (desktop window) | Exercise the change by hand |
 | Calculation changes | Compare before/after on `sample_files/` | State what moved and why |
 
-## 2. Test layers (proposed)
+## 2. Test layers
 
 | Layer | Tool | Location | Created in |
 | --- | --- | --- | --- |
@@ -51,7 +52,7 @@ protocol tests since M4).
 | Frontend units/components | Vitest | `modern/src/**/*.spec.ts`, `packages/engineering-ui/tests/` | M6 |
 | Component stories, a11y, interactions | Storybook + Vitest addon | `packages/engineering-ui/stories/` | M6 |
 | Browser workflows against the real backend | Playwright | `modern/e2e/` | M9 (current, Chromium) |
-| Drawing/report visual parity | pytest + raster diff | `tests/visual/` | M2, M12 |
+| Drawing/report visual parity | pytest + raster diff | `tests/visual/` (*proposed*; not created yet) | M2, M12 |
 | Packaged application | scripted checks on clean machines | `tools/sidecar_smoke.py`, PoC autorun, `.github/workflows/sidecar.yml` | M5 (current), M14 |
 
 ## 3. What to run for a change

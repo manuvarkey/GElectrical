@@ -1,8 +1,8 @@
 # GElectrical architecture overview
 
 This page is the top-level map. The **current implementation** is the
-Tauri + Vue frontend over the headless Python backend (the *proposed
-architecture* below, built in M4–M13). The legacy GTK3 application was
+Tauri 2 + Vue 3 desktop application over the headless Python engine and
+backend (the *current architecture* below, built in M2–M13). The legacy GTK3 application was
 retired in M15 ([ADR 0030](docs/decisions/0030-gtk-retirement.md); branch
 `archive/gtk`); its section is kept as history. Detailed contracts live in
 [docs/architecture/](docs/architecture/); the migration plan lives in
@@ -18,7 +18,7 @@ backend (M4: `modern/backend/`, see
 frontend, sidecar, editors, analysis and MCP server (M5–M13) and the GTK
 retirement (M15).
 
-## Legacy implementation (GTK3, retired in M15)
+## Legacy implementation (GTK3, retired in M15; historical)
 
 ```mermaid
 flowchart LR
@@ -36,13 +36,13 @@ Before M2 the engine and GUI were interleaved (every module imported GTK
 through `gelectrical/__init__.py` and `misc.py`, element geometry came from
 Cairo rendering, `ProjectModel` owned GTK views; see the
 [existing application audit](docs/migration/existing-application-audit.md)).
-Since M2 (*current*): the engine (`core`, `elementmodel`, `symbols`, `model`,
+From M2: the engine (`core`, `elementmodel`, `symbols`, `model`,
 `analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` notifies
 subscribers instead of owning views. Until M15 the GTK UI (`gelectrical/gtk/`)
 subclassed it as `GtkProjectModel`, opened the dialogs and kept PangoCairo
 text rendering; since M15 the engine has only the Cairo text backend.
 
-## Proposed architecture
+## Current architecture
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
     SVC --> OUT[Reports and exports<br/>Jinja2, WeasyPrint, Cairo, SVG graphs]
 ```
 
-| Layer | Location (proposed) | Owns | Must not |
+| Layer | Location | Owns | Must not |
 | --- | --- | --- | --- |
 | Engineering engine | `gelectrical/` (headless) | Element definitions, field semantics, calculations, connectivity, pandapower models, protection curves, rules | Import GTK, Tauri, Vue, MCP or transport code |
 | Persistence | `gelectrical/persistence/` | `.gepro` read/write, migrations, atomic save | Depend on services or UI |
@@ -82,7 +82,7 @@ Key rules:
 5. **Compatibility:** existing `.gepro` files, element codes, field semantics
    and engineering results are preserved; deviations need an ADR and evidence.
 
-## Proposed repository structure
+## Current repository structure
 
 ```text
 GElectrical/
@@ -94,24 +94,29 @@ GElectrical/
 │   ├── model/                   # project, drawing, network, pandapower, protection, rules
 │   ├── persistence/             # .gepro format and migrations
 │   ├── reports/                 # report, drawing PDF, spreadsheet exports
-│   ├── database/, templates/
-│   └── gtk/                     # legacy GTK UI until retirement (moved from __init__/view/interface)
+│   ├── analysis/                # analysis pipeline and rules check
+│   ├── database/, templates/, fonts/, icons/
+│   └── undo.py                  # vendored undo library
 ├── modern/
 │   ├── backend/                 # runtime, services, JSON Lines, mcp/
 │   ├── src/                     # Vue application (views, composables, services, types)
 │   ├── src-tauri/               # Rust shell and sidecar lifecycle
+│   ├── sidecar/                 # PyInstaller spec of the backend sidecar
 │   └── e2e/                     # Playwright tests against the real backend
 ├── packages/engineering-ui/     # reusable UI library (npm workspace)
 ├── tests/                       # pytest: engine, services, MCP, regression baseline
 ├── tools/                       # headless run, baseline capture, checks
+├── packaging/                   # Linux desktop files, Flathub manifest
 ├── sample_files/
 ├── docs/                        # user manual (Sphinx) + developer docs
 ├── package.json, package-lock.json   # npm workspaces root
 └── pixi.toml, pixi.lock         # Python environment
 ```
 
-The structure is introduced milestone by milestone; see the
-[implementation plan](docs/migration/implementation-plan.md).
+The structure was introduced milestone by milestone (M2–M15); see the
+[implementation plan](docs/migration/implementation-plan.md). The legacy GTK
+UI (`gelectrical/gtk/` from M2) was removed in M15 and is kept on the
+`archive/gtk` branch. AGENTS.md has the detailed file-level layout.
 
 ## Where to read next
 
@@ -121,7 +126,7 @@ The structure is introduced milestone by milestone; see the
 | Vue application structure | [frontend](docs/architecture/frontend.md) |
 | Reusable UI library | [EngineeringUI](docs/architecture/engineering-ui.md) |
 | `.gepro` format and compatibility | [project format](docs/architecture/project-format.md) |
-| Schematic editor evaluation | [schematic editor](docs/architecture/schematic-editor.md) |
+| Schematic editor and symbols | [schematic editor](docs/architecture/schematic-editor.md) |
 | Charts and curve editors | [graphing](docs/architecture/graphing.md) |
 | Future design modules | [design services](docs/architecture/design-services.md) |
 | MCP server | [MCP](docs/architecture/mcp.md) |

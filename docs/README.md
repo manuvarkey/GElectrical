@@ -6,8 +6,12 @@ Read the Docs) lives in the same folder as `index.rst`, `introduction.md`,
 `troubleshooting.md` and `faq.md`; developer documents below are excluded from
 the Sphinx build in `conf.py`.
 
-Every page states whether it describes the **current implementation** (GTK3
-application) or the **proposed architecture** (Tauri + Vue + headless Python).
+Every page states whether it describes the **current implementation** (the
+Tauri 2 + Vue 3 desktop application on the headless Python engine and backend)
+or a **proposed** design that is not built yet. The legacy GTK3 application
+was retired in M15 ([ADR 0030](decisions/0030-gtk-retirement.md), branch
+`archive/gtk`); pages that still describe it mark those parts *legacy* or
+*retired*.
 
 ## Reading order for coding agents
 
@@ -24,7 +28,8 @@ application) or the **proposed architecture** (Tauri + Vue + headless Python).
 
 | Task | Read |
 | --- | --- |
-| Understand how the current app works | [Existing application audit](migration/existing-application-audit.md) |
+| Understand how the app is structured | [ARCHITECTURE.md](../ARCHITECTURE.md), then the contract for the layer (rows below) |
+| Understand how the retired GTK app worked | [Existing application audit](migration/existing-application-audit.md) (historical) |
 | Change calculations, elements, connectivity, pandapower mapping | [Backend](architecture/backend.md), [regression baseline](migration/regression-baseline.md) |
 | Change `.gepro` load/save or add stored data | [Project format](architecture/project-format.md), [ADR 0008](decisions/0008-project-format-compatibility.md) |
 | Add or change a service command, undo, revisions, analysis jobs | [Backend protocol and services](architecture/backend-protocol.md) (current), [backend](architecture/backend.md), [ADR 0019](decisions/0019-service-layer-implementation.md), [ADR 0009](decisions/0009-undo-transactions.md), [ADR 0003](decisions/0003-backend-transport.md) |
@@ -47,10 +52,10 @@ AGENTS.md, ARCHITECTURE.md
 docs/
 ├── README.md                     this index
 ├── development-guidelines.md     how to work in each layer
-├── ui-guidelines.md              interaction and visual rules (proposed)
-├── testing.md                    current and planned checks
+├── ui-guidelines.md              interaction and visual rules (current)
+├── testing.md                    current checks and test layers
 ├── roadmap.md                    milestone status and post-parity work
-├── architecture/                 target contracts (proposed until implemented)
+├── architecture/                 layer contracts (current; unbuilt parts marked proposed)
 │   ├── backend.md  backend-protocol.md  frontend.md  engineering-ui.md  project-format.md
 │   ├── schematic-editor.md  graphing.md  design-services.md  mcp.md  packaging.md
 ├── migration/                    audit, inventory, plan, baseline, risks, validation log
