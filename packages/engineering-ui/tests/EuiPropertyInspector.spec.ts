@@ -138,6 +138,26 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "grid_frequency", value: "50", number: 50 }]);
   });
 
+  it("shows image fields with a thumbnail, refuses large files and emits data URLs", async () => {
+    const fields = [{ code: "logo", type: "image" as const, caption: "Logo" }];
+    const logo = "data:image/png;base64,iVBORw0KGgo=";
+    const wrapper = setup({ fields, values: { logo }, imageMaxBytes: 10 });
+    expect(wrapper.get('[data-field="logo"] img').attributes("src")).toBe(logo);
+    await wrapper.get('[data-action="remove-image"]').trigger("click");
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "logo", value: "" }]);
+    const input = wrapper.get<HTMLInputElement>('[data-field="logo"] input[type="file"]');
+    const big = new File([new Uint8Array(20)], "big.png", { type: "image/png" });
+    Object.defineProperty(input.element, "files", { value: [big], configurable: true });
+    await input.trigger("change");
+    expect(wrapper.get('[data-field="logo"] [role="alert"]').text()).toContain("too large");
+    const small = new File([new Uint8Array(4)], "small.png", { type: "image/png" });
+    Object.defineProperty(input.element, "files", { value: [small], configurable: true });
+    await input.trigger("change");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const last = wrapper.emitted("change")?.at(-1)?.[0] as { value: string } | undefined;
+    expect(last?.value).toMatch(/^data:image\/png;base64,/);
+  });
+
   it("draws selection images given by the host", () => {
     const fields = [
       {

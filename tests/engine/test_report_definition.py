@@ -1,6 +1,6 @@
 """Report definition (ADR 0031): validation, storage in ``.gepro`` files,
 the enabled state of the original sections owned by the ``Reports`` fields,
-escaping of user text and the logo check. The text of the default report is
+escaping of user text, the logo check and the project logo on the cover. The text of the default report is
 covered by the regression baseline (``report.txt``)."""
 
 import base64
@@ -10,6 +10,7 @@ import pytest
 
 from gelectrical import persistence, undo
 from gelectrical.model.project import ProjectModel
+from gelectrical.core.logo import logo_data
 from gelectrical.reports.document import ReportSpec, ReportSpecError, read_stored, render_report
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -45,8 +46,7 @@ def test_missing_original_sections_are_appended():
     {'paper': 'A0'},
     {'title': 'two\nlines'},
     {'title': 'x' * 201},
-    {'logo': 'data:image/png;base64,AAAA'},
-    {'logo': 'file:///etc/passwd'},
+    {'logo': PNG},
     {'sections': [{'id': 'x', 'kind': 'script'}]},
     {'sections': [{'id': '1bad', 'kind': 'notes'}]},
     {'sections': [{'id': 'other', 'kind': 'boq'}]},
@@ -62,11 +62,31 @@ def test_invalid_definitions_are_rejected(value):
         ReportSpec.parse(value)
 
 
-def test_logo_kinds():
-    assert ReportSpec.parse({'logo': PNG}).logo == PNG
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
-    with pytest.raises(ReportSpecError):
-        ReportSpec.parse({'logo': 'data:image/svg+xml;base64,' + base64.b64encode(svg).decode()})
+@pytest.mark.parametrize('value', [
+    'data:image/png;base64,AAAA',
+    'file:///etc/passwd',
+    'data:image/svg+xml;base64,' + base64.b64encode(
+        b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').decode(),
+])
+def test_logo_check_rejects(value):
+    with pytest.raises(ValueError):
+        logo_data(value)
+
+
+def test_project_logo_on_the_cover():
+    assert logo_data(PNG) == PNG
+    project = _load()
+    fields = project.get_project_fields(full=True)
+    fields['Information']['drawing_field_logo']['value'] = PNG
+    project.update_project_fields(fields)
+    html, _css = render_report(project, {}, preview=True)
+    assert 'class="cover-logo" src="%s"' % PNG in html
+    # A logo edited by hand into an unsafe value is left out
+    fields = project.get_project_fields(full=True)
+    fields['Information']['drawing_field_logo']['value'] = 'file:///etc/passwd'
+    project.update_project_fields(fields)
+    html, _css = render_report(project, {}, preview=True)
+    assert '<img class="cover-logo"' not in html
 
 
 def test_unreadable_stored_definition_gives_defaults_and_a_warning():
@@ -86,7 +106,7 @@ def test_enabled_state_belongs_to_the_reports_fields():
 
 def test_definition_round_trips_through_gepro(tmp_path):
     project = _load()
-    spec = ReportSpec.parse({'title': 'Design report', 'reference': 'R-1', 'logo': PNG,
+    spec = ReportSpec.parse({'title': 'Design report', 'reference': 'R-1',
                              'sections': [{'id': 'notes-1', 'kind': 'notes', 'title': 'Basis', 'body': 'A\n\nB'}]})
     project.update_report_definition(spec.stored(), project.get_project_fields(full=True))
     path = str(tmp_path / 'report.gepro')

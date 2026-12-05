@@ -119,4 +119,54 @@ describe("EuiRibbon", () => {
       true,
     );
   });
+
+  it("shows status items and reports choices of choice commands with select", async () => {
+    const assistant: EuiRibbonTab[] = [
+      {
+        id: "assistant",
+        label: "Assistant",
+        groups: [
+          {
+            id: "server",
+            label: "Server",
+            commands: [
+              { id: "state", label: "Running", icon: "link", status: "success", tooltip: "Read only, 3 requests" },
+              {
+                id: "set",
+                label: "Skill set",
+                icon: "book",
+                options: [
+                  { value: "generic", label: "Generic" },
+                  { value: "india", label: "India" },
+                ],
+                value: "generic",
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const wrapper = mountEui(EuiRibbon, {
+      props: { tabs: assistant, modelValue: "assistant" },
+      attachTo: document.body,
+    });
+    const state = wrapper.get('[data-command="state"]');
+    expect(state.attributes("role")).toBe("status");
+    expect(state.text()).toContain("Running");
+    const choice = wrapper.get('[data-command="set"]');
+    expect(choice.attributes("aria-label")).toBe("Skill set: Generic");
+    expect(choice.attributes("tabindex")).toBe("0");
+    await choice.trigger("click");
+    await nextTick();
+    await nextTick();
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
+    expect(items.map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(document.activeElement).toBe(items[0]);
+    items[1]!.click();
+    await nextTick();
+    expect(wrapper.emitted("select")).toEqual([["set", "india"]]);
+    expect(wrapper.emitted("command")).toBeUndefined();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    wrapper.unmount();
+  });
 });

@@ -1,7 +1,9 @@
 # 0031. Report definition, report settings dialog and settings refresh
 
 - Status: Proposed
-- Date: 2026-12-05
+- Date: 2026-12-05 (revised the same day after the owner's review: logo in
+  the project settings, report form on the *Reports* page, MCP page in the
+  program settings, ribbon changes)
 - Related: [ADR 0016](0016-weasyprint-windows-executable.md),
   [ADR 0024](0024-analysis-results-reports.md),
   [ADR 0028](0028-report-graphs-plain-svg.md),
@@ -34,17 +36,15 @@ colours (0.3 s), turns the arrow (0.28 s) and fades the outline (0.36 s).
 
 1. **Report package.** Report code moves into
    `gelectrical/reports/document/` (headless): `specification.py`
-   (definition and validation), `logo.py` (embedded logo check, adapted
-   from GEstimator), `datasets.py` and `boq.py` (section data, moved
-   unchanged from `export_pdf_report`), `render.py` (section views, Jinja2,
+   (definition and validation), `datasets.py` and `boq.py` (section data,
+   moved unchanged from `export_pdf_report`), `render.py` (section views, Jinja2,
    stylesheet, preview) and `publish.py` (writes HTML, CSS and PDF into a
    scratch folder and replaces the report files only after the PDF
    rendered). `reports/export.py` keeps its public functions and delegates.
    Templates are split into `templates/report.html` and partials in
    `templates/report/`.
 2. **Report definition.** Version 1: report title, reference, revision,
-   issue date, logo (`data:` URL of a PNG, JPEG, GIF, WebP or static SVG up
-   to 384 KiB), paper (A4, A3, Letter) and up to 20 ordered sections. Kinds:
+   issue date, paper (A4, A3, Letter) and up to 20 ordered sections. Kinds:
    the four original sections (one each, ids equal to their kind) and
    repeatable notes and sign-off sections (plain text; sign-off with up to
    four signatures). Each section has a title (empty: the original title),
@@ -81,25 +81,60 @@ colours (0.3 s), turns the arrow (0.28 s) and fades the outline (0.36 s).
    section toggles and graphs option before Apply and, without analysis
    results, shows the analysis options and a placeholder). The *Report settings*
    dialog (ribbon *Analysis › Export*, application menu, link on the
-   *Reports* page) edits the cover, logo, paper and sections and refreshes
+   *Reports* page) edits the cover, paper and sections and refreshes
    the preview while typing. No MCP tool is added.
+8. **Logo in the project settings.** The logo is the project field
+   `drawing_field_logo` (Information page, new field type `image`: a `data:`
+   URL checked by `gelectrical/core/logo.py`, adapted from GEstimator; the
+   check runs on every write and again when the report renders). The
+   program *Defaults* page has the same field, copied into new projects and
+   offered as the default (reset button) in the project settings. The
+   report definition has no logo; the report form only shows the project's.
+   The new field is a structural addition with no engineering value: the
+   regression baseline was updated for it with owner approval on 2026-12-06
+   (only `model.json` and `d8.json` of each project gain the field and its
+   `added` entry; results, rasters and report text unchanged; validation
+   log, 2026-12-05 entry).
+9. **Reports page.** The project settings *Reports* page shows the report
+   form of the report settings dialog (`ReportForm`) without the preview, in
+   place of the four switches it owns. Apply sends the page values and the
+   definition in one `project.set_settings` command (`report` parameter,
+   label "Update project settings", one undo entry).
+10. **Layout.** 20 mm page margins on every side; every report table spans
+    the text width; the cover logo is left-aligned.
 
 ### Settings dialogs
 
-8. EngineeringUI gets `EuiSettingsLayout` (page rail with changed counts,
+11. EngineeringUI gets `EuiSettingsLayout` (page rail with changed counts,
    search across pages, "Changed" filter, Ctrl+F) and `EuiChoiceCards`
    (picture cards, radio group). `EuiPropertyInspector` gets `defaults`:
    changed fields are marked and have a reset button. These are written
    for EngineeringUI after the Open Planner Studio pattern; no code is
    copied.
-9. `project.settings` and `settings.get` return `defaults` per page (a new
+12. `project.settings` and `settings.get` return `defaults` per page (a new
    project with the program *Defaults*; fresh program settings). The
    project settings show a live title-block preview on *Information*; the
    program settings show the theme as picture cards.
 
+13. The program settings get an **MCP server** page (`McpPanel`, card
+    layout: state with start/stop, server and access cards, connection,
+    skills). The separate MCP dialog is removed; *MCP settings* in the
+    Assistant tab opens this page. MCP settings apply with Apply
+    (`mcp.configure`), actions (start, stop, new token, copy, skills) at once.
+
+### Ribbon and menu
+
+14. A **Settings** ribbon tab holds project settings, load profiles, program
+    settings, documentation, keyboard shortcuts and About. *Drawing PDF*
+    and *Print* move to an *Output* group on Home. The **Assistant** tab
+    shows the MCP server state (an `EuiRibbon` status item), start/stop,
+    MCP settings, copy configuration, the skill set (an `EuiRibbon` choice
+    command with a menu), reload skills and the skills folder. The
+    application menu no longer lists report and MCP settings.
+
 ### Dropdowns
 
-10. The Quasar bridge turns off the transitions and animations of options,
+15. The Quasar bridge turns off the transitions and animations of options,
     the dropdown arrow, field outlines and labels; menus already opened
     without transition.
 
@@ -136,4 +171,9 @@ colours (0.3 s), turns the arrow (0.28 s) and fades the outline (0.36 s).
   results stay current across report-only edits and undo, preview.
 - Report text baseline (`tests/services/test_analysis_reports.py`)
   unchanged.
-- EngineeringUI Vitest and Storybook story tests for the new components.
+- EngineeringUI Vitest and Storybook story tests for the new components
+  (image fields, ribbon choice and status items).
+- `tests/services/test_report_settings.py`: project settings with a report
+  in one entry, logo checks.
+- Regression baseline: `tests/baseline/*/model.json` and `d8.json` updated
+  for `drawing_field_logo` only (owner approval 2026-12-06).

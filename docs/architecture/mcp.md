@@ -171,11 +171,16 @@ apply):
   MCP writes with a stale `if_revision` are rejected.
 - Switching the active document or replacing it (new, open) increments the
   project epoch reported by `get_state`.
-- The **Assistant** ribbon tab starts and stops the server and opens the MCP
-  settings dialog (enable, access, port, token, client configuration copy,
-  skill library and folder). The status bar shows the access mode and request
-  count while the server runs; `mcp_status` events update it without the
-  token or project content.
+- The **Assistant** ribbon tab shows the server state (a status item:
+  turned off, stopped, running with access and request count, or error),
+  starts and stops the server, copies the client configuration, chooses the
+  skill set (a ribbon choice) and reloads skills or opens the skills folder.
+  *MCP settings* opens the **MCP server** page of the program settings
+  (`McpPanel`: enable, access, port, token, connection, skill set); its
+  settings apply with the dialog's Apply (`mcp.configure`), its actions at
+  once ([ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md)).
+  The status bar shows the access mode and request count while the server
+  runs; `mcp_status` events update it without the token or project content.
 
 ## 7. Testing
 

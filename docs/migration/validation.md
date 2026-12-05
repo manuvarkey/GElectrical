@@ -2097,3 +2097,27 @@ transitions turned off in the Quasar bridge.
 | `npm run check` | Passed (new numeric selection test) |
 | `npm run e2e` (full) | 28 passed |
 | Dev app | Grid frequency 50/60 shown and chosen with changed marker; preview toggles, graphs before analysis, placeholder, contents link, reset checked |
+
+## 2026-12-05 — Logo field, report form in the project settings, MCP settings page, ribbon (ADR 0031 revision, `feat/report-settings` working tree)
+
+Logo moved from the report definition to the project field
+`drawing_field_logo` (Information; program *Defaults* field for new projects;
+field type `image`, `gelectrical/core/logo.py`). The project settings
+*Reports* page shows the report form; `project.set_settings` takes `report`
+(one undo entry). Program settings get the MCP server page (`McpPanel`); the
+MCP dialog is removed. Settings ribbon tab, Output group on Home, Assistant
+status/skill-set/copy/reload/folder; report and MCP settings left the
+application menu. Report: 20 mm margins, full-width tables, logo left.
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 559 passed, 12 skipped, **17 failed**: every `test_baseline` project reports only the new Information field (`model.json` unexpected key `drawing_field_logo`; `d8.json` `added` count +1). No result, curve, topology or report-text difference. `tests/baseline/` not changed: a baseline update needs owner approval (regression baseline §6) |
+| Baseline update (owner approval 2026-12-06, regression baseline §6, ADR 0031 item 8) | Captured to a scratch folder and compared: the only non-raster, non-environment differences were the Information field `drawing_field_logo` in `model.json` (17 projects) and its entry in `d8.json` `added` (count +1). Only those two files were copied into `tests/baseline/` (34 files, additions only apart from the `added` array and count lines); rasters, `environment.json`, results and `report.txt` left as they were |
+| `pixi run -e test test` after the update | 576 passed, 12 skipped |
+| `tests/engine/test_report_definition.py`, `tests/services/test_report_settings.py` | 34 passed (logo checks, project logo on the cover, settings + report in one undo entry) |
+| `npm run check` | Passed (new image field, ribbon choice/status tests and stories; App MCP test rewritten for the settings page) |
+| `npm run build-storybook` | Passed |
+| `npm run e2e` (full) | 28 passed (MCP via the settings page and ribbon status; Reports page applies the report with the project settings) |
+| Dev app | Ribbon tabs, MCP page, default logo into a project and onto the cover (left), Reports page apply = one "Update project settings" entry; tables measured at the full text width in the sample report preview |
+
+Not run: sidecar bundle, WeasyPrint executable route, an exported PDF check of the 20 mm margins.

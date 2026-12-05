@@ -377,30 +377,35 @@ describe("App shell", () => {
     expect(transport.calls.some((c) => c.method === "session.create")).toBe(true);
   });
 
-  it("controls the MCP server from the Assistant tab and its settings dialog", async () => {
+  it("controls the MCP server from the Assistant tab and the MCP page of the program settings", async () => {
     const { wrapper, transport } = await mountApp();
     await showTab(wrapper, "Assistant");
     const toggle = wrapper.get('[data-command="mcp-toggle"]');
     expect(toggle.attributes("disabled")).toBeUndefined();
-    // Off by default: starting opens the settings
+    expect(wrapper.get('[data-command="mcp-status"]').text()).toContain("Turned off");
+    // Off by default: starting opens the MCP page of the program settings
     await toggle.trigger("click");
     await flushPromises();
     expect(transport.calls.some((c) => c.method === "mcp.start")).toBe(false);
+    expect(document.querySelector('[data-testid="mcp-panel"]')).not.toBeNull();
     expect(document.body.textContent).toContain("Enable the MCP server");
     document.querySelector<HTMLInputElement>('[data-testid="mcp-enabled"]')!.click();
     await flushPromises();
-    document.querySelector<HTMLButtonElement>('[data-testid="mcp-apply"]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-testid="pages-apply"]')!.click();
     await flushPromises();
     expect(transport.calls.find((c) => c.method === "mcp.configure")?.params).toEqual({ values: { enabled: true } });
-    document.querySelector<HTMLButtonElement>('[data-testid="mcp-start"]')!.click();
+    expect(wrapper.get('[data-command="mcp-status"]').text()).toContain("Stopped");
+    await wrapper.get('[data-command="mcp-toggle"]').trigger("click");
     await flushPromises();
     expect(transport.mcp.running).toBe(true);
-    expect(document.querySelector('[data-testid="mcp-state"]')!.textContent).toContain("Running (read only)");
+    const state = wrapper.get('[data-command="mcp-status"]');
+    expect(state.text()).toContain("Running");
+    expect(state.attributes("data-tooltip")).toBe("Read only · 0 requests");
     // Events update the status without the token
     const { token: _token, ...status } = transport.mcp;
     transport.emit({ event: "mcp_status", ...status, requests: 3, last_tool: "get_state" });
     await flushPromises();
-    expect(document.querySelector('[data-testid="mcp-state"]')!.textContent).toContain("3 requests, last: get_state");
+    expect(wrapper.get('[data-command="mcp-status"]').attributes("data-tooltip")).toBe("Read only · 3 requests");
     expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("MCP read only · 3");
   });
 

@@ -40,7 +40,7 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   await openProject(page, "sample_files/sample.gepro");
   const count = (await historyOf(page.request)).undo_count;
 
-  await ribbon(page, "Home", "project-settings");
+  await ribbon(page, "Settings", "project-settings");
   const dialog = page.getByRole("dialog", { name: "Project settings" });
   await expect(dialog).toBeVisible();
   const name = dialog.locator('[data-field="project_name"] input');
@@ -69,8 +69,27 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   expect(settings.pages.Information!.values.project_name).toBe("SAMPLE PLANT");
   expect(settings.pages["Rules Check"]!.values.max_disc_time).toBe(4);
 
+  // The Reports page edits the report definition (ADR 0031) in the same command
+  await ribbon(page, "Settings", "project-settings");
+  await dialog.locator('[data-page="Reports"]').click();
+  const reportPage = dialog.getByTestId("project-report");
+  await expect(reportPage).toBeVisible();
+  await reportPage.getByTestId("report-title").fill("Design report");
+  await reportPage.locator('[data-section="boq"] input[type="checkbox"]').uncheck();
+  await dialog.getByTestId("pages-apply").click();
+  await expect(dialog).toBeHidden();
+  await expectUndo(page.request, "Update project settings", count + 2);
+  const report = await backend<{ definition: { title: string; sections: { kind: string; enabled: boolean }[] } }>(
+    page.request,
+    "report.definition",
+    {},
+    session,
+  );
+  expect(report.definition.title).toBe("Design report");
+  expect(report.definition.sections.find((s) => s.kind === "boq")?.enabled).toBe(false);
+
   // Search across pages, changed markers and reset to default
-  await ribbon(page, "Home", "project-settings");
+  await ribbon(page, "Settings", "project-settings");
   await expect(dialog).toBeVisible();
   await dialog.getByTestId("settings-search").fill("disconnection");
   await expect(dialog.getByTestId("page-group-Rules Check")).toBeVisible();
@@ -81,9 +100,9 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   await dialog.getByRole("button", { name: /Reset to default – Maximum disconnection time/ }).click();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
-  expect((await historyOf(page.request)).undo_count).toBe(count + 1);
+  expect((await historyOf(page.request)).undo_count).toBe(count + 2);
 
-  await ribbon(page, "View", "settings");
+  await ribbon(page, "Settings", "settings");
   const program = page.getByRole("dialog", { name: "Settings" });
   await expect(program).toBeVisible();
   const dept = program.locator('[data-field="drawing_field_dept"] input');
@@ -104,7 +123,7 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   expect(stored.pages.Defaults!.values.drawing_field_dept).toBe("Electrical");
   expect(stored.pages.Interface!.values.dark_mode).toBe(true);
   // Program settings are not part of the project history
-  expect((await historyOf(page.request)).undo_count).toBe(count + 1);
+  expect((await historyOf(page.request)).undo_count).toBe(count + 2);
 });
 
 test("multiple selection editing (C02) and load from database (C07)", async ({ page }) => {
@@ -144,7 +163,7 @@ test("load profile editor (D01), profile choice and inline graph (D02, C09)", as
   await startApp(page);
   await openProject(page, "sample_files/sample.gepro");
   const count = (await historyOf(page.request)).undo_count;
-  await ribbon(page, "Home", "load-profiles");
+  await ribbon(page, "Settings", "load-profiles");
   const dialog = page.getByRole("dialog", { name: "Load profiles" });
   await expect(dialog.getByTestId("profile-list")).toBeVisible();
   const before = await dialog.getByTestId("profile-list").locator("option").count();
@@ -291,7 +310,7 @@ test("font chooser with bundled fonts (A11), interface font and selection list i
   await openProject(page, "sample_files/sample.gepro");
 
   // A11 (owner decision): family from the installed and bundled fonts, size apart
-  await ribbon(page, "View", "settings");
+  await ribbon(page, "Settings", "settings");
   const program = page.getByRole("dialog", { name: "Settings" });
   await program.locator(`[data-page="Interface"]`).click();
   const report = program.locator('[data-field="report_font"]');
@@ -311,7 +330,7 @@ test("font chooser with bundled fonts (A11), interface font and selection list i
   expect(stored.font_warnings).toEqual([]);
 
   // Interface font (M14): the system font by default, chosen from the same list
-  await ribbon(page, "View", "settings");
+  await ribbon(page, "Settings", "settings");
   await program.locator(`[data-page="Interface"]`).click();
   const ui = program.locator('[data-field="interface_font"]');
   await expect(ui.getByRole("combobox")).toHaveValue("System font");
@@ -327,7 +346,7 @@ test("font chooser with bundled fonts (A11), interface font and selection list i
   expect(await rootStyle("--eui-font-family")).toContain("iosevka");
   expect(await rootStyle("--eui-font-size")).toBe("16px");
   // Back to the system font
-  await ribbon(page, "View", "settings");
+  await ribbon(page, "Settings", "settings");
   await program.locator(`[data-page="Interface"]`).click();
   await ui.locator(".q-field").click();
   await page.keyboard.press("ControlOrMeta+a");

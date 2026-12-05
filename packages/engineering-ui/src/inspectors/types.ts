@@ -6,7 +6,18 @@
 import type { EuiIconName } from "../icons/iconPaths";
 
 export type EuiFieldType =
-  "int" | "float" | "str" | "multiline_str" | "bool" | "font" | "graph" | "data" | "path" | "heading";
+  | "int"
+  | "float"
+  | "str"
+  | "multiline_str"
+  | "bool"
+  | "font"
+  | "graph"
+  | "data"
+  | "path"
+  | "heading"
+  /** Embedded image as a `data:` URL (choose and remove buttons with a thumbnail). */
+  | "image";
 
 /** Selection entry with a stored value and a shown caption. */
 export interface EuiFieldOption {

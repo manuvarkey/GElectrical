@@ -33,17 +33,23 @@ test("an assistant edits the open project through MCP and the user reviews and u
   await startApp(page);
   await backend(page.request, "mcp.configure", { values: { port: await freePort() } });
 
-  // Off by default: enable read and write access in the settings, then start
+  // Off by default: enable read and write access on the MCP page of the
+  // program settings, then start the server from the ribbon
+  const state = page.locator('.eui-ribbon [data-command="mcp-status"]');
   await ribbon(page, "Assistant", "mcp-settings");
-  const dialog = page.getByRole("dialog", { name: "MCP server" });
-  await expect(dialog).toContainText("Turned off.");
-  await page.getByTestId("mcp-enabled").check();
-  await page.getByTestId("mcp-read-write").check();
-  await page.getByTestId("mcp-apply").click();
-  await expect(dialog).toContainText("Stopped.");
-  await page.getByTestId("mcp-start").click();
-  await expect(page.getByTestId("mcp-state")).toContainText("Running (read and write)");
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await expect(dialog.getByTestId("mcp-panel")).toBeVisible();
+  await expect(dialog.getByTestId("mcp-panel")).toContainText("Turned off");
+  await expect(state).toHaveText("Turned off");
+  await dialog.getByTestId("mcp-enabled").check();
+  await dialog.getByRole("radio", { name: "Read and write" }).click();
+  await expect(dialog.getByTestId("mcp-start")).toBeDisabled();
+  await dialog.getByTestId("pages-apply").click();
+  await expect(dialog).toBeHidden();
+  await expect(state).toHaveText("Stopped");
+  await page.locator('.eui-ribbon [data-command="mcp-toggle"]').click();
+  await expect(state).toHaveText("Running");
+  await expect(state).toHaveAttribute("data-tooltip", /Read and write/);
   await expect(statusBar(page)).toContainText("MCP read and write");
 
   // The assistant's request (JSON-RPC over Streamable HTTP with the token)

@@ -30,6 +30,7 @@ import copy, datetime
 from markupsafe import Markup, escape
 
 from ...core import constants
+from ...core.logo import logo_data
 from ...core.fields import get_field_dict
 from ..tables import fields_to_table
 
@@ -39,15 +40,22 @@ def now_iso():
 
 
 def general_variables(project):
-    """Document metadata and cover fields of the project ``Information`` page"""
+    """Document metadata and cover fields (and logo) of the project ``Information`` page"""
     project_settings = project.get_project_fields()
     created = now_iso()
+    # Logo of the Information page, checked again (a file may be edited by hand)
+    logo_field = project_settings.get('drawing_field_logo')
+    try:
+        logo = logo_data(logo_field['value']) if logo_field else ''
+    except ValueError:
+        logo = ''
     return {'program_version': 'v' + constants.PROGRAM_VER,
             'project_name': project_settings['project_name']['value'],
             'drawing_field_approved': project_settings['drawing_field_approved']['value'],
             'drawing_field_dept': project_settings['drawing_field_dept']['value'],
             'drawing_field_created': project_settings['drawing_field_created']['value'],
             'drawing_field_address': escape(project_settings['drawing_field_address']['value']).replace('\n', Markup('</br>')),
+            'logo': logo,
             'doc_title': project_settings['project_name']['value'],
             'doc_author': project_settings['drawing_field_approved']['value'],
             'doc_subject': "Project Report",

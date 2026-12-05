@@ -23,9 +23,10 @@
 # Adapted from GEstimator modern/backend/reporting/logo.py at 505d7df
 #
 
-"""Validate the embedded report logo (ADR 0031): a small PNG, JPEG, GIF,
-WebP or static SVG ``data:`` URL. Reports never load files or network
-resources for it, and projects do not depend on the author's logo path."""
+"""Validate an embedded logo (ADR 0031; the ``drawing_field_logo`` project
+and program field): a small PNG, JPEG, GIF, WebP or static SVG ``data:``
+URL. Reports never load files or network resources for it, and projects do
+not depend on the author's logo path."""
 
 import base64
 import binascii
@@ -116,7 +117,7 @@ def logo_data(value):
     if value == "":
         return value
     if not isinstance(value, str) or len(value) > MAX_BYTES * 4 // 3 + 64:
-        raise ValueError("Choose a report logo up to 384 KiB")
+        raise ValueError("Choose a logo up to 384 KiB")
     prefix, separator, encoded = value.partition(",")
     signatures = {
         "data:image/png;base64": b"\x89PNG\r\n\x1a\n",

@@ -20,7 +20,8 @@ body {
 
 @page {
   size: {{paper}} portrait;
-  margin: 2.2cm 2cm 2.2cm 2cm;
+  /* 20 mm on every side; header and footer sit in the margin */
+  margin: 20mm;
   @top-left {
     content: string(heading);
     font-size: 0.85em;
@@ -110,9 +111,14 @@ article:last-child {
 
 .cover-logo {
   display: block;
+  align-self: flex-start;
+  width: auto;
+  height: auto;
   max-width: 50mm;
   max-height: 30mm;
+  margin: 0 auto 0 0;
   object-fit: contain;
+  object-position: left top;
 }
 
 .cover-main {
@@ -208,11 +214,12 @@ a {
   text-decoration: none;
 }
 
-/* TABLES */
+/* TABLES: every table spans the text width (page less the margins) */
 
 table {
   table-layout: auto;
   width: 100%;
+  box-sizing: border-box;
   font-size: 0.92em;
 }
 
@@ -290,7 +297,7 @@ table.boq_loads thead th:nth-child(9) {width: 5%;}
 table.boq_loads thead th:nth-child(10) {width: 10%;}
 table.boq_loads thead th:nth-child(11) {width: 10%;}
 
-table.boq_switches {table-layout: fixed; width: 85%;}
+table.boq_switches {table-layout: fixed; width: 100%;}
 table.boq_switches thead th:nth-child(1) {width: 5%;}
 table.boq_switches thead th:nth-child(2) {width: 5%;}
 table.boq_switches thead th:nth-child(3) {width: 10%;}
@@ -303,15 +310,15 @@ table.boq_switches thead th:nth-child(9) {width: 10%;}
 table.boq_switches thead th:nth-child(10) {width: 10%;}
 table.boq_switches thead th:nth-child(11) {width: 5%;}
 
-table.boq_nodes {table-layout: fixed; width: 75%;}
+table.boq_nodes {table-layout: fixed; width: 100%;}
 table.boq_nodes thead th:nth-child(1) {width: 10%;}
-table.boq_nodes thead th:nth-child(2) {width: 15%;}
-table.boq_nodes thead th:nth-child(3) {width: 15%;}
-table.boq_nodes thead th:nth-child(4) {width: 15%;}
-table.boq_nodes thead th:nth-child(5) {width: 15%;}
-table.boq_nodes thead th:nth-child(6) {width: 15%;}
-table.boq_nodes thead th:nth-child(7) {width: 15%;}
-table.boq_nodes thead th:nth-child(8) {width: 15%;}
+table.boq_nodes thead th:nth-child(2) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(3) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(4) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(5) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(6) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(7) {width: 12.85%;}
+table.boq_nodes thead th:nth-child(8) {width: 12.85%;}
 
 /* LISTS */
 
@@ -432,7 +439,7 @@ h4 {
     background: #fff;
     width: min(210mm, calc(100% - 32px));
     margin: 0 auto 16px;
-    padding: 18mm 16mm;
+    padding: 20mm;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   }
   article.landscape {

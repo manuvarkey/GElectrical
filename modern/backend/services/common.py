@@ -9,6 +9,7 @@ import numbers
 
 from gelectrical.core.expressions import ExpressionError, evaluate_numeric
 from gelectrical.core.ids import is_uid
+from gelectrical.core.logo import logo_data
 
 from ..document import stored_elements
 from ..protocol import invalid, not_found, validation
@@ -151,6 +152,11 @@ def validate_field_value(fields, code, value, field_name='values'):
             raise validation('Expected text for %r' % code, field=path)
         if field.get('max_chars') and len(value) > field['max_chars']:
             raise validation('Text too long for %r' % code, field=path)
+    elif field_type == 'image':
+        try:
+            value = logo_data(value)
+        except ValueError as exc:
+            raise validation('%s (%r)' % (exc, code), field=path) from None
     elif field_type == 'bool':
         if not isinstance(value, bool):
             raise validation('Expected true or false for %r' % code, field=path)

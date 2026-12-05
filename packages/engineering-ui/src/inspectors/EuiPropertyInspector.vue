@@ -177,6 +177,18 @@
               :mixed-placeholder="mixedLabel"
               @commit="emit('change', { code: row.field.code, value: $event })"
             />
+            <InspectorImageField
+              v-else-if="row.kind === 'image'"
+              :id="row.id"
+              :model-value="stringValue(row.field.code)"
+              :caption="row.field.caption"
+              :readonly="row.readonly"
+              :error="errors[row.field.code]"
+              :mixed="row.mixed"
+              :mixed-placeholder="mixedLabel"
+              :max-bytes="imageMaxBytes"
+              @commit="emit('change', { code: row.field.code, value: $event })"
+            />
             <input
               v-else-if="row.kind === 'check'"
               :id="row.id"
@@ -268,6 +280,7 @@ import { QBtn, QItem, QItemSection, QSelect } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
 import InspectorFontField from "./InspectorFontField.vue";
+import InspectorImageField from "./InspectorImageField.vue";
 import InspectorTextField from "./InspectorTextField.vue";
 import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "./types";
 
@@ -298,6 +311,8 @@ export interface EuiPropertyInspectorProps {
   images?: Record<string, string>;
   /** Icon buttons by field code, in place of the edit button (or next to a selector). */
   fieldActions?: Record<string, EuiFieldAction[]>;
+  /** Largest file accepted by image fields, in bytes (0: no limit; the host validates). */
+  imageMaxBytes?: number;
   /** Default values by field code: changed fields get a marker and a reset button. */
   defaults?: Record<string, EuiFieldValue>;
   /** Label of the reset button (followed by the default value in its tooltip). */
@@ -318,6 +333,7 @@ const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
   mixedLabel: "Multiple values",
   editLabel: "Edit…",
   openLabel: "Open",
+  imageMaxBytes: 0,
   resetLabel: "Reset to default",
   changedLabel: "changed",
 });
@@ -355,13 +371,14 @@ const imageMenuStyle = computed(() => {
   return { width, maxWidth: width };
 });
 
-type RowKind = "number" | "select" | "check" | "action" | "font" | "text";
+type RowKind = "number" | "select" | "check" | "action" | "font" | "image" | "text";
 
 function kindOf(field: EuiFieldSchema): RowKind {
   if (field.selection_list?.length) return "select";
   if (field.type === "font" && props.fontFamilies?.length) return "font";
   if (field.type === "int" || field.type === "float") return "number";
   if (field.type === "bool") return "check";
+  if (field.type === "image") return "image";
   if (field.type === "graph" || field.type === "data" || field.type === "path") return "action";
   return "text";
 }
@@ -438,6 +455,7 @@ function reset(code: string) {
 function defaultText(field: EuiFieldSchema): string {
   const value = props.defaults?.[field.code];
   if (value === "" || value === null || value === undefined) return "(empty)";
+  if (field.type === "image") return "image";
   if (typeof value === "boolean") return value ? "on" : "off";
   const option = options(field).find((entry) => entry.value === String(value));
   return option ? option.label : String(value);

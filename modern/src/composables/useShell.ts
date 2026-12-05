@@ -23,6 +23,9 @@ import { HELP_URL } from "../links";
 import { applicationMenu, headerActions, headerEndActions, type HeaderState } from "../header";
 import { ribbonTabs, type RibbonState } from "../ribbon";
 import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
+import type { PageValues } from "../components/FieldPagesDialog.vue";
+import type { McpAction } from "../components/SettingsDialog.vue";
+import type { McpSettings } from "../services/types";
 import { useDialogs } from "./useDialogs";
 import { createEditor, type RenumberMode } from "./useEditor";
 import { createMcp } from "./useMcp";
@@ -75,7 +78,13 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
   const report = createReport(workspace, editor, (notice) => notifications.notify(notice));
-  const mcp = createMcp(client, (notice) => notifications.notify(notice));
+  /** Page shown when the program settings open (for example "MCP"). */
+  const settingsPage = ref<string | undefined>();
+  const mcp = createMcp(
+    client,
+    (notice) => notifications.notify(notice),
+    () => openSettings("MCP"),
+  );
 
   const activeTab = ref("home");
   /** One row of ribbon icons (GEstimator compact ribbon), kept with the view state. */
@@ -100,6 +109,44 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const inspectorTab = ref<"properties" | "results">("properties");
   const bottomTab = ref<"messages" | "ai">("messages");
   const settingsOpen = properties.settingsOpen;
+  // MCP errors show on the MCP page while the program settings are open
+  watch(settingsOpen, (open) => (mcp.open.value = open));
+
+  async function openSettings(page?: string) {
+    settingsPage.value = page;
+    await mcp.load();
+    await properties.openSettings();
+  }
+
+  /** Apply of the program settings: MCP settings first, then the setting pages. */
+  async function applySettings(values: PageValues, mcpChanges: McpSettings | null) {
+    if (mcpChanges && !(await mcp.configure(mcpChanges))) return;
+    await properties.saveSettings(values);
+  }
+
+  /** Immediate actions of the MCP page. */
+  function mcpAction(action: McpAction, values?: McpSettings) {
+    switch (action) {
+      case "configure":
+        if (values) void mcp.configure(values);
+        break;
+      case "start":
+        void mcp.start();
+        break;
+      case "stop":
+        void mcp.stop();
+        break;
+      case "copy":
+        void mcp.copyConfig();
+        break;
+      case "skills-folder":
+        void mcp.openSkillsFolder();
+        break;
+      case "refresh-skills":
+        void mcp.refreshSkills();
+        break;
+    }
+  }
   const version = ref("");
   const pointer = ref<[number, number] | null>(null);
   const zoom = ref(1);
@@ -154,6 +201,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
     drawing: editor.tool.value.mode,
     mcpAvailable: !!mcp.status.value,
     mcpRunning: mcp.running.value,
+    mcpEnabled: !!mcp.status.value?.enabled,
+    mcpReadOnly: mcp.status.value?.access === "read",
+    mcpRequests: mcp.status.value?.requests ?? 0,
+    mcpError: mcp.status.value?.error ?? null,
+    skillLibraries: mcp.status.value?.skills.libraries ?? [],
+    skillLibrary: mcp.status.value?.skill_library,
     aiChanges: active.value?.aiChanges.length ?? 0,
     aiPanel: panels.value.showBottom && bottomTab.value === "ai",
   }));
@@ -323,6 +376,11 @@ export function useShell(client: BackendClient = useBackendClient()) {
     },
   );
 
+  /** Choice of a ribbon choice command. */
+  function select(id: string, value: string) {
+    if (id === "mcp-skill-set") void mcp.setSkillLibrary(value);
+  }
+
   function command(id: string) {
     switch (id) {
       case "new":
@@ -442,13 +500,22 @@ export function useShell(client: BackendClient = useBackendClient()) {
         theme.toggle();
         break;
       case "settings":
-        void properties.openSettings();
+        void openSettings();
         break;
       case "project-settings":
         void properties.openProjectSettings();
         break;
       case "report-settings":
         void report.open();
+        break;
+      case "mcp-copy":
+        void mcp.copyConfig();
+        break;
+      case "mcp-reload-skills":
+        void mcp.refreshSkills();
+        break;
+      case "mcp-skills-folder":
+        void mcp.openSkillsFolder();
         break;
       case "load-profiles":
         void properties.openLoadProfiles();
@@ -466,7 +533,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
         void mcp.toggle();
         break;
       case "mcp-settings":
-        void mcp.openDialog();
+        void openSettings("MCP");
         break;
       case "ai-changes":
         if (panels.value.showBottom && bottomTab.value === "ai") bottomTab.value = "messages";
@@ -518,7 +585,6 @@ export function useShell(client: BackendClient = useBackendClient()) {
       d.link ||
       workspace.analysisDialog.value ||
       settingsOpen.value ||
-      mcp.open.value ||
       p.projectSettings.value ||
       report.settings.value ||
       p.databaseRequest.value ||
@@ -612,6 +678,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
     properties,
     report,
     mcp,
+    settingsPage,
+    applySettings,
+    mcpAction,
+    select,
     bottomTab,
     activeTab,
     ribbonCompact,

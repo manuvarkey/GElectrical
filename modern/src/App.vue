@@ -28,6 +28,7 @@
         label="GElectrical ribbon"
         :busy="!!shell.busy.value"
         @command="shell.command"
+        @select="shell.select"
       />
     </header>
     <EuiWorkspace
@@ -172,15 +173,18 @@
       :settings="properties.programSettings.value"
       :errors="properties.settingsErrors.value"
       :busy="properties.settingsBusy.value"
-      @apply="properties.saveSettings"
+      :mcp="{ status: mcp.status.value, busy: mcp.busy.value, error: mcp.error.value }"
+      :page="shell.settingsPage.value"
+      @apply="shell.applySettings"
+      @mcp="shell.mcpAction"
       @open-library="properties.activatePath(properties.programSettings.value?.library_dir ?? '')"
     />
     <ProjectSettingsDialog
       :pages="properties.projectSettings.value?.pages ?? null"
+      :report="properties.projectReport.value"
       :errors="properties.projectErrors.value"
-      @close="properties.projectSettings.value = null"
+      @close="properties.closeProjectSettings"
       @apply="properties.saveProjectSettings"
-      @open-report="openReportFromSettings"
     />
     <ReportDialog
       :settings="shell.report.settings.value"
@@ -253,18 +257,6 @@
       @apply="shell.applyRenumber"
     />
     <LinkReferencesDialog :request="dialogs.state.link" @cancel="dialogs.state.link = null" @apply="shell.applyLink" />
-    <McpDialog
-      v-model="mcp.open.value"
-      :status="mcp.status.value"
-      :busy="mcp.busy.value"
-      :error="mcp.error.value"
-      @configure="mcp.configure"
-      @start="mcp.start"
-      @stop="mcp.stop"
-      @copy="mcp.copyConfig"
-      @skills-folder="mcp.openSkillsFolder"
-      @refresh-skills="mcp.refreshSkills"
-    />
   </div>
 </template>
 
@@ -281,7 +273,6 @@ import DatabaseDialog from "./components/DatabaseDialog.vue";
 import ProjectSettingsDialog from "./components/ProjectSettingsDialog.vue";
 import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
 import LinkReferencesDialog from "./components/LinkReferencesDialog.vue";
-import McpDialog from "./components/McpDialog.vue";
 import PalettePanel from "./components/PalettePanel.vue";
 import RenumberDialog from "./components/RenumberDialog.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
@@ -315,11 +306,6 @@ const detail = useSelectionDetail(workspace);
 const editor = shell.editor;
 const properties = shell.properties;
 const mcp = shell.mcp;
-/** Project settings, Reports page: switch to the report settings. */
-function openReportFromSettings() {
-  properties.projectSettings.value = null;
-  void shell.report.open();
-}
 const doc = computed(() => workspace.active.value);
 // PDF export of the graph views (export.chart_pdf)
 provide(CHART_EXPORT, (svg, name) => void workspace.exportChartPdf(svg, name));

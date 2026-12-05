@@ -1,8 +1,10 @@
 {
- "added": [],
+ "added": [
+  "/proj_fields/Information/drawing_field_logo"
+ ],
  "changed": [],
  "counts": {
-  "added": 0,
+  "added": 1,
   "changed": 0,
   "removed": 0
  },

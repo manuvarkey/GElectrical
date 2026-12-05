@@ -33,7 +33,6 @@ value has one owner. Nothing here is evaluated as code or as a template."""
 import re
 from dataclasses import dataclass, field, replace
 
-from .logo import logo_data
 
 SCHEMA_VERSION = 1
 
@@ -66,7 +65,7 @@ MAX_TEXT = 200
 MAX_BODY = 20000
 SECTION_ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,63}')
 
-TOP_KEYS = {'schema_version', 'title', 'reference', 'revision', 'issue_date', 'logo', 'paper', 'sections'}
+TOP_KEYS = {'schema_version', 'title', 'reference', 'revision', 'issue_date', 'paper', 'sections'}
 SECTION_KEYS = {'id', 'kind', 'title', 'enabled', 'orientation', 'body', 'signatures'}
 SIGNATURE_KEYS = {'caption', 'name'}
 
@@ -176,7 +175,6 @@ class ReportSpec:
     reference: str = ''
     revision: str = ''
     issue_date: str = ''
-    logo: str = ''
     paper: str = 'A4'
     sections: tuple = field(default_factory=lambda: tuple(Section(id=kind, kind=kind) for kind in LEGACY_ORDER))
 
@@ -192,10 +190,6 @@ class ReportSpec:
         paper = value.get('paper') or 'A4'
         if paper not in PAPERS:
             raise ReportSpecError('Invalid paper size: %r' % (paper,))
-        try:
-            logo = logo_data(value.get('logo') or '')
-        except ValueError as exc:
-            raise ReportSpecError(str(exc)) from exc
         sections = value.get('sections')
         if sections is None:
             parsed = cls().sections
@@ -210,7 +204,7 @@ class ReportSpec:
                    reference=_text(value.get('reference'), 'Reference'),
                    revision=_text(value.get('revision'), 'Revision'),
                    issue_date=_text(value.get('issue_date'), 'Issue date'),
-                   logo=logo, paper=paper, sections=_complete(parsed))
+                   paper=paper, sections=_complete(parsed))
 
     def with_fields(self, report_fields):
         """The definition with the enabled state of the original sections
@@ -230,7 +224,7 @@ class ReportSpec:
 
     def to_dict(self):
         return {'schema_version': SCHEMA_VERSION, 'title': self.title, 'reference': self.reference,
-                'revision': self.revision, 'issue_date': self.issue_date, 'logo': self.logo,
+                'revision': self.revision, 'issue_date': self.issue_date,
                 'paper': self.paper, 'sections': [s.to_dict() for s in self.sections]}
 
     def stored(self):

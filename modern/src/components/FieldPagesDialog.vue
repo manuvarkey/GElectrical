@@ -33,11 +33,11 @@
           class="pages__group"
           :data-testid="`page-group-${group.page}`"
         >
-          <h3 v-if="filtering" class="pages__group-title">{{ group.page }}</h3>
+          <h3 v-if="filtering" class="pages__group-title">{{ pageLabel(group.page) }}</h3>
           <header v-else class="pages__intro">
             <span class="pages__intro-icon"><EuiIcon :name="meta(group.page).icon" :size="20" /></span>
             <span class="pages__intro-text">
-              <span class="pages__intro-title">{{ group.page }}</span>
+              <span class="pages__intro-title">{{ pageLabel(group.page) }}</span>
               <span v-if="meta(group.page).description" class="pages__intro-description">{{
                 meta(group.page).description
               }}</span>
@@ -52,8 +52,15 @@
               <EuiIcon name="undo" :size="14" />Reset page
             </button>
           </header>
-          <slot v-if="!filtering" name="page-before" :page="group.page" :values="valuesOf(group.page)" />
+          <slot v-if="group.custom" name="page-custom" :page="group.page" :values-of="valuesOf" />
+          <slot
+            v-if="!filtering && !group.custom"
+            name="page-before"
+            :page="group.page"
+            :values="valuesOf(group.page)"
+          />
           <EuiPropertyInspector
+            v-if="!group.custom"
             :fields="group.fields"
             :values="valuesOf(group.page)"
             :defaults="pages[group.page]?.defaults"
@@ -61,6 +68,7 @@
             :label="`${title} – ${group.page}`"
             :font-families="fontFamilies"
             :font-defaults="fontDefaults"
+            :image-max-bytes="imageMaxBytes"
             :data-testid="`page-${group.page}`"
             @change="change(group.page, $event)"
             @edit="emit('edit', group.page, $event)"
@@ -99,6 +107,11 @@ export interface PageMeta {
   icon?: EuiIconName;
   description?: string;
 }
+/** Page without fields from Python; the host renders it (slot `page-custom`). */
+export interface ExtraPage extends PageMeta {
+  id: string;
+  label: string;
+}
 
 const props = withDefaults(
   defineProps<{
@@ -115,8 +128,25 @@ const props = withDefaults(
     fontDefaults?: Record<string, string>;
     /** Icon and one-line description of each page. */
     pageMeta?: Record<string, PageMeta>;
+    /** Pages rendered by the host (slot `page-custom`) in place of their fields; left out of searches. */
+    customPages?: string[];
+    /** Pages after the field pages, rendered by the host (slot `page-custom`). */
+    extraPages?: ExtraPage[];
+    /** Changed counts of the host's pages (rail badges). */
+    customChanged?: Record<string, number>;
+    /** Largest file of image fields in bytes (checked again by Python). */
+    imageMaxBytes?: number;
   }>(),
-  { errors: () => ({}), busy: false, extraDirty: false, pageMeta: () => ({}) },
+  {
+    errors: () => ({}),
+    busy: false,
+    extraDirty: false,
+    pageMeta: () => ({}),
+    customPages: () => [],
+    extraPages: () => [],
+    customChanged: () => ({}),
+    imageMaxBytes: 384 * 1024,
+  },
 );
 const emit = defineEmits<{
   close: [];
@@ -128,7 +158,9 @@ const page = ref("");
 const query = ref("");
 const changedOnly = ref(false);
 const pending = ref<PageValues>({});
-const pageNames = computed(() => Object.keys(props.pages ?? {}));
+const pageNames = computed(() => [...Object.keys(props.pages ?? {}), ...props.extraPages.map((extra) => extra.id)]);
+const custom = (name: string) =>
+  props.customPages.includes(name) || props.extraPages.some((extra) => extra.id === name);
 const pendingCount = computed(() => Object.values(pending.value).reduce((n, v) => n + Object.keys(v).length, 0));
 const dirty = computed(() => props.extraDirty || pendingCount.value > 0);
 const filtering = computed(() => !!query.value.trim() || changedOnly.value);
@@ -151,7 +183,12 @@ watch(
 );
 
 function meta(name: string): Required<Pick<PageMeta, "icon">> & PageMeta {
-  return { icon: "settings", ...props.pageMeta[name] };
+  const extra = props.extraPages.find((page) => page.id === name);
+  return { icon: "settings", ...extra, ...props.pageMeta[name] };
+}
+
+function pageLabel(name: string) {
+  return props.extraPages.find((page) => page.id === name)?.label ?? name;
 }
 
 function valuesOf(name: string): Record<string, EuiFieldValue> {
@@ -161,7 +198,7 @@ function valuesOf(name: string): Record<string, EuiFieldValue> {
 /** Visible fields of a page that differ from their defaults. */
 function changedFields(name: string): FieldSchema[] {
   const data = props.pages?.[name];
-  if (!data?.defaults) return [];
+  if (!data?.defaults || custom(name)) return [];
   const values = valuesOf(name);
   return data.fields.filter(
     (field) =>
@@ -189,19 +226,24 @@ function pageChanged(name: string) {
 const railPages = computed(() =>
   pageNames.value.map((name) => ({
     id: name,
-    label: name,
+    label: pageLabel(name),
     icon: meta(name).icon,
-    changed: changedFields(name).length,
+    changed: custom(name) ? (props.customChanged[name] ?? 0) : changedFields(name).length,
   })),
 );
-const changedTotal = computed(() => railPages.value.reduce((n, p) => n + p.changed, 0));
+const changedTotal = computed(() => railPages.value.filter((p) => !custom(p.id)).reduce((n, p) => n + p.changed, 0));
 
 const groups = computed(() => {
   if (!props.pages) return [];
-  if (!filtering.value)
-    return props.pages[page.value] ? [{ page: page.value, fields: props.pages[page.value]!.fields }] : [];
+  if (!filtering.value) {
+    if (custom(page.value)) return [{ page: page.value, fields: [], custom: true }];
+    return props.pages[page.value]
+      ? [{ page: page.value, fields: props.pages[page.value]!.fields, custom: false }]
+      : [];
+  }
   const text = query.value.trim().toLowerCase();
   return pageNames.value
+    .filter((name) => !custom(name))
     .map((name) => {
       const changed = changedOnly.value ? new Set(changedFields(name).map((f) => f.code)) : null;
       const fields = props.pages![name]!.fields.filter(
@@ -211,7 +253,7 @@ const groups = computed(() => {
           (!text || field.caption.toLowerCase().includes(text) || name.toLowerCase().includes(text)) &&
           (!changed || changed.has(field.code)),
       );
-      return { page: name, fields };
+      return { page: name, fields, custom: false };
     })
     .filter((group) => group.fields.length);
 });
@@ -234,7 +276,15 @@ function resetPage(name: string) {
   }
 }
 
-defineExpose({ reset: () => (pending.value = {}) });
+defineExpose({
+  reset: () => (pending.value = {}),
+  /** Shows a page (clears a search or filter). */
+  showPage(name: string) {
+    query.value = "";
+    changedOnly.value = false;
+    page.value = name;
+  },
+});
 </script>
 
 <style scoped>

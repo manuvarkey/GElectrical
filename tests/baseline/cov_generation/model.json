@@ -154,6 +154,22 @@
     "unit": "",
     "value": "en"
    },
+   "drawing_field_logo": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Logo",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "image",
+    "unit": "",
+    "value": ""
+   },
    "drawing_field_techref": {
     "alter_structure": false,
     "alter_values_dict": {},

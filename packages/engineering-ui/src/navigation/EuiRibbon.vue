@@ -79,29 +79,55 @@
           :aria-label="group.label"
         >
           <div class="eui-ribbon__commands">
-            <button
-              v-for="command in group.commands"
-              :key="command.id"
-              class="eui-ribbon__command eui-plain-button"
-              :class="{
-                'eui-ribbon__command--danger': command.danger,
-                'eui-ribbon__command--small': command.small,
-              }"
-              type="button"
-              :data-command="command.id"
-              :data-keep-label="command.keepLabel || command.danger || undefined"
-              :aria-label="command.label"
-              :aria-pressed="command.pressed === undefined ? undefined : command.pressed"
-              :aria-keyshortcuts="ariaShortcut(command.shortcut)"
-              :data-tooltip="tooltip(command)"
-              :disabled="blocked(command)"
-              :tabindex="command.id === focusId ? 0 : -1"
-              @click="run(command)"
-              @focus="focusId = command.id"
-            >
-              <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
-              <span class="eui-ribbon__label" aria-hidden="true">{{ command.label }}</span>
-            </button>
+            <template v-for="command in group.commands" :key="command.id">
+              <span
+                v-if="command.status"
+                class="eui-ribbon__status"
+                :class="[`eui-ribbon__status--${command.status}`, { 'eui-ribbon__status--small': command.small }]"
+                role="status"
+                :data-command="command.id"
+                :data-tooltip="tooltip(command)"
+              >
+                <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
+                <span class="eui-ribbon__label">{{ command.label }}</span>
+              </span>
+              <button
+                v-else
+                class="eui-ribbon__command eui-plain-button"
+                :class="{
+                  'eui-ribbon__command--danger': command.danger,
+                  'eui-ribbon__command--small': command.small,
+                  'eui-ribbon__command--choice': !!command.options,
+                }"
+                type="button"
+                :data-command="command.id"
+                :data-keep-label="command.keepLabel || command.danger || undefined"
+                :aria-label="command.options ? `${command.label}: ${optionLabel(command)}` : command.label"
+                :aria-haspopup="command.options ? 'menu' : undefined"
+                :aria-pressed="command.pressed === undefined ? undefined : command.pressed"
+                :aria-keyshortcuts="ariaShortcut(command.shortcut)"
+                :data-tooltip="tooltip(command)"
+                :disabled="blocked(command)"
+                :tabindex="command.id === focusId ? 0 : -1"
+                @click="run(command, $event)"
+                @keydown.alt.down.prevent="command.options && openMenu(command, $event)"
+                @focus="focusId = command.id"
+              >
+                <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
+                <span class="eui-ribbon__label" aria-hidden="true"
+                  >{{ command.options ? optionLabel(command) : command.label
+                  }}<EuiIcon v-if="command.options" class="eui-ribbon__chevron" name="down" :size="11"
+                /></span>
+              </button>
+              <RibbonOptionMenu
+                v-if="command.options"
+                :ref="(menu) => setMenu(command.id, menu)"
+                :options="command.options"
+                :value="command.value"
+                :label="command.label"
+                @choose="emit('select', command.id, $event)"
+              />
+            </template>
           </div>
           <div class="eui-ribbon__group-label" aria-hidden="true">{{ group.label }}</div>
         </div>
@@ -115,6 +141,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import EuiIcon from "../icons/EuiIcon.vue";
 import { moveRovingFocus } from "../composables/rovingFocus";
 import { fitRibbon } from "./ribbonFit";
+import RibbonOptionMenu from "./RibbonOptionMenu.vue";
 import type { EuiRibbonCommand, EuiRibbonTab } from "./types";
 
 export interface EuiRibbonProps {
@@ -142,14 +169,16 @@ const props = withDefaults(defineProps<EuiRibbonProps>(), {
 const activeId = defineModel<string>({ default: "" });
 /** One row of icon-only commands without group captions. */
 const compact = defineModel<boolean>("compact", { default: false });
-const emit = defineEmits<{ command: [id: string] }>();
+const emit = defineEmits<{ command: [id: string]; select: [id: string, value: string] }>();
 
 const uid = useId();
 const tabList = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
 const active = computed(() => props.tabs.find((tab) => tab.id === activeId.value) ?? props.tabs[0]);
 const enabledCommands = computed(() =>
-  (active.value?.groups ?? []).flatMap((group) => group.commands).filter((command) => !command.disabled),
+  (active.value?.groups ?? [])
+    .flatMap((group) => group.commands)
+    .filter((command) => !command.disabled && !command.status),
 );
 const focusId = ref<string>();
 
@@ -182,12 +211,31 @@ function blocked(command: EuiRibbonCommand) {
   return !!command.disabled || (props.busy && !command.whileBusy);
 }
 
-function run(command: EuiRibbonCommand) {
-  if (!blocked(command)) emit("command", command.id);
+type OptionMenu = InstanceType<typeof RibbonOptionMenu>;
+const menus = new Map<string, OptionMenu>();
+
+function setMenu(id: string, menu: unknown) {
+  if (menu) menus.set(id, menu as OptionMenu);
+  else menus.delete(id);
+}
+
+function openMenu(command: EuiRibbonCommand, event: Event) {
+  if (!blocked(command)) void menus.get(command.id)?.show(event.currentTarget as HTMLElement);
+}
+
+function run(command: EuiRibbonCommand, event?: Event) {
+  if (blocked(command)) return;
+  if (command.options) menus.get(command.id)?.toggle(event?.currentTarget as HTMLElement);
+  else emit("command", command.id);
+}
+
+function optionLabel(command: EuiRibbonCommand) {
+  return command.options?.find((option) => option.value === command.value)?.label ?? command.label;
 }
 
 /** Tooltip detail below the command name: its help text and shortcut, without repeating the name. */
 function tooltip(command: EuiRibbonCommand) {
+  if (command.options && !command.tooltip) return command.label;
   const text = command.tooltip && command.tooltip !== command.label ? command.tooltip : "";
   if (!command.shortcut) return text || command.label;
   return text ? `${text} (${command.shortcut})` : command.shortcut;
@@ -408,6 +456,58 @@ defineExpose({ fit });
   max-width: none;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Choice commands: the chosen option with a chevron. */
+.eui-ribbon__chevron {
+  margin-inline-start: 2px;
+  vertical-align: middle;
+}
+/* Status items: icon and label like a command, not interactive. */
+.eui-ribbon__status {
+  grid-row: span 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  min-width: 52px;
+  max-width: 110px;
+  padding: 5px var(--eui-space-2) var(--eui-space-1);
+  color: var(--eui-text);
+  text-align: center;
+  cursor: default;
+}
+.eui-ribbon__status--small {
+  grid-row: auto;
+  flex-direction: row;
+  max-width: 160px;
+  padding: 0 var(--eui-space-2);
+}
+.eui-ribbon__status--neutral .eui-icon {
+  color: var(--eui-text-muted);
+}
+.eui-ribbon__status--info .eui-icon {
+  color: var(--eui-icon-accent);
+}
+.eui-ribbon__status--success .eui-icon {
+  color: var(--eui-success);
+}
+.eui-ribbon__status--warning .eui-icon {
+  color: var(--eui-warning);
+}
+.eui-ribbon__status--danger .eui-icon {
+  color: var(--eui-danger);
+}
+.eui-ribbon--compact .eui-ribbon__status {
+  grid-row: auto;
+  flex-direction: row;
+  max-width: none;
+  padding: 0 var(--eui-space-2);
+}
+.eui-ribbon--compact .eui-ribbon__status .eui-ribbon__label {
+  display: block;
+  height: auto;
   white-space: nowrap;
 }
 /* Icon-only commands: collapsed when space runs out, or the compact ribbon. */

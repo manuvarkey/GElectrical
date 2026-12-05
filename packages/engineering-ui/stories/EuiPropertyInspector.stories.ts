@@ -156,3 +156,25 @@ export const Keyboard: Story = {
     await expect(args.onEdit).toHaveBeenCalledWith("load_profile");
   },
 };
+const logoFields = [
+  { code: "name", type: "str" as const, caption: "Organisation" },
+  { code: "logo", type: "image" as const, caption: "Logo" },
+  { code: "seal", type: "image" as const, caption: "Seal" },
+];
+export const ImageFields: Story = {
+  args: {
+    fields: logoFields,
+    values: { name: "Electrical wing", logo: square("#2a6fb0"), seal: "" },
+    defaults: { name: "Electrical wing", logo: "", seal: "" },
+    imageMaxBytes: 384 * 1024,
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("img", { name: "Logo" })).toBeVisible();
+    await expect(canvas.getByText("No image")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove – Logo" }));
+    await expect(args.onChange).toHaveBeenCalledWith({ code: "logo", value: "" });
+  },
+};
+export const ImageFieldsDark: Story = { ...ImageFields, globals: { theme: "dark" } };
+export const ImageFieldsReadOnly: Story = { args: { ...ImageFields.args, readonly: true } };

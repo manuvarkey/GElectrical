@@ -2,17 +2,46 @@
 <!-- Project settings (A10): the pages Information, Simulation, Reports and
      Rules Check from Python (project.settings / project.set_settings). The
      Information page shows how its values appear in the drawing title
-     block, updated while typing; the Reports page links to the report
-     settings (sections, cover and preview, ADR 0031). -->
+     block, updated while typing. The Reports page is the report form of the
+     report settings (ReportForm, ADR 0031) without the preview; Apply sends
+     the page values and the report definition in one command. -->
 <template>
   <FieldPagesDialog
+    ref="dialog"
     title="Project settings"
     :pages="pages"
     :errors="errors"
     :page-meta="pageMeta"
+    :custom-pages="report ? ['Reports'] : []"
+    :custom-changed="{ Reports: reportDirty ? 1 : 0 }"
+    :extra-dirty="reportDirty"
     @close="emit('close')"
-    @apply="emit('apply', $event)"
+    @apply="apply"
   >
+    <template #page-custom="{ page, valuesOf }">
+      <div v-if="page === 'Reports' && report && draft" class="reports-page" data-testid="project-report">
+        <p v-if="report.warning" class="eui-text-warning" role="note">{{ report.warning }}</p>
+        <ReportForm
+          v-model="draft"
+          v-model:include-graphs="includeGraphs"
+          :settings="report"
+          :logo="String(valuesOf('Information').drawing_field_logo ?? '')"
+          logo-action="Change logo…"
+          @edit-logo="dialog?.showPage('Information')"
+        />
+        <div class="reports-page__actions">
+          <QBtn
+            class="eui-compact"
+            flat
+            no-caps
+            label="Reset report to defaults"
+            data-testid="project-report-reset"
+            @click="resetReport"
+          />
+          <span class="eui-hint">The report settings dialog (Analysis › Export) shows a preview.</span>
+        </div>
+      </div>
+    </template>
     <template #page-before="{ page, values }">
       <figure v-if="page === 'Information'" class="titleblock" data-testid="titleblock-preview">
         <figcaption class="titleblock__caption">Title block preview</figcaption>
@@ -33,39 +62,79 @@
           <div class="titleblock__cell titleblock__cell--title">{{ text(values.project_name) }}</div>
         </div>
       </figure>
-      <div v-else-if="page === 'Reports'" class="reports-note">
-        <EuiIcon name="file" :size="16" />
-        <span>Section order, cover page, notes, sign-off and a live preview are in the report settings.</span>
-        <QBtn
-          class="eui-compact"
-          flat
-          no-caps
-          label="Report settings…"
-          data-testid="open-report-settings"
-          @click="emit('open-report')"
-        />
-      </div>
     </template>
   </FieldPagesDialog>
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiFieldValue } from "@kavilgroup/engineering-ui";
-import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import FieldPagesDialog, { type PageMeta, type PageValues } from "./FieldPagesDialog.vue";
-import type { FieldPage } from "../services/types";
+import ReportForm from "./ReportForm.vue";
+import type { FieldPage, ReportDefinition, ReportSettings } from "../services/types";
 
-defineProps<{
+export interface ReportChange {
+  definition: ReportDefinition;
+  include_graphs: boolean;
+}
+
+const props = defineProps<{
   pages: Record<string, FieldPage> | null;
+  /** Report definition and options (report.definition); null: the Reports page shows its fields. */
+  report?: ReportSettings | null;
   errors?: Record<string, Record<string, string>>;
 }>();
-const emit = defineEmits<{ close: []; apply: [values: PageValues]; "open-report": [] }>();
+const emit = defineEmits<{ close: []; apply: [values: PageValues, report: ReportChange | null] }>();
+
+const dialog = ref<InstanceType<typeof FieldPagesDialog> | null>(null);
+const draft = ref<ReportDefinition | null>(null);
+const includeGraphs = ref(false);
+let initial = "";
+
+watch(
+  () => props.report,
+  (report, previous) => {
+    if (!report || previous) return;
+    draft.value = copy(report.definition);
+    includeGraphs.value = report.include_graphs;
+    initial = snapshot();
+  },
+  { immediate: true },
+);
+
+const reportDirty = computed(() => !!draft.value && snapshot() !== initial);
+
+function copy<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function snapshot() {
+  return JSON.stringify([draft.value, includeGraphs.value]);
+}
+
+function resetReport() {
+  if (!props.report) return;
+  draft.value = copy(props.report.defaults);
+  includeGraphs.value = props.report.default_include_graphs;
+}
+
+function apply(values: PageValues) {
+  // The definition owns the Reports page values
+  const pagesOnly = Object.fromEntries(
+    Object.entries(values).filter(([page]) => !(props.report && page === "Reports")),
+  );
+  emit(
+    "apply",
+    pagesOnly,
+    reportDirty.value && draft.value ? { definition: copy(draft.value), include_graphs: includeGraphs.value } : null,
+  );
+}
 
 const pageMeta: Record<string, PageMeta> = {
   Information: { icon: "info", description: "Project name and the title block fields of every sheet" },
   Simulation: { icon: "calculate", description: "Analysis methods and grid parameters" },
-  Reports: { icon: "file", description: "Contents of the project report" },
+  Reports: { icon: "file", description: "Cover page, sections and options of the project report" },
   "Rules Check": { icon: "success", description: "Limits checked after an analysis" },
 };
 
@@ -116,16 +185,16 @@ function text(value: EuiFieldValue | undefined) {
   color: var(--eui-text-muted);
   font-size: var(--eui-font-size-caption);
 }
-.reports-note {
+.reports-page {
   display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-3);
+  padding: var(--eui-space-2) var(--eui-space-6) var(--eui-space-4);
+}
+.reports-page__actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--eui-space-3);
-  margin: var(--eui-space-2) var(--eui-space-6) var(--eui-space-3);
-  padding: var(--eui-space-3) var(--eui-space-4);
-  border-radius: var(--eui-radius);
-  background: var(--eui-info-soft);
-}
-.reports-note > span {
-  flex: 1;
 }
 </style>

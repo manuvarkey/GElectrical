@@ -17,7 +17,7 @@ from gelectrical.core import constants
 from .document import stored_elements
 from .protocol import json_safe
 
-FIELD_TYPES = ('int', 'float', 'str', 'multiline_str', 'bool', 'font', 'graph', 'data', 'path', 'heading')
+FIELD_TYPES = ('int', 'float', 'str', 'multiline_str', 'bool', 'font', 'graph', 'data', 'path', 'heading', 'image')
 
 
 _TAG = re.compile(r'<[^>]*>')

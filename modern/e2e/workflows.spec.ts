@@ -87,7 +87,7 @@ for (const sample of SAMPLES) {
     if (rules) await expect(page.getByRole("heading", { name: "Rules check" })).toBeVisible();
 
     // Exports (F01, F03) and the network JSON
-    await ribbon(page, "Analysis", "export-drawing");
+    await ribbon(page, "Home", "export-drawing");
     await answerPath(page, join(out, "drawing.pdf"));
     await waitForNotice(page, "Drawing export finished");
     expect(fileSize(join(out, "drawing.pdf"))).toBeGreaterThan(1000);

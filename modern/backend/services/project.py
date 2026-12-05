@@ -125,9 +125,13 @@ def settings(ctx):
 
 
 @command('project.set_settings', label='Update project settings')
-def set_settings(ctx, values):
-    """Change project settings (``{page: {code: value}}``), one undo entry"""
-    if not isinstance(values, dict) or not values:
+def set_settings(ctx, values=None, report=None):
+    """Change project settings (``{page: {code: value}}``) and, with ``report``
+    (``{definition, include_graphs}`` as ``report.set_definition``), the report
+    definition; one undo entry"""
+    if values is None and report is not None:
+        values = {}
+    if not isinstance(values, dict) or (not values and report is None):
         raise invalid('Expected an object of setting pages', field='values')
     project = ctx.project
     new_fields = copy.deepcopy(project.get_project_fields(full=True))
@@ -139,5 +143,11 @@ def set_settings(ctx, values):
                                                                    field_name='values.' + page)
             if new_fields[page][code].get('alter_structure'):
                 apply_alter_values(new_fields[page], code)
-    project.update_project_fields(new_fields)
+    if report is None:
+        project.update_project_fields(new_fields)
+    else:
+        from .report import parse_report_request, draft_fields
+        spec, include_graphs = parse_report_request(report)
+        new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
+        project.update_project_settings(new_fields, spec.stored())
     return settings(ctx)

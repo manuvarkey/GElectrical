@@ -2,6 +2,8 @@
 ``report.set_definition`` (one undo entry, ``Reports`` fields kept in step,
 results stay current) and ``report.preview``."""
 
+import base64
+
 import pytest
 
 from modern.backend.protocol import ServiceError
@@ -91,3 +93,36 @@ def test_defaults_are_a_new_projects_report(runtime):
     assert all(s['enabled'] for s in data['defaults']['sections'])
     assert data['defaults']['title'] == '' and data['defaults']['paper'] == 'A4'
     assert data['default_include_graphs'] is False
+
+
+PNG = 'data:image/png;base64,' + base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\x00' * 16).decode()
+
+
+def test_project_settings_apply_the_report_in_one_entry(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    data = runtime.call('report.definition')
+    definition = dict(data['definition'], title='From settings')
+    definition['sections'] = [dict(s, enabled=s['kind'] != 'boq') for s in definition['sections']]
+    count = runtime.call('history.state')['undo_count']
+    runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_logo': PNG}},
+                                          'report': {'definition': definition, 'include_graphs': True}})
+    history = runtime.call('history.state')
+    assert history['undo_count'] == count + 1 and history['undo_text'] == 'Undo Update project settings'
+    data = runtime.call('report.definition')
+    assert data['definition']['title'] == 'From settings' and data['logo'] == PNG and data['include_graphs']
+    assert runtime.call('project.settings')['pages']['Reports']['values']['export_boq'] is False
+    runtime.call('history.undo')
+    assert runtime.call('report.definition')['definition']['title'] == ''
+    assert runtime.call('report.definition')['logo'] == ''
+    # The report alone is accepted too
+    runtime.call('project.set_settings', {'report': {'definition': definition}})
+    assert runtime.call('report.definition')['definition']['title'] == 'From settings'
+
+
+def test_logo_field_is_checked(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    for value in ('file:///etc/passwd', 'data:image/png;base64,AAAA', 3):
+        with pytest.raises(ServiceError):
+            runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_logo': value}}})
+    with pytest.raises(ServiceError):
+        runtime.call('project.set_settings', {'report': {'definition': {'paper': 'A0'}}})

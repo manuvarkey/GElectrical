@@ -110,3 +110,55 @@ export const Keyboard: Story = {
     await expect(args.onCommand).toHaveBeenCalledWith("cut");
   },
 };
+
+export const ChoiceAndStatus: Story = {
+  args: {
+    modelValue: "assistant",
+    onSelect: fn(),
+    tabs: [
+      {
+        id: "assistant",
+        label: "Assistant",
+        groups: [
+          {
+            id: "server",
+            label: "MCP server",
+            commands: [
+              { id: "state", label: "Running", icon: "link", status: "success", tooltip: "Read only · 3 requests" },
+              { id: "toggle", label: "Stop server", icon: "stop", pressed: true },
+            ],
+          },
+          {
+            id: "skills",
+            label: "Skills",
+            commands: [
+              {
+                id: "skill-set",
+                label: "Skill set",
+                icon: "book",
+                tooltip: "Skills offered to assistants",
+                options: [
+                  { value: "generic", label: "Generic" },
+                  { value: "india", label: "India (IS/CEA)" },
+                ],
+                value: "generic",
+              },
+              { id: "reload", label: "Reload skills", icon: "refresh", small: true },
+              { id: "folder", label: "Skills folder", icon: "folder", small: true },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Running");
+    await userEvent.click(canvas.getByRole("button", { name: "Skill set: Generic" }));
+    const menu = within(document.body).getByRole("menu", { name: "Skill set" });
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledWith("skill-set", "india");
+    await expect(menu).not.toBeInTheDocument();
+  },
+};
+export const ChoiceAndStatusDark: Story = { ...ChoiceAndStatus, globals: { theme: "dark" } };

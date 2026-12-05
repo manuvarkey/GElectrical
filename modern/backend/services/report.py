@@ -50,6 +50,12 @@ def _templates(project):
                                        {'caption': 'Approved by', 'name': info['drawing_field_approved']['value']}]}}
 
 
+def _project_logo(project):
+    """Logo of the project Information page (shown on the cover)"""
+    field = project.get_project_fields().get('drawing_field_logo')
+    return field['value'] if field else ''
+
+
 @query('report.definition')
 def get_definition(ctx):
     """Report definition (cover fields, paper, ordered sections), section kinds and limits"""
@@ -61,6 +67,7 @@ def get_definition(ctx):
             'defaults': report_document.ReportSpec().with_fields(default_fields).to_dict(),
             'default_include_graphs': bool(default_fields['export_graphs']['value']),
             'warning': warning,
+            'logo': _project_logo(project),
             'include_graphs': bool(_report_fields(project)['export_graphs']['value']),
             'kinds': _kinds(),
             'templates': _templates(project),
@@ -73,25 +80,42 @@ def get_definition(ctx):
 @command('report.set_definition', label='Update report settings')
 def set_definition(ctx, definition, include_graphs=None):
     """Change the report definition (and the graphs option), one undo entry"""
-    if not isinstance(definition, dict):
-        raise invalid('Expected a report definition object', field='definition')
-    if include_graphs is not None and not isinstance(include_graphs, bool):
-        raise invalid('Expected true or false', field='include_graphs')
-    try:
-        spec = report_document.ReportSpec.parse(definition)
-    except report_document.ReportSpecError as exc:
-        raise validation(str(exc), field='definition') from None
+    spec, include_graphs = parse_report_request({'definition': definition, 'include_graphs': include_graphs})
     project = ctx.project
     new_fields = copy.deepcopy(project.get_project_fields(full=True))
-    new_fields['Reports'] = _draft_fields(project, spec, include_graphs)
+    new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
     project.update_report_definition(spec.stored(), new_fields)
     return get_definition(ctx)
 
 
-def _draft_fields(project, spec, include_graphs=None):
+def _parse_definition(definition, field='definition'):
+    if not isinstance(definition, dict):
+        raise invalid('Expected a report definition object', field=field)
+    try:
+        return report_document.ReportSpec.parse(definition)
+    except report_document.ReportSpecError as exc:
+        raise validation(str(exc), field=field) from None
+
+
+def _check_graphs(include_graphs, field='include_graphs'):
+    if include_graphs is not None and not isinstance(include_graphs, bool):
+        raise invalid('Expected true or false', field=field)
+    return include_graphs
+
+
+def parse_report_request(report, field='report'):
+    """``(spec, include_graphs)`` of ``{definition, include_graphs?}``
+    (``report.set_definition`` and the ``report`` of ``project.set_settings``)"""
+    if not isinstance(report, dict) or set(report) - {'definition', 'include_graphs'}:
+        raise invalid('Expected {definition, include_graphs}', field=field)
+    return (_parse_definition(report.get('definition'), field='definition'),
+            _check_graphs(report.get('include_graphs'), field='include_graphs'))
+
+
+def draft_fields(report_fields, spec, include_graphs=None):
     """Copy of the ``Reports`` page fields with the enabled state of the
     definition's original sections and the graphs option"""
-    fields = copy.deepcopy(_report_fields(project))
+    fields = copy.deepcopy(report_fields)
     for code, value in spec.field_values().items():
         fields[code]['value'] = value
     if include_graphs is not None:
@@ -104,20 +128,12 @@ def preview(ctx, definition=None, include_graphs=None):
     """Report as one self-contained HTML document (a definition and graphs option not yet applied may be given)"""
     session = ctx.session
     project = ctx.project
-    spec = None
-    if include_graphs is not None and not isinstance(include_graphs, bool):
-        raise invalid('Expected true or false', field='include_graphs')
-    if definition is not None:
-        if not isinstance(definition, dict):
-            raise invalid('Expected a report definition object', field='definition')
-        try:
-            spec = report_document.ReportSpec.parse(definition)
-        except report_document.ReportSpecError as exc:
-            raise validation(str(exc), field='definition') from None
+    _check_graphs(include_graphs)
+    spec = _parse_definition(definition) if definition is not None else None
     if spec is None:
         spec = report_document.project_report_spec(project)
         spec = spec.with_fields(_report_fields(project))
-    report_fields = _draft_fields(project, spec, include_graphs)
+    report_fields = draft_fields(_report_fields(project), spec, include_graphs)
     # Results of the analysis copy when current; the live document otherwise
     # (the analysis section shows a placeholder)
     state = session.analysis

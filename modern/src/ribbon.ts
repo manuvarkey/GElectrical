@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ribbon definition for the shell. Command ids map to handlers in useShell.
-import type { EuiRibbonTab } from "@kavilgroup/engineering-ui";
+import type { EuiRibbonCommand, EuiRibbonTab } from "@kavilgroup/engineering-ui";
 
 export interface RibbonState {
   showLeft: boolean;
@@ -33,6 +33,14 @@ export interface RibbonState {
   /** The backend has MCP support (mcp.status answered). */
   mcpAvailable?: boolean;
   mcpRunning?: boolean;
+  mcpEnabled?: boolean;
+  /** Read-only access (false: read and write). */
+  mcpReadOnly?: boolean;
+  mcpRequests?: number;
+  mcpError?: string | null;
+  /** Skill sets offered to assistants and the chosen one. */
+  skillLibraries?: { id: string; name: string; description?: string }[];
+  skillLibrary?: string;
   /** AI changes of the active document since the last review. */
   aiChanges?: number;
   /** The AI changes list is shown in the bottom panel. */
@@ -159,22 +167,23 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           ],
         },
         {
-          id: "project",
-          label: "Project",
+          id: "output",
+          label: "Output",
           commands: [
             {
-              id: "project-settings",
-              label: "Project settings",
-              icon: "settings",
-              disabled: offline,
-              tooltip: "Information, simulation, report and rules check settings of the project",
+              id: "export-drawing",
+              label: "Drawing PDF",
+              icon: "export",
+              tooltip: "Exports every sheet of the drawing to a PDF file",
+              disabled: offline || state.running,
             },
             {
-              id: "load-profiles",
-              label: "Load profiles",
-              icon: "chart",
-              disabled: offline,
-              tooltip: "Daily load profiles used by time series analysis",
+              id: "print",
+              label: "Print",
+              icon: "print",
+              shortcut: "Ctrl+P",
+              tooltip: "Opens the drawing PDF in the system viewer for printing",
+              disabled: offline || state.running,
             },
           ],
         },
@@ -237,15 +246,6 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "export",
           label: "Export",
           commands: [
-            { id: "export-drawing", label: "Drawing PDF", icon: "export", disabled: offline || state.running },
-            {
-              id: "print",
-              label: "Print",
-              icon: "print",
-              shortcut: "Ctrl+P",
-              tooltip: "Opens the drawing PDF in the system viewer for printing",
-              disabled: offline || state.running,
-            },
             {
               id: "report-settings",
               label: "Report settings",
@@ -279,6 +279,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "mcp",
           label: "MCP server",
           commands: [
+            mcpStatus(state),
             {
               id: "mcp-toggle",
               label: state.mcpRunning ? "Stop server" : "Start server",
@@ -294,7 +295,46 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               label: "MCP settings",
               icon: "settings",
               disabled: offline || !state.mcpAvailable,
-              tooltip: "Enable the server, access mode, port, connection token and skill library",
+              tooltip: "Enable the server, access mode, port and connection token (program settings)",
+            },
+            {
+              id: "mcp-copy",
+              label: "Copy configuration",
+              icon: "copy",
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Copies the client configuration (address and token) for the assistant's MCP settings",
+            },
+          ],
+        },
+        {
+          id: "skills",
+          label: "Skills",
+          commands: [
+            {
+              id: "mcp-skill-set",
+              label: "Skill set",
+              icon: "book",
+              keepLabel: true,
+              disabled: offline || !state.mcpAvailable || !state.skillLibraries?.length,
+              tooltip: "Skills offered to assistants: guidance for the kind of work and the standards used",
+              options: (state.skillLibraries ?? []).map((item) => ({ value: item.id, label: item.name })),
+              value: state.skillLibrary ?? "",
+            },
+            {
+              id: "mcp-reload-skills",
+              label: "Reload skills",
+              icon: "refresh",
+              small: true,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Reads the skill sets again (after editing files in the skills folder)",
+            },
+            {
+              id: "mcp-skills-folder",
+              label: "Skills folder",
+              icon: "folder",
+              small: true,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Opens the folder of your own skill sets",
             },
           ],
         },
@@ -310,6 +350,53 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               disabled: offline,
               tooltip: "Changes made by AI assistants since the last review; each can be undone",
             },
+          ],
+        },
+      ],
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      groups: [
+        {
+          id: "project",
+          label: "Project",
+          commands: [
+            {
+              id: "project-settings",
+              label: "Project settings",
+              icon: "settings",
+              disabled: offline,
+              tooltip: "Information, logo, simulation, report and rules check settings of the project",
+            },
+            {
+              id: "load-profiles",
+              label: "Load profiles",
+              icon: "chart",
+              disabled: offline,
+              tooltip: "Daily load profiles used by time series analysis",
+            },
+          ],
+        },
+        {
+          id: "program",
+          label: "Program",
+          commands: [
+            {
+              id: "settings",
+              label: "Program settings",
+              icon: "palette",
+              tooltip: "Defaults of new projects, theme, fonts, library folder and the MCP server",
+            },
+          ],
+        },
+        {
+          id: "help",
+          label: "Help",
+          commands: [
+            { id: "help", label: "Documentation", icon: "help", shortcut: "F1", tooltip: "Opens the user manual" },
+            { id: "shortcuts", label: "Keyboard shortcuts", icon: "keyboard", shortcut: "Ctrl+?" },
+            { id: "about", label: "About GElectrical", icon: "info" },
           ],
         },
       ],
@@ -359,10 +446,31 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           label: "Appearance",
           commands: [
             { id: "toggle-theme", label: state.dark ? "Light theme" : "Dark theme", icon: state.dark ? "sun" : "moon" },
-            { id: "settings", label: "Settings", icon: "settings" },
           ],
         },
       ],
     },
   ];
+}
+
+/** MCP server state as a ribbon status item. */
+function mcpStatus(state: RibbonState): EuiRibbonCommand {
+  if (!state.mcpAvailable)
+    return { id: "mcp-status", label: "Unavailable", icon: "stop", status: "neutral", tooltip: "No MCP support" };
+  if (state.mcpError)
+    return { id: "mcp-status", label: "Error", icon: "error", status: "danger", tooltip: state.mcpError };
+  if (state.mcpRunning) {
+    const access = state.mcpReadOnly ? "Read only" : "Read and write";
+    const requests = state.mcpRequests ?? 0;
+    return {
+      id: "mcp-status",
+      label: "Running",
+      icon: "link",
+      status: "success",
+      tooltip: `${access} · ${requests} request${requests === 1 ? "" : "s"}`,
+    };
+  }
+  return state.mcpEnabled
+    ? { id: "mcp-status", label: "Stopped", icon: "stop", status: "neutral", tooltip: "Start the server to connect" }
+    : { id: "mcp-status", label: "Turned off", icon: "stop", status: "neutral", tooltip: "Enable it in MCP settings" };
 }

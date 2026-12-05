@@ -18,11 +18,13 @@ import type {
   LoadProfiles,
   ProgramSettings,
   ProjectSettings,
+  ReportSettings,
 } from "../services/types";
 import type { GraphView } from "../charts";
 import type { CurveRequest } from "../components/CurveFieldDialog.vue";
 import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
+import type { ReportChange } from "../components/ProjectSettingsDialog.vue";
 import type { Editor } from "./useEditor";
 import type { Notice, Workspace } from "./useWorkspace";
 import { initViewState } from "../viewState";
@@ -146,6 +148,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
   // -- project settings (A10) --------------------------------------------------------
 
   const projectSettings = shallowRef<ProjectSettings | null>(null);
+  /** Report definition shown on the Reports page of the project settings (ADR 0031). */
+  const projectReport = shallowRef<ReportSettings | null>(null);
   const projectErrors = ref<PageErrors>({});
 
   async function openProjectSettings() {
@@ -153,22 +157,32 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     if (!doc) return;
     projectErrors.value = {};
     try {
-      projectSettings.value = await client.projectSettings(doc.id);
+      const [settings, reportSettings] = await Promise.all([
+        client.projectSettings(doc.id),
+        client.reportDefinition(doc.id),
+      ]);
+      projectReport.value = reportSettings;
+      projectSettings.value = settings;
     } catch (error) {
       report(error, "Project settings unavailable");
     }
   }
 
-  async function saveProjectSettings(values: PageValues) {
+  function closeProjectSettings() {
+    projectSettings.value = null;
+    projectReport.value = null;
+  }
+
+  async function saveProjectSettings(values: PageValues, reportChange: ReportChange | null = null) {
     const changed = Object.fromEntries(Object.entries(values).filter(([, v]) => Object.keys(v).length));
-    if (!Object.keys(changed).length) {
-      projectSettings.value = null;
+    if (!Object.keys(changed).length && !reportChange) {
+      closeProjectSettings();
       return;
     }
     let rejected = false;
     const result = await editor.run(
       "project.set_settings",
-      { values: changed },
+      reportChange ? { values: changed, report: reportChange } : { values: changed },
       "Could not change the settings",
       (error) => {
         const [, page, code] = errorPath(error);
@@ -178,7 +192,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
         return true;
       },
     );
-    if (result && !rejected) projectSettings.value = null;
+    if (result && !rejected) closeProjectSettings();
   }
 
   // -- multiple selection (C02) --------------------------------------------------------
@@ -442,6 +456,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     saveSettings,
     activatePath,
     projectSettings,
+    projectReport,
+    closeProjectSettings,
     projectErrors,
     openProjectSettings,
     saveProjectSettings,

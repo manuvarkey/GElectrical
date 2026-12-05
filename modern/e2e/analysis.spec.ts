@@ -158,7 +158,7 @@ test("clear results removes results and node markers", async ({ page }) => {
 test("print opens the drawing PDF for printing", async ({ page }) => {
   await startApp(page);
   await openProject(page, SAMPLES[2]!.file);
-  await ribbon(page, "Analysis", "print");
+  await ribbon(page, "Home", "print");
   await waitForNotice(page, "Drawing opened for printing");
   const notice = page.getByRole("region", { name: "Notifications" });
   const text = await notice.innerText();

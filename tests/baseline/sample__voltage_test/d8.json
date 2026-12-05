@@ -40,6 +40,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/perc_3rd_harm",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/working_temp_degree",
+  "/proj_fields/Information/drawing_field_logo",
   "/proj_fields/Reports",
   "/proj_fields/Simulation/show_impedances",
   "/proj_fields/Simulation/sub_head_power_flow",
@@ -48,7 +49,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 45,
+  "added": 46,
   "changed": 0,
   "removed": 1
  },

@@ -9,6 +9,8 @@ export type {
   EuiMenuEntry,
   EuiMenuItem,
   EuiRibbonCommand,
+  EuiRibbonOption,
+  EuiRibbonStatusTone,
   EuiRibbonGroup,
   EuiRibbonTab,
 } from "./navigation/types";

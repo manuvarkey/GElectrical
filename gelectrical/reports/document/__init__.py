@@ -25,7 +25,6 @@
 
 * :mod:`.specification`: the versioned report definition (cover fields,
   paper, ordered sections) and its validation;
-* :mod:`.logo`: validation of the embedded logo;
 * :mod:`.datasets` and :mod:`.boq`: data of the sections read from the
   project;
 * :mod:`.render`: section views and HTML/CSS through the Jinja2 templates;

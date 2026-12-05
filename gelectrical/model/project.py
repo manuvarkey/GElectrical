@@ -39,7 +39,8 @@ log = logging.getLogger(__name__)
 
 
 PROGRAM_DEFAULT_CODES = ('drawing_field_dept', 'drawing_field_techref', 'drawing_field_created',
-                         'drawing_field_approved', 'drawing_field_lang', 'drawing_field_address')
+                         'drawing_field_approved', 'drawing_field_lang', 'drawing_field_address',
+                         'drawing_field_logo')
 
 
 def default_project_fields(program_settings=None):
@@ -48,7 +49,8 @@ def default_project_fields(program_settings=None):
     fields = new_project_settings()
     if program_settings:
         for code in PROGRAM_DEFAULT_CODES:
-            fields['Information'][code]['value'] = copy.deepcopy(program_settings[code]['value'])
+            if code in program_settings:
+                fields['Information'][code]['value'] = copy.deepcopy(program_settings[code]['value'])
     return fields
 
 
@@ -141,6 +143,22 @@ class ProjectModel:
         yield "Update project settings"
         # Undo action
         self.update_project_fields(old_fields)
+
+    @undoable
+    def update_project_settings(self, new_fields, report):
+        """Project fields and the stored report definition together (the
+        project settings dialog with its *Reports* page), one undo entry"""
+        old_report, old_fields = self.report, self.fields
+        self.report = copy.deepcopy(report)
+        self.fields = new_fields
+        self.notify('fields_changed', fields=self.fields)
+
+        self.update_tabs()
+        self.update_title_blocks()
+
+        yield "Update project settings"
+        # Undo action
+        self.update_project_settings(old_fields, old_report)
 
     @undoable
     def update_report_definition(self, report, new_fields):

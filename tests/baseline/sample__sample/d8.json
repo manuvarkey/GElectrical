@@ -139,6 +139,7 @@
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/pcurve_l",
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/prot_curve_type",
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/trip_unit",
+  "/proj_fields/Information/drawing_field_logo",
   "/proj_fields/Reports",
   "/proj_fields/Simulation/show_impedances",
   "/proj_fields/Simulation/sub_head_power_flow",
@@ -633,7 +634,7 @@
   }
  ],
  "counts": {
-  "added": 144,
+  "added": 145,
   "changed": 97,
   "removed": 69
  },

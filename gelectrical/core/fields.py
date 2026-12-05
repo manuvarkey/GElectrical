@@ -117,7 +117,8 @@ def get_field_dict(field_type, caption, unit, value,
                         tooltip=''):
     """
     ARGUMENTS:
-    field_type:             Any of ('int','float','str','multiline_str','bool', 'font', 'graph')
+    field_type:             Any of ('int','float','str','multiline_str','bool', 'font', 'graph', 'image')
+                            ('image': embedded image data URL, core.logo)
     validation_func:        Function to validate input, should return validated result
     selection_list:         List of values to select from
     selection_image_list:   Corresponding images to load
@@ -314,7 +315,9 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
                             'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
                             'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
                             'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False)},
+                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
                             'Interface':{'dark_mode' : get_field_dict('bool', 'Enable dark theme', '(Requires program restart to take effect)', False, status_inactivate=False),
                                          'advanced_mode' : get_field_dict('bool', 'Enable advanced mode', '(Requires program restart to take effect)', False, status_inactivate=False),
                                          'show_graphs' : get_field_dict('bool', 'Show graphs in field view', '(Requires program restart to take effect)', True, status_inactivate=False),
@@ -332,7 +335,9 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                             'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
                             'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
                             'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False)},
+                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
                              
                              'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
                              # Power flow

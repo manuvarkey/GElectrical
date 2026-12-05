@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// MCP server control (M13, mcp.md §4 and §6): status, settings dialog,
-// start/stop and the client configuration snippet. The listener lives in the
+// MCP server control (M13, mcp.md §4 and §6): status, settings (the MCP
+// page of the program settings), start/stop, skills and the client
+// configuration snippet. The listener lives in the
 // Python backend; this module only calls the desktop-only `mcp.*` methods and
 // follows `mcp_status` events (which never carry the connection token).
 import { computed, ref, shallowRef } from "vue";
@@ -26,8 +27,14 @@ export function clientConfig(status: Pick<McpStatus, "url" | "token">): string {
   );
 }
 
-export function createMcp(client: BackendClient, notify: (notice: Notice) => void) {
+export function createMcp(
+  client: BackendClient,
+  notify: (notice: Notice) => void,
+  /** Shows the MCP settings (the MCP page of the program settings). */
+  showSettings: () => void | Promise<void> = () => undefined,
+) {
   const status = shallowRef<McpStatus | null>(null);
+  /** The MCP settings are shown: errors appear there instead of as notices. */
   const open = ref(false);
   const busy = ref(false);
   const error = ref("");
@@ -70,7 +77,7 @@ export function createMcp(client: BackendClient, notify: (notice: Notice) => voi
   async function openDialog() {
     await load();
     error.value = "";
-    open.value = true;
+    await showSettings();
   }
 
   const configure = (values: McpSettings) => run(() => client.mcpConfigure(values), "MCP settings not saved");
@@ -106,7 +113,21 @@ export function createMcp(client: BackendClient, notify: (notice: Notice) => voi
     }
   }
 
-  const refreshSkills = () => run(() => client.mcpRefreshSkills(), "Skill libraries not reloaded");
+  async function refreshSkills() {
+    if (await run(() => client.mcpRefreshSkills(), "Skill libraries not reloaded"))
+      notify({ tone: "success", title: "Skills reloaded", text: libraryName() });
+  }
+
+  /** Chooses the skill set offered to assistants (applies at once). */
+  async function setSkillLibrary(id: string) {
+    if (id !== status.value?.skill_library)
+      await run(() => client.mcpConfigure({ skill_library: id }), "Skill set not changed");
+  }
+
+  function libraryName() {
+    const s = status.value;
+    return s?.skills.libraries.find((item) => item.id === s.skill_library)?.name ?? s?.skill_library ?? "";
+  }
 
   return {
     status,
@@ -123,6 +144,8 @@ export function createMcp(client: BackendClient, notify: (notice: Notice) => voi
     copyConfig,
     openSkillsFolder,
     refreshSkills,
+    setSkillLibrary,
+    libraryName,
   };
 }
 

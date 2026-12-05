@@ -195,8 +195,6 @@ export interface ReportDefinition {
   reference: string;
   revision: string;
   issue_date: string;
-  /** Embedded image `data:` URL; empty: no logo. */
-  logo: string;
   paper: string;
   sections: ReportSection[];
 }
@@ -212,6 +210,8 @@ export interface ReportSettings {
   defaults: ReportDefinition;
   /** Default of the graphs option. */
   default_include_graphs: boolean;
+  /** Logo of the project Information page (`data:` URL; empty: none). */
+  logo: string;
   /** Set when the saved definition cannot be read by this version. */
   warning: string;
   include_graphs: boolean;

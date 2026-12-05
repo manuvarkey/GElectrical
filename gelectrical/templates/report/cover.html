@@ -2,8 +2,8 @@
     reference/revision/issue date, then the organisation block of the
     project Information page. -#}
 <article id="cover" class="cover portrait">
-  {%- if spec.logo %}
-  <img class="cover-logo" src="{{spec.logo}}" alt="Logo">
+  {%- if gen_variables.logo %}
+  <img class="cover-logo" src="{{gen_variables.logo}}" alt="Logo">
   {%- endif %}
   <div class="cover-main">
     {%- if spec.title %}

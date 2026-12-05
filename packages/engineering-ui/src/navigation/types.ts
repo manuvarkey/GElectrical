@@ -25,7 +25,28 @@ export interface EuiRibbonCommand {
   small?: boolean;
   /** Stays enabled while the ribbon is busy (for example Cancel of a running job). */
   whileBusy?: boolean;
+  /**
+   * Choice command: the button shows the label of the chosen option and opens
+   * a menu of the options; a choice is reported with `select` (not `command`).
+   */
+  options?: EuiRibbonOption[];
+  /** Chosen option of a choice command. */
+  value?: string;
+  /**
+   * Status item instead of a command: the icon and label show a state (not
+   * a button, announced politely when it changes); the tone colours the icon.
+   */
+  status?: EuiRibbonStatusTone;
 }
+
+/** Option of a choice command. */
+export interface EuiRibbonOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export type EuiRibbonStatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 export interface EuiRibbonGroup {
   id: string;
