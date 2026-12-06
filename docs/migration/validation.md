@@ -2188,3 +2188,16 @@ units approved).
 | `npm run check` | Pass (format, boundary, licences, type check, Vitest 270 library + 44 app, story tests, builds) |
 | `npm run e2e` | 28 passed |
 | Not run | `npm run build-storybook`, dark theme of the new controls, PDF visual review beyond page 5 of `sample.gepro` |
+
+## 2026-12-06 — IEC 60909 voltage factors and calculation corrections C1–C4 (ADR 0033, ADR 0034, working tree)
+
+Source: [calculations audit](../audits/2026-12-06-calculations-audit.md).
+The baseline has **not** been updated; the update is pending owner approval.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_voltage_factors.py` (`voltage_factors()` against pandapower's `_add_c_to_ppc` for 0.23–110 kV, 6 % and 10 %) | 4 passed |
+| `tests/engine/test_calculation_corrections.py` (motor input power, 3-phase and 1-phase rated current, short-circuit sgen size; IEC and custom cable R at 20 °C in fault models, power flow unchanged, generic line unchanged; soil factors, 0.8 → 0.7 on load) | 9 passed |
+| Baseline capture (`baseline-capture --out <scratch>`) compared with `tests/baseline/` | 4/17 identical (`cov_impedance`, `cov_trafo3w`, `cov_xward`, `edge__empty`). Balanced power flow variant: Ik3 max and ip +0 to +30 %, Ik3 min / Ik1 max / Ik1 min +0 to +34 %, motor P +24 to +38 %, voltage drop up to +7 % (relative), motor feeder loading up to +41 %; `edge__unusual_values` Ik1 min −10 % (ADR 0033); `edge__islanded` only `pp_input.json` (fault-model R) and the soil resistivity selection list. Rules check: contactor A2-K1 of `sample.gepro` now fails *Breaker short circuit current < Fault level* (Isc 5 kA, fault 4.47 → 5.42 kA); one motor each in `cov_radial_lv` and `cov_static_generation` now fails *Motor inrush current coordination* |
+| `pixi run -e test test` | 572 passed, 12 skipped, 36 failed. All failures compare with the stored baseline or generated fixtures: `test_baseline.py` (13 projects), `test_analysis_baseline.py` (12), `test_report_text_equals_baseline` (9), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline` (voltage_test fault levels), `test_coordination.py::test_chart_fixtures_up_to_date` (5 coordination fixtures from the sample damage curves) |
+| Not run | `npm run check`, `npm run e2e`, Storybook (the inspector shows the new motor field `vn_kv`, not checked by hand); `python -m modern.backend --write-docs` / `--write-schemas` (no method or DTO changed) |

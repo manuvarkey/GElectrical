@@ -45,6 +45,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0031](0031-report-definition-and-settings-refresh.md) | Report definition (`proj_report`), report package and settings dialog with preview; settings dialogs with page rail, search and defaults; no dropdown animation | Proposed |
 | [0032](0032-report-font-boq-tables-and-number-format.md) | Report text and graph fonts, BOQ tables and ordered columns (catalogue after GEstimator), fixed-decimal right-aligned BOQ numbers, nodes without results left out, units with values, grey graph grid, no logo in the report form | Proposed |
 | [0033](0033-iec60909-voltage-factors.md) | IEC 60909 voltage factors of the line-to-ground calculation follow pandapower (IEC 60909-0:2016) | Accepted (owner, 2026-12-06) |
+| [0034](0034-calculation-corrections-c1-c4.md) | Calculation corrections C1–C4: motor input power and rated current, cable resistance at 20 °C for short circuit, soil thermal resistivity factors | Proposed |
 
 ## Template
 
