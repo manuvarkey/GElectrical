@@ -70,6 +70,7 @@ class PandaPowerModel:
     def __init__(self, network_model, loadprofiles, f_hz=50):
 
         # Data
+        self.f_hz = f_hz
         self.network_model = network_model
         self.loadprofiles = loadprofiles
 
@@ -103,15 +104,15 @@ class PandaPowerModel:
         self.power_elements_inverted = dict()
 
         if mode == constants.POWER_MODEL_POWERFLOW:
-            self.power_model = pp.create_empty_network()
+            self.power_model = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model
 
         elif mode == constants.POWER_MODEL_LINEFAULT:
-            self.power_model_lf = pp.create_empty_network()
+            self.power_model_lf = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model_lf
 
         elif mode == constants.POWER_MODEL_GROUNDFAULT:
-            self.power_model_gf = pp.create_empty_network()
+            self.power_model_gf = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model_gf
         else:
             log.warning('PandaPowerModel - build_powermodel - model generation failed, unknown mode selected')

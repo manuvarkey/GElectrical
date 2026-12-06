@@ -178,3 +178,20 @@ def test_line_rules_use_origin_and_far_end_fault_currents():
     cpe_min = rules['CPE conductor sized for minimum fault current']
     assert cpe_min[0] == cpe_max[0]
     assert cpe_min[3] == ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv')
+
+
+# H6: grid frequency reaches the pandapower networks
+
+def test_power_models_use_project_frequency():
+    import os
+    from gelectrical import persistence, undo
+    from gelectrical.model.project import ProjectModel
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    project = ProjectModel(stack=undo.Stack())
+    persistence.load_project(project, os.path.join(root, 'sample_files', 'sample.gepro'))
+    project.get_project_fields(page='Simulation')['grid_frequency']['value'] = 60
+    project.setup_base_model()
+    project.build_power_model()
+    model = project.powermodel
+    assert model.power_model.f_hz == model.power_model_lf.f_hz == model.power_model_gf.f_hz == 60
