@@ -268,3 +268,12 @@ def test_single_phase_cable_no_harmonic_factor():
     set_values(cable, type_of_cable='3ph', perc_3rd_harm=40)
     assert 'Ch=0.86' in cable.fields['dfs']['value']
 
+
+# L2: ground temperature list follows the insulation
+
+def test_ground_temperature_list_for_xlpe():
+    cable = new('element_line_cable')
+    set_values(cable, insulation_material='XLPE/EPR')
+    assert cable.fields['ground_temp']['selection_list'][-1] == 80
+    set_values(cable, laying_type=cable.laying_types[6], ground_temp=70)
+    assert 'Ca=0.53,' in cable.fields['dfs']['value']

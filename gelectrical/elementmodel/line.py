@@ -636,6 +636,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code == 'insulation_material':
                 set_field_selection_list(self.fields, 'ambient_temp', 
                                               self.ambient_temp_dict[value], modified)
+                # Ground temperatures of Table B.52.15 span the same range as Table B.52.14
+                set_field_selection_list(self.fields, 'ground_temp',
+                                              self.ambient_temp_dict[value], modified)
             elif code == 'laying_type':
                 set_field_selection_list(self.fields, 'laying_type_sub', 
                                               self.laying_arrangements_dict[value], modified)
