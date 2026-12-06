@@ -222,3 +222,14 @@ def test_custom_armoured_cable_zero_sequence_resistance():
     r_ph20 = line.conductor_delta20_dict['Copper']*1e6/50
     assert model['r0_ohm_per_km'] == pytest.approx(round(r_ph20 + 3*r_ar20, 3), abs=1e-3)
     assert line.fields['r0g_ohm_per_km']['value'] > r_ph
+
+
+# M8: gG 500 A gates at 0.1 s (IEC 60269-1)
+
+def test_gg_fuse_500a_gates():
+    fuse = new('element_fuse')
+    set_values(fuse, In=500)
+    assert (fuse.fields['type']['value'], fuse.fields['subtype']['value']) == ('LV fuses', 'gG')
+    data = fuse.line_protection_model.data_struct['data']
+    assert ('point', 10600, 0.1) in [tuple(p) for p in data['curve_u']]
+    assert ('point', 6000, 0.1) in [tuple(p) for p in data['curve_l']]
