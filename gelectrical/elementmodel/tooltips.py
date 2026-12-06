@@ -382,6 +382,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'x_p_pe_ohm_per_km': 'Inductance of ciruit protective earthing conductor',
 'i_cw': 'Rated short-time withstand current (1s)',
 'i_pk': 'Rated peak withstand current',
+'i_cw_pe': 'Rated short-time withstand current (1s) of the protective circuit. 0: same as Icw.',
 },
 'element_impedance': {
 'ref': '',

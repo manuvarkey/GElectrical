@@ -40,6 +40,7 @@ and make them only when asked. State the limits and assumptions you used.
 | Line protection by upstream breaker | Upstream device curve protects the cable damage curve up to the fault current, and device `In` ≤ cable rating | Lower `In`, larger cable, different curve |
 | Automatic disconnection time of line / load < X s | Upstream device trips within `max_disc_time` at minimum fault current | Lower `In`, RCD or earth fault protection, larger conductors (lower loop impedance) |
 | CPE conductor sized for fault current | Protective conductor withstands the earth fault for the trip time | Larger CPE, faster protection |
+| Bus trunking peak withstand current > Peak fault current | Trunking `Ipk` ≥ peak short-circuit current `ip` at its origin | Trunking with higher `Ipk`, current-limiting protection (check the conditional rating) |
 | Transformer loading % < 100% | Transformer loading | Larger transformer, less load |
 | Transformer protection by upstream breaker | Upstream device protects the transformer damage curve | Adjust device settings |
 | Transformer inrush current coordination with upstream breaker | Device does not trip on inrush | Raise instantaneous setting, change curve |

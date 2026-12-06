@@ -110,6 +110,9 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 * - 5
   - CPE conductor sized for fault current
   - Checks whether the CPE (Circuit Protective Earthing) conductors of lines are adequetly sized to carry fault currents available at the line downstream nodes.
+* - 6
+  - Bus trunking peak withstand current > Peak fault current
+  - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
 ```
 
 ### Rules for Transformers

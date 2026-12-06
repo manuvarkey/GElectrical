@@ -1340,6 +1340,8 @@ Creates a bus trunking element with known parameters.
                                                           alter_structure=True)
         self.fields['i_pk'] = self.get_field_dict('float', 'Ipk', 'kA', 2,
                                                           alter_structure=True)
+        self.fields['i_cw_pe'] = self.get_field_dict('float', 'Icw PE (1s)', 'kA', 0,
+                                                          alter_structure=True)
         self.text_model = [[(4,1), "${ref}", True],
                            [(4,None), "${designation}", True],
                            [(4,None), "${int(length_km*1000)}m", True],
@@ -1363,8 +1365,12 @@ Creates a bus trunking element with known parameters.
         self.fields['x0n_ohm_per_km']['value'] = round(x_0n, 3)
         self.fields['r0g_ohm_per_km']['value'] = round(r_0, 3)
         self.fields['x0g_ohm_per_km']['value'] = round(x_0, 3)
-        self.fields['phase_sc_current_rating']['value'] = self.fields['i_pk']['value']
-        self.fields['cpe_sc_current_rating']['value'] = self.fields['i_pk']['value']
+        # 1 s thermal ratings from the rated short-time withstand current Icw
+        # (IEC 61439-6); Ipk is the electrodynamic peak rating, checked against ip
+        i_cw = self.fields['i_cw']['value']
+        i_cw_pe = self.fields['i_cw_pe']['value']
+        self.fields['phase_sc_current_rating']['value'] = i_cw
+        self.fields['cpe_sc_current_rating']['value'] = i_cw_pe if i_cw_pe > 0 else i_cw
 
         self.calculate_damage_curve()
 
@@ -1374,7 +1380,6 @@ Creates a bus trunking element with known parameters.
         i_n = self.fields['max_i_ka']['value']*1000 * self.fields['df']['value'] * self.fields['parallel']['value']
         i_z = i_n*1.45
         i_cw = self.fields['i_cw']['value']*1000 * self.fields['parallel']['value']
-        i_pk = self.fields['i_pk']['value']*1000 * self.fields['parallel']['value']
         curve_u = [('point', i_z, 3600),
                     ('point', i_cw/math.sqrt(10), 10),
                     ('point', i_cw, 1),

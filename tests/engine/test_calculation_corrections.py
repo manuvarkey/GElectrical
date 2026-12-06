@@ -128,3 +128,38 @@ def test_method_c_bunched_old_group_value_loads():
     loaded.set_model(model)
     assert loaded.fields['no_in_group']['value'] == '9'
     assert 'Cg=0.5,' in loaded.fields['dfs']['value']
+
+
+# H4: bus trunking short-circuit ratings (IEC 61439-6)
+
+def test_bus_trunking_thermal_ratings_from_icw():
+    bus = new('element_line_bus')
+    set_values(bus, i_cw=15, i_pk=30)
+    assert bus.fields['phase_sc_current_rating']['value'] == 15
+    assert bus.fields['cpe_sc_current_rating']['value'] == 15
+    set_values(bus, i_cw_pe=9)
+    assert bus.fields['cpe_sc_current_rating']['value'] == 9
+
+
+@pytest.mark.parametrize('ip_ka, passed', [(29.9, True), (30.1, False)])
+def test_bus_trunking_peak_withstand_rule(ip_ka, passed):
+    from gelectrical.model import rulescheck
+
+    bus = new('element_line_bus')
+    set_values(bus, i_cw=15, i_pk=30)
+    bus.res_fields = {}
+    node = type('Node', (), {})()
+    node.fields = {}
+    node.res_fields = {'ipss_ka_3ph_max': {'value': ip_ka}}
+
+    class Network:
+        base_elements = {('0', 'b'): bus}
+
+        def get_upstream_node_of_element(self, eid):
+            return {'n': node}
+
+    caption = 'Bus trunking peak withstand current > Peak fault current'
+    rules = {caption: rulescheck.electrical_rules[caption]}
+    passes, fails = rulescheck.rules_check(Network(), {}, {}, rules)
+    assert (caption in passes) is passed
+    assert (caption in fails) is not passed

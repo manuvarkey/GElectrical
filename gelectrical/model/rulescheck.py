@@ -123,6 +123,10 @@ electrical_rules = {
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
+'Bus trunking peak withstand current > Peak fault current': ("arg1 >= arg2",
+                    (['element_line_bus'], 'True', 'all'),
+                    ('self', 'e.f.i_pk * e.f.parallel * 1000'),
+                    ('upstream_node', 'e.r.ipss_ka_3ph_max*1000')),
 # TRANSFORMER
 'Transformer loading % < 100%': ('arg1 <= 100', 
                     (['element_transformer'], 'True', 'all'), 
