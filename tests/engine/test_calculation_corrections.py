@@ -299,3 +299,19 @@ def test_cable_library_armour_3x4_2xwy():
 def test_custom_line_default_final_temperature():
     line = new('element_line_custom')
     assert line.fields['endtemp_degree']['value'] == 200
+
+
+# M10, M11: defaults of new transformers and generators
+
+def test_transformer_defaults_follow_library():
+    import csv
+    from gelectrical.core.paths import abs_path
+
+    trafo = new('element_transformer')
+    with open(abs_path('database', 'transformer.csv'), encoding='utf-8') as f:
+        row = next(r for r in csv.DictReader(f, delimiter=';')
+                   if r['item_category'].endswith('Energy Efficiency Level 1') and float(r['sn_mva']) == 1)
+    for code in ('sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vk_percent', 'vkr_percent', 'pfe_kw', 'i0_percent',
+                 'vk0_percent', 'vkr0_percent'):
+        assert trafo.fields[code]['value'] == float(row[code]), code
+
