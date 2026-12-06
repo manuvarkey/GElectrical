@@ -277,3 +277,18 @@ def test_ground_temperature_list_for_xlpe():
     assert cable.fields['ground_temp']['selection_list'][-1] == 80
     set_values(cable, laying_type=cable.laying_types[6], ground_temp=70)
     assert 'Ca=0.53,' in cable.fields['dfs']['value']
+
+
+# M9: armour cross section of 3x4 2XWY (Havells catalogue 2016, Table 20 geometry)
+
+def test_cable_library_armour_3x4_2xwy():
+    import csv
+    from gelectrical.core.paths import abs_path
+
+    with open(abs_path('database', 'cable_iec.csv'), encoding='utf-8') as f:
+        rows = {r['designation']: r for r in csv.DictReader(f, delimiter=';')}
+    assert float(rows['3x4 2XWY']['armour_cross_section']) == 38
+    # Armour grows with the conductor size from 4 mm2 on
+    sizes = ['3x4', '3x6', '3x10', '3x16']
+    areas = [float(rows[s + ' 2XWY']['armour_cross_section']) for s in sizes]
+    assert areas[0] < areas[1]
