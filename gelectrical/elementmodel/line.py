@@ -381,7 +381,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (7,5) : ['1', '2', '3', '6'],
                                (7,6) : ['1', '2', '3']}
         # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
-        self.soil_thermal_resistivities = [0.5, 0.8, 1, 1.5, 2, 2.5, 3]
+        self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
         # Data current ratings (table)
         #                PVC    XLPE/EPR
@@ -475,7 +475,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.ambient_temp_xlpe_df = [1.15,1.12,1.08,1.04,1,0.96,0.91,0.87,0.82,0.76,0.71,0.65,0.58,0.5,0.41]
         self.ground_temp_pvc_df = [1.1,1.05,1,0.95,0.89,0.84,0.77,0.71,0.63,0.55,0.45]
         self.ground_temp_xlpe_df = [1.07,1.04,1,0.96,0.93,0.89,0.85,0.8,0.76,0.71,0.65,0.6,0.53,0.46,0.38]
-        self.soil_resistivity_direct_df = [1.88,1.62,0.15,1.28,1.12,1,0.9]
+        self.soil_resistivity_direct_df = [1.88,1.62,1.5,1.28,1.12,1,0.9]
         self.soil_resistivity_duct_df = [1.28,1.2,1.18,1.1,1.05,1,0.96]
         
         # Schematic models
@@ -616,6 +616,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
     def set_text_field_value(self, code, value):
         if self.fields and code in self.fields:
+            if code == 'soil_thermal_resistivity' and value == 0.8:
+                # Pre ADR 0034 label of the 0.7 K.m/W row (same factors)
+                value = 0.7
             self.fields[code]['value'] = value
             # Modify variables based on selection
             modified = {}

@@ -86,3 +86,21 @@ def test_generic_line_values_unchanged_for_short_circuit():
     for mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
         model = line.get_power_model('0', mode)[0][2]
         assert model['r_ohm_per_km'] == line.fields['r_ohm_per_km']['value']
+
+
+# C4: soil thermal resistivity (IEC 60364-5-52 Table B.52.16)
+
+def test_soil_thermal_resistivity_factors():
+    cable = new('element_line_cable')
+    assert cable.soil_thermal_resistivities == [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
+    assert cable.soil_resistivity_direct_df == [1.88, 1.62, 1.5, 1.28, 1.12, 1, 0.9]
+    assert cable.soil_resistivity_duct_df == [1.28, 1.2, 1.18, 1.1, 1.05, 1, 0.96]
+    set_values(cable, laying_type=cable.laying_types[6], soil_thermal_resistivity=1)
+    assert 'Ci=1.5' in cable.fields['dfs']['value']
+
+
+def test_soil_thermal_resistivity_old_value_loads():
+    cable = new('element_line_cable')
+    set_values(cable, laying_type=cable.laying_types[6], soil_thermal_resistivity=0.8)
+    assert cable.fields['soil_thermal_resistivity']['value'] == 0.7
+    assert 'Ci=1.62' in cable.fields['dfs']['value']
