@@ -2247,3 +2247,14 @@ Owner decisions of 2026-12-06: correct the 3x1.5 and 3x2.5 2XWY rows as well; M6
 | `source/cable_iec.ods` exported with LibreOffice | Recalculated armour 37 and 38 mm² match `gelectrical/database/cable_iec.csv`; armour column of every row equal to the CSV |
 | `tests/engine/test_calculation_corrections.py` | 32 passed |
 | Baseline projects using 3x1.5 or 3x2.5 2XWY | None (no result change) |
+
+## 2026-12-06 — M9 2- and 3-core armoured cables from the catalogue (ADR 0035); M7 deferred
+
+Owner request of 2026-12-06: check the cable sheet against the Havells cable catalogue 2016, pages 30 and 31 (Tables 19 and 20). M7 deferred for future review with short-circuit selectivity.
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 96 rows (2- and 3-core 2XWY, A2XWY, 2XFY, A2XFY) set to the catalogue's overall diameter, sheath and wire/strip size | 93 rows change, armour −28 to −3 % |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to `gelectrical/database/cable_iec.csv` |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
+| Baseline projects using the changed cables | None found in `sample_files/` and `tests/projects/` (stored cables keep their own armour value) |

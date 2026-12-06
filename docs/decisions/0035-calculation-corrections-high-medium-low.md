@@ -34,7 +34,7 @@ in `tests/engine/test_calculation_corrections.py`.
 | L1 | pandapower line type from the `type` field (informational) | — |
 | L2 | Ground temperature list follows the insulation (XLPE to 80 °C) | IEC 60364-5-52 Table B.52.15 |
 | L6 | Earthing resistance field unit Ω | — |
-| M9 | Library: 3x4 2XWY armour 38 mm² (was 213 mm²; overall diameter 66 → 15 mm and sheath 1.24 mm in `source/cable_iec.ods`). 3x1.5 and 3x2.5 2XWY (not in the catalogue; diameters 52 and 60 mm in the sheet): diameter between the 2- and 4-core cables of the same size, 14.5 and 15 mm, armour 37 and 38 mm² (were 166 and 194 mm²; owner, 2026-12-06) | Havells cable catalogue 2016, Table 20 |
+| M9 | Library: armour of all 2- and 3-core armoured cables (2XWY, A2XWY, 2XFY, A2XFY, 4–300 mm²) from the catalogue geometry: overall diameter, outer sheath and wire or strip size in `source/cable_iec.ods` (sheet formula π·(D − 2 t − d)·d·k, D − 2 t − d the diameter through the wire or strip centres, k = 0.785 for round wire and 1 for strip). The sheet's diameters were 1–4 mm larger (3x4 2XWY: 66 mm, armour 213 → 38 mm²; 2x10 and 3x10: 20/21 → 17 mm); armour areas change by −28 to −3 %. 3x1.5 and 3x2.5 2XWY (not in the catalogue; 52 and 60 mm in the sheet): diameter between the 2- and 4-core cables of the same size, 14.5 and 15 mm, armour 37 and 38 mm² (were 166 and 194 mm²; owner, 2026-12-06). 3.5- and 4-core cables not checked | Havells cable catalogue 2016, Tables 19 and 20 |
 | M10 | New 2-winding transformers default to the library entry 1000 kVA, IS 1180 level 1 (uk 5.44 %, ukr 0.8 %, Pfe 1 kW, I0 2.4 %) | IS 1180 (library) |
 | M11 | New generators default to Rdss = 0.15 X″d (0.0031 Ω for 1 MVA, 415 V, 0.12 pu) | IEC 60909-0 §6.6.1 |
 | L3 | PVC final temperature 140 °C above 300 mm² (latent: library stops at 300 mm²) | IEC 60364-4-43 Table 43A |
@@ -84,5 +84,5 @@ Rules check outcomes:
 | M4 (X0 = 4 X1 for neutral/core CPE) | Open: reference data (IEC 60909-2) now in the owner's reference folder; decision pending |
 | M5 (making capacity) | Not required (owner, 2026-12-06): cases where ip exceeds Icm are rare in distribution networks |
 | M6 (disconnection times by earthing system and circuit type) | Deferred (owner, 2026-12-06): needs planning and UI changes (earthing system per busbar and source, circuit type per line, time table in the settings); to be reviewed after the other open findings are solved |
-| M7 (MCB conventional time and 2.55 In band) | Open: owner decision pending |
+| M7 (MCB conventional time and 2.55 In band; selectivity) | Deferred for future review (owner, 2026-12-06): to be studied together with selectivity, especially in the short-circuit region (selectivity limit current Is, total and partial selectivity, manufacturer tables, IEC 60947-2 Annex A, IEC 60898-1 Annex D), which may need architectural changes. Also to review: MCCB/ACB thermal trip at 1.30 Ir within 1 h / 2 h and magnetic pickup tolerance ±20 % (IEC 60947-2) |
 | L4 (UG armoured capacitance) | Open; matters only for MV charging current |
