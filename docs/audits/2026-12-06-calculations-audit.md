@@ -32,15 +32,15 @@ each needs an ADR, before/after values on `sample_files/` and
 | C2 | Fixed (ADR 0034, baseline update pending) | Motor rated current (damage curve) ignores η, cos φ and voltage; hard-coded 415 V, 3-phase formula also used for 1-phase motors | Motor protection checks wrong |
 | C3 | Fixed (ADR 0034, baseline update pending) | Short circuit uses cable R at operating temperature (70/90 °C) instead of 20 °C for Ik max, and pandapower then applies the end-temperature factor on top for Ik min | Ik max too low by about 10–18 % (non-conservative for breaking capacity); Ik min too low by about 16–21 % |
 | C4 | Fixed (ADR 0034, baseline update pending) | Soil thermal resistivity factor 0.15 instead of 1.5 (1 K·m/W, direct buried) | Ampacity cut to 10 % of correct value |
-| H1 | High | Method C grouping factors shifted by one row | "Single layer under ceiling" uses tray factors (non-conservative); "Bunched" uses single-layer factors (non-conservative) |
+| H1 | Fixed (ADR 0035, baseline update pending) | Method C grouping factors shifted by one row | "Single layer under ceiling" uses tray factors (non-conservative); "Bunched" uses single-layer factors (non-conservative) |
 | H2 | High | Method D2 ampacity = 1.1 × D1 | Up to about 12 % too high for 1.5–4 mm² |
-| H3 | High | Rules check verifies cable thermal protection at the line's far-end fault level | Non-conservative: the largest let-through is for a fault at the line's origin |
-| H4 | High | Bus trunking "Isc (1 s)" is set to the peak rating Ipk; Ipk itself is never checked against the system peak current ip | CPE adiabatic check non-conservative; electrodynamic withstand not verified |
+| H3 | Fixed (ADR 0035, baseline update pending) | Rules check verifies cable thermal protection at the line's far-end fault level | Non-conservative: the largest let-through is for a fault at the line's origin |
+| H4 | Fixed (ADR 0035, baseline update pending) | Bus trunking "Isc (1 s)" is set to the peak rating Ipk; Ipk itself is never checked against the system peak current ip | CPE adiabatic check non-conservative; electrodynamic withstand not verified |
 | H5 | Resolved | `c_min` for LV with 10 % tolerance: 1.00 in the L-G calculation (1988 value), 0.90 in pandapower's 3-phase calculation (2016) | The two fault types are inconsistent by 11 %; the code mixes editions |
-| H6 | High | Power networks are rebuilt without `f_hz` | 60 Hz projects use 50 Hz for κ and for capacitive susceptance |
+| H6 | Fixed (ADR 0035, baseline update pending) | Power networks are rebuilt without `f_hz` | 60 Hz projects use 50 Hz for κ and for capacitive susceptance |
 | H7 | High | IS 1180 transformer data is re-referred to a 415 V base (uk × (433/415)²), which keeps the fault level but loses the 433 V no-load voltage | Voltage drop about 4.6 % pessimistic; fault currents correct to within 1 % |
-| M1–M12 | Medium | See §3.3 | |
-| L1–L8 | Low | See §3.4 | |
+| M1–M14 | Medium | See §3.3. Fixed (ADR 0035): M1, M8, M12, M13, M14 | |
+| L1–L8 | Low | See §3.4. Fixed (ADR 0035): L1, L2, L6 | |
 
 ## 3. Findings
 
@@ -101,6 +101,8 @@ list `[0.5, 0.7, 1, 1.5, 2, 2.5, 3]`; the duct factors
 label problem. Saved projects that stored 0.8 need a mapping on load.
 
 ### 3.2 High
+
+*H1, H3, H4 and H6 fixed on 2026-12-06 on branch `fix/calculations-audit` ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). H2 and H7 are open; ADR 0035 says why.*
 
 **H1. Method C grouping factors are misaligned.** `line.py:437–439`.
 The arrangements are `['Bunched', 'Single layer on wall, floor', 'Single
@@ -273,6 +275,8 @@ convention. Only phase angles are affected.
 
 ### 3.3 Medium
 
+*M1, M8, M12, M13 and M14 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). M2 is conservative and left as is; the others are open (ADR 0035, *Not done*).*
+
 - **M1. Armour k factor.** `line.py:894, 906`: armour uses initial
   temperature = conductor operating temperature and final = insulation
   limit (160/250 °C). IEC 60364-5-54 Table A.54.4 (metal covering, e.g.
@@ -340,6 +344,8 @@ convention. Only phase angles are affected.
   underestimated. Found while fixing C3.
 
 ### 3.4 Low
+
+*L1, L2 and L6 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). L5 needs a decision on the column of Table A.54.5 (500/300 °C in visible, restricted areas; 200 °C normal; 150 °C fire risk).*
 
 - **L1.** `line.py:166`: `line_type` reads `r_ohm_per_km` instead of
   `type`, so every line is passed as `'cs'`. This is informational in
