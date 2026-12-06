@@ -39,8 +39,8 @@ each needs an ADR, before/after values on `sample_files/` and
 | H5 | Resolved | `c_min` for LV with 10 % tolerance: 1.00 in the L-G calculation (1988 value), 0.90 in pandapower's 3-phase calculation (2016) | The two fault types are inconsistent by 11 %; the code mixes editions |
 | H6 | Fixed (ADR 0035) | Power networks are rebuilt without `f_hz` | 60 Hz projects use 50 Hz for κ and for capacitive susceptance |
 | H7 | High | IS 1180 transformer data is re-referred to a 415 V base (uk × (433/415)²), which keeps the fault level but loses the 433 V no-load voltage | Voltage drop about 4.6 % pessimistic; fault currents correct to within 1 % |
-| M1–M14 | Medium | See §3.3. Fixed (ADR 0035): M1, M8, M12, M13, M14 | |
-| L1–L8 | Low | See §3.4. Fixed (ADR 0035): L1, L2, L6 | |
+| M1–M14 | Medium | See §3.3. Fixed (ADR 0035): M1, M8–M14. Not changed (owner): M2, M3, M5 | |
+| L1–L8 | Low | See §3.4. Fixed (ADR 0035): L1, L2, L3, L5, L6, L8 | |
 
 ## 3. Findings
 
@@ -275,7 +275,7 @@ convention. Only phase angles are affected.
 
 ### 3.3 Medium
 
-*M1, M8, M12, M13 and M14 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). M2 is conservative and left as is; the others are open (ADR 0035, *Not done*).*
+*M1 and M8–M14 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). M2 is conservative and left as is; M3 and M5 are not changed (owner, 2026-12-06); M4, M6 and M7 are open (ADR 0035, *Not done*).*
 
 - **M1. Armour k factor.** `line.py:894, 906`: armour uses initial
   temperature = conductor operating temperature and final = insulation
@@ -345,7 +345,7 @@ convention. Only phase angles are affected.
 
 ### 3.4 Low
 
-*L1, L2 and L6 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). L5 needs a decision on the column of Table A.54.5 (500/300 °C in visible, restricted areas; 200 °C normal; 150 °C fire risk).*
+*L1, L2, L3, L5 (normal conditions, 200 °C; owner decision), L6 and L8 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). L4 and L7 are open.*
 
 - **L1.** `line.py:166`: `line_type` reads `r_ohm_per_km` instead of
   `type`, so every line is passed as `'cs'`. This is informational in

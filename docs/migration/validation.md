@@ -2226,3 +2226,14 @@ The owner approved the baseline update on 2026-12-06 (regression baseline §6).
 | `tools/charts/export.py fixtures` then `--check` | 5 fixtures regenerated (4 coordination, result series); 6 checked, 0 problems |
 | `pixi run -e test test` | 626 passed, 12 skipped |
 | Not run | `npm run check`, `npm run e2e` |
+
+## 2026-12-06 — Calculation corrections M9, M10, M11, L3, L5, L8 (ADR 0035) and the MCB limit check
+
+Owner decisions of 2026-12-06: L5 normal conditions (200 °C); M3 and M5 not changed; M10, M11, L3, L8 done; M9 from the Havells cable catalogue 2016, Table 20.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_calculation_corrections.py` (adds M9 library armour, L5 default Tf, M10 transformer defaults equal to the library entry, M11 Rdss = 0.15 X″d, L3 PVC > 300 mm²) | 32 passed |
+| `pixi run -e test test-services` (after M10/M11, which change element defaults) | 202 passed, 12 skipped |
+| Baseline capture compared with `tests/baseline/` | 16/17 identical; `sample__sample/model.json` differs only in the stored description of the protection parameter `t_r` (L8), updated. No result changes: L5, M10, M11 change defaults of new elements only, L3 is latent, no baseline project uses 3x4 2XWY (M9) |
+| MCB curves at the IEC 60898-1 Table 7 limits (experiment in a scratch worktree, not committed: conventional time 1 h / 2 h, upper band 60 s / 120 s and lower band 1 s at 2.55 In) | Curves change in 7 projects with MCBs; rules check outcomes identical in all 17 projects (balanced, 3-phase, diversity and time series variants) |

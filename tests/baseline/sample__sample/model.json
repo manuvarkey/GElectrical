@@ -4977,7 +4977,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -10571,7 +10571,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -11797,7 +11797,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -13023,7 +13023,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",

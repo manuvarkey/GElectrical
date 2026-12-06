@@ -1,4 +1,4 @@
-# 0035. Calculation corrections H1, H3, H4, H6, M1, M8, M12, M13, M14, L1, L2, L6
+# 0035. Calculation corrections H1, H3, H4, H6, M1, M8–M14, L1–L3, L5, L6, L8
 
 - Status: Accepted (owner, 2026-12-06). The owner asked for the fixes and
   approved the regression baseline update (together with ADR 0033 and
@@ -34,6 +34,12 @@ in `tests/engine/test_calculation_corrections.py`.
 | L1 | pandapower line type from the `type` field (informational) | — |
 | L2 | Ground temperature list follows the insulation (XLPE to 80 °C) | IEC 60364-5-52 Table B.52.15 |
 | L6 | Earthing resistance field unit Ω | — |
+| M9 | Library: 3x4 2XWY armour 38 mm² (was 213 mm²; overall diameter 66 → 15 mm and sheath 1.24 mm in `source/cable_iec.ods`) | Havells cable catalogue 2016, Table 20 |
+| M10 | New 2-winding transformers default to the library entry 1000 kVA, IS 1180 level 1 (uk 5.44 %, ukr 0.8 %, Pfe 1 kW, I0 2.4 %) | IS 1180 (library) |
+| M11 | New generators default to Rdss = 0.15 X″d (0.0031 Ω for 1 MVA, 415 V, 0.12 pu) | IEC 60909-0 §6.6.1 |
+| L3 | PVC final temperature 140 °C above 300 mm² (latent: library stops at 300 mm²) | IEC 60364-4-43 Table 43A |
+| L5 | Custom (bare overhead) lines default to Tf = 200 °C, normal conditions (owner decision); existing lines keep their stored Tf | IEC 60364-5-54 Table A.54.5 |
+| L8 | Tr described as TMS for IEC curves and time dial TD (applied as TD/7) for IEEE and US curves | IEEE C37.112 |
 
 Old files stay loadable: new fields (`i_cw_pe`) get their defaults, and
 stored selection values that left a list are mapped (H1).
@@ -74,10 +80,9 @@ Rules check outcomes:
 | H2 (D2 = 1.1 × D1) | Needs the D2 columns of IEC 60364-5-52 Tables B.52.2–B.52.5, which are not in the repository; values from memory are not good enough for a rating table |
 | H7 with L7 (IS 1180 433 V transformers, voltage drop from the origin) | Changes the library and the voltage-drop definition; needs an owner decision |
 | M2 (adiabatic curve to 10 s) | The adiabatic equation ignores heat loss, so beyond 5 s it is conservative; no unsafe result. Left as is |
-| M3 (motors as current sources) | Moving to `pp.create_motor` changes the short-circuit model of every motor; separate change |
-| M4 (X0 = 4 X1 for neutral/core CPE) | Needs a referenced source or geometry model |
-| M5, M6, M7 (making capacity, disconnection time classes, MCB conventional time) | New rules or settings; behaviour decisions |
-| M9 (3x4 2XWY armour 213 mm²) | Needs the manufacturer's value |
-| M10, M11 (transformer and generator defaults) | Affect only new elements; to be done with the library review |
-| L3 (PVC > 300 mm²), L4 (UG armoured capacitance), L8 (TD label) | Latent or cosmetic |
-| L5 (bare OH conductor Tf 250 °C) | Table A.54.5 gives 500/300 °C (visible, restricted areas), 200 °C (normal) or 150 °C (fire risk); the right column depends on the installation, so it needs a decision |
+| M3 (motors as current sources) | Not changed (owner, 2026-12-06): the motor model only affects the short-circuit contribution (κ = 1 instead of about 1.3 for ip); the effect is small |
+| M4 (X0 = 4 X1 for neutral/core CPE) | Open: reference data (IEC 60909-2) now in the owner's reference folder; decision pending |
+| M5 (making capacity) | Not required (owner, 2026-12-06): cases where ip exceeds Icm are rare in distribution networks |
+| M6, M7 (disconnection time classes, MCB conventional time) | Open: owner decision pending |
+| M9: 3x1.5 and 3x2.5 2XWY | Same diameter error in the source sheet (52 and 60 mm); not in the catalogue, left as is |
+| L4 (UG armoured capacitance) | Open; matters only for MV charging current |
