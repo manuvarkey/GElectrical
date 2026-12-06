@@ -103,19 +103,27 @@
       </template>
       <template #end>
         <div class="coordination__side">
-          <label class="eui-hint" :for="`${uid}-tab`">Curve</label>
-          <select
-            :id="`${uid}-tab`"
-            v-model="tabIndex"
-            class="eui-input"
-            :disabled="!data.tabs.length"
-            data-testid="coordination-tab"
-          >
-            <option v-for="(item, index) in data.tabs" :key="`${item.uid}.${item.curve}`" :value="index">
-              {{ item.title }}
-            </option>
-          </select>
-          <template v-if="tab">
+          <!-- Same dropdown as the inspector's selection fields; the chosen
+               curve names itself, so the caption is for assistive technology only -->
+          <label class="eui-visually-hidden" :for="`${uid}-tab`">Curve</label>
+          <div class="coordination__tab-row">
+            <QSelect
+              v-model="tabIndex"
+              class="eui-compact coordination__tab"
+              dense
+              outlined
+              options-dense
+              hide-bottom-space
+              :for="`${uid}-tab`"
+              :options="tabOptions"
+              emit-value
+              map-options
+              :disable="!data.tabs.length"
+              data-testid="coordination-tab"
+            />
+          </div>
+          <!-- Only the curve's fields and parameters scroll; the curve choice stays in view -->
+          <div v-if="tab" class="coordination__details">
             <EuiPropertyInspector
               v-if="tab.element.fields.length"
               :fields="tab.element.fields"
@@ -134,7 +142,7 @@
               data-testid="coordination-parameters"
               @change="emit('parameter-change', tab.uid, tab.curve, $event)"
             />
-          </template>
+          </div>
         </div>
       </template>
     </SplitPane>
@@ -155,7 +163,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import { QBtn, QMenu } from "quasar";
+import { QBtn, QMenu, QSelect } from "quasar";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
 import { useChartExport } from "../chartExport";
@@ -195,6 +203,7 @@ const exportPdf = useChartExport();
 const uid = useId();
 const graphId = ref<"line" | "ground">("line");
 const tabIndex = ref(0);
+const tabOptions = computed(() => (props.data?.tabs ?? []).map((item, index) => ({ value: index, label: item.title })));
 
 const modes = computed(() => {
   const graphs = props.data?.graphs ?? {};
@@ -300,8 +309,25 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
   min-width: 0;
   min-height: 0;
 }
+/* The curve choice stays at the top; the details below scroll on their own */
 .coordination__side {
+  overflow: hidden;
+}
+/* Same side room as the inspector rows below, and the same scroll bar
+   gutter as the details, so the select lines up with the fields */
+.coordination__tab-row {
+  flex: none;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.coordination__tab {
+  margin: var(--eui-space-2) var(--eui-space-6) 0;
+}
+.coordination__details {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 .coordination__modes {
   display: flex;

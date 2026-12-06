@@ -148,6 +148,17 @@ export function useShell(client: BackendClient = useBackendClient()) {
     }
   }
   const version = ref("");
+  /** Python and main package versions of the backend (About dialog). */
+  const components = ref<Record<string, string>>({});
+
+  /** Opens a web page in the system browser; a refused or failed open shows a notice. */
+  async function openWebPage(url: string) {
+    try {
+      await openUrl(url);
+    } catch (error) {
+      notifications.notify({ tone: "danger", title: "Could not open the link", text: `${url}: ${String(error)}` });
+    }
+  }
   const pointer = ref<[number, number] | null>(null);
   const zoom = ref(1);
   const schematic = ref<SchematicHandle | null>(null);
@@ -508,8 +519,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "report-settings":
         void report.open();
         break;
-      case "mcp-copy":
-        void mcp.copyConfig();
+      case "mcp-connect":
+        dialogs.state.connect = true;
+        void mcp.load();
+        break;
+      case "mcp-access":
+        void mcp.toggleAccess();
         break;
       case "mcp-reload-skills":
         void mcp.refreshSkills();
@@ -524,7 +539,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
         void properties.openCoordination();
         break;
       case "help":
-        void openUrl(HELP_URL);
+        void openWebPage(HELP_URL);
         break;
       case "about":
         dialogs.state.about = true;
@@ -580,6 +595,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
       d.path ||
       d.recent ||
       d.about ||
+      d.connect ||
       d.shortcuts ||
       d.renumber ||
       d.link ||
@@ -645,7 +661,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
         void showWindow().catch(() => undefined);
       }
       await mcp.load();
-      version.value = (await client.info().catch(() => null))?.version ?? "";
+      const info = await client.info().catch(() => null);
+      version.value = info?.version ?? "";
+      components.value = info?.components ?? {};
       await onCloseRequested(
         () => {
           // Panel widths and dialog sizes are saved before the window closes
@@ -690,6 +708,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     inspectorTab,
     settingsOpen,
     version,
+    components,
+    openWebPage,
     pointer,
     zoom,
     schematic,

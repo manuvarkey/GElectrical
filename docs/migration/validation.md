@@ -2121,3 +2121,50 @@ application menu. Report: 20 mm margins, full-width tables, logo left.
 | Dev app | Ribbon tabs, MCP page, default logo into a project and onto the cover (left), Reports page apply = one "Update project settings" entry; tables measured at the full text width in the sample report preview |
 
 Not run: sidecar bundle, WeasyPrint executable route, an exported PDF check of the 20 mm margins.
+
+## 2026-12-06 — Ribbon MCP status, load profile button, links, About dialog, theme toggle (ADR 0031 item 16, `feat/report-settings` working tree)
+
+Ribbon status items are tinted read-out panels with a tone dot and detail
+lines (no hover, focus or press). The load profile field button opens the
+load profile editor on the field's profile. Web links go through
+`openWebPage`, which shows a notice on failure; the opener scope allows the
+bare documentation address (the opener matches the raw URL against its
+globs, so `https://gelectrical.readthedocs.io` never matched `…/*`), the
+website, issues, licence and author mail. About dialog with logo,
+description, links, credits, component versions (`runtime.info`
+`components`) and licence. The theme toggle is apart from the panel toggles
+in the title bar.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passed (ribbon status test and story updated, App MCP test reads the detail lines) |
+| `pixi run -e test test-services` | 202 passed, 12 skipped (`runtime.info` reports components) |
+| `npm run e2e` (full) | 28 passed (About tabs and versions, Documentation from the Settings ribbon, MCP status text) |
+| `cargo check` (`modern/src-tauri`) | Passed (capability scope change) |
+| `npm run build-storybook` | Passed |
+| Dev app | Assistant status panel in light and dark; theme toggle apart in the title bar; About tabs with backend component versions; *Edit load profile* on load X1 of `sample.gepro` opened the editor on its profile (not the first) |
+
+Not run: the Documentation and About links inside the Tauri window (`npm run tauri:dev`); the scope fix follows from the opener plugin source (`tauri-plugin-opener` 2.7.3 `scope.rs`).
+
+## 2026-12-06 — Assistant tab, ribbon widths, version 2.0.0, report table widths, curve and load profile lists (ADR 0031 items 17–18, `feat/report-settings` working tree)
+
+Assistant tab last, with *MCP server* (start/stop, status, access toggle),
+*Connection* (*Connect* dialog, MCP settings), *Skills* and *Review*. Large
+ribbon buttons 68 px and small ones 112 px; captions *User manual* and
+*About*. Version 2.0.0 (GitHub's last release is v1.1.2). About author:
+name and Central Public Works Department. Report cells `box-sizing:
+border-box`. Coordination curve choice as a Quasar select, caption hidden
+visually; menus reserve their scroll bar. Load profile list in library-tree
+rows; *From library…* dialog with search, `CategoryTree` (now shared with
+the database dialog) and a preview.
+
+| Check | Result |
+| --- | --- |
+| Report tables (WeasyPrint layout of `sample`, `kerala_inspectorate_sample`, `voltage_test`; `sample` also on A3 landscape, A5 and Letter) | Before: `element_fields` +26.7 px, `boq_lines` +44.8 px, `boq_loads` +24.8 px, `boq_nodes` +52.8 px past the right margin. After: every table exactly the text width (642.5 px on A4) |
+| `pixi run -e test test` | 576 passed, 12 skipped (version 2.0.0, report CSS) |
+| `npm run check` | Passed (App MCP test: button order, access toggle, Connect snippets with the token masked) |
+| `npm run build-storybook` | Passed |
+| `npm run e2e` | 27 passed in the full run; the coordination test failed on an assertion reading the select's text, fixed to read its value, then it and the load profile test passed |
+| Dev app | Assistant tab layout; Connect dialog; button widths measured (68/112 px on Home, Settings, Assistant); curve select menu; profile list and library search, tree and preview; coordination side pane: the curve select stays at the top while the details scroll (A1-Q3 of `sample.gepro`), its right edge equal to the fields' (952 px) |
+
+Not run: Tauri window checks of the Connect copy buttons and links.

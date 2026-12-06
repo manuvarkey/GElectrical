@@ -395,17 +395,42 @@ describe("App shell", () => {
     await flushPromises();
     expect(transport.calls.find((c) => c.method === "mcp.configure")?.params).toEqual({ values: { enabled: true } });
     expect(wrapper.get('[data-command="mcp-status"]').text()).toContain("Stopped");
+    // Start/stop sits left of the status; access toggles while stopped
+    const ids = wrapper.findAll(".eui-ribbon [data-command]").map((item) => item.attributes("data-command"));
+    expect(ids.indexOf("mcp-toggle")).toBeLessThan(ids.indexOf("mcp-status"));
+    expect(ids.indexOf("mcp-status")).toBeLessThan(ids.indexOf("mcp-access"));
+    expect(wrapper.get('[data-command="mcp-access"]').text()).toContain("Read only");
+    await wrapper.get('[data-command="mcp-access"]').trigger("click");
+    await flushPromises();
+    expect(transport.mcp.access).toBe("read-write");
+    expect(wrapper.get('[data-command="mcp-access"]').text()).toContain("Read and write");
+    await wrapper.get('[data-command="mcp-access"]').trigger("click");
+    await flushPromises();
+    expect(transport.mcp.access).toBe("read");
+    // Connect: how-to and snippets with the token masked
+    await wrapper.get('[data-command="mcp-connect"]').trigger("click");
+    await flushPromises();
+    const snippet = document.querySelector('[data-testid="connect-snippet"]')!;
+    expect(snippet.textContent).toContain("claude mcp add --transport http gelectrical");
+    expect(snippet.textContent).not.toContain(transport.mcp.token as string);
+    document.querySelector<HTMLButtonElement>('[data-testid="connect-tab-json"]')!.click();
+    await flushPromises();
+    expect(document.querySelector('[data-testid="connect-snippet"]')!.textContent).toContain("mcpServers");
+    document.querySelector<HTMLButtonElement>('.eui-dialog [aria-label="Close dialog"]')!.click();
+    await flushPromises();
     await wrapper.get('[data-command="mcp-toggle"]').trigger("click");
     await flushPromises();
     expect(transport.mcp.running).toBe(true);
     const state = wrapper.get('[data-command="mcp-status"]');
     expect(state.text()).toContain("Running");
-    expect(state.attributes("data-tooltip")).toBe("Read only · 0 requests");
+    expect(state.text()).toContain("Read only");
+    expect(state.text()).toContain("0 requests");
+    expect(state.find("button").exists()).toBe(false);
     // Events update the status without the token
     const { token: _token, ...status } = transport.mcp;
     transport.emit({ event: "mcp_status", ...status, requests: 3, last_tool: "get_state" });
     await flushPromises();
-    expect(wrapper.get('[data-command="mcp-status"]').attributes("data-tooltip")).toBe("Read only · 3 requests");
+    expect(wrapper.get('[data-command="mcp-status"]').text()).toContain("3 requests");
     expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("MCP read only · 3");
   });
 

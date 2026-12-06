@@ -2,12 +2,16 @@
 // Copyright (c) 2026 Manu Varkey
 // Adapted from GEstimator modern/src/components/RibbonToolbar.vue at e4e4fb295899feda5253ba216613c70c1f256d4e
 //
-// Measured ribbon overflow: captions are sized to their best two-line split,
-// then the rightmost commands collapse to icon-only buttons until the groups
+// Measured ribbon overflow: captions are sized to their best two-line split
+// and large buttons share one width (UNIFORM_WIDTH; only a caption that
+// cannot fit grows its button), then the rightmost commands collapse to icon-only buttons until the groups
 // fit, keeping a constant ribbon height. Small commands keep their natural
 // width; the compact ribbon shows every command as an icon already.
 
 let measure: CanvasRenderingContext2D | null | undefined;
+
+/** Width of every large ribbon button whose caption fits (px). */
+export const UNIFORM_WIDTH = 68;
 
 function context() {
   if (measure === undefined) {
@@ -46,7 +50,7 @@ function sizeCaptions(host: HTMLElement) {
     const padding = getComputedStyle(button);
     const total = caption + parseFloat(padding.paddingLeft) + parseFloat(padding.paddingRight);
     button.style.setProperty("--eui-ribbon-caption-width", `${caption}px`);
-    button.style.setProperty("--eui-ribbon-button-width", `${Math.max(52, Math.ceil(total))}px`);
+    button.style.setProperty("--eui-ribbon-button-width", `${Math.max(UNIFORM_WIDTH, Math.ceil(total))}px`);
   }
 }
 

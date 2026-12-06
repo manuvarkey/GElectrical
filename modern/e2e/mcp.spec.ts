@@ -40,16 +40,16 @@ test("an assistant edits the open project through MCP and the user reviews and u
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await expect(dialog.getByTestId("mcp-panel")).toBeVisible();
   await expect(dialog.getByTestId("mcp-panel")).toContainText("Turned off");
-  await expect(state).toHaveText("Turned off");
+  await expect(state).toContainText("Turned off");
   await dialog.getByTestId("mcp-enabled").check();
   await dialog.getByRole("radio", { name: "Read and write" }).click();
   await expect(dialog.getByTestId("mcp-start")).toBeDisabled();
   await dialog.getByTestId("pages-apply").click();
   await expect(dialog).toBeHidden();
-  await expect(state).toHaveText("Stopped");
+  await expect(state).toContainText("Stopped");
   await page.locator('.eui-ribbon [data-command="mcp-toggle"]').click();
-  await expect(state).toHaveText("Running");
-  await expect(state).toHaveAttribute("data-tooltip", /Read and write/);
+  await expect(state).toContainText("Running");
+  await expect(state).toContainText("Read and write");
   await expect(statusBar(page)).toContainText("MCP read and write");
 
   // The assistant's request (JSON-RPC over Streamable HTTP with the token)

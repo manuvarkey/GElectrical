@@ -33,10 +33,14 @@ export interface EuiRibbonCommand {
   /** Chosen option of a choice command. */
   value?: string;
   /**
-   * Status item instead of a command: the icon and label show a state (not
-   * a button, announced politely when it changes); the tone colours the icon.
+   * Status item instead of a command: a tinted panel with a tone dot, the
+   * label as the state and `details` below it. It is not a button (no
+   * hover, focus or press) and is announced politely when it changes; the
+   * icon is not shown.
    */
   status?: EuiRibbonStatusTone;
+  /** Lines under the label of a status item (for example the access mode and a count). */
+  details?: string[];
 }
 
 /** Option of a choice command. */

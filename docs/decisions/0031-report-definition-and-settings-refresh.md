@@ -127,16 +127,56 @@ colours (0.3 s), turns the arrow (0.28 s) and fades the outline (0.36 s).
 14. A **Settings** ribbon tab holds project settings, load profiles, program
     settings, documentation, keyboard shortcuts and About. *Drawing PDF*
     and *Print* move to an *Output* group on Home. The **Assistant** tab
-    shows the MCP server state (an `EuiRibbon` status item), start/stop,
+    shows the MCP server state (an `EuiRibbon` status item: a tinted
+    read-out panel with a tone dot and detail lines, styled so that it does
+    not read as a button), start/stop,
     MCP settings, copy configuration, the skill set (an `EuiRibbon` choice
     command with a menu), reload skills and the skills folder. The
     application menu no longer lists report and MCP settings.
+    In the title bar the theme toggle stands apart from the joined group of
+    the three panel toggles.
 
 ### Dropdowns
 
 15. The Quasar bridge turns off the transitions and animations of options,
     the dropdown arrow, field outlines and labels; menus already opened
     without transition.
+
+### Corrections
+
+16. **Corrections (2026-12-06).** The inspector button of a load profile
+    field opens the load profile editor on that profile (*Edit load
+    profile*, in place of *Display graph*; the inline preview stays; curve
+    fields keep *Display graph*). Web links go through one helper that shows
+    a notice when the shell refuses or fails to open them; the opener scope
+    now also allows the bare documentation address (the missing trailing
+    slash made *Documentation* do nothing in the desktop app), the website,
+    issues, licence and author mail address. The About dialog brings back
+    the legacy dialog's logo, description, website, author and licence and
+    adds tabs for credits, component versions (`runtime.info`
+    `components`, read from package metadata) and the licence.
+17. **Corrections (2026-12-06, second pass).** The Assistant tab is the
+    last ribbon tab; its groups are *MCP server* (start/stop left of the
+    status, access toggle), *Connection* (*Connect* dialog, MCP settings),
+    *Skills* and *Review*; *Copy configuration* gave way to *Connect*.
+    Large ribbon buttons share one width (68 px; only a caption that cannot
+    fit widens its button); the help and About captions are *User manual*
+    and *About*. The application version is 2.0.0, the next major version
+    after the last GitHub release (v1.1.2). The About author entry names
+    only the Central Public Works Department. Report table cells use
+    `box-sizing: border-box`: WeasyPrint added cell padding and borders to
+    percentage column widths, so fixed-layout tables overflowed the right
+    margin by 25–53 px; every table now measures the text width exactly.
+18. **Corrections (2026-12-06, third pass).** Small ribbon buttons share
+    one width too (112 px minimum). The coordination view's curve choice is
+    a Quasar select like the inspector's selection fields; its caption is
+    for assistive technology only, since the chosen curve names itself.
+    It stays at the top of the side pane while only the curve's fields and
+    parameters scroll, and lines up with the field column.
+    Quasar menus keep room for their scroll bar (`scrollbar-gutter:
+    stable`). The load profile list uses the rows of the library trees, and
+    *From library…* opens a library dialog with search, the category tree
+    of the database dialog (`CategoryTree`, shared with it) and a preview.
 
 ## Alternatives considered
 

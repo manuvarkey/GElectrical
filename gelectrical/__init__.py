@@ -30,5 +30,5 @@ The legacy GTK application was retired in M15 (ADR 0030; branch
 ``archive/gtk``).
 """
 
-__version__ = '1'
+__version__ = '2.0.0'
 

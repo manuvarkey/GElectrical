@@ -233,6 +233,12 @@ table, th, td {
   overflow-wrap: anywhere;
 }
 
+/* Column widths include the cell padding and borders, so that percentage
+   columns add up to the table width (WeasyPrint adds them otherwise). */
+th, td {
+  box-sizing: border-box;
+}
+
 table thead th:nth-child(1) {width: 5%;}
 
 thead {

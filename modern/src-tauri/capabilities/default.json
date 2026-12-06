@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core events, the backend commands, clipboard text, file dialogs, window title, show, drag, minimise, maximise and close (client-side title bar), opening the documentation (folders and output files open through the open_local command)",
+  "description": "Main window: core events, the backend commands, clipboard text, file dialogs, window title, show, drag, minimise, maximise and close (client-side title bar), opening the documentation, website, source, issues and licence pages (folders and output files open through the open_local command)",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -23,7 +23,13 @@
     "dialog:allow-save",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://gelectrical.readthedocs.io/*" }, { "url": "https://github.com/manuvarkey/*" }]
+      "allow": [
+        { "url": "https://gelectrical.readthedocs.io" },
+        { "url": "https://gelectrical.readthedocs.io/*" },
+        { "url": "https://manuvarkey.github.io/GElectrical/*" },
+        { "url": "https://github.com/manuvarkey/*" },
+        { "url": "https://www.gnu.org/licenses/*" }
+      ]
     }
   ]
 }

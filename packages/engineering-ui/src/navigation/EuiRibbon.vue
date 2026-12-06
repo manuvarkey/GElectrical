@@ -88,8 +88,16 @@
                 :data-command="command.id"
                 :data-tooltip="tooltip(command)"
               >
-                <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
-                <span class="eui-ribbon__label">{{ command.label }}</span>
+                <span class="eui-ribbon__status-state">
+                  <span class="eui-ribbon__status-dot" aria-hidden="true"></span>
+                  <span class="eui-ribbon__status-label">{{ command.label }}</span>
+                </span>
+                <span
+                  v-for="(line, index) in compact || command.small ? [] : (command.details ?? [])"
+                  :key="index"
+                  class="eui-ribbon__status-detail"
+                  >{{ line }}</span
+                >
               </span>
               <button
                 v-else
@@ -392,8 +400,9 @@ defineExpose({ fit });
   align-items: center;
   justify-content: flex-start;
   gap: 3px;
-  width: var(--eui-ribbon-button-width, auto);
-  min-width: 52px;
+  /* One width for all large buttons (ribbonFit UNIFORM_WIDTH); long captions grow it. */
+  width: var(--eui-ribbon-button-width, 68px);
+  min-width: 68px;
   max-width: 96px;
   padding: 5px var(--eui-space-2) var(--eui-space-1);
   /* Square, inset hover outline keeps hit areas and caption layout stable (GEstimator). */
@@ -439,14 +448,15 @@ defineExpose({ fit });
   max-width: var(--eui-ribbon-caption-width, 86px);
 }
 /* Small commands: icon and caption in a row, three stacked in a column. */
+/* Small commands share one width too (longer labels grow up to the maximum). */
 .eui-ribbon__command--small {
   grid-row: auto;
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
   width: auto;
-  min-width: 30px;
-  max-width: 140px;
+  min-width: 112px;
+  max-width: 160px;
   padding: 0 var(--eui-space-2);
   text-align: start;
 }
@@ -463,52 +473,73 @@ defineExpose({ fit });
   margin-inline-start: 2px;
   vertical-align: middle;
 }
-/* Status items: icon and label like a command, not interactive. */
+/* Status items: a tinted read-out panel with a tone dot, not a button
+   (default cursor, no hover, focus or press state). */
 .eui-ribbon__status {
   grid-row: span 3;
+  align-self: center;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 3px;
-  min-width: 52px;
-  max-width: 110px;
-  padding: 5px var(--eui-space-2) var(--eui-space-1);
-  color: var(--eui-text);
-  text-align: center;
-  cursor: default;
-}
-.eui-ribbon__status--small {
-  grid-row: auto;
-  flex-direction: row;
+  justify-content: center;
+  gap: 2px;
+  min-width: 96px;
   max-width: 160px;
-  padding: 0 var(--eui-space-2);
+  margin: 0 var(--eui-space-1);
+  padding: var(--eui-space-1) var(--eui-space-3);
+  border: var(--eui-border-width) solid var(--eui-border-soft);
+  border-radius: var(--eui-radius);
+  background: var(--eui-raised);
+  color: var(--eui-text);
+  cursor: default;
+  user-select: none;
+  --eui-ribbon-status-dot: var(--eui-text-muted);
 }
-.eui-ribbon__status--neutral .eui-icon {
+.eui-ribbon__status-state {
+  display: flex;
+  align-items: center;
+  gap: var(--eui-space-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.eui-ribbon__status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--eui-ribbon-status-dot);
+}
+.eui-ribbon__status-label,
+.eui-ribbon__status-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eui-ribbon__status-detail {
   color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
 }
-.eui-ribbon__status--info .eui-icon {
-  color: var(--eui-icon-accent);
+.eui-ribbon__status--info {
+  background: var(--eui-info-soft);
+  --eui-ribbon-status-dot: var(--eui-icon-accent);
 }
-.eui-ribbon__status--success .eui-icon {
-  color: var(--eui-success);
+.eui-ribbon__status--success {
+  background: var(--eui-success-soft);
+  --eui-ribbon-status-dot: var(--eui-success);
 }
-.eui-ribbon__status--warning .eui-icon {
-  color: var(--eui-warning);
+.eui-ribbon__status--warning {
+  background: var(--eui-warning-soft);
+  --eui-ribbon-status-dot: var(--eui-warning);
 }
-.eui-ribbon__status--danger .eui-icon {
-  color: var(--eui-danger);
+.eui-ribbon__status--danger {
+  background: var(--eui-danger-soft);
+  --eui-ribbon-status-dot: var(--eui-danger);
 }
+.eui-ribbon__status--small,
 .eui-ribbon--compact .eui-ribbon__status {
   grid-row: auto;
-  flex-direction: row;
-  max-width: none;
-  padding: 0 var(--eui-space-2);
-}
-.eui-ribbon--compact .eui-ribbon__status .eui-ribbon__label {
-  display: block;
-  height: auto;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 200px;
+  padding: 1px var(--eui-space-2);
 }
 /* Icon-only commands: collapsed when space runs out, or the compact ribbon. */
 .eui-ribbon__command[data-mini],

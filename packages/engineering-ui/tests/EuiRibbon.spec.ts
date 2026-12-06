@@ -130,7 +130,14 @@ describe("EuiRibbon", () => {
             id: "server",
             label: "Server",
             commands: [
-              { id: "state", label: "Running", icon: "link", status: "success", tooltip: "Read only, 3 requests" },
+              {
+                id: "state",
+                label: "Running",
+                icon: "link",
+                status: "success",
+                details: ["Read only", "3 requests"],
+                tooltip: "Read only, 3 requests",
+              },
               {
                 id: "set",
                 label: "Skill set",
@@ -153,6 +160,8 @@ describe("EuiRibbon", () => {
     const state = wrapper.get('[data-command="state"]');
     expect(state.attributes("role")).toBe("status");
     expect(state.text()).toContain("Running");
+    expect(state.findAll(".eui-ribbon__status-detail").map((line) => line.text())).toEqual(["Read only", "3 requests"]);
+    expect(state.attributes("tabindex")).toBeUndefined();
     const choice = wrapper.get('[data-command="set"]');
     expect(choice.attributes("aria-label")).toBe("Skill set: Generic");
     expect(choice.attributes("tabindex")).toBe("0");

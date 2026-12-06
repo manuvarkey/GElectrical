@@ -85,6 +85,7 @@ def backend():
 def test_requests_responses_and_shutdown(backend):
     info = backend.response(backend.send('runtime.info'))['result']
     assert info['protocol'] == 1 and 'drawing.insert' in info['methods']
+    assert info['components']['Python'] and info['components']['pandapower']
     state = backend.response(backend.send('project.open', {'path': SAMPLE}))['result']
     assert state['session'] == 'main' and not state['dirty']
     identity = backend.send('shutdown')

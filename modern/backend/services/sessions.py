@@ -3,6 +3,9 @@
 
 """Session management and runtime information"""
 
+import platform
+from importlib import metadata
+
 from gelectrical import __version__
 
 from .. import registry
@@ -10,11 +13,27 @@ from ..protocol import EVENTS, ERROR_CODES, MAX_LINE_LENGTH, MAX_ID_LENGTH
 from ..registry import runtime_method
 
 
+# Display name -> distribution name
+COMPONENTS = {'pandapower': 'pandapower', 'NumPy': 'numpy', 'pandas': 'pandas', 'SciPy': 'scipy',
+              'WeasyPrint': 'WeasyPrint', 'Jinja2': 'Jinja2', 'MCP SDK': 'mcp'}
+
+
+def component_versions():
+    """Versions of Python and the main packages (from package metadata, nothing imported)"""
+    out = {'Python': platform.python_version()}
+    for label, name in COMPONENTS.items():
+        try:
+            out[label] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            pass
+    return out
+
+
 @runtime_method('runtime.info')
 def info(ctx):
-    """Backend version, limits, events and the method list"""
+    """Backend version, component versions, limits, events and the method list"""
     return {'name': 'GElectrical backend', 'version': __version__,
-            'protocol': 1,
+            'protocol': 1, 'components': component_versions(),
             'limits': {'line_length': MAX_LINE_LENGTH, 'id_length': MAX_ID_LENGTH},
             'events': list(EVENTS), 'error_codes': list(ERROR_CODES),
             'methods': sorted(registry.METHODS)}

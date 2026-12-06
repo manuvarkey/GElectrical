@@ -10,6 +10,11 @@ import { openPath, writeClipboard } from "../services/native";
 import type { McpSettings, McpStatus } from "../services/types";
 import type { Notice } from "./useWorkspace";
 
+/** Claude Code command that adds the server (streamable HTTP with the token header). */
+export function claudeCodeCommand(status: Pick<McpStatus, "url" | "token">): string {
+  return `claude mcp add --transport http gelectrical ${status.url} --header "Authorization: Bearer ${status.token ?? ""}"`;
+}
+
 /** Client configuration for assistants that accept an MCP server URL with headers. */
 export function clientConfig(status: Pick<McpStatus, "url" | "token">): string {
   return JSON.stringify(
@@ -105,6 +110,25 @@ export function createMcp(
     notify({ tone: "success", title: "MCP client configuration copied" });
   }
 
+  /** Copies one connection snippet (Connect dialog). */
+  async function copyText(text: string, title: string) {
+    await writeClipboard(text);
+    notify({ tone: "success", title });
+  }
+
+  /** Read only <-> read and write (only while the server is stopped; the backend enforces it). */
+  async function toggleAccess() {
+    const s = status.value;
+    if (!s || s.running) return;
+    const access = s.access === "read" ? "read-write" : "read";
+    if (await run(() => client.mcpConfigure({ access }), "MCP access not changed"))
+      notify({
+        tone: "info",
+        title: access === "read" ? "Assistants: read only" : "Assistants: read and write",
+        text: access === "read" ? undefined : "Assistants may edit, analyse, save and export the open project.",
+      });
+  }
+
   async function openSkillsFolder() {
     try {
       await openPath((await client.mcpSkillsFolder()).path);
@@ -142,6 +166,8 @@ export function createMcp(
     stop,
     toggle,
     copyConfig,
+    copyText,
+    toggleAccess,
     openSkillsFolder,
     refreshSkills,
     setSkillLibrary,

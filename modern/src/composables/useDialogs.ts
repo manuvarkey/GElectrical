@@ -11,6 +11,8 @@ interface DialogState {
   unsaved: { names: string[]; resolve: (choice: UnsavedChoice) => void } | null;
   path: { request: PathRequest; resolve: (path: string | null) => void } | null;
   about: boolean;
+  /** Connect an AI assistant (MCP connection details). */
+  connect: boolean;
   recent: boolean;
   shortcuts: boolean;
   renumber: boolean;
@@ -21,6 +23,7 @@ const state = reactive<DialogState>({
   unsaved: null,
   path: null,
   about: false,
+  connect: false,
   recent: false,
   shortcuts: false,
   renumber: false,

@@ -166,9 +166,17 @@ test("load profile editor (D01), profile choice and inline graph (D02, C09)", as
   await ribbon(page, "Settings", "load-profiles");
   const dialog = page.getByRole("dialog", { name: "Load profiles" });
   await expect(dialog.getByTestId("profile-list")).toBeVisible();
-  const before = await dialog.getByTestId("profile-list").locator("option").count();
-  await dialog.getByTestId("profile-library").selectOption({ index: 3 });
-  await expect(dialog.getByTestId("profile-list").locator("option")).toHaveCount(before + 1);
+  const rows = dialog.getByTestId("profile-list").getByRole("option");
+  const before = await rows.count();
+  // Library: search, the category tree and a preview; Add copies the profile
+  await dialog.getByTestId("profile-from-library").click();
+  const library = page.getByRole("dialog", { name: "Add load profile from library" });
+  await library.getByTestId("profile-library-search").fill("Hospital");
+  await library.getByTestId("profile-library").locator("[data-item]").first().click();
+  await library.getByRole("button", { name: "Add" }).click();
+  await expect(library).toBeHidden();
+  await expect(rows).toHaveCount(before + 1);
+  await expect(rows.filter({ hasText: "Hospital" }).first()).toHaveAttribute("aria-selected", "true");
   await dialog.getByTestId("profile-title").fill("Imported profile");
   await dialog.getByTestId("profile-title").press("Tab");
   await dialog.getByTestId("profile-add").click();
@@ -207,7 +215,9 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   const dialog = page.getByRole("dialog", { name: "Coordination view" });
   await expect(dialog.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
   const tabs = dialog.getByTestId("coordination-tab");
-  const titles = await tabs.locator("option").allTextContents();
+  await tabs.click();
+  const menu = page.getByRole("listbox");
+  const titles = await menu.getByRole("option").allTextContents();
   const session = await activeSession(page.request);
   const uids = (await sheetOf(page.request)).elements.map((e) => e.uid);
   const data = await backend<{ tabs: { title: string; uid: string }[] }>(
@@ -218,8 +228,8 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   );
   expect(titles.map((t) => t.trim())).toEqual(data.tabs.map((t) => t.title));
 
-  const index = titles.findIndex((t) => t.trim() === "A1-Q1 - L");
-  await tabs.selectOption(String(index));
+  await menu.getByRole("option", { name: "A1-Q1 - L", exact: true }).click();
+  await expect(tabs).toHaveValue("A1-Q1 - L");
   const parameter = dialog.getByTestId("coordination-parameters").locator('[data-field="i_r"] input');
   await parameter.fill("0.8");
   await parameter.press("Enter");
@@ -230,6 +240,7 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   await isc.fill("36");
   await isc.press("Enter");
   await expectUndo(page.request, "Modify 'Isc' field  of 'Circuit Breaker' element");
+  const index = data.tabs.findIndex((t) => t.title === "A1-Q1 - L");
   expect((await fieldsOf(page, data.tabs[index]!.uid)).Isc).toBe(36);
 
   await dialog.getByLabel("Ground protection").check();

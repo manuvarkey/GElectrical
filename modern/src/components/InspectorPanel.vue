@@ -193,6 +193,7 @@ import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { fieldGraph, isResultGraph, resultGraph, type GraphView } from "../charts";
 import { formatResult, resultSummary } from "../format";
+import type { FieldActionId } from "../composables/useProperties";
 import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type {
   CurveData,
@@ -261,16 +262,18 @@ const emit = defineEmits<{
   edit: [uid: string, code: string];
   /** Load from database for these elements. */
   database: [uids: string[]];
-  /** Curve field actions of the legacy field view: load a data file or edit the parameters. */
-  "field-action": [uid: string, code: string, action: "load" | "parameters"];
+  /** Field actions: load a curve data file, edit curve parameters, or edit the field's load profile. */
+  "field-action": [uid: string, code: string, action: FieldActionId];
   /** Show a graph in the graph dialog. */
   graph: [graph: GraphView];
 }>();
 
 /**
- * Buttons of graph and data fields (legacy field view): load a data file
- * (editable curves only), edit the parameters (curves with parameters) and
- * display the graph in a larger window.
+ * Buttons of graph and data fields (legacy field view). Curves: load a data
+ * file (editable curves only), edit the parameters (curves with parameters)
+ * and display the graph in a larger window. Load profiles (graph fields):
+ * open the load profile editor on the field's profile; the inline preview
+ * shows the graph.
  */
 const fieldActions = computed<Record<string, EuiFieldAction[]>>(() => {
   const element = props.element;
@@ -304,7 +307,15 @@ const fieldActions = computed<Record<string, EuiFieldAction[]>>(() => {
         },
         graph,
       ];
-    } else if (field.type === "graph") out[field.code] = [graph];
+    } else if (field.type === "graph")
+      out[field.code] = [
+        {
+          id: "profiles",
+          label: "Edit load profile",
+          icon: "edit",
+          tooltip: "Open the load profile editor on this profile",
+        },
+      ];
   }
   return out;
 });
@@ -316,7 +327,7 @@ function onFieldAction(code: string, id: string) {
     const field = element.field_schema.find((f) => f.code === code);
     const graph = field && fieldGraph(field, element.fields[code], props.profiles);
     if (graph) emit("graph", graph);
-  } else if (id === "load" || id === "parameters") emit("field-action", element.uid, code, id);
+  } else if (id === "load" || id === "parameters" || id === "profiles") emit("field-action", element.uid, code, id);
 }
 
 /** Spoken form of a time-series summary. */

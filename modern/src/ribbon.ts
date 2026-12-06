@@ -272,89 +272,6 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
       ],
     },
     {
-      id: "assistant",
-      label: "Assistant",
-      groups: [
-        {
-          id: "mcp",
-          label: "MCP server",
-          commands: [
-            mcpStatus(state),
-            {
-              id: "mcp-toggle",
-              label: state.mcpRunning ? "Stop server" : "Start server",
-              icon: state.mcpRunning ? "stop" : "play",
-              pressed: !!state.mcpRunning,
-              disabled: offline || !state.mcpAvailable,
-              tooltip: state.mcpRunning
-                ? "Stop the local MCP server; assistants lose access"
-                : "Let AI assistants on this computer read (and, if allowed, edit) the open project",
-            },
-            {
-              id: "mcp-settings",
-              label: "MCP settings",
-              icon: "settings",
-              disabled: offline || !state.mcpAvailable,
-              tooltip: "Enable the server, access mode, port and connection token (program settings)",
-            },
-            {
-              id: "mcp-copy",
-              label: "Copy configuration",
-              icon: "copy",
-              disabled: offline || !state.mcpAvailable,
-              tooltip: "Copies the client configuration (address and token) for the assistant's MCP settings",
-            },
-          ],
-        },
-        {
-          id: "skills",
-          label: "Skills",
-          commands: [
-            {
-              id: "mcp-skill-set",
-              label: "Skill set",
-              icon: "book",
-              keepLabel: true,
-              disabled: offline || !state.mcpAvailable || !state.skillLibraries?.length,
-              tooltip: "Skills offered to assistants: guidance for the kind of work and the standards used",
-              options: (state.skillLibraries ?? []).map((item) => ({ value: item.id, label: item.name })),
-              value: state.skillLibrary ?? "",
-            },
-            {
-              id: "mcp-reload-skills",
-              label: "Reload skills",
-              icon: "refresh",
-              small: true,
-              disabled: offline || !state.mcpAvailable,
-              tooltip: "Reads the skill sets again (after editing files in the skills folder)",
-            },
-            {
-              id: "mcp-skills-folder",
-              label: "Skills folder",
-              icon: "folder",
-              small: true,
-              disabled: offline || !state.mcpAvailable,
-              tooltip: "Opens the folder of your own skill sets",
-            },
-          ],
-        },
-        {
-          id: "review",
-          label: "Review",
-          commands: [
-            {
-              id: "ai-changes",
-              label: state.aiChanges ? `AI changes (${state.aiChanges})` : "AI changes",
-              icon: "edit",
-              pressed: !!state.aiPanel,
-              disabled: offline,
-              tooltip: "Changes made by AI assistants since the last review; each can be undone",
-            },
-          ],
-        },
-      ],
-    },
-    {
       id: "settings",
       label: "Settings",
       groups: [
@@ -394,9 +311,15 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
           id: "help",
           label: "Help",
           commands: [
-            { id: "help", label: "Documentation", icon: "help", shortcut: "F1", tooltip: "Opens the user manual" },
+            {
+              id: "help",
+              label: "User manual",
+              icon: "help",
+              shortcut: "F1",
+              tooltip: "Opens the GElectrical documentation",
+            },
             { id: "shortcuts", label: "Keyboard shortcuts", icon: "keyboard", shortcut: "Ctrl+?" },
-            { id: "about", label: "About GElectrical", icon: "info" },
+            { id: "about", label: "About", icon: "info", tooltip: "Version, credits and licence of GElectrical" },
           ],
         },
       ],
@@ -450,27 +373,126 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
         },
       ],
     },
+    {
+      id: "assistant",
+      label: "Assistant",
+      groups: [
+        {
+          id: "mcp",
+          label: "MCP server",
+          commands: [
+            {
+              id: "mcp-toggle",
+              label: state.mcpRunning ? "Stop server" : "Start server",
+              icon: state.mcpRunning ? "stop" : "play",
+              pressed: !!state.mcpRunning,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: state.mcpRunning
+                ? "Stop the local MCP server; assistants lose access"
+                : "Let AI assistants on this computer read (and, if allowed, edit) the open project",
+            },
+            mcpStatus(state),
+            {
+              id: "mcp-access",
+              label: state.mcpReadOnly ? "Read only" : "Read and write",
+              icon: state.mcpReadOnly ? "search" : "edit",
+              disabled: offline || !state.mcpAvailable || !!state.mcpRunning,
+              tooltip: state.mcpRunning
+                ? "Stop the server to change what assistants may do"
+                : state.mcpReadOnly
+                  ? "Assistants can inspect the project and results; click to also allow edits"
+                  : "Assistants can also edit, analyse, save and export; click for read only",
+            },
+          ],
+        },
+        {
+          id: "mcp-connection",
+          label: "Connection",
+          commands: [
+            {
+              id: "mcp-connect",
+              label: "Connect",
+              icon: "link",
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "How to connect an AI assistant, with configuration snippets to copy",
+            },
+            {
+              id: "mcp-settings",
+              label: "MCP settings",
+              icon: "settings",
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Enable the server, access mode, port and connection token (program settings)",
+            },
+          ],
+        },
+        {
+          id: "skills",
+          label: "Skills",
+          commands: [
+            {
+              id: "mcp-skill-set",
+              label: "Skill set",
+              icon: "book",
+              keepLabel: true,
+              disabled: offline || !state.mcpAvailable || !state.skillLibraries?.length,
+              tooltip: "Skills offered to assistants: guidance for the kind of work and the standards used",
+              options: (state.skillLibraries ?? []).map((item) => ({ value: item.id, label: item.name })),
+              value: state.skillLibrary ?? "",
+            },
+            {
+              id: "mcp-reload-skills",
+              label: "Reload skills",
+              icon: "refresh",
+              small: true,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Reads the skill sets again (after editing files in the skills folder)",
+            },
+            {
+              id: "mcp-skills-folder",
+              label: "Skills folder",
+              icon: "folder",
+              small: true,
+              disabled: offline || !state.mcpAvailable,
+              tooltip: "Opens the folder of your own skill sets",
+            },
+          ],
+        },
+        {
+          id: "review",
+          label: "Review",
+          commands: [
+            {
+              id: "ai-changes",
+              label: state.aiChanges ? `AI changes (${state.aiChanges})` : "AI changes",
+              icon: "edit",
+              pressed: !!state.aiPanel,
+              disabled: offline,
+              tooltip: "Changes made by AI assistants since the last review; each can be undone",
+            },
+          ],
+        },
+      ],
+    },
   ];
 }
 
-/** MCP server state as a ribbon status item. */
+/** MCP server state as a ribbon status item (a read-out panel, not a button). */
 function mcpStatus(state: RibbonState): EuiRibbonCommand {
-  if (!state.mcpAvailable)
-    return { id: "mcp-status", label: "Unavailable", icon: "stop", status: "neutral", tooltip: "No MCP support" };
-  if (state.mcpError)
-    return { id: "mcp-status", label: "Error", icon: "error", status: "danger", tooltip: state.mcpError };
+  const item = (
+    label: string,
+    status: EuiRibbonCommand["status"],
+    details: string[],
+    tooltip: string,
+  ): EuiRibbonCommand => ({ id: "mcp-status", label, icon: "link", status, details, tooltip });
+  if (!state.mcpAvailable) return item("Unavailable", "neutral", ["No MCP support"], "This backend has no MCP server");
+  if (state.mcpError) return item("Error", "danger", ["See MCP settings"], state.mcpError);
   if (state.mcpRunning) {
     const access = state.mcpReadOnly ? "Read only" : "Read and write";
     const requests = state.mcpRequests ?? 0;
-    return {
-      id: "mcp-status",
-      label: "Running",
-      icon: "link",
-      status: "success",
-      tooltip: `${access} · ${requests} request${requests === 1 ? "" : "s"}`,
-    };
+    const count = `${requests} request${requests === 1 ? "" : "s"}`;
+    return item("Running", "success", [access, count], `MCP server running: ${access.toLowerCase()}, ${count}`);
   }
   return state.mcpEnabled
-    ? { id: "mcp-status", label: "Stopped", icon: "stop", status: "neutral", tooltip: "Start the server to connect" }
-    : { id: "mcp-status", label: "Turned off", icon: "stop", status: "neutral", tooltip: "Enable it in MCP settings" };
+    ? item("Stopped", "neutral", ["Not accepting connections"], "Start the server to let assistants connect")
+    : item("Turned off", "neutral", ["Enable in MCP settings"], "Turn the server on in Program settings › MCP server");
 }

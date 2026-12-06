@@ -274,7 +274,7 @@ Generated from the service registry
 | `report.definition` | query | - | Report definition (cover fields, paper, ordered sections), section kinds and limits |
 | `report.preview` | query | `definition?`, `include_graphs?` | Report as one self-contained HTML document (a definition and graphs option not yet applied may be given) |
 | `report.set_definition` | command | `definition`, `include_graphs?`, `preview?`, `if_revision?` | Change the report definition (and the graphs option), one undo entry |
-| `runtime.info` | runtime | - | Backend version, limits, events and the method list |
+| `runtime.info` | runtime | - | Backend version, component versions, limits, events and the method list |
 | `session.activate` | runtime | `session` | Mark the session the desktop shows (MCP acts on it) |
 | `session.close` | runtime | `session` | Close a document session (unsaved changes are discarded) |
 | `session.create` | runtime | `session?` | Open a new document session with a new project |

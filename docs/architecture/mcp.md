@@ -171,10 +171,16 @@ apply):
   MCP writes with a stale `if_revision` are rejected.
 - Switching the active document or replacing it (new, open) increments the
   project epoch reported by `get_state`.
-- The **Assistant** ribbon tab shows the server state (a status item:
-  turned off, stopped, running with access and request count, or error),
-  starts and stops the server, copies the client configuration, chooses the
-  skill set (a ribbon choice) and reloads skills or opens the skills folder.
+- The **Assistant** ribbon tab (the last tab) has four groups. *MCP
+  server*: start/stop, the server state (a status item: a tinted read-out
+  panel with a tone dot, not a button; turned off, stopped, running with
+  the access and request count on separate lines, or error) and the access
+  toggle (*Read only* / *Read and write*, only while stopped).
+  *Connection*: *Connect* (dialog `ConnectDialog`: how assistants use the
+  server in three steps, and the Claude Code command, JSON `mcpServers`
+  configuration or endpoint and header to copy; the token is masked on
+  screen, copies carry it) and *MCP settings*. *Skills*: the skill set (a
+  ribbon choice), reload and skills folder. *Review*: AI changes.
   *MCP settings* opens the **MCP server** page of the program settings
   (`McpPanel`: enable, access, port, token, connection, skill set); its
   settings apply with the dialog's Apply (`mcp.configure`), its actions at

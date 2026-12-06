@@ -81,7 +81,8 @@ export function headerActions(state: HeaderState): EuiHeaderAction[] {
 }
 
 export function headerEndActions(state: HeaderState): EuiHeaderAction[] {
-  // One joined group of toggles: shown panels and the dark theme look pressed
+  // Joined group of panel toggles (shown panels look pressed); the theme
+  // toggle stands apart in a group of its own
   const group = "View";
   return [
     {
@@ -114,7 +115,7 @@ export function headerEndActions(state: HeaderState): EuiHeaderAction[] {
       icon: "moon",
       pressed: state.dark,
       tooltip: "Use the dark appearance",
-      group,
+      group: "Appearance",
     },
     {
       id: "shortcuts",

@@ -21,6 +21,9 @@ import type {
   ReportSettings,
 } from "../services/types";
 import type { GraphView } from "../charts";
+
+/** Buttons of graph and data fields in the inspector. */
+export type FieldActionId = "load" | "parameters" | "profiles";
 import type { CurveRequest } from "../components/CurveFieldDialog.vue";
 import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
@@ -283,9 +286,13 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     if (result && curveRequest.value) await loadCurve();
   }
 
-  /** Curve field buttons (legacy field view): load a data file, or edit the parameters in the curve dialog. */
-  function fieldAction(element: ElementDetail, code: string, action: "load" | "parameters") {
+  /**
+   * Field buttons: a curve's data file or parameters (curve dialog), or the
+   * load profile editor on a load profile field's profile.
+   */
+  function fieldAction(element: ElementDetail, code: string, action: FieldActionId) {
     if (action === "load") void loadCurveFile({ uid: element.uid, code });
+    else if (action === "profiles") void openLoadProfiles(String(element.fields[code] ?? ""));
     else editField(element, code);
   }
 
@@ -296,6 +303,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
 
   const profiles = shallowRef<LoadProfiles | null>(null);
   const profileEditor = shallowRef<LoadProfiles | null>(null);
+  /** Profile the editor opens on (a load profile field's value), or "" for the first. */
+  const profileStart = ref("");
   const profileLibrary = shallowRef<LibraryProfile[]>([]);
   const profileError = ref("");
 
@@ -312,10 +321,11 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     { immediate: true },
   );
 
-  async function openLoadProfiles() {
+  async function openLoadProfiles(start = "") {
     const doc = active.value;
     if (!doc) return;
     profileError.value = "";
+    profileStart.value = start;
     try {
       const [current, library] = await Promise.all([
         client.loadProfiles(doc.id),
@@ -480,6 +490,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     profileLibrary,
     profileError,
     openLoadProfiles,
+    profileStart,
     applyLoadProfiles,
     coordination,
     coordinationErrors,

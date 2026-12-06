@@ -219,6 +219,7 @@
     <LoadProfileDialog
       v-if="properties.profileEditor.value"
       :profiles="properties.profileEditor.value"
+      :start="properties.profileStart.value"
       :library="properties.profileLibrary.value"
       :error="properties.profileError.value"
       @close="properties.profileEditor.value = null"
@@ -249,7 +250,20 @@
       @remove="workspace.removeRecent"
       @browse="shell.browse"
     />
-    <AboutDialog v-model="dialogs.state.about" :version="shell.version.value" @open="openUrl" />
+    <ConnectDialog
+      v-model="dialogs.state.connect"
+      :status="mcp.status.value"
+      :busy="mcp.busy.value"
+      @start="mcp.start"
+      @settings="connectSettings"
+      @copy="mcp.copyText"
+    />
+    <AboutDialog
+      v-model="dialogs.state.about"
+      :version="shell.version.value"
+      :components="shell.components.value"
+      @open="shell.openWebPage"
+    />
     <ShortcutsDialog v-model="dialogs.state.shortcuts" />
     <RenumberDialog
       v-model="dialogs.state.renumber"
@@ -267,6 +281,7 @@ import { EuiDocumentRail, EuiHeaderBar, EuiRibbon, EuiTabs } from "@kavilgroup/e
 import { EuiNotifications, EuiStatusBar, EuiTooltips, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import { EuiDropdowns } from "@kavilgroup/engineering-ui/controls";
 import AboutDialog from "./components/AboutDialog.vue";
+import ConnectDialog from "./components/ConnectDialog.vue";
 import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";
 import DatabaseDialog from "./components/DatabaseDialog.vue";
@@ -286,9 +301,10 @@ import UnsavedDialog from "./components/UnsavedDialog.vue";
 import WindowControls from "./components/WindowControls.vue";
 import { displayValues, useSelectionDetail } from "./composables/useSelectionDetail";
 import { useShell, type SchematicHandle } from "./composables/useShell";
+import type { FieldActionId } from "./composables/useProperties";
 import type { BackendClient } from "./services/backend";
 import { CHART_EXPORT } from "./chartExport";
-import { choosePath, isDesktop, openUrl } from "./services/native";
+import { choosePath, isDesktop } from "./services/native";
 
 // Chart dialogs load with ECharts on first use (mounted only while open, so
 // ECharts is not loaded at start-up)
@@ -383,9 +399,15 @@ function onFieldEdit(uid: string, code: string) {
   if (element?.uid === uid) properties.editField(element, code);
 }
 
-function onFieldAction(uid: string, code: string, action: "load" | "parameters") {
+function onFieldAction(uid: string, code: string, action: FieldActionId) {
   const element = detail.element.value;
   if (element?.uid === uid) properties.fieldAction(element, code, action);
+}
+
+/** Connect dialog › MCP settings: the MCP page of the program settings. */
+function connectSettings() {
+  dialogs.state.connect = false;
+  shell.command("mcp-settings");
 }
 
 function onDatabase(uids: string[]) {

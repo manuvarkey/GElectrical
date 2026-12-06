@@ -124,7 +124,14 @@ export const ChoiceAndStatus: Story = {
             id: "server",
             label: "MCP server",
             commands: [
-              { id: "state", label: "Running", icon: "link", status: "success", tooltip: "Read only · 3 requests" },
+              {
+                id: "state",
+                label: "Running",
+                icon: "link",
+                status: "success",
+                details: ["Read only", "3 requests"],
+                tooltip: "MCP server running: read only, 3 requests",
+              },
               { id: "toggle", label: "Stop server", icon: "stop", pressed: true },
             ],
           },

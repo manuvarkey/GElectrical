@@ -78,7 +78,7 @@ Current layout (M9–M12):
 | `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles, result graphs) to the EngineeringUI chart types; no calculation |
 | `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
 | `shortcuts.ts` | Shortcuts window content (A16) |
-| `format.ts`, `links.ts`, `ribbon.ts`, `header.ts` | Display formatting of result values, help URLs, ribbon definition, header bar definition (application menu, common actions) |
+| `format.ts`, `links.ts`, `ribbon.ts`, `header.ts` | Display formatting of result values, web links (keep in step with the Tauri opener scope), ribbon definition, header bar definition (application menu, common actions; panel toggles joined, theme toggle apart) |
 | `chartExport.ts` | PDF export of graph views (`export.chart_pdf`), provided by `App.vue` to the graph components |
 | `../vite/backendBridge.ts` | Dev-server plugin relaying the protocol to `python -m modern.backend` |
 | `../e2e/` | Playwright workflows against the real backend |

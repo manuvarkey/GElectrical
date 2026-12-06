@@ -137,6 +137,8 @@ body.body--light {
    EuiDropdowns listbox (hover/keyboard: soft amber with an amber outline;
    chosen value: amber text). */
 .q-menu {
+  /* Room for the scroll bar, so that it never covers the entries */
+  scrollbar-gutter: stable;
   padding: var(--eui-space-1);
   background: var(--eui-raised);
   color: var(--eui-text);

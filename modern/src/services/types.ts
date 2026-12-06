@@ -91,6 +91,8 @@ export interface RuntimeInfo {
   name: string;
   version: string;
   protocol: number;
+  /** Python and main package versions (display name -> version). */
+  components?: Record<string, string>;
 }
 
 export interface RecentProject {

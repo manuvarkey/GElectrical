@@ -195,10 +195,15 @@ test("help and about", async ({ page }) => {
   await appMenu(page, "about");
   const about = page.getByRole("dialog", { name: "About GElectrical" });
   await expect(about).toBeVisible();
+  await expect(about.getByTestId("about-version")).toContainText("Version");
+  await expect(about).toContainText("Central Public Works Department");
+  await about.getByTestId("about-tab-components").click();
+  await expect(about.getByTestId("about-components")).toContainText("pandapower");
+  await about.getByTestId("about-tab-licence").click();
   await expect(about).toContainText("GNU General Public License");
   await about.getByRole("button", { name: "Close dialog" }).click();
   await expect(about).toBeHidden();
   const popup = page.waitForEvent("popup");
-  await appMenu(page, "help");
+  await ribbon(page, "Settings", "help");
   expect((await popup).url()).toContain("gelectrical.readthedocs.io");
 });
