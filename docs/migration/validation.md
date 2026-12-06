@@ -2269,3 +2269,14 @@ Owner request of 2026-12-06: also apply the Havells cable catalogue 2016, pages 
 | LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
 | Catalogue electrical data against the sheet | Capacitance and 3.5-core neutral sizes equal; reactance differs (sheet 0.08 Ω/km for all sizes, catalogue 0.098–0.071 Ω/km), not changed |
 | `tests/engine/test_calculation_corrections.py` | 32 passed |
+
+## 2026-12-06 — H7 and L7: transformer system voltage, IS 1180 library, voltage drop from the origin (ADR 0036)
+
+Owner decision of 2026-12-06: proceed with the H7 + L7 proposal and update the IS 1180 transformers (IS 1180 (Part 1):2014 in the owner's reference folder).
+
+| Check | Result |
+| --- | --- |
+| `source/transformer.ods` rebuilt with LibreOffice (UNO): IS 1180 rows from Tables 1, 3, 4, 6, levels 1–3, 11/22/33 kV, with formulas | 129 IS 1180 rows (were 26); the 14 standard-type rows equal to the previous CSV apart from the new `vn_lv_sys_kv` column |
+| `tests/engine/test_calculation_corrections.py` (adds old-file system voltage, new defaults, LV buses at the system voltage, ΔV from the origin balanced and 3-phase) | 37 passed |
+| `pixi run -e test test` | 617 passed, 19 failed, 12 skipped: the failures are the baseline comparisons (`test_baseline`, service analysis baseline and report text) of the 8 projects whose voltage drop changes; no other failures |
+| Baseline capture compared with `tests/baseline/` | Only `delv_perc_max` (and the report text showing it) changes, in 8 projects (in `kerala_inspectorate_sample` only the sign of a zero); rules check outcomes identical in all 17 projects and 6 variants. Baseline not updated (owner approval pending) |

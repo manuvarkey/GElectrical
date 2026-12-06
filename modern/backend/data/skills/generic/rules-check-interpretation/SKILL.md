@@ -47,7 +47,7 @@ and make them only when asked. State the limits and assumptions you used.
 | Motor protection by upstream breaker / Motor inrush current coordination | Motor damage and starting curves against the device | Motor protection device, curve selection |
 | Breaker short circuit current < Fault level | Device breaking capacity `Isc` (kA) ≥ maximum fault current downstream | Device with higher `Isc` |
 | Breaker coordination with upstream | Selectivity between a device and its upstream device | Upstream device with higher rating or delay |
-| Voltage drop < X % | Voltage drop at the load node against `max_voltage_drop` | Larger cables, shorter routes, raise source voltage |
+| Voltage drop < X % | Voltage drop at the load node, measured from the origin of its voltage level (transformer LV terminals, grid or generator bus), against `max_voltage_drop` | Larger cables, shorter routes, split the load |
 | Three phase load connected to three phase line | Upstream device poles of a 3-phase load or motor | Use TP/TPN/FP devices |
 
 Short circuit uses IEC 60909 in pandapower; maximum and minimum cases depend

@@ -47,6 +47,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0033](0033-iec60909-voltage-factors.md) | IEC 60909 voltage factors of the line-to-ground calculation follow pandapower (IEC 60909-0:2016) | Accepted (owner, 2026-12-06) |
 | [0034](0034-calculation-corrections-c1-c4.md) | Calculation corrections C1–C4: motor input power and rated current, cable resistance at 20 °C for short circuit, soil thermal resistivity factors | Accepted (owner, 2026-12-06) |
 | [0035](0035-calculation-corrections-high-medium-low.md) | Calculation corrections H1, H3, H4, H6, M1, M8–M14, L1–L3, L5, L6, L8 of the 2026-12-06 audit | Accepted (owner, 2026-12-06) |
+| [0036](0036-transformer-system-voltage-and-voltage-drop.md) | Transformer system voltage apart from the rated voltage, IS 1180 library (all ratings and levels, 11/22/33 kV), voltage drop from the origin of each voltage level | Accepted (owner, 2026-12-06) |
 
 ## Template
 

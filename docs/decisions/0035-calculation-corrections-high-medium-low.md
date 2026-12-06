@@ -78,7 +78,7 @@ Rules check outcomes:
 | Finding | Reason |
 | --- | --- |
 | H2 (D2 = 1.1 × D1) | Needs the D2 columns of IEC 60364-5-52 Tables B.52.2–B.52.5, which are not in the repository; values from memory are not good enough for a rating table |
-| H7 with L7 (IS 1180 433 V transformers, voltage drop from the origin) | Changes the library and the voltage-drop definition; needs an owner decision |
+| H7 with L7 (IS 1180 433 V transformers, voltage drop from the origin) | Done in [ADR 0036](0036-transformer-system-voltage-and-voltage-drop.md) (owner, 2026-12-06) |
 | M2 (adiabatic curve to 10 s) | The adiabatic equation ignores heat loss, so beyond 5 s it is conservative; no unsafe result. Left as is |
 | M3 (motors as current sources) | Not changed (owner, 2026-12-06): the motor model only affects the short-circuit contribution (κ = 1 instead of about 1.3 for ip); the effect is small |
 | M4 (X0 = 4 X1 for neutral/core CPE) | Open: reference data (IEC 60909-2) now in the owner's reference folder; decision pending |

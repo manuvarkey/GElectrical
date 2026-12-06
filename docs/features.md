@@ -186,7 +186,7 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
   - Checks whether the automatic disconnection of loads are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
 * - 2
   - Voltage drop  < X %
-  - Checks whether the maximum voltage drop at the load is within the limit specified in `Project Settings` -> `Rules Check`.
+  - Checks whether the maximum voltage drop at the load is within the limit specified in `Project Settings` -> `Rules Check`. The voltage drop is measured from the origin of the voltage level (the LV terminals of the feeding transformer, or the grid or generator bus), as a percentage of the nominal system voltage (IS 732 Annex Y, IEC 60364-5-52 §525). For installations fed from a private transformer, IS 732 Annex Y allows 6 % (lighting) and 8 % (other uses); from the public LV network, 3 % and 5 %.
 ```
 
 ### Rules for checking connectivity issues

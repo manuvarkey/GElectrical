@@ -102,7 +102,7 @@ label problem. Saved projects that stored 0.8 need a mapping on load.
 
 ### 3.2 High
 
-*H1, H3, H4 and H6 fixed on 2026-12-06 on branch `fix/calculations-audit` ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). H2 and H7 are open; ADR 0035 says why.*
+*H1, H3, H4 and H6 fixed on 2026-12-06 on branch `fix/calculations-audit` ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). H7 fixed with L7 ([ADR 0036](../decisions/0036-transformer-system-voltage-and-voltage-drop.md)). H2 is open; ADR 0035 says why.*
 
 **H1. Method C grouping factors are misaligned.** `line.py:437–439`.
 The arrangements are `['Bunched', 'Single layer on wall, floor', 'Single
@@ -345,7 +345,7 @@ convention. Only phase angles are affected.
 
 ### 3.4 Low
 
-*L1, L2, L3, L5 (normal conditions, 200 °C; owner decision), L6 and L8 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). L4 and L7 are open.*
+*L1, L2, L3, L5 (normal conditions, 200 °C; owner decision), L6 and L8 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). L7 fixed with H7 ([ADR 0036](../decisions/0036-transformer-system-voltage-and-voltage-drop.md)). L4 is open.*
 
 - **L1.** `line.py:166`: `line_type` reads `r_ohm_per_km` instead of
   `type`, so every line is passed as `'cs'`. This is informational in
