@@ -292,3 +292,10 @@ def test_cable_library_armour_3x4_2xwy():
     sizes = ['3x4', '3x6', '3x10', '3x16']
     areas = [float(rows[s + ' 2XWY']['armour_cross_section']) for s in sizes]
     assert areas[0] < areas[1]
+
+
+# L5: bare overhead conductors, final temperature 200 degC (normal conditions)
+
+def test_custom_line_default_final_temperature():
+    line = new('element_line_custom')
+    assert line.fields['endtemp_degree']['value'] == 200

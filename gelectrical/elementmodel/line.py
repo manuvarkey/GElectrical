@@ -1038,7 +1038,8 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['type']['value'] = 'Over Head'
         self.fields['symbol']['status_enable'] = False
         self.fields['working_temp_degree']['value'] = 70
-        self.fields['endtemp_degree']['value'] = 250
+        # Bare conductors, normal conditions: 200 degC (IEC 60364-5-54 Table A.54.5)
+        self.fields['endtemp_degree']['value'] = 200
         self.fields['phase_sc_current_rating']['status_inactivate'] = True
         self.fields['cpe_sc_current_rating']['status_inactivate'] = True
         self.fields['length_km']['alter_structure'] = True
