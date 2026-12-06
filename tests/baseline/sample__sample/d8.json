@@ -2,6 +2,7 @@
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_param",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_tap",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_geom",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_par",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/symbol",
@@ -741,7 +742,7 @@
   }
  ],
  "counts": {
-  "added": 147,
+  "added": 148,
   "changed": 118,
   "removed": 69
  },

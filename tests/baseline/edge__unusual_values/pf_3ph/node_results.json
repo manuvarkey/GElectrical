@@ -336,7 +336,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -352,7 +352,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -368,7 +368,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.01635822311338586
+   "value": 0.0
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -384,7 +384,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -658,7 +658,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -674,7 +674,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113400072
+   "value": -1.4210854715202004e-14
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -690,7 +690,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.01635822311338586
+   "value": 0.0
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -706,7 +706,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -980,7 +980,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -996,7 +996,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1012,7 +1012,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.01635822311338586
+   "value": 0.0
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1028,7 +1028,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -1302,7 +1302,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1318,7 +1318,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1334,7 +1334,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.01635822311338586
+   "value": 0.0
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1350,7 +1350,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016358223113414283
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -1624,7 +1624,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.2058985980385017
+   "value": 3.1895403749250875
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1640,7 +1640,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.2058985980385017
+   "value": 3.1895403749250875
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1656,7 +1656,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.2058985980384875
+   "value": 3.1895403749251017
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1672,7 +1672,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.2058985980385017
+   "value": 3.1895403749251017
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,

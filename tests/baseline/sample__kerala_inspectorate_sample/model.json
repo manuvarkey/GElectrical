@@ -2294,6 +2294,22 @@
        "unit": "kV",
        "value": 0.433
       },
+      "vn_lv_sys_kv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Un system (LV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "kV",
+       "value": 0.433
+      },
       "xn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},

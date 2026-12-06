@@ -5,6 +5,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/head_param",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/head_tap",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -101,7 +102,7 @@
   }
  ],
  "counts": {
-  "added": 27,
+  "added": 28,
   "changed": 14,
   "removed": 2
  },

@@ -803,7 +803,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.7395207650163229
+   "value": 0.0635870285011606
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,

@@ -192,42 +192,45 @@ T1 - Transformer
 | Un (LV)
 | 0.415 kV
 | 8
+| Un system (LV)
+| 0.415 kV
+| 9
 | Usc (Real)
 | 0.5 %
-| 9
+| 10
 | Usc
 | 6.25 %
-| 10
+| 11
 | U0sc (Real)
 | 0.5 %
-| 11
+| 12
 | U0sc
 | 4.5 %
-| 12
+| 13
 | Zm0/Z0
 | 10
-| 13
+| 14
 | R0m/X0m
 | 0
-| 14
+| 15
 | Fraction of U0 on HV side
 | 0.1
-| 15
+| 16
 | Shift Degree
 | 30 deg
-| 16
+| 17
 | Vector Group
 | Dyn
-| 17
+| 18
 | Pfe
 | 30 kW
-| 18
+| 19
 | I0
 | 0.1 %
-| 19
+| 20
 | Impedance of the grounding reactor
 | 0 Ohm
-| 20
+| 21
 | Damage curve
 |
 Short time emergency load : 2 xIn
@@ -237,22 +240,22 @@ Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 21
+| 22
 | Tap side
 | hv
-| 22
+| 23
 | Minimum tap position
 | -2
-| 23
+| 24
 | Maximum tap position
 | 4
-| 24
+| 25
 | Current tap position
 | 4
-| 25
+| 26
 | Tap step size
 | 2.5 %
-| 26
+| 27
 | OLTC provided ?
 | False
 W1 - LV Cable (IEC)
@@ -964,7 +967,7 @@ Nodes
 | 2.61
 | 2
 | 0.415
-| 0.02
+| 0.00
 | 5.02
 | 4.03
 | 7.28
@@ -972,7 +975,7 @@ Nodes
 | 4.06
 | 3
 | 0.415
-| 0.02
+| 0.00
 | 0.51
 | 0.28
 | 0.73
@@ -980,7 +983,7 @@ Nodes
 | 0.14
 | 4
 | 0.415
-| 3.21
+| 3.19
 | 2.08
 | 1.28
 | 3.00
@@ -988,7 +991,7 @@ Nodes
 | 0.76
 | 5
 | 0.415
-| 0.02
+| 0.00
 | 5.03
 | 4.04
 | 7.30
@@ -996,7 +999,7 @@ Nodes
 | 4.08
 | 6
 | 0.415
-| 0.02
+| 0.00
 | 5.03
 | 4.04
 | 7.30
@@ -1111,7 +1114,7 @@ Analysis results
 | 0.9998 < -30.11 pu < deg
 | 3
 | ΔV
-| 0.02 %
+| 0.0 %
 | 4
 | Z12 (sym, max)
 | 0.0504 + j0.0145 Ohm
@@ -1157,7 +1160,7 @@ Analysis results
 | 0.9998 < -30.11 pu < deg
 | 3
 | ΔV
-| 0.02 %
+| 0.0 %
 | 4
 | Z12 (sym, max)
 | 0.5135 + j0.077 Ohm
@@ -1203,7 +1206,7 @@ Analysis results
 | 0.9679 < -30.32 pu < deg
 | 3
 | ΔV
-| 3.21 %
+| 3.19 %
 | 4
 | Z12 (sym, max)
 | 0.1245 + j0.0245 Ohm
@@ -1249,7 +1252,7 @@ Analysis results
 | 0.9998 < -30.11 pu < deg
 | 3
 | ΔV
-| 0.02 %
+| 0.0 %
 | 4
 | Z12 (sym, max)
 | 0.0504 + j0.0145 Ohm
@@ -1295,7 +1298,7 @@ Analysis results
 | 0.9998 < -30.11 pu < deg
 | 3
 | ΔV
-| 0.02 %
+| 0.0 %
 | 4
 | Z12 (sym, max)
 | 0.0504 + j0.0145 Ohm
@@ -1341,7 +1344,7 @@ B1 - Bus Bar
 | 0.9998 < -30.11 pu < deg
 | 3
 | ΔV
-| 0.02 %
+| 0.0 %
 | 4
 | Z12 (sym, max)
 | 0.0504 + j0.0145 Ohm

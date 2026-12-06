@@ -15,7 +15,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.1669296032454355
+   "value": 0.0
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -31,7 +31,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": -0.08358859417982956
+   "value": 0.0
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -47,7 +47,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": -0.08359985156893401
+   "value": 0.0
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -63,7 +63,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.1669296032454355
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,

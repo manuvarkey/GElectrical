@@ -226,42 +226,45 @@ T1 - Transformer
 | Un (LV)
 | 0.433 kV
 | 8
+| Un system (LV)
+| 0.433 kV
+| 9
 | Usc (Real)
 | 1.125 %
-| 9
+| 10
 | Usc
 | 5.0 %
-| 10
+| 11
 | U0sc (Real)
 | 1.125 %
-| 11
+| 12
 | U0sc
 | 5.0 %
-| 12
+| 13
 | Zm0/Z0
 | 10.0
-| 13
+| 14
 | R0m/X0m
 | 0.0
-| 14
+| 15
 | Fraction of U0 on HV side
 | 0.5
-| 15
+| 16
 | Shift Degree
 | 30.0 deg
-| 16
+| 17
 | Vector Group
 | Dyn
-| 17
+| 18
 | Pfe
 | 0.0 kW
-| 18
+| 19
 | I0
 | 0.0 %
-| 19
+| 20
 | Impedance of the grounding reactor
 | 0 Ohm
-| 20
+| 21
 | Damage curve
 |
 Short time emergency load : 2 xIn
@@ -271,22 +274,22 @@ Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 21
+| 22
 | Tap side
 | hv
-| 22
+| 23
 | Minimum tap position
 | -2
-| 23
+| 24
 | Maximum tap position
 | 4
-| 24
+| 25
 | Current tap position
 | 0
-| 25
+| 26
 | Tap step size
 | 2.5 %
-| 26
+| 27
 | OLTC provided ?
 | False
 W1 - Line (Custom Geometry)
@@ -922,7 +925,7 @@ Analysis results
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 10.97 kA
@@ -950,7 +953,7 @@ Analysis results
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 10.76 kA
@@ -978,7 +981,7 @@ Analysis results
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 6.9 kA
@@ -1034,7 +1037,7 @@ B2 - Bus Bar
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 10.97 kA
@@ -1062,7 +1065,7 @@ B3 - Bus Bar
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 10.76 kA
@@ -1090,7 +1093,7 @@ B4 - Bus Bar
 | 1.0 < -30.0 pu < deg
 | 3
 | ΔV
-| -0.0 %
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 6.9 kA

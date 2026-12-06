@@ -1,5 +1,6 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/vn_lv_sys_kv",
   "/proj_fields/Information/drawing_field_logo"
  ],
  "changed": [
@@ -95,7 +96,7 @@
   }
  ],
  "counts": {
-  "added": 1,
+  "added": 2,
   "changed": 18,
   "removed": 0
  },
