@@ -237,6 +237,13 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
     def calculate_parameters(self):
         self.calculate_damage_curve()
 
+    def insulation_final_temp(self, insulation, cross_section):
+        """Final short-circuit temperature (degC) of an insulated conductor;
+        PVC above 300 mm2: 140 degC (IEC 60364-4-43 Table 43A)"""
+        if insulation == 'PVC' and cross_section > 300:
+            return 140
+        return self.insulation_ultimate_working_temp_dict[insulation]
+
     def conductor_k_value(self, conductor, t0, tf):
         B = self.conductor_B_dict[conductor]
         Qc = self.conductor_Qc_dict[conductor]
@@ -919,7 +926,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Short circuit ratings
         
         # Phase
-        phase_ultimate_temp = self.insulation_ultimate_working_temp_dict[phase_insulation]
+        phase_ultimate_temp = self.insulation_final_temp(phase_insulation, Sph)
         k_ph = self.conductor_k_value(phase_material, phase_working_temp, phase_ultimate_temp)
         phase_sc_current_rating = k_ph*Sph
         
@@ -933,7 +940,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = phase_sc_current_rating*neutral_xsec_times
         elif code_cpe == 2:
-            cpe_ultimate_temp = self.insulation_ultimate_working_temp_dict[cpe_insulation]
+            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
             k_cpe = self.conductor_k_value(cpe_material, phase_working_temp, cpe_ultimate_temp)
             armour_sc_current_rating = 0
             ext_cpe_sc_current_rating = 0
@@ -944,14 +951,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = armour_sc_current_rating
         elif code_cpe == 4:
-            cpe_ultimate_temp = self.insulation_ultimate_working_temp_dict[cpe_insulation]
+            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
             k_cpe = self.conductor_k_value(cpe_material, ambient_temp, cpe_ultimate_temp)
             armour_sc_current_rating = 0
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = k_cpe*cpe_cross_section
         elif code_cpe == 5:
             k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[phase_insulation])
-            cpe_ultimate_temp = self.insulation_ultimate_working_temp_dict[cpe_insulation]
+            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
             k_cpe = self.conductor_k_value(cpe_material, ambient_temp, cpe_ultimate_temp)
             armour_sc_current_rating = k_ar*armour_cross_section
             ext_cpe_sc_current_rating = k_cpe*cpe_cross_section

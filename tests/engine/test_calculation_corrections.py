@@ -321,3 +321,12 @@ def test_generator_default_resistance():
     f = {k: gen.fields[k]['value'] for k in ('xdss_pu', 'vn_kv', 'sn_mva', 'rdss_ohm')}
     xdss_ohm = f['xdss_pu']*f['vn_kv']**2/f['sn_mva']
     assert f['rdss_ohm'] == pytest.approx(0.15*xdss_ohm, rel=0.01)
+
+
+# L3: PVC final temperature above 300 mm2 (IEC 60364-4-43 Table 43A)
+
+def test_pvc_final_temperature_above_300():
+    cable = new('element_line_cable')
+    assert cable.insulation_final_temp('PVC', 300) == 160
+    assert cable.insulation_final_temp('PVC', 400) == 140
+    assert cable.insulation_final_temp('XLPE/EPR', 400) == 250
