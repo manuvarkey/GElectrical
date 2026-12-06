@@ -49,3 +49,40 @@ def _first_point_current(motor):
     kind, current, time = curve_l[0]
     assert (kind, time) == ('point', 3600)
     return current
+
+
+# C3: cable resistance at 20 degC for short circuit
+
+@pytest.mark.parametrize('material, insulation, t_op', [('Copper', 'PVC', 70),
+                                                        ('Aluminium', 'XLPE/EPR', 90)])
+def test_cable_short_circuit_resistance_at_20_degc(material, insulation, t_op):
+    cable = new('element_line_cable')
+    set_values(cable, conductor_material=material, insulation_material=insulation,
+               conductor_cross_section=95)
+    rho20 = cable.conductor_delta20_dict[material]
+    r20 = round(rho20*1e6/95, 3)
+    by_mode = {mode: cable.get_power_model('0', mode)[0][2]
+               for mode in (constants.POWER_MODEL_POWERFLOW, constants.POWER_MODEL_LINEFAULT,
+                            constants.POWER_MODEL_GROUNDFAULT)}
+    assert by_mode[constants.POWER_MODEL_LINEFAULT]['r_ohm_per_km'] == pytest.approx(r20)
+    assert by_mode[constants.POWER_MODEL_GROUNDFAULT]['r_ohm_per_km'] == pytest.approx(r20)
+    # Power flow keeps the operating temperature value of the field
+    assert by_mode[constants.POWER_MODEL_POWERFLOW]['r_ohm_per_km'] == cable.fields['r_ohm_per_km']['value']
+    assert by_mode[constants.POWER_MODEL_POWERFLOW]['r_ohm_per_km'] > r20
+    # Neutral return: R0 = R_ph + 3 R_n, both at 20 degC
+    assert by_mode[constants.POWER_MODEL_LINEFAULT]['r0_ohm_per_km'] == pytest.approx(round(4*rho20*1e6/95, 3))
+
+
+def test_custom_line_short_circuit_resistance_at_20_degc():
+    line = new('element_line_custom')
+    model = line.get_power_model('0', constants.POWER_MODEL_LINEFAULT)[0][2]
+    rho20 = line.conductor_delta20_dict[line.fields['conductor_material']['value']]
+    assert model['r_ohm_per_km'] == pytest.approx(round(rho20*1e6/line.fields['conductor_cross_section']['value'], 3))
+    assert line.get_power_model('0', constants.POWER_MODEL_POWERFLOW)[0][2]['r_ohm_per_km'] > model['r_ohm_per_km']
+
+
+def test_generic_line_values_unchanged_for_short_circuit():
+    line = new('element_line')
+    for mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
+        model = line.get_power_model('0', mode)[0][2]
+        assert model['r_ohm_per_km'] == line.fields['r_ohm_per_km']['value']

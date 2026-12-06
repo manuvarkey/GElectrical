@@ -170,13 +170,22 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
             line_type_code = 'cs'
         p0 = code + ':0'
         p1 = code + ':1'
+        # Short circuit models use conductor resistances at 20 degC
+        # (IEC 60909-0 eq. 14); pandapower applies endtemp_degree for the
+        # minimum case (ADR 0034). Power flow uses the field values.
+        if mode == constants.POWER_MODEL_POWERFLOW:
+            r = {'r': self.fields['r_ohm_per_km']['value'],
+                 'r0n': self.fields['r0n_ohm_per_km']['value'],
+                 'r0g': self.fields['r0g_ohm_per_km']['value']}
+        else:
+            r = self.sc_resistances()
         if mode in (constants.POWER_MODEL_POWERFLOW, constants.POWER_MODEL_LINEFAULT):
             power_model = (('line', (p0,p1), {'name': self.fields['ref']['value'],
                                         'length_km': self.fields['length_km']['value'],
-                                        'r_ohm_per_km': self.fields['r_ohm_per_km']['value'],
+                                        'r_ohm_per_km': r['r'],
                                         'x_ohm_per_km': self.fields['x_ohm_per_km']['value'],
                                         'c_nf_per_km': self.fields['c_nf_per_km']['value'],
-                                        'r0_ohm_per_km': self.fields['r0n_ohm_per_km']['value'],
+                                        'r0_ohm_per_km': r['r0n'],
                                         'x0_ohm_per_km': self.fields['x0n_ohm_per_km']['value'],
                                         'c0_nf_per_km': self.fields['c0n_nf_per_km']['value'],
                                         'g_us_per_km': self.fields['g_us_per_km']['value'],
@@ -190,10 +199,10 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         elif mode == constants.POWER_MODEL_GROUNDFAULT:
             power_model = (('line', (p0,p1), {'name': self.fields['ref']['value'],
                                         'length_km': self.fields['length_km']['value'],
-                                        'r_ohm_per_km': self.fields['r_ohm_per_km']['value'],
+                                        'r_ohm_per_km': r['r'],
                                         'x_ohm_per_km': self.fields['x_ohm_per_km']['value'],
                                         'c_nf_per_km': self.fields['c_nf_per_km']['value'],
-                                        'r0_ohm_per_km': self.fields['r0g_ohm_per_km']['value'],
+                                        'r0_ohm_per_km': r['r0g'],
                                         'x0_ohm_per_km': self.fields['x0g_ohm_per_km']['value'],
                                         'c0_nf_per_km': self.fields['c0g_nf_per_km']['value'],
                                         'g_us_per_km': self.fields['g_us_per_km']['value'],
@@ -206,6 +215,14 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                                         'in_service': self.fields['in_service']['value'],}),)
             
         return power_model
+
+    def sc_resistances(self):
+        """Resistances (Ohm/km) at 20 degC for the short circuit models:
+        {'r': R1, 'r0n': R0 neutral return, 'r0g': R0 ground return}.
+        Entered line parameters are taken as 20 degC values."""
+        return {'r': self.fields['r_ohm_per_km']['value'],
+                'r0n': self.fields['r0n_ohm_per_km']['value'],
+                'r0g': self.fields['r0g_ohm_per_km']['value']}
 
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
@@ -363,6 +380,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (7,4) : ['1', '2', '3', '6'],
                                (7,5) : ['1', '2', '3', '6'],
                                (7,6) : ['1', '2', '3']}
+        # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
         self.soil_thermal_resistivities = [0.5, 0.8, 1, 1.5, 2, 2.5, 3]
         
         # Data current ratings (table)
@@ -669,6 +687,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                 self.calculate_parameters()
             return modified
 
+    def sc_resistances(self):
+        """Resistances at 20 degC computed by calculate_parameters"""
+        return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
+
     def set_model_cleanup(self):
         self.calculate_parameters()
             
@@ -702,7 +724,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
         B_ph = self.conductor_B_dict[phase_material]
         resistivity_20_ph = self.conductor_delta20_dict[phase_material]
-        resistivity_working_ph = resistivity_20_ph*(1+1/B_ph*(phase_working_temp-20))
 
         f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
         mu_0 = 4*math.pi*10**-7
@@ -710,93 +731,103 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
         # Impedence
 
-        r_ph = open_imp_value if Sph == 0 else resistivity_working_ph*10**6/Sph
-        r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
-        # Positive sequence
-        r_1 = r_ph
-        # Zero sequence for neutral return
-        r_0n = r_ph + 3*r_n
-        x_0n = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
-        # Zero sequence for ground return
-        if code_cpe == 0:
-            # As per IEC 60909-2 eq.(1 & 3) following equation for earth return path can be derived
-            # omega*mu_0/(2*math.pi)*(math.log(delta/(d_e)))
-            # Value of this equation evaluats to around 0.7 for normal values of delta (930-10,000) 
-            # and seperation distance (0.01-0.05) applicable to cables. 
-            # This approxiate value is assumed here for simplified analysis.
-            r_0 = r_1 + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-            x_0 = x_1 + 3*0.7
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
-        elif code_cpe == 1:
-            r_0 = r_ph + 3*r_n
-            x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "PEN", True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
-        elif code_cpe == 2:
-            B_cpe = self.conductor_B_dict[cpe_material]
-            resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-            resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(phase_working_temp-20))
-            r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
-            x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
-            mat_code = self.material_code[cpe_material]
-            ins_code = self.insulation_code[cpe_insulation]
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
-        elif code_cpe == 3:
-            B_ar = self.conductor_B_dict[armour_material]
-            resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-            resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(phase_working_temp-20))
-            magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-            r_0 = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
-            x_0 = x_1 + 3*(0.3 - x_1) if armour_material == 'Steel' else x_1  # IEE Guidance notes 6, 6.3.1, 6.3.3
-            mat_code = self.material_code[armour_material]
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "PE:Ar/" + mat_code, True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
-        elif code_cpe == 4:
-            B_cpe = self.conductor_B_dict[cpe_material]
-            resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-            resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(ambient_temp-20))
-            r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
-            x_0 = x_1 + 3*0.08  # IS 732 Annex Y
-            mat_code = self.material_code[cpe_material]
-            ins_code = self.insulation_code[cpe_insulation]
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
-        elif code_cpe == 5:
-            B_cpe = self.conductor_B_dict[cpe_material]
-            resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-            resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(ambient_temp-20))
-            B_ar = self.conductor_B_dict[armour_material]
-            resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-            resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(phase_working_temp-20))
-            magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-            r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section
-            r_cpe = open_imp_value if cpe_cross_section == 0 else resistivity_working_cpe*10**6/cpe_cross_section
-            r_0 = r_ph + 3*(1/(1/r_ar + 1/r_cpe))  # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
-            x_0 = x_1 + 3*(0.4 - x_1) if armour_material == 'Steel' else x_1 # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
-            ar_mat_code = self.material_code[armour_material]
-            mat_code = self.material_code[cpe_material]
-            ins_code = self.insulation_code[cpe_insulation]
-            self.text_model = [[(3.5,1), "${ref}", True],
-                           [(3.5,None), "${parallel}#${designation}", True],
-                           [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code + ", Ar/" + ar_mat_code, True],
-                           [(3.5,None), "${int(length_km*1000)}m", True],
-                           [(3.5,None), "${name}", True]]
+        def impedances(t_w, t_a):
+            """Resistances and zero sequence reactances (Ohm/km) with the
+            phase, core CPE and armour at t_w and an external CPE at t_a"""
+            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(1+1/B_ph*(t_w-20))*10**6/Sph
+            r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
+            # Positive sequence
+            r_1 = r_ph
+            # Zero sequence for neutral return
+            r_0n = r_ph + 3*r_n
+            x_0n = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+            # Zero sequence for ground return
+            if code_cpe == 0:
+                # As per IEC 60909-2 eq.(1 & 3) following equation for earth return path can be derived
+                # omega*mu_0/(2*math.pi)*(math.log(delta/(d_e)))
+                # Value of this equation evaluats to around 0.7 for normal values of delta (930-10,000)
+                # and seperation distance (0.01-0.05) applicable to cables.
+                # This approxiate value is assumed here for simplified analysis.
+                r_0 = r_1 + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                x_0 = x_1 + 3*0.7
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            elif code_cpe == 1:
+                r_0 = r_ph + 3*r_n
+                x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "PEN", True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            elif code_cpe == 2:
+                B_cpe = self.conductor_B_dict[cpe_material]
+                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
+                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_w-20))
+                r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
+                x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+                mat_code = self.material_code[cpe_material]
+                ins_code = self.insulation_code[cpe_insulation]
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            elif code_cpe == 3:
+                B_ar = self.conductor_B_dict[armour_material]
+                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
+                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
+                r_0 = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
+                x_0 = x_1 + 3*(0.3 - x_1) if armour_material == 'Steel' else x_1  # IEE Guidance notes 6, 6.3.1, 6.3.3
+                mat_code = self.material_code[armour_material]
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "PE:Ar/" + mat_code, True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            elif code_cpe == 4:
+                B_cpe = self.conductor_B_dict[cpe_material]
+                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
+                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_a-20))
+                r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
+                x_0 = x_1 + 3*0.08  # IS 732 Annex Y
+                mat_code = self.material_code[cpe_material]
+                ins_code = self.insulation_code[cpe_insulation]
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            elif code_cpe == 5:
+                B_cpe = self.conductor_B_dict[cpe_material]
+                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
+                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_a-20))
+                B_ar = self.conductor_B_dict[armour_material]
+                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
+                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
+                r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section
+                r_cpe = open_imp_value if cpe_cross_section == 0 else resistivity_working_cpe*10**6/cpe_cross_section
+                r_0 = r_ph + 3*(1/(1/r_ar + 1/r_cpe))  # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
+                x_0 = x_1 + 3*(0.4 - x_1) if armour_material == 'Steel' else x_1 # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
+                ar_mat_code = self.material_code[armour_material]
+                mat_code = self.material_code[cpe_material]
+                ins_code = self.insulation_code[cpe_insulation]
+                self.text_model = [[(3.5,1), "${ref}", True],
+                               [(3.5,None), "${parallel}#${designation}", True],
+                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code + ", Ar/" + ar_mat_code, True],
+                               [(3.5,None), "${int(length_km*1000)}m", True],
+                               [(3.5,None), "${name}", True]]
+            return r_1, r_0n, x_0n, r_0, x_0
+
+        # Power flow: conductors at operating temperature
+        r_1, r_0n, x_0n, r_0, x_0 = impedances(phase_working_temp, ambient_temp)
+        # Short circuit: all conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
+        r_1_sc, r_0n_sc, _, r_0_sc, _ = impedances(20, 20)
+        self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
         
         # Current carrying capacity
         
@@ -1085,6 +1116,10 @@ Use this element for overhead lines where parameters of the line are not known b
                 self.calculate_parameters()
             return modified
 
+    def sc_resistances(self):
+        """Resistances at 20 degC computed by calculate_parameters"""
+        return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
+
     def set_model_cleanup(self):
         self.calculate_parameters()
             
@@ -1108,109 +1143,115 @@ Use this element for overhead lines where parameters of the line are not known b
         open_imp_value = 10000
         B_ph = self.conductor_B_dict[phase_material]
         resistivity_20_ph = self.conductor_delta20_dict[phase_material]
-        resistivity_working_ph = resistivity_20_ph*(1+1/B_ph*(phase_working_temp-20))
-        r_ph = open_imp_value if Sph == 0 else resistivity_working_ph*10**6/Sph
+        def impedances(t_w):
+            """Line parameters (Ohm/km, nF/km) with conductors and armour at t_w"""
+            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(1+1/B_ph*(t_w-20))*10**6/Sph
+            mu_0 = 4*math.pi*10**-7
+            eps_0 = 8.8541878128e-12
+            omega = 2*math.pi*f_hz
+            rho = self.fields['soil_resistivity']['value']
+            # Impedence Equations
+            delta = 1.85/math.sqrt(omega*mu_0/rho)  # As per IEC 60909-3 eq.(35)
+            def reactance_ll(r, d_e):
+                # Reactance line to line
+                return omega*mu_0/(2*math.pi)*(1/4+math.log(d_e/r))*1000  # As per IEC 60909-2 eq.(1)
+            def reactance_lg(r, d_e):
+                # Reactance line with ground return
+                return omega*mu_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
+            def reactance0_ln_3ph(r, d_e, d_en):
+                # Zero sequence reactance of 3 phase line with neutral return
+                # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
+                return 4*omega*mu_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(d_en**3/d_e)))*1000
+            def reactance0_ln_ar_3ph(r, d_e, d_en):
+                # Zero sequence reactance of 3 phase line with neutral return through armour
+                # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
+                return omega*mu_0/(2*math.pi)*( 1/4 + 3*math.log((d_en/2)/(r*d_e**2)**(1/3)) )*1000
+            def capacitance_ll(r, d_e):
+                # Capacitance line to line
+                # As per "Power System Stability and Control - Leonard L. Grigsby"
+                return (2*math.pi*eps_0)/math.log(d_e/r)*1e12
+            # 3ph Lines w/o neutral
+            if code_laying_type in (0,1,2):
+                if code_laying_type == 0:
+                    d_e = (d1*d2*d3)**(1/3)
+                elif code_laying_type == 1:
+                    d_e = (d1*(d2**2+d1**2/4))**(1/3)
+                elif code_laying_type == 2:
+                    d_e = (2*d**3)**(1/3)
+                # Positive sequence
+                r_1 = r_ph
+                x_1 = reactance_ll(r, d_e)
+                c_1 = capacitance_ll(r, d_e)
+                # Zero sequence
+                r_0n = x_0n = open_imp_value
+                r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                x_0 = reactance_lg(r, d_e)
+            # 3ph Lines with neutral
+            elif code_laying_type in (3,4):
+                if code_laying_type == 3:
+                    d_e = (d1*d2*(d1+d2))**(1/3)
+                    d_en = (d1*(d1+d2)*(2*d1+d2))**(1/3)
+                elif code_laying_type == 4:
+                    d_e = (2*d**3)**(1/3)
+                    d_en = (6*d**3)**(1/3)
+                # Positive sequence
+                r_1 = r_ph
+                x_1 = reactance_ll(r, d_e)
+                c_1 = capacitance_ll(r, d_e)
+                # Zero sequence
+                if cpe == self.cpe_list[0]:  # Neutral return
+                    r_0 = r_0n = 4*r_ph
+                    x_0 = x_0n = reactance0_ln_3ph(r, d_e, d_en)
+                elif cpe == self.cpe_list[1]:  # Ground return
+                    r_0n = 4*r_ph
+                    x_0n = reactance0_ln_3ph(r, d_e, d_en)
+                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                    x_0 = reactance_lg(r, d_e)
+            # 1ph line
+            elif code_laying_type == 5:
+                d_e = d
+                d_en = d
+                # Positive sequence
+                r_1 = r_ph
+                x_1 = reactance_ll(r, d_e)
+                c_1 = 0
+                # Zero sequence
+                if cpe == self.cpe_list[0]:  # Neutral return
+                    r_0 = r_0n = 4*r_ph
+                    x_0 = x_0n = 4*reactance_ll(r, d_en)
+                elif cpe == self.cpe_list[1]:  # Ground return
+                    r_0n = 4*r_ph
+                    x_0n = 4*reactance_ll(r, d_en)
+                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                    x_0 = reactance_lg(r, d_e)
+            # 3ph cable
+            elif code_laying_type == 6:
+                d_e = d1
+                d_en = d2
+                B_ar = self.conductor_B_dict[armour_material]
+                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
+                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
+                r_ar = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
+                # Positive sequence
+                r_1 = r_ph
+                x_1 = reactance_ll(r, d_e)
+                c_1 = capacitance_ll(r, d_e)
+                # Zero sequence
+                r_0n = x_0n = open_imp_value
+                if cpe == self.armour_list[0]:  # Armour return
+                    r_0 = r_ph + 3*r_ar
+                    x_0 = reactance0_ln_ar_3ph(r, d_e, d_en)
+                elif cpe == self.armour_list[1]:  # Ground return
+                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                    x_0 = reactance_lg(r, d_e)
+            return r_1, x_1, c_1, r_0n, x_0n, r_0, x_0
 
-        r_ph = open_imp_value if Sph == 0 else resistivity_working_ph*10**6/Sph
-        mu_0 = 4*math.pi*10**-7
-        eps_0 = 8.8541878128e-12
-        omega = 2*math.pi*f_hz
-        rho = self.fields['soil_resistivity']['value']
-        # Impedence Equations
-        delta = 1.85/math.sqrt(omega*mu_0/rho)  # As per IEC 60909-3 eq.(35)
-        def reactance_ll(r, d_e):
-            # Reactance line to line
-            return omega*mu_0/(2*math.pi)*(1/4+math.log(d_e/r))*1000  # As per IEC 60909-2 eq.(1)
-        def reactance_lg(r, d_e):
-            # Reactance line with ground return
-            return omega*mu_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
-        def reactance0_ln_3ph(r, d_e, d_en):
-            # Zero sequence reactance of 3 phase line with neutral return
-            # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
-            return 4*omega*mu_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(d_en**3/d_e)))*1000
-        def reactance0_ln_ar_3ph(r, d_e, d_en):
-            # Zero sequence reactance of 3 phase line with neutral return through armour
-            # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
-            return omega*mu_0/(2*math.pi)*( 1/4 + 3*math.log((d_en/2)/(r*d_e**2)**(1/3)) )*1000
-        def capacitance_ll(r, d_e):
-            # Capacitance line to line
-            # As per "Power System Stability and Control - Leonard L. Grigsby"
-            return (2*math.pi*eps_0)/math.log(d_e/r)*1e12
-        # 3ph Lines w/o neutral
-        if code_laying_type in (0,1,2):
-            if code_laying_type == 0:
-                d_e = (d1*d2*d3)**(1/3)
-            elif code_laying_type == 1:
-                d_e = (d1*(d2**2+d1**2/4))**(1/3)
-            elif code_laying_type == 2:
-                d_e = (2*d**3)**(1/3)
-            # Positive sequence
-            r_1 = r_ph
-            x_1 = reactance_ll(r, d_e)
-            c_1 = capacitance_ll(r, d_e)
-            # Zero sequence
-            r_0n = x_0n = open_imp_value
-            r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-            x_0 = reactance_lg(r, d_e)
-        # 3ph Lines with neutral
-        elif code_laying_type in (3,4):
-            if code_laying_type == 3:
-                d_e = (d1*d2*(d1+d2))**(1/3)
-                d_en = (d1*(d1+d2)*(2*d1+d2))**(1/3)
-            elif code_laying_type == 4:
-                d_e = (2*d**3)**(1/3)
-                d_en = (6*d**3)**(1/3)
-            # Positive sequence
-            r_1 = r_ph
-            x_1 = reactance_ll(r, d_e)
-            c_1 = capacitance_ll(r, d_e)
-            # Zero sequence
-            if cpe == self.cpe_list[0]:  # Neutral return
-                r_0 = r_0n = 4*r_ph
-                x_0 = x_0n = reactance0_ln_3ph(r, d_e, d_en)
-            elif cpe == self.cpe_list[1]:  # Ground return
-                r_0n = 4*r_ph
-                x_0n = reactance0_ln_3ph(r, d_e, d_en)
-                r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                x_0 = reactance_lg(r, d_e)
-        # 1ph line
-        elif code_laying_type == 5:
-            d_e = d
-            d_en = d
-            # Positive sequence
-            r_1 = r_ph
-            x_1 = reactance_ll(r, d_e)
-            c_1 = 0
-            # Zero sequence
-            if cpe == self.cpe_list[0]:  # Neutral return
-                r_0 = r_0n = 4*r_ph
-                x_0 = x_0n = 4*reactance_ll(r, d_en)
-            elif cpe == self.cpe_list[1]:  # Ground return
-                r_0n = 4*r_ph
-                x_0n = 4*reactance_ll(r, d_en)
-                r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                x_0 = reactance_lg(r, d_e)
-        # 3ph cable
-        elif code_laying_type == 6:
-            d_e = d1
-            d_en = d2
-            B_ar = self.conductor_B_dict[armour_material]
-            resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-            resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(phase_working_temp-20))
-            magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-            r_ar = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
-            # Positive sequence
-            r_1 = r_ph
-            x_1 = reactance_ll(r, d_e)
-            c_1 = capacitance_ll(r, d_e)
-            # Zero sequence
-            r_0n = x_0n = open_imp_value
-            if cpe == self.armour_list[0]:  # Armour return
-                r_0 = r_ph + 3*r_ar
-                x_0 = reactance0_ln_ar_3ph(r, d_e, d_en)
-            elif cpe == self.armour_list[1]:  # Ground return
-                r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                x_0 = reactance_lg(r, d_e)
+        # Power flow: conductors at operating temperature
+        r_1, x_1, c_1, r_0n, x_0n, r_0, x_0 = impedances(phase_working_temp)
+        # Short circuit: conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
+        r_1_sc, _, _, r_0n_sc, _, r_0_sc, _ = impedances(20)
+        self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
 
         # Short circuit ratings
         phase_ultimate_temp = self.fields['endtemp_degree']['value']
