@@ -80,803 +80,614 @@ B1 - Bus Bar
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | B1
-|
 | 2
 | In
-| 630
-| A
+| 630 A
 | 3
 | Isc
-| 25
-| kA
+| 25 kA
 | 4
 | #P(T)
 | 1
-|
 | 5
 | #P(B)
 | 8
-|
 | 6
 | Bay Width
-| 14
-| pt
+| 14 pt
 | 7
 | DF
 | 0.8
-|
 | 8
 | Earthing resistance
 | 0
-|
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | C4
-|
 | 2
 | Name
 |
-|
 | 3
 | P
-| 0
-| kW
+| 0 kW
 | 4
 | Q
-| -5
-| kVAr
+| -5 kVAr
 | 5
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 6
 | In Service ?
 | True
-|
 G1 - External Grid
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | G1
-|
 | 2
 | Name
 | EXTERNAL GRID
-|
 | 3
 | Vm
-| 1
-| pu
+| 1 pu
 | 4
 | Vm<
-| 0
-| degree
+| 0 degree
 | 5
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 6
 | Ssc_max
-| 15
-| MVA
+| 15 MVA
 | 7
 | Ssc_min
-| 8
-| MVA
+| 8 MVA
 | 8
 | R/X max
 | 0.1
-|
 | 9
 | R/X min
 | 0
-|
 | 10
 | R0/X0 max
 | 0.1
-|
 | 11
 | R0/X0 min
 | 0
-|
 | 12
 | X0/X max
 | 1
-|
 | 13
 | X0/X min
 | 1
-|
 | 14
 | In Service ?
 | True
-|
 K8 - Changeover switch
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | K8
-|
 | 2
 | Name
-|
 |
 | 3
 | Type
 | AC-23a
-|
 | 4
 | Poles
 | TP
-|
 | 5
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 6
 | In
-| 63
-| A
+| 63 A
 | 7
 | Model
 | Model 1
-|
 | 8
 | Position
 | 1
-|
 K9 - Contactor
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | K9
-|
 | 2
 | Name
-|
 |
 | 3
 | Type
 | AC-3
-|
 | 4
 | Poles
 | TP
-|
 | 5
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 6
 | In
-| 16
-| A
+| 16 A
 | 7
 | Closed ?
 | True
-|
 | 8
 | Custom ?
 | False
-|
 | 9
 | Trip unit ?
 | False
-|
 M9 - Motor 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | M9
-|
 | 2
 | Name
-|
 |
 | 3
 | PF
 | 0.8
-|
 | 4
 | DF
 | 1
-|
 | 5
 | In Service ?
 | True
-|
 | 6
 | Load Profile
 | Flat
-|
 | 7
 | Mechanical rated power
-| 4
-| kW
+| 4 kW
 | 8
 | Efficiency at operating point
-| 85
-| %
+| 85 %
 | 9
 | Isc/In
 | 7
-|
 | 10
 | R/X
 | 0.42
-|
 | 11
 | Damage curve
-| Acceleration time : 5 s
-Safe stall time : 20 s
 |
+Acceleration time : 5 s
+Safe stall time : 20 s
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q1
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 Q2 - Fuse
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q2
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV fuses
-|
 | 6
 | Sub Type
 | gG
-|
 | 7
 | Line trip unit
 | gG IEC
-|
 | 8
 | Poles
 | TP
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 50
-| kA
+| 50 kA
 | 12
 | Line Protection
-|
 |
 | 13
 | Switch Disconnector ?
 | True
-|
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q3
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q4
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q5
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 Q6 - Switch
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q6
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q7
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 32
-| A
+| 32 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Q8
-|
 | 2
 | Name
-|
 |
 | 3
 | Closed ?
 | True
-|
 | 4
 | Custom ?
 | False
-|
 | 5
 | Type
 | LV breakers
-|
 | 6
 | Sub Type
 | MCB
-|
 | 7
 | Line trip unit
 | C Curve
-|
 | 8
 | Poles
 | TPN
-|
 | 9
 | Un
-| 0.415
-| kV
+| 0.415 kV
 | 10
 | In
-| 40
-| A
+| 40 A
 | 11
 | Isc
-| 10
-| kA
+| 10 kA
 | 12
 | Line Protection
-| Instantaneous trip time (max) : 0.01 s
 |
+Instantaneous trip time (max) : 0.01 s
 | 13
 | Drawout type ?
 | False
-|
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | W1
-|
 | 2
 | Name
-|
 |
 | 3
 | Designation
 |
-|
 | 4
 | # Parallel Lines
 | 1
-|
 | 5
 | Length
-| 0.03
-| km
+| 0.03 km
 | 6
 | Conductor material
 | Copper
-|
 | 7
 | Insulation
 | PVC
-|
 | 8
 | In Service ?
 | True
 |
-|
 | Parameters
-|
 |
 | 9
 | R
-| 0.899
-| Ohm/km
+| 0.899 Ohm/km
 | 10
 | X
-| 0.1
-| Ohm/km
+| 0.1 Ohm/km
 | 11
 | C
-| 0
-| nF/km
+| 0 nF/km
 | 12
 | R0n
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 13
 | X0n
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 14
 | R0g
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 15
 | X0g
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 16
 | Ti
-| 70
-| degC
+| 70 degC
 | 17
 | Tf
-| 160
-| degC
+| 160 degC
 | 18
 | Iz
-| 0.073
-| kA
+| 0.073 kA
 | 19
 | Isc phase (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 21
 | DF
 | 1
-|
 | 22
 | Damage curve
 |
 |
-|
 | Line sizing
-|
 |
 | 23
 | Phase nominal
 cross-sectional area
-| 25
-| sq.mm.
+| 25 sq.mm.
 | 24
 | 3rd harmonic content
 of line current
-| 0
-| %
+| 0 %
 | 25
 | Neutral cross-sectional area
-| 1
-| xSph
+| 1 xSph
 | 26
 | Type
 | 3ph
 |
-|
 | CPE sizing
-|
 |
 | 27
 | CPE Conductor
 | Neutral
 |
-|
 | Installation
-|
 |
 | 28
 | Laying type
@@ -885,161 +696,122 @@ of line current
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-|
 | 29
 | Laying arrangement
 | Bunched
-|
 | 30
 | # of cables in group
 | 1
-|
 | 31
 | # of layers
 | 1
-|
 | 32
 | Ambient temperature
-| 30
-| degC
+| 30 degC
 | 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-|
 | 34
 | Additional DF
 | 1
-|
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | W2
-|
 | 2
 | Name
-|
 |
 | 3
 | Designation
 |
-|
 | 4
 | # Parallel Lines
 | 1
-|
 | 5
 | Length
-| 0.02
-| km
+| 0.02 km
 | 6
 | Conductor material
 | Copper
-|
 | 7
 | Insulation
 | PVC
-|
 | 8
 | In Service ?
 | True
 |
-|
 | Parameters
-|
 |
 | 9
 | R
-| 0.899
-| Ohm/km
+| 0.899 Ohm/km
 | 10
 | X
-| 0.1
-| Ohm/km
+| 0.1 Ohm/km
 | 11
 | C
-| 0
-| nF/km
+| 0 nF/km
 | 12
 | R0n
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 13
 | X0n
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 14
 | R0g
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 15
 | X0g
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 16
 | Ti
-| 70
-| degC
+| 70 degC
 | 17
 | Tf
-| 160
-| degC
+| 160 degC
 | 18
 | Iz
-| 0.073
-| kA
+| 0.073 kA
 | 19
 | Isc phase (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 21
 | DF
 | 1
-|
 | 22
 | Damage curve
 |
 |
-|
 | Line sizing
-|
 |
 | 23
 | Phase nominal
 cross-sectional area
-| 25
-| sq.mm.
+| 25 sq.mm.
 | 24
 | 3rd harmonic content
 of line current
-| 0
-| %
+| 0 %
 | 25
 | Neutral cross-sectional area
-| 1
-| xSph
+| 1 xSph
 | 26
 | Type
 | 3ph
 |
-|
 | CPE sizing
-|
 |
 | 27
 | CPE Conductor
 | Neutral
 |
-|
 | Installation
-|
 |
 | 28
 | Laying type
@@ -1048,161 +820,122 @@ of line current
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-|
 | 29
 | Laying arrangement
 | Bunched
-|
 | 30
 | # of cables in group
 | 1
-|
 | 31
 | # of layers
 | 1
-|
 | 32
 | Ambient temperature
-| 30
-| degC
+| 30 degC
 | 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-|
 | 34
 | Additional DF
 | 1
-|
 W7 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | W7
-|
 | 2
 | Name
-|
 |
 | 3
 | Designation
 |
-|
 | 4
 | # Parallel Lines
 | 1
-|
 | 5
 | Length
-| 0.03
-| km
+| 0.03 km
 | 6
 | Conductor material
 | Copper
-|
 | 7
 | Insulation
 | PVC
-|
 | 8
 | In Service ?
 | True
 |
-|
 | Parameters
-|
 |
 | 9
 | R
-| 0.899
-| Ohm/km
+| 0.899 Ohm/km
 | 10
 | X
-| 0.1
-| Ohm/km
+| 0.1 Ohm/km
 | 11
 | C
-| 0
-| nF/km
+| 0 nF/km
 | 12
 | R0n
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 13
 | X0n
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 14
 | R0g
-| 3.595
-| Ohm/km
+| 3.595 Ohm/km
 | 15
 | X0g
-| 0.4
-| Ohm/km
+| 0.4 Ohm/km
 | 16
 | Ti
-| 70
-| degC
+| 70 degC
 | 17
 | Tf
-| 160
-| degC
+| 160 degC
 | 18
 | Iz
-| 0.073
-| kA
+| 0.073 kA
 | 19
 | Isc phase (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871
-| kA
+| 2.871 kA
 | 21
 | DF
 | 1
-|
 | 22
 | Damage curve
 |
 |
-|
 | Line sizing
-|
 |
 | 23
 | Phase nominal
 cross-sectional area
-| 25
-| sq.mm.
+| 25 sq.mm.
 | 24
 | 3rd harmonic content
 of line current
-| 0
-| %
+| 0 %
 | 25
 | Neutral cross-sectional area
-| 1
-| xSph
+| 1 xSph
 | 26
 | Type
 | 3ph
 |
-|
 | CPE sizing
-|
 |
 | 27
 | CPE Conductor
 | Neutral
 |
-|
 | Installation
-|
 |
 | 28
 | Laying type
@@ -1211,302 +944,229 @@ of line current
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-|
 | 29
 | Laying arrangement
 | Bunched
-|
 | 30
 | # of cables in group
 | 1
-|
 | 31
 | # of layers
 | 1
-|
 | 32
 | Ambient temperature
-| 30
-| degC
+| 30 degC
 | 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-|
 | 34
 | Additional DF
 | 1
-|
 X1 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X1
-|
 | 2
 | Name
 |
-|
 | 3
 | Rated power
-| 10
-| kVA
+| 10 kVA
 | 4
 | PF
 | 0.8
-|
 | 5
 | DF
 | 1
-|
 | 6
 | Inductive ?
 | True
-|
 | 7
 | In Service ?
 | True
-|
 | 8
 | Load Profile
 | Flat
-|
 X10 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X10
-|
 | 2
 | Name
 |
-|
 | 3
 | Rated power
-| 6
-| kVA
+| 6 kVA
 | 4
 | PF
 | 0.8
-|
 | 5
 | DF
 | 1
-|
 | 6
 | Inductive ?
 | True
-|
 | 7
 | In Service ?
 | True
-|
 | 8
 | Load Profile
 | Flat
-|
 X2 - Load 1ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X2
-|
 | 2
 | Name
 |
-|
 | 3
 | Rated power
-| 3
-| kVA
+| 3 kVA
 | 4
 | PF
 | 0.8
-|
 | 5
 | DF
 | 1
-|
 | 6
 | Phase
 | C
-|
 | 7
 | Inductive ?
 | True
-|
 | 8
 | In Service ?
 | True
-|
 | 9
 | Load Profile
 | Flat
-|
 X5 - Ward Equivalent
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X5
-|
 | 2
 | Name
 |
-|
 | 3
 | Ps
-| 0.005
-| MW
+| 0.005 MW
 | 4
 | Qs
-| 0.001
-| MVAr
+| 0.001 MVAr
 | 5
 | Pz
-| 0.001
-| MW
+| 0.001 MW
 | 6
 | Qz
-| 0.0005
-| MVAr
+| 0.0005 MVAr
 | 7
 | In Service ?
 | True
-|
 X6 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X6
-|
 | 2
 | Name
 |
-|
 | 3
 | Rated power
-| 4
-| kVA
+| 4 kVA
 | 4
 | PF
 | 0.8
-|
 | 5
 | DF
 | 1
-|
 | 6
 | Inductive ?
 | False
-|
 | 7
 | In Service ?
 | True
-|
 | 8
 | Load Profile
 | Flat
-|
 X7 - Load 3ph Asymmetric
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | X7
-|
 | 2
 | Name
 |
-|
 | 3
 | Rated power
-| 1
-| kVA
+| 1 kVA
 | 4
 | Pa
-| 3
-| kW
+| 3 kW
 | 5
 | Pb
-| 1
-| kW
+| 1 kW
 | 6
 | Pc
-| 0.5
-| kW
+| 0.5 kW
 | 7
 | Qa
-| 1
-| kVAr
+| 1 kVAr
 | 8
 | Qb
-| 0
-| kVAr
+| 0 kVAr
 | 9
 | Qc
-| 0
-| kVAr
+| 0 kVAr
 | 10
 | DF
 | 1
-|
 | 11
 | Connection Type
 | wye
-|
 | 12
 | In Service ?
 | True
-|
 | 13
 | Load Profile
 | Flat
-|
 Z3 - Shunt
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Reference
 | Z3
-|
 | 2
 | Name
 |
-|
 | 3
 | P
-| 5
-| kW
+| 5 kW
 | 4
 | Q
-| 0
-| kVAr
+| 0 kVAr
 | 5
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 6
 | In Service ?
 | True
-|
 Bill of Quantities
 Lines
 | Sl.No.
@@ -1543,13 +1203,13 @@ Lines
 |
 | Under Ground
 | 1
-| 0.03
+| 0.030
 | 0.073
-| 1
+| 1.00
 | True
 | 19.1
-| 2e-05
-| 0.2
+| 0.00002
+| 0.20
 | LV Cable (IEC)
 | 2
 | W2
@@ -1557,12 +1217,12 @@ Lines
 |
 | Under Ground
 | 1
-| 0.02
+| 0.020
 | 0.073
-| 1
+| 1.00
 | True
 | 5.7
-| 0.0
+| 0.00000
 | 0.04
 | LV Cable (IEC)
 | 3
@@ -1571,12 +1231,12 @@ Lines
 |
 | Under Ground
 | 1
-| 0.03
+| 0.030
 | 0.073
-| 1
+| 1.00
 | True
 | 8.8
-| 0.0
+| 0.00000
 | 0.07
 | LV Cable (IEC)
 | Σ
@@ -1619,8 +1279,8 @@ Loads
 | 1
 | X1
 |
-| 10
-| 0.8 lag
+| 10.00
+| 0.80 lag
 |
 |
 |
@@ -1630,19 +1290,19 @@ Loads
 | 2
 | X2
 |
-| 3.0
-| 0.8 lag
-| 0+j0
-| 0+j0
-| 2.4+j1.8
+| 3.00
+| 0.80 lag
+| 0.00+j0.00
+| 0.00+j0.00
+| 2.40+j1.80
 | True
 | Flat
 | Load 1ph
 | 3
 | X6
 |
-| 4
-| 0.8 lead
+| 4.00
+| 0.80 lead
 |
 |
 |
@@ -1652,11 +1312,11 @@ Loads
 | 4
 | X7
 |
-| 4.6098
+| 4.61
 | 0.98 lag
-| 3.0+j1.0
-| 1.0+j0.0
-| 0.5+j0.0
+| 3.00+j1.00
+| 1.00+j0.00
+| 0.50+j0.00
 | True
 | Flat
 | Load 3ph Asymmetric
@@ -1664,7 +1324,7 @@ Loads
 | M9
 |
 | 4.25
-| 0.8 lag
+| 0.80 lag
 |
 |
 |
@@ -1674,8 +1334,8 @@ Loads
 | 6
 | X10
 |
-| 6
-| 0.8 lag
+| 6.00
+| 0.80 lag
 |
 |
 |
@@ -1685,7 +1345,7 @@ Loads
 | Σ
 |
 |
-| 31.8598
+| 31.86
 |
 |
 |
@@ -1723,7 +1383,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 32
+| 32.0
 | C Curve
 |
 | True
@@ -1734,7 +1394,7 @@ Switches
 | gG
 | TP
 | 0.415
-| 32
+| 32.0
 | gG IEC
 |
 | True
@@ -1745,7 +1405,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 32
+| 32.0
 | C Curve
 |
 | True
@@ -1756,7 +1416,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 32
+| 32.0
 | C Curve
 |
 | True
@@ -1767,7 +1427,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 32
+| 32.0
 | C Curve
 |
 | True
@@ -1789,7 +1449,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 32
+| 32.0
 | C Curve
 |
 | True
@@ -1800,7 +1460,7 @@ Switches
 | MCB
 | TPN
 | 0.415
-| 40
+| 40.0
 | C Curve
 |
 | True
@@ -1811,7 +1471,7 @@ Switches
 |
 | TP
 | 0.415
-| 16
+| 16.0
 | Class 10A
 |
 | True
@@ -1834,7 +1494,7 @@ Nodes
 | kA
 | 1
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1843,14 +1503,14 @@ Nodes
 | 2
 | 0.415
 | 0.14
-| 7.9
+| 7.90
 | 4.73
 | 11.43
 | 4.34
 | 2.58
 | 3
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1866,7 +1526,7 @@ Nodes
 | 3.72
 | 5
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1874,7 +1534,7 @@ Nodes
 | 11.13
 | 6
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1882,7 +1542,7 @@ Nodes
 | 11.13
 | 7
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1890,7 +1550,7 @@ Nodes
 | 11.13
 | 8
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1898,7 +1558,7 @@ Nodes
 | 11.13
 | 9
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1907,14 +1567,14 @@ Nodes
 | 10
 | 0.415
 | 0.07
-| 7.9
+| 7.90
 | 4.73
 | 11.43
 | 4.34
 | 2.58
 | 11
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1922,7 +1582,7 @@ Nodes
 | 11.13
 | 12
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1930,7 +1590,7 @@ Nodes
 | 11.13
 | 13
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1938,7 +1598,7 @@ Nodes
 | 11.13
 | 14
 | 0.415
-| 0.0
+| 0.00
 | 20.91
 | 11.13
 | 51.58
@@ -1960,976 +1620,741 @@ Analysis options
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Run diagnostics
 | True
 |
-|
 | Power Flow
-|
 |
 | 2
 | Run time series power flow
 | False
-|
 | 3
 | Power flow method
 | Power flow with diversity
-|
 | 4
 | Enable assymetric power flow calculation
 | False
 |
-|
 | Short Circuit Calculations
-|
 |
 | 5
 | Run symmetric short circuit calculation
 | False
-|
 | 6
 | Run line to ground short circuit calculation
 | False
-|
 | 7
 | Display short circuit impedance values
 | False
 |
-|
 | Simulation Parameters
-|
 |
 | 8
 | Grid voltage tolerance
-| 6
-| %
+| 6 %
 | 9
 | Grid Frequency
-| 50
-| Hz
+| 50 Hz
 | 10
 | Fault resistance
-| 0
-| Ohm
+| 0 Ohm
 | 11
 | Fault reactance
-| 0
-| Ohm
+| 0 Ohm
 Analysis results
 1 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 10 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 0.9993 < 0.0
-| pu < deg
+| 0.9993 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.07
-| %
+| 0.07 %
 | 4
 | Isc (sym, max)
-| 7.9
-| kA
+| 7.9 kA
 | 5
 | Isc (sym, min)
-| 4.73
-| kA
+| 4.73 kA
 | 6
 | Isc (pk, max)
-| 11.43
-| kA
+| 11.43 kA
 | 7
 | Isc (L-G, max)
-| 4.34
-| kA
+| 4.34 kA
 | 8
 | Isc (L-G, min)
-| 2.58
-| kA
+| 2.58 kA
 11 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 12 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 13 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 14 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 15 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| nan < nan
-| pu < deg
+| nan < nan pu < deg
 | 3
 | ΔV
-| nan
-| %
+| nan %
 | 4
 | Isc (sym, max)
-| nan
-| kA
+| nan kA
 | 5
 | Isc (sym, min)
-| nan
-| kA
+| nan kA
 | 6
 | Isc (pk, max)
-| nan
-| kA
+| nan kA
 | 7
 | Isc (L-G, max)
-| nan
-| kA
+| nan kA
 | 8
 | Isc (L-G, min)
-| nan
-| kA
+| nan kA
 2 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 0.9986 < 0.05
-| pu < deg
+| 0.9986 < 0.05 pu < deg
 | 3
 | ΔV
-| 0.14
-| %
+| 0.14 %
 | 4
 | Isc (sym, max)
-| 7.9
-| kA
+| 7.9 kA
 | 5
 | Isc (sym, min)
-| 4.73
-| kA
+| 4.73 kA
 | 6
 | Isc (pk, max)
-| 11.43
-| kA
+| 11.43 kA
 | 7
 | Isc (L-G, max)
-| 4.34
-| kA
+| 4.34 kA
 | 8
 | Isc (L-G, min)
-| 2.58
-| kA
+| 2.58 kA
 3 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 4 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 0.9997 < 0.01
-| pu < deg
+| 0.9997 < 0.01 pu < deg
 | 3
 | ΔV
-| 0.03
-| %
+| 0.03 %
 | 4
 | Isc (sym, max)
-| 10.62
-| kA
+| 10.62 kA
 | 5
 | Isc (sym, min)
-| 6.34
-| kA
+| 6.34 kA
 | 6
 | Isc (pk, max)
-| 15.55
-| kA
+| 15.55 kA
 | 7
 | Isc (L-G, max)
-| 6.22
-| kA
+| 6.22 kA
 | 8
 | Isc (L-G, min)
-| 3.72
-| kA
+| 3.72 kA
 5 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 6 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 7 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 8 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 9 - Network Node
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 B1 - Bus Bar
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 | 2
 | V
-| 1.0 < 0.0
-| pu < deg
+| 1.0 < 0.0 pu < deg
 | 3
 | ΔV
-| 0.0
-| %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91
-| kA
+| 20.91 kA
 | 5
 | Isc (sym, min)
-| 11.13
-| kA
+| 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58
-| kA
+| 51.58 kA
 | 7
 | Isc (L-G, max)
-| 20.87
-| kA
+| 20.87 kA
 | 8
 | Isc (L-G, min)
-| 11.13
-| kA
+| 11.13 kA
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0
-| MW
+| 0.0 MW
 | 2
 | Q
-| -0.005
-| MVAr
+| -0.005 MVAr
 | 3
 | PF
 | 0.0
-|
 G1 - External Grid
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0273
-| MW
+| 0.0273 MW
 | 2
 | Q
-| 0.0029
-| MVAr
+| 0.0029 MVAr
 | 3
 | PF
 | 0.99
-|
 K9 - Contactor
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 M9 - Motor 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0034
-| MW
+| 0.0034 MW
 | 2
 | Q
-| 0.0026
-| MVAr
+| 0.0026 MVAr
 | 3
 | PF
 | 0.8
-|
 | 4
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q2 - Fuse
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.008
-| MW
+| 0.008 MW
 | 2
 | Q
-| 0.006
-| MW
+| 0.006 MW
 | 3
 | PF
 | 0.8
-|
 | 4
 | % Loading
-| 19.1
-| %
+| 19.1 %
 | 5
 | P loss
-| 2e-05
-| MW
+| 2e-05 MW
 | 6
 | % P Loss
-| 0.2
-| %
+| 0.2 %
 | 7
 | ΔV
-| 0.16
-| %
+| 0.16 %
 | 8
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0024
-| MW
+| 0.0024 MW
 | 2
 | Q
-| 0.0018
-| MW
+| 0.0018 MW
 | 3
 | PF
 | 0.8
-|
 | 4
 | % Loading
-| 5.7
-| %
+| 5.7 %
 | 5
 | P loss
-| 0.0
-| MW
+| 0.0 MW
 | 6
 | % P Loss
-| 0.04
-| %
+| 0.04 %
 | 7
 | ΔV
-| 0.03
-| %
+| 0.03 %
 | 8
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 W7 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0045
-| MW
+| 0.0045 MW
 | 2
 | Q
-| 0.001
-| MW
+| 0.001 MW
 | 3
 | PF
 | 0.98
-|
 | 4
 | % Loading
-| 8.8
-| %
+| 8.8 %
 | 5
 | P loss
-| 0.0
-| MW
+| 0.0 MW
 | 6
 | % P Loss
-| 0.07
-| %
+| 0.07 %
 | 7
 | ΔV
-| 0.07
-| %
+| 0.07 %
 | 8
 | Vn
-| 0.415
-| kV
+| 0.415 kV
 X1 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.008
-| MW
+| 0.008 MW
 | 2
 | Q
-| 0.006
-| MVAr
+| 0.006 MVAr
 | 3
 | PF
 | 0.8
-|
 X10 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0
-| MW
+| 0.0 MW
 | 2
 | Q
-| 0.0
-| MVAr
+| 0.0 MVAr
 | 3
 | PF
 | 0
-|
 X5 - Ward Equivalent
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.006
-| MW
+| 0.006 MW
 | 2
 | Q
-| 0.0015
-| MVAr
+| 0.0015 MVAr
 | 3
 | PF
 | 0.97
-|
 X6 - Load 3ph
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.0032
-| MW
+| 0.0032 MW
 | 2
 | Q
-| -0.0024
-| MVAr
+| -0.0024 MVAr
 | 3
 | PF
 | 0.8
-|
 Z3 - Shunt
 | Sl.No.
 | Description
 | Value
-| Unit
 | 1
 | P
-| 0.005
-| MW
+| 0.005 MW
 | 2
 | Q
-| 0.0
-| MVAr
+| 0.0 MVAr
 | 3
 | PF
 | 1.0
-|

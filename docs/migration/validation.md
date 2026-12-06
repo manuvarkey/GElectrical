@@ -2168,3 +2168,23 @@ the database dialog) and a preview.
 | Dev app | Assistant tab layout; Connect dialog; button widths measured (68/112 px on Home, Settings, Assistant); curve select menu; profile list and library search, tree and preview; coordination side pane: the curve select stays at the top while the details scroll (A1-Q3 of `sample.gepro`), its right edge equal to the fields' (952 px) |
 
 Not run: Tauri window checks of the Connect copy buttons and links.
+
+## 2026-12-06 — Report fonts, BOQ columns, BOQ number format, inline units, grey graph grid (ADR 0032, working tree)
+
+Revised the same day after the owner's review (columns after GEstimator,
+graph font, matching font controls, no logo in the report form, inline
+units approved).
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` before the baseline update | 576 passed, 12 skipped, 18 failed: `test_report_text_equals_baseline` and `test_project_matches_baseline` on the 9 projects with a report, **only** `report.txt`. No result, model, raster or other artefact differs |
+| Baseline update (owner approval 2026-12-06, regression baseline §6, ADR 0032) | Captured with `baseline-capture --out <scratch>`; only the 9 existing `tests/baseline/*/report.txt` files copied (2760 insertions, 7456 deletions); results, models, rasters and `environment.json` left as they were. Then `pixi run -e test test`: 595 passed, 12 skipped, 0 failed |
+| `report.txt` before/after on `sample.gepro` | 1321 changed lines: the unit column of the element, result and analysis option tables is gone and units follow values (`630` / `A` → `630 A`); in the BOQ (74 lines) numbers have fixed decimals (length `0.3` → `0.300`, P loss `6e-05` → `0.00006`, rated power total `132.7735` → `132.77`, In `63` → `63.0`, Vn `11.0` → `11.000`) and the row of node 15 (not connected, no results) is gone. `cov_advanced`: a 0.0001 km line length prints as `0.000` (3 decimals) |
+| Engine tests (`test_report_definition.py`) | Font and table validation (ordered subsets, duplicates, unknown keys), defaults not stored, only changed tables stored, text and graph fonts (program defaults, one point below the text), column order and widths, number format, unconnected node rows, inline units: pass |
+| Graph parameter captions (owner report, same day) | The first parameter heading of data fields (e.g. *Thermal protection* of a breaker's line protection) lost its `<b>` and ran inline beside the graph: `lstrip('</br>')` strips characters, not a prefix. Parameters are now one `graph-params` block under the graph, lines joined with `<br>`; test `test_graph_parameters_start_with_their_heading`; checked in the PDF of `sample.gepro` (page 5). Pre-existing legacy bug; changes `report.txt` with the pending update |
+| `npm run typecheck -w gelectrical-modern`, Vitest (app), Prettier (`modern/src`, `modern/e2e`), boundary check | Pass |
+| `npx playwright test report.spec.ts` (font size list, Switches table off, customised Lines columns with one excluded and one moved, stored definition) | Pass |
+| Report settings dialog by hand (dev bridge) | Fonts card (text and graph rows with matching family and size lists), BOQ tables with "Customize columns" and ordered column list, no logo; light theme only |
+| `npm run check` | Pass (format, boundary, licences, type check, Vitest 270 library + 44 app, story tests, builds) |
+| `npm run e2e` | 28 passed |
+| Not run | `npm run build-storybook`, dark theme of the new controls, PDF visual review beyond page 5 of `sample.gepro` |

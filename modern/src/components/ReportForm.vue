@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Report definition editor (ADR 0031), shared by the report settings
      dialog (with a preview) and the Reports page of the project settings:
-     cover fields, paper size, the ordered sections of the report (enable,
-     reorder, rename, page orientation; notes and sign-off sections can be
-     added) and the graphs option. The logo comes from the project
-     Information page and is only shown here. Edits change the bound
-     definition; the host applies it. -->
+     cover fields, paper size, report text and graph fonts, the ordered
+     sections of the report (enable, reorder, rename, page orientation;
+     notes and sign-off sections can be added; tables and columns of the
+     bill of quantities) and the graphs option. The logo is set in the
+     project settings (Information). Edits change the bound definition;
+     the host applies it. -->
 <template>
   <form class="report-form" data-testid="report-form" @submit.prevent>
     <section class="report__card" aria-labelledby="report-cover">
@@ -61,31 +62,44 @@
           </span>
         </div>
       </div>
-      <div class="report__logo">
-        <div class="report__logo-box" :class="{ 'report__logo-box--empty': !logo }">
-          <img v-if="logo" :src="logo" alt="Report logo" />
-          <span v-else>No logo</span>
-        </div>
-        <div class="report__logo-actions">
-          <span class="report__label">Logo</span>
-          <span class="eui-hint">The logo of the project (Project settings › Information) is shown on the cover.</span>
-          <QBtn
-            v-if="logoAction"
-            class="eui-compact report__add"
-            flat
-            no-caps
-            :label="logoAction"
-            data-testid="report-logo"
-            @click="emit('edit-logo')"
-          />
-        </div>
-      </div>
       <span class="report__label">Paper</span>
       <EuiChoiceCards v-model="draft.paper" :options="paperOptions" label="Paper size">
         <template #visual="{ option }">
           <PaperSketch :paper="option.value" />
         </template>
       </EuiChoiceCards>
+    </section>
+
+    <section class="report__card" aria-labelledby="report-fonts">
+      <h3 id="report-fonts" class="report__card-title"><EuiIcon name="edit" :size="16" />Fonts</h3>
+      <div class="report__field">
+        <label :for="`${uid}-font`">Text</label>
+        <ReportFontField
+          :id="`${uid}-font`"
+          v-model="draft.font"
+          label="Report font"
+          :default-font="settings.default_font"
+          :families="settings.font_families"
+          :limits="settings.font_sizes"
+          testid="report-font"
+        />
+      </div>
+      <div class="report__field">
+        <label :for="`${uid}-graph-font`">Graphs</label>
+        <ReportFontField
+          :id="`${uid}-graph-font`"
+          v-model="draft.graph_font"
+          label="Report graph font"
+          :default-font="settings.default_graph_font"
+          :families="settings.font_families"
+          :limits="settings.font_sizes"
+          testid="report-graph-font"
+        />
+      </div>
+      <span class="eui-hint"
+        >Defaults come from the program settings. Graph text stays at least one point smaller than the report
+        text.</span
+      >
     </section>
 
     <section class="report__card" aria-labelledby="report-sections">
@@ -201,6 +215,18 @@
               />
               <span class="eui-hint">Plain text; a blank line starts a new paragraph.</span>
             </div>
+            <template v-if="section.kind === 'boq' && section.tables">
+              <span class="report__label">Tables</span>
+              <ReportColumns
+                v-for="info in settings.boq_tables"
+                :key="info.key"
+                v-model:enabled="tableOf(section, info.key).enabled"
+                v-model:columns="tableOf(section, info.key).columns"
+                :table-key="info.key"
+                :label="info.label"
+                :choices="info.columns"
+              />
+            </template>
             <template v-if="section.kind === 'signoff'">
               <span class="report__label">Signatures</span>
               <div v-for="(signature, k) in section.signatures" :key="k" class="report__signature">
@@ -278,16 +304,11 @@ import type { EuiIconName } from "@kavilgroup/engineering-ui";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { EuiChoiceCards } from "@kavilgroup/engineering-ui/controls";
 import PaperSketch from "./PaperSketch.vue";
+import ReportColumns from "./ReportColumns.vue";
+import ReportFontField from "./ReportFontField.vue";
 import type { ReportDefinition, ReportKind, ReportSection, ReportSettings } from "../services/types";
 
-const props = defineProps<{
-  settings: ReportSettings;
-  /** Logo shown on the cover (`data:` URL; empty: none). */
-  logo?: string;
-  /** Caption of a button that leads to the logo setting (none: no button). */
-  logoAction?: string;
-}>();
-const emit = defineEmits<{ "edit-logo": [] }>();
+const props = defineProps<{ settings: ReportSettings }>();
 const draft = defineModel<ReportDefinition>({ required: true });
 const includeGraphs = defineModel<boolean>("includeGraphs", { default: false });
 
@@ -311,6 +332,12 @@ const paperOptions = computed(() =>
 
 function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Table entry of a bill of quantities section (created with the defaults when missing). */
+function tableOf(section: ReportSection, key: string) {
+  const tables = (section.tables ??= {});
+  return (tables[key] ??= { enabled: true, columns: null });
 }
 
 function kindInfo(kind: ReportKind) {
@@ -416,40 +443,6 @@ defineExpose({ collapse: () => (expanded.value = null) });
 }
 .report__label {
   color: var(--eui-text-muted);
-}
-.report__logo {
-  display: flex;
-  gap: var(--eui-space-4);
-}
-.report__logo-box {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-start;
-  width: 112px;
-  height: 72px;
-  padding: var(--eui-space-2);
-  border: var(--eui-border-width) solid var(--eui-border);
-  border-radius: var(--eui-radius);
-  background: var(--eui-schematic-background);
-}
-.report__logo-box img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: left center;
-}
-.report__logo-box--empty {
-  justify-content: center;
-  border-style: dashed;
-  color: var(--eui-text-hint);
-  font-size: var(--eui-font-size-small);
-}
-.report__logo-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--eui-space-1);
-  min-width: 0;
 }
 .report__sections {
   display: flex;

@@ -117,10 +117,11 @@ def build_sections(project, options, spec, report_fields, preview=False):
     ``sc_gf``); the analysis section needs one of them. Without results a
     preview shows the analysis options and a placeholder for the results;
     a report leaves the section out."""
-    export_graphs = report_fields['export_graphs']['value']
+    # Graph font of the report; ``None``: no graphs in the tables
+    graphs = report_graph_font(spec) if report_fields['export_graphs']['value'] else None
     enabled = [s for s in spec.sections if s.enabled]
     kinds = {s.kind for s in enabled}
-    elements = datasets.ElementData(project, 'elements' in kinds, export_graphs)
+    elements = datasets.ElementData(project, 'elements' in kinds, graphs)
     analysis_run = bool(options.get('powerflow') or options.get('sc_sym') or options.get('sc_gf'))
     views = []
     for section in enabled:
@@ -128,11 +129,12 @@ def build_sections(project, options, spec, report_fields, preview=False):
             views.append(SectionView(section, _entries(elements.captions),
                                      {'captions': elements.captions, 'tables': elements.tables}))
         elif section.kind == 'boq':
-            tables, captions = boq_tables(elements.lines, elements.loads, elements.switches, elements.nodes)
-            views.append(SectionView(section, _entries(captions),
-                                     {'captions': captions, 'tables': {k: datasets.Markup(v) for k, v in tables.items()}}))
+            tables = boq_tables(elements.lines, elements.loads, elements.switches, elements.nodes,
+                                section.table_selection())
+            views.append(SectionView(section, _entries({k: t.title for k, t in tables.items()}), {'tables': tables}))
         elif section.kind == 'loadprofiles':
-            captions, images = datasets.loadprofile_graphs(project, elements.loadprofiles_used)
+            captions, images = datasets.loadprofile_graphs(project, elements.loadprofiles_used,
+                                                           report_graph_font(spec))
             views.append(SectionView(section, _entries(captions), {'captions': captions, 'images': images}))
         elif section.kind == 'analysis':
             if not analysis_run:
@@ -142,7 +144,7 @@ def build_sections(project, options, spec, report_fields, preview=False):
                     views.append(SectionView(section, entries, {'options_table': datasets.analysis_options_table(project),
                                                                 'placeholder': True, 'captions': {}, 'tables': {}}))
                 continue
-            captions, tables = datasets.analysis_results(project, export_graphs)
+            captions, tables = datasets.analysis_results(project, graphs)
             entries = [{'anchor': 'analysis-options', 'label': 'Analysis options', 'children': []},
                        {'anchor': 'analysis-results', 'label': 'Analysis results', 'children': _entries(captions)}]
             views.append(SectionView(section, entries, {'options_table': datasets.analysis_options_table(project),
@@ -164,11 +166,29 @@ def footer_text(variables, spec):
     return ' · '.join(part for part in parts if part)
 
 
+def report_font(spec):
+    """``(family, size)`` of the report text: the definition's font, its
+    empty parts from the program settings (``style``)"""
+    family, size = spec.font_parts()
+    return family or style.REPORT_FONT_FACE, size or style.REPORT_FONT_SIZE
+
+
+def report_graph_font(spec):
+    """``(family, size)`` of report graphs: the definition's graph font,
+    its empty parts from the program settings, at most one point below the
+    report text size"""
+    family, size = spec.graph_font_parts()
+    text_size = report_font(spec)[1]
+    size = size or style.REPORT_GRAPH_FONT_SIZE
+    return family or style.REPORT_GRAPH_FONT_FACE, max(min(float(size), float(text_size) - 1), 4.0)
+
+
 def render_css(variables, spec, env=None, preview=False):
     env = env or report_environment()
+    family, size = report_font(spec)
     css = env.get_template('report.css').render({
-        'report_font': style.REPORT_FONT_FACE,
-        'report_font_size': style.REPORT_FONT_SIZE,
+        'report_font': css_string(family),
+        'report_font_size': size,
         'paper': spec.paper,
         'footer_left': css_string(footer_text(variables, spec)),
         'footer_right': css_string(constants.PROGRAM_NAME + ' ' + variables['program_version']),

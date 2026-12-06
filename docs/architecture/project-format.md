@@ -117,7 +117,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
 | `uid` | each element, each drawing page object | Stable identity for commands, MCP and the frontend |
 | `children_uids` | `element_assembly` | Robust assembly membership; `children_codes` kept for legacy readers |
 | `app` | `document.json` | `{"name": "GElectrical", "version": "...", "saved_by": "modern"}` provenance |
-| `proj_report` | `document.json` | Report definition (cover fields, paper, ordered sections; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md)). Written only when it differs from the defaults; kept as stored when this version cannot read it |
+| `proj_report` | `document.json` | Report definition (cover fields, paper, ordered sections; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md); optional report `font`, `graph_font` and BOQ `tables` of the `boq` section, left out at their defaults, [ADR 0032](../decisions/0032-report-font-boq-tables-and-number-format.md)). Written only when it differs from the defaults; kept as stored when this version cannot read it |
 
 *Additive fields (current):* the project field `drawing_field_logo`
 (Information page, type `image`: an embedded PNG, JPEG, GIF, WebP or safe

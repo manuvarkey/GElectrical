@@ -17,7 +17,7 @@
     </template>
     <div v-if="draft && settings" class="report">
       <div class="report__form">
-        <ReportForm v-model="draft" v-model:include-graphs="includeGraphs" :settings="settings" :logo="settings.logo" />
+        <ReportForm v-model="draft" v-model:include-graphs="includeGraphs" :settings="settings" />
       </div>
 
       <section class="report__preview" aria-label="Preview">

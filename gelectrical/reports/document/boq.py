@@ -21,98 +21,157 @@
 #  MA 02110-1301, USA.
 #
 
-"""Bill of quantities tables of the project report (moved from
-``export_pdf_report``, ADR 0031): lines, loads, switches and nodes. The
-table contents are unchanged."""
+"""Bill of quantities of the project report (ADR 0031, ADR 0032): rows of
+the lines, loads, switches and nodes tables for the columns chosen in the
+report definition (:mod:`.columns`). Numbers have a fixed number of
+decimals per column; the markup is the ``report/table.html`` template."""
 
 import math
+from dataclasses import dataclass
 
-from ...core import constants
-from ..tables import elements_to_table
+from .columns import TABLES, FIELD, RESULT, COMPUTED, CLASS, SLNO, column_widths
 
 
-def boq_tables(element_lines, element_loads, element_switches, element_nodes):
-    """HTML tables and captions (``{key: html}``, ``{key: caption}``) of
-    the bill of quantities, in report order"""
-    boq_tables = dict()
-    boq_captions = dict()
-    E = constants.ELEMENT_FIELD
-    R = constants.ELEMENT_RESULT
-    P = constants.ELEMENT_PLACEHOLDER
-    # Lines
-    if element_lines:
-        col_codes = ['ref', 'name', 'designation', 'type', 'parallel', 'length_km', 'max_i_ka', 'df', 'in_service', 'loading_percent_max', 'pl_mw_max', 'pl_perc_max']
-        col_captions = ['Reference', 'Name', 'Designation', 'Type', '# Parallel Lines',  'Length', 'Imax', 'Derating Factor', 'In Service ?', '% Loading', 'P loss', '% P loss']
-        code_sources = [E,E,E,E,E,E,E,E,E,R,R,R]
-        table = elements_to_table(element_lines, col_codes, col_captions, code_sources, 'boq_lines',
-                                    show_element_class=True, sum_cols=[10])
-        boq_tables['boq_lines'] = table
-        boq_captions['boq_lines'] = 'Lines'
-    # Loads
-    if element_loads:
+@dataclass(frozen=True)
+class TableData:
+    """One table ready for the template: columns, their widths and units,
+    text rows and the total row (empty: none)"""
+    key: str
+    title: str
+    columns: tuple
+    widths: tuple
+    units: tuple
+    rows: tuple
+    total: tuple = ()
 
-        def modifyfunc_load(table):
-            table['Rated power'][0] = 'kVA'
-            table['Sa'][0] = 'kVA'
-            table['Sb'][0] = 'kVA'
-            table['Sc'][0] = 'kVA'
-            for slno, element in enumerate(element_loads):
-                scaling = element.fields['scaling']['value']
-                if element.code in ('element_load','element_async_motor_3ph'):
-                    s_kva = round(element.fields['sn_kva']['value']*scaling, 4)
-                    pf = str(round(element.fields['cos_phi']['value'], 2)) + (' lag' if element.fields['mode']['value'] else ' lead')
-                else:
-                    fields = element.get_power_model('')[0][2]
-                    p_a_kw = round(fields['p_a_mw']*1000*scaling, 4)
-                    p_b_kw = round(fields['p_b_mw']*1000*scaling, 4)
-                    p_c_kw = round(fields['p_c_mw']*1000*scaling, 4)
-                    q_a_kvar = round(fields['q_a_mvar']*1000*scaling, 4)
-                    q_b_kvar = round(fields['q_b_mvar']*1000*scaling, 4)
-                    q_c_kvar = round(fields['q_c_mvar']*1000*scaling, 4)
-                    p_kw = p_a_kw + p_b_kw + p_c_kw
-                    q_kvar = q_a_kvar + q_b_kvar + q_c_kvar
-                    table['Sa'][slno+1] = str(p_a_kw) + '+j' + str(q_a_kvar)
-                    table['Sb'][slno+1] = str(p_b_kw) + '+j' + str(q_b_kvar)
-                    table['Sc'][slno+1] = str(p_c_kw) + '+j' + str(q_c_kvar)
-                    s_kva = round(math.sqrt(p_kw**2 + q_kvar**2), 4)
-                    pf = str(round((p_kw/s_kva),2)) + (' lag' if q_kvar > 0 else ' lead')
-                table['Rated power'][slno+1] = str(s_kva)
-                table['PF'][slno+1] = pf
-                
-        col_codes = ['ref', 'name', 'sn_kva', 'cos_phi', 'sa', 'sb', 'sc', 'in_service', 'load_profile']
-        col_captions = ['Reference', 'Name', 'Rated power', 'PF', 'Sa', 'Sb', 'Sc', 'In Service ?', 'Load Profile']
-        code_sources = [E,E,P,P,P,P,P,E,E]
-        table = elements_to_table(element_loads, col_codes, col_captions, code_sources, 'boq_loads',
-                                    show_element_class=True, modifyfunc=modifyfunc_load, sum_cols=[2])
-        boq_tables['element_loads'] = table
-        boq_captions['element_loads'] = 'Loads'
-    # Switches
-    if element_switches:
 
-        def modifyfunc_switch(table):
-            for slno, element in enumerate(element_switches):
-                if table['Line protection curve'][slno+1] == 'None':
-                    table['Line protection curve'][slno+1] = ''
-                if table['Ground protection curve'][slno+1] == 'None':
-                    table['Ground protection curve'][slno+1] = ''
+def format_number(value, decimals):
+    """``value`` with a fixed number of decimals (text other than numbers
+    unchanged; booleans are not numbers)"""
+    if _number(value) is None:
+        return str(value)
+    value = round(value, decimals)
+    if value == 0:
+        value = 0.0  # no '-0.00'
+    return '%.*f' % (decimals, value)
 
-        col_codes = ['ref', 'name', 'type', 'subtype', 'poles', 'Un', 'In', 
-                    'prot_curve_type', 'prot_0_curve_type', 'closed']
-        col_captions = ['Reference', 'Name', 'Type', 'Sub type', 'Poles', 'Un', 'In',
-                        'Line protection curve', 'Ground protection curve', 'Closed']
-        code_sources = [E,E,E,E,E,E,E,E,E,E]
-        table = elements_to_table(element_switches, col_codes, col_captions, code_sources, 'boq_switches',
-                                    show_element_class=False, modifyfunc=modifyfunc_switch)
-        boq_tables['element_switches'] = table
-        boq_captions['element_switches'] = 'Switches'
-    # Nodes
-    if element_nodes:
-        nodes_sorted_by_name = [element_nodes[x] for x in sorted(element_nodes.keys())]
-        col_codes = ['ref', 'vn_kv', 'delv_perc_max', 'ikss_ka_3ph_max', 'ikss_ka_3ph_min', 'ipss_ka_3ph_max', 'ikss_ka_1ph_max', 'ikss_ka_1ph_min']
-        col_captions = ['Node ID', 'Vn', 'ΔV', 'Isc (sym, max)', 'Isc (sym, min)', 'Isc (pk, max)', 'Isc (L-G, max)', 'Isc (L-G, min)']
-        code_sources = [E,R,R,R,R,R,R,R]
-        table = elements_to_table(nodes_sorted_by_name, col_codes, col_captions, code_sources, 'boq_nodes',
-                                    show_slno=False, show_element_class=False)
-        boq_tables['element_nodes'] = table
-        boq_captions['element_nodes'] = 'Nodes'
-    return boq_tables, boq_captions
+
+def _number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _field_text(field):
+    if field['type'] == 'graph':
+        if field['selection_list']:
+            return str(field['selection_list'][field['value']][0])
+        return str(field['value'][0])
+    if field['value'] is None:
+        return ''
+    return str(field['value'])
+
+
+def _value(element, column, index, computed):
+    """``(text, number)`` of a cell (number: for totals)"""
+    if column.source == SLNO:
+        return str(index), None
+    if column.source == CLASS:
+        return element.name, None
+    if column.source == COMPUTED:
+        value = computed.get(column.key, '')
+    else:
+        fields = element.res_fields if column.source == RESULT else element.fields
+        field = fields.get(column.key)
+        if field is None:
+            return '', None
+        if field['type'] == 'graph' or column.decimals is None:
+            return _field_text(field), None
+        value = field['value']
+    if column.decimals is not None and _number(value) is not None:
+        return format_number(value, column.decimals), value
+    return str(value), None
+
+
+def _unit(elements, column):
+    if column.unit is not None:
+        return column.unit
+    if column.source not in (FIELD, RESULT):
+        return ''
+    for element in elements:
+        fields = element.res_fields if column.source == RESULT else element.fields
+        if column.key in fields:
+            return fields[column.key]['unit']
+    return ''
+
+
+def _complex(p, q):
+    return '%s%sj%s' % (format_number(p, 2), '+' if q >= 0 else '-', format_number(abs(q), 2))
+
+
+def _load_values(element):
+    """Rated power (kVA), power factor and per-phase powers of a load"""
+    scaling = element.fields['scaling']['value']
+    if element.code in ('element_load', 'element_async_motor_3ph'):
+        pf = element.fields['cos_phi']['value']
+        return {'sn_kva': element.fields['sn_kva']['value']*scaling,
+                'cos_phi': format_number(pf, 2) + (' lag' if element.fields['mode']['value'] else ' lead')}
+    fields = element.get_power_model('')[0][2]
+    p = [fields[code]*1000*scaling for code in ('p_a_mw', 'p_b_mw', 'p_c_mw')]
+    q = [fields[code]*1000*scaling for code in ('q_a_mvar', 'q_b_mvar', 'q_c_mvar')]
+    p_kw, q_kvar = sum(p), sum(q)
+    s_kva = math.sqrt(p_kw**2 + q_kvar**2)
+    pf = format_number(p_kw/s_kva, 2) + (' lag' if q_kvar > 0 else ' lead') if s_kva else ''
+    return {'sn_kva': s_kva, 'cos_phi': pf,
+            'sa': _complex(p[0], q[0]), 'sb': _complex(p[1], q[1]), 'sc': _complex(p[2], q[2])}
+
+
+def _no_curve(text):
+    return '' if text == 'None' else text
+
+
+def table_data(table, elements, keys=None, computed=None):
+    """:class:`TableData` of ``elements`` with the columns ``keys`` of
+    ``table`` (``None``: every column)"""
+    columns = table.select(keys)
+    computed = computed or (lambda element: {})
+    rows, totals = [], [0.0]*len(columns)
+    for index, element in enumerate(elements, start=1):
+        values = computed(element)
+        row = []
+        for n, column in enumerate(columns):
+            text, number = _value(element, column, index, values)
+            if column.key in ('prot_curve_type', 'prot_0_curve_type'):
+                text = _no_curve(text)
+            if column.total and number is not None:
+                totals[n] += number
+            row.append(text)
+        rows.append(tuple(row))
+    total = ()
+    if rows and any(column.total for column in columns):
+        total = tuple(format_number(totals[n], column.decimals) if column.total
+                      else ('Σ' if n == 0 else '') for n, column in enumerate(columns))
+    return TableData(table.key, table.title, columns, column_widths(columns),
+                     tuple(_unit(elements, column) for column in columns), tuple(rows), total)
+
+
+def boq_tables(element_lines, element_loads, element_switches, element_nodes, selection=None):
+    """:class:`TableData` of the bill of quantities by key, in report order.
+    ``selection``: ``{key: (enabled, columns)}`` of the report definition
+    (default: every table with its default columns)."""
+    nodes = [element_nodes[x] for x in sorted(element_nodes.keys())]
+    # Nodes without results (not connected to the analysed network) are left
+    # out once any node has results
+    if any(node.res_fields for node in nodes):
+        nodes = [node for node in nodes if node.res_fields]
+    data = {'boq_lines': (element_lines, None),
+            'element_loads': (element_loads, _load_values),
+            'element_switches': (element_switches, None),
+            'element_nodes': (nodes, None)}
+    tables = dict()
+    for table in TABLES:
+        elements, computed = data[table.key]
+        enabled, keys = (selection or {}).get(table.key, (True, None))
+        if elements and enabled:
+            tables[table.key] = table_data(table, elements, keys, computed)
+    return tables

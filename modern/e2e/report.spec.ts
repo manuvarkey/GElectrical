@@ -7,7 +7,15 @@ import { expectUndo, historyOf } from "./editing";
 
 interface ReportDefinitionDto {
   title: string;
-  sections: { id: string; kind: string; body?: string; enabled: boolean }[];
+  font: string;
+  graph_font: string;
+  sections: {
+    id: string;
+    kind: string;
+    body?: string;
+    enabled: boolean;
+    tables?: Record<string, { enabled: boolean; columns: string[] | null }>;
+  }[];
 }
 
 test("report settings: cover, notes section, preview and apply", async ({ page }) => {
@@ -30,6 +38,17 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
   await expect(preview).toHaveAttribute("srcdoc", /Design basis\./);
   await expect(preview).toHaveAttribute("srcdoc", /Electrical design report/);
 
+  // Report font size and bill of quantities tables and columns (ADR 0032)
+  await dialog.getByTestId("report-font-size").click();
+  await page.getByRole("option", { name: "9 pt", exact: true }).click();
+  await dialog.getByRole("button", { name: "Edit Bill of Quantities" }).click();
+  await dialog.getByRole("checkbox", { name: "Include Switches table" }).uncheck();
+  await dialog.getByRole("checkbox", { name: "Customize Lines columns" }).check();
+  await dialog.getByRole("checkbox", { name: "Include Lines Designation column" }).uncheck();
+  await dialog.getByRole("button", { name: "Move Lines Name column up" }).click();
+  await expect(preview).toHaveAttribute("srcdoc", /font-size: 9pt;/);
+  await expect(preview).not.toHaveAttribute("srcdoc", /boq element_switches/);
+
   await dialog.getByTestId("report-apply").click();
   await expect(dialog).toBeHidden();
   await expectUndo(page.request, "Update report settings", count + 1);
@@ -44,6 +63,11 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
     "analysis",
   ]);
   expect(stored.definition.sections.find((s) => s.kind === "loadprofiles")!.enabled).toBe(false);
+  expect(stored.definition.font).toBe("9");
+  const tables = stored.definition.sections.find((s) => s.kind === "boq")!.tables!;
+  expect(tables.element_switches!.enabled).toBe(false);
+  expect(tables.boq_lines!.columns!.slice(0, 3)).toEqual(["slno", "name", "ref"]);
+  expect(tables.boq_lines!.columns).not.toContain("designation");
   // Report settings do not make the results stale
   const status = await backend<{ results: { stale: boolean } }>(page.request, "analysis.status", {}, session);
   expect(status.results.stale).toBe(false);

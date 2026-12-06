@@ -68,7 +68,9 @@ def general_variables(project):
 class ElementData:
     """Elements of the project grouped for the report sections"""
 
-    def __init__(self, project, export_elements, export_graphs):
+    def __init__(self, project, export_elements, graphs):
+        """``graphs``: ``(family, size)`` of graphs in the element tables
+        (``None``: no graphs)"""
         self.captions = dict()
         self.tables = dict()
         self.lines = []
@@ -91,7 +93,7 @@ class ElementData:
                 self.captions[key] = model.fields['ref']['value'] + ' - ' + model.name
                 refs[key] = model.fields['ref']['value']
                 if export_elements:
-                    self.tables[key] = fields_to_table(model.fields, insert_graph=export_graphs)
+                    self.tables[key] = fields_to_table(model.fields, insert_graph=bool(graphs), graph_font=graphs)
             if model.code in constants.LINE_ELEMENT_CODES:
                 self.lines.append(model)
             if model.code in constants.LOAD_ELEMENT_CODES:
@@ -114,14 +116,14 @@ class ElementData:
                 self.captions[key] = model.fields['ref']['value'] + ' - ' + model.name
                 refs[key] = model.fields['ref']['value']
                 if export_elements:
-                    self.tables[key] = fields_to_table(assembly_fields, insert_graph=export_graphs)
+                    self.tables[key] = fields_to_table(assembly_fields, insert_graph=bool(graphs), graph_font=graphs)
         # Sort by reference
         self.captions = dict(sorted(self.captions.items(), key=lambda item: item[1]))
         if export_elements:
             self.tables = {key: Markup(self.tables[key]) for key in self.captions}
 
 
-def loadprofile_graphs(project, used):
+def loadprofile_graphs(project, used, font=None):
     """Captions and embedded graphs (``{key: caption}``, ``{key: html}``)
     of the load profiles used by elements, sorted by caption"""
     captions = {key: project.loadprofiles[key][0] for key in used}
@@ -132,7 +134,7 @@ def loadprofile_graphs(project, used):
     from ..graph import GraphImage
     for caption in captions:
         _title, graph_model = project.loadprofiles[caption]
-        graph_image = GraphImage(xlim, ylim, '', 'Time (Hr)', 'Diversity Factor', graph_params={})
+        graph_image = GraphImage(xlim, ylim, '', 'Time (Hr)', 'Diversity Factor', graph_params={}, font=font)
         graph_image.add_plots(graph_model)
         images[caption] = Markup(graph_image.get_embedded_html_image(figsize=(500, 175)))
     return captions, images
@@ -142,7 +144,7 @@ def analysis_options_table(project):
     return Markup(fields_to_table(project.get_project_fields(page='Simulation')))
 
 
-def analysis_results(project, export_graphs):
+def analysis_results(project, graphs):
     """Captions and result tables of the elements with results, sorted by
     caption"""
     captions = dict()
@@ -150,7 +152,7 @@ def analysis_results(project, export_graphs):
     for key, model in project.networkmodel.base_elements.items():
         if 'ref' in model.fields and (model.code not in constants.REFERENCE_CODES) and (model.code != 'element_assembly'):
             if model.res_fields:
-                tables[str(key) + '_res'] = fields_to_table(model.res_fields, insert_graph=export_graphs)
+                tables[str(key) + '_res'] = fields_to_table(model.res_fields, insert_graph=bool(graphs), graph_font=graphs)
                 captions[str(key) + '_res'] = model.fields['ref']['value'] + ' - ' + model.name
     captions = dict(sorted(captions.items(), key=lambda item: item[1]))
     return captions, {key: Markup(tables[key]) for key in captions}

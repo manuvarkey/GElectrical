@@ -7,7 +7,6 @@
      the page values and the report definition in one command. -->
 <template>
   <FieldPagesDialog
-    ref="dialog"
     title="Project settings"
     :pages="pages"
     :errors="errors"
@@ -18,17 +17,10 @@
     @close="emit('close')"
     @apply="apply"
   >
-    <template #page-custom="{ page, valuesOf }">
+    <template #page-custom="{ page }">
       <div v-if="page === 'Reports' && report && draft" class="reports-page" data-testid="project-report">
         <p v-if="report.warning" class="eui-text-warning" role="note">{{ report.warning }}</p>
-        <ReportForm
-          v-model="draft"
-          v-model:include-graphs="includeGraphs"
-          :settings="report"
-          :logo="String(valuesOf('Information').drawing_field_logo ?? '')"
-          logo-action="Change logo…"
-          @edit-logo="dialog?.showPage('Information')"
-        />
+        <ReportForm v-model="draft" v-model:include-graphs="includeGraphs" :settings="report" />
         <div class="reports-page__actions">
           <QBtn
             class="eui-compact"
@@ -87,7 +79,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; apply: [values: PageValues, report: ReportChange | null] }>();
 
-const dialog = ref<InstanceType<typeof FieldPagesDialog> | null>(null);
 const draft = ref<ReportDefinition | null>(null);
 const includeGraphs = ref(false);
 let initial = "";

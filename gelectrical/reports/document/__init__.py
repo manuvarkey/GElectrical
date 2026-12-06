@@ -32,7 +32,7 @@
 
 Headless: no GTK, Tauri or application imports."""
 
-from .specification import (ReportSpec, ReportSpecError, Section, Signature, read_stored,
+from .specification import (ReportSpec, ReportSpecError, Section, Signature, BoqTable, read_stored,
                             KINDS, KIND_LABELS, LEGACY_FIELDS, REPEATABLE_KINDS, PAPERS, ORIENTATIONS,
                             DEFAULT_TITLES, DEFAULT_ORIENTATION, MAX_SECTIONS, MAX_SIGNATURES)
 from .render import render_report, report_environment, report_url_fetcher, project_report_spec

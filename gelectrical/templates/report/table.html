@@ -1,0 +1,33 @@
+{#- Bill of quantities table (ADR 0032): headings with the column widths,
+    units in a second header row, numbers right aligned, optional total
+    row. Every cell is plain text (autoescaped). -#}
+<table class="boq {{table.key}}">
+  <thead>
+    <tr>
+      {%- for column in table.columns %}
+      <th{% if column.right %} class="num"{% endif %} style="width: {{table.widths[loop.index0]}}%">{{column.title}}</th>
+      {%- endfor %}
+    </tr>
+    <tr class="units">
+      {%- for unit in table.units %}
+      <th{% if table.columns[loop.index0].right %} class="num"{% endif %}>{{unit}}</th>
+      {%- endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {%- for row in table.rows %}
+    <tr>
+      {%- for cell in row %}
+      <td{% if table.columns[loop.index0].right %} class="num"{% endif %}>{{cell}}</td>
+      {%- endfor %}
+    </tr>
+    {%- endfor %}
+    {%- if table.total %}
+    <tr class="total">
+      {%- for cell in table.total %}
+      <td{% if table.columns[loop.index0].right %} class="num"{% endif %}>{{cell}}</td>
+      {%- endfor %}
+    </tr>
+    {%- endif %}
+  </tbody>
+</table>

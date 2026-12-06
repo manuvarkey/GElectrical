@@ -8,12 +8,16 @@ changes it and an HTML preview of the report.
 The enabled state of the original sections stays in the ``Reports`` page
 fields (read by older versions); the command writes both in one
 transaction. Report settings are not engineering state: analysis results
-stay current across them (``Session._carry_results``)."""
+stay current across them (``Session._carry_results``). ADR 0032 adds the
+report font and the tables and columns of the bill of quantities."""
 
 import copy
 
+from gelectrical.core import fonts, style
 from gelectrical.model.project import default_project_fields
 from gelectrical.reports import document as report_document
+from gelectrical.reports.document.columns import TABLES
+from gelectrical.reports.document.specification import FONT_SIZES
 
 from ..protocol import invalid, validation
 from ..registry import query, command
@@ -33,6 +37,14 @@ def _kinds():
             for kind in report_document.KINDS]
 
 
+def _boq_tables():
+    """Tables of the bill of quantities and their columns, in default
+    order (ADR 0032)"""
+    return [{'key': table.key, 'label': table.title,
+             'columns': [{'key': column.key, 'label': column.title} for column in table.columns]}
+            for table in TABLES]
+
+
 def live_report(project):
     """Report definition and ``Reports`` page fields of the live document
     (copies, for a job on the analysis copy)"""
@@ -50,12 +62,6 @@ def _templates(project):
                                        {'caption': 'Approved by', 'name': info['drawing_field_approved']['value']}]}}
 
 
-def _project_logo(project):
-    """Logo of the project Information page (shown on the cover)"""
-    field = project.get_project_fields().get('drawing_field_logo')
-    return field['value'] if field else ''
-
-
 @query('report.definition')
 def get_definition(ctx):
     """Report definition (cover fields, paper, ordered sections), section kinds and limits"""
@@ -67,10 +73,14 @@ def get_definition(ctx):
             'defaults': report_document.ReportSpec().with_fields(default_fields).to_dict(),
             'default_include_graphs': bool(default_fields['export_graphs']['value']),
             'warning': warning,
-            'logo': _project_logo(project),
             'include_graphs': bool(_report_fields(project)['export_graphs']['value']),
             'kinds': _kinds(),
             'templates': _templates(project),
+            'boq_tables': _boq_tables(),
+            'default_font': '%s %s' % (style.REPORT_FONT_FACE, style.REPORT_FONT_SIZE),
+            'default_graph_font': '%s %s' % (style.REPORT_GRAPH_FONT_FACE, style.REPORT_GRAPH_FONT_SIZE),
+            'font_families': fonts.system_font_families(),
+            'font_sizes': list(FONT_SIZES),
             'papers': list(report_document.PAPERS),
             'orientations': list(report_document.ORIENTATIONS),
             'limits': {'sections': report_document.MAX_SECTIONS,

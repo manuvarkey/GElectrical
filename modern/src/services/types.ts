@@ -190,6 +190,18 @@ export interface ReportSection {
   orientation: ReportOrientation;
   body?: string;
   signatures?: ReportSignature[];
+  /** Bill of quantities section: its tables by key (ADR 0032). */
+  tables?: Record<string, ReportBoqTable>;
+}
+export interface ReportBoqTable {
+  enabled: boolean;
+  /** Column keys in print order; `null`: the default columns. */
+  columns: string[] | null;
+}
+export interface ReportBoqTableInfo {
+  key: string;
+  label: string;
+  columns: { key: string; label: string }[];
 }
 export interface ReportDefinition {
   schema_version: number;
@@ -198,6 +210,9 @@ export interface ReportDefinition {
   revision: string;
   issue_date: string;
   paper: string;
+  /** Report text and graph fonts "<family> <size>"; empty parts use the program settings (ADR 0032). */
+  font: string;
+  graph_font: string;
   sections: ReportSection[];
 }
 export interface ReportKindInfo {
@@ -212,13 +227,19 @@ export interface ReportSettings {
   defaults: ReportDefinition;
   /** Default of the graphs option. */
   default_include_graphs: boolean;
-  /** Logo of the project Information page (`data:` URL; empty: none). */
-  logo: string;
   /** Set when the saved definition cannot be read by this version. */
   warning: string;
   include_graphs: boolean;
   kinds: ReportKindInfo[];
   templates: Record<"notes" | "signoff", Omit<ReportSection, "id">>;
+  /** Tables of the bill of quantities and their columns. */
+  boq_tables: ReportBoqTableInfo[];
+  /** Report text and graph fonts of the program settings ("<family> <size>"). */
+  default_font: string;
+  default_graph_font: string;
+  font_families: string[];
+  /** Smallest and largest font size (pt). */
+  font_sizes: [number, number];
   papers: string[];
   orientations: string[];
   limits: { sections: number; signatures: number };

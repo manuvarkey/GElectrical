@@ -50,7 +50,7 @@ CHAR_WIDTH = 0.6        # estimated text advance per character (em)
 LINE_WIDTH = 1.5
 AXIS_WIDTH = 0.8
 GRID_WIDTH = 0.8
-GRID_ALPHA = 0.3
+COLOR_GRID = '#c8cdd2'  # light grey, opaque: thin semi-transparent strokes rasterise unevenly (ADR 0032)
 MAJOR_TICK = 3.5
 MINOR_TICK = 2.0
 TICK_PAD = 3.5
@@ -65,28 +65,6 @@ def format_tick(value):
     if value == 0:
         value = 0.0  # no '-0'
     return format(value, ',.6g')
-
-
-def _parse_color(color):
-    """``(rgb hex, alpha)`` of a ``#rrggbb`` or ``#rrggbbaa`` colour"""
-    if isinstance(color, str) and color.startswith('#') and len(color) == 9:
-        return color[:7], int(color[7:9], 16)/255
-    return color, 1.0
-
-
-def _blend(color, alpha, background='#ffffff'):
-    """Opaque ``#rrggbb`` of ``color`` drawn at ``alpha`` over ``background``
-    (report pages are white). Thin semi-transparent strokes rasterise
-    unevenly in PDF viewers and printers (some grid lines came out grey), so
-    the grid is drawn opaque. ``None`` when ``color`` is not ``#rrggbb``."""
-    try:
-        rgb = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
-        bg = [int(background[i:i + 2], 16) for i in (1, 3, 5)]
-    except (TypeError, ValueError):
-        return None
-    if not color.startswith('#') or len(color) != 7:
-        return None
-    return '#' + ''.join('%02x' % round(c*alpha + b*(1 - alpha)) for c, b in zip(rgb, bg))
 
 
 def _text_width(text, size):
@@ -228,8 +206,11 @@ class Axis:
 class GraphImage():
     """Class for handling graph image"""
 
-    def __init__(self, xlim, ylim, title='', xlabel='', ylabel='', inactivate=False, graph_params={}):
+    def __init__(self, xlim, ylim, title='', xlabel='', ylabel='', inactivate=False, graph_params={}, font=None):
         self.xlim = xlim
+        # ``(family, size)`` of the report definition (ADR 0032); default:
+        # the program report graph font
+        self.font = font
         self.ylim = ylim
         self.title = title
         self.xlabel = xlabel
@@ -252,15 +233,17 @@ class GraphImage():
     # SVG
 
     def _font_family(self):
-        face = str(style.REPORT_GRAPH_FONT_FACE).replace('"', '').replace("'", '').strip()
+        face = self.font[0] if self.font else style.REPORT_GRAPH_FONT_FACE
+        face = str(face).replace('"', '').replace("'", '').strip()
         if face in ('monospace', 'sans-serif', 'serif', ''):
             return face or 'sans-serif'
         return "'%s', sans-serif" % face
 
-    @staticmethod
-    def font_size():
-        """Text size (pt): the report graph font size, at most one point below
-        the report text size"""
+    def font_size(self):
+        """Text size (pt): the given font size, or the report graph font
+        size at most one point below the report text size"""
+        if self.font:
+            return float(self.font[1])
         size = float(style.REPORT_GRAPH_FONT_SIZE)
         return max(min(size, float(style.REPORT_FONT_SIZE) - 1), 4.0)
 
@@ -297,10 +280,6 @@ class GraphImage():
         def py(value):
             return top + (1 - yaxis.fraction(value))*plot_h
 
-        # Matplotlib (the former report graphs) replaced the colour's own alpha
-        # with the grid alpha; the same colour, blended over the white page
-        grid_color, _alpha = _parse_color(style.COLOR_GRID)
-        grid_opaque = _blend(grid_color, GRID_ALPHA)
         out = []
         add = out.append
         add('<svg xmlns="http://www.w3.org/2000/svg" width="%spt" height="%spt" viewBox="0 0 %s %s" '
@@ -328,12 +307,9 @@ class GraphImage():
         for value in yminor:
             if yaxis.inside(value):
                 minor.append('M%s %sh%s' % (_num(left), _num(py(value)), _num(-MINOR_TICK)))
-        if grid and grid_opaque:
+        if grid:
             add('<path d="%s" fill="none" stroke="%s" stroke-width="%s"/>'
-                % (''.join(grid), grid_opaque, _num(GRID_WIDTH)))
-        elif grid:
-            add('<path d="%s" fill="none" stroke="%s" stroke-opacity="%s" stroke-width="%s"/>'
-                % (''.join(grid), grid_color, _num(GRID_ALPHA), _num(GRID_WIDTH)))
+                % (''.join(grid), COLOR_GRID, _num(GRID_WIDTH)))
 
         # Data
         add('<g clip-path="url(#plot)" stroke-linejoin="round" stroke-linecap="round">')

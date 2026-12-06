@@ -109,11 +109,12 @@ def test_project_settings_apply_the_report_in_one_entry(runtime):
     history = runtime.call('history.state')
     assert history['undo_count'] == count + 1 and history['undo_text'] == 'Undo Update project settings'
     data = runtime.call('report.definition')
-    assert data['definition']['title'] == 'From settings' and data['logo'] == PNG and data['include_graphs']
+    assert data['definition']['title'] == 'From settings' and data['include_graphs']
+    assert runtime.call('project.settings')['pages']['Information']['values']['drawing_field_logo'] == PNG
     assert runtime.call('project.settings')['pages']['Reports']['values']['export_boq'] is False
     runtime.call('history.undo')
     assert runtime.call('report.definition')['definition']['title'] == ''
-    assert runtime.call('report.definition')['logo'] == ''
+    assert runtime.call('project.settings')['pages']['Information']['values']['drawing_field_logo'] == ''
     # The report alone is accepted too
     runtime.call('project.set_settings', {'report': {'definition': definition}})
     assert runtime.call('report.definition')['definition']['title'] == 'From settings'

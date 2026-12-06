@@ -31,7 +31,6 @@ import base64
 # start path (packaging section 6).
 
 from ..core import paths
-from ..core.constants import ELEMENT_FIELD, ELEMENT_RESULT, ELEMENT_PLACEHOLDER
 from ..core.fields import get_fields_from_params
 
 
@@ -41,76 +40,17 @@ def clean_markup(text):
         text = text.replace(splchar, replspelchar)
     return text
 
-def elements_to_table(elements, col_codes, col_captions, code_sources, table_class=None, 
-                      show_slno=True, show_element_class=True, modifyfunc=None, sum_cols=None):
+def with_unit(value, unit):
+    """Value markup followed by its unit (ADR 0032: no unit column);
+    nothing is added to an empty value or for an empty unit"""
+    if not unit or value == '':
+        return value
+    return value + '&nbsp;<span class="unit">' + clean_markup(str(unit)) + '</span>'
+
+def fields_to_table(fields, insert_image=True, insert_graph=True, graph_font=None):
+    """Table of fields: Sl.No., description and value with its unit"""
     import pandas as pd
-    table = dict()
-    clean = lambda x: clean_markup(str(x)).replace('\n','</br>')
-    # Add unit line
-    if show_slno:
-        table['Sl.No.'] = ['']
-    for col_caption in col_captions:
-        table[col_caption] = ['']
-    if show_element_class:
-        table['Item Class'] = ['']
-    # Add elements
-    index = 1
-    for element in elements:
-        if show_slno:
-            table['Sl.No.'].append(index)
-        if show_element_class:
-            table['Item Class'].append(element.name)
-        for col_code, col_caption, code_source in zip(col_codes, col_captions, code_sources):
-            # Select table
-            if code_source == ELEMENT_FIELD:
-                fields = element.fields
-            elif code_source == ELEMENT_RESULT:
-                fields = element.res_fields
-            else:
-                table[col_caption].append('')
-                continue
-            # Set value
-            if col_code in fields:
-                field = fields[col_code]
-                table[col_caption][0] = field['unit']
-                if field['type'] == 'graph':
-                    if field['selection_list']:
-                        table[col_caption].append(field['selection_list'][field['value']][0])
-                    else:
-                        table[col_caption].append(clean(field['value'][0]))
-                elif field['type'] == 'float':
-                    table[col_caption].append(str(round(field['value'], field['decimal'])))
-                else:
-                    table[col_caption].append(clean(field['value']))
-            else:
-                table[col_caption].append('')
-        index += 1
-    if modifyfunc:
-        modifyfunc(table)
-    if sum_cols:
-        for index in sum_cols:
-            # Get sum
-            def float_conv(value):
-                try:  # try evaluating float
-                    return float(value)
-                except:
-                    return 0
-                
-            sum_of_col = sum(map(float_conv, table[col_captions[index]][1:])) # Ignore unit row
-            # Add blank row
-            if show_slno:
-                table['Sl.No.'].append('&Sigma;')
-            for col_caption in col_captions:
-                table[col_caption].append('')
-            if show_element_class:
-                table['Item Class'].append('')
-            table[col_captions[index]][-1] = sum_of_col
-            
-    return pd.DataFrame(table).to_html(index=False, escape=False, classes=table_class)
-    
-def fields_to_table(fields, insert_image=True, insert_graph=True):
-    import pandas as pd
-    table = {'Sl.No.':[], 'Description': [], 'Value': [], 'Unit': []}
+    table = {'Sl.No.':[], 'Description': [], 'Value': []}
     clean = lambda x: clean_markup(str(x)).replace('\n','</br>')
     index = 1
     for field in fields.values():
@@ -118,11 +58,11 @@ def fields_to_table(fields, insert_image=True, insert_graph=True):
             if field['type'] not in ('graph', 'data', 'heading'):
                 table['Sl.No.'].append(index)
                 table['Description'].append(clean(field['caption']))
-                table['Unit'].append(field['unit'])
                 if field['type'] == 'float':
                     value = str(round(field['value'], field['decimal']))
                 else:
                     value = clean(field['value'])
+                value = with_unit(value, field['unit'])
                 if field['selection_list'] and field['selection_image_list'] and insert_image:
                     sel_index = field['selection_list'].index(field['value'])
                     image_path = field['selection_image_list'][sel_index]
@@ -139,21 +79,19 @@ def fields_to_table(fields, insert_image=True, insert_graph=True):
             elif field['type'] == 'heading':
                 table['Sl.No.'].append('')
                 table['Description'].append('<b>' + clean(field['caption']) + '</b>')
-                table['Unit'].append(field['unit'])
-                table['Value'].append(clean(field['value']))
+                table['Value'].append(with_unit(clean(field['value']), field['unit']))
             elif field['type'] == 'data':
                 table['Sl.No.'].append(index)
                 table['Description'].append(clean(field['caption']))
-                table['Unit'].append(field['unit'])
                 img_tag = ''
-                graph_fields = ''
+                lines = []
                 # Add graphimage
                 if insert_graph:
                     from .graph import GraphImage
                     xlim, ylim, xlabel, ylabel, graph_params = field['graph_options']
                     title = field['value']['graph_model'][0]
                     graph_models = field['value']['graph_model'][1]
-                    graph_image = GraphImage(xlim, ylim, title, xlabel, ylabel, graph_params)
+                    graph_image = GraphImage(xlim, ylim, title, xlabel, ylabel, graph_params, font=graph_font)
                     graph_image.add_plots(graph_models)
                     img_tag = graph_image.get_embedded_html_image(figsize=(200, 200))
                 # Add graph options
@@ -166,24 +104,25 @@ def fields_to_table(fields, insert_image=True, insert_graph=True):
                     param_type = param_field['type']
                     if status_enable:
                         if param_type == 'heading':
-                            graph_fields += '</br><b>' + clean(caption) + '</b>'
+                            lines.append('<b>' + clean(caption) + '</b>')
                         else:
-                            graph_fields += '</br>' + clean(caption + ' : ' + str(value) + ' ' + unit)
-                table['Value'].append(img_tag + graph_fields.lstrip('</br>'))
+                            lines.append(clean(caption + ' : ' + str(value) + ' ' + unit))
+                # Parameters as a block under the graph, one per line
+                params = '<div class="graph-params">' + '<br>'.join(lines) + '</div>' if lines else ''
+                table['Value'].append(img_tag + params)
                 index += 1
             else:
                 table['Sl.No.'].append(index)
                 table['Description'].append(clean(field['caption']))
-                table['Unit'].append(field['unit'])
                 if field['selection_list']:
-                    table['Value'].append(field['selection_list'][field['value']][0])
+                    table['Value'].append(with_unit(field['selection_list'][field['value']][0], field['unit']))
                 else:
                     title = field['value'][0]
                     if insert_graph:
                         from .graph import GraphImage
                         xlim, ylim, xlabel, ylabel, graph_params = field['graph_options']
                         graph_models = field['value'][1]
-                        graph_image = GraphImage(xlim, ylim, title, xlabel, ylabel, graph_params)
+                        graph_image = GraphImage(xlim, ylim, title, xlabel, ylabel, graph_params, font=graph_font)
                         graph_image.add_plots(graph_models)
                         img_tag = graph_image.get_embedded_html_image(figsize=(200, 200))
                         table['Value'].append(img_tag)

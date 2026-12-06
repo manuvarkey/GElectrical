@@ -28,10 +28,17 @@ The definition is plain data stored in the optional ``proj_report`` key of
 ``.gepro`` files. The enabled state of the four original sections stays in
 the project fields of the ``Reports`` page (``export_elements`` ...), which
 older versions read; :meth:`ReportSpec.with_fields` overlays it, so each
-value has one owner. Nothing here is evaluated as code or as a template."""
+value has one owner. Nothing here is evaluated as code or as a template.
+
+ADR 0032 adds the report text and graph fonts (``font``, ``graph_font``:
+family and size, empty parts take the program settings) and the tables and
+columns of the bill of quantities (``tables`` of the ``boq`` section; see
+:mod:`.columns`)."""
 
 import re
 from dataclasses import dataclass, field, replace
+
+from .columns import TABLE_KEYS, parse_columns
 
 
 SCHEMA_VERSION = 1
@@ -63,10 +70,13 @@ MAX_SECTIONS = 20
 MAX_SIGNATURES = 4
 MAX_TEXT = 200
 MAX_BODY = 20000
+MAX_FONT = 100
+FONT_SIZES = (4, 72)
+FONT_FAMILY = re.compile(r"[\w .,'-]*")
 SECTION_ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,63}')
 
-TOP_KEYS = {'schema_version', 'title', 'reference', 'revision', 'issue_date', 'paper', 'sections'}
-SECTION_KEYS = {'id', 'kind', 'title', 'enabled', 'orientation', 'body', 'signatures'}
+TOP_KEYS = {'schema_version', 'title', 'reference', 'revision', 'issue_date', 'paper', 'font', 'graph_font', 'sections'}
+SECTION_KEYS = {'id', 'kind', 'title', 'enabled', 'orientation', 'body', 'signatures', 'tables'}
 SIGNATURE_KEYS = {'caption', 'name'}
 
 
@@ -106,6 +116,83 @@ class Signature:
                    name=_text(value.get('name'), 'Signature name'))
 
 
+def parse_font(text):
+    """``(family, size)`` of a report font such as ``"Iosevka 10"``,
+    ``"DejaVu Sans"`` or ``"9"`` (empty family or ``None`` size: the
+    program setting)"""
+    words = text.split()
+    size = None
+    if words:
+        try:
+            size = float(words[-1])
+            words = words[:-1]
+        except ValueError:
+            size = None
+    if size is not None and size == int(size):
+        size = int(size)
+    return ' '.join(words), size
+
+
+def _font(value, name='Report font'):
+    text = ' '.join(_text(value, name, MAX_FONT).split())
+    family, size = parse_font(text)
+    if not FONT_FAMILY.fullmatch(family):
+        raise ReportSpecError('Invalid font family: %r' % (family,))
+    if size is not None and not FONT_SIZES[0] <= size <= FONT_SIZES[1]:
+        raise ReportSpecError('Font size must be between %d and %d points' % FONT_SIZES)
+    return text
+
+
+@dataclass(frozen=True)
+class BoqTable:
+    """Bill of quantities table: shown or not, and its columns (``None``:
+    the default columns; otherwise a nonempty ordered subset)"""
+    key: str
+    enabled: bool = True
+    columns: tuple = None
+
+    @classmethod
+    def parse(cls, key, value):
+        if key not in TABLE_KEYS:
+            raise ReportSpecError('Unknown bill of quantities table: %r' % (key,))
+        _keys(value, TABLE_KEYS_FIELDS, 'table')
+        enabled = value.get('enabled', True)
+        if not isinstance(enabled, bool):
+            raise ReportSpecError('Table enabled must be true or false')
+        try:
+            columns = parse_columns(key, value.get('columns'))
+        except ValueError as exc:
+            raise ReportSpecError(str(exc)) from None
+        return cls(key, enabled, columns)
+
+    @property
+    def is_default(self):
+        return self.enabled and self.columns is None
+
+    def to_dict(self):
+        return {'enabled': self.enabled, 'columns': None if self.columns is None else list(self.columns)}
+
+
+TABLE_KEYS_FIELDS = {'enabled', 'columns'}
+
+
+def _boq_tables(value):
+    """Tables of a ``boq`` section (``{key: {enabled, columns}}``), in
+    report order; missing ones are shown with their default columns"""
+    if value is None:
+        value = {}
+    if not isinstance(value, dict):
+        raise ReportSpecError('Tables must be an object')
+    unknown = set(value) - set(TABLE_KEYS)
+    if unknown:
+        raise ReportSpecError('Unknown bill of quantities tables: %s' % ', '.join(sorted(map(str, unknown))))
+    return tuple(BoqTable.parse(key, value[key]) if key in value else BoqTable(key) for key in TABLE_KEYS)
+
+
+def default_boq_tables():
+    return tuple(BoqTable(key) for key in TABLE_KEYS)
+
+
 @dataclass(frozen=True)
 class Section:
     id: str
@@ -115,6 +202,11 @@ class Section:
     orientation: str = ''
     body: str = ''
     signatures: tuple = ()
+    tables: tuple = ()
+
+    def __post_init__(self):
+        if self.kind == 'boq' and not self.tables:
+            object.__setattr__(self, 'tables', default_boq_tables())
 
     @classmethod
     def parse(cls, value):
@@ -141,9 +233,12 @@ class Section:
             raise ReportSpecError('Only notes and sign-off sections have text')
         if kind != 'signoff' and signatures:
             raise ReportSpecError('Only sign-off sections have signatures')
+        if kind != 'boq' and value.get('tables') is not None:
+            raise ReportSpecError('Only the bill of quantities section has tables')
         return cls(id=section_id, kind=kind, title=_text(value.get('title'), 'Section title'),
                    enabled=enabled, orientation=orientation, body=body,
-                   signatures=tuple(Signature.parse(item) for item in signatures))
+                   signatures=tuple(Signature.parse(item) for item in signatures),
+                   tables=_boq_tables(value.get('tables')) if kind == 'boq' else ())
 
     @property
     def heading(self):
@@ -166,7 +261,13 @@ class Section:
             value['body'] = self.body
         if self.kind == 'signoff':
             value['signatures'] = [{'caption': s.caption, 'name': s.name} for s in self.signatures]
+        if self.kind == 'boq':
+            value['tables'] = {table.key: table.to_dict() for table in self.tables}
         return value
+
+    def table_selection(self):
+        """``{key: (enabled, columns)}`` of the bill of quantities tables"""
+        return {table.key: (table.enabled, table.columns) for table in self.tables}
 
 
 @dataclass(frozen=True)
@@ -176,6 +277,8 @@ class ReportSpec:
     revision: str = ''
     issue_date: str = ''
     paper: str = 'A4'
+    font: str = ''
+    graph_font: str = ''
     sections: tuple = field(default_factory=lambda: tuple(Section(id=kind, kind=kind) for kind in LEGACY_ORDER))
 
     @classmethod
@@ -204,7 +307,8 @@ class ReportSpec:
                    reference=_text(value.get('reference'), 'Reference'),
                    revision=_text(value.get('revision'), 'Revision'),
                    issue_date=_text(value.get('issue_date'), 'Issue date'),
-                   paper=paper, sections=_complete(parsed))
+                   paper=paper, font=_font(value.get('font')),
+                   graph_font=_font(value.get('graph_font'), 'Report graph font'), sections=_complete(parsed))
 
     def with_fields(self, report_fields):
         """The definition with the enabled state of the original sections
@@ -225,19 +329,42 @@ class ReportSpec:
     def to_dict(self):
         return {'schema_version': SCHEMA_VERSION, 'title': self.title, 'reference': self.reference,
                 'revision': self.revision, 'issue_date': self.issue_date,
-                'paper': self.paper, 'sections': [s.to_dict() for s in self.sections]}
+                'paper': self.paper, 'font': self.font, 'graph_font': self.graph_font, 'sections': [s.to_dict() for s in self.sections]}
+
+    def font_parts(self):
+        """``(family, size)`` of the report font (empty family or ``None``
+        size: the program setting)"""
+        return parse_font(self.font)
+
+    def graph_font_parts(self):
+        """``(family, size)`` of the report graph font"""
+        return parse_font(self.graph_font)
 
     def stored(self):
         """Value of the ``proj_report`` key: without the enabled state the
         project fields own, ``None`` when equal to the defaults (files that
         never used the report settings do not change)"""
         value = self.to_dict()
+        # Keys added by ADR 0032 are left out at their defaults, so that the
+        # value stays readable by versions before them
+        for key in ('font', 'graph_font'):
+            if not value[key]:
+                del value[key]
         for section in value['sections']:
             if section['kind'] in LEGACY_FIELDS:
                 del section['enabled']
+            if 'tables' in section:
+                tables = {key: table for key, table in section['tables'].items()
+                          if table != BoqTable(key).to_dict()}
+                if tables:
+                    section['tables'] = tables
+                else:
+                    del section['tables']
         default = ReportSpec().to_dict()
+        del default['font'], default['graph_font']
         for section in default['sections']:
             del section['enabled']
+            section.pop('tables', None)
         return None if value == default else value
 
 
