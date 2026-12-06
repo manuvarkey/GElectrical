@@ -163,7 +163,7 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         
     def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
         """Return pandapower model for analysis"""
-        line_type = self.fields['r_ohm_per_km']['value']
+        line_type = self.fields['type']['value']
         if line_type == 'Over Head':
             line_type_code = 'ol'
         else:

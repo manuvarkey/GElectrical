@@ -233,3 +233,13 @@ def test_gg_fuse_500a_gates():
     data = fuse.line_protection_model.data_struct['data']
     assert ('point', 10600, 0.1) in [tuple(p) for p in data['curve_u']]
     assert ('point', 6000, 0.1) in [tuple(p) for p in data['curve_l']]
+
+
+# L1: pandapower line type from the line's type field
+
+def test_line_type_passed_to_pandapower():
+    line = new('element_line')
+    set_values(line, type='Over Head')
+    assert line.get_power_model('0')[0][2]['type'] == 'ol'
+    set_values(line, type='Under Ground')
+    assert line.get_power_model('0')[0][2]['type'] == 'cs'
