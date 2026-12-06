@@ -49,6 +49,21 @@ from ..model.graph import GraphModel
 log = logging.getLogger(__name__)
 
 
+def voltage_factors(vn_kv, lv_tol_percent):
+    """Return (c_max, c_min) of IEC 60909-0:2016 Table 1 for a bus.
+
+    Same values and voltage limit as pandapower ``build_bus._add_c_to_ppc``
+    (ADR 0033), so the line-to-ground recalculation and the pandapower
+    three-phase calculation use the same factors."""
+    if vn_kv < 1.:
+        if lv_tol_percent == 10:
+            return 1.1, 0.9
+        elif lv_tol_percent == 6:
+            return 1.05, 0.95
+        raise ValueError('Voltage tolerance in the low voltage grid has to be either 6% or 10% according to IEC 60909')
+    return 1.1, 1.0
+
+
 class PandaPowerModel:
     """Class for modelling a Panda Power Project"""
 
@@ -1687,18 +1702,13 @@ class PandaPowerModel:
             r_grid = self.network_model.gnode_res_mapping[node]
 
             def find_ikss(case='max'):
+                c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
                 if case == 'max':
                     res = res_1ph_max
-                    if vn_kv <= 1 and lv_tol_percent == 6:
-                        c = 1.05
-                    else:
-                        c = 1.1
+                    c = c_max
                 else:
                     res = res_1ph_min
-                    if vn_kv <= 1 and lv_tol_percent == 6:
-                        c = 0.95
-                    else:
-                        c = 1
+                    c = c_min
                 r1 = res['rk_ohm'][bus]
                 x1 = res['xk_ohm'][bus]
                 r0 = res['rk0_ohm'][bus] + r_grid*3
