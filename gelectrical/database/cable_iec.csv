@@ -117,8 +117,8 @@ item_name;item_category;designation;conductor_material;insulation_material;condu
 4x185 A2XY;Aluminium XLPE Cables;4x185 A2XY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;
 4x240 A2XY;Aluminium XLPE Cables;4x240 A2XY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;
 4x300 A2XY;Aluminium XLPE Cables;4x300 A2XY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;
-2x1.5 2XWY;Copper XLPE Cables - Wire Armoured;2x1.5 2XWY;Copper;XLPE/EPR;1.5;1;1ph;0.1;90;Steel;35
-2x2.5 2XWY;Copper XLPE Cables - Wire Armoured;2x2.5 2XWY;Copper;XLPE/EPR;2.5;1;1ph;0.1;90;Steel;35
+2x1.5 2XWY;Copper XLPE Cables - Wire Armoured;2x1.5 2XWY;Copper;XLPE/EPR;1.5;1;1ph;0.1;90;Steel;31
+2x2.5 2XWY;Copper XLPE Cables - Wire Armoured;2x2.5 2XWY;Copper;XLPE/EPR;2.5;1;1ph;0.1;90;Steel;31
 2x4 2XWY;Copper XLPE Cables - Wire Armoured;2x4 2XWY;Copper;XLPE/EPR;4;1;1ph;0.08;110;Steel;35
 2x6 2XWY;Copper XLPE Cables - Wire Armoured;2x6 2XWY;Copper;XLPE/EPR;6;1;1ph;0.08;130;Steel;38
 2x10 2XWY;Copper XLPE Cables - Wire Armoured;2x10 2XWY;Copper;XLPE/EPR;10;1;1ph;0.08;160;Steel;45
@@ -133,8 +133,8 @@ item_name;item_category;designation;conductor_material;insulation_material;condu
 2x185 2XWY;Copper XLPE Cables - Wire Armoured;2x185 2XWY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;159
 2x240 2XWY;Copper XLPE Cables - Wire Armoured;2x240 2XWY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;231
 2x300 2XWY;Copper XLPE Cables - Wire Armoured;2x300 2XWY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;247
-3x1.5 2XWY;Copper XLPE Cables - Wire Armoured;3x1.5 2XWY;Copper;XLPE/EPR;1.5;0;3ph;0.1;90;Steel;37
-3x2.5 2XWY;Copper XLPE Cables - Wire Armoured;3x2.5 2XWY;Copper;XLPE/EPR;2.5;0;3ph;0.1;90;Steel;38
+3x1.5 2XWY;Copper XLPE Cables - Wire Armoured;3x1.5 2XWY;Copper;XLPE/EPR;1.5;0;3ph;0.1;90;Steel;31
+3x2.5 2XWY;Copper XLPE Cables - Wire Armoured;3x2.5 2XWY;Copper;XLPE/EPR;2.5;0;3ph;0.1;90;Steel;35
 3x4 2XWY;Copper XLPE Cables - Wire Armoured;3x4 2XWY;Copper;XLPE/EPR;4;0;3ph;0.08;110;Steel;38
 3x6 2XWY;Copper XLPE Cables - Wire Armoured;3x6 2XWY;Copper;XLPE/EPR;6;0;3ph;0.08;130;Steel;42
 3x10 2XWY;Copper XLPE Cables - Wire Armoured;3x10 2XWY;Copper;XLPE/EPR;10;0;3ph;0.08;160;Steel;45
@@ -159,8 +159,8 @@ item_name;item_category;designation;conductor_material;insulation_material;condu
 3.5x185 2XWY;Copper XLPE Cables - Wire Armoured;3.5x185 2XWY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;268
 3.5x240 2XWY;Copper XLPE Cables - Wire Armoured;3.5x240 2XWY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;290
 3.5x300 2XWY;Copper XLPE Cables - Wire Armoured;3.5x300 2XWY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;319
-4x1.5 2XWY;Copper XLPE Cables - Wire Armoured;4x1.5 2XWY;Copper;XLPE/EPR;1.5;1;3ph;0.1;90;Steel;38
-4x2.5 2XWY;Copper XLPE Cables - Wire Armoured;4x2.5 2XWY;Copper;XLPE/EPR;2.5;1;3ph;0.1;90;Steel;42
+4x1.5 2XWY;Copper XLPE Cables - Wire Armoured;4x1.5 2XWY;Copper;XLPE/EPR;1.5;1;3ph;0.1;90;Steel;35
+4x2.5 2XWY;Copper XLPE Cables - Wire Armoured;4x2.5 2XWY;Copper;XLPE/EPR;2.5;1;3ph;0.1;90;Steel;38
 4x4 2XWY;Copper XLPE Cables - Wire Armoured;4x4 2XWY;Copper;XLPE/EPR;4;1;3ph;0.08;110;Steel;42
 4x6 2XWY;Copper XLPE Cables - Wire Armoured;4x6 2XWY;Copper;XLPE/EPR;6;1;3ph;0.08;130;Steel;45
 4x10 2XWY;Copper XLPE Cables - Wire Armoured;4x10 2XWY;Copper;XLPE/EPR;10;1;3ph;0.08;160;Steel;51

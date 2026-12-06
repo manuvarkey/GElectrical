@@ -279,7 +279,7 @@ def test_ground_temperature_list_for_xlpe():
     assert 'Ca=0.53,' in cable.fields['dfs']['value']
 
 
-# M9: armour cross sections of armoured cables (Havells catalogue 2016, Tables 19 to 22)
+# M9: armour cross sections of armoured cables (Havells catalogue 2016, Tables 19 to 24)
 
 def test_cable_library_armour_3x4_2xwy():
     import csv
@@ -288,10 +288,10 @@ def test_cable_library_armour_3x4_2xwy():
     with open(abs_path('database', 'cable_iec.csv'), encoding='utf-8') as f:
         rows = {r['designation']: r for r in csv.DictReader(f, delimiter=';')}
     assert float(rows['3x4 2XWY']['armour_cross_section']) == 38
-    # 3x1.5 and 3x2.5 (not in the catalogue): diameter between the 2- and
-    # 4-core cables of the same size (14.5 and 15 mm)
-    assert float(rows['3x1.5 2XWY']['armour_cross_section']) == 37
-    assert float(rows['3x2.5 2XWY']['armour_cross_section']) == 38
+    # 1.5 and 2.5 mm2: Tables 23 and 24 (control cables, stranded conductor)
+    for name, area in (('2x1.5 2XWY', 31), ('3x1.5 2XWY', 31), ('4x1.5 2XWY', 35),
+                       ('2x2.5 2XWY', 31), ('3x2.5 2XWY', 35), ('4x2.5 2XWY', 38)):
+        assert float(rows[name]['armour_cross_section']) == area, name
     # 2-, 3-, 3.5- and 4-core armoured cables follow Tables 19 to 22 (Cu and Al)
     for name, area in (('2x10 2XWY', 45), ('2x10 A2XWY', 45), ('3x10 2XWY', 45),
                        ('3x16 2XWY', 55), ('3x300 2XWY', 301), ('3x150 2XFY', 85),

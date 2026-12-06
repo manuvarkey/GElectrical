@@ -2280,3 +2280,13 @@ Owner decision of 2026-12-06: proceed with the H7 + L7 proposal and update the I
 | `tests/engine/test_calculation_corrections.py` (adds old-file system voltage, new defaults, LV buses at the system voltage, ΔV from the origin balanced and 3-phase) | 37 passed |
 | `pixi run -e test test` | 617 passed, 19 failed, 12 skipped: the failures are the baseline comparisons (`test_baseline`, service analysis baseline and report text) of the 8 projects whose voltage drop changes; no other failures |
 | Baseline capture compared with `tests/baseline/` | Only `delv_perc_max` (and the report text showing it) changes, in 8 projects (in `kerala_inspectorate_sample` only the sign of a zero); rules check outcomes identical in all 17 projects and 6 variants. Baseline not updated (owner approval pending) |
+
+## 2026-12-06 — M9 1.5 and 2.5 mm² armoured cables from the catalogue (ADR 0035)
+
+Owner request of 2026-12-06: use the Havells cable catalogue 2016, pages 34 and 35 (Tables 23 and 24) for the 1.5 and 2.5 mm² armoured cables; reactance kept (typical values).
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 2-, 3- and 4-core 1.5 and 2.5 mm² 2XWY set to the stranded-conductor diameters of Tables 23 and 24 | 6 rows change, armour 35–42 → 31–38 mm² |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
+| `tests/engine/test_calculation_corrections.py` | 37 passed |
