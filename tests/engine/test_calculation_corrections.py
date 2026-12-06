@@ -195,3 +195,14 @@ def test_power_models_use_project_frequency():
     project.build_power_model()
     model = project.powermodel
     assert model.power_model.f_hz == model.power_model_lf.f_hz == model.power_model_gf.f_hz == 60
+
+
+# M13: resistance at temperature, R_T = R_20 (B + T) / (B + 20)
+
+def test_cable_resistance_at_operating_temperature():
+    cable = new('element_line_cable')
+    set_values(cable, conductor_material='Copper', insulation_material='PVC',
+               conductor_cross_section=95)
+    rho20 = cable.conductor_delta20_dict['Copper']
+    expected = round(rho20*(234.5 + 70)/(234.5 + 20)*1e6/95, 3)
+    assert cable.fields['r_ohm_per_km']['value'] == pytest.approx(expected)

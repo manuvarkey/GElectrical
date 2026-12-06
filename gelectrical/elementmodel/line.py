@@ -743,7 +743,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         def impedances(t_w, t_a):
             """Resistances and zero sequence reactances (Ohm/km) with the
             phase, core CPE and armour at t_w and an external CPE at t_a"""
-            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(1+1/B_ph*(t_w-20))*10**6/Sph
+            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
             r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
             # Positive sequence
             r_1 = r_ph
@@ -774,7 +774,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code_cpe == 2:
                 B_cpe = self.conductor_B_dict[cpe_material]
                 resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_w-20))
+                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_w)/(B_cpe+20)
                 r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
                 x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
                 mat_code = self.material_code[cpe_material]
@@ -787,7 +787,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code_cpe == 3:
                 B_ar = self.conductor_B_dict[armour_material]
                 resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
                 magnetic_effect = 1.1 if armour_material == 'Steel' else 1
                 r_0 = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
                 x_0 = x_1 + 3*(0.3 - x_1) if armour_material == 'Steel' else x_1  # IEE Guidance notes 6, 6.3.1, 6.3.3
@@ -800,7 +800,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code_cpe == 4:
                 B_cpe = self.conductor_B_dict[cpe_material]
                 resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_a-20))
+                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_a)/(B_cpe+20)
                 r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
                 x_0 = x_1 + 3*0.08  # IS 732 Annex Y
                 mat_code = self.material_code[cpe_material]
@@ -813,10 +813,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code_cpe == 5:
                 B_cpe = self.conductor_B_dict[cpe_material]
                 resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(1+1/B_cpe*(t_a-20))
+                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_a)/(B_cpe+20)
                 B_ar = self.conductor_B_dict[armour_material]
                 resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
                 magnetic_effect = 1.1 if armour_material == 'Steel' else 1
                 r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section
                 r_cpe = open_imp_value if cpe_cross_section == 0 else resistivity_working_cpe*10**6/cpe_cross_section
@@ -1154,7 +1154,7 @@ Use this element for overhead lines where parameters of the line are not known b
         resistivity_20_ph = self.conductor_delta20_dict[phase_material]
         def impedances(t_w):
             """Line parameters (Ohm/km, nF/km) with conductors and armour at t_w"""
-            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(1+1/B_ph*(t_w-20))*10**6/Sph
+            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
             mu_0 = 4*math.pi*10**-7
             eps_0 = 8.8541878128e-12
             omega = 2*math.pi*f_hz
@@ -1239,7 +1239,7 @@ Use this element for overhead lines where parameters of the line are not known b
                 d_en = d2
                 B_ar = self.conductor_B_dict[armour_material]
                 resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(1+1/B_ar*(t_w-20))
+                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
                 magnetic_effect = 1.1 if armour_material == 'Steel' else 1
                 r_ar = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
                 # Positive sequence
