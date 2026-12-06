@@ -72,7 +72,7 @@ B1 - Bus Bar
 | 0.5
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -288,7 +288,7 @@ W1 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -297,13 +297,13 @@ W1 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -412,7 +412,7 @@ W2 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -421,13 +421,13 @@ W2 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -536,7 +536,7 @@ W3 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -545,13 +545,13 @@ W3 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -807,9 +807,9 @@ Lines
 | 0.073
 | 1.00
 | True
-| 118.2
-| 0.00201
-| 3.24
+| 118.1
+| 0.00198
+| 3.19
 | LV Cable (IEC)
 | Σ
 |
@@ -822,7 +822,7 @@ Lines
 |
 |
 |
-| 0.00201
+| 0.00198
 |
 |
 Loads
@@ -968,24 +968,24 @@ Nodes
 | 5.02
 | 4.03
 | 7.28
-| 5.02
-| 4.51
+| 5.03
+| 4.06
 | 3
 | 0.415
 | 0.02
-| 0.43
-| 0.23
-| 0.62
-| 0.22
-| 0.13
+| 0.51
+| 0.28
+| 0.73
+| 0.27
+| 0.14
 | 4
 | 0.415
-| 3.25
-| 1.85
-| 1.12
-| 2.67
-| 1.13
-| 0.72
+| 3.21
+| 2.08
+| 1.28
+| 3.00
+| 1.31
+| 0.76
 | 5
 | 0.415
 | 0.02
@@ -993,7 +993,7 @@ Nodes
 | 4.04
 | 7.30
 | 5.04
-| 4.53
+| 4.08
 | 6
 | 0.415
 | 0.02
@@ -1001,7 +1001,7 @@ Nodes
 | 4.04
 | 7.30
 | 5.04
-| 4.53
+| 4.08
 Load Profiles
 Flat
 [img]
@@ -1114,7 +1114,7 @@ Analysis results
 | 0.02 %
 | 4
 | Z12 (sym, max)
-| 0.0505 + j0.0145 Ohm
+| 0.0504 + j0.0145 Ohm
 | 5
 | Z12 (sym, min)
 | 0.0505 + j0.0177 Ohm
@@ -1129,22 +1129,22 @@ Analysis results
 | 7.28 kA
 | 9
 | Z12 (L-G, max)
-| 0.0505 + j0.0145 Ohm
+| 0.0504 + j0.0145 Ohm
 | 10
 | Z12 (L-G, min)
 | 0.0505 + j0.0177 Ohm
 | 11
 | Z0 (L-G, max)
-| 0.0507 + j0.0131 Ohm
+| 0.0506 + j0.0131 Ohm
 | 12
 | Z0 (L-G, min)
-| 0.0509 + j0.0131 Ohm
+| 0.0508 + j0.0131 Ohm
 | 13
 | Isc (L-G, max)
-| 5.02 kA
+| 5.03 kA
 | 14
 | Isc (L-G, min)
-| 4.51 kA
+| 4.06 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -1160,37 +1160,37 @@ Analysis results
 | 0.02 %
 | 4
 | Z12 (sym, max)
-| 0.6122 + j0.077 Ohm
+| 0.5135 + j0.077 Ohm
 | 5
 | Z12 (sym, min)
-| 0.9269 + j0.0802 Ohm
+| 0.7728 + j0.0802 Ohm
 | 6
 | Isc (sym, max)
-| 0.43 kA
+| 0.51 kA
 | 7
 | Isc (sym, min)
-| 0.23 kA
+| 0.28 kA
 | 8
 | Isc (pk, max)
-| 0.62 kA
+| 0.73 kA
 | 9
 | Z12 (L-G, max)
-| 0.6122 + j0.077 Ohm
+| 0.5135 + j0.077 Ohm
 | 10
 | Z12 (L-G, min)
-| 0.9269 + j0.0802 Ohm
+| 0.7728 + j0.0802 Ohm
 | 11
 | Z0 (L-G, max)
-| 2.2972 + j0.2631 Ohm
+| 1.9022 + j0.2631 Ohm
 | 12
 | Z0 (L-G, min)
-| 3.5555 + j0.2631 Ohm
+| 2.9393 + j0.2631 Ohm
 | 13
 | Isc (L-G, max)
-| 0.22 kA
+| 0.27 kA
 | 14
 | Isc (L-G, min)
-| 0.13 kA
+| 0.14 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -1200,43 +1200,43 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9675 < -30.32 pu < deg
+| 0.9679 < -30.32 pu < deg
 | 3
 | ΔV
-| 3.25 %
+| 3.21 %
 | 4
 | Z12 (sym, max)
-| 0.1403 + j0.0245 Ohm
+| 0.1245 + j0.0245 Ohm
 | 5
 | Z12 (sym, min)
-| 0.1906 + j0.0277 Ohm
+| 0.1659 + j0.0277 Ohm
 | 6
 | Isc (sym, max)
-| 1.85 kA
+| 2.08 kA
 | 7
 | Isc (sym, min)
-| 1.12 kA
+| 1.28 kA
 | 8
 | Isc (pk, max)
-| 2.67 kA
+| 3.0 kA
 | 9
 | Z12 (L-G, max)
-| 0.1403 + j0.0245 Ohm
+| 0.1245 + j0.0245 Ohm
 | 10
 | Z12 (L-G, min)
-| 0.1906 + j0.0277 Ohm
+| 0.1659 + j0.0277 Ohm
 | 11
 | Z0 (L-G, max)
-| 0.4098 + j0.0531 Ohm
+| 0.3466 + j0.0531 Ohm
 | 12
 | Z0 (L-G, min)
-| 0.6112 + j0.0531 Ohm
+| 0.5126 + j0.0531 Ohm
 | 13
 | Isc (L-G, max)
-| 1.13 kA
+| 1.31 kA
 | 14
 | Isc (L-G, min)
-| 0.72 kA
+| 0.76 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -1282,7 +1282,7 @@ Analysis results
 | 5.04 kA
 | 14
 | Isc (L-G, min)
-| 4.53 kA
+| 4.08 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -1328,7 +1328,7 @@ Analysis results
 | 5.04 kA
 | 14
 | Isc (L-G, min)
-| 4.53 kA
+| 4.08 kA
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1374,7 +1374,7 @@ B1 - Bus Bar
 | 5.04 kA
 | 14
 | Isc (L-G, min)
-| 4.53 kA
+| 4.08 kA
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1420,7 +1420,7 @@ W1 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| -0.0 MW
+| 0.0 MW
 | 3
 | PF
 | 0
@@ -1448,7 +1448,7 @@ W2 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| -0.0 MW
+| 0.0 MW
 | 3
 | PF
 | 0
@@ -1482,16 +1482,16 @@ W3 - LV Cable (IEC)
 | 1.0
 | 4
 | % Loading
-| 118.2 %
+| 118.1 %
 | 5
 | P loss
-| 0.00201 MW
+| 0.00198 MW
 | 6
 | % P Loss
-| 3.24 %
+| 3.19 %
 | 7
 | ΔV
-| 3.26 %
+| 3.21 %
 | 8
 | Vn
 | 0.415 kV

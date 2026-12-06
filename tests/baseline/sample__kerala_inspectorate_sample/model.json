@@ -1700,7 +1700,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -2422,7 +2422,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -2554,7 +2554,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 5.434
+       "value": 6.65
       },
       "c0g_nf_per_km": {
        "alter_structure": false,
@@ -2747,7 +2747,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 5.434
+       "value": 6.65
       },
       "dcurve": {
        "alter_structure": true,
@@ -3276,7 +3276,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 4.49
+       "value": 4.41
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -3292,7 +3292,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.837
+       "value": 0.825
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -3308,7 +3308,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.12
+       "value": 0.118
       },
       "ref": {
        "alter_structure": false,
@@ -3336,7 +3336,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -3602,7 +3602,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -3742,7 +3742,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.138
+       "value": 5.065
       },
       "c0g_nf_per_km": {
        "alter_structure": false,
@@ -3935,7 +3935,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.138
+       "value": 5.065
       },
       "dcurve": {
        "alter_structure": true,
@@ -4464,7 +4464,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 5.932
+       "value": 5.827
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -4480,7 +4480,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 30000.194
+       "value": 30000.191
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -4496,7 +4496,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.194
+       "value": 0.191
       },
       "ref": {
        "alter_structure": false,
@@ -4524,7 +4524,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -4790,7 +4790,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {

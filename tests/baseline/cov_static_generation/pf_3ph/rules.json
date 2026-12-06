@@ -27,6 +27,23 @@
   ],
   [
    {
+    "message": "Motor inrush current coordination with upstream breaker\nElements: M3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       12
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Motor protection by upstream breaker\nElements: M3",
     "type": "warning"
    },
@@ -133,6 +150,28 @@
    ]
   ],
   [
+   "CPE conductor sized for minimum fault current\nElements: W2, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W2, W1, W3",
    [
     [
@@ -193,20 +232,6 @@
       [
        0,
        11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Motor inrush current coordination with upstream breaker\nElements: M3",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       12
       ]
      ]
     ]

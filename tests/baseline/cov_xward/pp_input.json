@@ -1,6 +1,6 @@
 {
  "groundfault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {
@@ -115,7 +115,7 @@
   }
  },
  "linefault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {
@@ -230,7 +230,7 @@
   }
  },
  "powerflow": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {

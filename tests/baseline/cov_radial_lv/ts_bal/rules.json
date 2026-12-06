@@ -69,7 +69,45 @@
   ],
   [
    {
+    "message": "Bus trunking peak withstand current > Peak fault current\nElements: W3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "CPE conductor sized for fault current\nElements: W2, W4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "CPE conductor sized for minimum fault current\nElements: W2, W4",
     "type": "warning"
    },
    [
@@ -111,7 +149,7 @@
   ],
   [
    {
-    "message": "Motor inrush current coordination with upstream breaker\nElements: M4",
+    "message": "Motor inrush current coordination with upstream breaker\nElements: M4, M6",
     "type": "warning"
    },
    [
@@ -121,6 +159,10 @@
       [
        0,
        15
+      ],
+      [
+       0,
+       21
       ]
      ]
     ]
@@ -318,6 +360,32 @@
    ]
   ],
   [
+   "CPE conductor sized for minimum fault current\nElements: W5, W6, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W6, W1, W2, W4, W3, W5",
    [
     [
@@ -406,20 +474,6 @@
       [
        0,
        17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Motor inrush current coordination with upstream breaker\nElements: M6",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       21
       ]
      ]
     ]

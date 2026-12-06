@@ -15,7 +15,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.1669426579624087
+   "value": 0.1669296032454355
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -31,7 +31,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": -0.08359518347830885
+   "value": -0.08358859417982956
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -47,7 +47,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": -0.08360663764560172
+   "value": -0.08359985156893401
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -63,7 +63,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.1669426579624087
+   "value": 0.1669296032454355
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -159,7 +159,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.12495452234657356
+   "value": 0.12490733708491752
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -290,7 +290,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "",
-   "value": 0.0262
+   "value": 0.0261
   },
   "pf": {
    "alter_structure": false,
@@ -571,7 +571,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.41
+   "value": 0.4
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -948,7 +948,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 2.47
+   "value": 2.44
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -999,7 +999,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 53.9
+   "value": 53.8
   },
   "p_a_from_mw": {
    "alter_structure": false,
@@ -1111,7 +1111,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 4.0
+   "value": 3.95
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -1274,7 +1274,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.75
+   "value": 1.72
   },
   "q_from_mvar": {
    "alter_structure": false,

@@ -277,7 +277,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07
+   "value": 0.06
   },
   "q_from_mvar": {
    "alter_structure": false,

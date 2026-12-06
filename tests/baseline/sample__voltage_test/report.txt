@@ -73,7 +73,7 @@ B1 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -153,7 +153,7 @@ W1 - LV Cable (IEC)
 |
 | 9
 | R
-| 5.617 Ohm/km
+| 5.539 Ohm/km
 | 10
 | X
 | 0.17 Ohm/km
@@ -162,13 +162,13 @@ W1 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 22.467 Ohm/km
+| 22.157 Ohm/km
 | 13
 | X0n
 | 0.68 Ohm/km
 | 14
 | R0g
-| 22.467 Ohm/km
+| 22.157 Ohm/km
 | 15
 | X0g
 | 0.68 Ohm/km
@@ -277,7 +277,7 @@ W2 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.17 Ohm/km
@@ -286,13 +286,13 @@ W2 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.68 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.68 Ohm/km
@@ -401,7 +401,7 @@ W3 - LV Cable (IEC)
 |
 | 9
 | R
-| 5.617 Ohm/km
+| 5.539 Ohm/km
 | 10
 | X
 | 0.17 Ohm/km
@@ -410,13 +410,13 @@ W3 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 22.467 Ohm/km
+| 22.157 Ohm/km
 | 13
 | X0n
 | 0.68 Ohm/km
 | 14
 | R0g
-| 22.467 Ohm/km
+| 22.157 Ohm/km
 | 15
 | X0g
 | 0.68 Ohm/km
@@ -525,7 +525,7 @@ W4 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.17 Ohm/km
@@ -534,13 +534,13 @@ W4 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.68 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.68 Ohm/km
@@ -649,7 +649,7 @@ W5 - LV Cable (IEC)
 |
 | 9
 | R
-| 2.403 Ohm/km
+| 2.357 Ohm/km
 | 10
 | X
 | 0.08 Ohm/km
@@ -658,13 +658,13 @@ W5 - LV Cable (IEC)
 | 180.0 nF/km
 | 12
 | R0n
-| 9.61 Ohm/km
+| 9.428 Ohm/km
 | 13
 | X0n
 | 0.32 Ohm/km
 | 14
 | R0g
-| 9.61 Ohm/km
+| 9.428 Ohm/km
 | 15
 | X0g
 | 0.32 Ohm/km
@@ -931,7 +931,7 @@ Lines
 | True
 | 5.8
 | 0.00000
-| 0.41
+| 0.40
 | LV Cable (IEC)
 | 2
 | W2
@@ -959,7 +959,7 @@ Lines
 | True
 | 16.3
 | 0.00002
-| 2.47
+| 2.44
 | LV Cable (IEC)
 | 4
 | W4
@@ -971,9 +971,9 @@ Lines
 | 0.080
 | 1.00
 | True
-| 53.9
+| 53.8
 | 0.00033
-| 4.00
+| 3.95
 | LV Cable (IEC)
 | 5
 | W5
@@ -987,7 +987,7 @@ Lines
 | True
 | 23.9
 | 0.00014
-| 1.75
+| 1.72
 | LV Cable (IEC)
 | Σ
 |
@@ -1111,44 +1111,44 @@ Nodes
 | kA
 | 1
 | 0.415
-| 0.65
-| 2.56
-| 1.56
-| 3.70
-| 1.33
-| 0.79
+| 0.64
+| 3.01
+| 1.87
+| 4.35
+| 1.59
+| 0.96
 | 2
 | 0.415
-| 1.33
-| 1.03
-| 0.49
-| 1.49
-| 0.52
-| 0.25
+| 1.31
+| 1.34
+| 0.64
+| 1.94
+| 0.68
+| 0.32
 | 3
 | 0.415
-| 1.80
-| 0.45
-| 0.26
-| 0.64
-| 0.22
-| 0.13
+| 1.78
+| 0.54
+| 0.31
+| 0.78
+| 0.27
+| 0.16
 | 4
 | 0.415
-| 0.44
-| 0.45
-| 0.26
-| 0.64
-| 0.22
-| 0.13
+| 0.43
+| 0.54
+| 0.31
+| 0.78
+| 0.27
+| 0.16
 | 5
 | 0.415
-| 3.13
-| 2.56
-| 1.56
-| 3.70
-| 1.33
-| 0.79
+| 3.09
+| 3.01
+| 1.87
+| 4.35
+| 1.59
+| 0.96
 | 6
 | 0.415
 | 0.17
@@ -1217,22 +1217,22 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9935 < 0.03 pu < deg
+| 0.9936 < 0.03 pu < deg
 | 3
 | Vb
-| 0.996 < -119.81 pu < deg
+| 0.9961 < -119.82 pu < deg
 | 4
 | Vc
-| 0.9961 < 120.19 pu < deg
+| 0.9961 < 120.18 pu < deg
 | 5
 | ΔV
-| 0.65 %
+| 0.64 %
 | 6
 | ΔVa
-| 0.65 %
+| 0.64 %
 | 7
 | ΔVb
-| 0.4 %
+| 0.39 %
 | 8
 | ΔVc
 | 0.39 %
@@ -1241,19 +1241,19 @@ Analysis results
 | 0.13 %
 | 10
 | Isc (sym, max)
-| 2.56 kA
+| 3.01 kA
 | 11
 | Isc (sym, min)
-| 1.56 kA
+| 1.87 kA
 | 12
 | Isc (pk, max)
-| 3.7 kA
+| 4.35 kA
 | 13
 | Isc (L-G, max)
-| 1.33 kA
+| 1.59 kA
 | 14
 | Isc (L-G, min)
-| 0.79 kA
+| 0.96 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -1263,43 +1263,43 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9867 < 0.36 pu < deg
+| 0.9869 < 0.35 pu < deg
 | 3
 | Vb
-| 0.9892 < -119.49 pu < deg
+| 0.9894 < -119.5 pu < deg
 | 4
 | Vc
-| 0.9893 < 120.51 pu < deg
+| 0.9895 < 120.51 pu < deg
 | 5
 | ΔV
-| 1.33 %
+| 1.31 %
 | 6
 | ΔVa
-| 1.33 %
+| 1.31 %
 | 7
 | ΔVb
-| 1.08 %
+| 1.06 %
 | 8
 | ΔVc
-| 1.07 %
+| 1.05 %
 | 9
 | Voltage unbalance
 | 0.13 %
 | 10
 | Isc (sym, max)
-| 1.03 kA
+| 1.34 kA
 | 11
 | Isc (sym, min)
-| 0.49 kA
+| 0.64 kA
 | 12
 | Isc (pk, max)
-| 1.49 kA
+| 1.94 kA
 | 13
 | Isc (L-G, max)
-| 0.52 kA
+| 0.68 kA
 | 14
 | Isc (L-G, min)
-| 0.25 kA
+| 0.32 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -1309,43 +1309,43 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.982 < 0.55 pu < deg
+| 0.9822 < 0.54 pu < deg
 | 3
 | Vb
-| 1.0001 < -120.52 pu < deg
+| 1.0001 < -120.51 pu < deg
 | 4
 | Vc
-| 1.0099 < 120.3 pu < deg
+| 1.0097 < 120.29 pu < deg
 | 5
 | ΔV
-| 1.8 %
+| 1.78 %
 | 6
 | ΔVa
-| 1.8 %
+| 1.78 %
 | 7
 | ΔVb
 | -0.01 %
 | 8
 | ΔVc
-| -0.99 %
+| -0.97 %
 | 9
 | Voltage unbalance
 | 0.37 %
 | 10
 | Isc (sym, max)
-| 0.45 kA
+| 0.54 kA
 | 11
 | Isc (sym, min)
-| 0.26 kA
+| 0.31 kA
 | 12
 | Isc (pk, max)
-| 0.64 kA
+| 0.78 kA
 | 13
 | Isc (L-G, max)
-| 0.22 kA
+| 0.27 kA
 | 14
 | Isc (L-G, min)
-| 0.13 kA
+| 0.16 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -1355,7 +1355,7 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9956 < 0.0 pu < deg
+| 0.9957 < 0.0 pu < deg
 | 3
 | Vb
 | 0.9982 < -119.84 pu < deg
@@ -1364,10 +1364,10 @@ Analysis results
 | 0.9982 < 120.16 pu < deg
 | 5
 | ΔV
-| 0.44 %
+| 0.43 %
 | 6
 | ΔVa
-| 0.44 %
+| 0.43 %
 | 7
 | ΔVb
 | 0.18 %
@@ -1376,22 +1376,22 @@ Analysis results
 | 0.18 %
 | 9
 | Voltage unbalance
-| 0.13 %
+| 0.12 %
 | 10
 | Isc (sym, max)
-| 0.45 kA
+| 0.54 kA
 | 11
 | Isc (sym, min)
-| 0.26 kA
+| 0.31 kA
 | 12
 | Isc (pk, max)
-| 0.64 kA
+| 0.78 kA
 | 13
 | Isc (L-G, max)
-| 0.22 kA
+| 0.27 kA
 | 14
 | Isc (L-G, min)
-| 0.13 kA
+| 0.16 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -1401,43 +1401,43 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9687 < 0.73 pu < deg
+| 0.9691 < 0.71 pu < deg
 | 3
 | Vb
-| 1.0023 < -120.88 pu < deg
+| 1.0023 < -120.87 pu < deg
 | 4
 | Vc
-| 1.0144 < 120.58 pu < deg
+| 1.0142 < 120.57 pu < deg
 | 5
 | ΔV
-| 3.13 %
+| 3.09 %
 | 6
 | ΔVa
-| 3.13 %
+| 3.09 %
 | 7
 | ΔVb
 | -0.23 %
 | 8
 | ΔVc
-| -1.44 %
+| -1.42 %
 | 9
 | Voltage unbalance
-| 0.6 %
+| 0.59 %
 | 10
 | Isc (sym, max)
-| 2.56 kA
+| 3.01 kA
 | 11
 | Isc (sym, min)
-| 1.56 kA
+| 1.87 kA
 | 12
 | Isc (pk, max)
-| 3.7 kA
+| 4.35 kA
 | 13
 | Isc (L-G, max)
-| 1.33 kA
+| 1.59 kA
 | 14
 | Isc (L-G, min)
-| 0.79 kA
+| 0.96 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -1536,7 +1536,7 @@ G1 - External Grid
 | Value
 | 1
 | P
-| 0.0262
+| 0.0261
 | 2
 | PF
 | 0.8
@@ -1579,7 +1579,7 @@ W1 - LV Cable (IEC)
 | 0.0 MW
 | 9
 | % P Loss
-| 0.41 %
+| 0.4 %
 | 10
 | Vn
 | 0.415 kV
@@ -1647,7 +1647,7 @@ W3 - LV Cable (IEC)
 | 2e-05 MW
 | 9
 | % P Loss
-| 2.47 %
+| 2.44 %
 | 10
 | Vn
 | 0.415 kV
@@ -1675,13 +1675,13 @@ W4 - LV Cable (IEC)
 | 0.0 MW
 | 7
 | % Loading
-| 53.9 %
+| 53.8 %
 | 8
 | P loss
 | 0.00033 MW
 | 9
 | % P Loss
-| 4.0 %
+| 3.95 %
 | 10
 | Vn
 | 0.415 kV
@@ -1715,7 +1715,7 @@ W5 - LV Cable (IEC)
 | 0.00014 MW
 | 9
 | % P Loss
-| 1.75 %
+| 1.72 %
 | 10
 | Vn
 | 0.415 kV

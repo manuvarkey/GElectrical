@@ -255,6 +255,28 @@
    ]
   ],
   [
+   "CPE conductor sized for minimum fault current\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W7, W1, W2",
    [
     [

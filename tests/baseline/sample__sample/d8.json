@@ -116,6 +116,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/parameters/tr_i2t",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_addnlpar",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_par",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/i_cw_pe",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/working_temp_degree",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/data/curve_l1",
@@ -133,6 +134,7 @@
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/t_min",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/tol_ii_m",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/tol_ii_p",
+  "/pages/proj_drawing_page_1.json/1/elements/4/fields/vn_kv",
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/Isc",
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/custom",
   "/pages/proj_drawing_page_1.json/1/elements/5/fields/pcurve_g",
@@ -158,7 +160,7 @@
    "stored": "s"
   },
   {
-   "loaded": 0.596,
+   "loaded": 0.59,
    "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
    "stored": 0.579
   },
@@ -168,7 +170,7 @@
    "stored": 0.579
   },
   {
-   "loaded": 0.448,
+   "loaded": 0.442,
    "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r_ohm_per_km/value",
    "stored": 0.431
   },
@@ -268,47 +270,77 @@
    "stored": "EM Trip"
   },
   {
-   "loaded": 6.986,
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/armour_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/cpe_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 6.825,
    "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0g_ohm_per_km/value",
    "stored": 6.973
   },
   {
-   "loaded": 1.969,
+   "loaded": 1.931,
    "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0n_ohm_per_km/value",
    "stored": 0.846
   },
   {
-   "loaded": 0.32,
+   "loaded": 0.314,
    "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_ohm_per_km/value",
    "stored": 0.308
   },
   {
-   "loaded": 6.986,
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/armour_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/cpe_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 6.825,
    "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/r0g_ohm_per_km/value",
    "stored": 6.973
   },
   {
-   "loaded": 1.969,
+   "loaded": 1.931,
    "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/r0n_ohm_per_km/value",
    "stored": 0.846
   },
   {
-   "loaded": 0.32,
+   "loaded": 0.314,
    "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/r_ohm_per_km/value",
    "stored": 0.308
   },
   {
-   "loaded": 6.986,
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/13/fields/armour_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 4.283,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/13/fields/cpe_sc_current_rating/value",
+   "stored": 4.755
+  },
+  {
+   "loaded": 6.825,
    "path": "/pages/proj_drawing_page_0.json/1/elements/13/fields/r0g_ohm_per_km/value",
    "stored": 6.973
   },
   {
-   "loaded": 1.969,
+   "loaded": 1.931,
    "path": "/pages/proj_drawing_page_0.json/1/elements/13/fields/r0n_ohm_per_km/value",
    "stored": 0.846
   },
   {
-   "loaded": 0.32,
+   "loaded": 0.314,
    "path": "/pages/proj_drawing_page_0.json/1/elements/13/fields/r_ohm_per_km/value",
    "stored": 0.308
   },
@@ -583,6 +615,11 @@
    "stored": "EM Trip"
   },
   {
+   "loaded": 30.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/cpe_sc_current_rating/value",
+   "stored": 66.0
+  },
+  {
    "loaded": 30000.0,
    "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/dcurve/value/data/curve_u/2/1",
    "stored": 66000.0
@@ -613,6 +650,11 @@
    "stored": 0.2066115702479339
   },
   {
+   "loaded": 30.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/phase_sc_current_rating/value",
+   "stored": 66.0
+  },
+  {
    "loaded": "1",
    "path": "/pages/proj_drawing_page_0.json/1/fields/sheet_no/value",
    "stored": "1/1"
@@ -631,11 +673,76 @@
    "loaded": "Class 10A",
    "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/prot_curve_type/value",
    "stored": "EM Trip"
+  },
+  {
+   "loaded": 13.9334192554598,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_l/0/1",
+   "stored": 10.43434708812154
+  },
+  {
+   "loaded": 13.9334192554598,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_l/1/1",
+   "stored": 10.43434708812154
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_l/2/1",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_l/3/1",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_u/0/1",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/data/curve_u/1/1",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/0/xval/0",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/0/xval/1",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 13.9334192554598,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/1/xval/0",
+   "stored": 10.43434708812154
+  },
+  {
+   "loaded": 13.9334192554598,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/1/xval/1",
+   "stored": 10.43434708812154
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/1/xval/2",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 97.5339347882186,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/dcurve/value/graph_model/1/1/xval/3",
+   "stored": 73.04042961685077
+  },
+  {
+   "loaded": 10.01535688055018,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/4/fields/sn_kva/value",
+   "stored": 7.773529411764706
   }
  ],
  "counts": {
-  "added": 145,
-  "changed": 97,
+  "added": 147,
+  "changed": 118,
   "removed": 69
  },
  "removed": [

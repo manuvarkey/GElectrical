@@ -2,10 +2,56 @@
  "added": [
   "/proj_fields/Information/drawing_field_logo"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  }
+ ],
  "counts": {
   "added": 1,
-  "changed": 0,
+  "changed": 9,
   "removed": 0
  },
  "removed": []

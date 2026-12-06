@@ -873,7 +873,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -2398,7 +2398,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -2414,7 +2414,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -2430,7 +2430,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.899
+       "value": 0.886
       },
       "ref": {
        "alter_structure": false,
@@ -2458,7 +2458,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -4035,7 +4035,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -4051,7 +4051,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -4067,7 +4067,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.899
+       "value": 0.886
       },
       "ref": {
        "alter_structure": false,
@@ -4095,7 +4095,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -8419,7 +8419,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -8435,7 +8435,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.595
+       "value": 3.545
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -8451,7 +8451,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.899
+       "value": 0.886
       },
       "ref": {
        "alter_structure": false,
@@ -8479,7 +8479,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -10026,34 +10026,34 @@
          "curve_l": [
           [
            "point",
-           5.564985113664821,
+           8.183561576040054,
            3600
           ],
           [
            "point",
-           5.564985113664821,
+           8.183561576040054,
            "d.accel_time"
           ],
           [
            "point",
-           38.95489579565375,
+           57.284931032280376,
            "d.accel_time"
           ],
           [
            "point",
-           38.95489579565375,
+           57.284931032280376,
            0.01
           ]
          ],
          "curve_u": [
           [
            "point",
-           38.95489579565375,
+           57.284931032280376,
            3600
           ],
           [
            "point",
-           38.95489579565375,
+           57.284931032280376,
            "d.stall_time"
           ]
          ]
@@ -10065,8 +10065,8 @@
            "mode": 1,
            "title": "M9 - Damage",
            "xval": [
-            38.95489579565375,
-            38.95489579565375
+            57.284931032280376,
+            57.284931032280376
            ],
            "yval": [
             3600.0,
@@ -10077,10 +10077,10 @@
            "mode": 1,
            "title": "M9 - Starting",
            "xval": [
-            5.564985113664821,
-            5.564985113664821,
-            38.95489579565375,
-            38.95489579565375
+            8.183561576040054,
+            8.183561576040054,
+            57.284931032280376,
+            57.284931032280376
            ],
            "yval": [
             3600.0,
@@ -10315,7 +10315,23 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "kVA",
-       "value": 4.25
+       "value": 5.88235294117647
+      },
+      "vn_kv": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Rated voltage (line-line)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "kV",
+       "value": 0.415
       }
      },
      "orientation": "vertical",

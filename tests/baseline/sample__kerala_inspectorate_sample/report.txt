@@ -66,7 +66,7 @@ B1 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -94,7 +94,7 @@ B2 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -122,7 +122,7 @@ B3 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -150,7 +150,7 @@ B4 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -421,7 +421,7 @@ W2 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.12 Ohm/km
+| 0.118 Ohm/km
 | 10
 | X
 | 0.071 Ohm/km
@@ -430,13 +430,13 @@ W2 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 0.837 Ohm/km
+| 0.825 Ohm/km
 | 13
 | X0n
 | 0.284 Ohm/km
 | 14
 | R0g
-| 4.49 Ohm/km
+| 4.41 Ohm/km
 | 15
 | X0g
 | 0.758 Ohm/km
@@ -454,7 +454,7 @@ W2 - LV Cable (IEC)
 | 22.826 kA
 | 20
 | Isc cpe (1s)
-| 5.434 kA
+| 6.65 kA
 | 21
 | DF
 | 0.76
@@ -493,7 +493,7 @@ cross-sectional area
 | 130.0 sq.mm.
 | 30
 | Isc armour (1s)
-| 5.434 kA
+| 6.65 kA
 |
 | Installation
 |
@@ -558,7 +558,7 @@ W3 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.194 Ohm/km
+| 0.191 Ohm/km
 | 10
 | X
 | 0.074 Ohm/km
@@ -567,13 +567,13 @@ W3 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 30000.194 Ohm/km
+| 30000.191 Ohm/km
 | 13
 | X0n
 | 0.296 Ohm/km
 | 14
 | R0g
-| 5.932 Ohm/km
+| 5.827 Ohm/km
 | 15
 | X0g
 | 0.752 Ohm/km
@@ -591,7 +591,7 @@ W3 - LV Cable (IEC)
 | 14.076 kA
 | 20
 | Isc cpe (1s)
-| 4.138 kA
+| 5.065 kA
 | 21
 | DF
 | 0.76
@@ -630,7 +630,7 @@ cross-sectional area
 | 99.0 sq.mm.
 | 30
 | Isc armour (1s)
-| 4.138 kA
+| 5.065 kA
 |
 | Installation
 |
@@ -792,19 +792,19 @@ Nodes
 | 4
 | 0.433
 | 0.00
-| 10.75
-| 9.39
-| 22.24
-| 9.44
-| 7.67
+| 10.76
+| 9.40
+| 22.36
+| 9.69
+| 8.02
 | 5
 | 0.433
 | 0.00
-| 6.52
-| 4.84
-| 10.17
-| 1.14
-| 0.68
+| 6.90
+| 5.29
+| 11.09
+| 1.39
+| 0.83
 Load Profiles
 Analysis
 Analysis options
@@ -953,19 +953,19 @@ Analysis results
 | -0.0 %
 | 4
 | Isc (sym, max)
-| 10.75 kA
+| 10.76 kA
 | 5
 | Isc (sym, min)
-| 9.39 kA
+| 9.4 kA
 | 6
 | Isc (pk, max)
-| 22.24 kA
+| 22.36 kA
 | 7
 | Isc (L-G, max)
-| 9.44 kA
+| 9.69 kA
 | 8
 | Isc (L-G, min)
-| 7.67 kA
+| 8.02 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -981,19 +981,19 @@ Analysis results
 | -0.0 %
 | 4
 | Isc (sym, max)
-| 6.52 kA
+| 6.9 kA
 | 5
 | Isc (sym, min)
-| 4.84 kA
+| 5.29 kA
 | 6
 | Isc (pk, max)
-| 10.17 kA
+| 11.09 kA
 | 7
 | Isc (L-G, max)
-| 1.14 kA
+| 1.39 kA
 | 8
 | Isc (L-G, min)
-| 0.68 kA
+| 0.83 kA
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1065,19 +1065,19 @@ B3 - Bus Bar
 | -0.0 %
 | 4
 | Isc (sym, max)
-| 10.75 kA
+| 10.76 kA
 | 5
 | Isc (sym, min)
-| 9.39 kA
+| 9.4 kA
 | 6
 | Isc (pk, max)
-| 22.24 kA
+| 22.36 kA
 | 7
 | Isc (L-G, max)
-| 9.44 kA
+| 9.69 kA
 | 8
 | Isc (L-G, min)
-| 7.67 kA
+| 8.02 kA
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -1093,19 +1093,19 @@ B4 - Bus Bar
 | -0.0 %
 | 4
 | Isc (sym, max)
-| 6.52 kA
+| 6.9 kA
 | 5
 | Isc (sym, min)
-| 4.84 kA
+| 5.29 kA
 | 6
 | Isc (pk, max)
-| 10.17 kA
+| 11.09 kA
 | 7
 | Isc (L-G, max)
-| 1.14 kA
+| 1.39 kA
 | 8
 | Isc (L-G, min)
-| 0.68 kA
+| 0.83 kA
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1125,10 +1125,10 @@ T1 - Transformer
 | Value
 | 1
 | P
-| -0.0 MW
+| 0.0 MW
 | 2
 | Q
-| -0.0 MVAr
+| 0.0 MVAr
 | 3
 | % Loading
 | 0.0 %
@@ -1169,10 +1169,10 @@ W2 - LV Cable (IEC)
 | Value
 | 1
 | P
-| -0.0 MW
+| 0.0 MW
 | 2
 | Q
-| -0.0 MW
+| 0.0 MW
 | 3
 | PF
 | 0

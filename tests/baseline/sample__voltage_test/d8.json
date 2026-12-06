@@ -47,10 +47,86 @@
   "/proj_fields/Simulation/sub_head_sc",
   "/proj_fields/Simulation/sub_head_sim_param"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": 22.157,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0g_ohm_per_km/value",
+   "stored": 22.467
+  },
+  {
+   "loaded": 22.157,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0n_ohm_per_km/value",
+   "stored": 22.467
+  },
+  {
+   "loaded": 5.539,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_ohm_per_km/value",
+   "stored": 5.617
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 22.157,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0g_ohm_per_km/value",
+   "stored": 22.467
+  },
+  {
+   "loaded": 22.157,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0n_ohm_per_km/value",
+   "stored": 22.467
+  },
+  {
+   "loaded": 5.539,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r_ohm_per_km/value",
+   "stored": 5.617
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 9.428,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0g_ohm_per_km/value",
+   "stored": 9.61
+  },
+  {
+   "loaded": 9.428,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0n_ohm_per_km/value",
+   "stored": 9.61
+  },
+  {
+   "loaded": 2.357,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r_ohm_per_km/value",
+   "stored": 2.403
+  }
+ ],
  "counts": {
   "added": 46,
-  "changed": 0,
+  "changed": 15,
   "removed": 1
  },
  "removed": [

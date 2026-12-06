@@ -1,6 +1,6 @@
 {
  "groundfault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "asymmetric_load": {
@@ -81,8 +81,8 @@
      "max_i_ka": 0.073,
      "name": "W1",
      "parallel": 1,
-     "r0_ohm_per_km": 3.595,
-     "r_ohm_per_km": 0.899,
+     "r0_ohm_per_km": 2.963,
+     "r_ohm_per_km": 0.741,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 2):1|(0, 3):0]",
@@ -111,7 +111,7 @@
   }
  },
  "linefault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "asymmetric_load": {
@@ -192,8 +192,8 @@
      "max_i_ka": 0.073,
      "name": "W1",
      "parallel": 1,
-     "r0_ohm_per_km": 3.595,
-     "r_ohm_per_km": 0.899,
+     "r0_ohm_per_km": 2.963,
+     "r_ohm_per_km": 0.741,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 2):1|(0, 3):0]",
@@ -222,7 +222,7 @@
   }
  },
  "powerflow": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "asymmetric_load": {
@@ -303,8 +303,8 @@
      "max_i_ka": 0.073,
      "name": "W1",
      "parallel": 1,
-     "r0_ohm_per_km": 3.595,
-     "r_ohm_per_km": 0.899,
+     "r0_ohm_per_km": 3.545,
+     "r_ohm_per_km": 0.886,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 2):1|(0, 3):0]",

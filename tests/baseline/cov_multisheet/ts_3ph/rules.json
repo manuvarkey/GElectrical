@@ -134,7 +134,44 @@
   ],
   [
    {
-    "message": "CPE conductor sized for fault current\nElements: W12, W13, W14, W1, W2",
+    "message": "CPE conductor sized for fault current\nElements: W21, W12, W13, W14, W1, W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       1
+      ],
+      [
+       1,
+       4
+      ],
+      [
+       1,
+       7
+      ],
+      [
+       1,
+       10
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       8
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "CPE conductor sized for minimum fault current\nElements: W12, W13, W14, W1, W2",
     "type": "warning"
    },
    [
@@ -188,17 +225,13 @@
   ],
   [
    {
-    "message": "Line protection by upstream breaker\nElements: W13, W14",
+    "message": "Line protection by upstream breaker\nElements: W14",
     "type": "warning"
    },
    [
     [
      "element",
      [
-      [
-       1,
-       7
-      ],
       [
        1,
        10
@@ -317,7 +350,7 @@
    ]
   ],
   [
-   "CPE conductor sized for fault current\nElements: W21",
+   "CPE conductor sized for minimum fault current\nElements: W21",
    [
     [
      "element",
@@ -391,26 +424,30 @@
    ]
   ],
   [
-   "Line protection by upstream breaker\nElements: W2, W12, W21, W1",
+   "Line protection by upstream breaker\nElements: W21, W12, W13, W1, W2",
    [
     [
      "element",
      [
       [
-       0,
-       8
+       2,
+       1
       ],
       [
        1,
        4
       ],
       [
-       2,
-       1
+       1,
+       7
       ],
       [
        0,
        5
+      ],
+      [
+       0,
+       8
       ]
      ]
     ]

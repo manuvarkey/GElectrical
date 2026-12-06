@@ -226,7 +226,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 34.35191676955067
+   "value": 34.35191676955068
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -242,7 +242,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.2928354906277416e-17
+   "value": 9.012380332359364e-18
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -258,7 +258,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "1.0 < 0.0"
+   "value": "1.0 < -0.0"
   },
   "vm_b_pu": {
    "alter_structure": false,
@@ -437,7 +437,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07
+   "value": 0.06
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -555,7 +555,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0
+   "value": -0.0
   },
   "p_b_from_mw": {
    "alter_structure": false,
@@ -587,7 +587,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": -0.0
+   "value": 0.0
   },
   "p_from_mw": {
    "alter_structure": false,
@@ -603,7 +603,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": -0.0
+   "value": 0.0
   },
   "pf": {
    "alter_structure": false,
