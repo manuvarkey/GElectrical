@@ -53,7 +53,8 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        'sn_mva':    self.get_field_dict('float', 'Sn', 'MVA', 1),
                        'cos_phi':    self.get_field_dict('float', 'PF', '', 0.8),
                        'xdss_pu':      self.get_field_dict('float', 'Xdss', 'pu', 0.12),
-                       'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0),
+                       # IEC 60909-0 6.6.1: R_Gf = 0.15 X''d for Ur <= 1 kV (0.12 pu on 1 MVA, 415 V)
+                       'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0.0031),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${sn_mva}MVA, ${cos_phi}pf", True],

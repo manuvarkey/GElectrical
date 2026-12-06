@@ -315,3 +315,9 @@ def test_transformer_defaults_follow_library():
                  'vk0_percent', 'vkr0_percent'):
         assert trafo.fields[code]['value'] == float(row[code]), code
 
+
+def test_generator_default_resistance():
+    gen = new('element_generator')
+    f = {k: gen.fields[k]['value'] for k in ('xdss_pu', 'vn_kv', 'sn_mva', 'rdss_ohm')}
+    xdss_ohm = f['xdss_pu']*f['vn_kv']**2/f['sn_mva']
+    assert f['rdss_ohm'] == pytest.approx(0.15*xdss_ohm, rel=0.01)
