@@ -254,3 +254,17 @@ def test_steel_armour_k_factor(insulation, k):
                armour_material='Steel', armour_cross_section=100)
     # Table values are rounded: computed 51.1 and 46.5
     assert cable.fields['cpe_sc_current_rating']['value'] == pytest.approx(k*100/1000, rel=0.015)
+
+
+# M12: no Annex E harmonic factor on single-phase cables
+
+def test_single_phase_cable_no_harmonic_factor():
+    cable = new('element_line_cable')
+    set_values(cable, type_of_cable='1ph', perc_3rd_harm=40)
+    assert 'Ch=1' in cable.fields['dfs']['value']
+    single = cable.fields['max_i_ka']['value']
+    set_values(cable, perc_3rd_harm=0)
+    assert cable.fields['max_i_ka']['value'] == single
+    set_values(cable, type_of_cable='3ph', perc_3rd_harm=40)
+    assert 'Ch=0.86' in cable.fields['dfs']['value']
+

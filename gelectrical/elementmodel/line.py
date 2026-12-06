@@ -859,7 +859,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         for (i0, i1, A, m) in current_model:
             if Sph > i0 and Sph <= i1:
                 Imax += A*Sph**m
-        if i_nuetral_frac >= neutral_xsec_times:  # Case when current rating based on neutral conductor
+        if (self.fields['type_of_cable']['value'] != '1ph'
+                and i_nuetral_frac >= neutral_xsec_times):  # Case when current rating based on neutral conductor
             Imax = Imax if i_nuetral_frac == 0 else Imax*neutral_xsec_times/i_nuetral_frac
         Imax = round(Imax) if Imax >= 20 else round(Imax*2)/2
         
@@ -895,10 +896,12 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             else:
                 Ca = 1
         
-        # Effect of harmonic current
-        
+        # Effect of harmonic current (IEC 60364-5-52 Annex E: 4 and 5 core
+        # cables with balanced three-phase loads only)
+        if self.fields['type_of_cable']['value'] == '1ph':
+            Ch = 1
         # Case when current rating based on phase conductor
-        if i_nuetral_frac < neutral_xsec_times:
+        elif i_nuetral_frac < neutral_xsec_times:
             if i_nuetral_frac < 0.45*neutral_xsec_times:
                 Ch = 1
             else:
