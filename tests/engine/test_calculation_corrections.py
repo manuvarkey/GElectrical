@@ -279,7 +279,7 @@ def test_ground_temperature_list_for_xlpe():
     assert 'Ca=0.53,' in cable.fields['dfs']['value']
 
 
-# M9: armour cross sections of 2- and 3-core armoured cables (Havells catalogue 2016, Tables 19 and 20)
+# M9: armour cross sections of armoured cables (Havells catalogue 2016, Tables 19 to 22)
 
 def test_cable_library_armour_3x4_2xwy():
     import csv
@@ -292,14 +292,15 @@ def test_cable_library_armour_3x4_2xwy():
     # 4-core cables of the same size (14.5 and 15 mm)
     assert float(rows['3x1.5 2XWY']['armour_cross_section']) == 37
     assert float(rows['3x2.5 2XWY']['armour_cross_section']) == 38
-    # 2- and 3-core armoured cables follow Tables 19 and 20 (Cu and Al)
+    # 2-, 3-, 3.5- and 4-core armoured cables follow Tables 19 to 22 (Cu and Al)
     for name, area in (('2x10 2XWY', 45), ('2x10 A2XWY', 45), ('3x10 2XWY', 45),
                        ('3x16 2XWY', 55), ('3x300 2XWY', 301), ('3x150 2XFY', 85),
-                       ('2x25 A2XFY', 36)):
+                       ('2x25 A2XFY', 36), ('3.5x240 2XWY', 290), ('4x70 2XWY', 115),
+                       ('4x240 A2XWY', 313), ('4x150 2XFY', 97)):
         assert float(rows[name]['armour_cross_section']) == area, name
     # Armour does not shrink with the conductor size (1 mm2 allowed: 2x10 and
     # 2x16 have the same diameter in Table 19 and 2x16 has a thicker sheath)
-    for cores, kind in (('2', '2XWY'), ('3', '2XWY'), ('2', '2XFY'), ('3', '2XFY')):
+    for cores, kind in ((c, k) for c in ('2', '3', '3.5', '4') for k in ('2XWY', '2XFY')):
         family = sorted((float(r['conductor_cross_section']), float(r['armour_cross_section']))
                         for d, r in rows.items() if d.startswith(cores + 'x') and d.endswith(' ' + kind))
         areas = [a for _, a in family]

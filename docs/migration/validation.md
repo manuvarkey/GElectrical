@@ -2258,3 +2258,14 @@ Owner request of 2026-12-06: check the cable sheet against the Havells cable cat
 | LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to `gelectrical/database/cable_iec.csv` |
 | `tests/engine/test_calculation_corrections.py` | 32 passed |
 | Baseline projects using the changed cables | None found in `sample_files/` and `tests/projects/` (stored cables keep their own armour value) |
+
+## 2026-12-06 — M9 3.5- and 4-core armoured cables from the catalogue (ADR 0035)
+
+Owner request of 2026-12-06: also apply the Havells cable catalogue 2016, pages 32 and 33 (Tables 21 and 22).
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 89 rows (3.5- and 4-core 2XWY, A2XWY, 2XFY, A2XFY) set to the catalogue geometry | 87 rows change, armour −27 to −2 % |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
+| Catalogue electrical data against the sheet | Capacitance and 3.5-core neutral sizes equal; reactance differs (sheet 0.08 Ω/km for all sizes, catalogue 0.098–0.071 Ω/km), not changed |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
