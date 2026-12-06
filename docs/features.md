@@ -103,14 +103,17 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
   - Checks whether the maximum line loss (as a percentage of power transmitted) is within the limit specified in `Project Settings` -> `Rules Check`.
 * - 3
   - Line protection by upstream breaker
-  - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the available value of fault current.
+  - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
 * - 4
   - Automatic disconnection time of line < X s
   - Checks whether the automatic disconnection of lines are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
 * - 5
   - CPE conductor sized for fault current
-  - Checks whether the CPE (Circuit Protective Earthing) conductors of lines are adequetly sized to carry fault currents available at the line downstream nodes.
+  - Checks whether the CPE (Circuit Protective Earthing) conductors of lines are adequetly sized to carry the maximum earth fault current, at the origin (upstream node) of the line.
 * - 6
+  - CPE conductor sized for minimum fault current
+  - Checks the CPE conductors for the minimum earth fault current at the far end (downstream node) of the line, where the clearing time is longest (IEC 60364-5-54 §543.1.2).
+* - 7
   - Bus trunking peak withstand current > Peak fault current
   - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
 ```

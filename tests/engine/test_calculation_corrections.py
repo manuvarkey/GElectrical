@@ -163,3 +163,18 @@ def test_bus_trunking_peak_withstand_rule(ip_ka, passed):
     passes, fails = rulescheck.rules_check(Network(), {}, {}, rules)
     assert (caption in passes) is passed
     assert (caption in fails) is not passed
+
+
+# H3: line thermal protection at the origin, CPE at maximum and minimum fault current
+
+def test_line_rules_use_origin_and_far_end_fault_currents():
+    from gelectrical.model import rulescheck
+
+    rules = rulescheck.electrical_rules
+    protection = rules['Line protection by upstream breaker']
+    assert protection[4][0] == 'upstream_node'
+    cpe_max = rules['CPE conductor sized for fault current']
+    assert cpe_max[3] == ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv')
+    cpe_min = rules['CPE conductor sized for minimum fault current']
+    assert cpe_min[0] == cpe_max[0]
+    assert cpe_min[3] == ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv')
