@@ -1,7 +1,7 @@
 # 0034. Calculation corrections C1–C4 of the 2026-12-06 audit
 
-- Status: Proposed. Owner asked for the fixes on 2026-12-06; the regression
-  baseline update is pending owner approval.
+- Status: Accepted (owner, 2026-12-06). The owner asked for the fixes and
+  approved the regression baseline update on 2026-12-06.
 - Date: 2026-12-06
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md)
   (C1–C4), [ADR 0033](0033-iec60909-voltage-factors.md),
@@ -69,7 +69,7 @@ Rules check outcomes that change:
 Users will see higher fault levels and motor loads on re-analysis of
 existing projects; this is the intended correction.
 
-The resistance at operating temperature still uses
-`ρ20 (1 + (T − 20)/B)`, with B the inferred-zero temperature (234.5 °C for
-Cu). The correct coefficient is 1/(B + 20), so power-flow resistance is about 1.4 %
-high at 70 °C. That is left for a separate change (audit M13).
+The resistance at operating temperature used `ρ20 (1 + (T − 20)/B)`, with
+B the inferred-zero temperature (234.5 °C for Cu); the correct coefficient
+is 1/(B + 20). This was fixed separately (audit M13,
+[ADR 0035](0035-calculation-corrections-high-medium-low.md)).

@@ -1,8 +1,8 @@
 # 0035. Calculation corrections H1, H3, H4, H6, M1, M8, M12, M13, M14, L1, L2, L6
 
-- Status: Proposed. Owner asked for the fixes on 2026-12-06; the regression
-  baseline update is pending owner approval, together with ADR 0033 and
-  ADR 0034.
+- Status: Accepted (owner, 2026-12-06). The owner asked for the fixes and
+  approved the regression baseline update (together with ADR 0033 and
+  ADR 0034) on 2026-12-06.
 - Date: 2026-12-06
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md),
   [ADR 0034](0034-calculation-corrections-c1-c4.md),

@@ -43,7 +43,7 @@ pandapower's own table, so a change in pandapower shows up as a failing test.
 - LV networks with 6 % tolerance (the default) are unchanged. In the
   regression baseline only `tests/projects/edge/unusual_values.gepro` uses
   10 %: its Ik1 min falls by exactly 10 % at the LV nodes (for example
-  4.531 → 4.078 kA). The baseline update is pending owner approval, together
-  with ADR 0034.
+  4.531 → 4.078 kA). The baseline was updated with owner approval on
+  2026-12-06, together with ADR 0034 and ADR 0035.
 - Projects that must follow IS 13234:1992 / IEC 909:1988 factors are not
   supported. A project setting for c_max / c_min can be added later if needed.

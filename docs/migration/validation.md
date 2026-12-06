@@ -2214,3 +2214,15 @@ is pending owner approval together with ADR 0033 and ADR 0034.
 | Baseline capture after these commits compared with the capture after ADR 0033/0034 | `sc.json` identical in all 17 projects (no fault current change). Voltage drop −1.9 to 0 % and line loss −14.3 to −1.5 % (M13). New rules: *CPE conductor sized for minimum fault current* fails where the device does not trip at Ik1 min (for example `cov_multisheet`, Ik1 min ≈ 22 A) or where no upstream device exists; *Bus trunking peak withstand current > Peak fault current* passes for `sample.gepro` W5 (66 kA ≥ 43.4 kA) and fails for `cov_radial_lv` W3 (default Ipk 2 kA, ip 30.6 kA). `cov_multisheet`: one line now fails *CPE conductor sized for fault current*; W13 now passes *Line protection by upstream breaker* (far-end node has no fault results). L6 changes the stored unit of `r_grid` in every project model |
 | `pixi run -e test test` | 587 passed, 12 skipped, 39 failed. All failures compare with the stored baseline or generated fixtures: `test_baseline.py` (16 projects; `cov_impedance`, `cov_trafo3w`, `cov_xward` only through the `r_grid` unit), `test_analysis_baseline.py` (12), `test_report_text_equals_baseline` (9), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline`, `test_coordination.py::test_chart_fixtures_up_to_date` |
 | Not run | `npm run check`, `npm run e2e`; the new bus trunking field `i_cw_pe` and the new rules were not checked by hand in the app |
+
+## 2026-12-06 — Regression baseline update for ADR 0033, 0034 and 0035 (owner approval)
+
+The owner approved the baseline update on 2026-12-06 (regression baseline §6).
+
+| Check | Result |
+| --- | --- |
+| Fresh capture (`baseline-capture --out <scratch>`) copied into `tests/baseline/` | Data artefacts only (`model.json`, `pp_input.json`, `d8.json`, `curves.json`, `undo.json`, `report.txt`, power flow, short circuit and rules results). Drawing rasters and `environment.json` unchanged (font-only differences on this machine); `status.json` updated only for `cov_multisheet` (a NumPy "invalid value" warning is no longer raised) |
+| `tools/baseline/compare.py <capture> tests/baseline` | 17/17 projects identical within tolerance |
+| `tools/charts/export.py fixtures` then `--check` | 5 fixtures regenerated (4 coordination, result series); 6 checked, 0 problems |
+| `pixi run -e test test` | 626 passed, 12 skipped |
+| Not run | `npm run check`, `npm run e2e` |

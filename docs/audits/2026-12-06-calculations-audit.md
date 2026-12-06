@@ -28,16 +28,16 @@ each needs an ADR, before/after values on `sample_files/` and
 
 | # | Severity | Finding | Direction of error |
 | --- | --- | --- | --- |
-| C1 | Fixed (ADR 0034, baseline update pending) | Motor electrical input multiplies by efficiency instead of dividing | Load current and voltage drop too low by 30–55 % |
-| C2 | Fixed (ADR 0034, baseline update pending) | Motor rated current (damage curve) ignores η, cos φ and voltage; hard-coded 415 V, 3-phase formula also used for 1-phase motors | Motor protection checks wrong |
-| C3 | Fixed (ADR 0034, baseline update pending) | Short circuit uses cable R at operating temperature (70/90 °C) instead of 20 °C for Ik max, and pandapower then applies the end-temperature factor on top for Ik min | Ik max too low by about 10–18 % (non-conservative for breaking capacity); Ik min too low by about 16–21 % |
-| C4 | Fixed (ADR 0034, baseline update pending) | Soil thermal resistivity factor 0.15 instead of 1.5 (1 K·m/W, direct buried) | Ampacity cut to 10 % of correct value |
-| H1 | Fixed (ADR 0035, baseline update pending) | Method C grouping factors shifted by one row | "Single layer under ceiling" uses tray factors (non-conservative); "Bunched" uses single-layer factors (non-conservative) |
+| C1 | Fixed (ADR 0034) | Motor electrical input multiplies by efficiency instead of dividing | Load current and voltage drop too low by 30–55 % |
+| C2 | Fixed (ADR 0034) | Motor rated current (damage curve) ignores η, cos φ and voltage; hard-coded 415 V, 3-phase formula also used for 1-phase motors | Motor protection checks wrong |
+| C3 | Fixed (ADR 0034) | Short circuit uses cable R at operating temperature (70/90 °C) instead of 20 °C for Ik max, and pandapower then applies the end-temperature factor on top for Ik min | Ik max too low by about 10–18 % (non-conservative for breaking capacity); Ik min too low by about 16–21 % |
+| C4 | Fixed (ADR 0034) | Soil thermal resistivity factor 0.15 instead of 1.5 (1 K·m/W, direct buried) | Ampacity cut to 10 % of correct value |
+| H1 | Fixed (ADR 0035) | Method C grouping factors shifted by one row | "Single layer under ceiling" uses tray factors (non-conservative); "Bunched" uses single-layer factors (non-conservative) |
 | H2 | High | Method D2 ampacity = 1.1 × D1 | Up to about 12 % too high for 1.5–4 mm² |
-| H3 | Fixed (ADR 0035, baseline update pending) | Rules check verifies cable thermal protection at the line's far-end fault level | Non-conservative: the largest let-through is for a fault at the line's origin |
-| H4 | Fixed (ADR 0035, baseline update pending) | Bus trunking "Isc (1 s)" is set to the peak rating Ipk; Ipk itself is never checked against the system peak current ip | CPE adiabatic check non-conservative; electrodynamic withstand not verified |
+| H3 | Fixed (ADR 0035) | Rules check verifies cable thermal protection at the line's far-end fault level | Non-conservative: the largest let-through is for a fault at the line's origin |
+| H4 | Fixed (ADR 0035) | Bus trunking "Isc (1 s)" is set to the peak rating Ipk; Ipk itself is never checked against the system peak current ip | CPE adiabatic check non-conservative; electrodynamic withstand not verified |
 | H5 | Resolved | `c_min` for LV with 10 % tolerance: 1.00 in the L-G calculation (1988 value), 0.90 in pandapower's 3-phase calculation (2016) | The two fault types are inconsistent by 11 %; the code mixes editions |
-| H6 | Fixed (ADR 0035, baseline update pending) | Power networks are rebuilt without `f_hz` | 60 Hz projects use 50 Hz for κ and for capacitive susceptance |
+| H6 | Fixed (ADR 0035) | Power networks are rebuilt without `f_hz` | 60 Hz projects use 50 Hz for κ and for capacitive susceptance |
 | H7 | High | IS 1180 transformer data is re-referred to a 415 V base (uk × (433/415)²), which keeps the fault level but loses the 433 V no-load voltage | Voltage drop about 4.6 % pessimistic; fault currents correct to within 1 % |
 | M1–M14 | Medium | See §3.3. Fixed (ADR 0035): M1, M8, M12, M13, M14 | |
 | L1–L8 | Low | See §3.4. Fixed (ADR 0035): L1, L2, L6 | |
@@ -46,7 +46,7 @@ each needs an ADR, before/after values on `sample_files/` and
 
 ### 3.1 Critical
 
-*C1–C4 fixed on 2026-12-06 in the working tree ([ADR 0034](../decisions/0034-calculation-corrections-c1-c4.md)). The regression baseline update is pending owner approval.*
+*C1–C4 fixed on 2026-12-06 in the working tree ([ADR 0034](../decisions/0034-calculation-corrections-c1-c4.md)). The regression baseline was updated with owner approval on 2026-12-06.*
 
 **C1. Motor input power uses efficiency the wrong way.**
 `gelectrical/elementmodel/load.py:328`, `:362`, `:435`.
