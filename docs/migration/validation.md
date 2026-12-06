@@ -2290,3 +2290,14 @@ Owner request of 2026-12-06: use the Havells cable catalogue 2016, pages 34 and 
 | `source/cable_iec.ods`: 2-, 3- and 4-core 1.5 and 2.5 mm² 2XWY set to the stranded-conductor diameters of Tables 23 and 24 | 6 rows change, armour 35–42 → 31–38 mm² |
 | LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
 | `tests/engine/test_calculation_corrections.py` | 37 passed |
+
+## 2026-12-06 — Three-winding transformer system voltages (ADR 0036)
+
+Owner request of 2026-12-06: give three-winding transformers the same system-voltage fields.
+
+| Check | Result |
+| --- | --- |
+| `source/transformer3w.ods` and `database/transformer3w.csv`: columns `vn_mv_sys_kv`, `vn_lv_sys_kv` (equal to the rated voltages) | 2 standard-type rows |
+| `tests/engine/test_calculation_corrections.py` (adds old-file system voltages and MV/LV buses at the system voltages for `cov_trafo3w`) | 39 passed |
+| `pytest tests/engine tests/services -k "not baseline"` | 550 passed, 11 skipped |
+| Baseline tests of `cov_trafo3w` | Service analysis baseline and report text pass. `test_baseline` fails only on the stored model: `d8.json` lists the two new fields as added on load, `model.json` and `undo.json` store them; no result differences (old file: system = rated voltages). Same kind of difference (`vn_lv_sys_kv`) in the projects with two-winding transformers. Baseline not updated (owner approval pending) |

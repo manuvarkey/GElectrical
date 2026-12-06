@@ -32,7 +32,12 @@ on a 415 V bus this would read −4.3 % at the transformer.
    impedance is on its rated voltage, c·Un uses the system voltage of the
    bus. Files without the field load with `vn_lv_sys_kv = vn_lv_kv` (no
    change). New transformers default to 0.433 kV rated, 0.415 kV system.
-   Three-winding transformers are unchanged.
+   Three-winding transformers get the same for both secondaries:
+   `vn_mv_sys_kv` and `vn_lv_sys_kv` (*Un system (MV)*, *Un system (LV)*),
+   defaults and old files equal to the rated voltages; the library
+   `transformer3w.csv` has the two columns, equal to the rated voltages
+   (owner, 2026-12-06). The HV side has no separate system voltage on either
+   type: it is fed at the system voltage.
 2. **IS 1180 library** (`source/transformer.ods`, `database/transformer.csv`):
    all ratings of IS 1180 (Part 1):2014 Tables 1, 3, 4 and 6, energy
    efficiency levels 1, 2 and 3, for 11, 22 and 33 kV (22 kV: total losses
