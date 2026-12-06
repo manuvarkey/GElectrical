@@ -343,3 +343,82 @@ def test_pvc_final_temperature_above_300():
     assert cable.insulation_final_temp('PVC', 300) == 160
     assert cable.insulation_final_temp('PVC', 400) == 140
     assert cable.insulation_final_temp('XLPE/EPR', 400) == 250
+
+
+# H7, L7: transformer rated voltage (433 V) apart from the system voltage (415 V);
+# voltage drop from the origin of each voltage zone (IS 732 Annex Y)
+
+def _sample_project(trafo_lv=None, three_phase=False):
+    import os
+    from gelectrical import persistence, undo
+    from gelectrical.model.project import ProjectModel
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    project = ProjectModel(stack=undo.Stack())
+    persistence.load_project(project, os.path.join(root, 'sample_files', 'sample.gepro'))
+    project.setup_base_model()
+    trafo = next(e for e in project.networkmodel.base_elements.values() if e.code == 'element_transformer')
+    if trafo_lv is not None:
+        trafo.fields['vn_lv_kv']['value'] = trafo_lv
+    project.get_project_fields(page='Simulation')['power_flow_3ph']['value'] = three_phase
+    project.build_power_model()
+    project.run_powerflow('nr')
+    return project, trafo
+
+
+def test_transformer_system_voltage_of_old_files():
+    project, trafo = _sample_project()
+    assert trafo.fields['vn_lv_sys_kv']['value'] == trafo.fields['vn_lv_kv']['value'] == 0.415
+
+
+def test_new_transformer_rated_and_system_voltage():
+    trafo = new('element_transformer')
+    assert trafo.fields['vn_lv_kv']['value'] == 0.433
+    assert trafo.fields['vn_lv_sys_kv']['value'] == 0.415
+
+
+def test_lv_buses_take_system_voltage():
+    project, trafo = _sample_project(trafo_lv=0.433)
+    net = project.powermodel.power_model
+    assert net.trafo.at[0, 'vn_lv_kv'] == 0.433
+    lv_bus = net.trafo.at[0, 'lv_bus']
+    assert net.bus.at[lv_bus, 'vn_kv'] == 0.415
+    # Off-nominal ratio: the LV origin runs above 1 pu (433/415 = 1.043 at no load)
+    assert 1.0 < net.res_bus.at[lv_bus, 'vm_pu'] < 433/415
+
+
+def test_voltage_drop_from_zone_origin():
+    project, trafo = _sample_project(trafo_lv=0.433)
+    model = project.powermodel
+    net = model.power_model
+    lv_bus = net.trafo.at[0, 'lv_bus']
+    hv_bus = net.trafo.at[0, 'hv_bus']
+    origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
+    checked = 0
+    for bus, node in model.power_nodes_inverted.items():
+        if 'delv_perc_max' not in model.node_results.get(node, {}):
+            continue
+        origin = origins[bus]
+        assert origin == ([lv_bus] if net.bus.at[bus, 'vn_kv'] == 0.415 else origins[hv_bus])
+        expected = (net.res_bus.vm_pu[origin].max() - net.res_bus.at[bus, 'vm_pu'])*100
+        assert model.node_results[node]['delv_perc_max']['value'] == pytest.approx(expected, abs=1e-9)
+        checked += 1
+    assert checked > 5
+    assert model.node_results[model.power_nodes_inverted[lv_bus]]['delv_perc_max']['value'] == pytest.approx(0)
+
+
+def test_voltage_drop_from_zone_origin_three_phase():
+    project, trafo = _sample_project(trafo_lv=0.433, three_phase=True)
+    model = project.powermodel
+    res = model.power_model.res_bus_3ph
+    origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
+    checked = 0
+    for bus, node in model.power_nodes_inverted.items():
+        result = model.node_results.get(node, {})
+        if 'delv_perc_a' not in result:
+            continue
+        drops = [(res[col][origins[bus]].max() - res.at[bus, col])*100 for col in ('vm_a_pu', 'vm_b_pu', 'vm_c_pu')]
+        assert [result['delv_perc_' + ph]['value'] for ph in 'abc'] == pytest.approx(drops, abs=1e-9)
+        assert result['delv_perc_max']['value'] == pytest.approx(max(drops), abs=1e-9)
+        checked += 1
+    assert checked > 5
