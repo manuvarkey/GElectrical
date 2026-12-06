@@ -206,3 +206,19 @@ def test_cable_resistance_at_operating_temperature():
     rho20 = cable.conductor_delta20_dict['Copper']
     expected = round(rho20*(234.5 + 70)/(234.5 + 20)*1e6/95, 3)
     assert cable.fields['r_ohm_per_km']['value'] == pytest.approx(expected)
+
+
+# M14: custom UG armoured cable, R0 = R_ph + 3 R_armour
+
+def test_custom_armoured_cable_zero_sequence_resistance():
+    line = new('element_line_custom')
+    set_values(line, laying_type=line.laying_types[6])
+    set_values(line, cpe=line.armour_list[0], armour_material='Steel', armour_cross_section=100,
+               conductor_material='Copper', conductor_cross_section=50)
+    r_ph = line.fields['r_ohm_per_km']['value']
+    rho20_steel = line.conductor_delta20_dict['Steel']
+    model = line.get_power_model('0', constants.POWER_MODEL_GROUNDFAULT)[0][2]
+    r_ar20 = 1.1*rho20_steel*1e6/100
+    r_ph20 = line.conductor_delta20_dict['Copper']*1e6/50
+    assert model['r0_ohm_per_km'] == pytest.approx(round(r_ph20 + 3*r_ar20, 3), abs=1e-3)
+    assert line.fields['r0g_ohm_per_km']['value'] > r_ph

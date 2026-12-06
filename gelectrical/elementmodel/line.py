@@ -1241,7 +1241,7 @@ Use this element for overhead lines where parameters of the line are not known b
                 resistivity_20_ar = self.conductor_delta20_dict[armour_material]
                 resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
                 magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-                r_ar = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
+                r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
                 # Positive sequence
                 r_1 = r_ph
                 x_1 = reactance_ll(r, d_e)
