@@ -101,7 +101,7 @@ B1 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -208,12 +208,15 @@ M4 - Motor 3ph
 | Efficiency at operating point
 | 85 %
 | 9
+| Rated voltage (line-line)
+| 0.415 kV
+| 10
 | Isc/In
 | 7
-| 10
+| 11
 | R/X
 | 0.42
-| 11
+| 12
 | Damage curve
 |
 Acceleration time : 5 s
@@ -250,9 +253,12 @@ M6 - Motor 1ph
 | Efficiency at operating point
 | 85 %
 | 10
+| Rated voltage (line-neutral)
+| 0.24 kV
+| 11
 | Isc/In
 | 5
-| 11
+| 12
 | Damage curve
 |
 Acceleration time : 3 s
@@ -518,42 +524,45 @@ T1 - Transformer
 | Un (LV)
 | 0.415 kV
 | 8
+| Un system (LV)
+| 0.415 kV
+| 9
 | Usc (Real)
 | 1.2 %
-| 9
+| 10
 | Usc
 | 5 %
-| 10
+| 11
 | U0sc (Real)
 | 0.5 %
-| 11
+| 12
 | U0sc
 | 4.5 %
-| 12
+| 13
 | Zm0/Z0
 | 10
-| 13
+| 14
 | R0m/X0m
 | 0
-| 14
+| 15
 | Fraction of U0 on HV side
 | 0.1
-| 15
+| 16
 | Shift Degree
 | 30 deg
-| 16
+| 17
 | Vector Group
 | Dyn
-| 17
+| 18
 | Pfe
 | 30 kW
-| 18
+| 19
 | I0
 | 0.1 %
-| 19
+| 20
 | Impedance of the grounding reactor
 | 0 Ohm
-| 20
+| 21
 | Damage curve
 |
 Short time emergency load : 2 xIn
@@ -563,22 +572,22 @@ Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 21
+| 22
 | Tap side
 | hv
-| 22
+| 23
 | Minimum tap position
 | -2
-| 23
+| 24
 | Maximum tap position
 | 4
-| 24
+| 25
 | Current tap position
 | 0
-| 25
+| 26
 | Tap step size
 | 2.5 %
-| 26
+| 27
 | OLTC provided ?
 | False
 W1 - LV Cable (IEC)
@@ -614,7 +623,7 @@ W1 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -623,13 +632,13 @@ W1 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -735,7 +744,7 @@ W2 - Line (Custom Geometry)
 |
 | 8
 | R
-| 0.717 Ohm/km
+| 0.707 Ohm/km
 | 9
 | X
 | 0.334 Ohm/km
@@ -750,7 +759,7 @@ W2 - Line (Custom Geometry)
 | 10000 Ohm/km
 | 13
 | R0g
-| 0.865 Ohm/km
+| 0.855 Ohm/km
 | 14
 | X0g
 | 1.666 Ohm/km
@@ -877,6 +886,9 @@ W3 - Bus Trunking
 | 22
 | Ipk
 | 2 kA
+| 23
+| Icw PE (1s)
+| 0 kA
 W4 - Line
 | Sl.No.
 | Description
@@ -998,7 +1010,7 @@ W5 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -1007,13 +1019,13 @@ W5 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -1122,7 +1134,7 @@ W6 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -1131,13 +1143,13 @@ W6 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -1384,7 +1396,7 @@ Lines
 | True
 | 28.5
 | 0.00035
-| 2.02
+| 1.99
 | Line (Custom Geometry)
 | 3
 | W3
@@ -1410,7 +1422,7 @@ Lines
 | 0.100
 | 1.00
 | True
-| 8.2
+| 11.3
 | 0.00000
 | 0.02
 | Line
@@ -1438,7 +1450,7 @@ Lines
 | 0.073
 | 1.00
 | True
-| 2.2
+| 3.1
 | 0.00000
 | 0.02
 | LV Cable (IEC)
@@ -1515,7 +1527,7 @@ Loads
 | 4
 | M4
 |
-| 5.84
+| 8.09
 | 0.80 lag
 |
 |
@@ -1537,18 +1549,18 @@ Loads
 | 6
 | M6
 |
-| 1.17
+| 1.62
 | 0.80 lag
 | 0.00+j0.00
 | 0.00+j0.00
-| 0.94+j0.70
+| 1.29+j0.97
 | True
 | Flat
 | Motor 1ph
 | Σ
 |
 |
-| 75.01
+| 77.71
 |
 |
 |
@@ -1691,106 +1703,106 @@ Nodes
 | 7.87
 | 3
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 4
 | 0.415
-| 0.97
-| 4.70
-| 2.93
-| 6.79
-| 2.60
-| 1.56
+| 0.37
+| 5.43
+| 3.45
+| 7.85
+| 3.08
+| 1.87
 | 5
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 6
 | 0.415
-| 2.46
-| 1.49
-| 0.78
-| 2.16
-| 1.08
-| 0.66
+| 1.85
+| 1.71
+| 0.93
+| 2.50
+| 1.16
+| 0.75
 | 7
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 8
 | 0.415
-| 0.67
-| 11.93
+| 0.07
+| 11.94
 | 10.06
-| 22.88
+| 22.91
 | 7.71
 | 6.61
 | 9
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 10
 | 0.415
-| 0.61
-| 11.26
+| 0.03
+| 11.28
 | 9.40
-| 21.12
+| 21.15
 | 11.67
 | 9.85
 | 11
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 12
 | 0.415
-| 0.67
-| 4.05
-| 2.49
-| 5.84
-| 2.19
-| 1.31
+| 0.08
+| 4.71
+| 2.95
+| 6.81
+| 2.61
+| 1.57
 | 13
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 | 14
 | 0.415
-| 0.60
-| 8.68
-| 6.02
-| 12.89
-| 5.70
-| 3.61
+| 0.01
+| 9.45
+| 6.75
+| 14.28
+| 6.51
+| 4.23
 | 15
 | 0.415
-| 0.59
-| 14.48
+| 0.00
+| 14.50
 | 12.41
-| 30.59
+| 30.63
 | 15.15
 | 13.11
 Load Profiles
@@ -1881,19 +1893,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9939 < -30.38 pu < deg
+| 0.9936 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.61 %
+| 0.03 %
 | 4
 | Isc (sym, max)
-| 11.26 kA
+| 11.28 kA
 | 5
 | Isc (sym, min)
 | 9.4 kA
 | 6
 | Isc (pk, max)
-| 21.12 kA
+| 21.15 kA
 | 7
 | Isc (L-G, max)
 | 11.67 kA
@@ -1909,19 +1921,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -1937,25 +1949,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9933 < -30.35 pu < deg
+| 0.9931 < -30.36 pu < deg
 | 3
 | ΔV
-| 0.67 %
+| 0.08 %
 | 4
 | Isc (sym, max)
-| 4.05 kA
+| 4.71 kA
 | 5
 | Isc (sym, min)
-| 2.49 kA
+| 2.95 kA
 | 6
 | Isc (pk, max)
-| 5.84 kA
+| 6.81 kA
 | 7
 | Isc (L-G, max)
-| 2.19 kA
+| 2.61 kA
 | 8
 | Isc (L-G, min)
-| 1.31 kA
+| 1.57 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -1965,19 +1977,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -1993,25 +2005,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.994 < -30.37 pu < deg
+| 0.9937 < -30.38 pu < deg
 | 3
 | ΔV
-| 0.6 %
+| 0.01 %
 | 4
 | Isc (sym, max)
-| 8.68 kA
+| 9.45 kA
 | 5
 | Isc (sym, min)
-| 6.02 kA
+| 6.75 kA
 | 6
 | Isc (pk, max)
-| 12.89 kA
+| 14.28 kA
 | 7
 | Isc (L-G, max)
-| 5.7 kA
+| 6.51 kA
 | 8
 | Isc (L-G, min)
-| 3.61 kA
+| 4.23 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -2021,19 +2033,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2077,19 +2089,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2105,25 +2117,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9903 < -30.3 pu < deg
+| 0.9902 < -30.31 pu < deg
 | 3
 | ΔV
-| 0.97 %
+| 0.37 %
 | 4
 | Isc (sym, max)
-| 4.7 kA
+| 5.43 kA
 | 5
 | Isc (sym, min)
-| 2.93 kA
+| 3.45 kA
 | 6
 | Isc (pk, max)
-| 6.79 kA
+| 7.85 kA
 | 7
 | Isc (L-G, max)
-| 2.6 kA
+| 3.08 kA
 | 8
 | Isc (L-G, min)
-| 1.56 kA
+| 1.87 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -2133,19 +2145,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2161,25 +2173,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9754 < -30.25 pu < deg
+| 0.9754 < -30.27 pu < deg
 | 3
 | ΔV
-| 2.46 %
+| 1.85 %
 | 4
 | Isc (sym, max)
-| 1.49 kA
+| 1.71 kA
 | 5
 | Isc (sym, min)
-| 0.78 kA
+| 0.93 kA
 | 6
 | Isc (pk, max)
-| 2.16 kA
+| 2.5 kA
 | 7
 | Isc (L-G, max)
-| 1.08 kA
+| 1.16 kA
 | 8
 | Isc (L-G, min)
-| 0.66 kA
+| 0.75 kA
 7 - Network Node
 | Sl.No.
 | Description
@@ -2189,19 +2201,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2217,19 +2229,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9933 < -30.38 pu < deg
+| 0.9931 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.67 %
+| 0.07 %
 | 4
 | Isc (sym, max)
-| 11.93 kA
+| 11.94 kA
 | 5
 | Isc (sym, min)
 | 10.06 kA
 | 6
 | Isc (pk, max)
-| 22.88 kA
+| 22.91 kA
 | 7
 | Isc (L-G, max)
 | 7.71 kA
@@ -2245,19 +2257,19 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2273,19 +2285,19 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 0.9941 < -30.38 pu < deg
+| 0.9939 < -30.39 pu < deg
 | 3
 | ΔV
-| 0.59 %
+| 0.0 %
 | 4
 | Isc (sym, max)
-| 14.48 kA
+| 14.5 kA
 | 5
 | Isc (sym, min)
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.59 kA
+| 30.63 kA
 | 7
 | Isc (L-G, max)
 | 15.15 kA
@@ -2298,10 +2310,10 @@ G1 - External Grid
 | Value
 | 1
 | P
-| 0.0929 MW
+| 0.0951 MW
 | 2
 | Q
-| 0.0421 MVAr
+| 0.0437 MVAr
 | 3
 | PF
 | 0.91
@@ -2318,10 +2330,10 @@ M4 - Motor 3ph
 | Value
 | 1
 | P
-| 0.0047 MW
+| 0.0065 MW
 | 2
 | Q
-| 0.0035 MVAr
+| 0.0049 MVAr
 | 3
 | PF
 | 0.8
@@ -2376,13 +2388,13 @@ T1 - Transformer
 | Value
 | 1
 | P
-| 0.0929 MW
+| 0.0951 MW
 | 2
 | Q
-| 0.0421 MVAr
+| 0.0437 MVAr
 | 3
 | % Loading
-| 20.4 %
+| 20.9 %
 | 4
 | P loss
 | 0.03001 MW
@@ -2410,7 +2422,7 @@ W1 - LV Cable (IEC)
 | 0.44 %
 | 7
 | ΔV
-| 0.4 %
+| 0.39 %
 | 8
 | Vn
 | 0.415 kV
@@ -2420,7 +2432,7 @@ W2 - Line (Custom Geometry)
 | Value
 | 1
 | P
-| 0.0174 MW
+| 0.0173 MW
 | 2
 | Q
 | 0.0107 MW
@@ -2435,10 +2447,10 @@ W2 - Line (Custom Geometry)
 | 0.00035 MW
 | 6
 | % P Loss
-| 2.02 %
+| 1.99 %
 | 7
 | ΔV
-| 1.88 %
+| 1.86 %
 | 8
 | Vn
 | 0.415 kV
@@ -2476,16 +2488,16 @@ W4 - Line
 | Value
 | 1
 | P
-| 0.0047 MW
+| 0.0065 MW
 | 2
 | Q
-| 0.0035 MW
+| 0.0049 MW
 | 3
 | PF
 | 0.8
 | 4
 | % Loading
-| 8.2 %
+| 11.3 %
 | 5
 | P loss
 | 0.0 MW
@@ -2494,7 +2506,7 @@ W4 - Line
 | 0.02 %
 | 7
 | ΔV
-| 0.02 %
+| 0.03 %
 | 8
 | Vn
 | 0.415 kV
@@ -2522,7 +2534,7 @@ W5 - LV Cable (IEC)
 | 0.12 %
 | 7
 | ΔV
-| 0.1 %
+| 0.09 %
 | 8
 | Vn
 | 0.415 kV
@@ -2532,16 +2544,16 @@ W6 - LV Cable (IEC)
 | Value
 | 1
 | P
-| 0.0009 MW
+| 0.0013 MW
 | 2
 | Q
-| 0.0007 MW
+| 0.001 MW
 | 3
 | PF
 | 0.8
 | 4
 | % Loading
-| 2.2 %
+| 3.1 %
 | 5
 | P loss
 | 0.0 MW
@@ -2550,7 +2562,7 @@ W6 - LV Cable (IEC)
 | 0.02 %
 | 7
 | ΔV
-| 0.01 %
+| 0.02 %
 | 8
 | Vn
 | 0.415 kV

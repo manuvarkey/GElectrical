@@ -101,6 +101,39 @@
   ],
   [
    {
+    "message": "CPE conductor sized for minimum fault current\nElements: W5, W2, W4, W1, W3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Line protection by upstream breaker\nElements: W5, W2, W4, W1, W3",
     "type": "warning"
    },

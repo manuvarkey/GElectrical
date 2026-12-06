@@ -44,6 +44,10 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0030](0030-gtk-retirement.md) | Retire the legacy GTK application: headless baseline, `archive/gtk` branch, legacy UI, tests and packaging removed | Accepted (owner, 2026-12-04) |
 | [0031](0031-report-definition-and-settings-refresh.md) | Report definition (`proj_report`), report package and settings dialog with preview; settings dialogs with page rail, search and defaults; no dropdown animation | Proposed |
 | [0032](0032-report-font-boq-tables-and-number-format.md) | Report text and graph fonts, BOQ tables and ordered columns (catalogue after GEstimator), fixed-decimal right-aligned BOQ numbers, nodes without results left out, units with values, grey graph grid, no logo in the report form | Proposed |
+| [0033](0033-iec60909-voltage-factors.md) | IEC 60909 voltage factors of the line-to-ground calculation follow pandapower (IEC 60909-0:2016) | Accepted (owner, 2026-12-06) |
+| [0034](0034-calculation-corrections-c1-c4.md) | Calculation corrections C1–C4: motor input power and rated current, cable resistance at 20 °C for short circuit, soil thermal resistivity factors | Accepted (owner, 2026-12-06) |
+| [0035](0035-calculation-corrections-high-medium-low.md) | Calculation corrections H1, H3, H4, H6, M1, M8–M14, L1–L3, L5, L6, L8 of the 2026-12-06 audit | Accepted (owner, 2026-12-06) |
+| [0036](0036-transformer-system-voltage-and-voltage-drop.md) | Transformer system voltage apart from the rated voltage, IS 1180 library (all ratings and levels, 11/22/33 kV), voltage drop from the origin of each voltage level | Accepted (owner, 2026-12-06) |
 
 ## Template
 

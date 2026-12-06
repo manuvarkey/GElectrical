@@ -146,7 +146,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 34.35191676955067
+   "value": 34.35191676955068
   },
   "vm_pu": {
    "alter_structure": false,
@@ -277,7 +277,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07
+   "value": 0.06
   },
   "q_from_mvar": {
    "alter_structure": false,

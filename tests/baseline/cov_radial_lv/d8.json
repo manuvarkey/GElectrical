@@ -1,11 +1,211 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/vn_lv_sys_kv",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/i_cw_pe",
+  "/pages/proj_drawing_page_0.json/1/elements/15/fields/vn_kv",
+  "/pages/proj_drawing_page_0.json/1/elements/21/fields/vn_kv",
   "/proj_fields/Information/drawing_field_logo"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 0.855,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/r0g_ohm_per_km/value",
+   "stored": 0.865
+  },
+  {
+   "loaded": 0.707,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/r_ohm_per_km/value",
+   "stored": 0.717
+  },
+  {
+   "loaded": 1,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/11/fields/cpe_sc_current_rating/value",
+   "stored": 2
+  },
+  {
+   "loaded": 1,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/11/fields/phase_sc_current_rating/value",
+   "stored": 2
+  },
+  {
+   "loaded": 11.252397167055074,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_l/0/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 11.252397167055074,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_l/1/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_l/2/1",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_l/3/1",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_u/0/1",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/data/curve_u/1/1",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/0/xval/0",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/0/xval/1",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 11.252397167055074,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/1/xval/0",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 11.252397167055074,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/1/xval/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/1/xval/2",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 78.76678016938551,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/dcurve/value/graph_model/1/1/xval/3",
+   "stored": 53.5629817190239
+  },
+  {
+   "loaded": 8.088235294117647,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/15/fields/sn_kva/value",
+   "stored": 5.84375
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/20/fields/r0g_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 3.545,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/20/fields/r0n_ohm_per_km/value",
+   "stored": 3.595
+  },
+  {
+   "loaded": 0.886,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/20/fields/r_ohm_per_km/value",
+   "stored": 0.899
+  },
+  {
+   "loaded": 6.740196078431373,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_l/0/1",
+   "stored": 1.530370906257826
+  },
+  {
+   "loaded": 6.740196078431373,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_l/1/1",
+   "stored": 1.530370906257826
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_l/2/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_l/3/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_u/0/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/data/curve_u/1/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/0/xval/0",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/0/xval/1",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 6.740196078431373,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/1/xval/0",
+   "stored": 1.530370906257826
+  },
+  {
+   "loaded": 6.740196078431373,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/1/xval/1",
+   "stored": 1.530370906257826
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/1/xval/2",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 33.700980392156865,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/dcurve/value/graph_model/1/1/xval/3",
+   "stored": 7.651854531289129
+  },
+  {
+   "loaded": 1.6176470588235294,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/sn_kva/value",
+   "stored": 1.1687500000000002
+  }
+ ],
  "counts": {
-  "added": 1,
-  "changed": 0,
+  "added": 5,
+  "changed": 39,
   "removed": 0
  },
  "removed": []

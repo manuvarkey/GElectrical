@@ -1,6 +1,6 @@
 {
  "groundfault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {
@@ -96,7 +96,7 @@
      "std_type": null,
      "temperature_degree_celsius": 20.0,
      "to_bus": "N[(0, 2):1|(0, 3):0|(0, 4):0]",
-     "type": "cs",
+     "type": "ol",
      "x0_ohm_per_km": 1.6,
      "x_ohm_per_km": 0.346
     },
@@ -115,8 +115,8 @@
      "max_i_ka": 0.271,
      "name": "W2",
      "parallel": 2,
-     "r0_ohm_per_km": 4.49,
-     "r_ohm_per_km": 0.12,
+     "r0_ohm_per_km": 3.601,
+     "r_ohm_per_km": 0.098,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 6):1|(0, 7):0|(0, 8):0]",
@@ -139,8 +139,8 @@
      "max_i_ka": 0.209,
      "name": "W3",
      "parallel": 1,
-     "r0_ohm_per_km": 5.932,
-     "r_ohm_per_km": 0.194,
+     "r0_ohm_per_km": 4.759,
+     "r_ohm_per_km": 0.159,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 8):1|(0, 9):0]",
@@ -190,7 +190,7 @@
   }
  },
  "linefault": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {
@@ -286,7 +286,7 @@
      "std_type": null,
      "temperature_degree_celsius": 20.0,
      "to_bus": "N[(0, 2):1|(0, 3):0|(0, 4):0]",
-     "type": "cs",
+     "type": "ol",
      "x0_ohm_per_km": 10000.0,
      "x_ohm_per_km": 0.346
     },
@@ -305,8 +305,8 @@
      "max_i_ka": 0.271,
      "name": "W2",
      "parallel": 2,
-     "r0_ohm_per_km": 0.837,
-     "r_ohm_per_km": 0.12,
+     "r0_ohm_per_km": 0.686,
+     "r_ohm_per_km": 0.098,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 6):1|(0, 7):0|(0, 8):0]",
@@ -329,8 +329,8 @@
      "max_i_ka": 0.209,
      "name": "W3",
      "parallel": 1,
-     "r0_ohm_per_km": 30000.194,
-     "r_ohm_per_km": 0.194,
+     "r0_ohm_per_km": 30000.159,
+     "r_ohm_per_km": 0.159,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 8):1|(0, 9):0]",
@@ -380,7 +380,7 @@
   }
  },
  "powerflow": {
-  "f_hz": 50.0,
+  "f_hz": 50,
   "sn_mva": 1,
   "tables": {
    "bus": {
@@ -476,7 +476,7 @@
      "std_type": null,
      "temperature_degree_celsius": 20.0,
      "to_bus": "N[(0, 2):1|(0, 3):0|(0, 4):0]",
-     "type": "cs",
+     "type": "ol",
      "x0_ohm_per_km": 10000.0,
      "x_ohm_per_km": 0.346
     },
@@ -495,8 +495,8 @@
      "max_i_ka": 0.271,
      "name": "W2",
      "parallel": 2,
-     "r0_ohm_per_km": 0.837,
-     "r_ohm_per_km": 0.12,
+     "r0_ohm_per_km": 0.825,
+     "r_ohm_per_km": 0.118,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 6):1|(0, 7):0|(0, 8):0]",
@@ -519,8 +519,8 @@
      "max_i_ka": 0.209,
      "name": "W3",
      "parallel": 1,
-     "r0_ohm_per_km": 30000.194,
-     "r_ohm_per_km": 0.194,
+     "r0_ohm_per_km": 30000.191,
+     "r_ohm_per_km": 0.191,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 8):1|(0, 9):0]",

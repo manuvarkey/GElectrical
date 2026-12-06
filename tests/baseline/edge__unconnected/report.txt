@@ -59,7 +59,7 @@ B1 - Bus Bar
 | 1
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -139,7 +139,7 @@ W1 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -148,13 +148,13 @@ W1 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -263,7 +263,7 @@ W2 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -272,13 +272,13 @@ W2 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -452,7 +452,7 @@ Lines
 | True
 | 9.5
 | 0.00000
-| 0.07
+| 0.06
 | LV Cable (IEC)
 | 2
 | W2
@@ -557,20 +557,20 @@ Nodes
 | kA
 | 1
 | 0.415
-| 0.05
-| 8.95
-| 5.10
-| 13.54
-| 5.76
-| 3.40
+| 0.04
+| 9.68
+| 5.46
+| 15.07
+| 6.56
+| 3.86
 | 2
 | 0.415
 | 0.00
-| 8.95
-| 5.10
-| 13.54
-| 5.76
-| 3.40
+| 9.68
+| 5.46
+| 15.07
+| 6.56
+| 3.86
 | 3
 | 0.415
 | nan
@@ -647,25 +647,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9995 < 0.02 pu < deg
+| 0.9996 < 0.02 pu < deg
 | 3
 | ΔV
-| 0.05 %
+| 0.04 %
 | 4
 | Isc (sym, max)
-| 8.95 kA
+| 9.68 kA
 | 5
 | Isc (sym, min)
-| 5.1 kA
+| 5.46 kA
 | 6
 | Isc (pk, max)
-| 13.54 kA
+| 15.07 kA
 | 7
 | Isc (L-G, max)
-| 5.76 kA
+| 6.56 kA
 | 8
 | Isc (L-G, min)
-| 3.4 kA
+| 3.86 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -681,19 +681,19 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 8.95 kA
+| 9.68 kA
 | 5
 | Isc (sym, min)
-| 5.1 kA
+| 5.46 kA
 | 6
 | Isc (pk, max)
-| 13.54 kA
+| 15.07 kA
 | 7
 | Isc (L-G, max)
-| 5.76 kA
+| 6.56 kA
 | 8
 | Isc (L-G, min)
-| 3.4 kA
+| 3.86 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -812,7 +812,7 @@ W1 - LV Cable (IEC)
 | 0.0 MW
 | 6
 | % P Loss
-| 0.07 %
+| 0.06 %
 | 7
 | ΔV
 | 0.05 %

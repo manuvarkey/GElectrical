@@ -248,7 +248,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.33
+   "value": 0.32
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -328,7 +328,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.41
+   "value": 0.4
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -459,7 +459,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.65
+   "value": 0.64
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -561,7 +561,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.33
+   "value": 0.32
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -641,7 +641,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.41
+   "value": 0.4
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -772,7 +772,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.65
+   "value": 0.64
   },
   "q_from_mvar": {
    "alter_structure": false,
@@ -823,7 +823,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.41
+   "value": 1.39
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -903,7 +903,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.75
+   "value": 1.72
   },
   "q_from_mvar": {
    "alter_structure": false,

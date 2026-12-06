@@ -873,7 +873,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {

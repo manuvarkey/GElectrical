@@ -315,7 +315,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 508,
+    "differences_vs_initial": 510,
     "sheets": [
      [
       [
@@ -469,7 +469,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 542,
+    "differences_vs_initial": 544,
     "sheets": [
      [
       [
@@ -623,7 +623,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 542,
+    "differences_vs_initial": 544,
     "sheets": [
      [
       [
@@ -859,7 +859,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 508,
+    "differences_vs_initial": 510,
     "sheets": [
      [
       [
@@ -1171,7 +1171,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 497,
+    "differences_vs_initial": 499,
     "sheets": [
      [
       [
@@ -1325,7 +1325,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1479,7 +1479,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1633,7 +1633,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1869,7 +1869,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 542,
+    "differences_vs_initial": 544,
     "sheets": [
      [
       [
@@ -2023,7 +2023,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 542,
+    "differences_vs_initial": 544,
     "sheets": [
      [
       [
@@ -2177,7 +2177,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 508,
+    "differences_vs_initial": 510,
     "sheets": [
      [
       [
@@ -2489,7 +2489,7 @@
   {
    "label": "Undo Add draw element at '14'",
    "model": {
-    "differences_vs_initial": 508,
+    "differences_vs_initial": 510,
     "sheets": [
      [
       [
@@ -2643,7 +2643,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 508,
+    "differences_vs_initial": 510,
     "sheets": [
      [
       [
@@ -2799,7 +2799,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -2953,7 +2953,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -3107,7 +3107,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 497,
+    "differences_vs_initial": 499,
     "sheets": [
      [
       [
@@ -3419,7 +3419,7 @@
   {
    "label": "Undo Add draw element at '14'",
    "model": {
-    "differences_vs_initial": 497,
+    "differences_vs_initial": 499,
     "sheets": [
      [
       [
@@ -3573,7 +3573,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 497,
+    "differences_vs_initial": 499,
     "sheets": [
      [
       [

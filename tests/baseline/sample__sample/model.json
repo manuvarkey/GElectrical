@@ -1264,6 +1264,22 @@
        "unit": "kV",
        "value": 0.415
       },
+      "vn_lv_sys_kv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Un system (LV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "kV",
+       "value": 0.415
+      },
       "xn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -3848,7 +3864,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.596
+       "value": 0.59
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -3880,7 +3896,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.448
+       "value": 0.442
       },
       "ref": {
        "alter_structure": false,
@@ -4977,7 +4993,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -5347,7 +5363,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -5491,7 +5507,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "c0g_nf_per_km": {
        "alter_structure": false,
@@ -5684,7 +5700,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "dcurve": {
        "alter_structure": true,
@@ -5882,7 +5898,11 @@
         45,
         50,
         55,
-        60
+        60,
+        65,
+        70,
+        75,
+        80
        ],
        "status_enable": true,
        "status_floating": false,
@@ -6213,7 +6233,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 6.986
+       "value": 6.825
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -6229,7 +6249,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 1.969
+       "value": 1.931
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -6245,7 +6265,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.314
       },
       "ref": {
        "alter_structure": false,
@@ -6273,7 +6293,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -6791,7 +6811,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "c0g_nf_per_km": {
        "alter_structure": false,
@@ -6984,7 +7004,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "dcurve": {
        "alter_structure": true,
@@ -7182,7 +7202,11 @@
         45,
         50,
         55,
-        60
+        60,
+        65,
+        70,
+        75,
+        80
        ],
        "status_enable": true,
        "status_floating": false,
@@ -7512,7 +7536,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 6.986
+       "value": 6.825
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -7528,7 +7552,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 1.969
+       "value": 1.931
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -7544,7 +7568,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.314
       },
       "ref": {
        "alter_structure": false,
@@ -7572,7 +7596,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -8231,7 +8255,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "c0g_nf_per_km": {
        "alter_structure": false,
@@ -8424,7 +8448,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 4.755
+       "value": 4.283
       },
       "dcurve": {
        "alter_structure": true,
@@ -8622,7 +8646,11 @@
         45,
         50,
         55,
-        60
+        60,
+        65,
+        70,
+        75,
+        80
        ],
        "status_enable": true,
        "status_floating": false,
@@ -8953,7 +8981,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 6.986
+       "value": 6.825
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -8969,7 +8997,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 1.969
+       "value": 1.931
       },
       "r_ohm_per_km": {
        "alter_structure": false,
@@ -8985,7 +9013,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.314
       },
       "ref": {
        "alter_structure": false,
@@ -9013,7 +9041,7 @@
        "selection_image_list": null,
        "selection_list": [
         0.5,
-        0.8,
+        0.7,
         1,
         1.5,
         2,
@@ -10559,7 +10587,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -11785,7 +11813,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -13011,7 +13039,7 @@
           "",
           1,
           null,
-          "Time multiplier setting"
+          "Time multiplier setting: TMS for IEC curves, time dial TD for IEEE and US curves (applied as TD/7)"
          ],
          "tol_im_m": [
           "Im tol (-)",
@@ -13370,7 +13398,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "kA",
-       "value": 66.0
+       "value": 30.0
       },
       "dcurve": {
        "alter_structure": true,
@@ -13572,6 +13600,22 @@
        "unit": "kA",
        "value": 30.0
       },
+      "i_cw_pe": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Icw PE (1s)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "kA",
+       "value": 0
+      },
       "i_pk": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -13702,7 +13746,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "kA",
-       "value": 66.0
+       "value": 30.0
       },
       "r0g_ohm_per_km": {
        "alter_structure": false,
@@ -15363,34 +15407,34 @@
          "curve_l": [
           [
            "point",
-           10.43434708812154,
+           13.9334192554598,
            3600
           ],
           [
            "point",
-           10.43434708812154,
+           13.9334192554598,
            "d.accel_time"
           ],
           [
            "point",
-           73.04042961685077,
+           97.5339347882186,
            "d.accel_time"
           ],
           [
            "point",
-           73.04042961685077,
+           97.5339347882186,
            0.01
           ]
          ],
          "curve_u": [
           [
            "point",
-           73.04042961685077,
+           97.5339347882186,
            3600
           ],
           [
            "point",
-           73.04042961685077,
+           97.5339347882186,
            "d.stall_time"
           ]
          ]
@@ -15402,8 +15446,8 @@
            "mode": 1,
            "title": "M1 - Damage",
            "xval": [
-            73.04042961685077,
-            73.04042961685077
+            97.5339347882186,
+            97.5339347882186
            ],
            "yval": [
             3600.0,
@@ -15414,10 +15458,10 @@
            "mode": 1,
            "title": "M1 - Starting",
            "xval": [
-            10.43434708812154,
-            10.43434708812154,
-            73.04042961685077,
-            73.04042961685077
+            13.9334192554598,
+            13.9334192554598,
+            97.5339347882186,
+            97.5339347882186
            ],
            "yval": [
             3600.0,
@@ -15835,7 +15879,23 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "kVA",
-       "value": 7.773529411764706
+       "value": 10.01535688055018
+      },
+      "vn_kv": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Rated voltage (line-line)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "kV",
+       "value": 0.415
       }
      },
      "orientation": "vertical",

@@ -113,7 +113,8 @@ electrical_rules = {
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
-                    ('downstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
+                    # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
+                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
 'Automatic disconnection time of line < X s': ("max(arg1[1].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0]", 
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
@@ -121,8 +122,20 @@ electrical_rules = {
 'CPE conductor sized for fault current': ("arg3 / (max(arg1[1].get_time(arg2[0]*(arg2[1]/arg1[2]))) if arg1[1] else max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[2]))))**0.5 > arg2[0]", 
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
+                    # Maximum earth fault current: fault at the origin of the line
+                    ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
+'CPE conductor sized for minimum fault current': ("arg3 / (max(arg1[1].get_time(arg2[0]*(arg2[1]/arg1[2]))) if arg1[1] else max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[2]))))**0.5 > arg2[0]",
+                    (constants.LINE_ELEMENT_CODES, 'True', 'all'),
+                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
+                    # Minimum earth fault current at the far end: longest clearing time
+                    # (IEC 60364-5-54 543.1.2)
+                    ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
+                    ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
+'Bus trunking peak withstand current > Peak fault current': ("arg1 >= arg2",
+                    (['element_line_bus'], 'True', 'all'),
+                    ('self', 'e.f.i_pk * e.f.parallel * 1000'),
+                    ('upstream_node', 'e.r.ipss_ka_3ph_max*1000')),
 # TRANSFORMER
 'Transformer loading % < 100%': ('arg1 <= 100', 
                     (['element_transformer'], 'True', 'all'), 

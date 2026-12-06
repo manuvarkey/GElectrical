@@ -144,7 +144,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.26773058060834387
+   "value": 0.26408292862736005
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -160,7 +160,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.2233556556253461
+   "value": 0.27074307853039936
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -176,7 +176,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.1297129464397222
+   "value": 0.157303936226942
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -192,7 +192,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.4456023725060738
+   "value": 0.5397390493600734
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -208,7 +208,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.259098001201433
+   "value": 0.3141009350216326
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -224,7 +224,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.6427804569961919
+   "value": 0.7785724094223248
   },
   "vm_pu": {
    "alter_structure": false,
@@ -240,7 +240,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9973 < 0.11"
+   "value": "0.9974 < 0.11"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -274,7 +274,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.47939191861762254
+   "value": 0.473284550422008
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -290,7 +290,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.3320719249961126
+   "value": 1.5850218910757987
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -306,7 +306,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.7944575411970453
+   "value": 0.9558393447084081
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -322,7 +322,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.563233163955059
+   "value": 3.010125402780136
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -338,7 +338,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.562005261282301
+   "value": 1.867935513988101
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -354,7 +354,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.6988272761484513
+   "value": 4.348328948033982
   },
   "vm_pu": {
    "alter_structure": false,
@@ -370,7 +370,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9952 < 0.13"
+   "value": "0.9953 < 0.13"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -404,7 +404,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.47939191861762254
+   "value": 0.473284550422008
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -420,7 +420,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.3320719249961126
+   "value": 1.5850218910757987
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -436,7 +436,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.7944575411970453
+   "value": 0.9558393447084081
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -452,7 +452,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.563233163955059
+   "value": 3.010125402780136
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -468,7 +468,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.562005261282301
+   "value": 1.867935513988101
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -484,7 +484,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.6988272761484513
+   "value": 4.348328948033982
   },
   "vm_pu": {
    "alter_structure": false,
@@ -500,7 +500,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9952 < 0.13"
+   "value": "0.9953 < 0.13"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -534,7 +534,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.26773058060834387
+   "value": 0.26408292862736005
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -550,7 +550,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.2233556556253461
+   "value": 0.27074307853039936
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -566,7 +566,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.1297129464397222
+   "value": 0.157303936226942
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -582,7 +582,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.4456023725060738
+   "value": 0.5397390493600734
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -598,7 +598,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.259098001201433
+   "value": 0.3141009350216326
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -614,7 +614,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.6427804569961919
+   "value": 0.7785724094223248
   },
   "vm_pu": {
    "alter_structure": false,
@@ -630,7 +630,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9973 < 0.11"
+   "value": "0.9974 < 0.11"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -664,7 +664,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.1607940897269486
+   "value": 1.1387916399654188
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -680,7 +680,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.5203003383863543
+   "value": 0.6781262542172115
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -696,7 +696,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.2461251257840318
+   "value": 0.32139776656452745
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -712,7 +712,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.0332231247434767
+   "value": 1.3424005239364747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -728,7 +728,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.49094176286072666
+   "value": 0.6405444613275713
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -744,7 +744,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.490422119090178
+   "value": 1.9364098485560406
   },
   "vm_pu": {
    "alter_structure": false,
@@ -760,7 +760,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9884 < 0.46"
+   "value": "0.9886 < 0.45"
   },
   "vn_kv": {
    "alter_structure": false,

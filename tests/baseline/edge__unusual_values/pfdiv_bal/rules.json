@@ -77,6 +77,31 @@
   ],
   [
    {
+    "message": "CPE conductor sized for minimum fault current\nElements: W3, W1, W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Line loading % < 100%\nElements: W3",
     "type": "warning"
    },

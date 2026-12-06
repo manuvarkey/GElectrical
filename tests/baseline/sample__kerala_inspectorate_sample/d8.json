@@ -5,6 +5,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/head_param",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/head_tap",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -48,11 +49,61 @@
    "loaded": "xIn",
    "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/dcurve/value/parameters/i_10ms/1",
    "stored": "s"
+  },
+  {
+   "loaded": 6.65,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/armour_sc_current_rating/value",
+   "stored": 5.434
+  },
+  {
+   "loaded": 6.65,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/cpe_sc_current_rating/value",
+   "stored": 5.434
+  },
+  {
+   "loaded": 4.41,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0g_ohm_per_km/value",
+   "stored": 4.49
+  },
+  {
+   "loaded": 0.825,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0n_ohm_per_km/value",
+   "stored": 0.837
+  },
+  {
+   "loaded": 0.118,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_ohm_per_km/value",
+   "stored": 0.12
+  },
+  {
+   "loaded": 5.065,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/armour_sc_current_rating/value",
+   "stored": 4.138
+  },
+  {
+   "loaded": 5.065,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/cpe_sc_current_rating/value",
+   "stored": 4.138
+  },
+  {
+   "loaded": 5.827,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/r0g_ohm_per_km/value",
+   "stored": 5.932
+  },
+  {
+   "loaded": 30000.191,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/r0n_ohm_per_km/value",
+   "stored": 30000.194
+  },
+  {
+   "loaded": 0.191,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/8/fields/r_ohm_per_km/value",
+   "stored": 0.194
   }
  ],
  "counts": {
-  "added": 27,
-  "changed": 4,
+  "added": 28,
+  "changed": 14,
   "removed": 2
  },
  "removed": [

@@ -2188,3 +2188,116 @@ units approved).
 | `npm run check` | Pass (format, boundary, licences, type check, Vitest 270 library + 44 app, story tests, builds) |
 | `npm run e2e` | 28 passed |
 | Not run | `npm run build-storybook`, dark theme of the new controls, PDF visual review beyond page 5 of `sample.gepro` |
+
+## 2026-12-06 — IEC 60909 voltage factors and calculation corrections C1–C4 (ADR 0033, ADR 0034, working tree)
+
+Source: [calculations audit](../audits/2026-12-06-calculations-audit.md).
+The baseline has **not** been updated; the update is pending owner approval.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_voltage_factors.py` (`voltage_factors()` against pandapower's `_add_c_to_ppc` for 0.23–110 kV, 6 % and 10 %) | 4 passed |
+| `tests/engine/test_calculation_corrections.py` (motor input power, 3-phase and 1-phase rated current, short-circuit sgen size; IEC and custom cable R at 20 °C in fault models, power flow unchanged, generic line unchanged; soil factors, 0.8 → 0.7 on load) | 9 passed |
+| Baseline capture (`baseline-capture --out <scratch>`) compared with `tests/baseline/` | 4/17 identical (`cov_impedance`, `cov_trafo3w`, `cov_xward`, `edge__empty`). Balanced power flow variant: Ik3 max and ip +0 to +30 %, Ik3 min / Ik1 max / Ik1 min +0 to +34 %, motor P +24 to +38 %, voltage drop up to +7 % (relative), motor feeder loading up to +41 %; `edge__unusual_values` Ik1 min −10 % (ADR 0033); `edge__islanded` only `pp_input.json` (fault-model R) and the soil resistivity selection list. Rules check: contactor A2-K1 of `sample.gepro` now fails *Breaker short circuit current < Fault level* (Isc 5 kA, fault 4.47 → 5.42 kA); one motor each in `cov_radial_lv` and `cov_static_generation` now fails *Motor inrush current coordination* |
+| `pixi run -e test test` | 572 passed, 12 skipped, 36 failed. All failures compare with the stored baseline or generated fixtures: `test_baseline.py` (13 projects), `test_analysis_baseline.py` (12), `test_report_text_equals_baseline` (9), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline` (voltage_test fault levels), `test_coordination.py::test_chart_fixtures_up_to_date` (5 coordination fixtures from the sample damage curves) |
+| Not run | `npm run check`, `npm run e2e`, Storybook (the inspector shows the new motor field `vn_kv`, not checked by hand); `python -m modern.backend --write-docs` / `--write-schemas` (no method or DTO changed) |
+
+## 2026-12-06 — Calculation corrections H1, H3, H4, H6, M1, M8, M12, M13, M14, L1, L2, L6 (ADR 0035, branch `fix/calculations-audit`)
+
+Source: [calculations audit](../audits/2026-12-06-calculations-audit.md).
+One commit per finding. The baseline has **not** been updated; the update
+is pending owner approval together with ADR 0033 and ADR 0034.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_calculation_corrections.py` (C1–C4 plus H1 grouping factors and old `'>8'` value, H3 rule arguments, H4 Icw ratings and peak withstand rule, H6 60 Hz networks, M1 steel armour k, M8 gG 500 A gates, M12 single-phase harmonic factor, M13 R at 70 °C, M14 custom armoured R0, L1 line type, L2 XLPE ground temperatures) | 27 passed |
+| Baseline capture after these commits compared with the capture after ADR 0033/0034 | `sc.json` identical in all 17 projects (no fault current change). Voltage drop −1.9 to 0 % and line loss −14.3 to −1.5 % (M13). New rules: *CPE conductor sized for minimum fault current* fails where the device does not trip at Ik1 min (for example `cov_multisheet`, Ik1 min ≈ 22 A) or where no upstream device exists; *Bus trunking peak withstand current > Peak fault current* passes for `sample.gepro` W5 (66 kA ≥ 43.4 kA) and fails for `cov_radial_lv` W3 (default Ipk 2 kA, ip 30.6 kA). `cov_multisheet`: one line now fails *CPE conductor sized for fault current*; W13 now passes *Line protection by upstream breaker* (far-end node has no fault results). L6 changes the stored unit of `r_grid` in every project model |
+| `pixi run -e test test` | 587 passed, 12 skipped, 39 failed. All failures compare with the stored baseline or generated fixtures: `test_baseline.py` (16 projects; `cov_impedance`, `cov_trafo3w`, `cov_xward` only through the `r_grid` unit), `test_analysis_baseline.py` (12), `test_report_text_equals_baseline` (9), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline`, `test_coordination.py::test_chart_fixtures_up_to_date` |
+| Not run | `npm run check`, `npm run e2e`; the new bus trunking field `i_cw_pe` and the new rules were not checked by hand in the app |
+
+## 2026-12-06 — Regression baseline update for ADR 0033, 0034 and 0035 (owner approval)
+
+The owner approved the baseline update on 2026-12-06 (regression baseline §6).
+
+| Check | Result |
+| --- | --- |
+| Fresh capture (`baseline-capture --out <scratch>`) copied into `tests/baseline/` | Data artefacts only (`model.json`, `pp_input.json`, `d8.json`, `curves.json`, `undo.json`, `report.txt`, power flow, short circuit and rules results). Drawing rasters and `environment.json` unchanged (font-only differences on this machine); `status.json` updated only for `cov_multisheet` (a NumPy "invalid value" warning is no longer raised) |
+| `tools/baseline/compare.py <capture> tests/baseline` | 17/17 projects identical within tolerance |
+| `tools/charts/export.py fixtures` then `--check` | 5 fixtures regenerated (4 coordination, result series); 6 checked, 0 problems |
+| `pixi run -e test test` | 626 passed, 12 skipped |
+| Not run | `npm run check`, `npm run e2e` |
+
+## 2026-12-06 — Calculation corrections M9, M10, M11, L3, L5, L8 (ADR 0035) and the MCB limit check
+
+Owner decisions of 2026-12-06: L5 normal conditions (200 °C); M3 and M5 not changed; M10, M11, L3, L8 done; M9 from the Havells cable catalogue 2016, Table 20.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_calculation_corrections.py` (adds M9 library armour, L5 default Tf, M10 transformer defaults equal to the library entry, M11 Rdss = 0.15 X″d, L3 PVC > 300 mm²) | 32 passed |
+| `pixi run -e test test-services` (after M10/M11, which change element defaults) | 202 passed, 12 skipped |
+| Baseline capture compared with `tests/baseline/` | 16/17 identical; `sample__sample/model.json` differs only in the stored description of the protection parameter `t_r` (L8), updated. No result changes: L5, M10, M11 change defaults of new elements only, L3 is latent, no baseline project uses 3x4 2XWY (M9) |
+| MCB curves at the IEC 60898-1 Table 7 limits (experiment in a scratch worktree, not committed: conventional time 1 h / 2 h, upper band 60 s / 120 s and lower band 1 s at 2.55 In) | Curves change in 7 projects with MCBs; rules check outcomes identical in all 17 projects (balanced, 3-phase, diversity and time series variants) |
+
+## 2026-12-06 — M9 3x1.5 and 3x2.5 2XWY armour (ADR 0035); M6 deferred
+
+Owner decisions of 2026-12-06: correct the 3x1.5 and 3x2.5 2XWY rows as well; M6 deferred until the other open findings are solved.
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods` exported with LibreOffice | Recalculated armour 37 and 38 mm² match `gelectrical/database/cable_iec.csv`; armour column of every row equal to the CSV |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
+| Baseline projects using 3x1.5 or 3x2.5 2XWY | None (no result change) |
+
+## 2026-12-06 — M9 2- and 3-core armoured cables from the catalogue (ADR 0035); M7 deferred
+
+Owner request of 2026-12-06: check the cable sheet against the Havells cable catalogue 2016, pages 30 and 31 (Tables 19 and 20). M7 deferred for future review with short-circuit selectivity.
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 96 rows (2- and 3-core 2XWY, A2XWY, 2XFY, A2XFY) set to the catalogue's overall diameter, sheath and wire/strip size | 93 rows change, armour −28 to −3 % |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to `gelectrical/database/cable_iec.csv` |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
+| Baseline projects using the changed cables | None found in `sample_files/` and `tests/projects/` (stored cables keep their own armour value) |
+
+## 2026-12-06 — M9 3.5- and 4-core armoured cables from the catalogue (ADR 0035)
+
+Owner request of 2026-12-06: also apply the Havells cable catalogue 2016, pages 32 and 33 (Tables 21 and 22).
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 89 rows (3.5- and 4-core 2XWY, A2XWY, 2XFY, A2XFY) set to the catalogue geometry | 87 rows change, armour −27 to −2 % |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
+| Catalogue electrical data against the sheet | Capacitance and 3.5-core neutral sizes equal; reactance differs (sheet 0.08 Ω/km for all sizes, catalogue 0.098–0.071 Ω/km), not changed |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
+
+## 2026-12-06 — H7 and L7: transformer system voltage, IS 1180 library, voltage drop from the origin (ADR 0036)
+
+Owner decision of 2026-12-06: proceed with the H7 + L7 proposal and update the IS 1180 transformers (IS 1180 (Part 1):2014 in the owner's reference folder).
+
+| Check | Result |
+| --- | --- |
+| `source/transformer.ods` rebuilt with LibreOffice (UNO): IS 1180 rows from Tables 1, 3, 4, 6, levels 1–3, 11/22/33 kV, with formulas | 129 IS 1180 rows (were 26); the 14 standard-type rows equal to the previous CSV apart from the new `vn_lv_sys_kv` column |
+| `tests/engine/test_calculation_corrections.py` (adds old-file system voltage, new defaults, LV buses at the system voltage, ΔV from the origin balanced and 3-phase) | 37 passed |
+| `pixi run -e test test` | 617 passed, 19 failed, 12 skipped: the failures are the baseline comparisons (`test_baseline`, service analysis baseline and report text) of the 8 projects whose voltage drop changes; no other failures |
+| Baseline capture compared with `tests/baseline/` | Only `delv_perc_max` (and the report text showing it) changes, in 8 projects (in `kerala_inspectorate_sample` only the sign of a zero); rules check outcomes identical in all 17 projects and 6 variants. Baseline not updated (owner approval pending) |
+
+## 2026-12-06 — M9 1.5 and 2.5 mm² armoured cables from the catalogue (ADR 0035)
+
+Owner request of 2026-12-06: use the Havells cable catalogue 2016, pages 34 and 35 (Tables 23 and 24) for the 1.5 and 2.5 mm² armoured cables; reactance kept (typical values).
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods`: 2-, 3- and 4-core 1.5 and 2.5 mm² 2XWY set to the stranded-conductor diameters of Tables 23 and 24 | 6 rows change, armour 35–42 → 31–38 mm² |
+| LibreOffice export of the sheet | Formulas recalculate to the stored values on all 310 rows; armour column equal to the CSV |
+| `tests/engine/test_calculation_corrections.py` | 37 passed |
+
+## 2026-12-06 — Three-winding transformer system voltages (ADR 0036)
+
+Owner request of 2026-12-06: give three-winding transformers the same system-voltage fields.
+
+| Check | Result |
+| --- | --- |
+| `source/transformer3w.ods` and `database/transformer3w.csv`: columns `vn_mv_sys_kv`, `vn_lv_sys_kv` (equal to the rated voltages) | 2 standard-type rows |
+| `tests/engine/test_calculation_corrections.py` (adds old-file system voltages and MV/LV buses at the system voltages for `cov_trafo3w`) | 39 passed |
+| `pytest tests/engine tests/services -k "not baseline"` | 550 passed, 11 skipped |
+| Baseline tests of `cov_trafo3w` | Service analysis baseline and report text pass. `test_baseline` fails only on the stored model: `d8.json` lists the two new fields as added on load, `model.json` and `undo.json` store them; no result differences (old file: system = rated voltages). Same kind of difference (`vn_lv_sys_kv`) in the projects with two-winding transformers. Baseline not updated (owner approval pending) |

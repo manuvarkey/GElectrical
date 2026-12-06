@@ -138,6 +138,23 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "grid_frequency", value: "50", number: 50 }]);
   });
 
+  it("emits a boolean for bool fields with a selection list", async () => {
+    const fields = [
+      {
+        code: "i2t_on",
+        type: "bool" as const,
+        caption: "Enable I2t protection",
+        selection_list: [true, false],
+      },
+    ];
+    const wrapper = setup({ fields, values: { i2t_on: true } });
+    expect(wrapper.get('[data-field="i2t_on"]').text()).toContain("true");
+    wrapper.findComponent({ name: "QSelect" }).vm.$emit("update:modelValue", "false");
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "i2t_on", value: false }]);
+    wrapper.findComponent({ name: "QSelect" }).vm.$emit("update:modelValue", "true");
+    expect(wrapper.emitted("change")?.at(-1)).toEqual([{ code: "i2t_on", value: true }]);
+  });
+
   it("shows image fields with a thumbnail, refuses large files and emits data URLs", async () => {
     const fields = [{ code: "logo", type: "image" as const, caption: "Logo" }];
     const logo = "data:image/png;base64,iVBORw0KGgo=";

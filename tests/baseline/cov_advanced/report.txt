@@ -103,7 +103,7 @@ B1 - Bus Bar
 | 0.8
 | 8
 | Earthing resistance
-| 0
+| 0 Ohm
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
@@ -260,12 +260,15 @@ M9 - Motor 3ph
 | Efficiency at operating point
 | 85 %
 | 9
+| Rated voltage (line-line)
+| 0.415 kV
+| 10
 | Isc/In
 | 7
-| 10
+| 11
 | R/X
 | 0.42
-| 11
+| 12
 | Damage curve
 |
 Acceleration time : 5 s
@@ -623,7 +626,7 @@ W1 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -632,13 +635,13 @@ W1 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -747,7 +750,7 @@ W2 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -756,13 +759,13 @@ W2 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -871,7 +874,7 @@ W7 - LV Cable (IEC)
 |
 | 9
 | R
-| 0.899 Ohm/km
+| 0.886 Ohm/km
 | 10
 | X
 | 0.1 Ohm/km
@@ -880,13 +883,13 @@ W7 - LV Cable (IEC)
 | 0 nF/km
 | 12
 | R0n
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 13
 | X0n
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.595 Ohm/km
+| 3.545 Ohm/km
 | 15
 | X0g
 | 0.4 Ohm/km
@@ -1209,7 +1212,7 @@ Lines
 | True
 | 19.1
 | 0.00002
-| 0.20
+| 0.19
 | LV Cable (IEC)
 | 2
 | W2
@@ -1323,7 +1326,7 @@ Loads
 | 5
 | M9
 |
-| 4.25
+| 5.88
 | 0.80 lag
 |
 |
@@ -1345,7 +1348,7 @@ Loads
 | Σ
 |
 |
-| 31.86
+| 33.49
 |
 |
 |
@@ -1495,113 +1498,113 @@ Nodes
 | 1
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 2
 | 0.415
-| 0.14
-| 7.90
-| 4.73
-| 11.43
-| 4.34
-| 2.58
+| 0.13
+| 9.07
+| 5.44
+| 13.20
+| 5.13
+| 3.07
 | 3
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 4
 | 0.415
 | 0.03
-| 10.62
-| 6.34
-| 15.55
-| 6.22
-| 3.72
+| 11.86
+| 7.06
+| 17.63
+| 7.24
+| 4.35
 | 5
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 6
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 7
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 8
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 9
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 10
 | 0.415
 | 0.07
-| 7.90
-| 4.73
-| 11.43
-| 4.34
-| 2.58
+| 9.07
+| 5.44
+| 13.20
+| 5.13
+| 3.07
 | 11
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 12
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 13
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 14
 | 0.415
 | 0.00
-| 20.91
+| 20.92
 | 11.13
-| 51.58
+| 51.60
 | 20.87
 | 11.13
 | 15
@@ -1678,13 +1681,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1706,19 +1709,19 @@ Analysis results
 | 0.07 %
 | 4
 | Isc (sym, max)
-| 7.9 kA
+| 9.07 kA
 | 5
 | Isc (sym, min)
-| 4.73 kA
+| 5.44 kA
 | 6
 | Isc (pk, max)
-| 11.43 kA
+| 13.2 kA
 | 7
 | Isc (L-G, max)
-| 4.34 kA
+| 5.13 kA
 | 8
 | Isc (L-G, min)
-| 2.58 kA
+| 3.07 kA
 11 - Network Node
 | Sl.No.
 | Description
@@ -1734,13 +1737,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1762,13 +1765,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1790,13 +1793,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1818,13 +1821,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1868,25 +1871,25 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9986 < 0.05 pu < deg
+| 0.9987 < 0.05 pu < deg
 | 3
 | ΔV
-| 0.14 %
+| 0.13 %
 | 4
 | Isc (sym, max)
-| 7.9 kA
+| 9.07 kA
 | 5
 | Isc (sym, min)
-| 4.73 kA
+| 5.44 kA
 | 6
 | Isc (pk, max)
-| 11.43 kA
+| 13.2 kA
 | 7
 | Isc (L-G, max)
-| 4.34 kA
+| 5.13 kA
 | 8
 | Isc (L-G, min)
-| 2.58 kA
+| 3.07 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -1902,13 +1905,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1930,19 +1933,19 @@ Analysis results
 | 0.03 %
 | 4
 | Isc (sym, max)
-| 10.62 kA
+| 11.86 kA
 | 5
 | Isc (sym, min)
-| 6.34 kA
+| 7.06 kA
 | 6
 | Isc (pk, max)
-| 15.55 kA
+| 17.63 kA
 | 7
 | Isc (L-G, max)
-| 6.22 kA
+| 7.24 kA
 | 8
 | Isc (L-G, min)
-| 3.72 kA
+| 4.35 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -1958,13 +1961,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -1986,13 +1989,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -2014,13 +2017,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -2042,13 +2045,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -2070,13 +2073,13 @@ Analysis results
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -2098,13 +2101,13 @@ B1 - Bus Bar
 | 0.0 %
 | 4
 | Isc (sym, max)
-| 20.91 kA
+| 20.92 kA
 | 5
 | Isc (sym, min)
 | 11.13 kA
 | 6
 | Isc (pk, max)
-| 51.58 kA
+| 51.6 kA
 | 7
 | Isc (L-G, max)
 | 20.87 kA
@@ -2130,10 +2133,10 @@ G1 - External Grid
 | Value
 | 1
 | P
-| 0.0273 MW
+| 0.0283 MW
 | 2
 | Q
-| 0.0029 MVAr
+| 0.0037 MVAr
 | 3
 | PF
 | 0.99
@@ -2150,10 +2153,10 @@ M9 - Motor 3ph
 | Value
 | 1
 | P
-| 0.0034 MW
+| 0.0047 MW
 | 2
 | Q
-| 0.0026 MVAr
+| 0.0035 MVAr
 | 3
 | PF
 | 0.8
@@ -2230,7 +2233,7 @@ W1 - LV Cable (IEC)
 | 2e-05 MW
 | 6
 | % P Loss
-| 0.2 %
+| 0.19 %
 | 7
 | ΔV
 | 0.16 %

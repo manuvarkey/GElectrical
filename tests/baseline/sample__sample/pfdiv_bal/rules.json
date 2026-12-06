@@ -89,7 +89,41 @@
   ],
   [
    {
+    "message": "Breaker short circuit current < Fault level\nElements: A2-K1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "CPE conductor sized for fault current\nElements: W1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       3
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "CPE conductor sized for minimum fault current\nElements: W1",
     "type": "warning"
    },
    [
@@ -238,7 +272,7 @@
    ]
   ],
   [
-   "Breaker short circuit current < Fault level\nElements: Q1, A1-Q1, A1-Q2, A2-K1, A1-Q4, A2-Q1, A1-Q3",
+   "Breaker short circuit current < Fault level\nElements: Q1, A1-Q1, A1-Q2, A1-Q4, A2-Q1, A1-Q3",
    [
     [
      "element",
@@ -254,10 +288,6 @@
       [
        0,
        16
-      ],
-      [
-       1,
-       5
       ],
       [
        0,
@@ -276,7 +306,47 @@
    ]
   ],
   [
+   "Bus trunking peak withstand current > Peak fault current\nElements: W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       19
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "CPE conductor sized for fault current\nElements: W4, W5, W3, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       19
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "CPE conductor sized for minimum fault current\nElements: W4, W5, W3, W2",
    [
     [
      "element",

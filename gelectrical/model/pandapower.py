@@ -49,12 +49,28 @@ from ..model.graph import GraphModel
 log = logging.getLogger(__name__)
 
 
+def voltage_factors(vn_kv, lv_tol_percent):
+    """Return (c_max, c_min) of IEC 60909-0:2016 Table 1 for a bus.
+
+    Same values and voltage limit as pandapower ``build_bus._add_c_to_ppc``
+    (ADR 0033), so the line-to-ground recalculation and the pandapower
+    three-phase calculation use the same factors."""
+    if vn_kv < 1.:
+        if lv_tol_percent == 10:
+            return 1.1, 0.9
+        elif lv_tol_percent == 6:
+            return 1.05, 0.95
+        raise ValueError('Voltage tolerance in the low voltage grid has to be either 6% or 10% according to IEC 60909')
+    return 1.1, 1.0
+
+
 class PandaPowerModel:
     """Class for modelling a Panda Power Project"""
 
     def __init__(self, network_model, loadprofiles, f_hz=50):
 
         # Data
+        self.f_hz = f_hz
         self.network_model = network_model
         self.loadprofiles = loadprofiles
 
@@ -72,6 +88,9 @@ class PandaPowerModel:
         self.power_nodes_inverted = dict()  # Maps power_node -> global_node
         self.power_elements = dict()  # Maps element_code -> (table_code, slno)
         self.power_elements_inverted = dict()  # Maps (table_code, slno) -> element_code
+        # Maps mode -> {power_node: [origin power_node, ...]}: source buses of each voltage
+        # zone, the reference for voltage drop (audit L7, IS 732 Annex Y)
+        self.voltage_origins = dict()
 
         # Results
         self.element_results = dict()
@@ -88,15 +107,15 @@ class PandaPowerModel:
         self.power_elements_inverted = dict()
 
         if mode == constants.POWER_MODEL_POWERFLOW:
-            self.power_model = pp.create_empty_network()
+            self.power_model = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model
 
         elif mode == constants.POWER_MODEL_LINEFAULT:
-            self.power_model_lf = pp.create_empty_network()
+            self.power_model_lf = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model_lf
 
         elif mode == constants.POWER_MODEL_GROUNDFAULT:
-            self.power_model_gf = pp.create_empty_network()
+            self.power_model_gf = pp.create_empty_network(f_hz=self.f_hz)
             power_model = self.power_model_gf
         else:
             log.warning('PandaPowerModel - build_powermodel - model generation failed, unknown mode selected')
@@ -264,7 +283,10 @@ class PandaPowerModel:
             lv_bus = values['lv_bus']
             hv_bus = values['hv_bus']
             e_code = self.power_elements_inverted['trafo', index]
-            vn_lv_kv = values['vn_lv_kv']
+            # LV buses take the nominal system voltage; pandapower treats a different
+            # rated voltage (for example 433 V on a 415 V system) as an off-nominal ratio (audit H7)
+            fields = self.base_elements[e_code].fields
+            vn_lv_kv = fields['vn_lv_sys_kv']['value'] if 'vn_lv_sys_kv' in fields else values['vn_lv_kv']
             vn_hv_kv = values['vn_hv_kv']
             set_voltage(lv_bus, vn_lv_kv, e_code)
             set_voltage(hv_bus, vn_hv_kv, e_code)
@@ -273,12 +295,27 @@ class PandaPowerModel:
             mv_bus = values['mv_bus']
             hv_bus = values['hv_bus']
             e_code = self.power_elements_inverted['trafo3w', index]
-            vn_lv_kv = values['vn_lv_kv']
-            vn_mv_kv = values['vn_mv_kv']
+            # MV and LV buses take the nominal system voltages (audit H7)
+            fields = self.base_elements[e_code].fields
+            vn_lv_kv = fields['vn_lv_sys_kv']['value'] if 'vn_lv_sys_kv' in fields else values['vn_lv_kv']
+            vn_mv_kv = fields['vn_mv_sys_kv']['value'] if 'vn_mv_sys_kv' in fields else values['vn_mv_kv']
             vn_hv_kv = values['vn_hv_kv']
             set_voltage(lv_bus, vn_lv_kv, e_code)
             set_voltage(mv_bus, vn_mv_kv, e_code)
             set_voltage(hv_bus, vn_hv_kv, e_code)
+
+        # Origin of each voltage zone: buses of grids, generators and transformer
+        # secondaries in the zone; a zone without one (step-up) uses transformer HV buses
+        sources = {values['bus'] for values in grids} | {values['bus'] for values in gens}
+        sources |= {values['lv_bus'] for values in trafo}
+        sources |= {values[side] for values in trafo3w for side in ('mv_bus', 'lv_bus')}
+        hv_buses = {values['hv_bus'] for values in trafo} | {values['hv_bus'] for values in trafo3w}
+        origins = dict()
+        for zone in voltage_zones:
+            zone_sources = sorted(bus for bus in zone if bus in sources) or sorted(bus for bus in zone if bus in hv_buses)
+            for bus in zone:
+                origins[bus] = zone_sources
+        self.voltage_origins[mode] = origins
 
         # Update node voltage in results
         for bus, model in power_model.bus.iterrows():
@@ -712,9 +749,17 @@ class PandaPowerModel:
                 self.node_results[node] = node_result
 
             if runpp_3ph:
-                result = getattr(self.power_model, 'res_bus_3ph').loc[bus_id]
+                table = getattr(self.power_model, 'res_bus_3ph')
             else:
-                result = getattr(self.power_model, 'res_bus').loc[bus_id]
+                table = getattr(self.power_model, 'res_bus')
+            result = table.loc[bus_id]
+            origins = self.voltage_origins.get(constants.POWER_MODEL_POWERFLOW, dict()).get(bus_id, [])
+
+            def delv(column):
+                # Voltage drop from the origin of the voltage zone, % of the nominal voltage
+                ref = [table.at[origin, column] for origin in origins]
+                ref = [v for v in ref if v == v]
+                return (max(ref) if ref else 1) * 100 - result[column] * 100
 
             if runpp_3ph:
                 node_result['vm_a_pu'] = get_field_dict('str', 'Va', 'pu < deg',
@@ -723,22 +768,22 @@ class PandaPowerModel:
                                         str(round(result['vm_b_pu'],4)) + ' < ' + str(round(result['va_b_degree'], 2)))
                 node_result['vm_c_pu'] = get_field_dict('str', 'Vc', 'pu < deg',
                                         str(round(result['vm_c_pu'],4)) + ' < ' + str(round(result['va_c_degree'], 2)))
-                min_v = min(result['vm_a_pu'], result['vm_b_pu'], result['vm_c_pu'])
+                delv_a, delv_b, delv_c = delv('vm_a_pu'), delv('vm_b_pu'), delv('vm_c_pu')
                 node_result['delv_perc_max'] = get_field_dict(
-                    'float', 'ΔV', '%', 100-min_v*100, decimal=2)
+                    'float', 'ΔV', '%', max(delv_a, delv_b, delv_c), decimal=2)
                 node_result['delv_perc_a'] = get_field_dict(
-                    'float', 'ΔVa', '%', 100-result['vm_a_pu']*100, decimal=2)
+                    'float', 'ΔVa', '%', delv_a, decimal=2)
                 node_result['delv_perc_b'] = get_field_dict(
-                    'float', 'ΔVb', '%', 100-result['vm_b_pu']*100, decimal=2)
+                    'float', 'ΔVb', '%', delv_b, decimal=2)
                 node_result['delv_perc_c'] = get_field_dict(
-                    'float', 'ΔVc', '%', 100-result['vm_c_pu']*100, decimal=2)
+                    'float', 'ΔVc', '%', delv_c, decimal=2)
                 node_result['unbalance_perc'] = get_field_dict(
                     'float', 'Voltage unbalance', '%', result['unbalance_percent'], decimal=2)
             else:
                 node_result['vm_pu'] = get_field_dict('str', 'V', 'pu < deg',
                                         str(round(result['vm_pu'],4)) + ' < ' + str(round(result['va_degree'], 2)))
                 node_result['delv_perc_max'] = get_field_dict(
-                    'float', 'ΔV', '%', 100-result['vm_pu']*100, decimal=2)
+                    'float', 'ΔV', '%', delv('vm_pu'), decimal=2)
 
         # Update elements
         for e_code, element in self.base_elements.items():
@@ -1293,7 +1338,7 @@ class PandaPowerModel:
                 for time_index in time_steps:
                     if modfunc:
                         value = modfunc(
-                            ow.np_results[table_code][time_index][element_id])
+                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
                     else:
                         value = ow.np_results[table_code][time_index][element_id]
                     values.append(value)
@@ -1348,7 +1393,7 @@ class PandaPowerModel:
                 for time_index in time_steps:
                     if modfunc:
                         value = modfunc(
-                            ow.np_results[table_code][time_index][element_id])
+                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
                     else:
                         value = ow.np_results[table_code][time_index][element_id]
                     values.append(round(value, decimal))
@@ -1392,7 +1437,7 @@ class PandaPowerModel:
                 for time_index in time_steps:
                     if modfunc:
                         value = modfunc(
-                            ow.np_results[table_code][time_index][element_id])
+                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
                     else:
                         value = ow.np_results[table_code][time_index][element_id]
                     values.append(value)
@@ -1416,7 +1461,20 @@ class PandaPowerModel:
                     result[subcode] = get_field_dict(
                         'float', subcaption, unit, val_min, decimal=decimal)
 
-        def modfunc(x): return 100-x*100
+        origins_pf = self.voltage_origins.get(constants.POWER_MODEL_POWERFLOW, dict())
+
+        def delv_func(bus):
+            # Voltage drop from the origin of the voltage zone (audit L7)
+            origins = origins_pf.get(bus, [])
+            def func(x, table_code, time_index):
+                ref = [ow.np_results[table_code][time_index][origin] for origin in origins]
+                ref = [v for v in ref if v == v]
+                return (max(ref) if ref else 1)*100 - x*100
+            return func
+
+        def signed_maxfunc(value_dict):
+            values_arr = np.array(list(value_dict.values()))
+            return list(np.max(values_arr, axis=0))
 
         def maxfunc(value_dict):
             values_arr = np.array(list(value_dict.values()))
@@ -1476,17 +1534,17 @@ class PandaPowerModel:
 
             if runpp_3ph:
                 set_graphdata(node_result, 'bus', [
-                        ['vm_a_pu', bus, 'ΔVa', '%', 2, modfunc, 'delv_perc_a'],
-                        ['vm_b_pu', bus, 'ΔVb', '%', 2, modfunc, 'delv_perc_b'],
-                        ['vm_c_pu', bus, 'ΔVc', '%', 2, modfunc, 'delv_perc_c']])
+                        ['vm_a_pu', bus, 'ΔVa', '%', 2, delv_func(bus), 'delv_perc_a'],
+                        ['vm_b_pu', bus, 'ΔVb', '%', 2, delv_func(bus), 'delv_perc_b'],
+                        ['vm_c_pu', bus, 'ΔVc', '%', 2, delv_func(bus), 'delv_perc_c']])
                 combine_graphdata(node_result, 'bus',
-                    ['delv_perc', bus, 'ΔV', '%', 2, modfunc],
-                    ['vm_a_pu', 'vm_b_pu', 'vm_c_pu'], maxfunc, stat_fields=['max'])
+                    ['delv_perc', bus, 'ΔV', '%', 2, delv_func(bus)],
+                    ['vm_a_pu', 'vm_b_pu', 'vm_c_pu'], signed_maxfunc, stat_fields=['max'])
             else:
                 set_graphdata(node_result, 'bus', [
-                    ['vm_pu', bus, 'ΔV', '%', 2, modfunc, 'delv_perc']])
+                    ['vm_pu', bus, 'ΔV', '%', 2, delv_func(bus), 'delv_perc']])
                 set_graph_data_stats(node_result, 'bus', [
-                    ['vm_pu', bus, 'ΔV', '%', 2, modfunc, 'delv_perc']], fields=['max'])
+                    ['vm_pu', bus, 'ΔV', '%', 2, delv_func(bus), 'delv_perc']], fields=['max'])
 
         # Update elements
         for e_code, element in self.base_elements.items():
@@ -1687,18 +1745,13 @@ class PandaPowerModel:
             r_grid = self.network_model.gnode_res_mapping[node]
 
             def find_ikss(case='max'):
+                c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
                 if case == 'max':
                     res = res_1ph_max
-                    if vn_kv <= 1 and lv_tol_percent == 6:
-                        c = 1.05
-                    else:
-                        c = 1.1
+                    c = c_max
                 else:
                     res = res_1ph_min
-                    if vn_kv <= 1 and lv_tol_percent == 6:
-                        c = 0.95
-                    else:
-                        c = 1
+                    c = c_min
                 r1 = res['rk_ohm'][bus]
                 x1 = res['xk_ohm'][bus]
                 r0 = res['rk0_ohm'][bus] + r_grid*3

@@ -441,3 +441,22 @@ def test_tooltips_and_messages_are_plain_text():
     schema = dto.fields_schema(fields)[0]
     assert schema['tooltip'] == 'Uses time & load'
     assert schema['click_to_edit_message'] == '<multiple values>'
+
+
+def test_coordination_bool_parameter_takes_true_and_false(runtime):
+    # Boolean protection parameters (i2t_on, i_i_on) have the selection list
+    # [True, False]; the inspector shows a selector and sends a boolean
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+
+    def tab():
+        data = runtime.call('protection.coordination', {'uids': [breaker]})
+        return next(t for t in data['tabs'] if t['curve'] == 'pcurve_l')
+
+    fields = {f['code']: f for f in tab()['parameters']['fields']}
+    assert fields['i2t_on']['type'] == 'bool' and fields['i2t_on']['selection_list'] == [True, False]
+    for value in (True, False):
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l',
+                                                   'parameters': {'i2t_on': value}})
+        assert tab()['parameters']['values']['i2t_on'] is value

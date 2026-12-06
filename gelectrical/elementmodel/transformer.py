@@ -53,18 +53,22 @@ Creates a two-winding transformer.
                        'head_param':    self.get_field_dict('heading', 'Parameters', '', ''),
                        'sn_mva':        self.get_field_dict('float', 'Sn', 'MVA', 1),
                        'vn_hv_kv':      self.get_field_dict('float', 'Un (HV)', 'kV', 11),
-                       'vn_lv_kv':      self.get_field_dict('float', 'Un (LV)', 'kV', 0.415),
-                       'vkr_percent':   self.get_field_dict('float', 'Usc (Real)', '%', 0.5),
-                       'vk_percent':    self.get_field_dict('float', 'Usc', '%',4.5),
-                       'vkr0_percent':  self.get_field_dict('float', 'U0sc (Real)', '%', 0.5),
-                       'vk0_percent':   self.get_field_dict('float', 'U0sc', '%',4.5),
+                       # Defaults: library 1000 kVA, 11 kV/433 V, IS 1180 energy efficiency level 1
+                       'vn_lv_kv':      self.get_field_dict('float', 'Un (LV)', 'kV', 0.433),
+                       # Nominal system voltage of the LV network (bus voltage); Un (LV) is the
+                       # rated (no-load) voltage of the winding (audit H7)
+                       'vn_lv_sys_kv':  self.get_field_dict('float', 'Un system (LV)', 'kV', 0.415),
+                       'vkr_percent':   self.get_field_dict('float', 'Usc (Real)', '%', 0.8),
+                       'vk_percent':    self.get_field_dict('float', 'Usc', '%', 5),
+                       'vkr0_percent':  self.get_field_dict('float', 'U0sc (Real)', '%', 0.8),
+                       'vk0_percent':   self.get_field_dict('float', 'U0sc', '%', 5),
                        'mag0_percent':  self.get_field_dict('float', 'Zm0/Z0', '',10),
                        'mag0_rx':       self.get_field_dict('float', 'R0m/X0m', '',0),
                        'si0_hv_partial':self.get_field_dict('float', 'Fraction of U0 on HV side', '',0.1),
                        'shift_degree':  self.get_field_dict('float', 'Shift Degree', 'deg', 30),
                        'vector_group':  self.get_field_dict('str', 'Vector Group', '', 'Dyn', selection_list=['Dyn','Yyn','Yzn','YNyn']),
-                       'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 30),
-                       'i0_percent':    self.get_field_dict('float', 'I0', '%', 0.1),
+                       'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 1),
+                       'i0_percent':    self.get_field_dict('float', 'I0', '%', 2),
                        'xn_ohm': self.get_field_dict('float', 'Impedance of the grounding reactor', 'Ohm', 0),
                        'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                                     alter_structure=True,
@@ -143,6 +147,12 @@ Creates a two-winding transformer.
         if not self.model_loading:
             self.calculate_parameters()
 
+    def set_model(self, model, gid=None):
+        ElementModel.set_model(self, model, gid)
+        # Files before the system voltage field: the LV network ran at the rated voltage
+        if model.get('code') == self.code and 'vn_lv_sys_kv' not in model.get('fields', {}):
+            self.fields['vn_lv_sys_kv']['value'] = self.fields['vn_lv_kv']['value']
+
     def set_model_cleanup(self):
         self.calculate_parameters()
 
@@ -199,6 +209,10 @@ Creates a three-winding transformer.
                        'vn_hv_kv':      self.get_field_dict('float', 'Un (HV)', 'kV', 110),
                        'vn_mv_kv':      self.get_field_dict('float', 'Un (MV)', 'kV', 20),
                        'vn_lv_kv':      self.get_field_dict('float', 'Un (LV)', 'kV', 10),
+                       # Nominal system voltages of the MV and LV networks (bus voltages); Un (MV)
+                       # and Un (LV) are the rated (no-load) voltages of the windings (audit H7)
+                       'vn_mv_sys_kv':  self.get_field_dict('float', 'Un system (MV)', 'kV', 20),
+                       'vn_lv_sys_kv':  self.get_field_dict('float', 'Un system (LV)', 'kV', 10),
                        'vk_hv_percent':    self.get_field_dict('float', 'Usc (HV)', '%',10),
                        'vk_mv_percent':    self.get_field_dict('float', 'Usc (MV)', '%',11),
                        'vk_lv_percent':    self.get_field_dict('float', 'Usc (LV)', '%',12),
@@ -239,6 +253,14 @@ Creates a three-winding transformer.
                  (p2, (ports[2],)))
         return nodes
         
+    def set_model(self, model, gid=None):
+        ElementModel.set_model(self, model, gid)
+        # Files before the system voltage fields: the networks ran at the rated voltages
+        if model.get('code') == self.code:
+            for side in ('mv', 'lv'):
+                if 'vn_%s_sys_kv' % side not in model.get('fields', {}):
+                    self.fields['vn_%s_sys_kv' % side]['value'] = self.fields['vn_%s_kv' % side]['value']
+
     def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
         """Return pandapower model for analysis"""
         p0 = code + ':0'

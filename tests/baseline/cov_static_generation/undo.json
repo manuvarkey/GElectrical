@@ -139,7 +139,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -205,7 +205,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -271,7 +271,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -391,7 +391,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -527,7 +527,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -593,7 +593,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -659,7 +659,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -725,7 +725,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -845,7 +845,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -911,7 +911,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -977,7 +977,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -1113,7 +1113,7 @@
   {
    "label": "Undo Add draw element at '13'",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -1179,7 +1179,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 541,
+    "differences_vs_initial": 543,
     "sheets": [
      [
       [
@@ -1247,7 +1247,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1313,7 +1313,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1379,7 +1379,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1515,7 +1515,7 @@
   {
    "label": "Undo Add draw element at '13'",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [
@@ -1581,7 +1581,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 531,
+    "differences_vs_initial": 533,
     "sheets": [
      [
       [

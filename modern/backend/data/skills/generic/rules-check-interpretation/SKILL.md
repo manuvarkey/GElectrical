@@ -37,16 +37,17 @@ and make them only when asked. State the limits and assumptions you used.
 | --- | --- | --- |
 | Line loading % < 100% | Maximum line loading | Larger cable, parallel runs, less load |
 | Line loss % < X % | Line losses against `line_max_loss` | Larger cable, shorter route |
-| Line protection by upstream breaker | Upstream device curve protects the cable damage curve up to the fault current, and device `In` ≤ cable rating | Lower `In`, larger cable, different curve |
+| Line protection by upstream breaker | Upstream device curve protects the cable damage curve up to the maximum fault current at the line origin, and device `In` ≤ cable rating | Lower `In`, larger cable, different curve |
 | Automatic disconnection time of line / load < X s | Upstream device trips within `max_disc_time` at minimum fault current | Lower `In`, RCD or earth fault protection, larger conductors (lower loop impedance) |
-| CPE conductor sized for fault current | Protective conductor withstands the earth fault for the trip time | Larger CPE, faster protection |
+| CPE conductor sized for fault current / for minimum fault current | Protective conductor withstands the earth fault for the trip time: maximum earth fault current at the line origin, minimum at the far end (longest trip time) | Larger CPE, faster protection |
+| Bus trunking peak withstand current > Peak fault current | Trunking `Ipk` ≥ peak short-circuit current `ip` at its origin | Trunking with higher `Ipk`, current-limiting protection (check the conditional rating) |
 | Transformer loading % < 100% | Transformer loading | Larger transformer, less load |
 | Transformer protection by upstream breaker | Upstream device protects the transformer damage curve | Adjust device settings |
 | Transformer inrush current coordination with upstream breaker | Device does not trip on inrush | Raise instantaneous setting, change curve |
 | Motor protection by upstream breaker / Motor inrush current coordination | Motor damage and starting curves against the device | Motor protection device, curve selection |
 | Breaker short circuit current < Fault level | Device breaking capacity `Isc` (kA) ≥ maximum fault current downstream | Device with higher `Isc` |
 | Breaker coordination with upstream | Selectivity between a device and its upstream device | Upstream device with higher rating or delay |
-| Voltage drop < X % | Voltage drop at the load node against `max_voltage_drop` | Larger cables, shorter routes, raise source voltage |
+| Voltage drop < X % | Voltage drop at the load node, measured from the origin of its voltage level (transformer LV terminals, grid or generator bus), against `max_voltage_drop` | Larger cables, shorter routes, split the load |
 | Three phase load connected to three phase line | Upstream device poles of a 3-phase load or motor | Use TP/TPN/FP devices |
 
 Short circuit uses IEC 60909 in pandapower; maximum and minimum cases depend
