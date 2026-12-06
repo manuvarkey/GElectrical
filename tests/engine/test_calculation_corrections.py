@@ -288,10 +288,14 @@ def test_cable_library_armour_3x4_2xwy():
     with open(abs_path('database', 'cable_iec.csv'), encoding='utf-8') as f:
         rows = {r['designation']: r for r in csv.DictReader(f, delimiter=';')}
     assert float(rows['3x4 2XWY']['armour_cross_section']) == 38
-    # Armour grows with the conductor size from 4 mm2 on
-    sizes = ['3x4', '3x6', '3x10', '3x16']
+    # 3x1.5 and 3x2.5 (not in the catalogue): diameter between the 2- and
+    # 4-core cables of the same size (14.5 and 15 mm)
+    assert float(rows['3x1.5 2XWY']['armour_cross_section']) == 37
+    assert float(rows['3x2.5 2XWY']['armour_cross_section']) == 38
+    # Armour does not shrink with the conductor size up to 10 mm2
+    sizes = ['3x1.5', '3x2.5', '3x4', '3x6', '3x10']
     areas = [float(rows[s + ' 2XWY']['armour_cross_section']) for s in sizes]
-    assert areas[0] < areas[1]
+    assert areas == sorted(areas)
 
 
 # L5: bare overhead conductors, final temperature 200 degC (normal conditions)
