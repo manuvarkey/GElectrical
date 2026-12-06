@@ -433,9 +433,13 @@ function isChanged(field: EuiFieldSchema): boolean {
   return !sameValue(props.values[field.code], props.defaults[field.code]);
 }
 
-/** A choice of a selector; int and float fields also carry the parsed number. */
+/** A choice of a selector; int and float fields also carry the parsed number, bool fields emit a boolean. */
 function selectChange(field: EuiFieldSchema, value: unknown) {
   const text = String(value ?? "");
+  if (field.type === "bool") {
+    emit("change", { code: field.code, value: text === "true" });
+    return;
+  }
   const number = field.type === "int" || field.type === "float" ? Number(text) : NaN;
   emit(
     "change",
