@@ -243,3 +243,14 @@ def test_line_type_passed_to_pandapower():
     assert line.get_power_model('0')[0][2]['type'] == 'ol'
     set_values(line, type='Under Ground')
     assert line.get_power_model('0')[0][2]['type'] == 'cs'
+
+
+# M1: armour k factor (IEC 60364-5-54 Table A.54.4: steel 51 PVC, 46 XLPE)
+
+@pytest.mark.parametrize('insulation, k', [('PVC', 51), ('XLPE/EPR', 46)])
+def test_steel_armour_k_factor(insulation, k):
+    cable = new('element_line_cable')
+    set_values(cable, insulation_material=insulation, cpe=cable.cpe_list[3],
+               armour_material='Steel', armour_cross_section=100)
+    # Table values are rounded: computed 51.1 and 46.5
+    assert cable.fields['cpe_sc_current_rating']['value'] == pytest.approx(k*100/1000, rel=0.015)

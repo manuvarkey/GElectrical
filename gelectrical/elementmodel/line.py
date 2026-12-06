@@ -61,6 +61,8 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.insulation_code = {'PVC':'Y', 'XLPE/EPR':'2X'}
         self.insulation_max_working_temp_dict = {'PVC': 70, 'XLPE/EPR': 90}  # IS-732:2019 Table 58 (IEC 60724)
         self.insulation_ultimate_working_temp_dict = {'PVC': 160, 'XLPE/EPR': 250}  # IS-732:2019 Table 58 (IEC 60724)
+        # Metallic covering (armour) of a cable: (initial, final) temperature, degC
+        self.armour_temp_dict = {'PVC': (60, 200), 'XLPE/EPR': (80, 200)}  # IEC 60364-5-54 Table A.54.4
 
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'W?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -931,8 +933,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = k_cpe*cpe_cross_section
         elif code_cpe == 3:
-            ar_ultimate_temp = self.insulation_ultimate_working_temp_dict[phase_insulation]
-            k_ar = self.conductor_k_value(armour_material, phase_working_temp, ar_ultimate_temp)
+            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[phase_insulation])
             armour_sc_current_rating = k_ar*armour_cross_section
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = armour_sc_current_rating
@@ -943,8 +944,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             ext_cpe_sc_current_rating = 0
             cpe_sc_current_rating = k_cpe*cpe_cross_section
         elif code_cpe == 5:
-            ar_ultimate_temp = self.insulation_ultimate_working_temp_dict[phase_insulation]
-            k_ar = self.conductor_k_value(armour_material, phase_working_temp, ar_ultimate_temp)
+            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[phase_insulation])
             cpe_ultimate_temp = self.insulation_ultimate_working_temp_dict[cpe_insulation]
             k_cpe = self.conductor_k_value(cpe_material, ambient_temp, cpe_ultimate_temp)
             armour_sc_current_rating = k_ar*armour_cross_section
@@ -1268,8 +1268,7 @@ Use this element for overhead lines where parameters of the line are not known b
         phase_sc_current_rating = k_ph*Sph
         
         if code_laying_type == 6:
-            ar_ultimate_temp = self.insulation_ultimate_working_temp_dict['PVC']
-            k_ar = self.conductor_k_value(armour_material, phase_working_temp, ar_ultimate_temp)
+            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict['PVC'])
             cpe_sc_current_rating = k_ar*armour_cross_section
         else:
             cpe_sc_current_rating = 0
