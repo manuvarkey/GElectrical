@@ -209,6 +209,10 @@ Creates a three-winding transformer.
                        'vn_hv_kv':      self.get_field_dict('float', 'Un (HV)', 'kV', 110),
                        'vn_mv_kv':      self.get_field_dict('float', 'Un (MV)', 'kV', 20),
                        'vn_lv_kv':      self.get_field_dict('float', 'Un (LV)', 'kV', 10),
+                       # Nominal system voltages of the MV and LV networks (bus voltages); Un (MV)
+                       # and Un (LV) are the rated (no-load) voltages of the windings (audit H7)
+                       'vn_mv_sys_kv':  self.get_field_dict('float', 'Un system (MV)', 'kV', 20),
+                       'vn_lv_sys_kv':  self.get_field_dict('float', 'Un system (LV)', 'kV', 10),
                        'vk_hv_percent':    self.get_field_dict('float', 'Usc (HV)', '%',10),
                        'vk_mv_percent':    self.get_field_dict('float', 'Usc (MV)', '%',11),
                        'vk_lv_percent':    self.get_field_dict('float', 'Usc (LV)', '%',12),
@@ -249,6 +253,14 @@ Creates a three-winding transformer.
                  (p2, (ports[2],)))
         return nodes
         
+    def set_model(self, model, gid=None):
+        ElementModel.set_model(self, model, gid)
+        # Files before the system voltage fields: the networks ran at the rated voltages
+        if model.get('code') == self.code:
+            for side in ('mv', 'lv'):
+                if 'vn_%s_sys_kv' % side not in model.get('fields', {}):
+                    self.fields['vn_%s_sys_kv' % side]['value'] = self.fields['vn_%s_kv' % side]['value']
+
     def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
         """Return pandapower model for analysis"""
         p0 = code + ':0'

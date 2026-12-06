@@ -295,8 +295,10 @@ class PandaPowerModel:
             mv_bus = values['mv_bus']
             hv_bus = values['hv_bus']
             e_code = self.power_elements_inverted['trafo3w', index]
-            vn_lv_kv = values['vn_lv_kv']
-            vn_mv_kv = values['vn_mv_kv']
+            # MV and LV buses take the nominal system voltages (audit H7)
+            fields = self.base_elements[e_code].fields
+            vn_lv_kv = fields['vn_lv_sys_kv']['value'] if 'vn_lv_sys_kv' in fields else values['vn_lv_kv']
+            vn_mv_kv = fields['vn_mv_sys_kv']['value'] if 'vn_mv_sys_kv' in fields else values['vn_mv_kv']
             vn_hv_kv = values['vn_hv_kv']
             set_voltage(lv_bus, vn_lv_kv, e_code)
             set_voltage(mv_bus, vn_mv_kv, e_code)

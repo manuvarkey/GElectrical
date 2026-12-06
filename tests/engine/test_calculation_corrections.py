@@ -422,3 +422,36 @@ def test_voltage_drop_from_zone_origin_three_phase():
         assert result['delv_perc_max']['value'] == pytest.approx(max(drops), abs=1e-9)
         checked += 1
     assert checked > 5
+
+
+def _trafo3w_project(**rated):
+    import os
+    from gelectrical import persistence, undo
+    from gelectrical.model.project import ProjectModel
+
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    project = ProjectModel(stack=undo.Stack())
+    persistence.load_project(project, os.path.join(root, 'tests', 'projects', 'cov_trafo3w.gepro'))
+    project.setup_base_model()
+    trafo = next(e for e in project.networkmodel.base_elements.values() if e.code == 'element_transformer3w')
+    for code, value in rated.items():
+        trafo.fields[code]['value'] = value
+    project.build_power_model()
+    return project, trafo
+
+
+def test_transformer3w_system_voltages_of_old_files():
+    project, trafo = _trafo3w_project()
+    for side in ('mv', 'lv'):
+        assert trafo.fields['vn_%s_sys_kv' % side]['value'] == trafo.fields['vn_%s_kv' % side]['value']
+
+
+def test_transformer3w_buses_take_system_voltages():
+    project, trafo = _trafo3w_project()
+    mv_sys, lv_sys = trafo.fields['vn_mv_sys_kv']['value'], trafo.fields['vn_lv_sys_kv']['value']
+    project, trafo = _trafo3w_project(vn_mv_kv=mv_sys*1.05, vn_lv_kv=lv_sys*1.05)
+    net = project.powermodel.power_model
+    assert net.trafo3w.at[0, 'vn_mv_kv'] == pytest.approx(mv_sys*1.05)
+    assert net.trafo3w.at[0, 'vn_lv_kv'] == pytest.approx(lv_sys*1.05)
+    assert net.bus.at[net.trafo3w.at[0, 'mv_bus'], 'vn_kv'] == pytest.approx(mv_sys)
+    assert net.bus.at[net.trafo3w.at[0, 'lv_bus'], 'vn_kv'] == pytest.approx(lv_sys)
