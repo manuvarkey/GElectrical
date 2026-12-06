@@ -104,3 +104,27 @@ def test_soil_thermal_resistivity_old_value_loads():
     set_values(cable, laying_type=cable.laying_types[6], soil_thermal_resistivity=0.8)
     assert cable.fields['soil_thermal_resistivity']['value'] == 0.7
     assert 'Ci=1.62' in cable.fields['dfs']['value']
+
+
+# H1: method C grouping factors (IEC 60364-5-52 Table B.52.17 rows 1-3)
+
+@pytest.mark.parametrize('sub, n, cg', [(0, '2', 0.8), (0, '20', 0.38),
+                                         (1, '2', 0.85), (2, '2', 0.81)])
+def test_method_c_grouping_factors(sub, n, cg):
+    cable = new('element_line_cable')
+    set_values(cable, laying_type=cable.laying_types[4])
+    set_values(cable, laying_type_sub=cable.laying_arrangements_dict[cable.laying_types[4]][sub])
+    set_values(cable, no_in_group=n)
+    assert 'Cg={},'.format(cg) in cable.fields['dfs']['value']
+
+
+def test_method_c_bunched_old_group_value_loads():
+    cable = new('element_line_cable')
+    model = cable.get_model()
+    model['fields']['laying_type']['value'] = cable.laying_types[4]
+    model['fields']['laying_type_sub']['value'] = 'Bunched'
+    model['fields']['no_in_group']['value'] = '>8'
+    loaded = new('element_line_cable')
+    loaded.set_model(model)
+    assert loaded.fields['no_in_group']['value'] == '9'
+    assert 'Cg=0.5,' in loaded.fields['dfs']['value']

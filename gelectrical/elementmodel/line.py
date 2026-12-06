@@ -338,7 +338,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (1,0) : no_groups_abc_1,
                                (2,0) : no_groups_abc_1,
                                (3,0) : no_groups_abc_1,
-                               (4,0) : no_groups_abc_2,
+                               (4,0) : no_groups_abc_1,
                                (4,1) : no_groups_abc_2,
                                (4,2) : no_groups_abc_2,
                                (5,0) : no_groups_d,
@@ -429,9 +429,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                                       
         # Data reduction factors
         df_ab_1 = [[1,0.8,0.7,0.65,0.6,0.57,0.54,0.52,0.5,0.45,0.41,0.38]]
+        # IEC 60364-5-52 Table B.52.17: row 1 (bunched), row 2 (single layer on
+        # wall, floor or unperforated tray), row 3 (single layer under a wooden ceiling)
         df_c_1 = [[1,0.85,0.79,0.75,0.73,0.72,0.72,0.71,0.7]]
-        df_c_2 = [[0.95,0.81,0.72,0.68,0.66,0.64,0.63,0.62,0.61]]            
-        df_c_3 = [[1,0.88,0.82,0.77,0.75,0.73,0.73,0.72,0.72]]            
+        df_c_2 = [[0.95,0.81,0.72,0.68,0.66,0.64,0.63,0.62,0.61]]
         df_d_11 = [[1,0.75,0.65,0.6,0.55,0.5]]
         df_d_12 = [[1,0.8,0.7,0.6,0.55,0.55]]
         df_d_13 = [[1,0.85,0.75,0.7,0.65,0.6]]
@@ -452,9 +453,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                         (1,0) : df_ab_1,
                         (2,0) : df_ab_1,
                         (3,0) : df_ab_1,
-                        (4,0) : df_c_1,
-                        (4,1) : df_c_2,
-                        (4,2) : df_c_3,
+                        (4,0) : df_ab_1,
+                        (4,1) : df_c_1,
+                        (4,2) : df_c_2,
                         (5,0) : df_d_21,
                         (5,1) : df_d_22,
                         (5,2) : df_d_23,
@@ -619,6 +620,11 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             if code == 'soil_thermal_resistivity' and value == 0.8:
                 # Pre ADR 0034 label of the 0.7 K.m/W row (same factors)
                 value = 0.7
+            elif (code == 'no_in_group' and value == '>8'
+                  and value not in self.fields[code]['selection_list']):
+                # Method C bunched used the '>8' list before the H1 fix (row 1 of
+                # Table B.52.17 has 9, 12, 16, 20)
+                value = '9'
             self.fields[code]['value'] = value
             # Modify variables based on selection
             modified = {}
