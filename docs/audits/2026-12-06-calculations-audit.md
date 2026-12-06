@@ -275,7 +275,7 @@ convention. Only phase angles are affected.
 
 ### 3.3 Medium
 
-*M1 and M8–M14 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). M2 is conservative and left as is; M3 and M5 are not changed (owner, 2026-12-06); M4, M6 and M7 are open (ADR 0035, *Not done*).*
+*M1 and M8–M14 fixed ([ADR 0035](../decisions/0035-calculation-corrections-high-medium-low.md)). M2 is conservative and left as is; M3 and M5 are not changed (owner, 2026-12-06); M4 and M7 are open; M6 is deferred until the other open findings are solved, because it needs planning and UI changes (owner, 2026-12-06; ADR 0035, *Not done*).*
 
 - **M1. Armour k factor.** `line.py:894, 906`: armour uses initial
   temperature = conductor operating temperature and final = insulation

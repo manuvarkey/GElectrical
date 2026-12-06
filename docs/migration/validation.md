@@ -2237,3 +2237,13 @@ Owner decisions of 2026-12-06: L5 normal conditions (200 °C); M3 and M5 not cha
 | `pixi run -e test test-services` (after M10/M11, which change element defaults) | 202 passed, 12 skipped |
 | Baseline capture compared with `tests/baseline/` | 16/17 identical; `sample__sample/model.json` differs only in the stored description of the protection parameter `t_r` (L8), updated. No result changes: L5, M10, M11 change defaults of new elements only, L3 is latent, no baseline project uses 3x4 2XWY (M9) |
 | MCB curves at the IEC 60898-1 Table 7 limits (experiment in a scratch worktree, not committed: conventional time 1 h / 2 h, upper band 60 s / 120 s and lower band 1 s at 2.55 In) | Curves change in 7 projects with MCBs; rules check outcomes identical in all 17 projects (balanced, 3-phase, diversity and time series variants) |
+
+## 2026-12-06 — M9 3x1.5 and 3x2.5 2XWY armour (ADR 0035); M6 deferred
+
+Owner decisions of 2026-12-06: correct the 3x1.5 and 3x2.5 2XWY rows as well; M6 deferred until the other open findings are solved.
+
+| Check | Result |
+| --- | --- |
+| `source/cable_iec.ods` exported with LibreOffice | Recalculated armour 37 and 38 mm² match `gelectrical/database/cable_iec.csv`; armour column of every row equal to the CSV |
+| `tests/engine/test_calculation_corrections.py` | 32 passed |
+| Baseline projects using 3x1.5 or 3x2.5 2XWY | None (no result change) |
