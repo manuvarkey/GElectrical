@@ -107,6 +107,23 @@ PROTECTION_ELEMENT_CODES = ('element_circuitbreaker', 'element_fuse', 'element_c
 DAMAGE_ELEMENT_CODES = ('element_async_motor_3ph', 'element_async_motor_1ph','element_line','element_line_cable','element_line_custom', 'element_line_bus','element_transformer')
 SUPPLY_ELEMENT_CODES = ('element_grid', 'element_generator', 'element_staticgenerator', 'element_single_phase_staticgenerator')
 DISPLAY_ELEMENT_CODES = ('element_display_node', )
+# Earthing systems (ADR 0037)
+EARTHING_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S', 'TT', 'IT')
+EARTHING_DEFAULT = 'Default'  # Source value: use the project setting
+EARTHING_INHERIT = 'Inherit'  # Busbar value: take the system from upstream
+EARTHING_SOURCE_VALUES = (EARTHING_DEFAULT, *EARTHING_SYSTEMS)
+EARTHING_BUSBAR_VALUES = (EARTHING_INHERIT, 'TN-C-S', 'TT')
+EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')
+# Sources that define the earthing system of their zone
+EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transformer', 'element_transformer3w')
+CIRCUIT_TYPE_AUTO = 'Auto'
+CIRCUIT_TYPE_FINAL_SOCKETS = 'Final (socket outlets)'
+CIRCUIT_TYPE_FINAL_FIXED = 'Final (fixed equipment)'
+CIRCUIT_TYPE_DISTRIBUTION = 'Distribution'
+CIRCUIT_TYPES = (CIRCUIT_TYPE_AUTO, CIRCUIT_TYPE_FINAL_SOCKETS, CIRCUIT_TYPE_FINAL_FIXED, CIRCUIT_TYPE_DISTRIBUTION)
+SUPPLY_TYPE_SOCKETS = 'Socket outlets'
+SUPPLY_TYPE_FIXED = 'Fixed equipment'
+SUPPLY_TYPES = (SUPPLY_TYPE_SOCKETS, SUPPLY_TYPE_FIXED)
 NON_ELEMENT_CODES  = (*REFERENCE_CODES, *DISPLAY_ELEMENT_CODES, 'element_display_text', 'element_wire', 'element_assembly')
 # Defaults (template; use default_load_profile() for a project's own copy)
 DEFAULT_LOAD_PROFILE = {'load_prof_1': ['Flat', [{'mode':GRAPH_DATATYPE_PROFILE, 'title':'Default', 'xval':[0,23], 'yval':[1,1]}]],}

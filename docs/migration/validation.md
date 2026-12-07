@@ -2301,3 +2301,18 @@ Owner request of 2026-12-06: give three-winding transformers the same system-vol
 | `tests/engine/test_calculation_corrections.py` (adds old-file system voltages and MV/LV buses at the system voltages for `cov_trafo3w`) | 39 passed |
 | `pytest tests/engine tests/services -k "not baseline"` | 550 passed, 11 skipped |
 | Baseline tests of `cov_trafo3w` | Service analysis baseline and report text pass. `test_baseline` fails only on the stored model: `d8.json` lists the two new fields as added on load, `model.json` and `undo.json` store them; no result differences (old file: system = rated voltages). Same kind of difference (`vn_lv_sys_kv`) in the projects with two-winding transformers. Baseline not updated (owner approval pending) |
+
+## 2026-12-08 — Earthing systems and disconnection times, engine (ADR 0037)
+
+Owner request of 2026-12-08: accept ADR 0037 and start the implementation. Engine part: fields, earthing resolution, disconnection limits, IT first fault, rules E-01 to E-13.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_earthing.py` (resolution, overrides, 3-winding transformers, E-01 to E-13, Table 41.1 limits by system, U0 band and circuit type, IT first fault against hand calculations) | 39 passed |
+| `pixi run -e test test` (before the baseline update) | 600 passed, 39 failed, 12 skipped: the failures are the baseline comparisons (`test_baseline`, service analysis baseline, report text, MCP voltage-test rebuild); no other failures |
+| Baseline capture compared with `tests/baseline/` (`pf.json`, `sc.json`, `node_results.json`, `results.json` without the new result fields) | No numeric change in any of the 17 projects and 6 variants. Disconnection rules: same pass/fail sets in all projects (the circuits that get 0.2 s already failed at 5 s) |
+| Rules check, new results | E-02 and E-03 pass on all sources; E-03 warns in `cov_generation` (G1, G2 in parallel); E-13 warns on socket-outlet loads up to 32 A without a 30 mA RCD in 6 projects (`cov_advanced` X1, X2, X7; `cov_generation` X3, X4; `cov_multisheet` X12, X22, X23; `cov_radial_lv` X5; `cov_static_generation` X2; `edge__unusual_values` X4) |
+| Stored model | New fields stored (`d8.json` lists them as added on load), `r_grid` and `max_disc_time` captions changed, new result fields on elements |
+
+| Owner decision 2026-12-08: the 230 V row of Table 41.1 ends at 253 V (230 V + 10 %), so 240/415 V networks get 0.4 s (TN) / 0.2 s (TT) | `tests/engine/test_earthing.py` 42 passed (adds 415 V TN and TT, U0 252.9 V and 277 V cases); disconnection rule outcomes unchanged in all baseline projects |
+| Baseline update (owner approval 2026-12-08), `baseline-capture --reason` | Kept from the capture: `results.json`, `rules.json`, `model.json`, `undo.json`, `d8.json`, `report.txt` (313 files in 17 projects). Restored from `tests/baseline/`: drawing PNGs, `status.json` and `environment.json` (only machine and font differences, unrelated to ADR 0037); `baseline_reason` extended |

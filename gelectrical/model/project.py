@@ -33,6 +33,7 @@ from ..elementmodel import registry
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
+from .earthing import EarthingModel
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -486,12 +487,30 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
 
+    def update_earthing_results(self):
+        """Resolve the earthing systems (ADR 0037) and add the earthing
+        results (system, disconnection time limit, IT first fault) to the
+        elements"""
+        settings = self.get_project_fields(full=True)
+        node_results = self.powermodel.node_results if self.powermodel else {}
+
+        def node_voltage(gnode):
+            field = node_results.get(gnode, {}).get('vn_kv')
+            return field['value'] if field else None
+
+        earthing = EarthingModel(self.networkmodel, settings['Rules Check'])
+        earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
+        self.networkmodel.earthing = earthing
+        return earthing
+
     def run_rulescheck(self):
         """Run electrical rules check and report errors in diagnostic view"""
         log.info('ProjectModel - run_rulescheck - running rulescheck...')
         settings = self.get_project_fields(full=True)
         sim_settings = settings['Simulation']
         rules_settings = settings['Rules Check']
+        if getattr(self.networkmodel, 'earthing', None) is None:
+            self.update_earthing_results()
         diagnostic_results = electrical_rules_check(self.networkmodel, sim_settings, rules_settings)
         self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)
         log.info('ProjectModel - run_rulescheck - rulescheck run')
@@ -502,6 +521,8 @@ class ProjectModel:
         if self.status['power_model']:
             # Update element results
             self.powermodel.update_results()
+            # Earthing systems and disconnection time limits (ADR 0037)
+            self.update_earthing_results()
             # Add new node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():

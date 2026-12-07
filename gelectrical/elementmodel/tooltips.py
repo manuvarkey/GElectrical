@@ -103,11 +103,10 @@ tooltips = {
 'n_btm': 'Number of connection points at bottom',
 'width': 'Width of each bay',
 'DF': 'Diversity factor at bus to be used in <b>Power flow with diversity</b> analysis. Do not have any effect in other power flow analysis modes.',
-'r_grid': """<b>Net resistance of eathing system including resistance of local earth grid and source earth grid.</b>
+'r_grid': """<b>Earth electrode resistance RA</b>: resistance of the earth electrode and protective conductor to the exposed-conductive-parts.
 
-This parameter is of significance only if return path of fault current is through earth and may be used to model TT &amp; IT earthing systems. If a value of 0 is specified, this parameter is ignored.
-
-The resistance value (x3) specified will be added to the zero sequence impedance for all downstream nodes of same voltage level during single line to ground short circuit calculation.""",
+Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL (IEC 60364-4-41 411.5.3, 411.6.2), and where the line to ground fault current returns through earth: the resistance (x3) is added to the zero sequence impedance of all downstream nodes of the same voltage level. 0 means not given.""",
+'earthing_system': """<i>Inherit</i> takes the earthing system from upstream. <i>TN-C-S</i> marks the point where the PEN splits into N and PE (only below TN-C). <i>TT</i> marks an installation part with its own earth electrode (RA, not below IT).""",
 },
 'element_grid': {
 'ref': '',
@@ -124,6 +123,19 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
+'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
+'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
+
+Capacitance to earth of the IT system that the cable data does not include, for example:
+- EMC/RFI filters of variable-speed drives, UPS and electronic equipment
+- motor windings and other equipment capacitance
+- cables with no capacitance in their data (such as PVC wires in conduit)
+
+GElectrical adds this value to the capacitance of all lines in the IT zone. It uses the total to calculate the first-fault current Id for the check RA x Id ≤ UL (IEC 60364-4-41 411.6.2).
+
+Take values from manufacturer data or measurement. 0 means no additional capacitance. Used only when the earthing system is IT.""",
 },
 'element_reference': {
 'ref': 'This value is used to link references',
@@ -164,8 +176,21 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'tap_pos': '',
 'tap_step_percent': '',
 'oltc': '',
-'xn_ohm': '',
+'xn_ohm': """Impedance of the grounding reactor of the LV neutral. In an IT system this is the intentional neutral earthing impedance used for the first-fault current (0: no intentional impedance).""",
 'dcurve': '',
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
+'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
+'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
+
+Capacitance to earth of the IT system that the cable data does not include, for example:
+- EMC/RFI filters of variable-speed drives, UPS and electronic equipment
+- motor windings and other equipment capacitance
+- cables with no capacitance in their data (such as PVC wires in conduit)
+
+GElectrical adds this value to the capacitance of all lines in the IT zone. It uses the total to calculate the first-fault current Id for the check RA x Id ≤ UL (IEC 60364-4-41 411.6.2).
+
+Take values from manufacturer data or measurement. 0 means no additional capacitance. Used only when the earthing system is IT.""",
 },
 'element_transformer3w': {
 'ref': '',
@@ -191,6 +216,20 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'sym_hv': '',
 'sym_mv': '',
 'sym_lv': '',
+'earthing_system_mv': """Earthing system of the installation supplied by the MV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'earthing_system_lv': """Earthing system of the installation supplied by the LV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT. Applies to each IT winding.""",
+'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
+'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
+
+Capacitance to earth of the IT system that the cable data does not include, for example:
+- EMC/RFI filters of variable-speed drives, UPS and electronic equipment
+- motor windings and other equipment capacitance
+- cables with no capacitance in their data (such as PVC wires in conduit)
+
+GElectrical adds this value to the capacitance of all lines in the IT zone. It uses the total to calculate the first-fault current Id for the check RA x Id ≤ UL (IEC 60364-4-41 411.6.2).
+
+Take values from manufacturer data or measurement. 0 means no additional capacitance. Used only when the earthing system is IT.""",
 },
 'element_load': {
 'ref': '',
@@ -201,6 +240,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """<i>Socket outlets</i> (stricter: Table 41.1 time up to 63 A, and a 30 mA RCD expected up to 32 A, IEC 60364-4-41 411.3.3) or <i>Fixed equipment</i> (Table 41.1 time up to 32 A), for the disconnection time of the final circuit.""",
 },
 'element_asymmetric_load': {
 'ref': '',
@@ -216,6 +256,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'type': 'Type variable to classify three ph load: delta/wye',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """<i>Socket outlets</i> (stricter: Table 41.1 time up to 63 A, and a 30 mA RCD expected up to 32 A, IEC 60364-4-41 411.3.3) or <i>Fixed equipment</i> (Table 41.1 time up to 32 A), for the disconnection time of the final circuit.""",
 },
 'element_single_phase_load': {
 'ref': '',
@@ -227,6 +268,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """<i>Socket outlets</i> (stricter: Table 41.1 time up to 63 A, and a 30 mA RCD expected up to 32 A, IEC 60364-4-41 411.3.3) or <i>Fixed equipment</i> (Table 41.1 time up to 32 A), for the disconnection time of the final circuit.""",
 },
 'element_line': {
 'ref': '',
@@ -243,7 +285,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return. If 0, the IT first-fault check uses C (operating capacitance) instead. This overestimates the earth fault current, which errs on the safe side.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -255,6 +297,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'parallel': '',
 'dcurve': '',
 'in_service': '',
+'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_cable': {
 'ref': '',
@@ -271,7 +314,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return. If 0, the IT first-fault check uses C (operating capacitance) instead. This overestimates the earth fault current, which errs on the safe side.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -311,6 +354,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'user_df': 'Additional derating factor',
 'armour_sc_current_rating': 'Short-Circuit current rating of armour',
 'ext_cpe_sc_current_rating': 'Short-Circuit current rating of external ciruit protective earthing conductor',
+'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_custom': {
 'ref': '',
@@ -327,7 +371,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return. If 0, the IT first-fault check uses C (operating capacitance) instead. This overestimates the earth fault current, which errs on the safe side.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -351,6 +395,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'armour_cross_section': '',
 'soil_resistivity': '',
 'user_df': 'Additional derating factor',
+'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_bus': {
 'ref': '',
@@ -367,7 +412,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return. If 0, the IT first-fault check uses C (operating capacitance) instead. This overestimates the earth fault current, which errs on the safe side.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -386,6 +431,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'i_cw': 'Rated short-time withstand current (1s)',
 'i_pk': 'Rated peak withstand current',
 'i_cw_pe': 'Rated short-time withstand current (1s) of the protective circuit. 0: same as Icw.',
+'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_impedance': {
 'ref': '',
@@ -426,6 +472,19 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'xdss_pu': 'Subtransient generator reactance in per unit',
 'rdss_ohm': 'Subtransient generator resistence in ohm',
 'in_service': '',
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
+'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
+'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
+
+Capacitance to earth of the IT system that the cable data does not include, for example:
+- EMC/RFI filters of variable-speed drives, UPS and electronic equipment
+- motor windings and other equipment capacitance
+- cables with no capacitance in their data (such as PVC wires in conduit)
+
+GElectrical adds this value to the capacitance of all lines in the IT zone. It uses the total to calculate the first-fault current Id for the check RA x Id ≤ UL (IEC 60364-4-41 411.6.2).
+
+Take values from manufacturer data or measurement. 0 means no additional capacitance. Used only when the earthing system is IT.""",
 },
 'element_async_motor_3ph': {
 'ref': '',
@@ -442,6 +501,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'k': 'Starting current as a multiple of rated current',
 'rx': 'R/X ratio of the motor for short-circuit calculation',
 'dcurve': '',
+'supply_type': """<i>Socket outlets</i> (stricter: Table 41.1 time up to 63 A, and a 30 mA RCD expected up to 32 A, IEC 60364-4-41 411.3.3) or <i>Fixed equipment</i> (Table 41.1 time up to 32 A), for the disconnection time of the final circuit.""",
 },
 'element_async_motor_1ph': {
 'ref': '',
@@ -457,6 +517,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'vn_kv': 'Rated line-to-neutral voltage of the motor. Used for the rated current of the damage curve.',
 'k': 'Starting current as a multiple of rated current',
 'dcurve': '',
+'supply_type': """<i>Socket outlets</i> (stricter: Table 41.1 time up to 63 A, and a 30 mA RCD expected up to 32 A, IEC 60364-4-41 411.3.3) or <i>Fixed equipment</i> (Table 41.1 time up to 32 A), for the disconnection time of the final circuit.""",
 },
 'element_staticgenerator': {
 'ref': '',

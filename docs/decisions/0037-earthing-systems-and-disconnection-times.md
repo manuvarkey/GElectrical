@@ -1,7 +1,8 @@
 # 0037. Earthing systems, disconnection times by circuit and IT first fault
 
-- Status: Proposed. Scope agreed with the owner on 2026-12-07 and
-  2026-12-08 (decisions below); the ADR text awaits owner review.
+- Status: Accepted (owner, 2026-12-08). Scope agreed with the owner on
+  2026-12-07 and 2026-12-08 (decisions below). Table 41.1 defaults accepted
+  as drafted.
 - Date: 2026-12-08
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md)
   (M6, gap 1, improvement 6),
@@ -118,8 +119,8 @@ confirm against the edition in the reference folder before implementation):
 | U0 | TN | TT |
 | --- | --- | --- |
 | 50 V < U0 ≤ 120 V | 0.8 s | 0.3 s |
-| 120 V < U0 ≤ 230 V | 0.4 s | 0.2 s |
-| 230 V < U0 ≤ 400 V | 0.2 s | 0.07 s |
+| 120 V < U0 ≤ 230 V (applied up to 253 V, §9) | 0.4 s | 0.2 s |
+| 230 V < U0 ≤ 400 V (applied from 253 V) | 0.2 s | 0.07 s |
 | U0 > 400 V | 0.1 s | 0.04 s |
 | Distribution circuits and final circuits outside 411.3.2.2 | 5 s | 1 s |
 
@@ -258,6 +259,47 @@ the diagnostics on each change; Vue only renders it.
   Cable in Conduit* (2x1.5 to 2x25 Y, 4x1.5 to 4x25 Y) stay without
   capacitance: their capacitance to earth depends on the conduit and the
   installation, and no traceable source is available.
+
+### 9. Implementation notes (engine, 2026-12-08)
+
+Engine code: `gelectrical/model/earthing.py` (`EarthingModel`,
+`earthing_rules_check`), fields in `core/fields.py` and the element classes,
+results added in `ProjectModel.update_earthing_results` after
+`PandaPowerModel.update_results`, rules merged in
+`rulescheck.electrical_rules_check`. Tests: `tests/engine/test_earthing.py`.
+Details fixed during implementation:
+
+- **Table 41.1 settings** are ten float fields of the *Rules Check* page
+  (`disc_time_tn_120`, `_230`, `_400`, `_above`, `_dist`, and the same for
+  `tt`) under the heading *Disconnection Times (IEC 60364-4-41 Table 41.1)*,
+  not one table field; the settings dialog may lay them out as a grid.
+- **U0 bands** use the nominal U0 = Un/√3. The 120 V < U0 ≤ 230 V row ends
+  at **253 V** (230 V + 10 %, the IEC 60038 supply tolerance; owner,
+  2026-12-08). This aligns 240/415 V networks (India, UK; U0 240 V) with the
+  230 V nominal row of IEC 60364-4-41 and IS 732: 0.4 s (TN) and 0.2 s (TT)
+  for final circuits, not 0.2 s and 0.07 s. 277/480 V (U0 277 V) stays in the
+  400 V row. The 120 V and 400 V row limits get a 1 % tolerance, because U0
+  of 120/208 V and 400/690 V lies up to 0.4 % above them.
+- **`z_imd_ohm`** 0 means no IMD impedance (infinite); a float field cannot
+  be blank. The IT fields are always shown; their tooltips say they apply
+  only to IT.
+- **E-06** checks RCCB and RCBO devices only. The earth-fault (G) function of
+  MCCB/ACB releases sums the phase (and PEN) currents and is not an RCD in
+  the sense of 411.4.5.
+- **Not verifiable** results are warnings with their own captions: E-08 when
+  R_A is 0, E-11 when there is no capacitance, IMD or neutral impedance, or
+  R_A is 0.
+- **Rules check messages** get a third group *Electrical Rules Check -
+  Warnings* (E-03, E-10, E-12, E-13 and the not-verifiable results).
+- **Results** on every element: `earthing_system` (for example *TT (from
+  B3)*); lines and loads `disc_time_limit` and `disc_time_basis`; IT
+  busbars `it_c_total_uf`, `it_id_a`, `it_u_touch_v`.
+- **Load circuits**: a load takes the circuit type of the nearest upstream
+  line when that line is not *Auto*. In is the smallest rating among the
+  nearest upstream circuit breakers and fuses.
+- Not yet done (UI pass): schematic labels and overlay, inspector origin
+  link, earthing zones panel, coordination chart limit per element, report
+  tables, MCP skill, `source/cable_iec.ods` note.
 
 ## Alternatives considered
 

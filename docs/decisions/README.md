@@ -48,7 +48,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0034](0034-calculation-corrections-c1-c4.md) | Calculation corrections C1–C4: motor input power and rated current, cable resistance at 20 °C for short circuit, soil thermal resistivity factors | Accepted (owner, 2026-12-06) |
 | [0035](0035-calculation-corrections-high-medium-low.md) | Calculation corrections H1, H3, H4, H6, M1, M8–M14, L1–L3, L5, L6, L8 of the 2026-12-06 audit | Accepted (owner, 2026-12-06) |
 | [0036](0036-transformer-system-voltage-and-voltage-drop.md) | Transformer system voltage apart from the rated voltage, IS 1180 library (all ratings and levels, 11/22/33 kV), voltage drop from the origin of each voltage level | Accepted (owner, 2026-12-06) |
-| [0037](0037-earthing-systems-and-disconnection-times.md) | Earthing systems on sources with busbar override (TN-S, TN-C, TN-C-S, TT, IT), disconnection times per circuit (IEC 60364-4-41 Table 41.1; `max_disc_time` only above 1 kV), IT first-fault check, earthing rules E-01 to E-13 | Proposed |
+| [0037](0037-earthing-systems-and-disconnection-times.md) | Earthing systems on sources with busbar override (TN-S, TN-C, TN-C-S, TT, IT), disconnection times per circuit (IEC 60364-4-41 Table 41.1; `max_disc_time` only above 1 kV), IT first-fault check, earthing rules E-01 to E-13 | Accepted (owner, 2026-12-08) |
 
 ## Template
 

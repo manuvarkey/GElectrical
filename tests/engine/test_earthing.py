@@ -1,0 +1,407 @@
+"""Earthing systems, disconnection time limits and IT first fault (ADR 0037)"""
+
+import math
+
+import networkx as nx
+import pytest
+
+from gelectrical.core import constants, fields
+from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import earthing as em
+from gelectrical.model.networkmodel import NetworkModel
+from gelectrical.elementmodel import registry
+
+
+def new(code, **values):
+    element = registry.ELEMENT_MODELS[code](project_settings=fields.new_project_settings())
+    for key, value in values.items():
+        element.set_text_field_value(key, value)
+    return element
+
+
+def rules_settings(**values):
+    settings = fields.new_project_settings()['Rules Check']
+    for key, value in values.items():
+        settings[key]['value'] = value
+    return settings
+
+
+class Net:
+    """Builds a NetworkModel graph by hand: ``node`` elements (busbars) sit on
+    one gnode, ``edge`` elements join two gnodes, sources and loads get their
+    own terminal node as in ``NetworkModel.build_graph_model``"""
+
+    def __init__(self):
+        self.model = NetworkModel(type('Project', (), {'drawing_models': []})())
+        self.model.graph = nx.Graph()
+        self.model.gnode_element_mapping_inverted = {}
+        self.model.base_elements = {}
+        self.model.gnode_res_mapping = {}
+        self.next_term = 1000
+        self.count = 0
+
+    def add(self, element, *gnodes):
+        ekey = (0, self.count)
+        self.count += 1
+        m = self.model
+        m.base_elements[ekey] = element
+        m.gnode_element_mapping_inverted[ekey] = list(gnodes)
+        m.global_nodes |= set(gnodes)
+        ref = element.fields['ref']['value']
+        if element.code == 'element_busbar':
+            m.graph.add_node(gnodes[0])
+        elif len(gnodes) == 1 and element.code in constants.SUPPLY_ELEMENT_CODES:
+            m.graph.add_edge(self.next_term, gnodes[0], key=ekey, code=element.code, ref=ref)
+            m.graph_source_nodes.add(self.next_term)
+            self.next_term += 1
+        elif len(gnodes) == 1:
+            m.graph.add_edge(gnodes[0], self.next_term, key=ekey, code=element.code, ref=ref)
+            m.graph_sink_nodes.add(self.next_term)
+            self.next_term += 1
+        elif len(gnodes) == 2:
+            m.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=element.code, ref=ref)
+        else:
+            m.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=element.code, ref=ref)
+            m.graph.add_edge(gnodes[0], gnodes[2], key=ekey, code=element.code, ref=ref)
+        return ekey
+
+    def build(self, r_grid=None, **settings):
+        m = self.model
+        m.graph_with_status = m.graph.copy()
+        m.graph_source_nodes_with_status = set(m.graph_source_nodes)
+        m.gnode_res_mapping = {gnode: 0 for gnode in m.global_nodes}
+        m.gnode_res_mapping.update(r_grid or {})
+        return em.EarthingModel(m, rules_settings(**settings))
+
+
+def radial(trafo_system='Default', load_code='element_load', device=None, **load_values):
+    """Grid (11 kV) - T1 - B1 (gnode 2) - Q1 - W1 - X1"""
+    net = Net()
+    keys = {}
+    keys['G1'] = net.add(new('element_grid', ref='G1'), 1)
+    keys['T1'] = net.add(new('element_transformer', ref='T1', earthing_system=trafo_system), 1, 2)
+    keys['B1'] = net.add(new('element_busbar', ref='B1'), 2)
+    keys['Q1'] = net.add(device or new('element_circuitbreaker', ref='Q1'), 2, 3)
+    keys['W1'] = net.add(new('element_line_cable', ref='W1'), 3, 4)
+    keys['X1'] = net.add(new(load_code, ref='X1', **load_values), 4)
+    return net, keys
+
+
+def mcb(ref, i_n, **values):
+    cb = new('element_circuitbreaker', ref=ref, type='LV breakers', subtype='MCB')
+    cb.set_text_field_value('In', i_n)
+    for key, value in values.items():
+        cb.set_text_field_value(key, value)
+    return cb
+
+
+def rccb(ref, i0=0.03):
+    cb = new('element_circuitbreaker', ref=ref, type='LV breakers', subtype='RCCB')
+    cb.set_text_field_value('I0', i0)
+    return cb
+
+
+# Resolution (ADR 0037 section 2)
+
+def test_sources_set_their_zone_and_default_comes_from_settings():
+    net, k = radial(trafo_system='TT')
+    earthing = net.build(default_earthing_system='TN-C')
+    assert earthing.element_system(k['G1']) == 'TN-C'  # grid on Default
+    assert earthing.element_system(k['T1']) == 'TT'  # LV winding
+    assert earthing.element_system(k['X1']) == 'TT'
+    assert earthing.element_origin(k['W1']) == k['T1']
+    assert earthing.system_label(k['X1']) == 'TT (from T1)'
+
+
+def test_busbar_override_applies_downstream_only():
+    net = Net()
+    t1 = net.add(new('element_transformer', ref='T1', earthing_system='TN-C'), 1, 2)
+    net.add(new('element_grid', ref='G1'), 1)
+    q1 = net.add(new('element_circuitbreaker', ref='Q1'), 2, 3)
+    b2 = net.add(new('element_busbar', ref='B2', earthing_system='TN-C-S'), 3)
+    w2 = net.add(new('element_line_cable', ref='W2'), 3, 4)
+    q3 = net.add(new('element_circuitbreaker', ref='Q3'), 2, 5)
+    earthing = net.build()
+    assert earthing.element_system(q1) == 'TN-C'  # first node is upstream of B2
+    assert earthing.element_system(w2) == 'TN-C-S'
+    assert earthing.element_origin(w2) == b2
+    assert earthing.element_system(q3) == 'TN-C'
+    assert earthing.overrides[b2]['parent'] == 'TN-C'
+    assert earthing.element_system(t1) == 'TN-C'
+
+
+def test_nested_overrides_take_the_nearest():
+    net = Net()
+    net.add(new('element_transformer', ref='T1', earthing_system='TN-C'), 1, 2)
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(new('element_circuitbreaker', ref='Q1'), 2, 3)
+    b2 = net.add(new('element_busbar', ref='B2', earthing_system='TN-C-S'), 3)
+    net.add(new('element_line_cable', ref='W2'), 3, 4)
+    b3 = net.add(new('element_busbar', ref='B3', earthing_system='TT'), 4)
+    w3 = net.add(new('element_line_cable', ref='W3'), 4, 5)
+    earthing = net.build()
+    assert earthing.element_system(w3) == 'TT'
+    assert earthing.element_origin(w3) == b3
+    assert earthing.overrides[b3]['parent'] == 'TN-C-S'
+    assert earthing.overrides[b2]['parent'] == 'TN-C'
+
+
+def test_override_on_the_source_busbar_covers_the_zone():
+    net, k = radial(trafo_system='TN-S')
+    net.model.base_elements[k['B1']].set_text_field_value('earthing_system', 'TT')
+    earthing = net.build()
+    assert earthing.element_system(k['X1']) == 'TT'
+    assert earthing.overrides[k['B1']]['parent'] == 'TN-S'
+
+
+def test_three_winding_transformer_sets_both_secondaries():
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    t = net.add(new('element_transformer3w', ref='T1', earthing_system_mv='IT', earthing_system_lv='TT'), 1, 2, 3)
+    earthing = net.build()
+    assert earthing.node_system[2] == 'IT'
+    assert earthing.node_system[3] == 'TT'
+    assert earthing.element_system(t) == 'TT'
+
+
+# Rules E-01, E-02, E-03, E-12
+
+def rules(net, earthing, **settings):
+    return em.earthing_rules_check(net.model, earthing, rules_settings(**settings))
+
+
+@pytest.mark.parametrize('source, override, ok', [('TN-C', 'TN-C-S', True), ('TN-S', 'TN-C-S', False),
+                                                  ('TT', 'TN-C-S', False), ('TN-S', 'TT', True),
+                                                  ('IT', 'TT', False)])
+def test_e01_override_transitions(source, override, ok):
+    net, k = radial(trafo_system=source)
+    net.model.base_elements[k['B1']].set_text_field_value('earthing_system', override)
+    result = rules(net, net.build())[em.E01]
+    assert (k['B1'] in result['pass']) == ok
+    assert (k['B1'] in result['fail']) == (not ok)
+
+
+def test_e02_conflicting_sources_and_e03_parallel_sources():
+    net, k = radial(trafo_system='TN-S')
+    g2 = net.add(new('element_generator', ref='G2', earthing_system='TN-C'), 2)
+    result = rules(net, net.build())
+    assert result[em.E02]['fail'] == {k['T1'], g2}
+    net.model.base_elements[g2].set_text_field_value('earthing_system', 'TN-S')
+    result = rules(net, net.build())
+    assert k['T1'] in result[em.E02]['pass']
+    assert result[em.E03]['fail'] == {k['T1'], g2}
+    assert result[em.E03]['level'] == em.WARNING
+
+
+def test_e03_change_over_switch_separates_sources():
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    t1 = net.add(new('element_transformer', ref='T1'), 1, 2)
+    g2 = net.add(new('element_generator', ref='G2'), 3)
+    net.add(new('element_co_switch', ref='S1'), 4, 2, 3)
+    result = rules(net, net.build())
+    assert {t1, g2} <= result[em.E03]['pass']
+
+
+def test_e12_imd():
+    net, k = radial(trafo_system='IT')
+    result = rules(net, net.build())
+    assert k['T1'] in result[em.E12]['fail']
+    net.model.base_elements[k['T1']].set_text_field_value('imd_provided', True)
+    assert k['T1'] in rules(net, net.build())[em.E12]['pass']
+
+
+# TN-C rules E-04, E-05, E-06
+
+def test_e04_pen_size():
+    net, k = radial(trafo_system='TN-C')
+    cable = net.model.base_elements[k['W1']]
+    cable.set_text_field_value('conductor_material', 'Copper')
+    cable.set_text_field_value('conductor_cross_section', 6)
+    cable.set_text_field_value('cpe', 'Neutral')
+    assert k['W1'] in rules(net, net.build())[em.E04]['fail']
+    cable.set_text_field_value('conductor_cross_section', 10)
+    assert k['W1'] in rules(net, net.build())[em.E04]['pass']
+
+
+def test_e05_pen_switching_and_e06_rcd():
+    net, k = radial(trafo_system='TN-C', device=mcb('Q1', 32, poles='TPN'))
+    result = rules(net, net.build())
+    assert k['Q1'] in result[em.E05]['fail']
+    net, k = radial(trafo_system='TN-C', device=rccb('Q1'))
+    result = rules(net, net.build())
+    assert k['Q1'] in result[em.E06]['fail']
+    net, k = radial(trafo_system='TN-S', device=rccb('Q1'))
+    assert em.E06 not in rules(net, net.build())
+
+
+# TT rules E-08, E-10
+
+def test_e08_touch_voltage_and_e10_rcd():
+    net, k = radial(trafo_system='TT', device=rccb('Q1', 0.3))
+    earthing = net.build(r_grid={2: 100, 3: 100, 4: 100})
+    result = rules(net, earthing)
+    assert k['Q1'] in result[em.E08]['pass']  # 100 x 0.3 = 30 V
+    assert k['X1'] in result[em.E10]['pass']
+    earthing = net.build(r_grid={2: 200, 3: 200, 4: 200})
+    assert k['Q1'] in rules(net, earthing)[em.E08]['fail']  # 60 V
+    assert k['Q1'] in rules(net, earthing, touch_voltage_limit=25)[em.E08]['fail']
+    assert k['Q1'] in rules(net, net.build())[em.E08_NV]['fail']  # RA not given
+
+
+def test_e10_tt_load_without_rcd():
+    net, k = radial(trafo_system='TT', device=mcb('Q1', 16))
+    result = rules(net, net.build())
+    assert k['X1'] in result[em.E10]['fail']
+    assert result[em.E10]['level'] == em.WARNING
+
+
+# E-13
+
+def test_e13_socket_circuit_needs_30ma_rcd():
+    net, k = radial(trafo_system='TN-S', device=mcb('Q1', 16))
+    assert k['X1'] in rules(net, net.build())[em.E13]['fail']
+    # 30 mA RCCB upstream of the MCB
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(new('element_transformer', ref='T1'), 1, 2)
+    net.add(rccb('F1', 0.03), 2, 3)
+    net.add(mcb('Q1', 16), 3, 4)
+    net.add(new('element_line_cable', ref='W1'), 4, 5)
+    x1 = net.add(new('element_load', ref='X1'), 5)
+    assert x1 in rules(net, net.build())[em.E13]['pass']
+
+
+def test_e13_not_for_fixed_equipment_or_above_32a():
+    net, k = radial(device=mcb('Q1', 16), supply_type=constants.SUPPLY_TYPE_FIXED)
+    assert em.E13 not in rules(net, net.build())
+    net, k = radial(device=mcb('Q1', 40))
+    assert em.E13 not in rules(net, net.build())
+
+
+# Disconnection time limits (ADR 0037 section 3)
+
+@pytest.mark.parametrize('system, vn_kv, i_n, supply, limit', [
+    ('TN-S', 0.4, 32, constants.SUPPLY_TYPE_SOCKETS, 0.4),
+    ('TN-S', 0.4, 63, constants.SUPPLY_TYPE_SOCKETS, 0.4),
+    ('TN-S', 0.4, 80, constants.SUPPLY_TYPE_SOCKETS, 5),
+    ('TN-S', 0.4, 32, constants.SUPPLY_TYPE_FIXED, 0.4),
+    ('TN-S', 0.4, 40, constants.SUPPLY_TYPE_FIXED, 5),
+    ('TN-S', 0.415, 32, constants.SUPPLY_TYPE_SOCKETS, 0.4),  # U0 240 V: 230 V row (up to 253 V)
+    ('TT', 0.415, 32, constants.SUPPLY_TYPE_SOCKETS, 0.2),
+    ('TN-S', 0.438, 32, constants.SUPPLY_TYPE_SOCKETS, 0.4),  # U0 252.9 V
+    ('TN-S', 0.48, 32, constants.SUPPLY_TYPE_SOCKETS, 0.2),  # U0 277 V
+    ('TN-S', 0.208, 32, constants.SUPPLY_TYPE_SOCKETS, 0.8),  # U0 120 V
+    ('TN-S', 0.69, 32, constants.SUPPLY_TYPE_SOCKETS, 0.2),  # U0 398 V
+    ('TN-S', 1.0, 32, constants.SUPPLY_TYPE_SOCKETS, 0.1),  # U0 577 V
+    ('TT', 0.4, 32, constants.SUPPLY_TYPE_SOCKETS, 0.2),
+    ('TT', 0.4, 80, constants.SUPPLY_TYPE_SOCKETS, 1),
+    ('IT', 0.4, 32, constants.SUPPLY_TYPE_SOCKETS, 0.4),
+    ('TN-S', 11, 32, constants.SUPPLY_TYPE_SOCKETS, 5),  # above 1 kV
+])
+def test_disconnection_limit(system, vn_kv, i_n, supply, limit):
+    net, k = radial(trafo_system=system, device=mcb('Q1', i_n), supply_type=supply)
+    earthing = net.build(max_disc_time=5)
+    assert earthing.disconnection_limit(k['W1'], vn_kv)[0] == pytest.approx(limit)
+    assert earthing.disconnection_limit(k['X1'], vn_kv)[0] == pytest.approx(limit)
+
+
+def test_disconnection_limit_basis_and_settings():
+    net, k = radial(trafo_system='TT', device=mcb('Q1', 32))
+    earthing = net.build(tt_use_tn_times=True, disc_time_tn_230=0.35)
+    limit, basis = earthing.disconnection_limit(k['W1'], 0.4)
+    assert limit == 0.35
+    assert basis == 'Table 41.1, TT with TN times, U0 231 V, final circuit, socket outlets, In 32 A'
+    assert earthing.disconnection_limit(k['W1'], None)[0] == 5
+
+
+def test_distribution_circuit_and_manual_circuit_type():
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(new('element_transformer', ref='T1'), 1, 2)
+    net.add(mcb('Q1', 32), 2, 3)
+    w1 = net.add(new('element_line_cable', ref='W1'), 3, 4)
+    net.add(mcb('Q2', 16), 4, 5)
+    x1 = net.add(new('element_load', ref='X1'), 5)
+    earthing = net.build()
+    assert earthing.circuit_class(w1)[0] == constants.CIRCUIT_TYPE_DISTRIBUTION
+    assert earthing.disconnection_limit(w1, 0.4)[0] == 5
+    assert earthing.circuit_class(x1)[1] == 16  # nearest protective device
+    net.model.base_elements[w1].set_text_field_value('circuit_type', constants.CIRCUIT_TYPE_FINAL_FIXED)
+    assert earthing.disconnection_limit(w1, 0.4)[0] == 0.4
+
+
+# IT first fault (ADR 0037 section 4)
+
+def it_net(c_nf_per_km=300.0, leak_uf=1.0, z_imd=0.0, xn=0.0):
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    t1 = net.add(new('element_transformer', ref='T1', earthing_system='IT', it_c_leak_uf=leak_uf,
+                     z_imd_ohm=z_imd, xn_ohm=xn), 1, 2)
+    b1 = net.add(new('element_busbar', ref='B1'), 2)
+    net.add(mcb('Q1', 32), 2, 3)
+    cable = new('element_line_custom', ref='W1')
+    cable.fields['c_nf_per_km']['value'] = c_nf_per_km
+    cable.fields['c0g_nf_per_km']['value'] = 0
+    cable.fields['length_km']['value'] = 0.5
+    cable.fields['parallel']['value'] = 2
+    net.add(cable, 3, 4)
+    return net, t1, b1
+
+
+def test_it_first_fault_capacitance_only():
+    net, t1, b1 = it_net()
+    earthing = net.build(r_grid={2: 10})
+    result = earthing.it_first_fault(50, lambda node: 0.4)[b1]
+    c_uf = 300*0.5*2*1e-3 + 1.0
+    assert result['c_total_uf'] == pytest.approx(c_uf)
+    y = 3*2*math.pi*50*c_uf*1e-6
+    i_d = (400/math.sqrt(3))/abs(1/(1j*y) + 10)
+    assert result['id_a'] == pytest.approx(i_d)
+    assert result['u_touch_v'] == pytest.approx(10*i_d)
+
+
+def test_it_first_fault_with_imd_and_neutral_impedance():
+    net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0, z_imd=1000, xn=2000)
+    earthing = net.build(r_grid={2: 5})
+    result = earthing.it_first_fault(50, lambda node: 0.4)[b1]
+    y = 1/1000 + 1/(2000j)
+    assert result['id_a'] == pytest.approx((400/math.sqrt(3))/abs(1/y + 5))
+
+
+def test_it_first_fault_c0_preferred_and_not_verifiable():
+    net, t1, b1 = it_net(leak_uf=0)
+    cable = [e for e in net.model.base_elements.values() if e.code == 'element_line_custom'][0]
+    cable.fields['c0g_nf_per_km']['value'] = 100
+    earthing = net.build(r_grid={2: 10})
+    assert earthing.it_first_fault(50, lambda node: 0.4)[b1]['c_total_uf'] == pytest.approx(0.1)
+    net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0)
+    earthing = net.build(r_grid={2: 10})
+    earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
+    assert earthing.it_results[b1]['id_a'] is None
+    assert b1 in rules(net, earthing)[em.E11_NV]['fail']
+    # RA not given: not verifiable either
+    net, t1, b1 = it_net()
+    earthing = net.build()
+    assert earthing.it_first_fault(50, lambda node: 0.4)[b1]['id_a'] is None
+
+
+def test_e11_touch_voltage():
+    net, t1, b1 = it_net()
+    earthing = net.build(r_grid={2: 10})
+    earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
+    assert b1 in rules(net, earthing)[em.E11]['pass']  # about 0.28 A x 10 ohm
+    earthing = net.build(r_grid={2: 300})  # about 0.27 A x 300 ohm
+    earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
+    assert b1 in rules(net, earthing)[em.E11]['fail']
+
+
+def test_old_files_load_with_defaults():
+    busbar = new('element_busbar')
+    busbar.set_model({'code': 'element_busbar', 'x': 0, 'y': 0, 'orientation': 'vertical', 'ports': [],
+                      'fields': {'ref': {'value': 'B1'}, 'r_grid': {'value': 4}}})
+    assert busbar.fields['earthing_system']['value'] == constants.EARTHING_INHERIT
+    settings = fields.update_fields_dict(fields.new_project_settings(),
+                                         {'Rules Check': {'max_disc_time': {'value': 3, 'type': 'float'}}})
+    assert settings['Rules Check']['max_disc_time']['value'] == 3
+    assert settings['Rules Check']['default_earthing_system']['value'] == 'TN-S'

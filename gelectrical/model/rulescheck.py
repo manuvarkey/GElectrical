@@ -29,13 +29,14 @@ from ..core import constants
 from ..core.expressions import ExpressionNotAllowed, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
+from .earthing import FAIL, earthing_rules_check
 # Get logger object
 log = logging.getLogger(__name__)
 
 
 # Helper functions and classes
 
-def get_message_data_struct(network, results_dict_pass, results_dict_fail):
+def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None):
     """
     INPUT:
     results_dict  : Rules check result
@@ -62,8 +63,11 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail):
         return message_list
     message_list_pass = get_message(results_dict_pass)
     message_list_fail = get_message(results_dict_fail, warning=True)
-    return {'Electrical Rules Check - Failed': message_list_fail,
-            'Electrical Rules Check - Passed': message_list_pass}
+    message_data = {'Electrical Rules Check - Failed': message_list_fail}
+    if results_dict_warning:
+        message_data['Electrical Rules Check - Warnings'] = get_message(results_dict_warning, warning=True)
+    message_data['Electrical Rules Check - Passed'] = message_list_pass
+    return message_data
 
 # Rules check rules and functions
 
@@ -115,10 +119,12 @@ electrical_rules = {
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
-'Automatic disconnection time of line < X s': ("max(arg1[1].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0]", 
+'Automatic disconnection time of line < X s': ("max(arg1[1].get_current(arg3))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(arg3))*(arg2[1]/arg1[2]) < arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv')),
+                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
+                    ('self', 'e.r.disc_time_limit')),
 'CPE conductor sized for fault current': ("arg3 / (max(arg1[1].get_time(arg2[0]*(arg2[1]/arg1[2]))) if arg1[1] else max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[2]))))**0.5 > arg2[0]", 
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
@@ -171,10 +177,12 @@ electrical_rules = {
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')),
 # LOADS
-'Automatic disconnection time of load < X s': ("max(arg1[1].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0]", 
+'Automatic disconnection time of load < X s': ("max(arg1[1].get_current(arg3))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(arg3))*(arg2[1]/arg1[2]) < arg2[0]",
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv')),
+                    ('upstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
+                    ('self', 'e.r.disc_time_limit')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream_node', 'e.r.delv_perc_max')),
@@ -345,5 +353,14 @@ def rules_check(network, sim_settings, rules_settings, rules):
 def electrical_rules_check(network, sim_settings, rules_settings):
     """Helper function to call electrical rules check"""
     results_dict_pass, results_dict_fail = rules_check(network, sim_settings, rules_settings, electrical_rules)
-    message_data = get_message_data_struct(network, results_dict_pass, results_dict_fail)
+    # Earthing rules E-01 to E-13 (ADR 0037)
+    results_dict_warning = dict()
+    if network.earthing is not None:
+        for caption, entry in earthing_rules_check(network, network.earthing, rules_settings).items():
+            if entry['pass']:
+                results_dict_pass[caption] = entry['pass']
+            if entry['fail']:
+                target = results_dict_fail if entry['level'] == FAIL else results_dict_warning
+                target[caption] = entry['fail']
+    message_data = get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning)
     return message_data

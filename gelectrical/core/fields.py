@@ -28,7 +28,7 @@ import copy
 from collections.abc import MutableMapping
 from uuid import uuid4 as uuid
 
-from . import style
+from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
 
 
@@ -147,6 +147,36 @@ def get_field_dict(field_type, caption, unit, value,
     field_dict['alter_values_dict'] = alter_values_dict if alter_values_dict is not None else {}
     field_dict['tooltip'] = tooltip
     return field_dict
+
+def earthing_source_fields(suffixes=('',)):
+    """Earthing fields of a source (ADR 0037): the earthing system of each
+    supplied side (``earthing_system`` + suffix) and the IT first-fault data"""
+    fields = {'head_earthing': get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)}
+    for suffix in suffixes:
+        caption = 'Earthing system' + {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}[suffix]
+        fields['earthing_system' + suffix] = get_field_dict('str', caption, '', constants.EARTHING_DEFAULT,
+                                                            selection_list=list(constants.EARTHING_SOURCE_VALUES),
+                                                            status_inactivate=False)
+    fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False)
+    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False)
+    fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'uF', 0,
+                                            status_inactivate=False)
+    return fields
+
+def busbar_earthing_field():
+    """Earthing system override of a busbar (ADR 0037)"""
+    return get_field_dict('str', 'Earthing system', '', constants.EARTHING_INHERIT,
+                          selection_list=list(constants.EARTHING_BUSBAR_VALUES), status_inactivate=False)
+
+def circuit_type_field():
+    """Circuit type of a line for the disconnection time (ADR 0037)"""
+    return get_field_dict('str', 'Circuit type', '', constants.CIRCUIT_TYPE_AUTO,
+                          selection_list=list(constants.CIRCUIT_TYPES), status_inactivate=False)
+
+def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
+    """Supply type of a load for the disconnection time (ADR 0037)"""
+    return get_field_dict('str', 'Supply type', '', default,
+                          selection_list=list(constants.SUPPLY_TYPES), status_inactivate=False)
 
 def get_fields_trunc(fields):
     updated_fields = dict()
@@ -367,8 +397,24 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                         'export_graphs' : get_field_dict('bool', 'Include graphs in report', '', False, status_inactivate=False),},
                              
                              'Rules Check':{'line_max_loss' : get_field_dict('float', 'Maximum line loss', '%', 3, status_inactivate=False),
-                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time for faults', 's', 5, status_inactivate=False),
-                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False)}}
+                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit for circuits with a nominal voltage above 1 kV AC, which IEC 60364-4-41 does not cover. Circuits up to 1 kV use the Table 41.1 times below.'),
+                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False),
+                                            # Earthing systems and disconnection times (ADR 0037)
+                                            'sub_head_earthing' : get_field_dict('heading', 'Earthing Systems', '', '', status_inactivate=False),
+                                            'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=list(constants.EARTHING_SYSTEMS), status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
+                                            'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='Touch voltage limit for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL. 50 V in normal conditions; 25 V for special locations (IEC 60364 Part 7).'),
+                                            'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='Use the TN times for TT circuits where disconnection is by an overcurrent device and all extraneous-conductive-parts are connected to the protective equipotential bonding (IEC 60364-4-41 Table 41.1 note).'),
+                                            'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
+                                            'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
+                                            'disc_time_tn_230' : get_field_dict('float', 'TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.4, status_inactivate=False),
+                                            'disc_time_tn_400' : get_field_dict('float', 'TN final circuits, 253 V < U0 ≤ 400 V', 's', 0.2, status_inactivate=False),
+                                            'disc_time_tn_above' : get_field_dict('float', 'TN final circuits, U0 > 400 V', 's', 0.1, status_inactivate=False),
+                                            'disc_time_tn_dist' : get_field_dict('float', 'TN distribution circuits', 's', 5, status_inactivate=False),
+                                            'disc_time_tt_120' : get_field_dict('float', 'TT final circuits, 50 V < U0 ≤ 120 V', 's', 0.3, status_inactivate=False),
+                                            'disc_time_tt_230' : get_field_dict('float', 'TT final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.2, status_inactivate=False),
+                                            'disc_time_tt_400' : get_field_dict('float', 'TT final circuits, 253 V < U0 ≤ 400 V', 's', 0.07, status_inactivate=False),
+                                            'disc_time_tt_above' : get_field_dict('float', 'TT final circuits, U0 > 400 V', 's', 0.04, status_inactivate=False),
+                                            'disc_time_tt_dist' : get_field_dict('float', 'TT distribution circuits', 's', 1, status_inactivate=False)}}
 
 loadprofile_blank_fields = {'name': get_field_dict('str', 'Title', '', ''),
                             'name1': get_field_dict('str', 'Sub Title', '', '')}

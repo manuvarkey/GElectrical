@@ -23,6 +23,7 @@ import os
 # local files import
 from ..core import constants
 from ..core.paths import abs_path
+from ..core.fields import busbar_earthing_field
 from .element import ElementModel
 
 
@@ -55,7 +56,8 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
                        'n_btm':   self.get_field_dict('int', '#P(B)', '', 3, status_floating=True, status_enable=True, max_chars=2),
                        'width':   self.get_field_dict('int', 'Bay Width', 'pt', 12),
                        'DF':      self.get_field_dict('float', 'DF', '', 1),
-                       'r_grid':  self.get_field_dict('float', 'Earthing resistance', 'Ohm', 0),}
+                       'r_grid':  self.get_field_dict('float', 'Earth electrode resistance RA', 'Ohm', 0),}
+        self.fields['earthing_system'] = busbar_earthing_field()
         self.widths = []
         # Set parameters
         self.set_model_from_param()
