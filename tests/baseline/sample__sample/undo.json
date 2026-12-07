@@ -255,7 +255,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -379,7 +379,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -503,7 +503,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -697,7 +697,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'Transformer' element",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -949,7 +949,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -1073,7 +1073,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -1197,7 +1197,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -1321,7 +1321,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -1515,7 +1515,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -1639,7 +1639,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -1763,7 +1763,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -2015,7 +2015,7 @@
   {
    "label": "Undo Add draw element at '20'",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -2139,7 +2139,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Transformer' element",
    "model": {
-    "differences_vs_initial": 770,
+    "differences_vs_initial": 802,
     "sheets": [
      [
       [
@@ -2265,7 +2265,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -2389,7 +2389,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -2513,7 +2513,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -2765,7 +2765,7 @@
   {
    "label": "Undo Add draw element at '20'",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -2889,7 +2889,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Transformer' element",
    "model": {
-    "differences_vs_initial": 788,
+    "differences_vs_initial": 811,
     "sheets": [
      [
       [
@@ -3020,9 +3020,13 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/closed",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/custom",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/dcurve",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_param",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_tap",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/i0_percent",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/mag0_percent",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/mag0_rx",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/name/value",
@@ -3056,12 +3060,8 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/vn_lv_kv",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/xn_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/0/ports/0/0",
-  "/pages/proj_drawing_page_0.json/1/elements/0/ports/1/0",
-  "/pages/proj_drawing_page_0.json/1/elements/0/x",
-  "/pages/proj_drawing_page_0.json/1/elements/0/y",
-  "/pages/proj_drawing_page_0.json/1/elements/1/code",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/I0"
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/0/ports/0/0"
  ],
  "undo_all_restores_initial": false
 }

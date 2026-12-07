@@ -122,8 +122,11 @@ A1-B1 - Bus Bar
 | DF
 | 0.8
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -543,6 +546,21 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| IMD provided (IT)
+| False
+| 17
+| IMD internal impedance (IT)
+| 0 Ohm
+| 18
+| Additional leakage capacitance (IT)
+| 0 uF
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -566,21 +584,24 @@ M1 - Motor 3ph
 | Load Profile
 | Midrise Apartment - Building - Elevator
 | 7
+| Supply type
+| Fixed equipment
+| 8
 | Mechanical rated power
 | 7.5 kW
-| 8
+| 9
 | Efficiency at operating point
 | 88.1 %
-| 9
+| 10
 | Rated voltage (line-line)
 | 0.415 kV
-| 10
+| 11
 | Isc/In
 | 7.0
-| 11
+| 12
 | R/X
 | 0.42
-| 12
+| 13
 | Damage curve
 |
 Acceleration time : 5 s
@@ -723,6 +744,21 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
+| 29
+| IMD provided (IT)
+| False
+| 30
+| IMD internal impedance (IT)
+| 0 Ohm
+| 31
+| Additional leakage capacitance (IT)
+| 0 uF
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -793,30 +829,33 @@ W1 - Line (Custom Geometry)
 | 21
 | Damage curve
 |
+| 22
+| Circuit type
+| Auto
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 Triangular arrangement
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 80.0 sq.mm.
-| 24
+| 25
 | Conductor Diameter
 | 12.27 mm
-| 25
+| 26
 | D1
 | 0.9 m
-| 26
+| 27
 | D2
 | 0.6 m
-| 27
+| 28
 | Soil resistivity
 | 100 Ohm.m
 W2 - LV Cable (IEC)
@@ -892,68 +931,71 @@ W2 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.583 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Cables touching
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
 W3 - LV Cable (IEC)
@@ -1029,68 +1071,71 @@ W3 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.583 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D1 -
 Multi-core cable in ducts
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Ducts touching
-| 33
+| 34
 | # of cables in group
 | 1
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
 W4 - LV Cable (IEC)
@@ -1166,68 +1211,71 @@ W4 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.583 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Cables touching
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
 W5 - Bus Trunking
@@ -1285,28 +1333,31 @@ W5 - Bus Trunking
 | 16
 | Damage curve
 |
+| 17
+| Circuit type
+| Auto
 |
 | Additional parameters
 |
-| 17
+| 18
 | Rn
 | 0.057 Ohm/km
-| 18
+| 19
 | Xn
 | 0.017 Ohm/km
-| 19
+| 20
 | Rpe
 | 0.125 Ohm/km
-| 20
+| 21
 | Xp-pe
 | 0.1 Ohm/km
-| 21
+| 22
 | Icw (1s)
 | 30.0 kA
-| 22
+| 23
 | Ipk
 | 66.0 kA
-| 23
+| 24
 | Icw PE (1s)
 | 0 kA
 X1 - Load 3ph
@@ -1337,6 +1388,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Large Office - Building - Equipment
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -1368,6 +1422,9 @@ X2 - Load 1ph
 | 9
 | Load Profile
 | Midrise Apartment - Apartment - Equipment
+| 10
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -2361,6 +2418,9 @@ A1-B1 - Bus Bar
 | 9
 | Isc (L-G, min)
 | 13.64 kA
+| 10
+| Earthing system
+| TN-S (from T1)
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2368,6 +2428,9 @@ A1-Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2375,6 +2438,9 @@ A1-Q2 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2382,6 +2448,9 @@ A1-Q3 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2389,6 +2458,9 @@ A1-Q4 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A2-K1 - Contactor
 | Sl.No.
 | Description
@@ -2396,6 +2468,9 @@ A2-K1 - Contactor
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A2-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2403,6 +2478,9 @@ A2-Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2424,6 +2502,9 @@ G1 - External Grid
 | Pa: [0.0134 | μ: 0.0219 | 0.0307]
 Pb: [0.0112 | μ: 0.0181 | 0.0266]
 Pc: [0.0167 | μ: 0.0277 | 0.0383]
+| 6
+| Earthing system
+| TN-S
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -2438,6 +2519,15 @@ Q: [0.0003 | μ: 0.0013 | 0.0026]
 | 3
 | Vn
 | 0.415 kV
+| 4
+| Earthing system
+| TN-S (from T1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 20 A
 Q1 - Fuse
 | Sl.No.
 | Description
@@ -2445,6 +2535,9 @@ Q1 - Fuse
 | 1
 | Vn
 | 11.0 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 T1 - Transformer
 | Sl.No.
 | Description
@@ -2478,6 +2571,9 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | 9
 | P Loss (max)
 | 0.00088 MW
+| 10
+| Earthing system
+| TN-S
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2520,6 +2616,15 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | 12
 | Vn
 | 11.0 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| circuit above 1 kV: maximum disconnection time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2562,6 +2667,15 @@ Pc: [0.0001 | μ: 0.0007 | 0.0014]
 | 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from T1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, distribution circuit, In 63 A: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2604,6 +2718,15 @@ Pc: [0.0108 | μ: 0.0171 | 0.0249]
 | 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from T1)
+| 14
+| Disconnection time limit
+| 0.4 s
+| 15
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2646,6 +2769,15 @@ Pc: [0.0107 | μ: 0.0167 | 0.0241]
 | 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from T1)
+| 14
+| Disconnection time limit
+| 0.4 s
+| 15
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W5 - Bus Trunking
 | Sl.No.
 | Description
@@ -2688,6 +2820,15 @@ Pc: [0.011 | μ: 0.0179 | 0.0264]
 | 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from T1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, distribution circuit, In 80 A: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -2699,6 +2840,15 @@ Q: [0.024 | μ: 0.0375 | 0.054]
 | 2
 | PF
 | [0.8 | μ: 0.8 | 0.8]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 0.4 s
+| 5
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -2720,3 +2870,12 @@ X2 - Load 1ph
 | Pa: [0.0076 | μ: 0.0132 | 0.02]
 Pb: [0.0 | μ: 0.0 | 0.0]
 Pc: [0.0 | μ: 0.0 | 0.0]
+| 6
+| Earthing system
+| TN-S (from T1)
+| 7
+| Disconnection time limit
+| 0.4 s
+| 8
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A

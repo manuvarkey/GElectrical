@@ -1,10 +1,25 @@
 {
  "added": [
-  "/proj_fields/Information/drawing_field_logo"
+  "/proj_fields/Information/drawing_field_logo",
+  "/proj_fields/Rules Check/default_earthing_system",
+  "/proj_fields/Rules Check/disc_time_tn_120",
+  "/proj_fields/Rules Check/disc_time_tn_230",
+  "/proj_fields/Rules Check/disc_time_tn_400",
+  "/proj_fields/Rules Check/disc_time_tn_above",
+  "/proj_fields/Rules Check/disc_time_tn_dist",
+  "/proj_fields/Rules Check/disc_time_tt_120",
+  "/proj_fields/Rules Check/disc_time_tt_230",
+  "/proj_fields/Rules Check/disc_time_tt_400",
+  "/proj_fields/Rules Check/disc_time_tt_above",
+  "/proj_fields/Rules Check/disc_time_tt_dist",
+  "/proj_fields/Rules Check/sub_head_disc_times",
+  "/proj_fields/Rules Check/sub_head_earthing",
+  "/proj_fields/Rules Check/touch_voltage_limit",
+  "/proj_fields/Rules Check/tt_use_tn_times"
  ],
  "changed": [],
  "counts": {
-  "added": 1,
+  "added": 16,
   "changed": 0,
   "removed": 0
  },

@@ -72,8 +72,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -120,6 +123,21 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| IMD provided (IT)
+| False
+| 17
+| IMD internal impedance (IT)
+| 0 Ohm
+| 18
+| Additional leakage capacitance (IT)
+| 0 uF
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -193,55 +211,58 @@ W1 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 4.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1.0 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W2 - LV Cable (IEC)
@@ -317,55 +338,58 @@ W2 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1.0 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W3 - LV Cable (IEC)
@@ -441,55 +465,58 @@ W3 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 4.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1.0 xSph
-| 26
+| 27
 | Type
 | 1ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W4 - LV Cable (IEC)
@@ -565,55 +592,58 @@ W4 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1.0 xSph
-| 26
+| 27
 | Type
 | 1ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W5 - LV Cable (IEC)
@@ -689,58 +719,61 @@ W5 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 16.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1.0 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method D1 -
 Multi-core cable in ducts
 in the ground
-| 29
+| 30
 | Laying arrangement
 | Ducts touching
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ground temperature
 | 20 degC
-| 33
+| 34
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 34
+| 35
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 36
 | Additional DF
 | 1
 X1 - Load 3ph
@@ -771,6 +804,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -799,6 +835,9 @@ X2 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -827,6 +866,9 @@ X3 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X4 - Load 1ph
 | Sl.No.
 | Description
@@ -858,6 +900,9 @@ X4 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 X5 - Load 1ph
 | Sl.No.
 | Description
@@ -889,6 +934,9 @@ X5 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -1530,6 +1578,9 @@ B1 - Bus Bar
 | 14
 | Isc (L-G, min)
 | 13.91 kA
+| 15
+| Earthing system
+| TN-S (from G1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1549,6 +1600,9 @@ G1 - External Grid
 | 5
 | Pc
 | 0.0057 MW
+| 6
+| Earthing system
+| TN-S
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1583,6 +1637,15 @@ W1 - LV Cable (IEC)
 | 10
 | Vn
 | 0.415 kV
+| 11
+| Earthing system
+| TN-S (from G1)
+| 12
+| Disconnection time limit
+| 5 s
+| 13
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1617,6 +1680,15 @@ W2 - LV Cable (IEC)
 | 10
 | Vn
 | 0.415 kV
+| 11
+| Earthing system
+| TN-S (from G1)
+| 12
+| Disconnection time limit
+| 5 s
+| 13
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1651,6 +1723,15 @@ W3 - LV Cable (IEC)
 | 10
 | Vn
 | 0.415 kV
+| 11
+| Earthing system
+| TN-S (from G1)
+| 12
+| Disconnection time limit
+| 5 s
+| 13
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1685,6 +1766,15 @@ W4 - LV Cable (IEC)
 | 10
 | Vn
 | 0.415 kV
+| 11
+| Earthing system
+| TN-S (from G1)
+| 12
+| Disconnection time limit
+| 5 s
+| 13
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1719,6 +1809,15 @@ W5 - LV Cable (IEC)
 | 10
 | Vn
 | 0.415 kV
+| 11
+| Earthing system
+| TN-S (from G1)
+| 12
+| Disconnection time limit
+| 5 s
+| 13
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -1732,6 +1831,15 @@ X1 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -1745,6 +1853,15 @@ X2 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -1758,6 +1875,15 @@ X3 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X4 - Load 1ph
 | Sl.No.
 | Description
@@ -1777,6 +1903,15 @@ X4 - Load 1ph
 | 5
 | Pc
 | 0.0 MW
+| 6
+| Earthing system
+| TN-S (from G1)
+| 7
+| Disconnection time limit
+| 5 s
+| 8
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X5 - Load 1ph
 | Sl.No.
 | Description
@@ -1796,3 +1931,12 @@ X5 - Load 1ph
 | 5
 | Pc
 | 0.0 MW
+| 6
+| Earthing system
+| TN-S (from G1)
+| 7
+| Disconnection time limit
+| 5 s
+| 8
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time

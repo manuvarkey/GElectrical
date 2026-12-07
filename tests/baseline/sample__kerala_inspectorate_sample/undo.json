@@ -123,7 +123,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -181,7 +181,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -239,7 +239,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -323,7 +323,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -443,7 +443,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -501,7 +501,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -559,7 +559,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -617,7 +617,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -701,7 +701,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -759,7 +759,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -817,7 +817,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -937,7 +937,7 @@
   {
    "label": "Undo Add draw element at '11'",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -995,7 +995,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 498,
+    "differences_vs_initial": 531,
     "sheets": [
      [
       [
@@ -1055,7 +1055,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -1113,7 +1113,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -1171,7 +1171,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -1291,7 +1291,7 @@
   {
    "label": "Undo Add draw element at '11'",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -1349,7 +1349,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 376,
+    "differences_vs_initial": 398,
     "sheets": [
      [
       [
@@ -1409,7 +1409,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/code",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/background",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/border",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/in_service",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/name",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_min",
@@ -1424,6 +1428,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/vn_kv",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/x0x_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/x0x_min",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/0/ports/0/0",
   "/pages/proj_drawing_page_0.json/1/elements/0/ports/0/1",
   "/pages/proj_drawing_page_0.json/1/elements/0/x",
@@ -1434,6 +1439,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c0g_nf_per_km",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c0n_nf_per_km",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c_nf_per_km",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/conductor_cross_section",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/conductor_material",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe",
@@ -1446,16 +1452,10 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dims_d2",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dims_d3",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dims_dia",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/endtemp_degree",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/g_us_per_km",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_geom",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/insulation_material",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/laying_type",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/length_km",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/max_i_ka",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/name/value",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/parallel"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing"
  ],
  "undo_all_restores_initial": false
 }

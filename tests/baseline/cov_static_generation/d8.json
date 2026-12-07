@@ -1,7 +1,34 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/vn_kv",
-  "/proj_fields/Information/drawing_field_logo"
+  "/proj_fields/Information/drawing_field_logo",
+  "/proj_fields/Rules Check/default_earthing_system",
+  "/proj_fields/Rules Check/disc_time_tn_120",
+  "/proj_fields/Rules Check/disc_time_tn_230",
+  "/proj_fields/Rules Check/disc_time_tn_400",
+  "/proj_fields/Rules Check/disc_time_tn_above",
+  "/proj_fields/Rules Check/disc_time_tn_dist",
+  "/proj_fields/Rules Check/disc_time_tt_120",
+  "/proj_fields/Rules Check/disc_time_tt_230",
+  "/proj_fields/Rules Check/disc_time_tt_400",
+  "/proj_fields/Rules Check/disc_time_tt_above",
+  "/proj_fields/Rules Check/disc_time_tt_dist",
+  "/proj_fields/Rules Check/sub_head_disc_times",
+  "/proj_fields/Rules Check/sub_head_earthing",
+  "/proj_fields/Rules Check/touch_voltage_limit",
+  "/proj_fields/Rules Check/tt_use_tn_times"
  ],
  "changed": [
   {
@@ -116,7 +143,7 @@
   }
  ],
  "counts": {
-  "added": 2,
+  "added": 29,
   "changed": 22,
   "removed": 0
  },

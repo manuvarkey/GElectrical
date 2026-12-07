@@ -65,8 +65,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -93,8 +96,11 @@ B2 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -121,8 +127,11 @@ B3 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -149,8 +158,11 @@ B4 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -197,6 +209,21 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| IMD provided (IT)
+| False
+| 17
+| IMD internal impedance (IT)
+| 0 Ohm
+| 18
+| Additional leakage capacitance (IT)
+| 0 uF
 T1 - Transformer
 | Sl.No.
 | Description
@@ -292,6 +319,21 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
+| 29
+| IMD provided (IT)
+| False
+| 30
+| IMD internal impedance (IT)
+| 0 Ohm
+| 31
+| Additional leakage capacitance (IT)
+| 0 uF
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -362,33 +404,36 @@ W1 - Line (Custom Geometry)
 | 21
 | Damage curve
 |
+| 22
+| Circuit type
+| Auto
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 General geometry
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 95.0 sq.mm.
-| 24
+| 25
 | Conductor Diameter
 | 12.6 mm
-| 25
+| 26
 | D1
 | 1.2 m
-| 26
+| 27
 | D2
 | 1.2 m
-| 27
+| 28
 | D3
 | 1.2 m
-| 28
+| 29
 | Soil resistivity
 | 100 Ohm.m
 W2 - LV Cable (IEC)
@@ -464,68 +509,71 @@ W2 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 300.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.5 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 130.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 6.65 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Spaced one cable dia
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 25 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=0.95, Cg=0.8, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
 W3 - LV Cable (IEC)
@@ -601,68 +649,71 @@ W3 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 185.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.0 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 99.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 5.065 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Spaced one cable dia
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 25 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=0.95, Cg=0.8, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
 Bill of Quantities
@@ -1025,6 +1076,9 @@ B1 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 4.8 kA
+| 9
+| Earthing system
+| TN-S (from G1)
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -1053,6 +1107,9 @@ B2 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 9.78 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -1081,6 +1138,9 @@ B3 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 8.02 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -1109,6 +1169,9 @@ B4 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 0.83 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1122,6 +1185,9 @@ G1 - External Grid
 | 3
 | PF
 | 0.0
+| 4
+| Earthing system
+| TN-S
 T1 - Transformer
 | Sl.No.
 | Description
@@ -1138,6 +1204,9 @@ T1 - Transformer
 | 4
 | P loss
 | -0.0 MW
+| 5
+| Earthing system
+| TN-S
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -1166,6 +1235,15 @@ W1 - Line (Custom Geometry)
 | 8
 | Vn
 | 11.0 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| circuit above 1 kV: maximum disconnection time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1194,6 +1272,15 @@ W2 - LV Cable (IEC)
 | 8
 | Vn
 | 0.433 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, distribution circuit: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1222,3 +1309,12 @@ W3 - LV Cable (IEC)
 | 8
 | Vn
 | 0.433 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, distribution circuit: distribution time

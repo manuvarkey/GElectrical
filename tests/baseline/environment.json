@@ -1,5 +1,5 @@
 {
- "baseline_reason": "M1b: Python 3.14 / pandapower 3.5.6 / WeasyPrint 70.0; differences approved by owner 2026-11-26, see docs/migration/validation.md (2026-11-26 M1b entry)",
+ "baseline_reason": "M1b: Python 3.14 / pandapower 3.5.6 / WeasyPrint 70.0; differences approved by owner 2026-11-26, see docs/migration/validation.md (2026-11-26 M1b entry). Updated for ADR 0037 (earthing systems; results, rules and model files only), approved by owner 2026-12-08 (2026-12-08 ADR 0037 entry)",
  "dark_mode": false,
  "drawing_dpi": 150,
  "fonts": {

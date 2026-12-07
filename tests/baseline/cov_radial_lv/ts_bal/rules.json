@@ -480,6 +480,42 @@
    ]
   ],
   [
+   "Sources of a zone have the same earthing system (E-02)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "TN-S zone fed by a single source at a time (E-03)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Three phase load connected to three phase line\nElements: X3, M4, X2, X1",
    [
     [
@@ -545,6 +581,25 @@
        0,
        21
       ],
+      [
+       0,
+       18
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
        18

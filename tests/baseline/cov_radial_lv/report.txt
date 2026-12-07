@@ -58,6 +58,7 @@ G1 - External Grid
 K4 - Contactor
 M4 - Motor 3ph
 M6 - Motor 1ph
+Q0 - Switch
 Q1 - Circuit Breaker
 Q2 - Fuse
 Q3 - Circuit Breaker
@@ -73,6 +74,7 @@ W6 - LV Cable (IEC)
 X1 - Load 3ph
 X2 - Load 3ph
 X3 - Load 3ph
+X5 - Load 1ph
 Elements
 B1 - Bus Bar
 | Sl.No.
@@ -100,8 +102,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -148,6 +153,21 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| IMD provided (IT)
+| False
+| 17
+| IMD internal impedance (IT)
+| 0 Ohm
+| 18
+| Additional leakage capacitance (IT)
+| 0 uF
 K4 - Contactor
 | Sl.No.
 | Description
@@ -202,21 +222,24 @@ M4 - Motor 3ph
 | Load Profile
 | Flat
 | 7
+| Supply type
+| Fixed equipment
+| 8
 | Mechanical rated power
 | 5.5 kW
-| 8
+| 9
 | Efficiency at operating point
 | 85 %
-| 9
+| 10
 | Rated voltage (line-line)
 | 0.415 kV
-| 10
+| 11
 | Isc/In
 | 7
-| 11
+| 12
 | R/X
 | 0.42
-| 12
+| 13
 | Damage curve
 |
 Acceleration time : 5 s
@@ -247,18 +270,21 @@ M6 - Motor 1ph
 | Load Profile
 | Flat
 | 8
+| Supply type
+| Fixed equipment
+| 9
 | Mechanical rated power
 | 1.1 kW
-| 9
+| 10
 | Efficiency at operating point
 | 85 %
-| 10
+| 11
 | Rated voltage (line-neutral)
 | 0.24 kV
-| 11
+| 12
 | Isc/In
 | 5
-| 12
+| 13
 | Damage curve
 |
 Acceleration time : 3 s
@@ -590,6 +616,21 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
+| 29
+| IMD provided (IT)
+| False
+| 30
+| IMD internal impedance (IT)
+| 0 Ohm
+| 31
+| Additional leakage capacitance (IT)
+| 0 uF
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -663,55 +704,58 @@ W1 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W2 - Line (Custom Geometry)
@@ -784,30 +828,33 @@ W2 - Line (Custom Geometry)
 | 21
 | Damage curve
 |
+| 22
+| Circuit type
+| Auto
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 Triangular arrangement
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 50 sq.mm.
-| 24
+| 25
 | Conductor Diameter
 | 10 mm
-| 25
+| 26
 | D1
 | 0.9 m
-| 26
+| 27
 | D2
 | 0.6 m
-| 27
+| 28
 | Soil resistivity
 | 100 Ohm.m
 W3 - Bus Trunking
@@ -865,28 +912,31 @@ W3 - Bus Trunking
 | 16
 | Damage curve
 |
+| 17
+| Circuit type
+| Auto
 |
 | Additional parameters
 |
-| 17
+| 18
 | Rn
 | 0.1 Ohm/km
-| 18
+| 19
 | Xn
 | 0.1 Ohm/km
-| 19
+| 20
 | Rpe
 | 0.1 Ohm/km
-| 20
+| 21
 | Xp-pe
 | 0.5 Ohm/km
-| 21
+| 22
 | Icw (1s)
 | 1 kA
-| 22
+| 23
 | Ipk
 | 2 kA
-| 23
+| 24
 | Icw PE (1s)
 | 0 kA
 W4 - Line
@@ -977,6 +1027,9 @@ W4 - Line
 | 27
 | Damage curve
 |
+| 28
+| Circuit type
+| Auto
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1050,55 +1103,58 @@ W5 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W6 - LV Cable (IEC)
@@ -1174,55 +1230,58 @@ W6 - LV Cable (IEC)
 | 22
 | Damage curve
 |
+| 23
+| Circuit type
+| Auto
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 X1 - Load 3ph
@@ -1253,6 +1312,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -1281,6 +1343,9 @@ X2 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -1309,6 +1374,9 @@ X3 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X5 - Load 1ph
 | Sl.No.
 | Description
@@ -1340,6 +1408,9 @@ X5 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -2304,6 +2375,9 @@ B1 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 13.11 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2317,6 +2391,9 @@ G1 - External Grid
 | 3
 | PF
 | 0.91
+| 4
+| Earthing system
+| TN-S
 K4 - Contactor
 | Sl.No.
 | Description
@@ -2324,6 +2401,9 @@ K4 - Contactor
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 M4 - Motor 3ph
 | Sl.No.
 | Description
@@ -2340,6 +2420,15 @@ M4 - Motor 3ph
 | 4
 | Vn
 | 0.415 kV
+| 5
+| Earthing system
+| TN-S (from T1)
+| 6
+| Disconnection time limit
+| 5 s
+| 7
+| Disconnection time basis
+| TN, final circuit, fixed equipment, no protective device: distribution time
 M6 - Motor 1ph
 | Sl.No.
 | Description
@@ -2347,6 +2436,22 @@ M6 - Motor 1ph
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
+| 3
+| Disconnection time limit
+| 0.4 s
+| 4
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 10 A
+Q0 - Switch
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from G1)
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2354,6 +2459,9 @@ Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q2 - Fuse
 | Sl.No.
 | Description
@@ -2361,6 +2469,9 @@ Q2 - Fuse
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2368,6 +2479,9 @@ Q3 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2375,6 +2489,9 @@ Q5 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q6 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2382,6 +2499,9 @@ Q6 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 T1 - Transformer
 | Sl.No.
 | Description
@@ -2398,6 +2518,9 @@ T1 - Transformer
 | 4
 | P loss
 | 0.03001 MW
+| 5
+| Earthing system
+| TN-S
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2426,6 +2549,15 @@ W1 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
 W2 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2454,6 +2586,15 @@ W2 - Line (Custom Geometry)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W3 - Bus Trunking
 | Sl.No.
 | Description
@@ -2482,6 +2623,15 @@ W3 - Bus Trunking
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W4 - Line
 | Sl.No.
 | Description
@@ -2510,6 +2660,15 @@ W4 - Line
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, final circuit, fixed equipment, no protective device: distribution time
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2538,6 +2697,15 @@ W5 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 W6 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2566,6 +2734,15 @@ W6 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 10 A
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -2579,6 +2756,15 @@ X1 - Load 3ph
 | 3
 | PF
 | 0.9
+| 4
+| Earthing system
+| TN-S (from T1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -2592,6 +2778,15 @@ X2 - Load 3ph
 | 3
 | PF
 | 0.85
+| 4
+| Earthing system
+| TN-S (from T1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -2605,3 +2800,25 @@ X3 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from T1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
+X5 - Load 1ph
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from T1)
+| 2
+| Disconnection time limit
+| 0.4 s
+| 3
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
