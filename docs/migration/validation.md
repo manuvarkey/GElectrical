@@ -2413,3 +2413,18 @@ Rules that change: `cov_earthing` W4–W6, X3–X5 and `cov_multisheet` W1,
 W2, W12, W13, W21, X1, X12, X22, X23 now pass the disconnection and CPE
 rules that failed with RA in series. The IT zone L-G current is not a
 first-fault current in either version (ADR 0039 covers the second fault).
+
+## 2026-12-08 — `cov_earthing`: TT zone cables without a protective conductor
+
+Owner decision of 2026-12-08: the TT zone of the coverage project gets cables
+with CPE *None* (W5, W6), so the zone matches its label under ADR 0038 (the
+default CPE *Neutral* made it a metallic return to the source).
+`tools/baseline/build_earthing_project.py` changed; `cov_earthing.gepro`
+regenerated (a rebuild with the unchanged script first gave the same results
+as the committed file).
+
+| Check | Result |
+| --- | --- |
+| Capture of the rebuilt project against the ADR 0038 capture | L-G at the far ends of W5 and W6 (X4, X5): 0.564 / 0.328 kA → 0.005 / 0.0045 kA (max / min), the same as before ADR 0038 (RB 50 Ω in series; no electrode at the loads). W5, W6, X4, X5 fail the disconnection and minimum CPE rules again, as before ADR 0038. TT busbar B4 and the nodes before the cables keep 26.9 / 21.5 kA (fault at the source busbar) |
+| `tests/services/test_earthing_service.py` | 4 passed |
+| Baseline update | **not done** (pending owner approval with B01) |

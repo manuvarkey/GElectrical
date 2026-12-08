@@ -9,7 +9,8 @@ commands as the desktop editor) so it can be regenerated headless::
 
 Zones: TN-C with a TN-C-S busbar override (E-01 pass, E-04/E-05 failures,
 E-13), IT with an IMD and leakage capacitance (E-11, E-12), TT with and
-without an RCD (E-08, E-10), and two TN-S generators in parallel (E-03).
+without an RCD (E-08, E-10; cables without a protective conductor back to
+the source, ADR 0038), and two TN-S generators in parallel (E-03).
 Regenerate only on purpose and re-capture the baseline afterwards.
 """
 
@@ -90,11 +91,13 @@ def build(runtime):
     b3 = source_column(b, 400, 'G2', 'T2', 'B3',
                        {'earthing_system': 'IT', 'imd_provided': True, 'it_c_leak_uf': 1.0}, {'r_grid': 10})
     b.chain(b.bottom(b3, 0), [mcb('Q4', 32), cable('W4', 6), ('element_load', dict(ref='X3'))])
-    # TT supply: one outgoing circuit with an RCD, one without
+    # TT supply: one outgoing circuit with an RCD, one without. No protective
+    # conductor back to the source (CPE None): the earth fault current returns
+    # through earth (ADR 0038)
     b4 = source_column(b, 704, 'G3', 'T3', 'B4', {'earthing_system': 'TT'}, {'r_grid': 50})
-    b.chain(b.bottom(b4, 0), [rcd('Q5', 'RCCB', 0.3, 40), mcb('Q6', 16), cable('W5', 2.5),
+    b.chain(b.bottom(b4, 0), [rcd('Q5', 'RCCB', 0.3, 40), mcb('Q6', 16), cable('W5', 2.5, cpe='None'),
                               ('element_load', dict(ref='X4'))])
-    b.chain(b.bottom(b4, 1), [mcb('Q7', 16), cable('W6', 2.5), ('element_load', dict(ref='X5'))])
+    b.chain(b.bottom(b4, 1), [mcb('Q7', 16), cable('W6', 2.5, cpe='None'), ('element_load', dict(ref='X5'))])
     # Two TN-S generators in parallel on B5
     _, (g4,) = b.chain((1008, 40), [('element_generator', dict(ref='G4', earthing_system='TN-S'))])
     b5 = b.insert('element_busbar', b.bottom(g4), 0, ref='B5', n_top=2, n_btm=1)
