@@ -125,7 +125,7 @@ Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ 
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). <i>TN-C-S</i>: a utility supply with a combined PEN (for example PME) that is split into N and PE at the origin of the installation; the installation is TN-S from there.""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>). <i>TN-C-S</i>: a utility supply with a combined PEN (for example PME) that is split into N and PE at the origin of the installation; the installation is TN-S from there.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
@@ -180,7 +180,7 @@ Take values from manufacturer data or measurement. 0 means no additional capacit
 'oltc': '',
 'xn_ohm': """Impedance of the grounding reactor of the LV neutral. In an IT system this is the intentional neutral earthing impedance used for the first-fault current (0: no intentional impedance).""",
 'dcurve': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
@@ -218,8 +218,8 @@ Take values from manufacturer data or measurement. 0 means no additional capacit
 'sym_hv': '',
 'sym_mv': '',
 'sym_lv': '',
-'earthing_system_mv': """Earthing system of the installation supplied by the MV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
-'earthing_system_lv': """Earthing system of the installation supplied by the LV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'earthing_system_mv': """Earthing system of the installation supplied by the MV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>).""",
+'earthing_system_lv': """Earthing system of the installation supplied by the LV winding (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>).""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT. Applies to each IT winding.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
@@ -470,7 +470,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'xdss_pu': 'Subtransient generator reactance in per unit',
 'rdss_ohm': 'Subtransient generator resistence in ohm',
 'in_service': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>

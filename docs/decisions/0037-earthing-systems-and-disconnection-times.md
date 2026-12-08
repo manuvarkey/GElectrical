@@ -2,7 +2,8 @@
 
 - Status: Accepted (owner, 2026-12-08). Scope agreed with the owner on
   2026-12-07 and 2026-12-08 (decisions below). Table 41.1 defaults accepted
-  as drafted.
+  as drafted. **Under review** (owner, 2026-12-08): earth electrode
+  resistance in the earth-fault loop, see [§11](#11-open-for-review-earth-electrode-resistance-in-the-fault-loop).
 - Date: 2026-12-08
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md)
   (M6, gap 1, improvement 6),
@@ -65,11 +66,11 @@ Project settings:
 
 | Page | Field | Label | Values, default |
 | --- | --- | --- | --- |
-| Rules Check | `default_earthing_system` | Default earthing system | TN-S, TN-C, TN-C-S, TT, IT; TN-S |
+| Earthing (Rules Check before the 2026-12-08 review) | `default_earthing_system` | Default earthing system | TN-S, TN-C, TT, IT; TN-S |
 | Rules Check | `max_disc_time` (existing) | Maximum disconnection time, circuits above 1 kV | value unchanged (5 s default); now used only for circuits with U > 1 kV AC, where Table 41.1 does not apply |
-| Rules Check | `disc_time_table` | Disconnection times (Table 41.1) | editable table, section 3 |
-| Rules Check | `tt_use_tn_times` | TT: use TN times where Table 41.1 note applies | bool, False |
-| Rules Check | `touch_voltage_limit` | Conventional touch voltage limit U_L | V, 50; selection 50, 25 |
+| Earthing | `disc_time_table` | Disconnection times (Table 41.1) | editable table, section 3 |
+| Earthing | `tt_use_tn_times` | TT: use TN times where Table 41.1 note applies | bool, False |
+| Earthing | `touch_voltage_limit` | Conventional touch voltage limit U_L | V, 50; selection 50, 25 |
 
 Existing fields with a changed label or tooltip only (codes and values
 unchanged): busbar `r_grid` becomes *Earth electrode resistance R_A*;
@@ -206,9 +207,9 @@ the diagnostics on each change; Vue only renders it.
 - **Earthing zones panel**: one row per zone with system, sources, R_A, IMD,
   C_total, I_d and rule violations. Selecting a row selects the zone's
   elements.
-- **Settings**: *Rules Check* shows the editable Table 41.1 grid,
-  `tt_use_tn_times`, `touch_voltage_limit` and `max_disc_time` (circuits
-  above 1 kV).
+- **Settings**: the *Earthing* page shows the default system, the editable
+  Table 41.1 times, `tt_use_tn_times` and `touch_voltage_limit`; *Rules
+  Check* keeps `max_disc_time` (circuits above 1 kV).
 
 ### 7. Tooltips
 
@@ -271,7 +272,8 @@ results added in `ProjectModel.update_earthing_results` after
 `rulescheck.electrical_rules_check`. Tests: `tests/engine/test_earthing.py`.
 Details fixed during implementation:
 
-- **Table 41.1 settings** are ten float fields of the *Rules Check* page
+- **Table 41.1 settings** are ten float fields of the *Earthing* page (on
+  *Rules Check* until the 2026-12-08 review)
   (`disc_time_tn_120`, `_230`, `_400`, `_above`, `_dist`, and the same for
   `tt`) under the heading *Disconnection Times (IEC 60364-4-41 Table 41.1)*,
   not one table field; the settings dialog may lay them out as a grid.
@@ -345,6 +347,14 @@ Details fixed during implementation:
   transformer or generator of the installation it did not say where the PEN
   splits and behaved like TN-S; there it is TN-C at the source and TN-C-S on
   the busbar of the split. The project default no longer offers TN-C-S.
+- **Earthing settings page** (owner, 2026-12-08): the default earthing
+  system, UL, `tt_use_tn_times` and the Table 41.1 times move from *Rules
+  Check* to a new project settings page *Earthing* (after *Simulation*):
+  they are design inputs, not pass/fail limits. *Rules Check* keeps
+  `line_max_loss`, `max_voltage_drop` and `max_disc_time`. Field codes are
+  unchanged. Values stored on *Rules Check* by files of this branch are
+  dropped on load (unreleased) and the new defaults apply.
+  `earthing.earthing_settings` merges both pages for the engine.
 - **IT fields**: `imd_provided`, `z_imd_ohm` and `it_c_leak_uf` are shown
   only while a side of the source is set to *IT* (like the cable fields that
   follow the protective conductor choice). §2 said "resolved system"; the
@@ -367,6 +377,36 @@ Details fixed during implementation:
   services by `tools/baseline/build_earthing_project.py`: TN-C with a TN-C-S
   override, IT with IMD and leakage capacitance, TT with and without RCD,
   two TN-S generators in parallel.
+
+### 11. Open for review: earth electrode resistance in the fault loop
+
+*Proposed; to be investigated by the owner in a separate session. No change
+is implemented.*
+
+Current behaviour (legacy, unchanged by this ADR): a busbar `r_grid` (RA)
+adds 3·RA to the zero-sequence resistance of every node whose path to its
+source reaches that busbar before a transformer (`NetworkModel`
+`gnode_res_mapping`, parallel combination of several busbars;
+`PandaPowerModel.run_linetoground_sccalc`). The minimum line-to-ground
+current feeds the disconnection rules.
+
+Finding (2026-12-08): in TN systems, PME supplies included, the fault
+current returns through the PE/PEN conductor; earth electrodes are in
+parallel with that metallic path and carry almost none of it. Adding RA
+understates the minimum earth-fault current in TN zones (pessimistic
+disconnection checks).
+
+Proposal for review:
+
+- Add RA to the fault loop only for nodes whose resolved earthing system is
+  TT; ignore it in TN zones (RA stays an input of E-08 and E-11).
+- TT loop: RA + RB; the source electrode RB is not modelled. Either add RA
+  only (as now) and record RB as a gap, or add an RB field on sources.
+- Possible later rule: PME (grid TN-C-S) open-PEN restrictions for some
+  locations (for example BS 7671 for EV charging points).
+- Engineering results change in projects with `r_grid` on TN busbars:
+  needs before/after values on `sample_files/` and `tests/projects/` and
+  owner approval (regression baseline §6).
 
 ## Alternatives considered
 

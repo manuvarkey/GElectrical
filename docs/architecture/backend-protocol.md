@@ -262,7 +262,7 @@ Generated from the service registry
 | `project.save` | session | - | Save to the current file (atomic, previous file kept as ``.bak``) |
 | `project.save_as` | session | `path` | Save to a new file (``.gepro`` added when missing) |
 | `project.set_settings` | command | `values?`, `report?`, `preview?`, `if_revision?` | Change project settings (``{page: {code: value}}``) and, with ``report`` (``{definition, include_graphs}`` as ``report.set_definition``), the report definition; one undo entry |
-| `project.settings` | query | - | Project settings pages (Information, Simulation, Reports, Rules Check) |
+| `project.settings` | query | - | Project settings pages (Information, Simulation, Earthing, Reports, Rules Check) |
 | `project.state` | query | - | Session state: path, revision, dirty flag, history, sheets, analysis |
 | `protection.coordination` | query | `uids` | Coordination view of a selection (legacy order): line and ground graphs (items with role, element uid and curve) and one tab per curve model with the element's curve fields and the model parameters; ``labels`` names each element and node by uid (reference and type). Result node keys (``N[...]``) in ``uids`` add the node's short circuit currents (symmetrical and line to ground, minimum and maximum) from the current analysis; their items carry the node key as ``uid``, and ``hidden`` is true for the node markers other than its largest and smallest current (shown at first). |
 | `protection.curve_field` | query | `uid`, `curve` | A curve field of the properties pane (legacy data field view): the stored curve, its parameter fields and whether a data file may replace it |

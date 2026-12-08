@@ -393,6 +393,23 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                              'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
                              'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
 
+                             # Earthing systems and disconnection times (ADR 0037); before the
+                             # 2026-12-08 review on the Rules Check page (stored values there are dropped)
+                             'Earthing':{'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=[s for s in constants.EARTHING_SYSTEMS if s != 'TN-C-S'], status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
+                                        'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='Touch voltage limit for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL. 50 V in normal conditions; 25 V for special locations (IEC 60364 Part 7).'),
+                                        'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='Use the TN times for TT circuits where disconnection is by an overcurrent device and all extraneous-conductive-parts are connected to the protective equipotential bonding (IEC 60364-4-41 Table 41.1 note).'),
+                                        'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
+                                        'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
+                                        'disc_time_tn_230' : get_field_dict('float', 'TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.4, status_inactivate=False),
+                                        'disc_time_tn_400' : get_field_dict('float', 'TN final circuits, 253 V < U0 ≤ 400 V', 's', 0.2, status_inactivate=False),
+                                        'disc_time_tn_above' : get_field_dict('float', 'TN final circuits, U0 > 400 V', 's', 0.1, status_inactivate=False),
+                                        'disc_time_tn_dist' : get_field_dict('float', 'TN distribution circuits', 's', 5, status_inactivate=False),
+                                        'disc_time_tt_120' : get_field_dict('float', 'TT final circuits, 50 V < U0 ≤ 120 V', 's', 0.3, status_inactivate=False),
+                                        'disc_time_tt_230' : get_field_dict('float', 'TT final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.2, status_inactivate=False),
+                                        'disc_time_tt_400' : get_field_dict('float', 'TT final circuits, 253 V < U0 ≤ 400 V', 's', 0.07, status_inactivate=False),
+                                        'disc_time_tt_above' : get_field_dict('float', 'TT final circuits, U0 > 400 V', 's', 0.04, status_inactivate=False),
+                                        'disc_time_tt_dist' : get_field_dict('float', 'TT distribution circuits', 's', 1, status_inactivate=False)},
+
                              'Reports':{'export_elements' : get_field_dict('bool', 'Export elements', '', True, status_inactivate=False),
                                         'export_boq' : get_field_dict('bool', 'Export BOQ', '', True, status_inactivate=False),
                                         'export_loadprofiles' : get_field_dict('bool', 'Export load profiles', '', True, status_inactivate=False),
@@ -400,24 +417,8 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                         'export_graphs' : get_field_dict('bool', 'Include graphs in report', '', False, status_inactivate=False),},
                              
                              'Rules Check':{'line_max_loss' : get_field_dict('float', 'Maximum line loss', '%', 3, status_inactivate=False),
-                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit for circuits with a nominal voltage above 1 kV AC, which IEC 60364-4-41 does not cover. Circuits up to 1 kV use the Table 41.1 times below.'),
-                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False),
-                                            # Earthing systems and disconnection times (ADR 0037)
-                                            'sub_head_earthing' : get_field_dict('heading', 'Earthing Systems', '', '', status_inactivate=False),
-                                            'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=[s for s in constants.EARTHING_SYSTEMS if s != 'TN-C-S'], status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
-                                            'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='Touch voltage limit for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL. 50 V in normal conditions; 25 V for special locations (IEC 60364 Part 7).'),
-                                            'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='Use the TN times for TT circuits where disconnection is by an overcurrent device and all extraneous-conductive-parts are connected to the protective equipotential bonding (IEC 60364-4-41 Table 41.1 note).'),
-                                            'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
-                                            'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
-                                            'disc_time_tn_230' : get_field_dict('float', 'TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.4, status_inactivate=False),
-                                            'disc_time_tn_400' : get_field_dict('float', 'TN final circuits, 253 V < U0 ≤ 400 V', 's', 0.2, status_inactivate=False),
-                                            'disc_time_tn_above' : get_field_dict('float', 'TN final circuits, U0 > 400 V', 's', 0.1, status_inactivate=False),
-                                            'disc_time_tn_dist' : get_field_dict('float', 'TN distribution circuits', 's', 5, status_inactivate=False),
-                                            'disc_time_tt_120' : get_field_dict('float', 'TT final circuits, 50 V < U0 ≤ 120 V', 's', 0.3, status_inactivate=False),
-                                            'disc_time_tt_230' : get_field_dict('float', 'TT final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.2, status_inactivate=False),
-                                            'disc_time_tt_400' : get_field_dict('float', 'TT final circuits, 253 V < U0 ≤ 400 V', 's', 0.07, status_inactivate=False),
-                                            'disc_time_tt_above' : get_field_dict('float', 'TT final circuits, U0 > 400 V', 's', 0.04, status_inactivate=False),
-                                            'disc_time_tt_dist' : get_field_dict('float', 'TT distribution circuits', 's', 1, status_inactivate=False)}}
+                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit for circuits with a nominal voltage above 1 kV AC, which IEC 60364-4-41 does not cover. Circuits up to 1 kV use the Table 41.1 times of the Earthing page.'),
+                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False)}}
 
 loadprofile_blank_fields = {'name': get_field_dict('str', 'Title', '', ''),
                             'name1': get_field_dict('str', 'Sub Title', '', '')}

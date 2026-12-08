@@ -2360,3 +2360,12 @@ Owner decisions of 2026-12-08: circuit type override on protective devices, TN-C
 | Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` (18), `report.txt` (10), `undo.json` (13), `d8.json` (15): the moved `circuit_type` field, the source selection lists and component table row numbers; results unchanged; drawings, `status.json` and `environment.json` restored |
 | `pixi run -e test test` | 692 passed, 13 skipped |
 | `npm run check` | passed |
+
+## 2026-12-08 — Earthing settings page; ADR 0037 §11 under review
+
+Owner decisions of 2026-12-08: the earthing settings move to a new project settings page *Earthing*; values stored on *Rules Check* by earlier files are dropped. ADR 0037 §11 (earth electrode resistance in the fault loop) marked for review; nothing implemented.
+
+| Check | Result |
+| --- | --- |
+| Tests, baseline capture, `npm run check`, e2e | **not run** (owner asked not to run tests in this step). Expected: the baseline `model.json`/`report.txt` of projects that store project fields may need a re-capture for the page move; results should not change |
+| `python -m modern.backend --write-docs` | regenerated (`project.settings` summary) |

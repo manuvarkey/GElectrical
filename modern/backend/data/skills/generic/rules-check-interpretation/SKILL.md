@@ -12,10 +12,11 @@ Passed`). Each message lists the element
 `uids` (and node keys) it refers to. Results must be current (`stale` false).
 The rules check needs power flow and both short circuit calculations
 (`run_analysis` with `powerflow`, `sc_sym`, `sc_gf`, then `run_rules_check`
-or `rules_check: true`). Limits come from the project settings page
-`Rules Check` (`line_max_loss` %, `max_voltage_drop` %, the Table 41.1
-disconnection times `disc_time_tn_*`/`disc_time_tt_*`, `max_disc_time` s for
-circuits above 1 kV, `default_earthing_system`, `touch_voltage_limit` V).
+or `rules_check: true`). Limits come from the project settings pages
+`Rules Check` (`line_max_loss` %, `max_voltage_drop` %, `max_disc_time` s for
+circuits above 1 kV) and `Earthing` (`default_earthing_system`,
+`touch_voltage_limit` V, `tt_use_tn_times`, the Table 41.1 disconnection
+times `disc_time_tn_*`/`disc_time_tt_*`).
 
 Report findings to the user with the element references; propose changes
 and make them only when asked. State the limits and assumptions you used.

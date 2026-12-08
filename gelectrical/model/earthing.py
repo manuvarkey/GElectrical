@@ -89,6 +89,13 @@ def _value(element, code, default=None):
     return default if field is None else field['value']
 
 
+def earthing_settings(project_fields):
+    """Settings of :class:`EarthingModel` and :func:`earthing_rules_check`
+    from the full project fields: the Earthing page (system default, UL,
+    Table 41.1 times) and the Rules Check page (``max_disc_time`` above 1 kV)"""
+    return {**project_fields['Rules Check'], **project_fields['Earthing']}
+
+
 class EarthingModel:
     """Earthing system of every node of a network (ADR 0037 section 2)"""
 

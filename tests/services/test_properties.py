@@ -405,7 +405,7 @@ def test_curve_field_and_curve_file(runtime, tmp_path):
 
 def test_project_settings_pages_and_one_entry(runtime):
     pages = runtime.call('project.settings')['pages']
-    assert list(pages) == ['Information', 'Simulation', 'Reports', 'Rules Check']
+    assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Reports', 'Rules Check']
     result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
                                                               'Rules Check': {'max_disc_time': '0.4*10'}}})
     assert result['label'] == 'Update project settings'

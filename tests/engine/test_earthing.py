@@ -20,7 +20,7 @@ def new(code, **values):
 
 
 def rules_settings(**values):
-    settings = fields.new_project_settings()['Rules Check']
+    settings = em.earthing_settings(fields.new_project_settings())
     for key, value in values.items():
         settings[key]['value'] = value
     return settings
@@ -408,6 +408,10 @@ def test_old_files_load_with_defaults():
                       'fields': {'ref': {'value': 'B1'}, 'r_grid': {'value': 4}}})
     assert busbar.fields['earthing_system']['value'] == constants.EARTHING_INHERIT
     settings = fields.update_fields_dict(fields.new_project_settings(),
-                                         {'Rules Check': {'max_disc_time': {'value': 3, 'type': 'float'}}})
+                                         {'Rules Check': {'max_disc_time': {'value': 3, 'type': 'float'},
+                                                          # Earthing settings stored on Rules Check before the
+                                                          # Earthing page are dropped: the new defaults apply
+                                                          'default_earthing_system': {'value': 'TT', 'type': 'str'}}})
     assert settings['Rules Check']['max_disc_time']['value'] == 3
-    assert settings['Rules Check']['default_earthing_system']['value'] == 'TN-S'
+    assert 'default_earthing_system' not in settings['Rules Check']
+    assert settings['Earthing']['default_earthing_system']['value'] == 'TN-S'

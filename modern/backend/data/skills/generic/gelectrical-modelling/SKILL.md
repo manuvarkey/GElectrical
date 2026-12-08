@@ -67,9 +67,10 @@ right).
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,
-  `Simulation`, `Reports`, `Rules Check`) hold the analysis options, LV voltage
-  tolerance (`lv_tol_percent`), grid frequency, fault impedance and rules
-  check limits.
+  `Simulation`, `Earthing`, `Reports`, `Rules Check`) hold the analysis
+  options, LV voltage tolerance (`lv_tol_percent`), grid frequency, fault
+  impedance, the earthing defaults and disconnection times, and rules check
+  limits.
 
 ## Edit recipe
 

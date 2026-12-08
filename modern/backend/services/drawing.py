@@ -189,14 +189,13 @@ def earthing(ctx):
     """Earthing systems of the document (ADR 0037), from the topology only (no analysis):
     resolved system, origin and region per element; regions (``zones``: an earthing zone
     split at its busbar overrides) with their sources; busbar overrides"""
-    from gelectrical.model.earthing import EarthingModel
+    from gelectrical.model.earthing import EarthingModel, earthing_settings
     project = ctx.project
     networkmodel = NetworkModel(project)
     networkmodel.setup_base_elements()
     networkmodel.setup_global_nodes()
     networkmodel.build_graph_model()
-    rules_settings = project.get_project_fields(page='Rules Check')
-    model = EarthingModel(networkmodel, rules_settings)
+    model = EarthingModel(networkmodel, earthing_settings(project.get_project_fields(full=True)))
     uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
     # Regions: a zone (ends at transformers) split at its busbar overrides; the
     # elements of one region share the system and the element that sets it

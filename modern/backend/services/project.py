@@ -116,7 +116,7 @@ def save_as(ctx, path):
 
 @query('project.settings')
 def settings(ctx):
-    """Project settings pages (Information, Simulation, Reports, Rules Check)"""
+    """Project settings pages (Information, Simulation, Earthing, Reports, Rules Check)"""
     fields = ctx.project.get_project_fields(full=True)
     defaults = default_project_fields(ctx.session.program_settings.get('Defaults'))
     return {'pages': {page: {'fields': fields_schema(page_fields), 'values': field_values(page_fields),
