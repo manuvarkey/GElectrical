@@ -869,6 +869,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         for (i0, i1, A, m) in current_model:
             if Sph > i0 and Sph <= i1:
                 Imax += A*Sph**m
+        Imax_phase = Imax  # Table rating of the phase conductor
         if (self.fields['type_of_cable']['value'] != '1ph'
                 and i_nuetral_frac >= neutral_xsec_times):  # Case when current rating based on neutral conductor
             Imax = Imax if i_nuetral_frac == 0 else Imax*neutral_xsec_times/i_nuetral_frac
@@ -977,6 +978,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['max_i_ka']['value'] = Imax/1000
         self.fields['df']['value'] = round(self.fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
         self.fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
+        # Current rating of the neutral conductor of one circuit (ADR 0040):
+        # phase table rating times the neutral size, with the derating of
+        # the cable. Consistent with the sizing above, where the phase rating
+        # is limited to Imax*neutral_xsec/(3*h) when the neutral governs.
+        if neutral_xsec_times > 0:
+            self.neutral_rating_ka = Imax_phase*neutral_xsec_times*self.fields['df']['value']/1000
+        else:
+            self.neutral_rating_ka = 0
         
         self.fields['phase_sc_current_rating']['value'] = round(phase_sc_current_rating/1000, 3)
         self.fields['armour_sc_current_rating']['value'] = round(armour_sc_current_rating/1000, 3)

@@ -116,6 +116,9 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 * - 7
   - Bus trunking peak withstand current > Peak fault current
   - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
+* - 8
+  - Neutral current < Neutral conductor rating
+  - For IEC cables with a neutral conductor, when the power flow is run as a three-phase (asymmetric) power flow: checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).
 ```
 
 ### Rules for Transformers

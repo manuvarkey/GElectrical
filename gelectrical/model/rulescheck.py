@@ -138,6 +138,13 @@ electrical_rules = {
                     # (IEC 60364-5-54 543.1.2)
                     ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
+# Neutral current IN = power-flow neutral current and 3rd-harmonic current
+# 3*h*I (rms sum, different frequencies) against the neutral rating
+# (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
+# match fails without the i_n_ka_max result.
+'Neutral current < Neutral conductor rating': ("(arg1[0]**2 + (3*arg1[1]/100*arg1[2])**2)**0.5 <= arg1[3]",
+                    (['element_line_cable'], "e.r.i_n_ka_max >= 0 and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')", 'all'),
+                    ('self', 'e.r.i_n_ka_max, e.f.perc_3rd_harm, e.r.i_ka_max, e.neutral_rating_ka * e.f.parallel')),
 'Bus trunking peak withstand current > Peak fault current': ("arg1 >= arg2",
                     (['element_line_bus'], 'True', 'all'),
                     ('self', 'e.f.i_pk * e.f.parallel * 1000'),

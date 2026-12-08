@@ -1,6 +1,7 @@
 # 0040. Neutral conductor current and overload check
 
-- Status: Accepted (owner, 2026-12-08). Not implemented.
+- Status: Accepted (owner, 2026-12-08). Implemented 2026-12-08 (see
+  [Implementation](#implementation)).
 - Date: 2026-12-08
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md)
   (gap 8, M4), [ADR 0038](0038-earth-fault-return-path-and-epr.md)
@@ -32,6 +33,10 @@ What is missing:
 
 The neutral overload rule fails (not a warning).
 
+The power-flow and 3rd-harmonic neutral currents combine as a
+root-sum-square, not an arithmetic sum: they have different frequencies
+(owner, 2026-12-08, during implementation).
+
 ### 1. Neutral current result
 
 Read `i_n_ka` (and the from/to values) of the asymmetric power flow into
@@ -41,9 +46,9 @@ current; the result is not added there.
 
 ### 2. Neutral overload rule
 
-- Neutral current I_N = the power-flow neutral current plus the 3rd-harmonic
-  neutral current of the line (`perc_3rd_harm`: 3 × the 3rd-harmonic phase
-  current, as in the cable sizing).
+- Neutral current I_N = √(I_N,pf² + I_N,h3²): the power-flow neutral current
+  and the 3rd-harmonic neutral current of the line (`perc_3rd_harm`: 3 × the
+  3rd-harmonic phase current, as in the cable sizing), root-sum-square.
 - Neutral rating = the current rating of the neutral conductor, from the
   phase rating and `neutral_xsec`, consistent with the existing sizing code.
 - Rule: I_N ≤ neutral rating, lines with a neutral (`neutral_xsec` > 0 or
@@ -74,3 +79,30 @@ current; the result is not added there.
 - Unit test: an unbalanced load set with a reduced neutral, neutral current
   against a hand calculation, rule pass and fail.
 - Regression baseline: new results and rules entries listed and approved.
+
+## Implementation
+
+*Current* (2026-12-08).
+
+- `model/pandapower.py`: line results `i_ka_max` (largest phase current) and
+  `i_n_ka_max` (neutral current, pandapower `i_n_ka`, the larger of the two
+  ends) of the asymmetric power flow, with and without diversity; time series
+  log `i_a_ka`..`i_n_ka` and give graphs `i_ka`, `i_n_ka` with their maxima.
+  Both are totals over the parallel circuits. The separate from/to neutral
+  currents are not shown.
+- `LTCableIEC.neutral_rating_ka` (instance attribute, not a stored field):
+  phase table rating × `neutral_xsec` × `df`, per circuit; 0 without a
+  neutral.
+- Rule *Neutral current < Neutral conductor rating* in `model/rulescheck.py`:
+  `element_line_cable` with `neutral_xsec` > 0 or CPE *Neutral*, only when
+  `i_n_ka_max` exists (asymmetric power flow). The rating is multiplied by
+  `parallel`.
+- Time series: the rule combines the maxima of I_N,pf and of the phase
+  current over the time steps, which may come from different steps; the
+  result is on the safe side.
+- Other line classes have no neutral data and are not checked.
+- Tests: `tests/engine/test_neutral_current.py` (rating, rule pass/fail,
+  skip conditions), `tests/services/test_neutral_current_flow.py` (single
+  phase load: I_N = I_a, power flow and time series, rule fail and pass).
+- Regression baseline: new results in the `*_3ph` modes and new rules
+  entries only (validation log, 2026-12-08).

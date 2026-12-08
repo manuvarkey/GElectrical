@@ -42,6 +42,8 @@ evidence in the [validation log](migration/validation.md).
 
 ### E01 Neutral current and overload rule
 
+- **Status:** implemented 2026-12-08 on `feat/earthing-systems`; baseline
+  update pending owner approval (with B01).
 - **ADR:** [0040](decisions/0040-neutral-current-and-overload.md).
 - **Scope:** read `res_line_3ph.i_n_ka` (and from/to values) into the line
   results of the asymmetric power flow, with diversity and time series

@@ -877,6 +877,12 @@ class PandaPowerModel:
                         element_result['pl_perc_max'] = get_field_dict('float', '% P Loss', '%',
                             percentage_3_3_func(result['pl_a_mw'], result['pl_b_mw'], result['pl_c_mw'],
                                                 result['p_a_from_mw'], result['p_b_from_mw'], result['p_c_from_mw'], 2))
+                        # Phase and neutral currents, all parallel circuits
+                        # (ADR 0040; i_n_ka is the larger of the two ends)
+                        element_result['i_ka_max'] = get_field_dict('float', 'I (max phase)', 'kA',
+                            R(max(result['i_a_ka'], result['i_b_ka'], result['i_c_ka']), 4))
+                        element_result['i_n_ka_max'] = get_field_dict('float', 'IN', 'kA',
+                            R(result['i_n_ka'], 4))
                 else:
                     if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
                         element_result['p_mw'] = get_field_dict(
@@ -1258,6 +1264,10 @@ class PandaPowerModel:
                         log_variables.append(('res_'+elementcode+'_3ph', 'pl_c_mw'))
                         log_variables.append(('res_'+elementcode+'_3ph', 'ql_c_mvar'))
                         log_variables.append(('res_'+elementcode+'_3ph', 'loading_percent'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_a_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_b_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_c_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_n_ka'))
                     # elif elementcode == 'gen':
                     #     log_variables.append(('res_'+elementcode, 'p_mw'))
                     #     log_variables.append(('res_'+elementcode, 'q_mvar'))
@@ -1630,6 +1640,12 @@ class PandaPowerModel:
                         combine_graphdata(element_result, elementcode, ['pl_perc', element_id, '% P Loss', '%', 2, None],
                             ['pl_a_mw', 'pl_b_mw', 'pl_c_mw', 'p_a_from_mw', 'p_b_from_mw', 'p_c_from_mw'],
                             percentage_3_3_func, stat_fields=['max'])
+                        # Phase and neutral currents, maximum over the time steps (ADR 0040)
+                        combine_graphdata(element_result, elementcode, ['i_ka', element_id, 'I (max phase)', 'kA', 4, None],
+                            ['i_a_ka', 'i_b_ka', 'i_c_ka'], maxfunc, stat_fields=['max'])
+                        set_graphdata(element_result, elementcode, [['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']])
+                        set_graph_data_stats(element_result, elementcode, [
+                            ['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']], fields=['max'])
                 else:
                     if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
                         set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
