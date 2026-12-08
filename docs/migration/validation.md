@@ -2369,3 +2369,14 @@ Owner decisions of 2026-12-08: the earthing settings move to a new project setti
 | --- | --- |
 | Tests, baseline capture, `npm run check`, e2e | **not run** (owner asked not to run tests in this step). Expected: the baseline `model.json`/`report.txt` of projects that store project fields may need a re-capture for the page move; results should not change |
 | `python -m modern.backend --write-docs` | regenerated (`project.settings` summary) |
+
+## 2026-12-08 — Earthing settings read in place; settings page order in the desktop app
+
+Owner decisions of 2026-12-08: engine code reads fields at their current place; compatibility with older files only at load time (project and element fields laid over the current defaults). `earthing_settings` (merge of *Rules Check* and *Earthing*) removed: `EarthingModel` takes the full project fields, `earthing_rules_check` takes UL from the model, the rules check gets *Rules Check* only. Default-value fallbacks for fields every element class of the rule has removed (`earthing.py`, report earthing table, `drawing.earthing`). Tauri shell: `serde_json` `preserve_order`, so JSON objects keep the backend key order (the settings pages showed alphabetically, *Earthing* first).
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 673 passed, 14 skipped, 18 failed: all regression baseline projects, from the page move of the previous entry (stored baseline has the earthing fields under *Rules Check*) |
+| Baseline capture at `HEAD` and with this change (all 18 projects) | byte-identical: no result change |
+| `cargo check` (`modern/src-tauri/`) | passed |
+| Baseline re-capture, `npm run check`, e2e, packaged app page order | **not run** (re-capture deferred by the owner until the open fixes are in) |

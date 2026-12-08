@@ -156,7 +156,7 @@ def earthing_zones_table(project):
     """Earthing zones of the last analysis (ADR 0037): HTML table, or None"""
     import html
     networkmodel = project.networkmodel
-    earthing = getattr(networkmodel, 'earthing', None) if networkmodel is not None else None
+    earthing = networkmodel.earthing if networkmodel is not None else None
     if earthing is None or not earthing.zones:
         return None
     rows = []
@@ -167,8 +167,8 @@ def earthing_zones_table(project):
         refs = ', '.join(source.fields['ref']['value'] for source in sources)
         system = zone['system'] + (' (sources differ)' if zone['conflict'] else '')
         if zone['system'] == 'IT':
-            imd = 'Yes' if any(source.fields.get('imd_provided', {}).get('value') for source in sources) else 'No'
-            c_leak = '%g' % sum(source.fields.get('it_c_leak_uf', {}).get('value') or 0 for source in sources)
+            imd = 'Yes' if any(source.fields['imd_provided']['value'] for source in sources) else 'No'
+            c_leak = '%g' % sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources)
         else:
             imd, c_leak = '-', '-'
         rows.append((len(rows) + 1, system, refs, imd, c_leak))

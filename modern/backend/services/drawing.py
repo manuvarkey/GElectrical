@@ -189,13 +189,13 @@ def earthing(ctx):
     """Earthing systems of the document (ADR 0037), from the topology only (no analysis):
     resolved system, origin and region per element; regions (``zones``: an earthing zone
     split at its busbar overrides) with their sources; busbar overrides"""
-    from gelectrical.model.earthing import EarthingModel, earthing_settings
+    from gelectrical.model.earthing import EarthingModel
     project = ctx.project
     networkmodel = NetworkModel(project)
     networkmodel.setup_base_elements()
     networkmodel.setup_global_nodes()
     networkmodel.build_graph_model()
-    model = EarthingModel(networkmodel, earthing_settings(project.get_project_fields(full=True)))
+    model = EarthingModel(networkmodel, project.get_project_fields(full=True))
     uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
     # Regions: a zone (ends at transformers) split at its busbar overrides; the
     # elements of one region share the system and the element that sets it
@@ -235,8 +235,8 @@ def earthing(ctx):
                       'override': override is not None, 'parent': override['parent'] if override else None,
                       'sources': [uid[key] for key in source_keys],
                       'source_refs': [source.fields['ref']['value'] for source in sources],
-                      'imd_provided': any(source.fields.get('imd_provided', {}).get('value') for source in sources),
-                      'c_leak_uf': sum(source.fields.get('it_c_leak_uf', {}).get('value') or 0 for source in sources),
+                      'imd_provided': any(source.fields['imd_provided']['value'] for source in sources),
+                      'c_leak_uf': sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources),
                       'elements': sorted(region['members'])})
     overrides = []
     for ekey, override in sorted(model.overrides.items()):

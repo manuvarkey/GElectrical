@@ -356,7 +356,7 @@ def electrical_rules_check(network, sim_settings, rules_settings):
     # Earthing rules E-01 to E-13 (ADR 0037)
     results_dict_warning = dict()
     if network.earthing is not None:
-        for caption, entry in earthing_rules_check(network, network.earthing, rules_settings).items():
+        for caption, entry in earthing_rules_check(network, network.earthing).items():
             if entry['pass']:
                 results_dict_pass[caption] = entry['pass']
             if entry['fail']:

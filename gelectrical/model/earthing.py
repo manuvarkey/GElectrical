@@ -84,25 +84,24 @@ WARNING = 'warning'
 PASS = 'pass'
 
 
-def _value(element, code, default=None):
+def _value(element, code):
+    """Value of field ``code``; None for element classes without it (lines
+    without a CPE or neutral size, transformers without in_service)"""
     field = element.fields.get(code)
-    return default if field is None else field['value']
-
-
-def earthing_settings(project_fields):
-    """Settings of :class:`EarthingModel` and :func:`earthing_rules_check`
-    from the full project fields: the Earthing page (system default, UL,
-    Table 41.1 times) and the Rules Check page (``max_disc_time`` above 1 kV)"""
-    return {**project_fields['Rules Check'], **project_fields['Earthing']}
+    return None if field is None else field['value']
 
 
 class EarthingModel:
     """Earthing system of every node of a network (ADR 0037 section 2)"""
 
-    def __init__(self, network, rules_settings):
+    def __init__(self, network, project_fields):
+        """``project_fields``: all project settings pages. The *Earthing* page
+        gives the default system, UL and the Table 41.1 times; *Rules Check*
+        the maximum disconnection time of circuits above 1 kV"""
         self.network = network
-        self.settings = {code: field['value'] for code, field in rules_settings.items()}
-        self.default_system = self.settings.get('default_earthing_system', 'TN-S')
+        self.settings = {code: field['value'] for code, field in project_fields['Earthing'].items()}
+        self.max_disc_time = project_fields['Rules Check']['max_disc_time']['value']
+        self.default_system = self.settings['default_earthing_system']
         self.zones = []  # [{'nodes', 'anchors': [(node, ekey, system)], 'system', 'conflict'}]
         self.node_zone = dict()  # gnode -> zone index
         self.node_system = dict()  # gnode -> system (None: no source)
@@ -127,12 +126,12 @@ class EarthingModel:
                 for u, v, data in net.graph.edges(gnodes[0], data=True):
                     if data.get('key') == ekey:
                         node = v if u == gnodes[0] else u
-                        anchors.append((node, ekey, self.source_system(_value(element, 'earthing_system'))))
+                        anchors.append((node, ekey, self.source_system(element.fields['earthing_system']['value'])))
             elif element.code == 'element_transformer' and len(gnodes) == 2:
-                anchors.append((gnodes[1], ekey, self.source_system(_value(element, 'earthing_system'))))
+                anchors.append((gnodes[1], ekey, self.source_system(element.fields['earthing_system']['value'])))
             elif element.code == 'element_transformer3w' and len(gnodes) == 3:
-                anchors.append((gnodes[1], ekey, self.source_system(_value(element, 'earthing_system_mv'))))
-                anchors.append((gnodes[2], ekey, self.source_system(_value(element, 'earthing_system_lv'))))
+                anchors.append((gnodes[1], ekey, self.source_system(element.fields['earthing_system_mv']['value'])))
+                anchors.append((gnodes[2], ekey, self.source_system(element.fields['earthing_system_lv']['value'])))
         return anchors
 
     def zone_graph(self, graph):
@@ -154,7 +153,7 @@ class EarthingModel:
         busbar_overrides = []
         for ekey, element in sorted(net.base_elements.items()):
             if element.code == 'element_busbar':
-                value = _value(element, 'earthing_system', constants.EARTHING_INHERIT)
+                value = element.fields['earthing_system']['value']
                 gnodes = net.gnode_element_mapping_inverted.get(ekey, [])
                 if value != constants.EARTHING_INHERIT and gnodes:
                     busbar_overrides.append((ekey, gnodes[0], value))
@@ -233,8 +232,7 @@ class EarthingModel:
         origin = self.element_origin(ekey)
         if origin is None or origin == ekey:
             return system
-        origin_element = self.network.base_elements.get(origin)
-        ref = _value(origin_element, 'ref', '') if origin_element is not None else ''
+        ref = self.network.base_elements[origin].fields['ref']['value']
         return '%s (from %s)' % (system, ref) if ref else system
 
     def upstream_elements(self, ekey, codes):
@@ -266,7 +264,7 @@ class EarthingModel:
 
     def upstream_rcds(self, ekey):
         return {key: element for key, element in self.upstream_elements(ekey, ('element_circuitbreaker',)).items()
-                if _value(element, 'subtype') in RCD_SUBTYPES}
+                if element.fields['subtype']['value'] in RCD_SUBTYPES}
 
     # Disconnection time limit (ADR 0037 section 3)
 
@@ -284,16 +282,16 @@ class EarthingModel:
             loads = net.get_downstream_element(ekey, constants.LOAD_ELEMENT_CODES)
             downstream_devices = net.get_downstream_element(ekey, PROTECTIVE_DEVICE_CODES)
         devices = net.get_upstream_element(ekey, PROTECTIVE_DEVICE_CODES)
-        currents = [_value(device, 'In') for device in devices.values() if _value(device, 'In')]
+        currents = [device.fields['In']['value'] for device in devices.values() if device.fields['In']['value']]
         i_n = min(currents) if currents else None
-        manual = next((_value(device, 'circuit_type') for _key, device in sorted(devices.items())
-                       if _value(device, 'circuit_type', constants.CIRCUIT_TYPE_AUTO) != constants.CIRCUIT_TYPE_AUTO),
+        manual = next((device.fields['circuit_type']['value'] for _key, device in sorted(devices.items())
+                       if device.fields['circuit_type']['value'] != constants.CIRCUIT_TYPE_AUTO),
                       constants.CIRCUIT_TYPE_AUTO)
         if manual != constants.CIRCUIT_TYPE_AUTO:
             return manual, i_n, 'circuit type set'
         if downstream_devices or not loads:
             return constants.CIRCUIT_TYPE_DISTRIBUTION, i_n, 'distribution circuit'
-        sockets = any(_value(load, 'supply_type', constants.SUPPLY_TYPE_SOCKETS) == constants.SUPPLY_TYPE_SOCKETS
+        sockets = any(load.fields['supply_type']['value'] == constants.SUPPLY_TYPE_SOCKETS
                       for load in loads.values())
         if sockets:
             return constants.CIRCUIT_TYPE_FINAL_SOCKETS, i_n, 'final circuit, socket outlets'
@@ -303,11 +301,11 @@ class EarthingModel:
         """``(limit_s, basis)`` of a line or load (IEC 60364-4-41 Table 41.1)"""
         s = self.settings
         if vn_kv is None:
-            return s['max_disc_time'], 'nominal voltage unknown: maximum disconnection time'
+            return self.max_disc_time, 'nominal voltage unknown: maximum disconnection time'
         if vn_kv > LV_LIMIT_KV:
-            return s['max_disc_time'], 'circuit above 1 kV: maximum disconnection time'
+            return self.max_disc_time, 'circuit above 1 kV: maximum disconnection time'
         system = self.element_system(ekey)
-        if system == 'TT' and not s.get('tt_use_tn_times', False):
+        if system == 'TT' and not s['tt_use_tn_times']:
             column, column_text = 'tt', 'TT'
         elif system == 'TT':
             column, column_text = 'tn', 'TT with TN times'
@@ -349,22 +347,24 @@ class EarthingModel:
                 continue
             c_lines_nf = 0
             for ekey, element in net.base_elements.items():
-                if element.code in constants.LINE_ELEMENT_CODES and _value(element, 'in_service', True):
+                fields = element.fields
+                if element.code in constants.LINE_ELEMENT_CODES and fields['in_service']['value']:
                     gnodes = net.gnode_element_mapping_inverted.get(ekey, [])
                     if gnodes and set(gnodes) <= it_nodes:
-                        c_nf = _value(element, 'c0g_nf_per_km', 0) or _value(element, 'c_nf_per_km', 0) or 0
-                        c_lines_nf += c_nf*_value(element, 'length_km', 0)*_value(element, 'parallel', 1)
+                        c_nf = fields['c0g_nf_per_km']['value'] or fields['c_nf_per_km']['value'] or 0
+                        c_lines_nf += c_nf*fields['length_km']['value']*fields['parallel']['value']
             admittance = 0j
             c_leak_uf = 0
             for node, ekey, system in zone['anchors']:
                 element = net.base_elements[ekey]
-                c_leak_uf += _value(element, 'it_c_leak_uf', 0) or 0
-                z_imd = _value(element, 'z_imd_ohm', 0) or 0
+                c_leak_uf += element.fields['it_c_leak_uf']['value'] or 0
+                z_imd = element.fields['z_imd_ohm']['value'] or 0
                 if z_imd > 0:
                     admittance += 1/z_imd
-                xn = _value(element, 'xn_ohm', 0) or 0
-                if element.code == 'element_transformer' and xn > 0:
-                    admittance += 1/(1j*xn)
+                if element.code == 'element_transformer':
+                    xn = element.fields['xn_ohm']['value'] or 0
+                    if xn > 0:
+                        admittance += 1/(1j*xn)
             c_total_uf = c_lines_nf*1e-3 + c_leak_uf
             admittance += 1j*3*omega*c_total_uf*1e-6
             vn_kv = next((node_voltage(node) for node in sorted(it_nodes) if node_voltage(node)), None)
@@ -420,13 +420,14 @@ class EarthingModel:
 
 # Rules (ADR 0037 section 5)
 
-def earthing_rules_check(network, earthing, rules_settings):
-    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``).
+def earthing_rules_check(network, earthing):
+    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``), with the
+    settings of ``earthing`` (:class:`EarthingModel`).
 
     Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey), 'fail': set(ekey)}}``.
     """
     results = dict()
-    u_l = rules_settings['touch_voltage_limit']['value']
+    u_l = earthing.settings['touch_voltage_limit']
 
     def record(caption, level, ekey, ok):
         entry = results.setdefault(caption, {'level': level, 'pass': set(), 'fail': set()})
@@ -448,7 +449,7 @@ def earthing_rules_check(network, earthing, rules_settings):
         for ekey in ekeys:
             record(E02, FAIL, ekey, not zone['conflict'])
         if zone['system'] == 'IT' and not zone['conflict']:
-            imd = any(_value(network.base_elements[ekey], 'imd_provided', False) for ekey in ekeys)
+            imd = any(network.base_elements[ekey].fields['imd_provided']['value'] for ekey in ekeys)
             for ekey in ekeys:
                 record(E12, WARNING, ekey, imd)
     for group in parallel_groups:
@@ -471,9 +472,9 @@ def earthing_rules_check(network, earthing, rules_settings):
 
         # E-05: PEN switching
         if system == 'TN-C' and code in constants.SWITCH_ELEMENT_CODES and 'poles' in element.fields:
-            record(E05, FAIL, ekey, _value(element, 'poles') not in PEN_SWITCHING_POLES)
+            record(E05, FAIL, ekey, element.fields['poles']['value'] not in PEN_SWITCHING_POLES)
 
-        is_rcd = code == 'element_circuitbreaker' and _value(element, 'subtype') in RCD_SUBTYPES
+        is_rcd = code == 'element_circuitbreaker' and element.fields['subtype']['value'] in RCD_SUBTYPES
         # E-06: RCD in TN-C
         if system == 'TN-C' and is_rcd:
             record(E06, FAIL, ekey, False)
@@ -483,7 +484,7 @@ def earthing_rules_check(network, earthing, rules_settings):
             node = earthing.element_node(ekey)
             r_a = network.gnode_res_mapping.get(node, 0) or 0
             if r_a > 0:
-                record(E08, FAIL, ekey, r_a*_value(element, 'I0', 0) <= u_l)
+                record(E08, FAIL, ekey, r_a*element.fields['I0']['value'] <= u_l)
             else:
                 record(E08_NV, WARNING, ekey, False)
 
@@ -494,13 +495,13 @@ def earthing_rules_check(network, earthing, rules_settings):
                 rcds = earthing.upstream_rcds(ekey)
                 record(E10, WARNING, ekey, bool(rcds))
             # E-13: additional protection of socket outlet circuits
-            if _value(element, 'supply_type') == constants.SUPPLY_TYPE_SOCKETS:
+            if element.fields['supply_type']['value'] == constants.SUPPLY_TYPE_SOCKETS:
                 circuit_type, i_n, _ = earthing.circuit_class(ekey)
                 if (circuit_type == constants.CIRCUIT_TYPE_FINAL_SOCKETS and i_n is not None
                         and i_n <= ADDITIONAL_PROTECTION_LIMIT_A):
                     if rcds is None:
                         rcds = earthing.upstream_rcds(ekey)
-                    ok = any((_value(rcd, 'I0') or 1e9) <= ADDITIONAL_PROTECTION_IDN_A for rcd in rcds.values())
+                    ok = any((rcd.fields['I0']['value'] or 1e9) <= ADDITIONAL_PROTECTION_IDN_A for rcd in rcds.values())
                     record(E13, WARNING, ekey, ok)
 
     # E-11: IT first fault
@@ -527,7 +528,7 @@ def _parallel_source_groups(network, earthing):
             continue
         for node, ekey, system in zone['anchors']:
             element = network.base_elements[ekey]
-            if not _value(element, 'in_service', True) or node not in graph:
+            if _value(element, 'in_service') is False or node not in graph:  # transformers have no in_service
                 continue
             component = frozenset(nx.node_connected_component(graph, node))
             groups.setdefault(component, set()).add(ekey)

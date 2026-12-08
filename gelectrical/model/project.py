@@ -33,7 +33,7 @@ from ..elementmodel import registry
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
-from .earthing import EarthingModel, earthing_settings
+from .earthing import EarthingModel
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -498,7 +498,7 @@ class ProjectModel:
             field = node_results.get(gnode, {}).get('vn_kv')
             return field['value'] if field else None
 
-        earthing = EarthingModel(self.networkmodel, earthing_settings(settings))
+        earthing = EarthingModel(self.networkmodel, settings)
         earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
         self.networkmodel.earthing = earthing
         return earthing
@@ -508,8 +508,8 @@ class ProjectModel:
         log.info('ProjectModel - run_rulescheck - running rulescheck...')
         settings = self.get_project_fields(full=True)
         sim_settings = settings['Simulation']
-        rules_settings = earthing_settings(settings)  # Rules Check and Earthing pages
-        if getattr(self.networkmodel, 'earthing', None) is None:
+        rules_settings = settings['Rules Check']
+        if self.networkmodel.earthing is None:
             self.update_earthing_results()
         diagnostic_results = electrical_rules_check(self.networkmodel, sim_settings, rules_settings)
         self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)

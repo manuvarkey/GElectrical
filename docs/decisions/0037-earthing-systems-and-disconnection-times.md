@@ -354,7 +354,11 @@ Details fixed during implementation:
   `line_max_loss`, `max_voltage_drop` and `max_disc_time`. Field codes are
   unchanged. Values stored on *Rules Check* by files of this branch are
   dropped on load (unreleased) and the new defaults apply.
-  `earthing.earthing_settings` merges both pages for the engine.
+  `EarthingModel` takes the full project fields and reads each page
+  itself. Compatibility with older files is handled only at load time
+  (project and element fields are laid over the current defaults, unknown
+  codes dropped); engine code reads fields at their current place without
+  fallbacks.
 - **IT fields**: `imd_provided`, `z_imd_ohm` and `it_c_leak_uf` are shown
   only while a side of the source is set to *IT* (like the cable fields that
   follow the protective conductor choice). §2 said "resolved system"; the

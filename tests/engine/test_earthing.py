@@ -19,10 +19,12 @@ def new(code, **values):
     return element
 
 
-def rules_settings(**values):
-    settings = em.earthing_settings(fields.new_project_settings())
+def project_settings(**values):
+    """Default project settings with ``values`` set on the page that holds each code"""
+    settings = fields.new_project_settings()
     for key, value in values.items():
-        settings[key]['value'] = value
+        page = next(page for page, page_fields in settings.items() if key in page_fields)
+        settings[page][key]['value'] = value
     return settings
 
 
@@ -71,7 +73,7 @@ class Net:
         m.graph_source_nodes_with_status = set(m.graph_source_nodes)
         m.gnode_res_mapping = {gnode: 0 for gnode in m.global_nodes}
         m.gnode_res_mapping.update(r_grid or {})
-        return em.EarthingModel(m, rules_settings(**settings))
+        return em.EarthingModel(m, project_settings(**settings))
 
 
 def radial(trafo_system='Default', load_code='element_load', device=None, **load_values):
@@ -166,8 +168,8 @@ def test_three_winding_transformer_sets_both_secondaries():
 
 # Rules E-01, E-02, E-03, E-12
 
-def rules(net, earthing, **settings):
-    return em.earthing_rules_check(net.model, earthing, rules_settings(**settings))
+def rules(net, earthing):
+    return em.earthing_rules_check(net.model, earthing)
 
 
 @pytest.mark.parametrize('source, override, ok', [('TN-C', 'TN-C-S', True), ('TN-S', 'TN-C-S', False),
@@ -245,7 +247,8 @@ def test_e08_touch_voltage_and_e10_rcd():
     assert k['X1'] in result[em.E10]['pass']
     earthing = net.build(r_grid={2: 200, 3: 200, 4: 200})
     assert k['Q1'] in rules(net, earthing)[em.E08]['fail']  # 60 V
-    assert k['Q1'] in rules(net, earthing, touch_voltage_limit=25)[em.E08]['fail']
+    earthing = net.build(r_grid={2: 200, 3: 200, 4: 200}, touch_voltage_limit=25)
+    assert k['Q1'] in rules(net, earthing)[em.E08]['fail']
     assert k['Q1'] in rules(net, net.build())[em.E08_NV]['fail']  # RA not given
 
 
