@@ -110,7 +110,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 
 | ID | Item | Source | Notes |
 | --- | --- | --- | --- |
-| C01 | Derating for laying method D2 (1.1 × D1 today) | H2 | Needs the D2 columns of IEC 60364-5-52 Tables B.52.2–B.52.5; do with Q01 |
+| C01 | Derating for laying method D2 (1.1 × D1 today) | H2 | D2 columns available in IS 732:2019 Tables 21–24 (transcribed in Q01); [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) (proposed) |
 | C02 | X0 = 4·X1 for the neutral and core CPE | M4 | Reference data (IEC 60909-2) in the owner's folder; decision pending; affects E01, E02 |
 | C03 | MCB conventional times and 2.55·In band; MCCB/ACB 1.30·Ir and ±20 % magnetic tolerance; selectivity in the short-circuit region (Is, total and partial, manufacturer tables, IEC 60947-2 Annex A, IEC 60898-1 Annex D); energy-based selectivity (let-through I²t, Ip) | M7, gap 9 | Deferred for future review (owner, 2026-12-06); may need architectural changes; largest item |
 | C04 | Capacitance of underground armoured cables | L4 | MV charging current only |
@@ -123,8 +123,8 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C11 | Voltage drop limits by use (IEC 60364-5-52 Annex G: lighting / other, public / private supply) | Gap 11 | Settings and rule change |
 | C12 | Bus default nominal voltage 0.415 kV | Gap 12 | Check against IS 1180 / IEC 60038 defaults |
 | C13 | Arc flash (IEEE 1584-2018), motor starting voltage dip, capacitor and harmonic studies | Gap 10 | New analysis modules; separate ADRs |
-| C14 | Current ratings B1, B2 above about 120 mm²: the Table 44 formulae exceed IS 732:2019 Tables 21–24 by up to 11 % (unsafe); the tables were revised, the coefficients (same as IEC 60364-5-52:2001) not | Q01 finding 1 (`test_standards.py`, strict xfail) | Use the table cells (interpolated) for B1 and B2, or for all methods; result change, needs an ADR; do with C01 |
-| C15 | 50 mm² in the current rating formula: IS 732:2019 Annex U uses 47.5 mm² for extruded insulation | Q01 finding 2 (strict xfail) | About 2 % on 50 mm² cables; result change |
+| C14 | Current ratings B1, B2 above about 120 mm²: the Table 44 formulae exceed IS 732:2019 Tables 21–24 by up to 11 % (unsafe); the tables were revised, the coefficients (same as IEC 60364-5-52:2001) not | Q01 finding 1 (`test_standards.py`, strict xfail) | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) (proposed); with C01 |
+| C15 | 50 mm² in the current rating formula: IS 732:2019 Annex U uses 47.5 mm² for extruded insulation | Q01 finding 2 (strict xfail) | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) (proposed) |
 | C16 | Library gG fuse curves outside the IEC 60269-1 gates by more than 3 %: Schneider gG DIN-NH upper curves above Imax(5 s) at most ratings up to 16 % (125 A, 200 A), some lower curves below Imin(0.1 s); L&T gG-HF 16 A (Imax 0.1 s) and 63 A (Imin 10 s) | Q02 (`test_library_gg_fuse_curves_against_gates`, recorded list) | Library data: check the manufacturer curves (upper band may be total clearing time) |
 
 ## Q. Quality foundations

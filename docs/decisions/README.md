@@ -52,6 +52,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0038](0038-earth-fault-return-path-and-epr.md) | Earth-fault return path for LV and MV: metallic return (PE, PEN, screen, armour) in parallel with earth, ladder network of earth grids replacing the series `3·r_grid`, EPR and touch voltage rules (IEC 61936-1, IEC 60364-4-44 §442), MV screen data from the Havells catalogue | Accepted (owner, 2026-12-08); LV step implemented 2026-12-08 |
 | [0039](0039-it-second-fault.md) | IT second fault (IEC 60364-4-41 §411.6.4): exposed-part arrangement from the return-path data, *Neutral distributed* on IT sources, rules E-17 and E-18 | Accepted (owner, 2026-12-08); not implemented |
 | [0040](0040-neutral-current-and-overload.md) | Neutral current from the asymmetric power flow and neutral overload rule (fail); neutral-to-earth voltage recorded as a limit | Accepted (owner, 2026-12-08); implemented 2026-12-08 |
+| [0041](0041-cable-current-ratings-from-published-tables.md) | Cable current ratings from the published IS 732:2019 table cells instead of the Annex U formulae (B1/B2 above 120 mm², 50 mm², D2) | Proposed |
 
 ## Template
 
