@@ -79,7 +79,7 @@ E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and 
 E12 = 'IT: insulation monitoring device provided (E-12)'
 E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)'
 # Not a rule: simplified L-G return path (ADR 0038 Consequences)
-RETURN_PATH = 'L-G return path simplified: meshed network or parallel sources (ADR 0038)'
+RETURN_PATH = 'L-G return path simplified: meshed network or parallel sources'
 
 FAIL = 'fail'
 WARNING = 'warning'
