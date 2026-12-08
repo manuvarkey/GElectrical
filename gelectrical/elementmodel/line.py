@@ -117,10 +117,31 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                            [(3.5,None), "${parallel}#${designation}", True],
                            [(3.5,None), "${length_km}km", True],
                            [(3.5,None), "${name}", True]]
+        # Earth resistivity of this line: overrides the project value
+        # (Earthing -> soil_resistivity) when set (not 0); shown and used only
+        # for underground lines
+        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
+                                                              alter_structure=True)
+        # Subclasses update it once their own fields exist
+        self.fields['soil_resistivity']['status_enable'] = Line.is_underground(self)
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
-    
+
+    def is_underground(self):
+        """Line laid underground (earth resistivity applies)"""
+        return self.fields['type']['value'] == 'Under Ground'
+
+    def update_soil_resistivity_field(self):
+        """Show the earth resistivity only for underground lines"""
+        self.fields['soil_resistivity']['status_enable'] = self.is_underground()
+
+    def soil_resistivity(self, project_rho):
+        """Earth resistivity (Ohm.m) for the earth return of this line: its
+        own value when underground and set, otherwise the project value"""
+        own = self.fields['soil_resistivity']['value']
+        return own if self.is_underground() and own > 0 else project_rho
+
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
         if self.fields['type']['value'] == 'Over Head':
@@ -235,6 +256,8 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
 
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
+        if code == 'type':
+            self.update_soil_resistivity_field()
         if not self.model_loading:
             self.calculate_parameters()
 
@@ -607,9 +630,15 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                       alter_structure=True)
         self.fields['dfs'] = self.get_field_dict('str', 'Calculated DFs', '', 'Ca=1, Cg=1, Ci=1, Ch=1', status_inactivate=True)                                              
         self.fields['user_df'] = self.get_field_dict('float', 'Additional DF', '', 1, alter_structure=True)
+        # Earth resistivity (Line field): after the laying method it depends on
+        self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
         
+    def is_underground(self):
+        """Reference methods D1 and D2 (in the ground)"""
+        return self.fields['laying_type']['value'] in self.laying_types[5:7]
+
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
         self.schem_model = copy.deepcopy(self.schem_models_dict[self.fields['laying_type']['value']])
@@ -749,12 +778,13 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         else:  # Armour (3), armour with external CPE (5)
             d_cs = r_bundle + 2
         return section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
-                                 self.fields['parallel']['value'], f_hz, rho_ohm_m)
+                                 self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
 
     def set_model_cleanup(self):
         self.calculate_parameters()
             
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         Sph = self.fields['conductor_cross_section']['value']
         L = self.fields['length_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
@@ -1122,8 +1152,8 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'sq.mm.', 
                                                                   100, alter_structure=True,
                                                                   status_enable=False)
-        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Soil resistivity', 'Ohm.m', 100,
-                                                              alter_structure=True)
+        # Earth resistivity (Line field): kept after the geometry fields
+        self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
         
@@ -1203,8 +1233,15 @@ Use this element for overhead lines where parameters of the line are not known b
 
     def set_model_cleanup(self):
         self.calculate_parameters()
+
+    def project_settings_changed(self, project_settings):
+        """The impedances use the project earth resistivity when the line
+        has none of its own"""
+        Line.project_settings_changed(self, project_settings)
+        self.calculate_parameters()
             
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         # Get field values
         f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
         Sph = self.fields['conductor_cross_section']['value']
@@ -1230,7 +1267,7 @@ Use this element for overhead lines where parameters of the line are not known b
             mu_0 = 4*math.pi*10**-7
             eps_0 = 8.8541878128e-12
             omega = 2*math.pi*f_hz
-            rho = self.fields['soil_resistivity']['value']
+            rho = self.soil_resistivity(self.kwargs['project_settings']['Earthing']['soil_resistivity']['value'])
             # Impedence Equations
             delta = 1.85/math.sqrt(omega*mu_0/rho)  # As per IEC 60909-3 eq.(35)
             def reactance_ll(r, d_e):
@@ -1420,7 +1457,12 @@ Creates a bus trunking element with known parameters.
         self.calculate_parameters()
         self.assign_tootltips()
                 
+    def is_underground(self):
+        """Bus trunking is not laid in the ground"""
+        return False
+
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         r_1 = self.fields['r_ohm_per_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
         r_n_1 = self.fields['r_n_ohm_per_km']['value']

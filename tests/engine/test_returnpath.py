@@ -183,3 +183,56 @@ def test_mv_nodes_keep_the_series_electrode():
     net = _network([(1, 2, new('element_line_cable'))])
     result = returnpath.lg_corrections(net, {2: 11}, F, RHO)[2]
     assert result['basis'] is None and result['max'] == pytest.approx(30)
+
+
+# Earth resistivity of lines: own value for underground lines, else project value
+
+UNDERGROUND_IEC = 'Reference method D2 - \nMulti-core cable\nin the ground'
+
+
+def test_line_earth_resistivity_shown_only_underground():
+    cable = new('element_line_cable')
+    assert cable.fields['soil_resistivity']['value'] == 0
+    assert not cable.fields['soil_resistivity']['status_enable']
+    cable.set_text_field_value('laying_type', UNDERGROUND_IEC)
+    assert cable.fields['soil_resistivity']['status_enable']
+    line = new('element_line', type='Over Head')
+    assert not line.fields['soil_resistivity']['status_enable']
+    line.set_text_field_value('type', 'Under Ground')
+    assert line.fields['soil_resistivity']['status_enable']
+    assert not new('element_line_bus').fields['soil_resistivity']['status_enable']
+    custom = new('element_line_custom')
+    assert not custom.fields['soil_resistivity']['status_enable']  # overhead geometry
+    custom.set_text_field_value('laying_type', custom.laying_types[6])
+    assert custom.fields['soil_resistivity']['status_enable']
+
+
+def test_line_earth_resistivity_overrides_project_value():
+    cable = new('element_line_cable', laying_type=UNDERGROUND_IEC)
+    assert cable.soil_resistivity(100) == 100           # 0: project value
+    cable.set_text_field_value('soil_resistivity', 500)
+    assert cable.soil_resistivity(100) == 500
+    # Earth return term follows the resistivity used
+    x_own = cable.return_path_section(F, 100).z_cs.imag
+    cable.set_text_field_value('soil_resistivity', 0)
+    assert cable.return_path_section(F, 500).z_cs.imag == pytest.approx(x_own)
+    # Not underground: own value ignored
+    cable.set_text_field_value('soil_resistivity', 500)
+    cable.set_text_field_value('laying_type', cable.laying_types[4])
+    assert cable.soil_resistivity(100) == 100
+
+
+def test_custom_line_uses_project_resistivity_and_follows_changes():
+    settings = fields.new_project_settings()
+    custom = registry.ELEMENT_MODELS['element_line_custom'](project_settings=settings)
+    x0_100 = custom.fields['x0g_ohm_per_km']['value']
+    changed = fields.new_project_settings()
+    changed['Earthing']['soil_resistivity']['value'] = 1000
+    custom.project_settings_changed(changed)
+    assert custom.fields['x0g_ohm_per_km']['value'] > x0_100
+    # Underground with its own value: the project value no longer applies
+    custom.set_text_field_value('laying_type', custom.laying_types[6])
+    custom.set_text_field_value('soil_resistivity', 100)
+    x0_own = custom.fields['x0g_ohm_per_km']['value']
+    custom.project_settings_changed(settings)
+    assert custom.fields['x0g_ohm_per_km']['value'] == x0_own

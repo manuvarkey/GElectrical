@@ -132,10 +132,19 @@ class ProjectModel:
     def get_drawing_model_index(self, model):
         return self.drawing_models.index(model)
     
+    def refresh_element_settings(self):
+        """Point the elements at the current project fields after they are
+        replaced, and let elements that depend on them recalculate (for
+        example the project earth resistivity of Line (Custom Geometry))"""
+        for drawing_model in self.drawing_models:
+            for element in drawing_model.elements:
+                element.project_settings_changed(self.fields)
+
     @undoable
     def update_project_fields(self, new_fields):
         old_fields = self.fields
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
         
         self.update_tabs()
@@ -152,6 +161,7 @@ class ProjectModel:
         old_report, old_fields = self.report, self.fields
         self.report = copy.deepcopy(report)
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
 
         self.update_tabs()
@@ -169,6 +179,7 @@ class ProjectModel:
         old_report, old_fields = self.report, self.fields
         self.report = copy.deepcopy(report)
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
 
         yield "Update report settings"

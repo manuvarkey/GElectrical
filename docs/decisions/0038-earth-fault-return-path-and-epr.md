@@ -240,8 +240,16 @@ TN/TT shortcut; owner, 2026-12-08).
   *L-G return path simplified* on the busbars and loads at the node.
 - MV nodes (above 1 kV) keep 3·RA of the nearest electrode until step 2.
 - New fields: grid `r_b` (*Source electrode resistance RB*), project
-  setting *Earthing* → *Soil resistivity* (100 Ω·m). Node result
-  *L-G return path* where an electrode is on the path.
+  setting *Earthing* → *Earth resistivity* (`soil_resistivity`, 100 Ω·m).
+  Node result *L-G return path* where an electrode is on the path.
+- Earth resistivity of lines (owner, 2026-12-08): every line class has
+  `soil_resistivity` (*Earth resistivity*, default 0), shown only for
+  underground lines (IEC cable methods D1/D2, type *Under Ground*,
+  underground *Line (Custom Geometry)*; never bus trunking). When shown and
+  not 0 it overrides the project value (`Line.soil_resistivity`). *Line
+  (Custom Geometry)* used its own field before (default 100); overhead
+  geometries now use the project value, and the element recalculates when
+  the project settings change (`ProjectModel.refresh_element_settings`).
 - Not in step 1: EPR and earth-current results, E-14 to E-16.
 - Tests: `tests/engine/test_returnpath.py` (closed form of §2 and its three
   limits, TT with RA + RB, a two-electrode chain against a hand solution,

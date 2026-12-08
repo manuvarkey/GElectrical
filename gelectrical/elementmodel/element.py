@@ -201,6 +201,11 @@ class ElementModel:
         # Function called after model loading
         pass
 
+    def project_settings_changed(self, project_settings):
+        """Project fields replaced (project settings changed or undone)"""
+        if 'project_settings' in self.kwargs:
+            self.kwargs['project_settings'] = project_settings
+
     def set_model(self, model, gid=None):
         """Set storage model"""
         if model['code'] == self.code:
