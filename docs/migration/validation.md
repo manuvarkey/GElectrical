@@ -2460,3 +2460,13 @@ cross-checked with IEC 60364-5-52:2001 Table C.52-1.
 | `tests/engine/test_standards.py` | 90 passed, 25 strict xfail. Formulae A1, A2, C, D1, E reproduce all 620 published cells (with 47.5 mm² for 50 mm²) except one (Table 21 copper A1 240 mm²: 320 against 321 A). Grouping and temperature factors equal Tables 33–39; k factors within 1 of Tables 3, 58–62; IS 3043 Table 11A k1 within 1 |
 | Findings (strict xfail, backlog) | C14: B1 and B2 formulae exceed the tables above about 120 mm², up to +11.2 % (aluminium XLPE three loaded, 300 mm²); C15: 50 mm² used instead of 47.5 mm²; C01: D2 = 1.1·D1 is −5 % to +11 % against the published D2 column |
 | `pixi run -e test test` | 782 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+
+## 2026-12-09 — Q02 standards conformance suite
+
+| Check | Result |
+| --- | --- |
+| `tests/services/test_iec60909_4.py`: IEC TR 60909-4:2000 clause 3 (LV system Un = 400 V, figure 6, table 3 data) built through the backend services | Table 4a reproduced: Ik″ 34.62 / 34.12 / 6.94 kA (published 34.62 / 34.12 / 6.95), ip 70.86 / 69.07 / 10.36 kA (70.85 / 69.10 / 10.38), Ik1 35.71 / 34.98 / 4.83 kA (35.64 / 34.98 / 4.83); largest difference 0.18 % (Ik1 at F1) |
+| `test_standards.py` gG fuse-links (IEC 60269-1:1998 Tables 2, 3, 6) | The generic gG model of every rating 16–1250 A lies on the conventional currents and times, the gates and the 0.01 s I²t limits |
+| Library gG curves against the gates (3 % digitising tolerance) | 16 of 39 curves outside, recorded in the test (backlog C16): Schneider gG DIN-NH upper curves above Imax(5 s), up to 16 % (125 A, 200 A); L&T gG-HF 16 A and 63 A |
+| k factors, B.52 spot values | in the Q01 entry |
+| `tests/engine/test_standards.py` | 111 passed, 25 strict xfail |

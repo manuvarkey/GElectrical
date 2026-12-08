@@ -1,7 +1,9 @@
 """Standards data against the published tables (backlog Q01, Q02).
 
 Published values are from IS 732:2019 (which adopts IEC 60364-5-52 and
-IEC 60364-5-54) and IS 3043:2018. The current-carrying capacity tables are
+IEC 60364-5-54), IS 3043:2018 and IEC 60269-1:1998 (gG fuse-links); the
+IEC TR 60909-4 example is in tests/services/test_iec60909_4.py. The
+current-carrying capacity tables are
 transcribed to ``data/is732_current_capacity.json`` by
 ``tools/standards/transcribe_is732.py``; the smaller tables are written out
 below with their table numbers.
@@ -228,3 +230,106 @@ def test_bare_earthing_conductor_k_is3043():
     for material, published in (('Copper', 205), ('Aluminium', 126), ('Steel', 80)):
         k = line.conductor_k_value(material, 40, materials[material]['final_temperature_bare_degC'])
         assert abs(k - published) < 1
+
+
+# gG fuse-links (IEC 60269-1:1998 Tables 2, 3 and 6)
+
+# Table 3: In -> Imin(10 s), Imax(5 s), Imin(0.1 s), Imax(0.1 s), A
+GG_GATES = {16: (33, 65, 85, 150), 20: (42, 85, 110, 200), 25: (52, 110, 150, 260), 32: (75, 150, 200, 350),
+            40: (95, 190, 260, 450), 50: (125, 250, 350, 610), 63: (160, 320, 450, 820), 80: (215, 425, 610, 1100),
+            100: (290, 580, 820, 1450), 125: (355, 715, 1100, 1910), 160: (460, 950, 1450, 2590),
+            200: (610, 1250, 1910, 3420), 250: (750, 1650, 2590, 4500), 315: (1050, 2200, 3420, 6000),
+            400: (1420, 2840, 4500, 8060), 500: (1780, 3800, 6000, 10600), 630: (2200, 5100, 8060, 14140),
+            800: (3060, 7000, 10600, 19000), 1000: (4000, 9500, 14140, 24000), 1250: (5000, 13000, 19000, 35000)}
+# Table 6: pre-arcing I2t at 0.01 s, min and max, 10^3 A2s
+GG_I2T = {16: (0.3, 1.0), 20: (0.5, 1.8), 25: (1.0, 3.0), 32: (1.8, 5.0), 40: (3.0, 9.0), 50: (5.0, 16.0),
+          63: (9.0, 27.0), 80: (16.0, 46.0), 100: (27.0, 86.0), 125: (46.0, 140.0), 160: (86.0, 250.0),
+          200: (140.0, 400.0), 250: (250.0, 760.0), 315: (400.0, 1300.0), 400: (760.0, 2250.0),
+          500: (1300.0, 3800.0), 630: (2250.0, 7500.0), 800: (3800.0, 13600.0), 1000: (7840.0, 25000.0),
+          1250: (13700.0, 47000.0)}
+
+
+def gg_conventional(i_n):
+    """Table 2 (In >= 16 A): conventional time (h), non-fusing and fusing current"""
+    hours = 1 if i_n <= 63 else 2 if i_n <= 160 else 3 if i_n <= 400 else 4
+    return hours, 1.25*i_n, 1.6*i_n
+
+
+@pytest.mark.parametrize('i_n', sorted(GG_GATES))
+def test_generic_gg_fuse_follows_gates(i_n):
+    import math
+    fuse = registry.ELEMENT_MODELS['element_fuse'](project_settings=fields.new_project_settings())
+    for code, value in (('custom', False), ('type', 'LV fuses'), ('subtype', 'gG'), ('prot_curve_type', 'gG IEC'),
+                        ('In', i_n)):
+        fuse.fields[code]['value'] = value
+    _, curves = fuse.get_line_protection_model()
+    i_min_10, i_max_5, i_min_01, i_max_01 = GG_GATES[i_n]
+    i2t_min, i2t_max = GG_I2T[i_n]
+    hours, i_nf, i_f = gg_conventional(i_n)
+    upper = [v for point in curves['curve_u'] for v in point[1:]]
+    lower = [v for point in curves['curve_l'] for v in point[1:]]
+    assert upper == pytest.approx([i_f, hours*3600, i_max_5, 5, i_max_01, 0.1,
+                                   math.sqrt(i2t_max*1000/0.01), 0.01])
+    assert lower == pytest.approx([i_nf, hours*3600, i_min_10, 10, i_min_01, 0.1,
+                                   math.sqrt(i2t_min*1000/0.01), 0.01])
+
+
+# Library gG curves beyond 3 % of a gate (digitising tolerance): current at the
+# gate time in % beyond the gate. Findings of 2026-12-09 for the owner (library
+# data); a new deviation fails the test.
+GG_LIBRARY_DEVIATIONS = {
+    ('16A, gG-HF', 'gG fuse - HF - L&T'): {'Imax(0.1 s)'},
+    ('63A, gG-HF', 'gG fuse - HF - L&T'): {'Imin(10 s)'},
+    ('16A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('20A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('25A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('32A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('40A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('50A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)', 'Imax(0.1 s)'},
+    ('63A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('80A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('125A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)', 'Imax(0.1 s)'},
+    ('160A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imin(0.1 s)'},
+    ('200A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('250A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imin(0.1 s)'},
+    ('400A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
+    ('500A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(0.1 s)'},
+}
+
+
+def test_library_gg_fuse_curves_against_gates():
+    import ast
+    import csv
+    import math
+
+    import numpy as np
+
+    from gelectrical.core.paths import abs_path
+
+    def current_at(currents, times, t):
+        order = np.argsort(np.log(times))
+        return float(np.exp(np.interp(math.log(t), np.log(times)[order], np.log(currents)[order])))
+
+    found = {}
+    with open(abs_path('database', 'fuse.csv'), encoding='utf-8') as handle:
+        rows = list(csv.DictReader(handle, delimiter=';'))
+    checked = 0
+    for row in rows:
+        i_n = float(row['In'])
+        if not row['type'].startswith('gG') or not row['pcurve_l'] or int(i_n) not in GG_GATES:
+            continue
+        folder, name, _ = ast.literal_eval(row['pcurve_l'])
+        data = np.loadtxt(abs_path('database', folder, name), delimiter=',')
+        # Columns: upper (operating) curve I/In, t; lower (pre-arcing) curve I/In, t
+        upper_i, upper_t, lower_i, lower_t = data[:, 0]*i_n, data[:, 1], data[:, 2]*i_n, data[:, 3]
+        i_min_10, i_max_5, i_min_01, i_max_01 = GG_GATES[int(i_n)]
+        margins = {'Imin(10 s)': current_at(lower_i, lower_t, 10)/i_min_10 - 1,
+                   'Imax(5 s)': 1 - current_at(upper_i, upper_t, 5)/i_max_5,
+                   'Imin(0.1 s)': current_at(lower_i, lower_t, 0.1)/i_min_01 - 1,
+                   'Imax(0.1 s)': 1 - current_at(upper_i, upper_t, 0.1)/i_max_01}
+        bad = {gate for gate, margin in margins.items() if margin < -0.03}
+        if bad:
+            found[(row['item_name'], row['item_category'])] = bad
+        checked += 1
+    assert checked > 30
+    assert found == GG_LIBRARY_DEVIATIONS

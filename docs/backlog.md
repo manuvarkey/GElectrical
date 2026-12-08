@@ -125,6 +125,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C13 | Arc flash (IEEE 1584-2018), motor starting voltage dip, capacitor and harmonic studies | Gap 10 | New analysis modules; separate ADRs |
 | C14 | Current ratings B1, B2 above about 120 mm²: the Table 44 formulae exceed IS 732:2019 Tables 21–24 by up to 11 % (unsafe); the tables were revised, the coefficients (same as IEC 60364-5-52:2001) not | Q01 finding 1 (`test_standards.py`, strict xfail) | Use the table cells (interpolated) for B1 and B2, or for all methods; result change, needs an ADR; do with C01 |
 | C15 | 50 mm² in the current rating formula: IS 732:2019 Annex U uses 47.5 mm² for extruded insulation | Q01 finding 2 (strict xfail) | About 2 % on 50 mm² cables; result change |
+| C16 | Library gG fuse curves outside the IEC 60269-1 gates by more than 3 %: Schneider gG DIN-NH upper curves above Imax(5 s) at most ratings up to 16 % (125 A, 200 A), some lower curves below Imin(0.1 s); L&T gG-HF 16 A (Imax 0.1 s) and 63 A (Imin 10 s) | Q02 (`test_library_gg_fuse_curves_against_gates`, recorded list) | Library data: check the manufacturer curves (upper band may be total clearing time) |
 
 ## Q. Quality foundations
 
@@ -133,7 +134,7 @@ From [audit §5](audits/2026-12-06-calculations-audit.md#5-suggested-improvement
 | ID | Item | Notes |
 | --- | --- | --- |
 | Q01 | Traceable data tables: derating and ampacity tables out of `line.py` into versioned data files with table number and edition; unit tests comparing cells with the published values | Done 2026-12-09 (`gelectrical/database/standards/`, `core/standards.py`, `tests/engine/test_standards.py`); no result change; findings C14, C15 |
-| Q02 | Standards conformance suite (`tests/engine/test_standards.py`): IEC TR 60909-4 worked examples, IEC 60364-5-52 B.52 spot values, k-factor tables A.54.2–A.54.5, IEC 60269-1 gG gates | Tests only |
+| Q02 | Standards conformance suite (`tests/engine/test_standards.py`): IEC TR 60909-4 worked examples, IEC 60364-5-52 B.52 spot values, k-factor tables A.54.2–A.54.5, IEC 60269-1 gG gates | Done 2026-12-09 (`tests/engine/test_standards.py`, `tests/services/test_iec60909_4.py`); finding C16 |
 | Q03 | Rules: I_B ≤ I_n ≤ I_z, busbar loading, Icw ≥ I_th, adiabatic checks at both cable ends | New rules results; after C08, C09 |
 | Q04 | Report appendix of assumptions (c factors, temperatures, X0/X1, derating factors) | Earthing assumptions already in the report |
 | Q05 | Default validation: warnings for values outside standard ranges (for example uk below the IEC 60076-5 minimum, generator R per IEC 60909) | |
