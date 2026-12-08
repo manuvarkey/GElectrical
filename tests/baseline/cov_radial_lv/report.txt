@@ -336,6 +336,9 @@ Q1 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q2 - Fuse
@@ -379,6 +382,9 @@ Q2 - Fuse
 | Line Protection
 |
 | 13
+| Circuit type
+| Auto
+| 14
 | Switch Disconnector ?
 | True
 Q3 - Circuit Breaker
@@ -423,6 +429,9 @@ Q3 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q5 - Circuit Breaker
@@ -467,6 +476,9 @@ Q5 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q6 - Circuit Breaker
@@ -511,6 +523,9 @@ Q6 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 T1 - Transformer
@@ -687,58 +702,55 @@ W1 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 1 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 29
+| 28
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 29
 | Laying arrangement
 | Bunched
-| 31
+| 30
 | # of cables in group
 | 1
-| 32
+| 31
 | # of layers
 | 1
-| 33
+| 32
 | Ambient temperature
 | 30 degC
-| 34
+| 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 34
 | Additional DF
 | 1
 W2 - Line (Custom Geometry)
@@ -811,33 +823,30 @@ W2 - Line (Custom Geometry)
 | 21
 | Damage curve
 |
-| 22
-| Circuit type
-| Auto
 |
 | Geometry
 |
-| 23
+| 22
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 Triangular arrangement
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 50 sq.mm.
-| 25
+| 24
 | Conductor Diameter
 | 10 mm
-| 26
+| 25
 | D1
 | 0.9 m
-| 27
+| 26
 | D2
 | 0.6 m
-| 28
+| 27
 | Soil resistivity
 | 100 Ohm.m
 W3 - Bus Trunking
@@ -895,31 +904,28 @@ W3 - Bus Trunking
 | 16
 | Damage curve
 |
-| 17
-| Circuit type
-| Auto
 |
 | Additional parameters
 |
-| 18
+| 17
 | Rn
 | 0.1 Ohm/km
-| 19
+| 18
 | Xn
 | 0.1 Ohm/km
-| 20
+| 19
 | Rpe
 | 0.1 Ohm/km
-| 21
+| 20
 | Xp-pe
 | 0.5 Ohm/km
-| 22
+| 21
 | Icw (1s)
 | 1 kA
-| 23
+| 22
 | Ipk
 | 2 kA
-| 24
+| 23
 | Icw PE (1s)
 | 0 kA
 W4 - Line
@@ -1010,9 +1016,6 @@ W4 - Line
 | 27
 | Damage curve
 |
-| 28
-| Circuit type
-| Auto
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1086,58 +1089,55 @@ W5 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 1 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 29
+| 28
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 29
 | Laying arrangement
 | Bunched
-| 31
+| 30
 | # of cables in group
 | 1
-| 32
+| 31
 | # of layers
 | 1
-| 33
+| 32
 | Ambient temperature
 | 30 degC
-| 34
+| 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 34
 | Additional DF
 | 1
 W6 - LV Cable (IEC)
@@ -1213,58 +1213,55 @@ W6 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 1 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 29
+| 28
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 29
 | Laying arrangement
 | Bunched
-| 31
+| 30
 | # of cables in group
 | 1
-| 32
+| 31
 | # of layers
 | 1
-| 33
+| 32
 | Ambient temperature
 | 30 degC
-| 34
+| 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 34
 | Additional DF
 | 1
 X1 - Load 3ph

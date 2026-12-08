@@ -189,58 +189,55 @@ W1 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 1 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 29
+| 28
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 29
 | Laying arrangement
 | Bunched
-| 31
+| 30
 | # of cables in group
 | 1
-| 32
+| 31
 | # of layers
 | 1
-| 33
+| 32
 | Ambient temperature
 | 30 degC
-| 34
+| 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 34
 | Additional DF
 | 1
 W2 - LV Cable (IEC)
@@ -316,58 +313,55 @@ W2 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 1 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Neutral
 |
 | Installation
 |
-| 29
+| 28
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 29
 | Laying arrangement
 | Bunched
-| 31
+| 30
 | # of cables in group
 | 1
-| 32
+| 31
 | # of layers
 | 1
-| 33
+| 32
 | Ambient temperature
 | 30 degC
-| 34
+| 33
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 34
 | Additional DF
 | 1
 X1 - Load 3ph

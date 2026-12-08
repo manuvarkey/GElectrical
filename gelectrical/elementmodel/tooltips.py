@@ -36,6 +36,7 @@ tooltips = {
 'closed': '',
 },
 'element_fuse': {
+'circuit_type': """Circuit type of the circuit this device protects, for the disconnection time (IEC 60364-4-41 Table 41.1). <i>Auto</i> classifies it by 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of this device and the supply type of the loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time. Set another value to override the classification for every line and load of the circuit.""",
 'ref': '',
 'name': '',
 'closed': '',
@@ -54,6 +55,7 @@ tooltips = {
 'sdfu': 'Whether the fuse unit includes a switch disconnector ?',
 },
 'element_circuitbreaker': {
+'circuit_type': """Circuit type of the circuit this device protects, for the disconnection time (IEC 60364-4-41 Table 41.1). <i>Auto</i> classifies it by 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of this device and the supply type of the loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time. Set another value to override the classification for every line and load of the circuit.""",
 'ref': '',
 'name': '',
 'closed': '',
@@ -123,7 +125,7 @@ Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ 
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). <i>TN-C-S</i>: a utility supply with a combined PEN (for example PME) that is split into N and PE at the origin of the installation; the installation is TN-S from there.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
@@ -178,7 +180,7 @@ Take values from manufacturer data or measurement. 0 means no additional capacit
 'oltc': '',
 'xn_ohm': """Impedance of the grounding reactor of the LV neutral. In an IT system this is the intentional neutral earthing impedance used for the first-fault current (0: no intentional impedance).""",
 'dcurve': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>
@@ -297,7 +299,6 @@ Take values from manufacturer data or measurement. 0 means no additional capacit
 'parallel': '',
 'dcurve': '',
 'in_service': '',
-'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_cable': {
 'ref': '',
@@ -354,7 +355,6 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'user_df': 'Additional derating factor',
 'armour_sc_current_rating': 'Short-Circuit current rating of armour',
 'ext_cpe_sc_current_rating': 'Short-Circuit current rating of external ciruit protective earthing conductor',
-'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_custom': {
 'ref': '',
@@ -395,7 +395,6 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'armour_cross_section': '',
 'soil_resistivity': '',
 'user_df': 'Additional derating factor',
-'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_line_bus': {
 'ref': '',
@@ -431,7 +430,6 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'i_cw': 'Rated short-time withstand current (1s)',
 'i_pk': 'Rated peak withstand current',
 'i_cw_pe': 'Rated short-time withstand current (1s) of the protective circuit. 0: same as Icw.',
-'circuit_type': """<i>Auto</i> classifies the circuit by IEC 60364-4-41 411.3.2.2: final if it supplies loads directly (no circuit breaker or fuse downstream), using In of its protective device and the supply type of its loads. Final circuits up to 63 A with socket outlets or up to 32 A with only fixed equipment get the Table 41.1 time; other circuits the distribution time.""",
 },
 'element_impedance': {
 'ref': '',
@@ -472,7 +470,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'xdss_pu': 'Subtransient generator reactance in per unit',
 'rdss_ohm': 'Subtransient generator resistence in ohm',
 'in_service': '',
-'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>).""",
+'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Rules Check</i>). For a PEN split downstream, set <i>TN-C</i> here and <i>TN-C-S</i> on the busbar where the PEN splits.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",
 'it_c_leak_uf': """<b>Additional leakage capacitance to earth (µF, all three phases together).</b>

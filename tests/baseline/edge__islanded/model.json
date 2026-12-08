@@ -243,7 +243,6 @@
     "selection_list": [
      "TN-S",
      "TN-C",
-     "TN-C-S",
      "TT",
      "IT"
     ],
@@ -1410,27 +1409,6 @@
        "type": "float",
        "unit": "nF/km",
        "value": 0
-      },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
       },
       "conductor_cross_section": {
        "alter_structure": true,
@@ -2833,27 +2811,6 @@
        "type": "float",
        "unit": "nF/km",
        "value": 0
-      },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
       },
       "conductor_cross_section": {
        "alter_structure": true,

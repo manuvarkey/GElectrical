@@ -2346,3 +2346,17 @@ Owner review of the earthing UI pass (items 2 to 6) and the generic text width r
 | Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` of 16 projects (`status_enable` of the three IT fields) and `report.txt` of 10 projects (hidden IT fields left out of the component tables); drawings, `status.json` and `environment.json` restored, `baseline_reason` extended |
 | `pixi run -e test test` | 692 passed, 13 skipped |
 | `npm run check` | passed |
+
+## 2026-12-08 — Earthing review: circuit type, TN-C-S sources, legend, settings dialog
+
+Owner decisions of 2026-12-08: circuit type override on protective devices, TN-C-S at a source on grids only.
+
+| Check | Result |
+| --- | --- |
+| `circuit_type` moved from lines to circuit breakers and fuses; `tests/engine/test_earthing.py::test_distribution_circuit_and_manual_circuit_type` (one override on Q1 covers W1 and W2 in series; X1 below Q2 keeps its own class) | passed |
+| Source `earthing_system`: TN-C-S on grids only; project default without TN-C-S | engine and service tests passed |
+| Legend zone rows: badge column and wrapping text column (long override rows) | browser check on `cov_earthing.gepro` |
+| Project settings, Rules Check page: dialog card scrolled because visually hidden labels had no positioned ancestor in the settings body (`EuiSettingsLayout`: `position: relative`) | browser: card scroll height equals its height |
+| Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` (18), `report.txt` (10), `undo.json` (13), `d8.json` (15): the moved `circuit_type` field, the source selection lists and component table row numbers; results unchanged; drawings, `status.json` and `environment.json` restored |
+| `pixi run -e test test` | 692 passed, 13 skipped |
+| `npm run check` | passed |

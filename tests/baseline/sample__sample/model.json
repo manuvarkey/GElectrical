@@ -426,7 +426,6 @@
     "selection_list": [
      "TN-S",
      "TN-C",
-     "TN-C-S",
      "TT",
      "IT"
     ],
@@ -1101,7 +1100,6 @@
         "Default",
         "TN-S",
         "TN-C",
-        "TN-C-S",
         "TT",
         "IT"
        ],
@@ -1714,6 +1712,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -3797,27 +3816,6 @@
        "unit": "nF/km",
        "value": 11.431
       },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
-      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -4573,6 +4571,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -6021,27 +6040,6 @@
        "unit": "nF/km",
        "value": 290.0
       },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
-      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -7345,27 +7343,6 @@
        "type": "float",
        "unit": "nF/km",
        "value": 290.0
-      },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
       },
       "conductor_cross_section": {
        "alter_structure": true,
@@ -8830,27 +8807,6 @@
        "unit": "nF/km",
        "value": 290.0
       },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
-      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -10289,6 +10245,27 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
+      },
       "closed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -11514,6 +11491,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -12741,6 +12739,27 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
+      },
       "closed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13929,27 +13948,6 @@
        "unit": "nF/km",
        "value": 0
       },
-      "circuit_type": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Circuit type",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Auto",
-        "Final (socket outlets)",
-        "Final (fixed equipment)",
-        "Distribution"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Auto"
-      },
       "conductor_material": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -15049,6 +15047,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,

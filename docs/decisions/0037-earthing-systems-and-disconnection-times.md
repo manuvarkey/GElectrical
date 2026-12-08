@@ -53,12 +53,12 @@ field load with its default (project format §4).
 
 | Element | Field | Label | Values, default |
 | --- | --- | --- | --- |
-| `element_transformer` (LV side), `element_transformer3w` (both secondaries: `earthing_system_mv`, `earthing_system_lv`), `element_generator`, `element_grid` | `earthing_system` | Earthing system | Default, TN-S, TN-C, TN-C-S, TT, IT; *Default* uses the project setting |
+| `element_transformer` (LV side), `element_transformer3w` (both secondaries: `earthing_system_mv`, `earthing_system_lv`), `element_generator`, `element_grid` | `earthing_system` | Earthing system | Default, TN-S, TN-C, TN-C-S (grids only), TT, IT; *Default* uses the project setting |
 | Same sources | `imd_provided` | IMD provided | bool, False; active only when the resolved system is IT |
 | Same sources | `z_imd_ohm` | IMD internal impedance | Ω, blank = infinite; active only for IT |
 | Same sources | `it_c_leak_uf` | Additional leakage capacitance to earth | µF, 0; active only for IT |
 | `element_busbar` | `earthing_system` | Earthing system | Inherit, TN-C-S, TT; *Inherit* |
-| `LINE_ELEMENT_CODES` | `circuit_type` | Circuit type | Auto, Final (socket outlets), Final (fixed equipment), Distribution; *Auto* |
+| `element_circuitbreaker`, `element_fuse` (on `LINE_ELEMENT_CODES` until the 2026-12-08 review; stored line values are ignored) | `circuit_type` | Circuit type | Auto, Final (socket outlets), Final (fixed equipment), Distribution; *Auto* |
 | `LOAD_ELEMENT_CODES` | `supply_type` | Supply type | Socket outlets, Fixed equipment; Socket outlets, motors (`element_async_motor_3ph`, `element_async_motor_1ph`) Fixed equipment |
 
 Project settings:
@@ -111,7 +111,8 @@ circuit per IEC 60050-826):
   load has `supply_type = Socket outlets`, and with In ≤ 32 A when all
   downstream loads are fixed equipment. Other final circuits use the
   distribution time.
-- Line `circuit_type` other than *Auto* overrides the classification.
+- `circuit_type` other than *Auto* on the protective device of the circuit
+  overrides the classification for every line and load it protects.
 
 `disc_time_table` default (IEC 60364-4-41 Table 41.1, AC values; owner to
 confirm against the edition in the reference folder before implementation):
@@ -240,9 +241,10 @@ the diagnostics on each change; Vue only renders it.
 - `earthing_system` (busbar): "*Inherit* takes the system from upstream.
   *TN-C-S* marks the point where the PEN splits into N and PE. *TT* marks an
   installation part with its own earth electrode."
-- `circuit_type`: "*Auto* classifies the circuit by IEC 60364-4-41 411.3.2.2:
-  final if it supplies loads directly, using In of its protective device
-  and the supply type of its loads."
+- `circuit_type` (protective device): "Circuit type of the circuit this
+  device protects. *Auto* classifies it by IEC 60364-4-41 411.3.2.2: final
+  if it supplies loads directly, using In of this device and the supply type
+  of the loads."
 - `supply_type`: "*Socket outlets* (stricter, 63 A limit) or *Fixed
   equipment* (32 A limit) for the disconnection time of the final circuit."
 
@@ -332,6 +334,17 @@ Details fixed during implementation:
   Transition markers were not added: the region outlines and the labels
   show the transitions. (Revised 2026-12-08 after owner review: regions,
   merged outlines, colour fill, Analysis toggle.)
+- **Circuit type on protective devices** (owner, 2026-12-08): the override
+  moved from lines to circuit breakers and fuses. On lines, cables in series
+  could disagree and each had to be set; the disconnection time belongs to
+  the device, and one field covers every line and load under it. The
+  automatic rule is unchanged. The line field code stays reserved; stored
+  line values are ignored (unreleased).
+- **TN-C-S at a source** (owner, 2026-12-08): offered on grids only, meaning
+  a utility PEN supply (for example PME) split at the origin. On a
+  transformer or generator of the installation it did not say where the PEN
+  splits and behaved like TN-S; there it is TN-C at the source and TN-C-S on
+  the busbar of the split. The project default no longer offers TN-C-S.
 - **IT fields**: `imd_provided`, `z_imd_ohm` and `it_c_leak_uf` are shown
   only while a side of the source is set to *IT* (like the cable fields that
   follow the protective conductor choice). §2 said "resolved system"; the

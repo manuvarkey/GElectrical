@@ -265,16 +265,12 @@ class EarthingModel:
 
     def circuit_class(self, ekey):
         """``(circuit_type, In, basis)`` of a line or load; ``In`` of the
-        protective device of the circuit (None when there is none)"""
+        protective device of the circuit (None when there is none). A
+        ``circuit_type`` other than *Auto* on that device overrides the
+        classification for the whole circuit"""
         net = self.network
         element = net.base_elements[ekey]
-        manual = _value(element, 'circuit_type', constants.CIRCUIT_TYPE_AUTO)
         if element.code in constants.LOAD_ELEMENT_CODES:
-            lines = net.get_upstream_element(ekey, constants.LINE_ELEMENT_CODES)
-            for line in lines.values():
-                if _value(line, 'circuit_type', constants.CIRCUIT_TYPE_AUTO) != constants.CIRCUIT_TYPE_AUTO:
-                    manual = _value(line, 'circuit_type')
-                    break
             loads = {ekey: element}
             downstream_devices = {}
         else:
@@ -283,6 +279,9 @@ class EarthingModel:
         devices = net.get_upstream_element(ekey, PROTECTIVE_DEVICE_CODES)
         currents = [_value(device, 'In') for device in devices.values() if _value(device, 'In')]
         i_n = min(currents) if currents else None
+        manual = next((_value(device, 'circuit_type') for _key, device in sorted(devices.items())
+                       if _value(device, 'circuit_type', constants.CIRCUIT_TYPE_AUTO) != constants.CIRCUIT_TYPE_AUTO),
+                      constants.CIRCUIT_TYPE_AUTO)
         if manual != constants.CIRCUIT_TYPE_AUTO:
             return manual, i_n, 'circuit type set'
         if downstream_devices or not loads:

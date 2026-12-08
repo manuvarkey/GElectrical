@@ -229,10 +229,11 @@ function zoneLabel(zone: EarthingZone): string {
   color: var(--eui-icon);
 }
 .earth-panel__zone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--eui-space-1);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: var(--eui-space-2);
+  row-gap: 2px;
   width: 100%;
   min-height: 24px;
   padding: var(--eui-space-1);
@@ -244,6 +245,16 @@ function zoneLabel(zone: EarthingZone): string {
   font: inherit;
   cursor: pointer;
 }
+.earth-panel__badge ~ .earth-panel__warn {
+  grid-column: 2;
+}
+.earth-panel__zones .earth-panel__zone:not(:has(.earth-panel__badge)) {
+  display: block;
+}
+.earth-panel__zone-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .earth-panel__zone:hover {
   background: var(--eui-hover);
 }
@@ -252,6 +263,8 @@ function zoneLabel(zone: EarthingZone): string {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
 .earth-panel__badge {
+  min-width: 52px;
+  text-align: center;
   padding: 0 var(--eui-space-1);
   border: 2px solid;
   border-radius: var(--eui-radius);

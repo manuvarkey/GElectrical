@@ -243,7 +243,6 @@
     "selection_list": [
      "TN-S",
      "TN-C",
-     "TN-C-S",
      "TT",
      "IT"
     ],
@@ -1195,7 +1194,6 @@
         "Default",
         "TN-S",
         "TN-C",
-        "TN-C-S",
         "TT",
         "IT"
        ],
@@ -1218,7 +1216,6 @@
         "Default",
         "TN-S",
         "TN-C",
-        "TN-C-S",
         "TT",
         "IT"
        ],

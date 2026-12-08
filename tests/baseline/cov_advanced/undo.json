@@ -235,7 +235,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -349,7 +349,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -463,7 +463,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -643,7 +643,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -875,7 +875,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -989,7 +989,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -1103,7 +1103,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -1217,7 +1217,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -1397,7 +1397,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -1511,7 +1511,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -1625,7 +1625,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -1857,7 +1857,7 @@
   {
    "label": "Undo Add draw element at '25'",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -1971,7 +1971,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 810,
+    "differences_vs_initial": 818,
     "sheets": [
      [
       [
@@ -2087,7 +2087,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -2201,7 +2201,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -2315,7 +2315,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -2547,7 +2547,7 @@
   {
    "label": "Undo Add draw element at '25'",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -2661,7 +2661,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 715,
+    "differences_vs_initial": 719,
     "sheets": [
      [
       [
@@ -2811,6 +2811,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/In/value",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/Isc/value",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/Un",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/closed",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/custom",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/drawout",
@@ -2822,8 +2823,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/pcurve_l",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/poles",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/prot_0_curve_type",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/prot_curve_type",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_grid"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/prot_curve_type"
  ],
  "undo_all_restores_initial": false
 }

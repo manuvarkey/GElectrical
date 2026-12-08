@@ -387,36 +387,33 @@ W1 - Line (Custom Geometry)
 | 21
 | Damage curve
 |
-| 22
-| Circuit type
-| Auto
 |
 | Geometry
 |
-| 23
+| 22
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 General geometry
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 95.0 sq.mm.
-| 25
+| 24
 | Conductor Diameter
 | 12.6 mm
-| 26
+| 25
 | D1
 | 1.2 m
-| 27
+| 26
 | D2
 | 1.2 m
-| 28
+| 27
 | D3
 | 1.2 m
-| 29
+| 28
 | Soil resistivity
 | 100 Ohm.m
 W2 - LV Cable (IEC)
@@ -492,71 +489,68 @@ W2 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 300.0 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 0.5 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Cable armour
-| 29
+| 28
 | Armour material
 | Steel
-| 30
+| 29
 | Armour nominal
 cross-sectional area
 | 130.0 sq.mm.
-| 31
+| 30
 | Isc armour (1s)
 | 6.65 kA
 |
 | Installation
 |
-| 32
+| 31
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 33
+| 32
 | Laying arrangement
 | Spaced one cable dia
-| 34
+| 33
 | # of cables in group
 | 2
-| 35
+| 34
 | # of layers
 | 1
-| 36
+| 35
 | Ground temperature
 | 25 degC
-| 37
+| 36
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 38
+| 37
 | Calculated DFs
 | Ca=0.95, Cg=0.8, Ci=1, Ch=1
-| 39
+| 38
 | Additional DF
 | 1
 W3 - LV Cable (IEC)
@@ -632,71 +626,68 @@ W3 - LV Cable (IEC)
 | 22
 | Damage curve
 |
-| 23
-| Circuit type
-| Auto
 |
 | Line sizing
 |
-| 24
+| 23
 | Phase nominal
 cross-sectional area
 | 185.0 sq.mm.
-| 25
+| 24
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 25
 | Neutral cross-sectional area
 | 0.0 xSph
-| 27
+| 26
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 27
 | CPE Conductor
 | Cable armour
-| 29
+| 28
 | Armour material
 | Steel
-| 30
+| 29
 | Armour nominal
 cross-sectional area
 | 99.0 sq.mm.
-| 31
+| 30
 | Isc armour (1s)
 | 5.065 kA
 |
 | Installation
 |
-| 32
+| 31
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 33
+| 32
 | Laying arrangement
 | Spaced one cable dia
-| 34
+| 33
 | # of cables in group
 | 2
-| 35
+| 34
 | # of layers
 | 1
-| 36
+| 35
 | Ground temperature
 | 25 degC
-| 37
+| 36
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 38
+| 37
 | Calculated DFs
 | Ca=0.95, Cg=0.8, Ci=1, Ch=1
-| 39
+| 38
 | Additional DF
 | 1
 Bill of Quantities

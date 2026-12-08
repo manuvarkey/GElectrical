@@ -148,14 +148,15 @@ def get_field_dict(field_type, caption, unit, value,
     field_dict['tooltip'] = tooltip
     return field_dict
 
-def earthing_source_fields(suffixes=('',)):
+def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_VALUES):
     """Earthing fields of a source (ADR 0037): the earthing system of each
-    supplied side (``earthing_system`` + suffix) and the IT first-fault data"""
+    supplied side (``earthing_system`` + suffix) and the IT first-fault data.
+    Only grids offer TN-C-S (``values``)"""
     fields = {'head_earthing': get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)}
     for suffix in suffixes:
         caption = 'Earthing system' + {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}[suffix]
         fields['earthing_system' + suffix] = get_field_dict('str', caption, '', constants.EARTHING_DEFAULT,
-                                                            selection_list=list(constants.EARTHING_SOURCE_VALUES),
+                                                            selection_list=list(values),
                                                             status_inactivate=False)
     fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False, status_enable=False)
     fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False, status_enable=False)
@@ -169,7 +170,9 @@ def busbar_earthing_field():
                           selection_list=list(constants.EARTHING_BUSBAR_VALUES), status_inactivate=False)
 
 def circuit_type_field():
-    """Circuit type of a line for the disconnection time (ADR 0037)"""
+    """Circuit type override of a protective device for the disconnection
+    time of the circuit it protects (ADR 0037; on lines before 2026-12-08,
+    where stored values are ignored)"""
     return get_field_dict('str', 'Circuit type', '', constants.CIRCUIT_TYPE_AUTO,
                           selection_list=list(constants.CIRCUIT_TYPES), status_inactivate=False)
 
@@ -401,7 +404,7 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                             'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False),
                                             # Earthing systems and disconnection times (ADR 0037)
                                             'sub_head_earthing' : get_field_dict('heading', 'Earthing Systems', '', '', status_inactivate=False),
-                                            'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=list(constants.EARTHING_SYSTEMS), status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
+                                            'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=[s for s in constants.EARTHING_SYSTEMS if s != 'TN-C-S'], status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
                                             'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='Touch voltage limit for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL. 50 V in normal conditions; 25 V for special locations (IEC 60364 Part 7).'),
                                             'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='Use the TN times for TT circuits where disconnection is by an overcurrent device and all extraneous-conductive-parts are connected to the protective equipotential bonding (IEC 60364-4-41 Table 41.1 note).'),
                                             'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),

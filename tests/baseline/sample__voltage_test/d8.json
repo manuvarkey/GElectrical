@@ -6,7 +6,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_inst",
@@ -15,7 +14,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/perc_3rd_harm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_inst",
@@ -25,7 +23,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/working_temp_degree",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_inst",
@@ -34,7 +31,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/perc_3rd_harm",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -43,7 +39,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/perc_3rd_harm",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_inst",
@@ -156,7 +151,7 @@
   }
  ],
  "counts": {
-  "added": 77,
+  "added": 72,
   "changed": 15,
   "removed": 1
  },

@@ -58,8 +58,12 @@ right).
   *Default* = project setting `default_earthing_system`); busbar
   `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT` (own electrode,
   `r_grid` = RA); IT sources: `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
-  Lines have `circuit_type` (Auto, final, distribution) and loads
+  Circuit breakers and fuses have `circuit_type` (Auto, final,
+  distribution; overrides the class of the circuit they protect) and loads
   `supply_type` (Socket outlets, Fixed equipment) for the disconnection time.
+  Source `TN-C-S` is offered on grids only (utility PEN split at the
+  origin); for a PEN split downstream use TN-C at the source and TN-C-S on
+  the busbar.
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,

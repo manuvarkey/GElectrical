@@ -6,6 +6,8 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/supply_type",
   "/proj_fields/Information/drawing_field_logo",
   "/proj_fields/Rules Check/default_earthing_system",
@@ -26,7 +28,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 23,
+  "added": 25,
   "changed": 0,
   "removed": 0
  },

@@ -319,16 +319,22 @@ def test_distribution_circuit_and_manual_circuit_type():
     net = Net()
     net.add(new('element_grid', ref='G1'), 1)
     net.add(new('element_transformer', ref='T1'), 1, 2)
-    net.add(mcb('Q1', 32), 2, 3)
+    q1 = net.add(mcb('Q1', 32), 2, 3)
     w1 = net.add(new('element_line_cable', ref='W1'), 3, 4)
-    net.add(mcb('Q2', 16), 4, 5)
-    x1 = net.add(new('element_load', ref='X1'), 5)
+    w2 = net.add(new('element_line_cable', ref='W2'), 4, 5)
+    net.add(mcb('Q2', 16), 5, 6)
+    x1 = net.add(new('element_load', ref='X1'), 6)
     earthing = net.build()
     assert earthing.circuit_class(w1)[0] == constants.CIRCUIT_TYPE_DISTRIBUTION
     assert earthing.disconnection_limit(w1, 0.4)[0] == 5
     assert earthing.circuit_class(x1)[1] == 16  # nearest protective device
-    net.model.base_elements[w1].set_text_field_value('circuit_type', constants.CIRCUIT_TYPE_FINAL_FIXED)
-    assert earthing.disconnection_limit(w1, 0.4)[0] == 0.4
+    # The override on the protective device covers every line in series under it
+    assert 'circuit_type' not in net.model.base_elements[w1].fields
+    net.model.base_elements[q1].set_text_field_value('circuit_type', constants.CIRCUIT_TYPE_FINAL_FIXED)
+    for line in (w1, w2):
+        assert earthing.circuit_class(line)[:2] == (constants.CIRCUIT_TYPE_FINAL_FIXED, 32)
+        assert earthing.disconnection_limit(line, 0.4)[0] == 0.4
+    assert earthing.circuit_class(x1)[0] == constants.CIRCUIT_TYPE_FINAL_SOCKETS  # below Q2, not Q1
 
 
 # IT first fault (ADR 0037 section 4)

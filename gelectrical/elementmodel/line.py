@@ -22,7 +22,7 @@ import os, math, copy
 
 # local files import
 from ..core import constants, style
-from ..core.fields import circuit_type_field, set_field_selection_list
+from ..core.fields import set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 from ..model.protection import ProtectionModel
@@ -109,7 +109,6 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                        'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                                     alter_structure=True,
                                                                     status_inactivate=True)}
-        self.fields['circuit_type'] = circuit_type_field()
         self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
                                                     constants.GRAPH_PROT_TIME_LIMITS, 
                                                     'CURRENT IN AMPERES', 

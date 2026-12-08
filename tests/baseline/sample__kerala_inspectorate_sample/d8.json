@@ -5,7 +5,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_geom",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_par",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/symbol",
@@ -19,7 +18,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -29,7 +27,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/working_temp_degree",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/head_inst",
@@ -134,7 +131,7 @@
   }
  ],
  "counts": {
-  "added": 60,
+  "added": 57,
   "changed": 14,
   "removed": 2
  },

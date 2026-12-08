@@ -99,7 +99,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 313,
+    "differences_vs_initial": 309,
     "sheets": [
      [
       [
@@ -145,7 +145,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 312,
+    "differences_vs_initial": 308,
     "sheets": [
      [
       [
@@ -191,7 +191,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 312,
+    "differences_vs_initial": 308,
     "sheets": [
      [
       [
@@ -259,7 +259,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 313,
+    "differences_vs_initial": 309,
     "sheets": [
      [
       [
@@ -355,7 +355,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -401,7 +401,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -447,7 +447,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -493,7 +493,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -561,7 +561,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 312,
+    "differences_vs_initial": 308,
     "sheets": [
      [
       [
@@ -607,7 +607,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 312,
+    "differences_vs_initial": 308,
     "sheets": [
      [
       [
@@ -653,7 +653,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 313,
+    "differences_vs_initial": 309,
     "sheets": [
      [
       [
@@ -749,7 +749,7 @@
   {
    "label": "Undo Add draw element at '8'",
    "model": {
-    "differences_vs_initial": 313,
+    "differences_vs_initial": 309,
     "sheets": [
      [
       [
@@ -795,7 +795,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 313,
+    "differences_vs_initial": 309,
     "sheets": [
      [
       [
@@ -843,7 +843,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -889,7 +889,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -935,7 +935,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -1031,7 +1031,7 @@
   {
    "label": "Undo Add draw element at '8'",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -1077,7 +1077,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 305,
+    "differences_vs_initial": 301,
     "sheets": [
      [
       [
@@ -1163,7 +1163,6 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c0g_nf_per_km",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c0n_nf_per_km",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/c_nf_per_km",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/conductor_cross_section",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/conductor_material",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe",
@@ -1171,7 +1170,8 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_insulation",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_material",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_sc_current_rating",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/designation"
  ],
  "undo_all_restores_initial": false
 }

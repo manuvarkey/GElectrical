@@ -12,12 +12,10 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/supply_type",
   "/proj_fields/Information/drawing_field_logo",
   "/proj_fields/Rules Check/default_earthing_system",
@@ -84,7 +82,7 @@
   }
  ],
  "counts": {
-  "added": 35,
+  "added": 33,
   "changed": 9,
   "removed": 0
  },
