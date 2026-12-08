@@ -38,14 +38,14 @@ Headless: works on a built :class:`NetworkModel` (``base_elements``,
   source data for the IT second fault (ADR 0039).
 * :func:`earthing_rules_check` runs rules E-01 to E-13 (E-07 and E-09 are the
   existing disconnection rules of ``rulescheck`` with the per-circuit limit)
-  and E-17, E-18 (IT second fault).
+  E-14, E-15 (earth potential rise) and E-17, E-18 (IT second fault).
 """
 
 import cmath
 import logging
 import math
 
-from ..core import constants
+from ..core import constants, standards
 from ..core.fields import get_field_dict
 
 log = logging.getLogger(__name__)
@@ -81,6 +81,8 @@ E11 = 'IT: RA x Id ≤ UL for the first fault (E-11)'
 E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and RA given) (E-11)'
 E12 = 'IT: insulation monitoring device provided (E-12)'
 E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)'
+E14 = 'Earth potential rise of the earth grid within the permissible touch voltage (E-14)'
+E15 = 'TN: fault voltage from the high voltage earth grid within the permissible limit (E-15)'
 E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)'
 E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups (E-18)'
 E18_NV = 'IT: earth electrode resistance RA given for exposed parts earthed in groups (E-18)'
@@ -115,6 +117,8 @@ class EarthingModel:
         self.overrides = dict()  # busbar ekey -> {'gnode', 'system', 'parent', 'zone', 'downstream'}
         self.it_results = dict()  # busbar or source ekey -> IT first fault result
         self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
+        self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
+        self._node_voltage = None  # gnode -> kV, set by update_results
         self.resolve()
 
     # Resolution
@@ -393,6 +397,80 @@ class EarthingModel:
                 results[ekey] = result
         return results
 
+    # Earth potential rise (ADR 0038 §5)
+
+    def clearing_time(self, ekey, gnode, i_ka):
+        """Fault duration (s) of an L-G fault of ``i_ka`` at ``gnode`` cleared
+        by the protective devices upstream of ``ekey``: the longest upper
+        curve time of the nearest devices (all of them must operate); without
+        a device the maximum disconnection time of the rules check; a fault
+        below the curves lasts (1e6 s)"""
+        net = self.network
+        devices = net.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+        if not devices:
+            return self.max_disc_time
+        vn_kv = self.node_voltage(gnode)
+        times = []
+        for device in devices.values():
+            model = _device_model(device)
+            if model is None:
+                return 1e6
+            try:
+                times.append(max(model.get_time(i_ka*1000*_device_scale(device, vn_kv))))
+            except (TypeError, ValueError):
+                return 1e6
+        return max(times)
+
+    def epr_checks(self):
+        """E-14 and E-15 values: ``[(rule, ekey, voltage, limit, t_f)]``"""
+        net = self.network
+        checks = []
+        potentials = self.earth_potentials
+        busbar_at = dict()
+        for ekey, element in sorted(net.base_elements.items()):
+            if element.code == 'element_busbar' and net.gnode_element_mapping_inverted.get(ekey):
+                busbar_at.setdefault(net.gnode_element_mapping_inverted[ekey][0], ekey)
+
+        def evaluate(ekey, node):
+            result = potentials[node]
+            epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
+            t_f = self.clearing_time(ekey, node, result['i_k1_ka']) if result.get('i_k1_ka') else self.max_disc_time
+            return epr, t_f
+
+        # E-14: earth grids above 1 kV
+        for node, ekey in sorted(busbar_at.items()):
+            if node not in potentials or net.base_elements[ekey].fields['r_grid']['value'] <= 0:
+                continue
+            vn_kv = self.node_voltage(node)
+            if vn_kv is None or vn_kv <= LV_LIMIT_KV:
+                continue
+            epr, t_f = evaluate(ekey, node)
+            checks.append((E14, ekey, epr, standards.permissible_touch_voltage(t_f), t_f))
+        # E-15: TN installations supplied by a transformer whose high voltage
+        # earth grid is connected to the LV neutral earthing (IS 732 4.5.2.2)
+        for zone in self.zones:
+            for node, ekey, system in zone['anchors']:
+                element = net.base_elements[ekey]
+                if element.code not in constants.TRAFO_ELEMENT_CODES or system not in constants.EARTHING_TN_SYSTEMS:
+                    continue
+                vn_lv = self.node_voltage(node)
+                if vn_lv is None or vn_lv > LV_LIMIT_KV:
+                    continue
+                hv_node = net.gnode_element_mapping_inverted[ekey][0]
+                if hv_node not in potentials or potentials[hv_node]['epr_v'] is None:
+                    continue
+                epr, t_f = evaluate(busbar_at.get(hv_node, ekey), hv_node)
+                # PEN earthed at more than one point: Uf = 0.5*RE*IE
+                others = [n for n in zone['nodes'] if n != node and n in busbar_at
+                          and net.base_elements[busbar_at[n]].fields['r_grid']['value'] > 0]
+                u_f = 0.5*epr if others else epr
+                checks.append((E15, ekey, u_f, standards.permissible_touch_voltage(t_f), t_f))
+        return checks
+
+    def node_voltage(self, gnode):
+        """Nominal voltage (kV) of a node from the last results update"""
+        return self._node_voltage(gnode) if self._node_voltage else None
+
     # IT second fault (ADR 0039)
 
     def second_fault_inputs(self):
@@ -451,6 +529,7 @@ class EarthingModel:
         system of every element, disconnection limit of lines and loads, IT
         first fault of busbars"""
         net = self.network
+        self._node_voltage = node_voltage
         limits = dict()
         for ekey, element in net.base_elements.items():
             if element.code in constants.NON_ELEMENT_CODES:
@@ -479,7 +558,8 @@ class EarthingModel:
 # Rules (ADR 0037 section 5)
 
 def earthing_rules_check(network, earthing):
-    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``), E-17 and E-18, with the
+    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``), E-14, E-15,
+    E-17 and E-18, with the
     settings of ``earthing`` (:class:`EarthingModel`).
 
     Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey), 'fail': set(ekey)}}``.
@@ -568,6 +648,10 @@ def earthing_rules_check(network, earthing):
             record(E11_NV, WARNING, ekey, False)
         else:
             record(E11, FAIL, ekey, result['u_touch_v'] <= u_l)
+
+    # E-14, E-15: earth potential rise (ADR 0038)
+    for caption, ekey, voltage, limit, _t_f in earthing.epr_checks():
+        record(caption, FAIL, ekey, voltage <= limit)
 
     # E-17, E-18: IT second fault (ADR 0039)
     for ekey, nodes in earthing.second_fault_elements().items():

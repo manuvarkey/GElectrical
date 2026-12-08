@@ -71,6 +71,10 @@ evidence in the [validation log](migration/validation.md).
 
 ### E03 Earth-fault return path, MV ladder and EPR
 
+- **Status:** implemented 2026-12-09 on `feat/earthing-systems` (MV zones in
+  the nodal network, screened single core formations, EPR, E-14, E-15 with
+  IS 3043:2026 Table 2); coverage project with an MV chain and baseline
+  update pending (with B01).
 - **ADR:** 0038, implementation step 2.
 - **Scope:** *Line (Custom Geometry)*: underground 3-core with armour in
   parallel with earth, single-core trefoil and flat formations with screens,

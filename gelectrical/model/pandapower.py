@@ -102,6 +102,10 @@ class PandaPowerModel:
         # return path correction (IT second fault, ADR 0039)
         self.lg_min_impedances = dict()
         self.soil_resistivity = 100
+        # Return path corrections and maximum L-G currents (kA) of the last
+        # line to ground run, for the earth potential rise (ADR 0038)
+        self.lg_corrections = dict()
+        self.lg_fault_ka = dict()
 
     # Analysis functions
 
@@ -1766,6 +1770,8 @@ class PandaPowerModel:
         corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
         self.soil_resistivity = soil_resistivity
         self.lg_min_impedances = dict()
+        self.lg_corrections = corrections
+        self.lg_fault_ka = dict()
 
         # Update nodes
         for bus in res_1ph_max['ikss_ka']:
@@ -1795,6 +1801,7 @@ class PandaPowerModel:
 
             ikss_max = find_ikss('max')
             ikss_min = find_ikss('min')
+            self.lg_fault_ka[node] = ikss_max
             if vn_kv:
                 self.lg_min_impedances[node] = (complex(res_1ph_min['rk_ohm'][bus], res_1ph_min['xk_ohm'][bus]),
                                                 complex(res_1ph_min['rk0_ohm'][bus], res_1ph_min['xk0_ohm'][bus]),
@@ -1818,6 +1825,32 @@ class PandaPowerModel:
                 'float', 'Isc (L-G, min)', 'kA', ikss_min, decimal=2)
 
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
+
+    def run_earth_potentials(self, exclude=()):
+        """Earth current and earth potential rise of the earthed nodes
+        (busbar electrodes, sources earthed through RB) from the current
+        split of the return-path model for the maximum L-G current (ADR 0038
+        §3 and §5). Nodes in ``exclude`` (IT zones: no earth-fault current
+        at the first fault) get no results.
+
+        Adds the node results ``epr_v``, ``i_e_ka`` and ``epr_received_v``;
+        returns {gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}."""
+        corrections = {g: entry for g, entry in self.lg_corrections.items() if g not in exclude}
+        results = returnpath.earth_potentials(corrections, self.lg_fault_ka)
+        for node, result in list(results.items()):
+            if node in exclude:
+                del results[node]
+                continue
+            result['i_k1_ka'] = self.lg_fault_ka.get(node)
+            node_result = self.node_results.setdefault(node, dict())
+            if result['epr_v'] is not None:
+                node_result['epr_v'] = get_field_dict('float', 'EPR (L-G fault here)', 'V', result['epr_v'], decimal=0)
+                node_result['i_e_ka'] = get_field_dict('float', 'Earth current (L-G fault here)', 'kA',
+                                                       result['i_e_ka'], decimal=3)
+            node_result['epr_received_v'] = get_field_dict('float', 'EPR (L-G faults elsewhere, max)', 'V',
+                                                           result['epr_received_v'], decimal=0)
+        log.info('PandaPowerModel - run_earth_potentials - calculation run')
+        return results
 
     def run_it_second_fault(self, it_nodes, neutral_distributed, neutral_impedance):
         """IT second fault current of the nodes ``it_nodes`` (ADR 0039).

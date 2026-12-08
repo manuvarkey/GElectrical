@@ -96,3 +96,28 @@ def derating():
 def conductors():
     """Conductor and insulation data file"""
     return load('conductors')
+
+
+@functools.lru_cache(maxsize=None)
+def touch_voltage_points():
+    """``[(t_s, U_Tp_V)]`` of the permissible touch voltage, ascending in t"""
+    data = load('touch_voltage')
+    points = list(zip(data['points']['duration_s'], data['points']['u_tp_v']))
+    points.append((data['long_duration']['duration_s'], data['long_duration']['u_tp_v']))
+    return tuple(sorted(points))
+
+
+def permissible_touch_voltage(t_s):
+    """Permissible touch voltage U_Tp (V) for a fault duration ``t_s`` (s),
+    IS 3043:2026 Table 2 (IS/IEC 61936-1); None duration: long duration"""
+    import math
+    points = touch_voltage_points()
+    if t_s is None or t_s >= points[-1][0]:
+        return float(points[-1][1])
+    if t_s <= points[0][0]:
+        return float(points[0][1])
+    for (t0, u0), (t1, u1) in zip(points, points[1:]):
+        if t0 <= t_s <= t1:
+            k = math.log(t_s/t0)/math.log(t1/t0)
+            return math.exp(math.log(u0) + k*(math.log(u1) - math.log(u0)))
+    return float(points[-1][1])

@@ -394,6 +394,12 @@ Ch: harmonics""",
 'cpe': '',
 'armour_material': '',
 'armour_cross_section': '',
+'screen_material': '',
+'screen_cross_section': 'Screen cross-section of one core',
+'screen_dia': 'Mean diameter of the metallic screen',
+'bonding': """Screen bonding.
+<i>Both ends</i>: screens return earth fault current
+<i>Single point</i>, <i>Cross-bonded</i>: earth return only""",
 'user_df': 'Additional derating factor',
 },
 'element_line_bus': {

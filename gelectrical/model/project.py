@@ -499,6 +499,14 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
 
+    def run_earth_potentials(self, earthing):
+        """Earth potential rise of the earthed nodes (ADR 0038) as node
+        results of the power model, IT nodes excluded"""
+        if self.powermodel is None or not self.powermodel.lg_fault_ka:
+            return
+        it_nodes = set(node for node, system in earthing.node_system.items() if system == 'IT')
+        earthing.earth_potentials = self.powermodel.run_earth_potentials(exclude=it_nodes)
+
     def run_it_second_fault(self, earthing):
         """IT second fault currents (ADR 0039) as node results of the
         power model; needs the line to ground results"""
@@ -522,6 +530,7 @@ class ProjectModel:
 
         if earthing is None:
             earthing = EarthingModel(self.networkmodel, settings)
+            self.run_earth_potentials(earthing)
             self.run_it_second_fault(earthing)
         earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
         self.networkmodel.earthing = earthing
@@ -543,9 +552,11 @@ class ProjectModel:
         """ Update analysis results"""
 
         if self.status['power_model']:
-            # Earthing systems (ADR 0037) and the IT second fault node
-            # results (ADR 0039), before the node results are copied
+            # Earthing systems (ADR 0037), earth potential rise (ADR 0038)
+            # and the IT second fault node results (ADR 0039), before the
+            # node results are copied
             earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
+            self.run_earth_potentials(earthing)
             self.run_it_second_fault(earthing)
             # Update element results
             self.powermodel.update_results()

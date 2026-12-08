@@ -1,4 +1,4 @@
-"""Earth-fault return path solve (ADR 0038, LV step)"""
+"""Earth-fault return path solve (ADR 0038, LV and MV steps)"""
 
 import math
 
@@ -197,10 +197,87 @@ def test_meshed_network_uses_the_model():
     assert abs(result[2]['min']) < 3
 
 
-def test_mv_nodes_keep_the_series_electrode():
-    net = _network([(1, 2, new('element_line_cable'))])
+def test_mv_nodes_use_the_model():
+    # ADR 0038 step 2: MV zones are solved like LV zones (cable without
+    # metallic return: RA in series)
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
     result = returnpath.lg_corrections(net, {1: 11, 2: 11}, F, RHO)[2]
-    assert result['basis'] is None and result['max'] == pytest.approx(30)
+    assert result['basis'] == returnpath.BASIS_MODEL and result['max'] == pytest.approx(30)
+
+
+# Current split and earth potential rise (ADR 0038 §3)
+
+@pytest.mark.parametrize('r_e, r_b', [(1, 0.5), (10, 0), (0.2, 2)])
+def test_single_section_earth_current_matches_closed_form(r_e, r_b):
+    _dz, voltages = solve_zone([0, 1], [(0, 1, coupled())], {1: r_e}, {0: r_b}, split=True)
+    r = r_e + r_b
+    i_earth = (Z_SS - Z_CS)/(Z_SS + r)  # I - I_s for I = 1 (ADR 0038 §2)
+    assert abs(voltages[1][1]) == pytest.approx(abs(i_earth)*r_e, rel=1e-9)
+    if r_b:
+        assert abs(voltages[1][0]) == pytest.approx(abs(i_earth)*r_b, rel=1e-9)
+
+
+def test_earth_return_only_puts_the_whole_current_through_the_electrode():
+    _dz, voltages = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], {1: 5}, {0: 1}, split=True)
+    assert abs(voltages[1][1]) == pytest.approx(5)
+    assert abs(voltages[1][0]) == pytest.approx(1)
+
+
+def test_earth_potentials_from_the_split():
+    corrections = {1: {'split': {1: 2+0j, 2: 0.5j}, 'earth': {1: 4, 2: 1}},
+                   2: {'split': {1: 0.1+0j, 2: 1+0j}, 'earth': {1: 4, 2: 1}}}
+    result = returnpath.earth_potentials(corrections, {1: 3.0, 2: 1.0})
+    assert result[1]['epr_v'] == pytest.approx(6000)
+    assert result[1]['i_e_ka'] == pytest.approx(1.5)
+    assert result[1]['epr_received_v'] == pytest.approx(100)
+    assert result[2]['epr_v'] == pytest.approx(1000)
+    assert result[2]['epr_received_v'] == pytest.approx(1500)
+
+
+# Line (Custom Geometry): underground return paths (ADR 0038 §4)
+
+def _custom(laying, **values):
+    cable = new('element_line_custom')
+    cable.set_text_field_value('laying_type', cable.laying_types[laying])
+    for key, value in dict(conductor_material='Copper', conductor_cross_section=240, dims_dia=18.4,
+                           dims_d=0.045, screen_dia=42, length_km=2, **values).items():
+        cable.set_text_field_value(key, value)
+    return cable
+
+
+@pytest.mark.parametrize('laying', [6, 7, 8])
+def test_custom_underground_sections_reproduce_the_short_circuit_loop(laying):
+    cable = _custom(laying, parallel=2)
+    for case in ('max', 'min'):
+        section = cable.return_path_section(F, RHO, case)
+        assert section.kind == COUPLED
+        assert section.z_loop == pytest.approx(cable.loop_impedance(case), rel=1e-9)
+
+
+@pytest.mark.parametrize('laying', [7, 8])
+def test_screened_cable_impedances(laying):
+    cable = _custom(laying)
+    f = {key: cable.fields[key]['value'] for key in ('r_ohm_per_km', 'x_ohm_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km')}
+    b = cable.conductor_B_dict['Copper']
+    r_screen = cable.conductor_delta20_dict['Copper']*(b + 70)/(b + 20)*1e6/25
+    assert f['r0g_ohm_per_km'] == pytest.approx(f['r_ohm_per_km'] + r_screen, abs=2e-3)
+    s = 0.045 if laying == 7 else 0.045*2**(1/3)
+    r = 0.0092
+    def x(d):
+        return F*4*math.pi*1e-7*(0.25 + math.log(d/r))*1000  # omega*mu_0/(2*pi)*(1/4 + ln(d/r)), Ohm/km
+    x_1 = x(s)
+    x_m = x((0.021*s**2)**(1/3))
+    assert f['x_ohm_per_km'] == pytest.approx(x_1, abs=1e-3)
+    assert f['x0g_ohm_per_km'] == pytest.approx(3*x_m - 2*x_1, abs=3e-3)
+    assert cable.fields['cpe_sc_current_rating']['value'] > 0
+
+
+def test_screens_not_bonded_at_both_ends_give_an_earth_return():
+    for bonding in ('Single point', 'Cross-bonded'):
+        cable = _custom(7, bonding=bonding)
+        assert cable.return_path_section(F, RHO).kind == EARTH
+        assert cable.fields['cpe_sc_current_rating']['value'] == 0
+    assert _custom(6, cpe='Ground return').return_path_section(F, RHO).kind == EARTH
 
 
 # Earth resistivity of lines: own value for underground lines, else project value

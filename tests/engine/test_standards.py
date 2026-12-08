@@ -333,3 +333,53 @@ def test_library_gg_fuse_curves_against_gates():
         checked += 1
     assert checked > 30
     assert found == GG_LIBRARY_DEVIATIONS
+
+
+# Permissible touch voltage (IS 3043:2026 Table 2, IS/IEC 61936-1; ADR 0038 E-14, E-15)
+
+def _body_impedance(u_v):
+    """IS/IEC 60479-1 Table 1 (50 %), linear between rows"""
+    data = standards.load('touch_voltage')['body_impedance']
+    us, zs = data['touch_voltage_v'], data['z_t_ohm']
+    if u_v <= us[0]:
+        return zs[0]
+    for (u0, z0), (u1, z1) in zip(zip(us, zs), zip(us[1:], zs[1:])):
+        if u0 <= u_v <= u1:
+            return z0 + (z1 - z0)*(u_v - u0)/(u1 - u0)
+    return zs[-1]
+
+
+def _u_tp(i_b_a, body_factor=0.75, heart_factor=1.0):
+    """IS 3043:2026 5.2.4: U_Tp = I_B/HF * Z_T(U_Tp) * BF, solved by iteration"""
+    u = 100.0
+    for _ in range(200):
+        u = i_b_a/heart_factor*_body_impedance(u)*body_factor
+    return u
+
+
+def test_touch_voltage_table():
+    assert standards.touch_voltage_points() == ((0.1, 478), (0.2, 428), (0.5, 199), (1, 104), (3, 77), (10, 75))
+    assert standards.permissible_touch_voltage(1) == pytest.approx(104)
+    assert standards.permissible_touch_voltage(0.01) == pytest.approx(478)
+    assert standards.permissible_touch_voltage(None) == pytest.approx(75)
+    assert standards.permissible_touch_voltage(100) == pytest.approx(75)
+    # Monotonic between the points
+    values = [standards.permissible_touch_voltage(t/100) for t in range(10, 1000)]
+    assert all(a >= b for a, b in zip(values, values[1:]))
+
+
+def test_touch_voltage_long_duration_from_iec_60479_1():
+    # Curve c2 of Figure 20 above some 5 s: 50 mA
+    assert _u_tp(0.050) == pytest.approx(75, abs=0.5)
+
+
+def test_touch_voltage_table_implies_curve_c2():
+    # The body currents behind IS 3043 Table 2 fall with the duration and
+    # stay between the c2 limits of Figure 20 (50 mA long, 1000 mA short)
+    currents = []
+    for t, u in standards.touch_voltage_points():
+        i_b = u/(_body_impedance(u)*0.75)
+        assert _u_tp(i_b) == pytest.approx(u, rel=1e-3)
+        currents.append(i_b)
+    assert all(a > b for a, b in zip(currents, currents[1:]))
+    assert 0.049 < currents[-1] and currents[0] < 1.0

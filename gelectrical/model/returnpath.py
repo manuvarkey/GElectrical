@@ -25,8 +25,9 @@ The fault current of a line-to-earth fault returns to its sources through
 the metallic return conductors of the lines (PE, PEN, armour, external CPE)
 and through earth between the earth electrodes.
 
-Each LV zone (the LV nodes connected by lines and switching devices,
-bounded by transformers) is solved as one two-layer nodal network:
+Each zone (the nodes connected by lines and switching devices, bounded
+by transformers; LV and MV alike, ADR 0038 step 2) is solved as one
+two-layer nodal network:
 
 - a phase layer and a return layer, with voltages against remote earth;
 - a line with a metallic return couples both layers through its 2x2
@@ -183,16 +184,20 @@ def _solve(size, stamps, rhs_columns):
     return x
 
 
-def solve_zone(nodes, branches, electrodes, sources):
+def solve_zone(nodes, branches, electrodes, sources, split=False):
     """Loop impedance corrections of one zone.
 
     nodes      : node ids of the zone
     branches   : (u, w, Section)
     electrodes : {node: RE} earth electrodes of nodes that are not sources
     sources    : {node: RB} source nodes, RB 0 = solidly earthed
+    split      : also return the return-layer voltages
 
     Returns {node: dz_loop} (Ohm), or None when the network cannot be
-    solved."""
+    solved. With ``split``: (dz, voltages), voltages {fault node: {earthed
+    node: V}}, the voltage against remote earth of each electrode (and of
+    each source earthed through RB) for a unit fault current at the fault
+    node (ADR 0038 §3: earth current V/RE, EPR |V|*I_k1)."""
     nodes = list(nodes)
     if not sources:
         return None
@@ -329,7 +334,17 @@ def solve_zone(nodes, branches, electrodes, sources):
         rep = ref_uf.find(node)
         z_ref = x_ref[ref_index[rep], col] if rep in ref_index else 0j
         result[node] = complex(z_actual - z_ref)
-    return result
+    if not split:
+        return result
+    observed = sorted(set(electrodes) | {node for node, r_b in sources.items() if r_b}, key=str)
+    voltages = {}
+    for col, node in enumerate(nodes):
+        entry = {}
+        for k in observed:
+            rep = uf.find(('r', k))
+            entry[k] = complex(x[index[rep], col]) if rep in index else 0j
+        voltages[node] = entry
+    return result, voltages
 
 
 def _hops(nodes, branches, sources):
@@ -377,8 +392,8 @@ def line_section(element, f_hz, rho_ohm_m, case):
     return ZERO_SECTION
 
 
-def lv_zones(network, lv_nodes):
-    """LV zones: (nodes, branch keys [(u, w, ekey)], source nodes {node:
+def earth_zones(network, lv_nodes):
+    """Zones of ``lv_nodes``: (nodes, branch keys [(u, w, ekey)], source nodes {node:
     [grid element keys]}). Transformers bound the zones; their LV terminals
     and earthed grids and generators are the sources."""
     uf = _Nodes()
@@ -419,19 +434,24 @@ def lv_zones(network, lv_nodes):
 def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
     """Zero-sequence corrections of the line-to-earth fault (ADR 0038).
 
-    Returns {gnode: {'max': dz0, 'min': dz0, 'basis': str or None}} for
+    Returns {gnode: {'max': dz0, 'min': dz0, 'basis': str or None,
+    'split': {earthed node: V} or None, 'earth': {earthed node: R}}} for
     every node in ``node_vn_kv``; dz0 (complex, Ohm) is added to
-    pandapower's zero-sequence impedance at the node. LV nodes use the
-    return-path model; MV nodes keep 3*RA of the nearest electrode
-    (``gnode_res_mapping``) until the MV step of ADR 0038."""
+    pandapower's zero-sequence impedance at the node. Nodes of all voltages
+    use the return-path model, zone by zone (zones end at transformers);
+    ``split`` holds the return-layer voltages of the maximum case for a
+    unit fault current at the node and ``earth`` the electrode (or source
+    RB) of each earthed node. A zone without a source, or one that cannot
+    be solved, keeps 3*RA of the nearest electrode (``gnode_res_mapping``)."""
     def legacy(gnode):
         r_series = network.gnode_res_mapping.get(gnode, 0) or 0
-        return {'max': complex(3*r_series, 0), 'min': complex(3*r_series, 0), 'basis': None}
+        return {'max': complex(3*r_series, 0), 'min': complex(3*r_series, 0), 'basis': None,
+                'split': None, 'earth': {}}
 
-    lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
-    results = {g: legacy(g) for g in node_vn_kv if g not in lv_nodes}
+    known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
+    results = {g: legacy(g) for g in node_vn_kv if g not in known_nodes}
     electrodes = _electrodes(network)
-    for nodes, branch_keys, source_keys in lv_zones(network, lv_nodes):
+    for nodes, branch_keys, source_keys in earth_zones(network, known_nodes):
         if not source_keys:
             results.update({g: legacy(g) for g in nodes})
             continue
@@ -442,19 +462,49 @@ def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
             sources[node] = _parallel([electrodes.get(node, 0)] + r_b)
         zone_electrodes = {g: electrodes[g] for g in nodes if g in electrodes and g not in sources}
         if not zone_electrodes and not any(sources.values()):
-            results.update({g: {'max': 0j, 'min': 0j, 'basis': None} for g in nodes})
+            results.update({g: {'max': 0j, 'min': 0j, 'basis': None, 'split': None, 'earth': {}} for g in nodes})
             continue
+        earth = dict(zone_electrodes)
+        earth.update({node: r_b for node, r_b in sources.items() if r_b})
         solved = {}
+        voltages = None
         for case in ('max', 'min'):
             branches = [(u, w, line_section(network.base_elements[k], f_hz, rho_ohm_m, case))
                         for u, w, k in branch_keys]
-            solved[case] = solve_zone(nodes, branches, zone_electrodes, sources)
+            solved[case] = solve_zone(nodes, branches, zone_electrodes, sources, split=case == 'max')
+            if case == 'max' and solved[case] is not None:
+                solved[case], voltages = solved[case]
         if solved['max'] is None or solved['min'] is None:
             log.warning('returnpath - lg_corrections - zone of nodes %s not solved', sorted(nodes)[:5])
             results.update({g: legacy(g) for g in nodes})
             continue
         for g in nodes:
-            results[g] = {'max': 3*solved['max'][g], 'min': 3*solved['min'][g], 'basis': BASIS_MODEL}
+            results[g] = {'max': 3*solved['max'][g], 'min': 3*solved['min'][g], 'basis': BASIS_MODEL,
+                          'split': voltages[g], 'earth': earth}
+    return results
+
+
+def earth_potentials(corrections, fault_ka):
+    """Earth current and earth potential rise (ADR 0038 §3 and §5).
+
+    ``corrections``: result of :func:`lg_corrections`; ``fault_ka``: {gnode:
+    L-G fault current (kA)}, the maximum case. Returns {earthed gnode:
+    {'epr_v': EPR for a fault at the node, 'i_e_ka': its earth current,
+    'epr_received_v': highest EPR from faults at other nodes}}."""
+    results = {}
+    for fault, entry in corrections.items():
+        split = entry.get('split')
+        i_ka = fault_ka.get(fault)
+        if not split or not i_ka:
+            continue
+        for node, voltage in split.items():
+            epr = abs(voltage)*i_ka*1000
+            result = results.setdefault(node, {'epr_v': None, 'i_e_ka': None, 'epr_received_v': 0.0})
+            if node == fault:
+                result['epr_v'] = epr
+                result['i_e_ka'] = abs(voltage)/entry['earth'][node]*i_ka
+            else:
+                result['epr_received_v'] = max(result['epr_received_v'], epr)
     return results
 
 
@@ -487,7 +537,7 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
     lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
     electrodes = _electrodes(network)
     results = {}
-    for nodes, branch_keys, source_keys in lv_zones(network, lv_nodes):
+    for nodes, branch_keys, source_keys in earth_zones(network, lv_nodes):
         targets = [g for g in nodes if g in it_nodes]
         if not targets or not source_keys:
             continue

@@ -1,8 +1,8 @@
 # 0038. Earth-fault return path and earth potential rise (LV and MV)
 
 - Status: Accepted (owner, 2026-12-08). Implementation step 1 (LV)
-  implemented 2026-12-08 (see [Implementation](#implementation)); steps 2-4
-  not implemented.
+  implemented 2026-12-08, step 2 (MV) 2026-12-09 (see
+  [Implementation](#implementation)); steps 3-4 not implemented.
 - Date: 2026-12-08
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md)
   (§11, superseded by this ADR), [ADR 0039](0039-it-second-fault.md) (builds
@@ -271,3 +271,74 @@ of 2026-12-08).
 - Result changes (validation log, 2026-12-08 and 2026-12-09): L-G
   currents at LV nodes with an electrode in the zone, in `cov_earthing`
   and `cov_multisheet` only.
+
+### Step 2 (MV), 2026-12-09
+
+*Current.*
+
+- **Zones of all voltages:** `lg_corrections` solves every zone (nodes
+  joined by lines and switching devices, bounded by transformers) with the
+  two-layer nodal network of step 1; MV nodes no longer get 3·RA of the
+  nearest electrode. A zone without a source, or one that cannot be solved,
+  keeps 3·RA (logged). The source sits at its node (ideal source): a fault
+  at the source busbar returns without earth current there.
+- **Current split:** `solve_zone(..., split=True)` also returns the
+  return-layer voltages of every electrode (and every source earthed
+  through RB) for a unit fault current; `earth_potentials` scales them with
+  the maximum L-G current: node results *EPR (L-G fault here)* (`epr_v`),
+  *Earth current (L-G fault here)* (`i_e_ka`) and *EPR (L-G faults
+  elsewhere, max)* (`epr_received_v`) at earthed nodes, IT zones excluded
+  (no earth-fault current at the first fault).
+- ***Line (Custom Geometry)*:**
+  - *UG cable, 3 phase multicore with armour*: the armour return couples
+    with earth (Carson terms, phase to armour distance the armour radius
+    D2/2); *Ground return* stays an earth return.
+  - New line types *UG cable, 1 core with screen, Trefoil* and *Flat*
+    (appended to the list, stored values unchanged): axial spacing D, screen
+    material, cross-section (`screen_cross_section`) and mean diameter
+    (`screen_dia`), *Screen bonding* (`bonding`: both ends, single point,
+    cross-bonded). X1 from the geometric mean distance (D, or 2^(1/3)·D
+    flat); C from the core and screen radii with εr 2.5 (XLPE); screen
+    circulating currents are not in R1. Both ends: the metallic loop of the
+    faulted core and the three screens in parallel,
+    Z_m = R_ph + R_screen/3 + jX(GMD core to screens), Z0 = 3·Z_m − 2·Z1,
+    coupled with earth; CPE rating 3·k·S of the screens. Single point and
+    cross-bonded: earth return (Z0 as *Ground return*), no CPE rating.
+  - Coupled sections use `section_from_loop`, so they reproduce the stored
+    loop without electrodes, as the IEC cable. Overhead neutral returns stay
+    a metallic return without earth coupling.
+- **Permissible touch voltage:** `gelectrical/database/standards/touch_voltage.json`,
+  read by `core/standards.permissible_touch_voltage`: IS 3043:2026 Table 2
+  (U_Tp without additional resistance, calculated per IS/IEC 61936-1 from
+  IS/IEC 60479-1) at 0.1, 0.2, 0.5, 1 and 3 s, and 75 V at 10 s derived with
+  the same inputs (IS/IEC 60479-1 Table 1 at 50 %, curve c2 of Figure 20
+  at 50 mA, body factor 0.75, heart-current factor 1.0; owner, 2026-12-09).
+  Log-log interpolation; the 0.1 s value below 0.1 s (conservative), the
+  10 s value above 10 s. `tests/engine/test_standards.py` checks the 10 s
+  point and the body currents behind Table 2 against IS/IEC 60479-1.
+  The figure curves of IEC 61936-1 and IS 732 Fig. 28 are not transcribed.
+- **E-14** (fail): MV busbars with `r_grid`: the larger of the own and the
+  received EPR against U_Tp for the fault duration. EPR is the upper bound
+  of the touch voltage (no touch voltage model). Fault duration: the
+  longest upper-curve time of the nearest protective devices upstream of
+  the busbar at the busbar's maximum L-G current; without a device the
+  maximum disconnection time of the rules check; a current below the curves
+  gives the long-duration limit.
+- **E-15** (fail): transformers supplying a TN system whose HV terminal has
+  an EPR result: Uf = RE·IE (the E-14 voltage of the HV node), or 0.5·RE·IE
+  where the LV zone has electrodes besides the source (IS 732:2019 4.5.2.2.1,
+  PEN earthed at several points), against the same U_Tp curve (IS 732
+  Fig. 28 is taken from IEC 61936-1). HV and LV earthing are taken as
+  interconnected (IS 732 4.5.2.2: the general method); the stress voltages
+  U1, U2 of Table 5 are not checked.
+- **Tests:** `tests/engine/test_returnpath.py` (split of one section
+  against the closed form of §2, earth return only, earth potentials,
+  custom underground sections reproduce the loop, screened cable Z1 and Z0
+  against hand values, bonding), `tests/services/test_mv_earth_potential.py`
+  (MV screened cable chain through the full analysis: I_E and EPR against
+  the closed form, single-point bonding, E-14 and E-15 values).
+- **Not in step 2:** the coverage project with an MV cable chain (new
+  baseline data; with B01), library MV cables (step 3), E-16 (step 4).
+- **Result changes** (validation log, 2026-12-09): new EPR results at the
+  earthed nodes of `cov_earthing` and `cov_multisheet`; L-G currents and
+  rules unchanged in all baseline projects (none has an MV electrode).

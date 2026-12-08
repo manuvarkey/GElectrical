@@ -2481,3 +2481,18 @@ cross-checked with IEC 60364-5-52:2001 Table C.52-1.
 | `pixi run -e test test` | 814 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
 | Baseline update | **not done** (pending owner approval with B01) |
 | Not run | `npm run check`, `npm run e2e` (no frontend change; the inspector shows the field through `status_enable`) |
+
+## 2026-12-09 — E03 MV return path and earth potential rise (ADR 0038 step 2)
+
+Touch voltage data: IS 3043:2026 Table 2 with a 10 s point derived from
+IS/IEC 60479-1 Table 1 and Figure 20 (supplied by the owner, 2026-12-09).
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_standards.py` (touch voltage) | 3 passed: table and interpolation; 75 V at 10 s from Z_T (50 %) and c2 = 50 mA; the body currents behind Table 2 fall with the duration within the c2 limits |
+| `tests/engine/test_returnpath.py` | 31 passed: MV zones use the model; earth current of one section against I_E/I = (Z_ss − Z_cs)/(Z_ss + R); earth return only; custom armour, trefoil and flat sections reproduce the loop; screened cable R0 = R1 + R_screen and X0 = 3·X_m − 2·X1 against hand values; single point and cross-bonded give an earth return |
+| `tests/services/test_mv_earth_potential.py` (11 kV, 2 km 240 mm² Cu trefoil, RE 1 Ω, RB 0.5 Ω) | 4 passed. Both ends bonding: I_k1 8.89 kA at B2, I_E 1.79 kA (20 %), EPR 1793 V, received at B1 897 V. Single point: I_k1 2.80 kA, all through earth, EPR 2804 V. E-14 and E-15 (5 s, U_Tp 76 V) fail; E-15 halves Uf with a second LV electrode |
+| Baseline capture against the capture after E05 | L-G currents and rules identical in all 18 projects. New node results `epr_v`, `i_e_ka`, `epr_received_v` at the earthed nodes of `cov_earthing` (TT source electrode: received 250 V) and `cov_multisheet`; projects with *Line (Custom Geometry)* store the new screen fields |
+| `pixi run -e test test` | 832 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change; new line types and fields are schema driven) |
