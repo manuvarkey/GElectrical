@@ -21,7 +21,7 @@
 import os, math, copy
 
 # local files import
-from ..core import constants, style
+from ..core import constants, standards, style
 from ..core.fields import set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
@@ -50,19 +50,26 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.ports = [[2, 0], [2, 8]]
         
         self.conductor_materials = ['Copper','Aluminium','Steel']
-        self.conductor_B_dict = {'Copper':234.5,'Aluminium':228,'Steel':202}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_Qc_dict = {'Copper':3.45e-3,'Aluminium':2.5e-3,'Steel':3.8e-3}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_delta20_dict_k_calc = {'Copper':17.241e-6,'Aluminium':28.264e-6,'Steel':138e-6}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_delta20_dict = {'Copper':1/54/1000,'Aluminium':1/34/1000,'Steel':138e-6}  # IEC 60909-0 (Note under Eq 14)
-        self.conductor_ultimate_working_temp_dict = {'Copper': 395, 'Aluminium': 325, 'Steel': 500}  # IS-3043:2018 Table 11
+        # Conductor and insulation data (database/standards/conductors.json,
+        # sources recorded there)
+        data = standards.conductors()
+        materials = data['materials']
+        self.conductor_B_dict = {m: v['beta_degC'] for m, v in materials.items()}
+        self.conductor_Qc_dict = {m: v['Qc_J_per_degC_mm3'] for m, v in materials.items()}
+        self.conductor_delta20_dict_k_calc = {m: v['rho20_ohm_mm'] for m, v in materials.items()}
+        sc_rho = data['short_circuit_resistivity']
+        self.conductor_delta20_dict = {m: 1/c/1000 for m, c in sc_rho['conductivity_m_per_ohm_mm2'].items()}
+        self.conductor_delta20_dict['Steel'] = sc_rho['Steel_rho20_ohm_mm']
+        self.conductor_ultimate_working_temp_dict = {m: v['final_temperature_bare_degC'] for m, v in materials.items()}
         
         self.insulation_materials = ['PVC', 'XLPE/EPR', 'Air']
         self.material_code = {'Copper':'Cu','Aluminium':'Al','Steel':'Fe'}
         self.insulation_code = {'PVC':'Y', 'XLPE/EPR':'2X'}
-        self.insulation_max_working_temp_dict = {'PVC': 70, 'XLPE/EPR': 90}  # IS-732:2019 Table 58 (IEC 60724)
-        self.insulation_ultimate_working_temp_dict = {'PVC': 160, 'XLPE/EPR': 250}  # IS-732:2019 Table 58 (IEC 60724)
+        insulations = data['insulations']
+        self.insulation_max_working_temp_dict = {i: v['max_operating_degC'] for i, v in insulations.items()}
+        self.insulation_ultimate_working_temp_dict = {i: v['max_short_circuit_degC'] for i, v in insulations.items()}
         # Metallic covering (armour) of a cable: (initial, final) temperature, degC
-        self.armour_temp_dict = {'PVC': (60, 200), 'XLPE/EPR': (80, 200)}  # IEC 60364-5-54 Table A.54.4
+        self.armour_temp_dict = {i: tuple(v['metallic_covering_initial_final_degC']) for i, v in insulations.items()}
 
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'W?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -433,101 +440,24 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
         self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
-        # Data current ratings (table)
-        #                PVC    XLPE/EPR
-        # Laying type 1
-        # Laying type 2
-        #    ...
-        # Laying type n
-        #
-        self.current_rating_table_al_1ph = [[ [[0,300,8.61,0.616]], [[0,300,11.6,0.615]] ],
-                                            [ [[0,120,8.361,0.6025],[120,300,7.84,0.616]], [[0,120,11.26,0.602],[120,300,10.56,0.615]] ],
-                                            [ [[0,300,10.51,0.6254]], [[0,300,13.95,0.627]] ],
-                                            [ [[0,300,10.24,0.5994]], [[0,300,13.5,0.603]] ],
-                                            [ [[0,16,11.6,0.625],[16,300,10.55,0.640]], [[0,16,14.8,0.625],[16,300,12.6,0.648]] ],
-                                            [ [[0,300,13.6,0.540]], [[0,300,15.82,0.541]] ],
-                                            [ [[0,300,1.1*13.6,0.540]], [[0,300,1.1*15.82,0.541]] ],
-                                            [ [[0,16,12.8,0.627],[16,300,11.4,0.64]], [[0,16,16.0,0.625],[16,300,13.4,0.649]] ],
-                                           ]
-        self.current_rating_table_al_3ph = [[ [[0,300,7.94,0.612]], [[0,300,10.9,0.605]] ],
-                                            [ [[0,120,7.712,0.5984],[120,300,7.225,0.612]], [[0,120,10.58,0.592],[120,300,9.92,0.605]] ],
-                                            [ [[0,300,9.265,0.627]], [[0,300,12.3,0.630]] ],
-                                            [ [[0,300,9.03,0.601]], [[0,300,11.95,0.605]] ],
-                                            [ [[0,16,10.5,0.625],[16,300,9.536,0.6324]], [[0,16,13.5,0.625],[16,300,11.5,0.639]] ],
-                                            [ [[0,300,11.2,0.542]], [[0,300,13.2,0.539]] ],
-                                            [ [[0,300,1.1*11.2,0.542]], [[0,300,1.1*13.2,0.539]] ],
-                                            [ [[0,16,11.0,0.62],[16,300,9.9,0.64]], [[0,16,13.7,0.623],[16,300,12.6,0.635]] ],
-                                           ]
-        self.current_rating_table_cu_1ph = [[ [[0,300,11.2,0.6118]], [[0,300,14.9,0.611]] ],
-                                            [ [[0,120,10.8,0.6015],[120,300,10.19,0.6118]], [[0,120,14.46,0.598],[120,300,13.56,0.611]] ],
-                                            [ [[0,300,13.5,0.625]], [[0,300,17.76,0.6250]] ],
-                                            [ [[0,300,13.1,0.600]], [[0,300,17.25,0.600]] ],
-                                            [ [[0,16,15.0,0.625],[16,300,15.0,0.625]], [[0,16,18.77,0.628],[16,300,17.0,0.650]] ],
-                                            [ [[0,300,17.42,0.540]], [[0,300,20.25,0.542]] ],
-                                            [ [[0,300,1.1*17.42,0.540]], [[0,300,1.1*20.25,0.542]] ],
-                                            [ [[0,16,16.8,0.62],[16,300,14.9,0.646]], [[0,16,20.5,0.623],[16,300,18.6,0.646]] ],
-                                           ]
-        self.current_rating_table_cu_3ph = [[ [[0,300,10.4,0.605]], [[0,300,13.34,0.611]] ],
-                                            [ [[0,120,10.1,0.592],[120,300,9.462,0.605]], [[0,120,12.95,0.598],[120,300,12.14,0.611]] ],
-                                            [ [[0,300,11.84,0.628]], [[0,300,15.62,0.6252]] ],
-                                            [ [[0,300,11.65,0.6005]], [[0,300,15.17,0.6]] ],
-                                            [ [[0,16,13.5,0.625],[16,300,12.4,0.635]], [[0,16,17,0.623],[16,300,15.4,0.635]] ],
-                                            [ [[0,300,14.34,0.542]], [[0,300,16.88,0.539]] ],
-                                            [ [[0,300,1.1*14.34,0.542]], [[0,300,1.1*16.88,0.539]] ],
-                                            [ [[0,16,14.3,0.62],[16,300,12.9,0.64]], [[0,16,17.8,0.623],[16,300,16.4,0.637]] ],
-                                           ]
-                                                                                      
-        # Data reduction factors
-        df_ab_1 = [[1,0.8,0.7,0.65,0.6,0.57,0.54,0.52,0.5,0.45,0.41,0.38]]
-        # IEC 60364-5-52 Table B.52.17: row 1 (bunched), row 2 (single layer on
-        # wall, floor or unperforated tray), row 3 (single layer under a wooden ceiling)
-        df_c_1 = [[1,0.85,0.79,0.75,0.73,0.72,0.72,0.71,0.7]]
-        df_c_2 = [[0.95,0.81,0.72,0.68,0.66,0.64,0.63,0.62,0.61]]
-        df_d_11 = [[1,0.75,0.65,0.6,0.55,0.5]]
-        df_d_12 = [[1,0.8,0.7,0.6,0.55,0.55]]
-        df_d_13 = [[1,0.85,0.75,0.7,0.65,0.6]]
-        df_d_14 = [[1,0.9,0.8,0.75,0.7,0.7]]
-        df_d_15 = [[1,0.9,0.85,0.8,0.8,0.8]]
-        df_d_21 = [[1,0.85,0.75,0.7,0.65,0.6]]
-        df_d_22 = [[1,0.9,0.85,0.8,0.8,0.8]]
-        df_d_23 = [[1,0.95,0.9,0.85,0.85,0.8]]
-        df_d_24 = [[1,0.95,0.95,0.9,0.9,0.9]]
-        df_e_1 = [[1,0.88,0.82,0.79,0.76,0.73],[1,0.87,0.8,0.77,0.73,0.68],[1,0.86,0.79,0.76,0.71,0.66],[1,0.84,0.77,0.73,0.68,0.64]]
-        df_e_2 = [[1,1,0.98,0.95,0.91],[1,0.99,0.96,0.92,0.87],[1,0.98,0.95,0.91,0.85]]
-        df_e_3 = [[1,0.88,0.82,0.78,0.73,0.72],[1,0.88,0.81,0.76,0.71,0.7]]
-        df_e_4 = [[1,0.91,0.89,0.88,0.87],[1,0.91,0.88,0.87,0.85]]
-        df_e_5 = [[0.97,0.84,0.78,0.75,0.71,0.68],[0.97,0.83,0.76,0.72,0.68,0.63],[0.97,0.82,0.75,0.71,0.66,0.61],[0.97,0.81,0.73,0.69,0.63,0.58]]
-        df_e_6 = [[1,0.87,0.82,0.8,0.79,0.78],[1,0.86,0.8,0.78,0.76,0.73],[1,0.85,0.79,0.76,0.73,0.7],[1,0.84,0.77,0.73,0.68,0.64]]
-        df_e_7 = [[1,1,1,1,1],[1,0.99,0.98,0.97,0.96],[1,0.98,0.97,0.96,0.93]]
-        self.df_dict = {(0,0) : df_ab_1,
-                        (1,0) : df_ab_1,
-                        (2,0) : df_ab_1,
-                        (3,0) : df_ab_1,
-                        (4,0) : df_ab_1,
-                        (4,1) : df_c_1,
-                        (4,2) : df_c_2,
-                        (5,0) : df_d_21,
-                        (5,1) : df_d_22,
-                        (5,2) : df_d_23,
-                        (5,3) : df_d_24,
-                        (6,0) : df_d_11,
-                        (6,1) : df_d_12,
-                        (6,2) : df_d_13,
-                        (6,3) : df_d_14,
-                        (6,4) : df_d_15,
-                        (7,0) : df_e_1,
-                        (7,1) : df_e_2,
-                        (7,2) : df_e_3,
-                        (7,3) : df_e_4,
-                        (7,4) : df_e_5,
-                        (7,5) : df_e_6,
-                        (7,6) : df_e_7}
-        self.ambient_temp_pvc_df = [1.22,1.17,1.12,1.06,1,0.94,0.87,0.79,0.71,0.61,0.5]
-        self.ambient_temp_xlpe_df = [1.15,1.12,1.08,1.04,1,0.96,0.91,0.87,0.82,0.76,0.71,0.65,0.58,0.5,0.41]
-        self.ground_temp_pvc_df = [1.1,1.05,1,0.95,0.89,0.84,0.77,0.71,0.63,0.55,0.45]
-        self.ground_temp_xlpe_df = [1.07,1.04,1,0.96,0.93,0.89,0.85,0.8,0.76,0.71,0.65,0.6,0.53,0.46,0.38]
-        self.soil_resistivity_direct_df = [1.88,1.62,1.5,1.28,1.12,1,0.9]
-        self.soil_resistivity_duct_df = [1.28,1.2,1.18,1.1,1.05,1,0.96]
+        # Current-carrying capacity formulae (database/standards/current_capacity.json):
+        # [laying type][insulation PVC, XLPE/EPR] -> segments [S above, S up to, a, m]
+        tables = standards.current_capacity_tables()
+        self.current_rating_table_al_1ph = tables[('Aluminium', 2)]
+        self.current_rating_table_al_3ph = tables[('Aluminium', 3)]
+        self.current_rating_table_cu_1ph = tables[('Copper', 2)]
+        self.current_rating_table_cu_3ph = tables[('Copper', 3)]
+
+        # Reduction factors for grouping (database/standards/derating.json)
+        self.df_dict = standards.grouping_factors()
+        # Correction factors (database/standards/derating.json)
+        derating = standards.derating()
+        self.ambient_temp_pvc_df = derating['ambient_air_temperature']['PVC']
+        self.ambient_temp_xlpe_df = derating['ambient_air_temperature']['XLPE/EPR']
+        self.ground_temp_pvc_df = derating['ground_temperature']['PVC']
+        self.ground_temp_xlpe_df = derating['ground_temperature']['XLPE/EPR']
+        self.soil_resistivity_direct_df = derating['soil_thermal_resistivity']['direct_buried']
+        self.soil_resistivity_duct_df = derating['soil_thermal_resistivity']['buried_ducts']
         
         # Schematic models
         self.schem_model_ug = [ ['LINE',(2,0),(2,8), []],

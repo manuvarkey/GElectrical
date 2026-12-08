@@ -2442,3 +2442,21 @@ zone. Also in this pass (2026-12-08/09): concise tooltips with option lines
 | Baseline capture against the previous capture (after the earth resistivity change) | identical in 17 projects; `cov_multisheet` one node (sheet 2 entry, (0, 8)/(2, 0)): L-G 2.8764 → 2.8768 kA max, 1.8037 → 1.8042 kA min, because the electrodes of the neighbouring branches now take part. No rule change |
 | `pixi run -e test test` | 692 passed, 13 skipped, 30 failed: the same comparisons with the stored baseline as in the 2026-12-08 entry (18 baseline projects, 12 service tests) |
 | Baseline update | **not done** (pending owner approval with B01) |
+
+## 2026-12-09 — Q01 traceable data tables
+
+Cable data moved from `line.py` to `gelectrical/database/standards/`
+(`current_capacity.json`, `derating.json`, `conductors.json`, each with its
+standard, table and column), read by `gelectrical/core/standards.py`.
+Published values: IS 732:2019 (adopting IEC 60364-5-52 and -5-54), IS 3043:2018,
+cross-checked with IEC 60364-5-52:2001 Table C.52-1.
+`tools/standards/transcribe_is732.py` transcribes Tables 21–24 and 29–32 to
+`tests/engine/data/is732_current_capacity.json`.
+
+| Check | Result |
+| --- | --- |
+| Table attributes of the four line classes against `HEAD` (separate worktree, `repr`) | 43 attributes identical |
+| Baseline capture against the previous capture | identical in all 18 projects |
+| `tests/engine/test_standards.py` | 90 passed, 25 strict xfail. Formulae A1, A2, C, D1, E reproduce all 620 published cells (with 47.5 mm² for 50 mm²) except one (Table 21 copper A1 240 mm²: 320 against 321 A). Grouping and temperature factors equal Tables 33–39; k factors within 1 of Tables 3, 58–62; IS 3043 Table 11A k1 within 1 |
+| Findings (strict xfail, backlog) | C14: B1 and B2 formulae exceed the tables above about 120 mm², up to +11.2 % (aluminium XLPE three loaded, 300 mm²); C15: 50 mm² used instead of 47.5 mm²; C01: D2 = 1.1·D1 is −5 % to +11 % against the published D2 column |
+| `pixi run -e test test` | 782 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
