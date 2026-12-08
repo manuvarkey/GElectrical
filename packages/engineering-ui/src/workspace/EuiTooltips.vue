@@ -28,7 +28,11 @@
       <strong class="eui-tooltip__heading" :aria-hidden="content.detail ? 'true' : undefined">{{
         content.heading
       }}</strong>
-      <span v-if="content.detail" class="eui-tooltip__detail">{{ content.detail }}</span>
+      <span v-if="content.detail" class="eui-tooltip__detail">
+        <span v-for="(paragraph, index) in paragraphs(content.detail)" :key="index" class="eui-tooltip__paragraph">{{
+          paragraph
+        }}</span>
+      </span>
       <img v-if="content.image" class="eui-tooltip__image" :src="content.image" alt="" @load="position" />
     </div>
   </Teleport>
@@ -130,6 +134,14 @@ function ownName(element: Element): string {
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
   return labelled || element.getAttribute("aria-label") || "";
+}
+
+/** Paragraphs of the detail text: separated by blank lines; other line breaks are kept. */
+function paragraphs(detail: string): string[] {
+  return detail
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 }
 
 function heading(element: HTMLElement): string {
@@ -283,7 +295,12 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .eui-tooltip__detail {
+  display: grid;
+  gap: var(--eui-space-3);
   color: var(--eui-text-muted);
+}
+.eui-tooltip__paragraph {
+  white-space: pre-line;
 }
 .eui-tooltip--image {
   max-inline-size: calc(100vw - 16px);

@@ -79,6 +79,23 @@ This is a regular power flow analysis but considering diversity factors specifie
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
 
+## Earthing and earth fault current
+(earthing_fault_current)=
+
+**Earth electrode resistance RA** (`Bus Bar`, *Earth electrode resistance RA*): resistance of the earth electrode at the busbar; 0 means no electrode or not known. It is used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL (IEC 60364-4-41 411.5.3, 411.6.2). At the busbar of a source (transformer LV side) the value is the source electrode RB.
+
+**Source electrode resistance RB** (`External Grid`): resistance of the earth electrode of the source neutral of a utility supply; 0 means solidly earthed. If the busbar the grid connects to also has an electrode, the two act in parallel.
+
+**Line to ground fault current at LV**: where the cables have a protective conductor back to the source (PE, PEN or armour, set by *CPE Conductor*), most of the fault current returns through it, and the earth electrodes on the way carry only a small part. Where a cable has no protective conductor (*CPE Conductor* *None*), the current returns through earth, through the electrode RA of the installation and the source electrode RB in series. With parallel cables, each cable is taken to have its own protective conductor. In meshed networks or with parallel sources the calculation is simplified and the rules check gives a warning. At MV, 3 x RA of the nearest electrode is added to the zero sequence impedance of the downstream nodes.
+
+**Earth resistivity**: the project value (*Project Settings* → *Earthing* → *Earth resistivity*) is used for the earth return of all lines. An underground line (IEC cable laid by reference method D1 or D2, a line of type *Under Ground*, or an underground *Line (Custom Geometry)*) can have its own *Earth resistivity*; when it is not 0, it is used for that line instead of the project value.
+
+**Circuit type** (circuit breakers and fuses): sets the disconnection time limit of the circuit the device protects (IEC 60364-4-41 Table 41.1). With *Auto*, a circuit that supplies loads directly (no circuit breaker or fuse downstream) is a final circuit; final circuits up to 63 A with socket outlets, or up to 32 A with fixed equipment only, get the Table 41.1 time, and all other circuits the distribution circuit time. Another value overrides this for all lines and loads of the circuit.
+
+**Supply type** (loads): *Socket outlets* gives the Table 41.1 time up to 63 A, and a 30 mA RCD is expected up to 32 A (IEC 60364-4-41 411.3.3); *Fixed equipment* gives the Table 41.1 time up to 32 A.
+
+**Additional leakage capacitance (IT)**: capacitance to earth of the IT system, all three phases together, that the cable data does not include, for example EMC/RFI filters of drives, UPS and electronic equipment, motor windings, and cables without capacitance data. It is added to the capacitance of the lines of the IT zone for the first-fault current Id.
+
 ## Run electrical rules check
 (elec_rules_check)=
 
