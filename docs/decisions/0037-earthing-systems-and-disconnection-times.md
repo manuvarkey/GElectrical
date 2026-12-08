@@ -297,9 +297,63 @@ Details fixed during implementation:
 - **Load circuits**: a load takes the circuit type of the nearest upstream
   line when that line is not *Auto*. In is the smallest rating among the
   nearest upstream circuit breakers and fuses.
-- Not yet done (UI pass): schematic labels and overlay, inspector origin
-  link, earthing zones panel, coordination chart limit per element, report
-  tables, MCP skill, `source/cable_iec.ods` note.
+
+### 10. Implementation notes (UI pass, 2026-12-08)
+
+- **Backend query** `drawing.earthing`: resolved system, origin, label and
+  region per element (wires included, for the overlay), regions (zone,
+  origin, override and parent system, sources, IMD, additional capacitance,
+  members) and busbar overrides with their E-01
+  validity, from the topology only (`NetworkModel` built without node
+  elements; no analysis, nothing changes). Test:
+  `tests/services/test_earthing_service.py`.
+- **Schematic labels**: a source shows its system under its other labels
+  only when it is set explicitly (not *Default*): the element does not know
+  the project default, and *Default* would say nothing. The resolved system
+  of every element is in the overlay and the inspector. Three-winding
+  transformers show `MV …, LV …`. Busbars show an override before `Rg=`.
+- **Overlay** (View and Analysis ribbons, *Overlays* > *Earthing*): one
+  merged region per zone and per busbar override, drawn behind the symbols.
+  The rounded, padded boxes of the region's elements and wires are filled in
+  one group (overlaps do not darken) and the outline is the ring between the
+  padded boxes and slightly larger ones (an SVG mask), so no polygon union is
+  computed. Display *Colour fill* (transparent fill, default) or *Hatch*
+  (one hatch per system: diagonal, horizontal, cross, dots, vertical),
+  switched in the legend; colours `--eui-chart-1` to `-5` (TN-S, TN-C,
+  TN-C-S, TT, IT). The data follows each revision while the overlay is on.
+- **Legend and zones panel**: one card over the drawing
+  (`EarthingPanel.vue`) with the display switch, the legend (count per
+  system on the sheet), the default system, the zones and the overrides
+  that are not allowed. A zone row is a *region*: an earthing zone (ends at
+  transformers) split at its busbar overrides, so a TN-C zone with a TT
+  busbar override shows *TN-C from T1* and *TT from B3 (override below
+  TN-C)*. Rows show sources, element count, *Sources differ* and *No IMD*;
+  selecting a row selects its elements (a zone row also its sources).
+  Transition markers were not added: the region outlines and the labels
+  show the transitions. (Revised 2026-12-08 after owner review: regions,
+  merged outlines, colour fill, Analysis toggle.)
+- **IT fields**: `imd_provided`, `z_imd_ohm` and `it_c_leak_uf` are shown
+  only while a side of the source is set to *IT* (like the cable fields that
+  follow the protective conductor choice). §2 said "resolved system"; the
+  element does not know the project default, so a source left at *Default*
+  in a project whose default is IT is set to *IT* to give its IMD data.
+- **Inspector**: *Earthing system: TT (from T1)* with *Select origin*
+  while the overlay is on.
+- **Coordination view**: after an analysis, one limit line per distinct
+  `disc_time_limit` of the selected lines and loads (*Disc. time limit W2,
+  X1 = 0.4 s*); without results the single `max_disc_time` line as before.
+- **Report**: *Earthing systems* subsection of the analysis section (zones,
+  sources, IMD, additional capacitance) with the assumptions note.
+- **MCP**: the rules and fields are described in the `rules-check-interpretation`
+  and `gelectrical-modelling` skills; no separate `earthing-systems` skill and
+  no new tools.
+- **Data**: `source/cable_iec.ods` has a comment on the `c_nf_per_km`
+  header (Havells cable catalogue; PVC wires in conduit without values); the
+  exported CSV is unchanged.
+- **Coverage project** `tests/projects/cov_earthing.gepro`, built through the
+  services by `tools/baseline/build_earthing_project.py`: TN-C with a TN-C-S
+  override, IT with IMD and leakage capacitance, TT with and without RCD,
+  two TN-S generators in parallel.
 
 ## Alternatives considered
 

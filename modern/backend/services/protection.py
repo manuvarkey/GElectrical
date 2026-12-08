@@ -139,6 +139,21 @@ def _voltages(ctx, elements):
     return [voltages.get(element.uid, 0) for element in elements]
 
 
+def _disc_limits(session, elements):
+    """``[(ref, seconds)]``: disconnection time limits of the selected lines
+    and loads from the current analysis (ADR 0037); empty without results"""
+    state = session.analysis
+    if state is None or state.result is None or not state.result.completed or state.revision != session.revision:
+        return []
+    limits = []
+    for element in elements:
+        records = state.elements.get(getattr(element, 'uid', None)) or []
+        value = next((record['value'] for record in records if record['code'] == 'disc_time_limit'), None)
+        if value:
+            limits.append((element.fields['ref']['value'], value))
+    return limits
+
+
 def _result_nodes(session, keys):
     """Result nodes (``N[...]`` keys of the node overlay) of the current
     analysis for the coordination view; nodes without current results are
@@ -193,7 +208,8 @@ def coordination(ctx, uids):
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     node_keys, result_nodes = _result_nodes(ctx.session, keys)
-    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements), result_nodes)
+    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements), result_nodes,
+                             _disc_limits(ctx.session, elements))
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],

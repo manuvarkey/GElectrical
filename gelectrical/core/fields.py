@@ -157,10 +157,10 @@ def earthing_source_fields(suffixes=('',)):
         fields['earthing_system' + suffix] = get_field_dict('str', caption, '', constants.EARTHING_DEFAULT,
                                                             selection_list=list(constants.EARTHING_SOURCE_VALUES),
                                                             status_inactivate=False)
-    fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False)
-    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False)
+    fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False, status_enable=False)
+    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False, status_enable=False)
     fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'uF', 0,
-                                            status_inactivate=False)
+                                            status_inactivate=False, status_enable=False)
     return fields
 
 def busbar_earthing_field():

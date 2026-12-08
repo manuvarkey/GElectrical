@@ -104,6 +104,10 @@ Creates a two-winding transformer.
         self.assign_tootltips()
     
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label(4)
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())
@@ -245,6 +249,10 @@ Creates a three-winding transformer.
         self.assign_tootltips()
     
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label(4)
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())

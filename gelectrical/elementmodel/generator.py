@@ -74,6 +74,10 @@ If you want to model a generator as PQ load with fixed reactive power and variab
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label()
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())

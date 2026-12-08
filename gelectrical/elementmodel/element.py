@@ -78,6 +78,16 @@ class ElementModel:
             self.extents_stale = True
             if not self.model_loading:
                 self.symbol_stale = True
+            if code.startswith('earthing_system') and 'imd_provided' in self.fields:
+                self.update_earthing_fields()
+
+    def update_earthing_fields(self):
+        """Show the IT first-fault fields of a source only when a side is set
+        to IT (ADR 0037); hidden fields keep their values"""
+        it = any(self.fields[code]['value'] == 'IT'
+                 for code in ('earthing_system', 'earthing_system_mv', 'earthing_system_lv') if code in self.fields)
+        for code in constants.EARTHING_IT_FIELDS:
+            self.fields[code]['status_enable'] = it
 
     def refresh_symbol(self):
         """Update the symbol (ports) after field edits; a view drawing the
@@ -270,6 +280,25 @@ class ElementModel:
         """Update symbol data (schem_model, text_model, ports) from fields"""
         pass
     
+    def update_earthing_label(self, index=None):
+        """Label line with the earthing system set on a source (ADR 0037):
+        shown when not *Default*; three-winding transformers show both sides"""
+        model = getattr(self, 'earthing_label_model', None)
+        if model is not None and model in self.text_model:
+            self.text_model.remove(model)
+        self.earthing_label_model = None
+        parts = []
+        for code, prefix in (('earthing_system', ''), ('earthing_system_mv', 'MV '), ('earthing_system_lv', 'LV ')):
+            if code in self.fields and self.fields[code]['value'] != constants.EARTHING_DEFAULT:
+                parts.append(prefix + str(self.fields[code]['value']).replace('$', ''))
+        if parts:
+            x = self.text_model[0][0][0] if self.text_model else 0
+            self.earthing_label_model = [(x, None), ', '.join(parts), True]
+            if index is None:
+                self.text_model.append(self.earthing_label_model)
+            else:
+                self.text_model.insert(index, self.earthing_label_model)
+
     def symbol_active(self):
         """False when the symbol is drawn in the inactive colour"""
         return True

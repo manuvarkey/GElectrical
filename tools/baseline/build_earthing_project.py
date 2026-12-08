@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Build ``tests/projects/cov_earthing.gepro`` (ADR 0037) through the services.
+
+The M1 coverage projects were scripted through the retired GTK editor
+(``build_projects.py``); this one uses the backend services (the same
+commands as the desktop editor) so it can be regenerated headless::
+
+    pixi run -e test python tools/baseline/build_earthing_project.py
+
+Zones: TN-C with a TN-C-S busbar override (E-01 pass, E-04/E-05 failures,
+E-13), IT with an IMD and leakage capacitance (E-11, E-12), TT with and
+without an RCD (E-08, E-10), and two TN-S generators in parallel (E-03).
+Regenerate only on purpose and re-capture the baseline afterwards.
+"""
+
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, ROOT)
+sys.modules.setdefault('gi', None)
+os.environ.setdefault('GELECTRICAL_USER_DATA_DIR', tempfile.mkdtemp(prefix='gelectrical_build_'))
+
+OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
+
+
+class Builder:
+    def __init__(self, runtime):
+        self.rt = runtime
+        self.sheet = runtime.call('project.state')['sheets'][0]['uid']
+
+    def insert(self, code, at, port=0, **fields):
+        result = self.rt.call('drawing.insert', {'sheet': self.sheet, 'code': code, 'x': at[0], 'y': at[1],
+                                                 'attachment_port': port, 'fields': fields})
+        return result['value']['uids'][0]
+
+    def ports(self, uid):
+        return [tuple(p) for p in self.rt.call('drawing.element', {'uid': uid})['ports']]
+
+    def bottom(self, uid, index=-1):
+        ports = self.ports(uid)
+        low = max(p[1] for p in ports)
+        return sorted((p for p in ports if p[1] == low), key=lambda p: p[0])[index]
+
+    def chain(self, at, specs):
+        uids = []
+        point = at
+        for code, fields in specs:
+            uid = self.insert(code, point, 0, **fields)
+            uids.append(uid)
+            point = self.bottom(uid)
+        return point, uids
+
+
+def mcb(ref, i_n, **extra):
+    return ('element_circuitbreaker', dict(ref=ref, type='LV breakers', subtype='MCB', In=i_n, **extra))
+
+
+def rcd(ref, subtype, i0, i_n=40, **extra):
+    return ('element_circuitbreaker', dict(ref=ref, type='LV breakers', subtype=subtype, In=i_n, I0=i0, **extra))
+
+
+def cable(ref, area, **extra):
+    return ('element_line_cable', dict(ref=ref, conductor_cross_section=area, length_km=0.03, **extra))
+
+
+def source_column(b, x, grid_ref, trafo_ref, bus_ref, trafo_fields, bus_fields):
+    point, (grid, trafo, bus) = b.chain((x, 40), [
+        ('element_grid', dict(ref=grid_ref)),
+        ('element_transformer', dict(ref=trafo_ref, **trafo_fields)),
+        ('element_busbar', dict(ref=bus_ref, n_btm=2, **bus_fields)),
+    ])
+    return bus
+
+
+def build(runtime):
+    b = Builder(runtime)
+    # TN-C supply, PEN split at B2 (TN-C-S)
+    b1 = source_column(b, 96, 'G1', 'T1', 'B1', {'earthing_system': 'TN-C'}, {})
+    _, (q1, w1, b2) = b.chain(b.bottom(b1, 0), [
+        mcb('Q1', 63, poles='TP'), cable('W1', 16, cpe='Neutral'),
+        ('element_busbar', dict(ref='B2', n_btm=1, earthing_system='TN-C-S')),
+    ])
+    b.chain(b.bottom(b2), [rcd('Q2', 'RCBO', 0.03, 16), cable('W2', 2.5), ('element_load', dict(ref='X1'))])
+    b.chain(b.bottom(b1, 1), [mcb('Q3', 25, poles='TPN'), cable('W3', 4, cpe='Neutral'),
+                              ('element_load', dict(ref='X2', supply_type='Fixed equipment'))])
+    # IT supply with IMD and leakage capacitance
+    b3 = source_column(b, 400, 'G2', 'T2', 'B3',
+                       {'earthing_system': 'IT', 'imd_provided': True, 'it_c_leak_uf': 1.0}, {'r_grid': 10})
+    b.chain(b.bottom(b3, 0), [mcb('Q4', 32), cable('W4', 6), ('element_load', dict(ref='X3'))])
+    # TT supply: one outgoing circuit with an RCD, one without
+    b4 = source_column(b, 704, 'G3', 'T3', 'B4', {'earthing_system': 'TT'}, {'r_grid': 50})
+    b.chain(b.bottom(b4, 0), [rcd('Q5', 'RCCB', 0.3, 40), mcb('Q6', 16), cable('W5', 2.5),
+                              ('element_load', dict(ref='X4'))])
+    b.chain(b.bottom(b4, 1), [mcb('Q7', 16), cable('W6', 2.5), ('element_load', dict(ref='X5'))])
+    # Two TN-S generators in parallel on B5
+    _, (g4,) = b.chain((1008, 40), [('element_generator', dict(ref='G4', earthing_system='TN-S'))])
+    b5 = b.insert('element_busbar', b.bottom(g4), 0, ref='B5', n_top=2, n_btm=1)
+    top = sorted((p for p in b.ports(b5) if p[1] == min(q[1] for q in b.ports(b5))), key=lambda p: p[0])
+    b.insert('element_generator', top[1], 0, ref='G5', earthing_system='TN-S')
+    b.chain(b.bottom(b5), [mcb('Q8', 20), cable('W7', 4), ('element_load', dict(ref='X6'))])
+    sim = {'run_powerflow': True, 'run_sc_sym': True, 'run_sc_gf': True}
+    runtime.call('project.set_settings', {'values': {'Simulation': sim,
+                                                     'Information': {'project_name': 'COV EARTHING'}}})
+
+
+def main():
+    from modern.backend.runtime import Runtime
+    from modern.backend.services.settings import SettingsStore
+    runtime = Runtime(emit=lambda event: None,
+                      settings=SettingsStore(os.environ['GELECTRICAL_USER_DATA_DIR'], persist=False))
+    try:
+        runtime.call('project.new')
+        build(runtime)
+        runtime.call('project.save_as', {'path': OUT})
+        print('written', OUT)
+    finally:
+        runtime.close()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

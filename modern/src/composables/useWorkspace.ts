@@ -5,7 +5,7 @@
 // state; this module only caches backend responses and reloads them when a
 // `changed` event arrives. View state (active sheet, selection) is kept per
 // document.
-import { computed, reactive, ref, shallowRef } from "vue";
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { BackendError, type BackendClient } from "../services/backend";
 import { choosePath, openPath as openWithSystem } from "../services/native";
 import type {
@@ -14,6 +14,7 @@ import type {
   AnalysisResults,
   BackendEvent,
   BackendScene,
+  EarthingData,
   JobStarted,
   ProjectState,
   RecentProject,
@@ -43,6 +44,8 @@ export interface ProjectDocument {
   job: RunningJob | null;
   /** Changes made by AI assistants (MCP) since the last review, newest last (mcp.md §4). */
   aiChanges: AiChange[];
+  /** Earthing systems (ADR 0037), loaded while the earthing view is on; null otherwise. */
+  earthing: EarthingData | null;
 }
 
 /** One MCP command as reported by its `changed` event. */
@@ -152,6 +155,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       results: null,
       job: null,
       aiChanges: [],
+      earthing: null,
     }) as ProjectDocument;
     documents.value = [...documents.value, doc];
     return doc;
@@ -179,6 +183,26 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
   }
 
+  /** Earthing view (ADR 0037): while on, each document's earthing data follows its revisions. */
+  const earthingView = ref(false);
+
+  async function loadEarthing(doc: ProjectDocument) {
+    if (!earthingView.value) {
+      doc.earthing = null;
+      return;
+    }
+    doc.earthing = await client.earthing(doc.id);
+  }
+
+  watch([earthingView, activeId], () => {
+    const doc = active.value;
+    if (!doc) return;
+    if (earthingView.value && !doc.earthing) {
+      void loadEarthing(doc).catch((error) => report(error, "Could not load the earthing systems"));
+    }
+    if (!earthingView.value) for (const item of documents.value) item.earthing = null;
+  });
+
   /** Reloads state, results and the active scene; other sheets reload when shown.
    *  The shown scene is replaced only when the new one has arrived, so the
    *  editor stays mounted (view, focus) across edits. */
@@ -194,6 +218,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       doc.activeSheet = doc.state.sheets[0]?.uid ?? "";
     }
     await loadResults(doc);
+    await loadEarthing(doc);
     if (!scenes) {
       await loadScene(doc);
       return;
@@ -704,6 +729,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     redo,
     refreshActive,
     refreshRecent,
+    earthingView,
     removeRecent: async (path: string) => {
       recent.value = await client.removeRecent(path);
     },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ribbon definition for the shell. Command ids map to handlers in useShell.
-import type { EuiRibbonCommand, EuiRibbonTab } from "@kavilgroup/engineering-ui";
+import type { EuiRibbonCommand, EuiRibbonGroup, EuiRibbonTab } from "@kavilgroup/engineering-ui";
 
 export interface RibbonState {
   showLeft: boolean;
@@ -45,10 +45,27 @@ export interface RibbonState {
   aiChanges?: number;
   /** The AI changes list is shown in the bottom panel. */
   aiPanel?: boolean;
+  /** The earthing systems overlay is shown (ADR 0037). */
+  earthing?: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
   const offline = !state.connected;
+  // Shared by the View and Analysis tabs (ADR 0037)
+  const overlays: EuiRibbonGroup = {
+    id: "overlays",
+    label: "Overlays",
+    commands: [
+      {
+        id: "toggle-earthing",
+        label: "Earthing",
+        icon: "ground",
+        pressed: !!state.earthing,
+        disabled: offline,
+        tooltip: "Show the earthing system of every element (TN-S, TN-C, TN-C-S, TT, IT) and the earthing zones",
+      },
+    ],
+  };
   const selected = state.selected ?? 0;
   const nodesSelected = state.nodesSelected ?? 0;
   return [
@@ -269,6 +286,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
             },
           ],
         },
+        overlays,
       ],
     },
     {
@@ -364,6 +382,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
             { id: "zoom-fit", label: "Fit sheet", icon: "expand", small: true, shortcut: "Ctrl+0" },
           ],
         },
+        overlays,
         {
           id: "appearance",
           label: "Appearance",

@@ -95,6 +95,7 @@
           :tool="editor.tool.value"
           :floating="editor.floating.value"
           :initial-view="editor.viewFor(viewKey)"
+          :earthing="doc.earthing?.elements ?? null"
           @update:selection="workspace.select"
           @update:tool="editor.setTool"
           @pointer="shell.pointer.value = $event"
@@ -109,6 +110,12 @@
         <p v-else class="drawing__placeholder">
           {{ workspace.connected.value ? "Loading…" : workspace.backendError.value || "Connecting to the backend…" }}
         </p>
+        <EarthingPanel
+          v-if="doc && doc.earthing && workspace.activeScene.value"
+          :data="doc.earthing"
+          :sheet-ids="workspace.activeScene.value.elements.map((element) => element.id)"
+          @select="workspace.select"
+        />
       </div>
       <template #right>
         <InspectorPanel
@@ -131,6 +138,10 @@
           :profiles="properties.profiles.value"
           :show-graphs="properties.showGraphs.value"
           :images="editor.images.value"
+          :earthing="
+            doc?.earthing && detail.element.value ? (doc.earthing.elements[detail.element.value.uid] ?? null) : null
+          "
+          @select="workspace.select"
           @change="onFieldChange"
           @multiple-change="onMultipleChange"
           @insert-change="editor.setInsertField"
@@ -295,6 +306,7 @@ import MessagesPanel from "./components/MessagesPanel.vue";
 import PathDialog from "./components/PathDialog.vue";
 import RecentDialog from "./components/RecentDialog.vue";
 import SchematicView from "./components/SchematicView.vue";
+import EarthingPanel from "./components/EarthingPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
@@ -425,6 +437,7 @@ function onDatabase(uids: string[]) {
   color: var(--eui-text);
 }
 .drawing {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;

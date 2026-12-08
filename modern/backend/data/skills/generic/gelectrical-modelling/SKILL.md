@@ -53,6 +53,13 @@ right).
 - Equipment databases: `search_library` (by `uid` or element `code`) then
   `apply_library_item` copies cable, breaker, fuse, transformer and motor data.
   Prefer this over typing impedances.
+- Earthing (ADR 0037): `earthing_system` on grids, generators and
+  transformers (`earthing_system_mv`/`_lv` on three-winding transformers;
+  *Default* = project setting `default_earthing_system`); busbar
+  `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT` (own electrode,
+  `r_grid` = RA); IT sources: `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
+  Lines have `circuit_type` (Auto, final, distribution) and loads
+  `supply_type` (Socket outlets, Fixed equipment) for the disconnection time.
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,

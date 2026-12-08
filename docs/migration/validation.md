@@ -2316,3 +2316,33 @@ Owner request of 2026-12-08: accept ADR 0037 and start the implementation. Engin
 
 | Owner decision 2026-12-08: the 230 V row of Table 41.1 ends at 253 V (230 V + 10 %), so 240/415 V networks get 0.4 s (TN) / 0.2 s (TT) | `tests/engine/test_earthing.py` 42 passed (adds 415 V TN and TT, U0 252.9 V and 277 V cases); disconnection rule outcomes unchanged in all baseline projects |
 | Baseline update (owner approval 2026-12-08), `baseline-capture --reason` | Kept from the capture: `results.json`, `rules.json`, `model.json`, `undo.json`, `d8.json`, `report.txt` (313 files in 17 projects). Restored from `tests/baseline/`: drawing PNGs, `status.json` and `environment.json` (only machine and font differences, unrelated to ADR 0037); `baseline_reason` extended |
+
+## 2026-12-08 — Earthing systems, UI pass (ADR 0037)
+
+Owner request of 2026-12-08: start the UI pass.
+
+| Check | Result |
+| --- | --- |
+| `tests/services/test_earthing_service.py` (`drawing.earthing` without analysis, follows field edits) | 2 passed |
+| `tests/services/test_properties.py::test_coordination_refers_curves_to_the_highest_voltage` (curves unchanged after an analysis; limit lines 0.4 s and 5 s from `disc_time_limit`) | passed |
+| `npm run check` | passed (Vitest 271 and 44 tests, story tests, builds) |
+| `npm run e2e` | 28 passed; `e2e/earthing.spec.ts` (overlay, zones, origin) 1 passed |
+| Browser check (`npm run dev` on `sample.gepro`): overlay on, T1 set to TT, zone and hatch follow, T1 label `TT`, inspector *TT (from T1)* and *Select origin*, undo | as expected; no console errors. Dark theme not checked by eye (theme tokens have dark values) |
+| `source/cable_iec.ods`: comment on the `c_nf_per_km` header (Havells cable catalogue) | CSV export identical before and after |
+| `tests/projects/cov_earthing.gepro` (built by `tools/baseline/build_earthing_project.py`) | E-01, E-03, E-04, E-05, E-08, E-10, E-11 (Id 0.226 A at B3), E-12, E-13 results as intended |
+| Baseline (owner approval of the ADR 0037 baseline, 2026-12-08) | `cov_earthing` added; `report.txt` of 9 projects gets the *Earthing systems* subsection (5 or 6 lines each); no other file changes |
+
+## 2026-12-08 — Earthing UI review and text extents
+
+Owner review of the earthing UI pass (items 2 to 6) and the generic text width report.
+
+| Check | Result |
+| --- | --- |
+| IT fields (`imd_provided`, `z_imd_ohm`, `it_c_leak_uf`) shown only while a source side is set to IT; `tests/services/test_earthing_service.py::test_imd_fields_shown_only_for_it` (set, change, undo) | passed |
+| `drawing.earthing` regions (zone split at busbar overrides, `region` per element); `test_earthing_regions_split_at_overrides` on `cov_earthing` (TN-C from T1 and TN-C-S from B2 in one zone) | passed |
+| Earthing toggle on the Analysis ribbon; merged rounded region outlines; colour fill default, hatch switch in the legend | browser check on `cov_earthing.gepro`; `e2e/earthing.spec.ts` covers regions, fill/hatch switch and the Analysis toggle |
+| Text widths: Cairo widths measured without hinting (osifont 7 pt `Q1 MCB 63A TPN Rg=10Ω`: 98.0 hinted, 99.64 unhinted, browser 99.59); line height unchanged | element boxes of `sample.gepro` checked against label widths (osifont and Iosevka): no label past its box (loads were 3.3 units short before the box offset fix) |
+| Element box offset (`model_x0`, `model_y0`) | browser: selection outlines enclose all labels of `sample.gepro` |
+| Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` of 16 projects (`status_enable` of the three IT fields) and `report.txt` of 10 projects (hidden IT fields left out of the component tables); drawings, `status.json` and `environment.json` restored, `baseline_reason` extended |
+| `pixi run -e test test` | 692 passed, 13 skipped |
+| `npm run check` | passed |

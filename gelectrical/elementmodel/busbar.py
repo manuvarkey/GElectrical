@@ -110,6 +110,8 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
         special_fields_str_parts = []
         if self.fields['DF']['value'] != 1:
             special_fields_str_parts.append("DF=${DF}")
+        if self.fields['earthing_system']['value'] != constants.EARTHING_INHERIT:
+            special_fields_str_parts.append(str(self.fields['earthing_system']['value']).replace('$', ''))
         if self.fields['r_grid']['value'] != 0:
             special_fields_str_parts.append("Rg=${'%g'%(r_grid)}Ω")
         special_fields_str = ", ".join(special_fields_str_parts)

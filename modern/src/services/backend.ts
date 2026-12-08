@@ -13,6 +13,7 @@ import type {
   CommandResult,
   Coordination,
   CurveField,
+  EarthingData,
   ElementCatalog,
   ElementDetail,
   FloatingScene,
@@ -117,6 +118,8 @@ export class BackendClient {
   scene = (session: string, sheet: string, results = true) =>
     this.request<BackendScene>("drawing.scene", { sheet, results }, session);
   element = (session: string, uid: string) => this.request<ElementDetail>("drawing.element", { uid }, session);
+  /** Earthing systems from the topology (ADR 0037). */
+  earthing = (session: string) => this.request<EarthingData>("drawing.earthing", {}, session);
 
   sheet = (session: string, sheet: string) => this.request<SheetDetail>("drawing.sheet", { sheet }, session);
   floatingScene = (session: string, sheet: string, source: { code: string } | { text: string }, options: Params) =>

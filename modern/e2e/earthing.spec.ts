@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Earthing overlay (ADR 0037): the View (or Analysis) ribbon toggle shows the
+// resolved earthing system of every element as merged regions, the legend
+// and zones card with the fill/hatch switch, and the inspector row with the
+// origin; zones select their elements.
+import { expect, test } from "@playwright/test";
+import { openProject, ribbon, startApp, statusBar } from "./harness";
+
+test("earthing overlay, zones and origin", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earthing.gepro");
+  await expect(page.getByTestId("earthing-overlay")).toHaveCount(0);
+  await ribbon(page, "View", "toggle-earthing");
+
+  const overlay = page.getByTestId("earthing-overlay");
+  for (const system of ["TN-C", "TN-C-S", "TT", "IT", "TN-S"]) {
+    await expect(overlay.locator(`[data-system="${system}"]`).first()).toBeAttached();
+  }
+  const panel = page.getByTestId("earthing-panel");
+  await expect(panel).toContainText("Earthing systems");
+  const zones = panel.getByRole("list", { name: "Earthing zones" }).getByRole("button");
+  await expect(zones.filter({ hasText: "IT" })).toContainText("from T2");
+  // A busbar override is a zone row of its own below the zone of its source
+  await expect(zones.filter({ hasText: "TN-C-S" })).toContainText("from B2 (override below TN-C)");
+
+  // Colour fill by default; the legend switches to hatches
+  await expect(page.locator(".sch-earthing--fill")).toBeAttached();
+  await panel.getByRole("button", { name: "Hatch" }).click();
+  await expect(page.locator(".sch-earthing--hatch")).toBeAttached();
+  await expect(panel.getByRole("button", { name: "Hatch" })).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "Colour fill" }).click();
+
+  // A zone selects its sources and elements; the inspector names the origin
+  await zones.filter({ hasText: "from T3" }).click();
+  await expect(statusBar(page)).toContainText("selected");
+  const tt = page.locator('.sch-element[aria-label*="X5"]');
+  await tt.dispatchEvent("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  await tt.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  await expect(page.getByTestId("earthing-row")).toContainText("TT (from T3)");
+  await page
+    .getByTestId("earthing-row")
+    .getByRole("button", { name: /Select the element/ })
+    .click();
+  await expect(page.getByTestId("earthing-row")).toHaveText(/^Earthing system: TT$/);
+
+  // The Analysis tab has the same toggle; it hides the overlay again
+  await ribbon(page, "Analysis", "toggle-earthing");
+  await expect(page.getByTestId("earthing-overlay")).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
+});

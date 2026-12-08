@@ -107,6 +107,58 @@ export interface BackendScene extends SheetScene {
   overlay: SceneElement[] | null;
 }
 
+/** Earthing systems of a document (`drawing.earthing`, ADR 0037): topology only, no analysis. */
+export type EarthingSystem = "TN-S" | "TN-C" | "TN-C-S" | "TT" | "IT";
+
+export interface EarthingElement {
+  /** Resolved system, null when no source feeds the element. */
+  system: EarthingSystem | null;
+  /** uid of the source or busbar that sets the system. */
+  origin: string | null;
+  /** For example `TT (from B3)`. */
+  label: string;
+  /** Index of the region (`EarthingData.zones`), null without a source. */
+  region: number | null;
+}
+
+/** Region: an earthing zone (ends at transformers) split at its busbar overrides. */
+export interface EarthingZone {
+  index: number;
+  /** Earthing zone of the region (shared by its override regions). */
+  zone: number;
+  system: EarthingSystem | null;
+  /** Sources of the zone have different systems (rule E-02). */
+  conflict: boolean;
+  /** uid and reference of the source or override busbar that sets the system. */
+  origin: string;
+  origin_ref: string;
+  /** Set by a busbar override; `parent` is the system above the busbar. */
+  override: boolean;
+  parent: EarthingSystem | null;
+  /** Sources of the zone. */
+  sources: string[];
+  source_refs: string[];
+  imd_provided: boolean;
+  c_leak_uf: number;
+  elements: string[];
+}
+
+export interface EarthingOverride {
+  uid: string;
+  ref: string;
+  system: EarthingSystem;
+  parent: EarthingSystem | null;
+  /** The override is allowed below its parent system (rule E-01). */
+  valid: boolean;
+}
+
+export interface EarthingData {
+  default: EarthingSystem;
+  elements: Record<string, EarthingElement>;
+  zones: EarthingZone[];
+  overrides: EarthingOverride[];
+}
+
 /** Field schema as the backend sends it (graph limits and labels of graph and data fields). */
 export interface FieldSchema extends EuiFieldSchema {
   graph_options?: GraphOptions | null;

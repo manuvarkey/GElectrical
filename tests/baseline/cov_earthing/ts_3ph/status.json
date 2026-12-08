@@ -1,0 +1,57 @@
+{
+ "completed": true,
+ "diagnostics_ret_code": -2,
+ "file_settings_mode": false,
+ "pf_method": "Time series",
+ "power_flow_3ph": true,
+ "steps": [
+  {
+   "ok": true,
+   "step": "setup_base_model"
+  },
+  {
+   "ok": true,
+   "step": "build_power_model"
+  },
+  {
+   "ok": true,
+   "step": "run_diagnostics"
+  },
+  {
+   "ok": true,
+   "step": "run_powerflow_timeseries"
+  },
+  {
+   "ok": true,
+   "step": "run_sym_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "run_linetoground_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "update_results"
+  },
+  {
+   "ok": true,
+   "step": "run_rulescheck"
+  }
+ ],
+ "warnings": [
+  "FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`",
+  "RuntimeWarning: invalid value encountered in divide",
+  "UserWarning: Calculation does not support calculation of voltages and branch powers for grids that have transformers with rated voltages unequal to bus voltages. Change the transformer data ortry using the superposition method by passing 'use_pre_fault_voltage=True'",
+  "pandapower.diagnostic.diagnostic_helpers: \n\n--------------- END OF PANDAPOWER DIAGNOSTIC ---------------\n",
+  "pandapower.diagnostic.diagnostic_helpers: \n\n---------------- PANDAPOWER DIAGNOSTIC TOOL ----------------\n",
+  "pandapower.diagnostic.diagnostic_helpers: \n------------------------------------------------------------\n",
+  "pandapower.diagnostic.diagnostic_helpers: \nSUMMARY: 8 disconnected element(s) found.",
+  "pandapower.diagnostic.diagnostic_helpers: Checking for elements without a connection to an external grid...\n",
+  "pandapower.diagnostic.diagnostic_helpers: Disconnected section found, consisting of the following elements:",
+  "pandapower.diagnostic.diagnostic_helpers: buses: [19, 20, 21]",
+  "pandapower.diagnostic.diagnostic_helpers: gens: [0, 1]",
+  "pandapower.diagnostic.diagnostic_helpers: lines: [6]",
+  "pandapower.diagnostic.diagnostic_helpers: loads: [5]",
+  "pandapower.diagnostic.diagnostic_helpers: switches: [7]"
+ ]
+}

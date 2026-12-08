@@ -80,6 +80,10 @@ External grids represent the higher level power grid connection and are modelled
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label()
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())

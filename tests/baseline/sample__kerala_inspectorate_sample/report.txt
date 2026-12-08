@@ -23,6 +23,7 @@ Nodes
 Load Profiles
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 2 - Network Node
@@ -215,15 +216,6 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
-| 16
-| IMD provided (IT)
-| False
-| 17
-| IMD internal impedance (IT)
-| 0 Ohm
-| 18
-| Additional leakage capacitance (IT)
-| 0 uF
 T1 - Transformer
 | Sl.No.
 | Description
@@ -325,15 +317,6 @@ Inrush current @ 0.01 s : 25 xIn
 | 28
 | Earthing system
 | Default
-| 29
-| IMD provided (IT)
-| False
-| 30
-| IMD internal impedance (IT)
-| 0 Ohm
-| 31
-| Additional leakage capacitance (IT)
-| 0 uF
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -907,6 +890,11 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+| 2 | TN-S | T1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.

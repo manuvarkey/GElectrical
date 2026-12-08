@@ -4,6 +4,13 @@
   <section>
     {{view.data.options_table}}
   </section>
+  {%- if view.data.earthing_table %}
+  <h3 id="earthing-systems">Earthing systems</h3>
+  <section>
+    {{view.data.earthing_table}}
+    <p class="report-note">{{view.data.earthing_note}}</p>
+  </section>
+  {%- endif %}
   <h3 id="analysis-results">Analysis results</h3>
   {%- if view.data.placeholder %}
   <p class="report-placeholder">Analysis results appear here after the analysis is run.</p>

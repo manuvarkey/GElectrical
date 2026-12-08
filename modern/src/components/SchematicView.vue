@@ -43,6 +43,27 @@
             :stroke-width="GRID_STROKE / view.scale"
           />
         </pattern>
+        <template v-if="earthing">
+          <pattern
+            v-for="style in EARTHING_STYLES"
+            :id="`${earthId}-${style.slug}`"
+            :key="style.slug"
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            :style="{ color: style.color }"
+          >
+            <path
+              v-if="style.hatch === 'diagonal'"
+              d="M -2 2 L 2 -2 M 0 8 L 8 0 M 6 10 L 10 6"
+              class="sch-earth-hatch"
+            />
+            <path v-else-if="style.hatch === 'horizontal'" d="M 0 4 H 8" class="sch-earth-hatch" />
+            <path v-else-if="style.hatch === 'vertical'" d="M 4 0 V 8" class="sch-earth-hatch" />
+            <path v-else-if="style.hatch === 'cross'" d="M 0 0 L 8 8 M 8 0 L 0 8" class="sch-earth-hatch" />
+            <circle v-else cx="4" cy="4" r="1.3" class="sch-earth-dot" />
+          </pattern>
+        </template>
       </defs>
       <rect class="sch-desk" :width="size.width" :height="size.height" />
       <g :transform="viewportTransform(view)">
@@ -57,6 +78,61 @@
         <g class="sch-frame" aria-hidden="true">
           <g v-for="(item, i) in scene.frame" :key="i" :transform="item.transform">
             <SceneLayers :layers="item.layers" />
+          </g>
+        </g>
+        <g
+          v-if="earthing"
+          class="sch-earthing"
+          :class="`sch-earthing--${earthingDisplay}`"
+          aria-hidden="true"
+          data-testid="earthing-overlay"
+        >
+          <!-- One merged outline per region: the rounded element boxes are
+               filled in one group (overlaps do not darken) and the outline is
+               the ring between the padded and the slightly larger boxes -->
+          <g
+            v-for="region in earthingRegions"
+            :key="region.key"
+            class="sch-earth"
+            :class="`sch-earth--${region.style.slug}`"
+            :data-system="region.style.system"
+            :style="{ color: region.style.color }"
+          >
+            <mask :id="`${earthId}-m${region.key}`" maskUnits="userSpaceOnUse" v-bind="region.extent">
+              <rect
+                v-for="(b, i) in region.boxes"
+                :key="`o${i}`"
+                :x="b[0] - EARTH_PAD - EARTH_EDGE"
+                :y="b[1] - EARTH_PAD - EARTH_EDGE"
+                :width="b[2] + 2 * (EARTH_PAD + EARTH_EDGE)"
+                :height="b[3] + 2 * (EARTH_PAD + EARTH_EDGE)"
+                :rx="EARTH_PAD + EARTH_EDGE"
+                fill="white"
+              />
+              <rect
+                v-for="(b, i) in region.boxes"
+                :key="`i${i}`"
+                :x="b[0] - EARTH_PAD"
+                :y="b[1] - EARTH_PAD"
+                :width="b[2] + 2 * EARTH_PAD"
+                :height="b[3] + 2 * EARTH_PAD"
+                :rx="EARTH_PAD"
+                fill="black"
+              />
+            </mask>
+            <g class="sch-earth-fill">
+              <rect
+                v-for="(b, i) in region.boxes"
+                :key="i"
+                :x="b[0] - EARTH_PAD"
+                :y="b[1] - EARTH_PAD"
+                :width="b[2] + 2 * EARTH_PAD"
+                :height="b[3] + 2 * EARTH_PAD"
+                :rx="EARTH_PAD"
+                :fill="earthingDisplay === 'hatch' ? `url(#${earthId}-${region.style.slug})` : 'currentColor'"
+              />
+            </g>
+            <rect class="sch-earth-edge" v-bind="region.extent" :mask="`url(#${earthId}-m${region.key})`" />
           </g>
         </g>
         <g class="sch-elements" role="list" aria-label="Elements">
@@ -191,7 +267,8 @@ import {
   type EditorTool,
 } from "../schematic/tools";
 import type { Point, SceneElement } from "../schematic/types";
-import type { BackendScene, FloatingScene } from "../services/types";
+import type { BackendScene, EarthingElement, FloatingScene } from "../services/types";
+import { EARTHING_STYLES, earthingDisplay, earthingStyle, type EarthingStyle } from "../earthing";
 import { viewSize } from "../viewState";
 
 const props = withDefaults(
@@ -202,8 +279,10 @@ const props = withDefaults(
     initialView?: EuiViewport | null;
     /** Draw the selection in the warning colour (selected from a message, B26). */
     highlight?: boolean;
+    /** Earthing system per element uid (ADR 0037); null hides the earthing overlay. */
+    earthing?: Record<string, EarthingElement> | null;
   }>(),
-  { floating: null, showGrid: true, initialView: null, highlight: false },
+  { floating: null, showGrid: true, initialView: null, highlight: false, earthing: null },
 );
 const selection = defineModel<string[]>("selection", { default: () => [] });
 const tool = defineModel<EditorTool>("tool", { default: () => ({ mode: "select" }) });
@@ -227,6 +306,34 @@ const host = ref<HTMLDivElement | null>(null);
 const size = ref({ width: 800, height: 600 });
 const view = shallowRef<EuiViewport>({ scale: 1, tx: 0, ty: 0 });
 const gridId = `sch-grid-${useId()}`;
+const earthId = `sch-earth-${useId()}`;
+/** Padding of the element boxes and width of the region outline (world units). */
+const EARTH_PAD = 6;
+const EARTH_EDGE = 1.5;
+/** Earthing regions of the sheet, drawn under the symbols (ADR 0037): the boxes of their elements. */
+const earthingRegions = computed(() => {
+  const earthing = props.earthing;
+  if (!earthing) return [];
+  const regions = new Map<string, { key: string; style: EarthingStyle; boxes: [number, number, number, number][] }>();
+  for (const element of props.scene.elements) {
+    const entry = earthing[element.id];
+    const style = earthingStyle(entry?.system);
+    if (!entry || !style) continue;
+    const key = entry.region === null ? `s${style.slug}` : String(entry.region);
+    let region = regions.get(key);
+    if (!region) regions.set(key, (region = { key, style, boxes: [] }));
+    const [x, y, w, h] = element.bbox;
+    region.boxes.push([x, y, Math.max(w, 0), Math.max(h, 0)]);
+  }
+  const margin = EARTH_PAD + EARTH_EDGE + 1;
+  return [...regions.values()].map((region) => {
+    const x0 = Math.min(...region.boxes.map((b) => b[0])) - margin;
+    const y0 = Math.min(...region.boxes.map((b) => b[1])) - margin;
+    const x1 = Math.max(...region.boxes.map((b) => b[0] + b[2])) + margin;
+    const y1 = Math.max(...region.boxes.map((b) => b[1] + b[3])) + margin;
+    return { ...region, extent: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } };
+  });
+});
 const hintId = `sch-hint-${useId()}`;
 const gesture = shallowRef<Gesture | null>(null);
 const focusId = ref<string | null>(null);
@@ -725,6 +832,25 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .sch-junctions {
   fill: var(--eui-schematic-normal);
+}
+.sch-earthing--fill .sch-earth-fill {
+  opacity: 0.16;
+}
+.sch-earthing--hatch .sch-earth-fill {
+  opacity: 0.7;
+}
+.sch-earth-edge {
+  fill: currentColor;
+  opacity: 0.85;
+}
+.sch-earth-hatch {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.sch-earth-dot {
+  fill: currentColor;
+  opacity: 0.6;
 }
 .sch-selection rect {
   fill: none;
