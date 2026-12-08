@@ -2,8 +2,9 @@
 
 - Status: Accepted (owner, 2026-12-08). Scope agreed with the owner on
   2026-12-07 and 2026-12-08 (decisions below). Table 41.1 defaults accepted
-  as drafted. **Under review** (owner, 2026-12-08): earth electrode
-  resistance in the earth-fault loop, see [§11](#11-open-for-review-earth-electrode-resistance-in-the-fault-loop).
+  as drafted. §11 (earth electrode resistance in the fault loop) is
+  superseded by [ADR 0038](0038-earth-fault-return-path-and-epr.md)
+  (owner, 2026-12-08).
 - Date: 2026-12-08
 - Related: [calculations audit](../audits/2026-12-06-calculations-audit.md)
   (M6, gap 1, improvement 6),
@@ -382,10 +383,11 @@ Details fixed during implementation:
   override, IT with IMD and leakage capacitance, TT with and without RCD,
   two TN-S generators in parallel.
 
-### 11. Open for review: earth electrode resistance in the fault loop
+### 11. Earth electrode resistance in the fault loop (superseded)
 
-*Proposed; to be investigated by the owner in a separate session. No change
-is implemented.*
+*Superseded by [ADR 0038](0038-earth-fault-return-path-and-epr.md)
+(owner, 2026-12-08): one return-path model for LV and MV replaces the
+TN/TT special case proposed below. Kept as the record of the finding.*
 
 Current behaviour (legacy, unchanged by this ADR): a busbar `r_grid` (RA)
 adds 3·RA to the zero-sequence resistance of every node whose path to its
@@ -450,8 +452,9 @@ Proposal for review:
   (regression baseline §6). Numeric results do not change.
 - Equipment leakage capacitance is the user's responsibility through
   `it_c_leak_uf`; the report states this.
-- The IT second fault and neutral conductor modelling (audit gap 8) remain
-  open.
+- The IT second fault and the neutral current check (audit gap 8) are
+  decided in [ADR 0039](0039-it-second-fault.md) and
+  [ADR 0040](0040-neutral-current-and-overload.md) (owner, 2026-12-08).
 
 ## Verification
 
