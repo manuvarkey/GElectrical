@@ -41,6 +41,7 @@ was retired in M15 ([ADR 0030](decisions/0030-gtk-retirement.md), branch
 | Package, release, sidecar lifecycle | [Packaging](architecture/packaging.md), [ADR 0010](decisions/0010-python-environment-and-sidecar.md), [ADR 0016](decisions/0016-weasyprint-windows-executable.md) |
 | Change Python or pandapower versions | [ADR 0015](decisions/0015-python-and-pandapower-versions.md), [plan M1b](migration/implementation-plan.md#m1b--python-and-pandapower-upgrade) |
 | Plan a future design module | [Design services](architecture/design-services.md), [roadmap](roadmap.md) |
+| Pick up pending work (earthing follow-up, calculation gaps, release) | [Pending work backlog](backlog.md) |
 | Replace `eval`, clipboard pickle or Mako | [ADR 0011](decisions/0011-safe-expressions.md) |
 | Check licence compatibility | [Licence inventory](migration/risks-and-decisions.md#4-licence-inventory-target-stack), [ADR 0013](decisions/0013-licensing.md) |
 | Verify a change or record evidence | [Testing](testing.md), [validation log](migration/validation.md) |
@@ -55,6 +56,7 @@ docs/
 ├── ui-guidelines.md              interaction and visual rules (current)
 ├── testing.md                    current checks and test layers
 ├── roadmap.md                    milestone status and post-parity work
+├── backlog.md                    pending work items for separate implementation
 ├── architecture/                 layer contracts (current; unbuilt parts marked proposed)
 │   ├── backend.md  backend-protocol.md  frontend.md  engineering-ui.md  project-format.md
 │   ├── schematic-editor.md  graphing.md  design-services.md  mcp.md  packaging.md
@@ -74,6 +76,7 @@ packages/engineering-ui/README.md, AGENTS.md
 | `migration/` | Audit, parity tracking, plan, evidence | Status changes with evidence; validation log is append-only |
 | `decisions/` | Why a decision was made | New decision or supersession; never delete |
 | `roadmap.md` | Remaining work | Milestone status changes |
+| `backlog.md` | Pending work items | An item starts, finishes or changes scope |
 
 Keep one canonical description of each contract and link to it instead of
 copying. When code and a contract disagree, investigate, report the mismatch

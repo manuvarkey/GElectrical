@@ -1,0 +1,142 @@
+# Pending work backlog
+
+Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
+· [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
+
+*Current* as of 2026-12-08. This page lists pending work, each item sized for a
+separate implementation pass (its own branch, and an ADR where noted). An
+item here does not authorize implementation: start one when the owner asks
+for it. Engineering result changes follow
+[regression baseline §6](migration/regression-baseline.md#6-intentional-changes)
+(before/after values, owner approval).
+
+Update this page when an item starts, finishes or changes scope; record the
+evidence in the [validation log](migration/validation.md).
+
+## Suggested order
+
+1. B01 Close the earthing branch.
+2. E01 Neutral current and overload rule, then E02 return path at LV.
+3. Q01 Traceable data tables and Q02 conformance suite, before the next large
+   calculation change.
+4. E03 MV ladder and EPR, E05 IT second fault, with C07 three-winding
+   transformer zero sequence.
+5. C03 Selectivity.
+6. R01–R04 Manual, release notes and distribution, once the application has
+   stabilised (owner, 2026-12-01).
+
+## B. Current branch
+
+### B01 Close `feat/earthing-systems`
+
+- **Scope:** re-capture the regression baseline for the *Earthing* settings
+  page move (deferred by the owner until the open fixes are in); restore
+  drawings, `status.json` and `environment.json` after the capture as in the
+  earlier ADR 0037 baseline update; run `npm run check` and `npm run e2e`
+  (not run on this branch); check the project settings page order in the
+  desktop app (`serde_json` `preserve_order`); merge to `master`.
+- **Source:** [validation log](migration/validation.md), 2026-12-08 entries.
+- **Owner:** approval of the baseline changes.
+
+## E. Earthing follow-up (ADRs accepted 2026-12-08)
+
+### E01 Neutral current and overload rule
+
+- **ADR:** [0040](decisions/0040-neutral-current-and-overload.md).
+- **Scope:** read `res_line_3ph.i_n_ka` (and from/to values) into the line
+  results of the asymmetric power flow, with diversity and time series
+  (maximum); rule I_N (power flow plus 3rd-harmonic current) ≤ neutral
+  rating, fail.
+- **Results:** new results and rules entries only.
+- **Size:** small.
+
+### E02 Earth-fault return path, LV
+
+- **ADR:** [0038](decisions/0038-earth-fault-return-path-and-epr.md),
+  implementation step 1.
+- **Scope:** Z_cs and Z_ss with earth terms for the IEC cable return paths
+  (CPE core, armour, external CPE, armour with external CPE); RB on sources
+  (`r_b` on the grid element, source busbar `r_grid`); return-path solve
+  replacing `3·r_grid` in the L-G post-processing; project soil resistivity on
+  the *Earthing* page. The TN/TT shortcut is allowed as an interim step.
+- **Results:** L-G minimum currents and disconnection checks where `r_grid`
+  is set on TN busbars.
+- **Related:** C02 (X0 = 4·X1) affects the PE loop values.
+- **Size:** medium.
+
+### E03 Earth-fault return path, MV ladder and EPR
+
+- **ADR:** 0038, implementation step 2.
+- **Scope:** *Line (Custom Geometry)*: underground 3-core with armour in
+  parallel with earth, single-core trefoil and flat formations with screens,
+  bonding field; ladder network of earth grids (ΔZ₀ at each MV bus, fault
+  current and split in one solve); EPR results; E-14 (IEC 61936-1 touch
+  voltage curves, values transcribed citing the edition) and E-15
+  (IEC 60364-4-44 §442), fail; reduction of meshed zones documented, with a
+  warning where it is not possible.
+- **Results:** MV L-G currents, new EPR results.
+- **Size:** large.
+
+### E04 MV cable screen data
+
+- **ADR:** 0038, implementation step 3.
+- **Scope:** screen material, cross-section and mean diameter, armour
+  material and cross-section for the MV cables of `line.csv`, from the
+  Havells catalogue, recorded in the `.ods` source; Z_cs and Z_ss from these
+  data; E-16 consistency rule (earthing system label against the cable
+  data), warning.
+- **Size:** data task plus small code change.
+
+### E05 IT second fault
+
+- **ADR:** [0039](decisions/0039-it-second-fault.md); after E02.
+- **Scope:** *Neutral distributed* on IT sources; Zs from the return-path
+  model with the IT source neutral solidly earthed; I_2nd = U/(2·Zs) or
+  U₀/(2·Z′s); disconnection checks in IT zones use I_2nd; E-17 and E-18, fail.
+  First measure what pandapower returns for L-G faults in IT zones today.
+- **Results:** IT zones only (`cov_earthing`).
+- **Size:** medium.
+
+## C. Calculations
+
+Open findings from [ADR 0035](decisions/0035-calculation-corrections-high-medium-low.md)
+*Not done* and gaps from [audit §4](audits/2026-12-06-calculations-audit.md#4-gaps-not-modelled).
+Each changes engineering results or adds a model, so each needs an ADR.
+
+| ID | Item | Source | Notes |
+| --- | --- | --- | --- |
+| C01 | Derating for laying method D2 (1.1 × D1 today) | H2 | Needs the D2 columns of IEC 60364-5-52 Tables B.52.2–B.52.5; do with Q01 |
+| C02 | X0 = 4·X1 for the neutral and core CPE | M4 | Reference data (IEC 60909-2) in the owner's folder; decision pending; affects E01, E02 |
+| C03 | MCB conventional times and 2.55·In band; MCCB/ACB 1.30·Ir and ±20 % magnetic tolerance; selectivity in the short-circuit region (Is, total and partial, manufacturer tables, IEC 60947-2 Annex A, IEC 60898-1 Annex D); energy-based selectivity (let-through I²t, Ip) | M7, gap 9 | Deferred for future review (owner, 2026-12-06); may need architectural changes; largest item |
+| C04 | Capacitance of underground armoured cables | L4 | MV charging current only |
+| C05 | Cable methods F and G (single-core in air, trefoil and flat) and sizes 400–630 mm² | Gap 2 | Common for LV feeders over 300 A; do with Q01 |
+| C06 | AC resistance (skin and proximity, IEC 60287-1-1) | Gap 3 | About 2–8 % for 185–300 mm² |
+| C07 | Three-winding transformer zero-sequence data (vk0, vector group) | Gap 7 | Needed for L-G below three-winding transformers and for E03 there |
+| C08 | Thermal equivalent current I_th and DC component (IEC 60909-0 §10) | Gap 4 | Needed by Q03 (Icw ≥ I_th) |
+| C09 | Busbar and bus trunking ratings checked (In, Isc, loading) | Gap 5 | With Q03 |
+| C10 | Transformer protection: Dyn earth-fault shift (0.577), through-fault categories (IEEE C57.109) | Gap 6 | |
+| C11 | Voltage drop limits by use (IEC 60364-5-52 Annex G: lighting / other, public / private supply) | Gap 11 | Settings and rule change |
+| C12 | Bus default nominal voltage 0.415 kV | Gap 12 | Check against IS 1180 / IEC 60038 defaults |
+| C13 | Arc flash (IEEE 1584-2018), motor starting voltage dip, capacitor and harmonic studies | Gap 10 | New analysis modules; separate ADRs |
+
+## Q. Quality foundations
+
+From [audit §5](audits/2026-12-06-calculations-audit.md#5-suggested-improvements).
+
+| ID | Item | Notes |
+| --- | --- | --- |
+| Q01 | Traceable data tables: derating and ampacity tables out of `line.py` into versioned data files with table number and edition; unit tests comparing cells with the published values | No result change if the values are unchanged; prerequisite for C01, C05 |
+| Q02 | Standards conformance suite (`tests/engine/test_standards.py`): IEC TR 60909-4 worked examples, IEC 60364-5-52 B.52 spot values, k-factor tables A.54.2–A.54.5, IEC 60269-1 gG gates | Tests only |
+| Q03 | Rules: I_B ≤ I_n ≤ I_z, busbar loading, Icw ≥ I_th, adiabatic checks at both cable ends | New rules results; after C08, C09 |
+| Q04 | Report appendix of assumptions (c factors, temperatures, X0/X1, derating factors) | Earthing assumptions already in the report |
+| Q05 | Default validation: warnings for values outside standard ranges (for example uk below the IEC 60076-5 minimum, generator R per IEC 60909) | |
+
+## R. Release and migration close-out
+
+| ID | Item | Source | Notes |
+| --- | --- | --- | --- |
+| R01 | User manual rewrite for the new UI | [Plan M15](migration/implementation-plan.md) | Sphinx pages in `docs/` |
+| R02 | Release notes listing every *Changed* row of the feature inventory; owner's final sign-off of M15 | Plan M15 | |
+| R03 | Packaged-app checks: A03 drag-and-drop opening and clean-machine check; confirm whether "Windows pending" in ADRs 0020 and 0021 is still open (owner checked the installed Windows build 2026-12-04) | [Feature inventory](migration/feature-inventory.md) | |
+| R04 | Distribution (M14): G01 code signing of the Windows installer; G02 Flathub submission and approval of the binary sidecar; G03 Snap store upload; G06 clean-machine checks of the `.deb` and AppImage; ADR 0027 approvals (version number, Flatpak backend source and permissions) | [ADR 0027](decisions/0027-distribution.md), feature inventory G rows | Deferred until the application has stabilised (owner, 2026-12-01) |
+| R05 | [Roadmap](roadmap.md) milestone table: update statuses (M1–M15 implemented) | | Documentation |
