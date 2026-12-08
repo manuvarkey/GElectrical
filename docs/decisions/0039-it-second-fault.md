@@ -1,6 +1,7 @@
 # 0039. IT second fault
 
-- Status: Accepted (owner, 2026-12-08). Not implemented; after ADR 0038.
+- Status: Accepted (owner, 2026-12-08). Implemented 2026-12-09 (see
+  [Implementation](#implementation)); baseline update pending owner approval.
 - Date: 2026-12-08
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md)
   (owner decision 3: first fault only, second fault in a later ADR),
@@ -83,6 +84,46 @@ The arrangement is therefore derived from the cable CPE data, the busbar
 - Only IT zones change; in the baseline only `cov_earthing`. Before/after
   values and owner approval (regression baseline §6).
 - Depends on ADR 0038 for the return-path model.
+
+## Implementation
+
+*Current* (2026-12-09).
+
+- **Measured before the change** (`cov_earthing`, IT transformer T2, B3
+  `r_grid` 10 Ω, W4 with CPE *Neutral*): the earthing system does not
+  change the pandapower model, so the L-G run treats the IT transformer as
+  its vector group (Dyn, neutral earthed). With the metallic return of W4
+  the return-path model keeps RB out of the loop: L-G minimum 21.45 kA at
+  B3 and 0.783 kA at X3, a TN-like value that the disconnection rules used.
+- **Data:** `neutral_distributed` on every source with earthing fields
+  (`core/fields.py` `earthing_source_fields`, shown for IT only through
+  `EARTHING_IT_FIELDS`). Old files load with the default *false*.
+- **Calculation:** `returnpath.it_second_fault` solves each LV zone with IT
+  nodes once (minimum case) with all its sources solidly earthed (RB 0); the
+  two-layer nodal network of ADR 0038 handles radial and meshed zones, so no
+  extra pandapower run is needed. `PandaPowerModel.run_it_second_fault`
+  forms Zs = |2·Z1 + Z0 + ΔZ0|/3 from pandapower's minimum L-G impedances
+  and I_2nd = c_min·U/(2·Zs), or c_min·U₀/(2·Zs) with a distributed
+  neutral. The neutral earthing reactor `xn_ohm` (3·Xn in pandapower's Z0) is
+  removed where a single transformer feeds the zone.
+- **Approximation:** Z′s (neutral and protective conductor loop) is taken
+  as Zs (phase and protective conductor loop); a reduced neutral makes the
+  real Z′s larger.
+- **Arrangement of exposed parts:** a node is *interconnected* when its
+  return conductors (sections other than an earth return, switching devices
+  included) reach a source; otherwise *in groups*, with RA the electrodes of
+  its group in parallel.
+- **Results:** node results `ikss_ka_2nd_min` (*Isc (IT 2nd fault, min)*)
+  and `it_exposed_parts`, copied to busbars and node elements.
+- **Rules:** lines and loads of IT zones with a second-fault result leave
+  the two automatic disconnection rules. E-17 checks them with the smaller
+  of I_2nd and the minimum symmetric current (as the disconnection rules of
+  the other systems), against the per-circuit limit (TN column). E-18 uses
+  Ia = IΔn of an RCD, else the upper curve current of the device at the
+  disconnection time limit, and UL of the *Earthing* page; no electrode in
+  the group gives the E-18 warning *RA given*.
+- **Order:** `ProjectModel.update_results` resolves the earthing systems
+  and runs the second fault before the node results are copied.
 
 ## Verification
 

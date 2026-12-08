@@ -499,7 +499,17 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
 
-    def update_earthing_results(self):
+    def run_it_second_fault(self, earthing):
+        """IT second fault currents (ADR 0039) as node results of the
+        power model; needs the line to ground results"""
+        if self.powermodel is None or not self.powermodel.lg_min_impedances:
+            return
+        it_nodes, neutral_distributed, neutral_impedance = earthing.second_fault_inputs()
+        if it_nodes:
+            earthing.second_fault = self.powermodel.run_it_second_fault(it_nodes, neutral_distributed,
+                                                                        neutral_impedance)
+
+    def update_earthing_results(self, earthing=None):
         """Resolve the earthing systems (ADR 0037) and add the earthing
         results (system, disconnection time limit, IT first fault) to the
         elements"""
@@ -510,7 +520,9 @@ class ProjectModel:
             field = node_results.get(gnode, {}).get('vn_kv')
             return field['value'] if field else None
 
-        earthing = EarthingModel(self.networkmodel, settings)
+        if earthing is None:
+            earthing = EarthingModel(self.networkmodel, settings)
+            self.run_it_second_fault(earthing)
         earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
         self.networkmodel.earthing = earthing
         return earthing
@@ -531,10 +543,14 @@ class ProjectModel:
         """ Update analysis results"""
 
         if self.status['power_model']:
+            # Earthing systems (ADR 0037) and the IT second fault node
+            # results (ADR 0039), before the node results are copied
+            earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
+            self.run_it_second_fault(earthing)
             # Update element results
             self.powermodel.update_results()
-            # Earthing systems and disconnection time limits (ADR 0037)
-            self.update_earthing_results()
+            # Disconnection time limits and IT first fault (ADR 0037)
+            self.update_earthing_results(earthing)
             # Add new node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():

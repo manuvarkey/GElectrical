@@ -27,6 +27,7 @@ warnings.simplefilter(action='ignore', category=FutureWarning)
 
 import logging
 import copy
+import math
 import cmath
 import numpy as np
 import pandas as pd
@@ -97,6 +98,10 @@ class PandaPowerModel:
         self.element_results = dict()
         self.node_results = dict()
         self.diagnostic_results = dict()
+        # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, without the
+        # return path correction (IT second fault, ADR 0039)
+        self.lg_min_impedances = dict()
+        self.soil_resistivity = 100
 
     # Analysis functions
 
@@ -1759,6 +1764,8 @@ class PandaPowerModel:
             field = self.node_results.get(node, {}).get('vn_kv')
             node_vn_kv[node] = field['value'] if field else None
         corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
+        self.soil_resistivity = soil_resistivity
+        self.lg_min_impedances = dict()
 
         # Update nodes
         for bus in res_1ph_max['ikss_ka']:
@@ -1788,6 +1795,10 @@ class PandaPowerModel:
 
             ikss_max = find_ikss('max')
             ikss_min = find_ikss('min')
+            if vn_kv:
+                self.lg_min_impedances[node] = (complex(res_1ph_min['rk_ohm'][bus], res_1ph_min['xk_ohm'][bus]),
+                                                complex(res_1ph_min['rk0_ohm'][bus], res_1ph_min['xk0_ohm'][bus]),
+                                                voltage_factors(vn_kv, lv_tol_percent)[1], vn_kv)
 
             if show_impedances:
                 z_max = str(round(res_1ph_max['rk_ohm'][bus],4)) + ' + j' + str(round(res_1ph_max['xk_ohm'][bus],4))
@@ -1807,6 +1818,45 @@ class PandaPowerModel:
                 'float', 'Isc (L-G, min)', 'kA', ikss_min, decimal=2)
 
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
+
+    def run_it_second_fault(self, it_nodes, neutral_distributed, neutral_impedance):
+        """IT second fault current of the nodes ``it_nodes`` (ADR 0039).
+
+        Zs is the phase-PE loop of the minimum L-G case with the IT sources
+        solidly earthed: pandapower's impedances without the neutral earthing
+        impedance (``neutral_impedance``: gnode -> 3*Zn to remove) and with
+        the return path correction for RB = 0. I_2nd = c_min*U/(2*Zs), or
+        c_min*U0/(2*Zs) with a distributed neutral (``neutral_distributed``:
+        set of gnodes; the neutral conductor is taken with the impedance of
+        the protective conductor loop).
+
+        Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``;
+        returns {gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
+        'i_sym_min_ka'}}."""
+        results = dict()
+        nodes = {g for g in it_nodes if g in self.lg_min_impedances}
+        if not nodes:
+            return results
+        node_vn_kv = {g: value[3] for g, value in self.lg_min_impedances.items()}
+        paths = returnpath.it_second_fault(self.network_model, node_vn_kv, self.f_hz,
+                                           self.soil_resistivity, nodes)
+        for node, path in paths.items():
+            z1, z0, c_min, vn_kv = self.lg_min_impedances[node]
+            z_s = abs(2*z1 + z0 + path['dz0'] - neutral_impedance.get(node, 0))/3
+            if not z_s:
+                continue
+            u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
+            i_ka = c_min*u_kv/(2*z_s)
+            node_result = self.node_results.setdefault(node, dict())
+            i_sym = node_result.get('ikss_ka_3ph_min')
+            results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
+                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None}
+            node_result['ikss_ka_2nd_min'] = get_field_dict(
+                'float', 'Isc (IT 2nd fault, min)', 'kA', i_ka, decimal=2)
+            node_result['it_exposed_parts'] = get_field_dict(
+                'str', 'IT exposed parts', '', 'Interconnected' if path['interconnected'] else 'In groups')
+        log.info('PandaPowerModel - run_it_second_fault - calculation run')
+        return results
 
     def update_results(self):
         # Copy node data to element power model

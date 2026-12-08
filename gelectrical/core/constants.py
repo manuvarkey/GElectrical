@@ -116,7 +116,7 @@ EARTHING_SOURCE_VALUES = (EARTHING_DEFAULT, *EARTHING_SYSTEMS)  # Grids: TN-C-S 
 EARTHING_OWN_SOURCE_VALUES = tuple(value for value in EARTHING_SOURCE_VALUES if value != 'TN-C-S')
 EARTHING_BUSBAR_VALUES = (EARTHING_INHERIT, 'TN-C-S', 'TT')
 EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')
-EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf')  # Shown only for IT sources
+EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_distributed')  # Shown only for IT sources
 # Sources that define the earthing system of their zone
 EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transformer', 'element_transformer3w')
 CIRCUIT_TYPE_AUTO = 'Auto'

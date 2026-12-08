@@ -2470,3 +2470,14 @@ cross-checked with IEC 60364-5-52:2001 Table C.52-1.
 | Library gG curves against the gates (3 % digitising tolerance) | 16 of 39 curves outside, recorded in the test (backlog C16): Schneider gG DIN-NH upper curves above Imax(5 s), up to 16 % (125 A, 200 A); L&T gG-HF 16 A and 63 A |
 | k factors, B.52 spot values | in the Q01 entry |
 | `tests/engine/test_standards.py` | 111 passed, 25 strict xfail |
+
+## 2026-12-09 — E05 IT second fault (ADR 0039)
+
+| Check | Result |
+| --- | --- |
+| Measured before the change (`cov_earthing`, IT zone of T2) | L-G minimum 21.45 kA at B3, 0.783 kA at X3: TN-like (IT transformer modelled as Dyn; metallic return of W4, RB not in the loop); used by the disconnection rules |
+| `tests/services/test_it_second_fault.py` against hand calculations | 5 passed: interconnected without neutral (I_2nd = c_min·U/(2·Zs), equal to √3/2 of the L-G minimum), with a distributed neutral (1/√3 of that), two groups with separate electrodes (RA 20 Ω in the loop; E-18 fails with a 16 A MCB, passes with a 30 mA RCBO), neutral earthing reactor not in the loop |
+| Baseline capture against the capture of `HEAD` (separate worktree) | results identical in 17 projects; every project gains the stored field `neutral_distributed` (model, undo and D8 records). `cov_earthing`: new node results at B3/Q4/W4 nodes (I_2nd 18.58 kA, interconnected) and X3 (0.678 kA); W4 and X3 move from the automatic disconnection rules to E-17 (pass); the report lists *Neutral distributed (IT)* for T2 and the new node results |
+| `pixi run -e test test` | 814 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change; the inspector shows the field through `status_enable`) |

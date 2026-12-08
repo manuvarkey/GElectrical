@@ -200,6 +200,9 @@ electrical_rules = {
 
 }
 
+# Disconnection rules replaced by the IT second fault rules in IT zones
+DISCONNECTION_RULES = ('Automatic disconnection time of line < X s', 'Automatic disconnection time of load < X s')
+
 def rules_check(network, sim_settings, rules_settings, rules):
     """
     Conduct rules check as per defined rules.
@@ -360,9 +363,18 @@ def rules_check(network, sim_settings, rules_settings, rules):
 def electrical_rules_check(network, sim_settings, rules_settings):
     """Helper function to call electrical rules check"""
     results_dict_pass, results_dict_fail = rules_check(network, sim_settings, rules_settings, electrical_rules)
-    # Earthing rules E-01 to E-13 (ADR 0037)
+    # Earthing rules E-01 to E-13 (ADR 0037), E-17 and E-18 (ADR 0039)
     results_dict_warning = dict()
     if network.earthing is not None:
+        # Lines and loads of IT zones: second fault rules E-17 and E-18 in
+        # place of the disconnection rules (ADR 0039)
+        second_fault = set(network.earthing.second_fault_elements())
+        for caption in DISCONNECTION_RULES:
+            for target in (results_dict_pass, results_dict_fail):
+                if caption in target:
+                    target[caption] -= second_fault
+                    if not target[caption]:
+                        del target[caption]
         for caption, entry in earthing_rules_check(network, network.earthing).items():
             if entry['pass']:
                 results_dict_pass[caption] = entry['pass']

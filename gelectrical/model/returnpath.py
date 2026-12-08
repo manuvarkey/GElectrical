@@ -18,7 +18,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Earth-fault return path and earth electrodes (ADR 0038, LV step).
+"""Earth-fault return path and earth electrodes (ADR 0038, LV step; IT
+second fault, ADR 0039).
 
 The fault current of a line-to-earth fault returns to its sources through
 the metallic return conductors of the lines (PE, PEN, armour, external CPE)
@@ -454,4 +455,56 @@ def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
             continue
         for g in nodes:
             results[g] = {'max': 3*solved['max'][g], 'min': 3*solved['min'][g], 'basis': BASIS_MODEL}
+    return results
+
+
+# IT second fault (ADR 0039)
+
+def metallic_groups(nodes, branches):
+    """Union-find of the nodes joined by a metallic return (every section
+    except an earth return)"""
+    groups = _Nodes()
+    for node in nodes:
+        groups.find(node)
+    for u, w, sec in branches:
+        if sec.metallic:
+            groups.union(u, w)
+    return groups
+
+
+def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
+    """Return path of the IT second fault (ADR 0039 sections 1 and 3).
+
+    The loop impedance of a node is taken with the IT sources of its zone
+    solidly earthed (RB 0): the return-path model gives the zero-sequence
+    correction for the minimum case. A node whose return conductors reach a
+    source without an earth return has its exposed parts interconnected;
+    otherwise its exposed parts are earthed in a group, with RA the
+    electrodes of that group in parallel (None: no electrode).
+
+    Returns {gnode: {'dz0': complex, 'interconnected': bool, 'r_a': float
+    or None}} for the LV nodes of ``it_nodes`` in zones with a source."""
+    lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
+    electrodes = _electrodes(network)
+    results = {}
+    for nodes, branch_keys, source_keys in lv_zones(network, lv_nodes):
+        targets = [g for g in nodes if g in it_nodes]
+        if not targets or not source_keys:
+            continue
+        branches = [(u, w, line_section(network.base_elements[k], f_hz, rho_ohm_m, 'min'))
+                    for u, w, k in branch_keys]
+        sources = {node: 0 for node in source_keys}
+        zone_electrodes = {g: electrodes[g] for g in nodes if g in electrodes and g not in sources}
+        solved = solve_zone(nodes, branches, zone_electrodes, sources) if zone_electrodes else None
+        if zone_electrodes and solved is None:
+            log.warning('returnpath - it_second_fault - zone of nodes %s not solved', sorted(nodes)[:5])
+        groups = metallic_groups(nodes, branches)
+        source_roots = {groups.find(node) for node in sources}
+        for g in targets:
+            root = groups.find(g)
+            interconnected = root in source_roots
+            r_a = None
+            if not interconnected:
+                r_a = _parallel([electrodes[n] for n in nodes if n in electrodes and groups.find(n) == root]) or None
+            results[g] = {'dz0': 3*solved[g] if solved else 0j, 'interconnected': interconnected, 'r_a': r_a}
     return results

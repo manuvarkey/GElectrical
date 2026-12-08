@@ -142,6 +142,7 @@ tooltips = {
 'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
 0: none or not known""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_reference': {
 'ref': 'This value is used to link references',
@@ -191,6 +192,7 @@ tooltips = {
 'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
 0: none or not known""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_transformer3w': {
 'ref': '',
@@ -224,6 +226,7 @@ tooltips = {
 'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
 0: none or not known""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_load': {
 'ref': '',
@@ -475,6 +478,7 @@ Ch: harmonics""",
 'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
 0: none or not known""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_async_motor_3ph': {
 'ref': '',

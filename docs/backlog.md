@@ -3,7 +3,7 @@
 Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
 · [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
 
-*Current* as of 2026-12-08. This page lists pending work, each item sized for a
+*Current* as of 2026-12-09. This page lists pending work, each item sized for a
 separate implementation pass (its own branch, and an ADR where noted). An
 item here does not authorize implementation: start one when the owner asks
 for it. Engineering result changes follow
@@ -94,6 +94,8 @@ evidence in the [validation log](migration/validation.md).
 
 ### E05 IT second fault
 
+- **Status:** implemented 2026-12-09 on `feat/earthing-systems`; baseline
+  update pending owner approval (with B01).
 - **ADR:** [0039](decisions/0039-it-second-fault.md); after E02.
 - **Scope:** *Neutral distributed* on IT sources; Zs from the return-path
   model with the IT source neutral solidly earthed; I_2nd = U/(2·Zs) or

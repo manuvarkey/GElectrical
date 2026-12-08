@@ -150,7 +150,8 @@ def get_field_dict(field_type, caption, unit, value,
 
 def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_VALUES):
     """Earthing fields of a source (ADR 0037): the earthing system of each
-    supplied side (``earthing_system`` + suffix) and the IT first-fault data.
+    supplied side (``earthing_system`` + suffix), the IT first-fault data and
+    the distributed neutral of the IT second fault (ADR 0039).
     Only grids offer TN-C-S (``values``)"""
     fields = {'head_earthing': get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)}
     for suffix in suffixes:
@@ -162,6 +163,8 @@ def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_
     fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False, status_enable=False)
     fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'uF', 0,
                                             status_inactivate=False, status_enable=False)
+    fields['neutral_distributed'] = get_field_dict('bool', 'Neutral distributed (IT)', '', False,
+                                                   status_inactivate=False, status_enable=False)
     return fields
 
 def busbar_earthing_field():

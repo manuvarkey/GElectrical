@@ -34,8 +34,11 @@ Headless: works on a built :class:`NetworkModel` (``base_elements``,
   Table 41.1 limit of a line or load with its basis.
 * :meth:`EarthingModel.it_first_fault` gives the IT first-fault current and
   touch voltage per busbar.
+* :meth:`EarthingModel.second_fault_inputs` gives the IT nodes and their
+  source data for the IT second fault (ADR 0039).
 * :func:`earthing_rules_check` runs rules E-01 to E-13 (E-07 and E-09 are the
-  existing disconnection rules of ``rulescheck`` with the per-circuit limit).
+  existing disconnection rules of ``rulescheck`` with the per-circuit limit)
+  and E-17, E-18 (IT second fault).
 """
 
 import cmath
@@ -78,6 +81,9 @@ E11 = 'IT: RA x Id ≤ UL for the first fault (E-11)'
 E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and RA given) (E-11)'
 E12 = 'IT: insulation monitoring device provided (E-12)'
 E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)'
+E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)'
+E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups (E-18)'
+E18_NV = 'IT: earth electrode resistance RA given for exposed parts earthed in groups (E-18)'
 
 FAIL = 'fail'
 WARNING = 'warning'
@@ -108,6 +114,7 @@ class EarthingModel:
         self.node_origin = dict()  # gnode -> ekey that defines the system
         self.overrides = dict()  # busbar ekey -> {'gnode', 'system', 'parent', 'zone', 'downstream'}
         self.it_results = dict()  # busbar or source ekey -> IT first fault result
+        self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
         self.resolve()
 
     # Resolution
@@ -386,6 +393,57 @@ class EarthingModel:
                 results[ekey] = result
         return results
 
+    # IT second fault (ADR 0039)
+
+    def second_fault_inputs(self):
+        """``(it_nodes, neutral_distributed, neutral_impedance)`` for
+        :meth:`PandaPowerModel.run_it_second_fault`: the IT nodes, the IT
+        nodes of zones whose IT sources distribute the neutral, and 3*Zn of
+        the neutral earthing reactor to remove where a single transformer
+        feeds the zone (the source neutral is taken as solidly earthed)"""
+        net = self.network
+        it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
+        neutral_distributed = set()
+        neutral_impedance = dict()
+        for zone in self.zones:
+            nodes = set(node for node in zone['nodes'] if node in it_nodes)
+            it_anchors = [anchor for anchor in zone['anchors'] if anchor[2] == 'IT']
+            if not nodes or not it_anchors:
+                continue
+            if any(net.base_elements[ekey].fields['neutral_distributed']['value'] for _node, ekey, _system in it_anchors):
+                neutral_distributed |= nodes
+            if len(zone['anchors']) == 1:
+                element = net.base_elements[it_anchors[0][1]]
+                xn = element.fields['xn_ohm']['value'] if 'xn_ohm' in element.fields else 0
+                if xn:
+                    neutral_impedance.update({node: 3j*xn for node in nodes})
+        return it_nodes, neutral_distributed, neutral_impedance
+
+    def check_node(self, ekey):
+        """gnode of the fault current used for the disconnection check of a
+        line (far end) or load (supply node), as in ``rulescheck``"""
+        net = self.network
+        element = net.base_elements[ekey]
+        if element.code in constants.LOAD_ELEMENT_CODES:
+            keys = net.get_upstream_node_of_element(ekey)
+        else:
+            keys = net.get_downstream_node_of_element(ekey)
+        return sorted(key[1] for key in keys)
+
+    def second_fault_elements(self):
+        """``{ekey: [gnode]}``: lines and loads in IT zones checked for the
+        second fault (E-17, E-18) in place of the disconnection rules"""
+        results = dict()
+        for ekey, element in sorted(self.network.base_elements.items()):
+            if element.code not in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES:
+                continue
+            if self.element_system(ekey) != 'IT':
+                continue
+            nodes = self.check_node(ekey)
+            if nodes and all(node in self.second_fault for node in nodes):
+                results[ekey] = nodes
+        return results
+
     # Results (inspector, report, rules)
 
     def update_results(self, node_voltage, frequency_hz):
@@ -421,7 +479,7 @@ class EarthingModel:
 # Rules (ADR 0037 section 5)
 
 def earthing_rules_check(network, earthing):
-    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``), with the
+    """Rules E-01 to E-13 except E-07 and E-09 (``rulescheck``), E-17 and E-18, with the
     settings of ``earthing`` (:class:`EarthingModel`).
 
     Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey), 'fail': set(ekey)}}``.
@@ -510,7 +568,67 @@ def earthing_rules_check(network, earthing):
             record(E11_NV, WARNING, ekey, False)
         else:
             record(E11, FAIL, ekey, result['u_touch_v'] <= u_l)
+
+    # E-17, E-18: IT second fault (ADR 0039)
+    for ekey, nodes in earthing.second_fault_elements().items():
+        devices = network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+        limit = network.base_elements[ekey].res_fields.get('disc_time_limit', {}).get('value')
+        for node in nodes:
+            fault = earthing.second_fault[node]
+            if fault['interconnected']:
+                # Smaller of I_2nd and the minimum symmetric current, as the
+                # disconnection rules of the other systems
+                i_a = fault['i_ka']*1000
+                i_sym = fault.get('i_sym_min_ka')
+                if i_sym:
+                    i_a = min(i_a, i_sym*1000)
+                ok = bool(devices) and limit is not None and all(
+                    _disconnects(device, i_a, fault['vn_kv'], limit) for device in devices.values())
+                record(E17, FAIL, ekey, ok)
+            elif fault['r_a'] is None:
+                record(E18_NV, WARNING, ekey, False)
+            else:
+                currents = [_operating_current(device, fault['vn_kv'], limit) for device in devices.values()]
+                ok = bool(currents) and all(i is not None and fault['r_a']*i <= u_l for i in currents)
+                record(E18, FAIL, ekey, ok)
     return results
+
+
+def _device_model(device):
+    """Earth fault protection model of a device, else its line model"""
+    return getattr(device, 'ground_protection_model', None) or getattr(device, 'line_protection_model', None)
+
+
+def _device_scale(device, vn_kv):
+    """Current scale from the device voltage to the fault node voltage"""
+    device_vn = device.res_fields.get('vn_kv', {}).get('value')
+    return vn_kv/device_vn if vn_kv and device_vn else 1
+
+
+def _disconnects(device, i_a, vn_kv, limit):
+    """Device operates within ``limit`` (s) at the fault current ``i_a``
+    (A): the upper curve current at ``limit`` is below ``i_a``"""
+    model = _device_model(device)
+    if model is None or limit is None:
+        return False
+    try:
+        return max(model.get_current(limit))*_device_scale(device, vn_kv) < i_a
+    except (TypeError, ValueError):
+        return False
+
+
+def _operating_current(device, vn_kv, limit):
+    """Ia (A) of a device: IΔn of an RCD, else the upper curve current at
+    the disconnection time limit"""
+    if device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] in RCD_SUBTYPES:
+        return device.fields['I0']['value'] or None
+    model = _device_model(device)
+    if model is None or limit is None:
+        return None
+    try:
+        return max(model.get_current(limit))*_device_scale(device, vn_kv)
+    except (TypeError, ValueError):
+        return None
 
 
 def _parallel_source_groups(network, earthing):
