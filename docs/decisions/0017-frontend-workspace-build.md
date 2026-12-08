@@ -1,6 +1,6 @@
 # 0017. Frontend workspace resolution, EngineeringUI build and toolchain pins
 
-- Status: Proposed (implemented in M6; awaiting owner approval with the M6 PR)
+- Status: Accepted (owner, 2026-12-08; implemented in M6)
 - Date: 2026-11-26
 - Related: [ADR 0002](0002-frontend-stack.md), [ADR 0012](0012-engineering-ui-package.md), [EngineeringUI](../architecture/engineering-ui.md), [frontend](../architecture/frontend.md), [validation log](../migration/validation.md)
 

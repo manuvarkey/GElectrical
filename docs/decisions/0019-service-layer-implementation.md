@@ -1,6 +1,7 @@
 # 0019. Service layer implementation: snapshot documents, legacy labels, analysis copies
 
-- Status: Proposed (implemented in M4); points 4 and 7 approved by the owner 2026-11-27 (with the change to point 4 below)
+- Status: Accepted (owner, 2026-12-08; implemented in M4; points 4 and 7 approved
+  by the owner 2026-11-27, with the change to point 4 below)
 - Date: 2026-11-27
 - Related: [backend §3–8](../architecture/backend.md#3-domain-identity),
   [backend protocol](../architecture/backend-protocol.md),

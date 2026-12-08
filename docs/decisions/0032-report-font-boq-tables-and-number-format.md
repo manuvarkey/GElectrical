@@ -1,6 +1,6 @@
 # 0032. Report fonts, bill of quantities columns, number format and inline units
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-06 (revised the same day after the owner's review: columns
   after GEstimator, graph font, matching font controls, no logo in the
   report form, inline units)

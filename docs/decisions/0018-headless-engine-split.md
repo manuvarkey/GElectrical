@@ -1,7 +1,7 @@
 # 0018. Headless engine split: notifications, symbol layers and text backends
 
-- Status: Proposed (implemented in M2; raster limit for Cairo text accepted by
-  the owner on 2026-11-27; owner review of the ADR pending)
+- Status: Accepted (owner, 2026-12-08; implemented in M2; raster limit for Cairo
+  text accepted by the owner on 2026-11-27)
 - Date: 2026-11-27
 - Related: [implementation plan M2](../migration/implementation-plan.md#m2--headless-engine-extraction-poc-1),
   [backend §2](../architecture/backend.md#2-engine-package-gelectrical),

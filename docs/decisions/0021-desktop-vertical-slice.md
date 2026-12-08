@@ -1,6 +1,7 @@
 # 0021. Desktop vertical slice: documents, scenes, browser bridge, native integration
 
-- Status: Proposed (implemented in M9, 2026-11-29; Linux verified, Windows pending)
+- Status: Accepted (owner, 2026-12-08; implemented in M9, 2026-11-29; Linux
+  verified, Windows pending)
 - Date: 2026-11-29
 - Related: [frontend](../architecture/frontend.md),
   [backend protocol](../architecture/backend-protocol.md),

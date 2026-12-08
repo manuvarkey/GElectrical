@@ -1,6 +1,6 @@
 # 0024. Analysis settings, results, messages and outputs
 
-- Status: Proposed (implemented in M12, 2026-11-30)
+- Status: Accepted (owner, 2026-12-08; implemented in M12, 2026-11-30)
 - Date: 2026-11-30
 - Related: [frontend](../architecture/frontend.md),
   [backend protocol](../architecture/backend-protocol.md),

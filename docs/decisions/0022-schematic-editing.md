@@ -1,6 +1,7 @@
 # 0022. Schematic editing in the desktop app
 
-- Status: Proposed (implemented in M10, 2026-11-30; owner choices of 2026-11-30 below)
+- Status: Accepted (owner, 2026-12-08; implemented in M10, 2026-11-30; owner
+  choices of 2026-11-30 below)
 - Date: 2026-11-30
 - Related: [schematic editor](../architecture/schematic-editor.md),
   [frontend](../architecture/frontend.md),
