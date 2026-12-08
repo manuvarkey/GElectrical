@@ -8,13 +8,26 @@ import pytest
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
-from gelectrical.model.returnpath import EARTH_SECTION, Section, solve_chain
+from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone
 from gelectrical.elementmodel import registry
 
 F = 50
 RHO = 100
-Z_SS = complex(0.04, 0.03)   # PE loop with earth return, 30 m of 16 sq.mm
+Z_CC = complex(0.06, 0.04)   # phase conductor with earth return, 30 m of 16 sq.mm
+Z_SS = complex(0.04, 0.03)   # PE with earth return
 Z_CS = complex(0.0015, 0.025)
+
+
+def coupled(scale=1):
+    return Section(COUPLED, Z_CC*scale, Z_SS*scale, Z_CS*scale)
+
+
+def chain(sections, electrodes, r_b):
+    """Radial zone: source at node 0, fault at the last node"""
+    n = len(sections)
+    result = solve_zone(range(n + 1), [(k, k + 1, sec) for k, sec in enumerate(sections)],
+                        {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b})
+    return result[n]
 
 
 def single_section(r):
@@ -25,46 +38,37 @@ def single_section(r):
 
 @pytest.mark.parametrize('r_e, r_b', [(10, 0), (1, 1), (0.5, 0.2), (1e-6, 0), (100, 50)])
 def test_single_section_matches_closed_form(r_e, r_b):
-    solved = solve_chain([Section(True, Z_SS, Z_CS)], [r_e], r_b)
-    assert solved['dz_loop'] == pytest.approx(single_section(r_e + r_b), rel=1e-9, abs=1e-12)
-    # Metallic return share (Z_cs + R)/(Z_ss + R)
-    r = r_e + r_b
-    assert solved['i_s'][0] == pytest.approx((Z_CS + r)/(Z_SS + r))
+    assert chain([coupled()], [r_e], r_b) == pytest.approx(single_section(r_e + r_b), rel=1e-7, abs=1e-10)
 
 
 def test_limits_of_the_single_section():
     # R >> Z_ss (TN with an electrode): metallic loop alone, change below 1 %
-    loop = abs(complex(0.035, 0.0) + Z_SS - 2*Z_CS)
-    assert abs(solve_chain([Section(True, Z_SS, Z_CS)], [10], 0)['dz_loop']) < 0.01*loop
+    loop = abs(Z_CC + Z_SS - 2*Z_CS)
+    assert abs(chain([coupled()], [10], 0)) < 0.01*loop
     # No electrode: no change
-    assert solve_chain([Section(True, Z_SS, Z_CS)], [0], 0)['dz_loop'] == 0
+    assert chain([coupled()], [0], 0) == pytest.approx(0, abs=1e-12)
     # R -> 0: metallic return and earth fully in parallel, Z_cc - Z_cs^2/Z_ss
-    dz = solve_chain([Section(True, Z_SS, Z_CS)], [1e-9], 0)['dz_loop']
-    assert dz == pytest.approx(-Z_CS**2/Z_SS - (Z_SS - 2*Z_CS), abs=1e-8)
+    assert chain([coupled()], [1e-9], 0) == pytest.approx(-Z_CS**2/Z_SS - (Z_SS - 2*Z_CS), abs=1e-7)
 
 
 def test_tt_electrodes_in_series():
+    earth = Section(EARTH, Z_CC)
     # No metallic return: RA + RB in series; without RB: RA alone (as before)
-    assert solve_chain([EARTH_SECTION], [10], 5)['dz_loop'] == pytest.approx(15)
-    assert solve_chain([EARTH_SECTION], [10], 0)['dz_loop'] == pytest.approx(10)
+    assert chain([earth], [10], 5) == pytest.approx(15)
+    assert chain([earth], [10], 0) == pytest.approx(10)
     # No electrode at the installation: earth without resistance, RB only
-    assert solve_chain([EARTH_SECTION], [0], 5)['dz_loop'] == pytest.approx(5)
+    assert chain([earth], [0], 5) == pytest.approx(5)
     # TT board behind a TN cable (metallic first section): the PE of the
     # first section carries no current, so its loop is Z_cc instead of the
     # metallic loop Z_cc - 2 Z_cs + Z_ss
-    dz = solve_chain([Section(True, Z_SS, Z_CS), EARTH_SECTION], [0, 20], 2)['dz_loop']
-    assert dz == pytest.approx(22 - (Z_SS - 2*Z_CS))
-    # Earth current returns through the source electrode
-    solved = solve_chain([EARTH_SECTION], [10], 5)
-    assert solved['i_e'][1] == pytest.approx(1)
-    assert solved['i_e'][0] == pytest.approx(-1)
+    assert chain([coupled(), earth], [0, 20], 2) == pytest.approx(22 - (Z_SS - 2*Z_CS))
 
 
 def test_two_section_pme_chain_against_hand_solution():
     z_ss = [complex(0.05, 0.03), complex(0.2, 0.04)]
     z_cs = [complex(0.002, 0.02), complex(0.005, 0.03)]
     re1, re2, rb = 20.0, 10.0, 1.0
-    solved = solve_chain([Section(True, z_ss[0], z_cs[0]), Section(True, z_ss[1], z_cs[1])], [re1, re2], rb)
+    sections = [Section(COUPLED, Z_CC, z_ss[0], z_cs[0]), Section(COUPLED, Z_CC, z_ss[1], z_cs[1])]
     # Hand: unknowns I1, I2 (metallic return currents), I = 1
     # V0 = -(1 - I1)*rb, V1 = (I2 - I1)*re1, V2 = (1 - I2)*re2
     # V1 - V0 = z_ss1*I1 - z_cs1, V2 - V1 = z_ss2*I2 - z_cs2
@@ -75,16 +79,40 @@ def test_two_section_pme_chain_against_hand_solution():
     v0, v2 = -(1 - i1)*rb, (1 - i2)*re2
     u = -z_cs[0]*i1 - z_cs[1]*i2 + v2 - v0
     ref = (z_ss[0] - 2*z_cs[0]) + (z_ss[1] - 2*z_cs[1])
-    assert solved['dz_loop'] == pytest.approx(u - ref)
-    assert solved['i_s'] == pytest.approx([i1, i2])
-    # Earth currents balance
-    assert sum(solved['i_e']) == pytest.approx(0, abs=1e-12)
+    assert chain(sections, [re1, re2], rb) == pytest.approx(u - ref)
 
 
 def test_zero_sections_join_nodes():
     # A breaker between two busbars: both electrodes act at one node
-    solved = solve_chain([Section(True, Z_SS, Z_CS), returnpath.ZERO_SECTION], [20, 20], 0)
-    assert solved['dz_loop'] == pytest.approx(single_section(10))
+    assert chain([coupled(), returnpath.ZERO_SECTION], [20, 20], 0) == pytest.approx(single_section(10))
+
+
+def test_phase_sections_join_return_ends():
+    # Line without return conductor data: its loop cancels; electrodes at both
+    # ends act at one return node
+    phase = Section(PHASE, complex(0.1, 0.02))
+    assert chain([coupled(), phase], [20, 20], 0) == pytest.approx(single_section(10))
+
+
+# Meshed networks and parallel sources: no special treatment
+
+def test_parallel_routes_equal_one_route_of_half_impedance():
+    # Two identical routes 0-a-2 and 0-b-2 against one route of half impedance
+    meshed = solve_zone(['s', 'a', 'b', 'f'],
+                        [('s', 'a', coupled()), ('a', 'f', coupled()), ('s', 'b', coupled()), ('b', 'f', coupled())],
+                        {'f': 10, 'a': 30, 'b': 30}, {'s': 1})
+    single = solve_zone(['s', 'm', 'f'], [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
+                        {'f': 10, 'm': 15}, {'s': 1})
+    assert meshed['f'] == pytest.approx(single['f'])
+    assert meshed['a'] == pytest.approx(meshed['b'])
+
+
+def test_parallel_sources_equal_one_source():
+    # Fault midway between two identical sources = one source feeding half impedance
+    both = solve_zone([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())], {1: 10}, {0: 4, 2: 4})
+    one = solve_zone([0, 1], [(0, 1, coupled(0.5))], {1: 10}, {0: 2})
+    assert both[1] == pytest.approx(one[1])
+    assert both[0] == both[2] == 0
 
 
 def new(code, **values):
@@ -121,8 +149,10 @@ def test_cable_without_cpe_and_custom_earth_return_break_the_chain():
     assert not new('element_line_cable', cpe='None').return_path_section(F, RHO).metallic
     custom = new('element_line_custom')
     assert not custom.return_path_section(F, RHO).metallic  # OH line with earth return
-    assert new('element_line').return_path_section(F, RHO) is returnpath.ZERO_SECTION
-    assert new('element_line_bus').return_path_section(F, RHO) is returnpath.ZERO_SECTION
+    line = new('element_line')
+    section = line.return_path_section(F, RHO)
+    assert section.kind == PHASE and section.z_cc == pytest.approx(line.loop_impedance('max'))
+    assert new('element_line_bus').return_path_section(F, RHO).kind == PHASE
 
 
 class _Simple:
@@ -132,56 +162,44 @@ class _Simple:
 
 
 def _network(cables, r_grid_board=10):
-    """Grid -> B1 (gnode 1) -> cables -> B2 (gnode 2); cables: list of
-    (from, to, element)"""
-    import networkx as nx
+    """Grid (r_b 0) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
 
     class Network:
         pass
 
     net = Network()
-    graph = nx.Graph()
-    net.base_elements = {('0', 'g'): _Simple('element_grid', r_b=0), ('0', 'b2'): _Simple('element_busbar', r_grid=r_grid_board)}
-    net.gnode_element_mapping_inverted = {('0', 'b2'): [2]}
-    graph.add_edge(100, 1, key=('0', 'g'), code='element_grid')
+    net.base_elements = {('0', 'g'): _Simple('element_grid', r_b=0, in_service=True),
+                         ('0', 'b2'): _Simple('element_busbar', r_grid=r_grid_board)}
+    net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}
     for i, (u, w, element) in enumerate(cables):
         key = ('0', 'w%d' % i)
         net.base_elements[key] = element
-        graph.add_edge(u, w, key=key, code=element.code)
-    net.graph_with_status = graph
-    net.graph_source_nodes_with_status = {100}
+        net.gnode_element_mapping_inverted[key] = [u, w]
     net.gnode_res_mapping = {1: 0, 2: r_grid_board, 3: r_grid_board}
     return net
 
 
-def test_radial_path_uses_the_ladder():
+def test_radial_network_through_corrections():
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
-    result = returnpath.lg_corrections(net, {2: 0.415}, F, RHO)[2]
-    assert result['basis'] == returnpath.BASIS_LADDER
+    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415}, F, RHO)[2]
+    assert result['basis'] == returnpath.BASIS_MODEL
     assert result['max'] == pytest.approx(3*10)
 
 
-def test_meshed_paths_fall_back():
+def test_meshed_network_uses_the_model():
     pe = 'As an additional core\nin cable/ conduit'
-    # Two parallel routes, all with a metallic return: electrodes neglected
-    net = _network([(1, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
-                    (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
-                    (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
-    result = returnpath.lg_corrections(net, {2: 0.415}, F, RHO)[2]
-    assert result['basis'] == returnpath.BASIS_MESHED_METALLIC and result['meshed']
-    assert result['max'] == 0
-    # A route through earth: nearest electrode in series, as before ADR 0038
     net = _network([(1, 2, new('element_line_cable', cpe='None')),
                     (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
                     (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
-    result = returnpath.lg_corrections(net, {2: 0.415}, F, RHO)[2]
-    assert result['basis'] == returnpath.BASIS_MESHED_SERIES and result['meshed']
-    assert result['min'] == pytest.approx(30)
+    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415, 3: 0.415}, F, RHO)
+    assert result[2]['basis'] == returnpath.BASIS_MODEL
+    # The PE route returns most of the current: far below 3*RA in series
+    assert abs(result[2]['min']) < 3
 
 
 def test_mv_nodes_keep_the_series_electrode():
     net = _network([(1, 2, new('element_line_cable'))])
-    result = returnpath.lg_corrections(net, {2: 11}, F, RHO)[2]
+    result = returnpath.lg_corrections(net, {1: 11, 2: 11}, F, RHO)[2]
     assert result['basis'] is None and result['max'] == pytest.approx(30)
 
 

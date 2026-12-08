@@ -1759,7 +1759,6 @@ class PandaPowerModel:
             field = self.node_results.get(node, {}).get('vn_kv')
             node_vn_kv[node] = field['value'] if field else None
         corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
-        self.network_model.return_path_meshed = {node for node, entry in corrections.items() if entry['meshed']}
 
         # Update nodes
         for bus in res_1ph_max['ikss_ka']:

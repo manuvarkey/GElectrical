@@ -20,33 +20,43 @@
 
 """Earth-fault return path and earth electrodes (ADR 0038, LV step).
 
-The fault current of a line-to-earth fault returns to its source through
+The fault current of a line-to-earth fault returns to its sources through
 the metallic return conductors of the lines (PE, PEN, armour, external CPE)
-and through earth between the earth electrodes on the way. For one section
-with phase current I, metallic return current I_s and earth current
-I - I_s, the return conductor loop gives (ADR 0038 §2)::
+and through earth between the earth electrodes.
 
-    Z_ss*I_s - Z_cs*I = V_k - V_(k-1)
+Each LV zone (the LV nodes connected by lines and switching devices,
+bounded by transformers) is solved as one two-layer nodal network:
 
-where V are the electrode potentials, Z_ss the metallic return loop with
-earth return and Z_cs its mutual impedance with the phase conductor (both
-with Carson earth terms). The sections of the radial path from the source
-to the fault form a ladder (§3); :func:`solve_chain` solves it for I = 1
-and returns the change of the fault-loop impedance against the loop that
-pandapower uses (metallic return alone, or earth return without electrode
-resistance where a section has no metallic return). The zero-sequence
-correction is three times that change.
+- a phase layer and a return layer, with voltages against remote earth;
+- a line with a metallic return couples both layers through its 2x2
+  impedance matrix [[Z_cc, Z_cs], [Z_cs, Z_ss]] (Carson earth terms);
+- a line without a metallic return is a phase branch Z_cc (its loop with
+  earth return); its current returns through earth;
+- a line with a metallic return but no conductor data is a phase branch of
+  its fault loop Z_m with the return nodes of both ends joined;
+- switching devices join both layers of their ends;
+- earth electrodes RE (busbar ``r_grid``) are shunts from the return layer
+  to earth; a source (transformer LV terminal, earthed grid or generator)
+  joins its phase and return nodes (ideal source) and is earthed through
+  its electrode RB (0: solidly earthed);
+- a part of the return layer with no electrode is earthed without
+  resistance at its node nearest to a source (earth return with no
+  electrode resistance, as before).
 
-:func:`lg_corrections` walks the network from every LV node to its source
-(transformer terminal or grid/generator) and applies the solve where the
-path is radial. Meshed paths and parallel sources keep a simplified value
-and are reported (ADR 0038 Consequences).
+For a fault at node F, a unit current between the phase and return nodes of
+F gives the loop impedance of the network seen from F (sources shorted).
+The same network without electrodes, with every line as its single fault
+loop Z_m, gives the loop that pandapower uses. The difference is the
+correction of the fault loop; the zero-sequence correction is three times
+that. One factorisation per zone serves all its fault nodes; meshed
+networks and parallel sources need no special treatment.
 
 The engine data stays in Python; this module imports no GTK.
 """
 
 import logging
 import math
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -56,14 +66,18 @@ from ..core import constants
 log = logging.getLogger(__name__)
 
 # Return path basis recorded per node
-BASIS_LADDER = 'Return path model'
-BASIS_MESHED_METALLIC = 'Meshed: metallic return, electrodes neglected'
-BASIS_MESHED_SERIES = 'Meshed: nearest electrode RA in series (simplified)'
+BASIS_MODEL = 'Return path model'
 
 # Sources with an earthed neutral that return earth-fault current
 EARTHED_SOURCE_CODES = ('element_grid', 'element_generator')
 
 LV_LIMIT_KV = 1.0
+
+# Section kinds
+COUPLED = 'coupled'   # metallic return with conductor data
+PHASE = 'phase'       # metallic return without data: loop Z_m, return ends joined
+EARTH = 'earth'       # no metallic return: loop with earth return
+ZERO = 'zero'         # switching device: both layers joined
 
 
 # Carson earth terms (IEC 60909-3), per km
@@ -85,23 +99,34 @@ def reactance_per_km(f_hz, depth_m, distance_m):
 
 @dataclass
 class Section:
-    """One section of the return path, impedances in Ohm for the whole
-    section. ``metallic`` False: no metallic return (earth only)."""
-    metallic: bool = True
+    """One line or device of the return path, impedances in Ohm for the
+    whole section (parallel circuits included)"""
+    kind: str = ZERO
+    z_cc: complex = 0j
     z_ss: complex = 0j
     z_cs: complex = 0j
 
+    @property
+    def metallic(self):
+        return self.kind != EARTH
 
-ZERO_SECTION = Section(True, 0j, 0j)
-EARTH_SECTION = Section(False, 0j, 0j)
+    @property
+    def z_loop(self):
+        """Fault loop that pandapower uses for the section"""
+        if self.kind == COUPLED:
+            return self.z_cc - 2*self.z_cs + self.z_ss
+        return self.z_cc
+
+
+ZERO_SECTION = Section(ZERO)
 
 
 def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, parallel, f_hz, rho_ohm_m):
-    """Section of a line with a metallic return from its metallic fault loop
-    ``z_m_per_km`` (phase + return, the loop pandapower uses), its phase
-    resistance and the phase to return distance. Z_ss follows from
-    Z_m = Z_cc - 2*Z_cs + Z_ss, so the solve reproduces Z_m without
-    electrodes."""
+    """Coupled section of a line from its metallic fault loop ``z_m_per_km``
+    (phase + return, the loop pandapower uses), its phase resistance and the
+    phase to return distance. Z_ss follows from Z_m = Z_cc - 2*Z_cs + Z_ss,
+    so the model reproduces Z_m without electrodes. Parallel circuits divide
+    the impedances (mutual coupling between them neglected)."""
     r_e = earth_resistance_per_km(f_hz)
     depth = earth_return_depth(rho_ohm_m, f_hz)
     r_c = max(math.sqrt(max(s_ph_mm2, 0)/math.pi), 0.5)/1000
@@ -110,109 +135,27 @@ def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, par
     z_cs = complex(r_e, reactance_per_km(f_hz, depth, d_cs))
     z_ss = z_m_per_km - z_cc + 2*z_cs
     scale = length_km/max(parallel, 1)
-    return Section(True, z_ss*scale, z_cs*scale)
+    return Section(COUPLED, z_cc*scale, z_ss*scale, z_cs*scale)
 
 
-def solve_chain(sections, electrodes, r_b):
-    """Solve the return-path ladder for a fault current of 1 A.
+class _Nodes:
+    """Union-find of network nodes"""
 
-    sections   : Section per section 1..n, source (node 0) to fault (node n)
-    electrodes : electrode resistance RE of nodes 1..n (0 or None: none)
-    r_b        : source electrode resistance RB (0: solidly earthed)
+    def __init__(self):
+        self.parent = {}
 
-    Returns a dict with ``dz_loop`` (change of the fault-loop impedance
-    against pandapower's loop, Ohm), ``i_s`` (metallic return currents per
-    section), ``v`` (electrode potentials of nodes 0..n) and ``i_e`` (earth
-    current per node), or None when the system cannot be solved.
+    def find(self, key):
+        self.parent.setdefault(key, key)
+        while self.parent[key] != key:
+            self.parent[key] = self.parent[self.parent[key]]
+            key = self.parent[key]
+        return key
 
-    A part of the path between two sections without metallic return that
-    has no electrode is taken as earthed without resistance at its fault
-    side node (earth return with no electrode resistance, as before)."""
-    n = len(sections)
-    if n == 0:
-        return {'dz_loop': 0j, 'i_s': [], 'v': [0j], 'i_e': [1+0j]}
-    res = [r_b or 0] + [r or 0 for r in electrodes]
-    # Islands: runs of nodes joined by metallic sections
-    ideal = [False]*(n + 1)
-    ideal[0] = not res[0]
-    island = [0]
-    for k in range(1, n + 1):
-        if not sections[k - 1].metallic:
-            island.append(k)
-            continue
-        island.append(island[-1])
-    for start in sorted(set(island)):
-        if start == 0:
-            continue
-        nodes = [j for j in range(n + 1) if island[j] == start]
-        if not any(res[j] for j in nodes):
-            ideal[max(nodes)] = True
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[rb] = ra
 
-    # Unknowns: I_s,1..I_s,n, V_0..V_n
-    size = 2*n + 1
-    a = np.zeros((size, size), dtype=complex)
-    b = np.zeros(size, dtype=complex)
-
-    def i_s(k):  # k = 1..n
-        return k - 1
-
-    def v(j):  # j = 0..n
-        return n + j
-
-    row = 0
-    for k in range(1, n + 1):
-        sec = sections[k - 1]
-        if sec.metallic:
-            a[row, v(k)] = 1
-            a[row, v(k - 1)] = -1
-            a[row, i_s(k)] = -sec.z_ss
-            b[row] = -sec.z_cs
-        else:
-            a[row, i_s(k)] = 1
-        row += 1
-    for j in range(n + 1):
-        if ideal[j]:
-            a[row, v(j)] = 1
-        else:
-            g = 1/res[j] if res[j] else 0
-            if j == 0:
-                a[row, i_s(1)] = 1
-                a[row, v(0)] = -g
-                b[row] = 1
-            elif j == n:
-                a[row, i_s(n)] = 1
-                a[row, v(n)] = g
-                b[row] = 1
-            else:
-                a[row, i_s(j + 1)] = 1
-                a[row, i_s(j)] = -1
-                a[row, v(j)] = -g
-        row += 1
-    try:
-        x = np.linalg.solve(a, b)
-    except np.linalg.LinAlgError:
-        return None
-    if not np.all(np.isfinite(x)):
-        return None
-    currents = [x[i_s(k)] for k in range(1, n + 1)]
-    volts = [x[v(j)] for j in range(n + 1)]
-    u = volts[n] - volts[0]
-    ref = 0j
-    for k in range(1, n + 1):
-        sec = sections[k - 1]
-        if sec.metallic:
-            u -= sec.z_cs*currents[k - 1]
-            ref += sec.z_ss - 2*sec.z_cs
-    # Earth current from each node into the ground (KCL residual)
-    i_e = []
-    for j in range(n + 1):
-        inflow = (currents[j] if j < n else 1)
-        outflow = (currents[j - 1] if j > 0 else 1)
-        i_e.append(inflow - outflow)
-    return {'dz_loop': u - ref, 'i_s': currents, 'v': volts, 'i_e': i_e}
-
-
-# Network paths
 
 def _parallel(values):
     values = [v for v in values if v]
@@ -220,6 +163,192 @@ def _parallel(values):
         return 0
     return 1/sum(1/v for v in values)
 
+
+def _solve(size, stamps, rhs_columns):
+    """Solve Y x = b for all columns; None when singular"""
+    y = np.zeros((size, size), dtype=complex)
+    for i, j, value in stamps:
+        y[i, j] += value
+    b = np.zeros((size, len(rhs_columns)), dtype=complex)
+    for col, entries in enumerate(rhs_columns):
+        for i, value in entries:
+            b[i, col] += value
+    try:
+        x = np.linalg.solve(y, b)
+    except np.linalg.LinAlgError:
+        return None
+    if not np.all(np.isfinite(x)):
+        return None
+    return x
+
+
+def solve_zone(nodes, branches, electrodes, sources):
+    """Loop impedance corrections of one zone.
+
+    nodes      : node ids of the zone
+    branches   : (u, w, Section)
+    electrodes : {node: RE} earth electrodes of nodes that are not sources
+    sources    : {node: RB} source nodes, RB 0 = solidly earthed
+
+    Returns {node: dz_loop} (Ohm), or None when the network cannot be
+    solved."""
+    nodes = list(nodes)
+    if not sources:
+        return None
+    uf = _Nodes()
+    for node in nodes:
+        uf.find(('p', node))
+        uf.find(('r', node))
+    for u, w, sec in branches:
+        if sec.kind == ZERO:
+            uf.union(('p', u), ('p', w))
+            uf.union(('r', u), ('r', w))
+        elif sec.kind == PHASE:
+            uf.union(('r', u), ('r', w))
+    for node in sources:
+        uf.union(('p', node), ('r', node))
+
+    # Earth connections of the return layer
+    ground = set()
+    shunt = {}
+    for node, r_b in sources.items():
+        rep = uf.find(('r', node))
+        if r_b:
+            shunt[rep] = shunt.get(rep, 0) + 1/r_b
+        else:
+            ground.add(rep)
+    for node, r_e in electrodes.items():
+        if r_e and node not in sources:
+            rep = uf.find(('r', node))
+            shunt[rep] = shunt.get(rep, 0) + 1/r_e
+
+    # Return-layer islands (joined by coupled sections) without any earth
+    # connection are earthed at their node nearest to a source
+    island = _Nodes()
+    for node in nodes:
+        island.find(uf.find(('r', node)))
+    for u, w, sec in branches:
+        if sec.kind == COUPLED:
+            island.union(uf.find(('r', u)), uf.find(('r', w)))
+    earthed = {island.find(rep) for rep in ground | set(shunt)}
+    hops = _hops(nodes, branches, sources)
+    for node in sorted(nodes, key=lambda n: (hops.get(n, math.inf), str(n))):
+        rep = uf.find(('r', node))
+        root = island.find(rep)
+        if root not in earthed:
+            ground.add(rep)
+            earthed.add(root)
+
+    def stamp_network(index, branch_list, shunts):
+        stamps = []
+
+        def add(a, b, y):
+            ia, ib = index.get(a), index.get(b)
+            if ia is not None:
+                stamps.append((ia, ia, y))
+            if ib is not None:
+                stamps.append((ib, ib, y))
+            if ia is not None and ib is not None:
+                stamps.append((ia, ib, -y))
+                stamps.append((ib, ia, -y))
+
+        for kind, a, b, z in branch_list:
+            if kind == 'single':
+                add(a, b, 1/z)
+            else:  # coupled: a, b = (p, r) of both ends, z = 2x2 matrix
+                yb = np.linalg.inv(z)
+                ends = (a, b)
+                for k1 in range(2):
+                    for k2 in range(2):
+                        for e1, sign1 in ((0, 1), (1, -1)):
+                            for e2, sign2 in ((0, 1), (1, -1)):
+                                i = index.get(ends[e1][k1])
+                                j = index.get(ends[e2][k2])
+                                if i is not None and j is not None:
+                                    stamps.append((i, j, sign1*sign2*yb[k1, k2]))
+        for rep, g in shunts.items():
+            if rep in index:
+                stamps.append((index[rep], index[rep], g))
+        return stamps
+
+    # Actual network
+    reps = sorted({uf.find(key) for node in nodes for key in (('p', node), ('r', node))}, key=str)
+    index = {rep: i for i, rep in enumerate(r for r in reps if r not in ground)}
+    branch_list = []
+    for u, w, sec in branches:
+        pu, pw, ru, rw = (uf.find(('p', u)), uf.find(('p', w)), uf.find(('r', u)), uf.find(('r', w)))
+        if sec.kind == COUPLED:
+            branch_list.append(('coupled', (pu, ru), (pw, rw),
+                                np.array([[sec.z_cc, sec.z_cs], [sec.z_cs, sec.z_ss]], dtype=complex)))
+        elif sec.kind in (PHASE, EARTH):
+            if pu != pw:
+                branch_list.append(('single', pu, pw, sec.z_cc))
+    columns = []
+    for node in nodes:
+        entries = []
+        p, r = uf.find(('p', node)), uf.find(('r', node))
+        if p != r:
+            if p in index:
+                entries.append((index[p], 1))
+            if r in index:
+                entries.append((index[r], -1))
+        columns.append(entries)
+    try:
+        x = _solve(len(index), stamp_network(index, branch_list, shunt), columns) if index else np.zeros((0, len(nodes)))
+    except np.linalg.LinAlgError:
+        return None
+    if x is None:
+        return None
+
+    # Reference network: single layer of fault loops, sources solidly earthed
+    ref_uf = _Nodes()
+    for node in nodes:
+        ref_uf.find(node)
+    for u, w, sec in branches:
+        if sec.kind == ZERO:
+            ref_uf.union(u, w)
+    ref_ground = {ref_uf.find(node) for node in sources}
+    ref_reps = sorted({ref_uf.find(node) for node in nodes} - ref_ground, key=str)
+    ref_index = {rep: i for i, rep in enumerate(ref_reps)}
+    ref_branches = [('single', ref_uf.find(u), ref_uf.find(w), sec.z_loop) for u, w, sec in branches
+                    if sec.kind != ZERO and ref_uf.find(u) != ref_uf.find(w)]
+    ref_columns = [[(ref_index[ref_uf.find(node)], 1)] if ref_uf.find(node) in ref_index else [] for node in nodes]
+    x_ref = (_solve(len(ref_index), stamp_network(ref_index, ref_branches, {}), ref_columns)
+             if ref_index else np.zeros((0, len(nodes))))
+    if x_ref is None:
+        return None
+
+    result = {}
+    for col, node in enumerate(nodes):
+        p, r = uf.find(('p', node)), uf.find(('r', node))
+        if p == r:
+            z_actual = 0j
+        else:
+            z_actual = ((x[index[p], col] if p in index else 0) - (x[index[r], col] if r in index else 0))
+        rep = ref_uf.find(node)
+        z_ref = x_ref[ref_index[rep], col] if rep in ref_index else 0j
+        result[node] = complex(z_actual - z_ref)
+    return result
+
+
+def _hops(nodes, branches, sources):
+    """Number of sections from the nearest source, per node"""
+    adjacent = {node: [] for node in nodes}
+    for u, w, _ in branches:
+        adjacent[u].append(w)
+        adjacent[w].append(u)
+    hops = {node: 0 for node in sources}
+    queue = deque(sources)
+    while queue:
+        node = queue.popleft()
+        for other in adjacent.get(node, []):
+            if other not in hops:
+                hops[other] = hops[node] + 1
+                queue.append(other)
+    return hops
+
+
+# Network
 
 def _electrodes(network):
     """gnode -> electrode resistance of the busbars at the node (parallel)"""
@@ -231,103 +360,98 @@ def _electrodes(network):
     return {gnode: _parallel(values) for gnode, values in by_gnode.items()}
 
 
-def source_paths(network, gnode):
-    """Distinct return paths from ``gnode`` to its sources, each as
-    (gnodes from the source node to the fault node, edge keys of the
-    sections, source element keys). A path ends at the first transformer
-    (its terminal on the fault side is the source node) or at an earthed
-    grid or generator."""
-    import networkx as nx  # lazy, as in NetworkModel
-    graph = network.graph_with_status
-    paths = {}
-    if graph is None or gnode not in graph:
-        return []
-    for source in network.graph_source_nodes_with_status:
-        if source not in graph:
-            continue
-        try:
-            simple_paths = list(nx.all_simple_paths(graph, gnode, source))
-        except nx.NodeNotFound:
-            continue
-        for path in simple_paths:
-            nodes = [path[0]]
-            edges = []
-            sources = ()
-            for u, w in zip(path[:-1], path[1:]):
-                data = graph.get_edge_data(u, w)
-                code = data['code']
-                if code in constants.TRAFO_ELEMENT_CODES:
-                    sources = ('trafo',)
-                    break
-                if w == source:
-                    if code in EARTHED_SOURCE_CODES:
-                        sources = (data['key'],)
-                    break
-                nodes.append(w)
-                edges.append(data['key'])
-            if not sources:
-                continue
-            signature = (tuple(nodes), tuple(edges))
-            paths.setdefault(signature, set()).update(s for s in sources if s != 'trafo')
-    return [(list(reversed(nodes)), list(reversed(edges)), sorted(srcs, key=str))
-            for (nodes, edges), srcs in paths.items()]
+def _in_service(element):
+    fields = element.fields
+    if 'in_service' in fields and not fields['in_service']['value']:
+        return False
+    if 'closed' in fields and not fields['closed']['value']:
+        return False
+    return True
 
 
 def line_section(element, f_hz, rho_ohm_m, case):
-    """Return-path section of a two-port element on the path"""
+    """Return-path section of a two-port element"""
     if element.code in constants.LINE_ELEMENT_CODES and hasattr(element, 'return_path_section'):
         return element.return_path_section(f_hz, rho_ohm_m, case)
     return ZERO_SECTION
 
 
+def lv_zones(network, lv_nodes):
+    """LV zones: (nodes, branch keys [(u, w, ekey)], source nodes {node:
+    [grid element keys]}). Transformers bound the zones; their LV terminals
+    and earthed grids and generators are the sources."""
+    uf = _Nodes()
+    for node in lv_nodes:
+        uf.find(node)
+    branches = []
+    sources = {}
+    for ekey, element in network.base_elements.items():
+        code = element.code
+        if code in constants.NON_ELEMENT_CODES or code == 'element_busbar':
+            continue
+        gnodes = network.gnode_element_mapping_inverted.get(ekey, [])
+        if not _in_service(element):
+            continue
+        if code in constants.TRAFO_ELEMENT_CODES:
+            for i, gnode in enumerate(gnodes):
+                if i > 0 and gnode in lv_nodes:
+                    sources.setdefault(gnode, [])
+            continue
+        if code in constants.SUPPLY_ELEMENT_CODES:
+            if code in EARTHED_SOURCE_CODES and gnodes and gnodes[0] in lv_nodes:
+                sources.setdefault(gnodes[0], []).append(ekey)
+            continue
+        if len(gnodes) != 2 or gnodes[0] not in lv_nodes or gnodes[1] not in lv_nodes:
+            continue
+        branches.append((gnodes[0], gnodes[1], ekey))
+        uf.union(gnodes[0], gnodes[1])
+    zones = {}
+    for node in lv_nodes:
+        zones.setdefault(uf.find(node), ([], [], {}))[0].append(node)
+    for u, w, ekey in branches:
+        zones[uf.find(u)][1].append((u, w, ekey))
+    for node, keys in sources.items():
+        zones[uf.find(node)][2][node] = keys
+    return list(zones.values())
+
+
 def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
     """Zero-sequence corrections of the line-to-earth fault (ADR 0038).
 
-    Returns {gnode: {'max': dz0, 'min': dz0, 'basis': str or None,
-    'meshed': bool}} for every node in ``node_vn_kv``; dz0 (complex, Ohm)
-    is added to pandapower's zero-sequence impedance at the node. LV nodes
-    use the return-path model; MV nodes keep 3*RA of the nearest
-    electrode (``gnode_res_mapping``) until the MV step of ADR 0038."""
-    electrodes = _electrodes(network)
-    results = {}
-    for gnode, vn_kv in node_vn_kv.items():
+    Returns {gnode: {'max': dz0, 'min': dz0, 'basis': str or None}} for
+    every node in ``node_vn_kv``; dz0 (complex, Ohm) is added to
+    pandapower's zero-sequence impedance at the node. LV nodes use the
+    return-path model; MV nodes keep 3*RA of the nearest electrode
+    (``gnode_res_mapping``) until the MV step of ADR 0038."""
+    def legacy(gnode):
         r_series = network.gnode_res_mapping.get(gnode, 0) or 0
-        legacy = {'max': complex(3*r_series, 0), 'min': complex(3*r_series, 0),
-                  'basis': None, 'meshed': False}
-        if vn_kv is None or vn_kv > LV_LIMIT_KV:
-            results[gnode] = legacy
+        return {'max': complex(3*r_series, 0), 'min': complex(3*r_series, 0), 'basis': None}
+
+    lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
+    results = {g: legacy(g) for g in node_vn_kv if g not in lv_nodes}
+    electrodes = _electrodes(network)
+    for nodes, branch_keys, source_keys in lv_zones(network, lv_nodes):
+        if not source_keys:
+            results.update({g: legacy(g) for g in nodes})
             continue
-        paths = source_paths(network, gnode)
-        if not paths:
-            results[gnode] = legacy
+        sources = {}
+        for node, keys in source_keys.items():
+            r_b = [network.base_elements[k].fields['r_b']['value'] for k in keys
+                   if 'r_b' in network.base_elements[k].fields]
+            sources[node] = _parallel([electrodes.get(node, 0)] + r_b)
+        zone_electrodes = {g: electrodes[g] for g in nodes if g in electrodes and g not in sources}
+        if not zone_electrodes and not any(sources.values()):
+            results.update({g: {'max': 0j, 'min': 0j, 'basis': None} for g in nodes})
             continue
-        involved = set()
-        for nodes, _, _ in paths:
-            involved.update(nodes)
-        grid_rb = {nodes[0]: _parallel([network.base_elements[s].fields['r_b']['value']
-                                        for s in srcs if 'r_b' in network.base_elements[s].fields])
-                   for nodes, _, srcs in paths}
-        if not any(electrodes.get(node) for node in involved) and not any(grid_rb.values()):
-            results[gnode] = {'max': 0j, 'min': 0j, 'basis': None, 'meshed': False}
-            continue
-        if len(paths) > 1:
-            metallic = all(line_section(network.base_elements[e], f_hz, rho_ohm_m, 'max').metallic
-                           for _, edges, _ in paths for e in edges)
-            if metallic:
-                results[gnode] = {'max': 0j, 'min': 0j, 'basis': BASIS_MESHED_METALLIC, 'meshed': True}
-            else:
-                results[gnode] = dict(legacy, basis=BASIS_MESHED_SERIES, meshed=True)
-            continue
-        ((nodes, edges, srcs),) = paths
-        r_b = _parallel([electrodes.get(nodes[0], 0), grid_rb.get(nodes[0], 0)])
-        entry = {'basis': BASIS_LADDER, 'meshed': False}
+        solved = {}
         for case in ('max', 'min'):
-            sections = [line_section(network.base_elements[e], f_hz, rho_ohm_m, case) for e in edges]
-            solved = solve_chain(sections, [electrodes.get(node, 0) for node in nodes[1:]], r_b)
-            if solved is None:
-                log.warning('returnpath - lg_corrections - return path of node %s not solved', gnode)
-                entry = dict(legacy)
-                break
-            entry[case] = complex(3*solved['dz_loop'])
-        results[gnode] = entry
+            branches = [(u, w, line_section(network.base_elements[k], f_hz, rho_ohm_m, case))
+                        for u, w, k in branch_keys]
+            solved[case] = solve_zone(nodes, branches, zone_electrodes, sources)
+        if solved['max'] is None or solved['min'] is None:
+            log.warning('returnpath - lg_corrections - zone of nodes %s not solved', sorted(nodes)[:5])
+            results.update({g: legacy(g) for g in nodes})
+            continue
+        for g in nodes:
+            results[g] = {'max': 3*solved['max'][g], 'min': 3*solved['min'][g], 'basis': BASIS_MODEL}
     return results

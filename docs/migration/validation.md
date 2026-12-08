@@ -2428,3 +2428,17 @@ as the committed file).
 | Capture of the rebuilt project against the ADR 0038 capture | L-G at the far ends of W5 and W6 (X4, X5): 0.564 / 0.328 kA → 0.005 / 0.0045 kA (max / min), the same as before ADR 0038 (RB 50 Ω in series; no electrode at the loads). W5, W6, X4, X5 fail the disconnection and minimum CPE rules again, as before ADR 0038. TT busbar B4 and the nodes before the cables keep 26.9 / 21.5 kA (fault at the source busbar) |
 | `tests/services/test_earthing_service.py` | 4 passed |
 | Baseline update | **not done** (pending owner approval with B01) |
+
+## 2026-12-09 — Earth fault return path: one nodal network per LV zone (ADR 0038)
+
+Owner decision of 2026-12-09: replace the per-path ladder and its meshed
+fallback (with the rules check warning) by one two-layer nodal network per LV
+zone. Also in this pass (2026-12-08/09): concise tooltips with option lines
+(UI guidelines), earth resistivity on all lines.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_returnpath.py` | 20 passed: closed form and limits, TT, two-electrode chain against a hand solution (unchanged expectations from the ladder), parallel routes and parallel sources against equivalent radial zones, meshed network now below 3·RA |
+| Baseline capture against the previous capture (after the earth resistivity change) | identical in 17 projects; `cov_multisheet` one node (sheet 2 entry, (0, 8)/(2, 0)): L-G 2.8764 → 2.8768 kA max, 1.8037 → 1.8042 kA min, because the electrodes of the neighbouring branches now take part. No rule change |
+| `pixi run -e test test` | 692 passed, 13 skipped, 30 failed: the same comparisons with the stored baseline as in the 2026-12-08 entry (18 baseline projects, 12 service tests) |
+| Baseline update | **not done** (pending owner approval with B01) |
