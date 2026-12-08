@@ -344,12 +344,12 @@ def get_blank_data_struct(data_type='protection'):
 # for an independent copy, D4)
 
 default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
-                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
-                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
-                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
-                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
-                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                        'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
+                                        'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
+                                        'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
+                                        'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
+                                        'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                                        'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
                                                                     tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
                             'Interface':{'dark_mode' : get_field_dict('bool', 'Enable dark theme', '(Requires program restart to take effect)', False, status_inactivate=False),
                                          'advanced_mode' : get_field_dict('bool', 'Enable advanced mode', '(Requires program restart to take effect)', False, status_inactivate=False),
@@ -363,35 +363,35 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
                             'Paths': {'library_path':    get_field_dict('path', 'User Library', '', '')}}
                                          
 default_project_settings = {'Information': {'project_name': get_field_dict('str', 'Project Name', '', 'PROJECT', status_inactivate=False),
-                            'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
-                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
-                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
-                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
-                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
-                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
-                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
-                             
-                             'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
-                             # Power flow
-                             'sub_head_power_flow' : get_field_dict('heading', 'Power Flow', '', '', status_inactivate=False),
-                             'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
-                             'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
-                                                          status_inactivate=False,
-                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'] ),
-                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False),
-                             # Short circuit
-                             'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
-                             'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),
-                             'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
-                             'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
-                             # Simulation parameters
-                             'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
-                             'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
-                             'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
-                             'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),
-                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
-                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
+                                            'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
+                                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
+                                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
+                                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
+                                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
+                                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
+                                             
+                                             'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
+                                             # Power flow
+                                             'sub_head_power_flow' : get_field_dict('heading', 'Power Flow', '', '', status_inactivate=False),
+                                             'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
+                                             'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
+                                                                          status_inactivate=False,
+                                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'] ),
+                                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False),
+                                             # Short circuit
+                                             'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
+                                             'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),
+                                             'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
+                                             'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
+                                             # Simulation parameters
+                                             'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
+                                             'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
+                                             'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
+                                             'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),
+                                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
+                                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
 
                              # Earthing systems and disconnection times (ADR 0037); before the
                              # 2026-12-08 review on the Rules Check page (stored values there are dropped)
