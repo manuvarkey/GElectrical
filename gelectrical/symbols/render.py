@@ -174,7 +174,7 @@ def render_text(context, element, text_model, color):
 
 def render_element(context, element):
     """Draw the symbol layers of ``element`` and update its extents"""
-    from .geometry import layout_layers, model_size
+    from .geometry import layout_layers, set_model_box
     from .text import measuring_on
     # Symbol data and extents, with text measured on the output context
     context.save()
@@ -193,7 +193,7 @@ def render_element(context, element):
     element.schem_extends = schem_extends
     element.text_extends = text_extends
     if not element.fixed_extents:
-        element.model_width, element.model_height = model_size(element, schem_extends, text_extends)
+        set_model_box(element, schem_extends, text_extends)
     element.extents_stale = False
 
 def draw_element(context, element, select=False, override_color=None):

@@ -127,6 +127,13 @@ def text_extents(element, text_model):
 def model_size(element, schem_extends, text_extends):
     """(width, height) of an element from its ports and extents (legacy
     ``modify_extends``: one unit is added to every extent for rounding)"""
+    return model_box(element, schem_extends, text_extends)[2:]
+
+
+def model_box(element, schem_extends, text_extends):
+    """(x0, y0, width, height) of an element in element coordinates: the
+    union of its ports (with the origin) and extents. ``x0``/``y0`` are zero
+    or negative (parts left of or above the origin)"""
     M = constants.M
     rects = []
     for port in element.ports:
@@ -135,8 +142,7 @@ def model_size(element, schem_extends, text_extends):
         rects.append((int(x), int(y), int(w)+1, int(h)+1))
     for x,y,w,h in text_extends:
         rects.append((int(x), int(y), int(w)+1, int(h)+1))
-    (_x, _y, width, height) = region_extents(rects)
-    return width, height
+    return region_extents(rects)
 
 
 def layout_layers(element, layers):
@@ -160,6 +166,15 @@ def layout_element(element):
     element.schem_extends = schem_extends
     element.text_extends = text_extends
     if not element.fixed_extents:
-        element.model_width, element.model_height = model_size(element, schem_extends, text_extends)
+        set_model_box(element, schem_extends, text_extends)
     element.extents_stale = False
     return layers
+
+
+def set_model_box(element, schem_extends, text_extends):
+    """Store the element box (:func:`model_box`). The offset was dropped
+    before 2026-12-08: the box started at the origin with the union's size,
+    so parts left of the origin moved the right edge in (selection bounds and
+    assembly boxes short of the labels)"""
+    (element.model_x0, element.model_y0,
+     element.model_width, element.model_height) = model_box(element, schem_extends, text_extends)

@@ -100,6 +100,20 @@ captures with Cairo text are checked against a separate 1 % raster limit
 (owner decision 2026-11-27, ADR 0018). `osifont` is resolved through
 the system font configuration (fontconfig on Linux) for both backends.
 
+*Current (2026-12-08):* line widths are measured without hinting
+(`HINT_METRICS_OFF`, `HINT_STYLE_NONE`). Hinted advances are rounded to whole
+pixels at the drawing size (osifont 7 pt), which made widths about 2 % shorter
+than the text the SVG views draw (for example 98.0 against 99.6 drawing units),
+so assembly boxes, selection bounds and reference underlines ended short of
+the text on the right. Ascent and line height stay hinted, so the vertical
+label layout is unchanged.
+The element box (`get_dimensions`) now keeps the offset of the union of
+ports, symbol and labels (`model_x0`, `model_y0` from
+`symbols.geometry.model_box`). Before, the box started at the element origin
+with the union's size, so a symbol part left of the origin (loads: one unit)
+pulled the right edge in by that amount. Connectivity does not use extents;
+the regression baseline is unchanged (drawings within the raster limit).
+
 ## 3. Domain identity
 
 - Each element and sheet receives a stable `uid` (UUID4 string) when created or

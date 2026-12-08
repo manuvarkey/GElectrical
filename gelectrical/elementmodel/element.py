@@ -118,15 +118,19 @@ class ElementModel:
         """Get dimensions (computes the symbol extents if not current)"""
         if self.extents_stale:
             self.layout()
+        # Box offset in element coordinates (parts left of or above the origin)
+        x0 = getattr(self, 'model_x0', 0)
+        y0 = getattr(self, 'model_y0', 0)
         if self.orientation == 'vertical':
-            rect = (int(self.x), 
-                    int(self.y), 
-                    int(self.model_width), 
+            rect = (int(self.x + x0),
+                    int(self.y + y0),
+                    int(self.model_width),
                     int(self.model_height))
-        elif self.orientation == 'horizontal': 
-            rect = (int(self.x), 
-                    int(self.y-self.model_width), 
-                    int(self.model_height), 
+        elif self.orientation == 'horizontal':
+            # Element x runs up the sheet, element y to the right
+            rect = (int(self.x + y0),
+                    int(self.y - x0 - self.model_width),
+                    int(self.model_height),
                     int(self.model_width))
         return rect
     
