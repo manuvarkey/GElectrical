@@ -54,6 +54,9 @@ evidence in the [validation log](migration/validation.md).
 
 ### E02 Earth-fault return path, LV
 
+- **Status:** implemented 2026-12-08 on `feat/earthing-systems` (radial
+  return-path model, no TN/TT shortcut); baseline update pending owner
+  approval (with B01).
 - **ADR:** [0038](decisions/0038-earth-fault-return-path-and-epr.md),
   implementation step 1.
 - **Scope:** Z_cs and Z_ss with earth terms for the IEC cable return paths

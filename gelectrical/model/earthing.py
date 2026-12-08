@@ -78,6 +78,8 @@ E11 = 'IT: RA x Id ≤ UL for the first fault (E-11)'
 E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and RA given) (E-11)'
 E12 = 'IT: insulation monitoring device provided (E-12)'
 E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)'
+# Not a rule: simplified L-G return path (ADR 0038 Consequences)
+RETURN_PATH = 'L-G return path simplified: meshed network or parallel sources (ADR 0038)'
 
 FAIL = 'fail'
 WARNING = 'warning'
@@ -510,6 +512,14 @@ def earthing_rules_check(network, earthing):
             record(E11_NV, WARNING, ekey, False)
         else:
             record(E11, FAIL, ekey, result['u_touch_v'] <= u_l)
+
+    # Simplified L-G return path (ADR 0038): busbars and loads at the nodes
+    for gnode in sorted(getattr(network, 'return_path_meshed', ())):
+        for ekey in network.gnode_element_mapping.get(gnode, []):
+            element = network.base_elements.get(ekey)
+            if element is not None and (element.code == 'element_busbar'
+                                        or element.code in constants.LOAD_ELEMENT_CODES):
+                record(RETURN_PATH, WARNING, ekey, False)
     return results
 
 

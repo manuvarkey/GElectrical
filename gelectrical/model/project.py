@@ -481,7 +481,8 @@ class ProjectModel:
             self.powermodel.run_linetoground_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'], 
                                                     r_fault_ohm=sim_settings['r_fault_ohm']['value'], 
                                                     x_fault_ohm=sim_settings['x_fault_ohm']['value'],
-                                                    show_impedances=sim_settings['show_impedances']['value'])
+                                                    show_impedances=sim_settings['show_impedances']['value'],
+                                                    soil_resistivity=self.get_project_fields(page='Earthing')['soil_resistivity']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:

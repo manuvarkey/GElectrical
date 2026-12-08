@@ -61,6 +61,8 @@ External grids represent the higher level power grid connection and are modelled
                        'x0x_min':  self.get_field_dict('float', 'X0/X min', '', 1),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.fields.update(earthing_source_fields(values=constants.EARTHING_SOURCE_VALUES))
+        # Source electrode of a utility supply (ADR 0038)
+        self.fields['r_b'] = self.get_field_dict('float', 'Source electrode resistance RB', 'Ohm', 0)
         self.text_model = [[(5,0.5), "${name}, ${ref}", True],
                            [(5,None), "${'%g'%(vm_pu)}∠${'%g'%(va_degree)}, ${'%g'%(vn_kv)}kV", True]]
         self.schem_model = [ 

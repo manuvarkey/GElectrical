@@ -44,6 +44,7 @@ from networkx.algorithms.components.connected import connected_components
 from ..core import constants
 from ..core.fields import get_field_dict
 from ..model.graph import GraphModel
+from ..model import returnpath
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -1739,8 +1740,11 @@ class PandaPowerModel:
                 'float', 'Isc (pk, max)', 'kA', res_3ph_max['ip_ka'][bus], decimal=2)
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
 
-    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False):
-        """Run line to ground short circuit calculation"""
+    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,
+                                soil_resistivity=100):
+        """Run line to ground short circuit calculation. The zero sequence
+        impedance of pandapower gets the return path correction of the earth
+        electrodes (ADR 0038: return-path model at LV, 3*RA at MV)."""
 
         sc.calc_sc(self.power_model_gf, fault='1ph', case='max', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
@@ -1748,6 +1752,14 @@ class PandaPowerModel:
         sc.calc_sc(self.power_model_gf, fault='1ph', case='min', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
         res_1ph_min = self.power_model_gf.res_bus_sc.to_dict()
+
+        node_vn_kv = {}
+        for bus in res_1ph_max['ikss_ka']:
+            node = self.power_nodes_inverted[bus]
+            field = self.node_results.get(node, {}).get('vn_kv')
+            node_vn_kv[node] = field['value'] if field else None
+        corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
+        self.network_model.return_path_meshed = {node for node, entry in corrections.items() if entry['meshed']}
 
         # Update nodes
         for bus in res_1ph_max['ikss_ka']:
@@ -1758,7 +1770,7 @@ class PandaPowerModel:
                 node_result = dict()
                 self.node_results[node] = node_result
             vn_kv = node_result['vn_kv']['value']
-            r_grid = self.network_model.gnode_res_mapping[node]
+            correction = corrections[node]
 
             def find_ikss(case='max'):
                 c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
@@ -1770,8 +1782,8 @@ class PandaPowerModel:
                     c = c_min
                 r1 = res['rk_ohm'][bus]
                 x1 = res['xk_ohm'][bus]
-                r0 = res['rk0_ohm'][bus] + r_grid*3
-                x0 = res['xk0_ohm'][bus]
+                r0 = res['rk0_ohm'][bus] + correction[case].real
+                x0 = res['xk0_ohm'][bus] + correction[case].imag
                 z_eff = ((r1*2 + r0)**2 + (x1*2 + x0)**2)**0.5
                 return c*vn_kv/((3**0.5)*z_eff)*3
 
@@ -1788,6 +1800,8 @@ class PandaPowerModel:
                 node_result['zk0_ohm_1ph_max'] = get_field_dict('str', 'Z0 (L-G, max)', 'Ohm', z0_max)
                 node_result['zk0_ohm_1ph_min'] = get_field_dict('str', 'Z0 (L-G, min)', 'Ohm', z0_min)
 
+            if correction['basis']:
+                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
             node_result['ikss_ka_1ph_max'] = get_field_dict(
                 'float', 'Isc (L-G, max)', 'kA', ikss_max, decimal=2)
             node_result['ikss_ka_1ph_min'] = get_field_dict(

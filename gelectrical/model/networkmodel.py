@@ -66,6 +66,7 @@ class NetworkModel:
         self.gnode_df_mapping = dict()  # Maps global_node -> DF
         self.gnode_res_mapping = dict()  # Maps global_node -> r_grid resistance applicable
         self.earthing = None  # EarthingModel of the last results update (ADR 0037)
+        self.return_path_meshed = set()  # LV gnodes with a simplified L-G return path (ADR 0038)
         self.node_mapping = dict()  # Maps local_node -> global_node i.e. ('(page,element):port') -> global_node
         self.port_mapping = dict()  # Maps (page,x,y) -> global_node
         self.port_mapping_inverted = dict()  # Maps global_node -> (page,x,y)

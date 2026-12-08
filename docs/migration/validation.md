@@ -2380,3 +2380,36 @@ Owner decisions of 2026-12-08: engine code reads fields at their current place; 
 | Baseline capture at `HEAD` and with this change (all 18 projects) | byte-identical: no result change |
 | `cargo check` (`modern/src-tauri/`) | passed |
 | Baseline re-capture, `npm run check`, e2e, packaged app page order | **not run** (re-capture deferred by the owner until the open fixes are in) |
+
+## 2026-12-08 — Neutral current (ADR 0040) and LV earth-fault return path (ADR 0038 step 1)
+
+Owner decisions of 2026-12-08: neutral currents combine root-sum-square;
+general radial return-path model at LV (no TN/TT shortcut); meshed paths
+and parallel sources fall back (metallic on every path: electrodes
+neglected; otherwise nearest RA in series) with a warning. Work on
+`feat/earthing-systems`.
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 686 passed, 13 skipped, 30 failed: the 18 regression baseline projects (stored baseline still has the earthing fields under *Rules Check*, previous entries) and 12 service tests that compare with the same baseline (`test_analysis_baseline` for `cov_earthing`, `cov_multisheet`; `test_analysis_reports` report text for 10 projects: new grid field *Source electrode resistance RB* in the element tables) |
+| New tests | `tests/engine/test_neutral_current.py`, `tests/engine/test_returnpath.py`, `tests/services/test_neutral_current_flow.py`, `tests/services/test_return_path_flow.py`: 24 passed |
+| Baseline capture before the change, after ADR 0040, after ADR 0038 (all 18 projects, scratch folders) | ADR 0040: new line results `i_ka_max`, `i_n_ka_max` (time series also the graphs `i_ka`, `i_n_ka`) in the `*_3ph` modes; new rule *Neutral current < Neutral conductor rating* passes in 10 projects, no failures; no other change. ADR 0038: new fields (`soil_resistivity` on *Earthing*, grid `r_b`) in `model.json`, `report.txt`, `undo.json`, `d8.json`; L-G currents change only in `cov_earthing` and `cov_multisheet` (below) |
+| `python -m modern.backend --write-docs`, `--write-schemas` | no change |
+| `npm run check`, e2e, desktop app check of the *Earthing* page | **not run** (no frontend file changed; the page is schema-driven, `project.settings` lists the new field) |
+| Baseline update | **not done**: pending owner approval, together with B01 |
+
+L-G currents (kA, max / min) that change, all modes:
+
+| Project | Nodes | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| `cov_earthing` | IT zone B3 (`r_grid` 10 Ω at the source busbar) and the busbars below | 0.025 / 0.023 | 26.9 / 21.5 | Cables with PEN (default CPE *Neutral*) are a metallic return to the source; RA no longer in series |
+| `cov_earthing` | IT zone, far end of W4 | 0.025 / 0.022 | 1.34 / 0.78 | Same |
+| `cov_earthing` | TT zone B4 (`r_grid` 50 Ω at the source busbar) and below | 0.005 / 0.0046 | 26.9 / 21.5 | Same: the TT zone cables have a PEN in the test project (cable data decide, ADR 0038 §1; E-16 will flag such data) |
+| `cov_earthing` | TT zone, far ends of W5, W6 | 0.005 / 0.0045 | 0.56 / 0.33 | Same |
+| `cov_multisheet` | Sheet 1 board and the busbars below | 0.025 / 0.023 | 8.18 / 7.08 | PE return in parallel with the electrode |
+| `cov_multisheet` | Sheet 2/3 boards and far ends | 0.0025–0.025 | 1.2–2.9 | Same |
+
+Rules that change: `cov_earthing` W4–W6, X3–X5 and `cov_multisheet` W1,
+W2, W12, W13, W21, X1, X12, X22, X23 now pass the disconnection and CPE
+rules that failed with RA in series. The IT zone L-G current is not a
+first-fault current in either version (ADR 0039 covers the second fault).

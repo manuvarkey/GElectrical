@@ -107,7 +107,7 @@ tooltips = {
 'DF': 'Diversity factor at bus to be used in <b>Power flow with diversity</b> analysis. Do not have any effect in other power flow analysis modes.',
 'r_grid': """<b>Earth electrode resistance RA</b>: resistance of the earth electrode and protective conductor to the exposed-conductive-parts.
 
-Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL (IEC 60364-4-41 411.5.3, 411.6.2), and where the line to ground fault current returns through earth: the resistance (x3) is added to the zero sequence impedance of all downstream nodes of the same voltage level. 0 means not given.""",
+Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ UL (IEC 60364-4-41 411.5.3, 411.6.2), and in the line to ground fault current. At LV the electrodes on the path to the source share the fault current with the metallic return conductors of the cables (PE, PEN, armour); with no metallic return (CPE <i>None</i>) the fault current flows through earth, through this electrode and the source electrode RB in series. At a source busbar (transformer LV side) this is the source electrode RB. At MV the resistance (x3) is added to the zero sequence impedance of the downstream nodes (ADR 0038). 0 means not given.""",
 'earthing_system': """<i>Inherit</i> takes the earthing system from upstream. <i>TN-C-S</i> marks the point where the PEN splits into N and PE (only below TN-C). <i>TT</i> marks an installation part with its own earth electrode (RA, not below IT).""",
 },
 'element_grid': {
@@ -125,6 +125,7 @@ Used for the TT check RA x IΔn ≤ UL and the IT first-fault check RA x Id ≤ 
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
+'r_b': """<b>Source electrode resistance RB</b>: resistance of the earth electrode of the source neutral (utility supply). Earth fault current that returns through earth flows through it, in series with the electrode RA of the installation (ADR 0038). Used for LV supplies; in parallel with the electrode of the busbar the grid connects to. 0 means solidly earthed.""",
 'earthing_system': """Earthing system of the installation supplied by this source (IEC 60364-1 312.2). <i>Default</i> uses the project setting (<i>Earthing</i>). <i>TN-C-S</i>: a utility supply with a combined PEN (for example PME) that is split into N and PE at the origin of the installation; the installation is TN-S from there.""",
 'imd_provided': """An insulation monitoring device supervises this IT system (IEC 60364-4-41 411.6.3.1). If not, the rules check gives a warning. Used only when the earthing system is IT.""",
 'z_imd_ohm': """Internal AC impedance of the insulation monitoring device, from the manufacturer data sheet. Fault current also flows through it during a first fault. 0 if no IMD is fitted or the value is unknown (treated as infinite). Used only when the earthing system is IT.""",

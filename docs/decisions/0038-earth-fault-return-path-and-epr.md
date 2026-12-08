@@ -1,6 +1,8 @@
 # 0038. Earth-fault return path and earth potential rise (LV and MV)
 
-- Status: Accepted (owner, 2026-12-08). Not implemented.
+- Status: Accepted (owner, 2026-12-08). Implementation step 1 (LV)
+  implemented 2026-12-08 (see [Implementation](#implementation)); steps 2-4
+  not implemented.
 - Date: 2026-12-08
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md)
   (§11, superseded by this ADR), [ADR 0039](0039-it-second-fault.md) (builds
@@ -194,3 +196,59 @@ New fields only; existing field codes keep their meaning.
   TN/TT boards, added to the baseline as new data.
 - Regression baseline: changed L-G currents and rules results listed per
   project and approved before the baseline is updated.
+
+## Implementation
+
+*Current* (2026-12-08). Step 1 (LV), with the general radial model (no
+TN/TT shortcut; owner, 2026-12-08).
+
+- `gelectrical/model/returnpath.py`: Carson terms (R_e = ωμ₀/8,
+  δ = 658.5·√(ρ/f)), `solve_chain` (§2, §3 for a radial path, fault current
+  1 A: ΔZ of the fault loop, metallic return current per section, electrode
+  potentials and earth currents) and `lg_corrections` (paths of every node).
+- Reference loop: pandapower keeps the stored line Z₀ (`r0g`, `x0g`), which
+  is the metallic loop alone (R → ∞) for lines with a metallic return and
+  the earth return without electrode resistance for lines without one. The
+  correction is ΔZ₀ = 3·(Z_loop with the electrodes − that reference loop),
+  so Z_cc cancels and only Z_ss and Z_cs are needed. Without electrodes on
+  the path the correction is zero and results are unchanged.
+- *IEC cable* (`LTCableIEC.return_path_section`): Z_ss from the stored
+  metallic loop (2·Z₁ + Z₀)/3, Z_ss = Z_m − Z_cc + 2·Z_cs, so the model
+  reproduces the stored loop without electrodes; Z_cs and Z_cc from Carson
+  terms with the phase conductor GMR and an approximate phase-to-return
+  distance (cores: r_ph + r_return + 2 mm; armour: 4-core bundle radius
+  2.42·(r_ph + 1 mm) + 2 mm; external CPE beside the cable). Maximum case
+  at 20 °C, minimum at the end temperature (factor 1 + 0.004·(T − 20), as
+  pandapower). CPE *None*: no metallic return. Parallel circuits divide the
+  section impedances (mutual coupling between them neglected).
+- Other lines until steps 2-3: *Line (Custom Geometry)* earth-return
+  geometries and *Ground return* have no metallic return; its neutral and
+  armour returns, library lines and bus trunking are a metallic return
+  without earth coupling (zero section).
+- Path: from the node to the first transformer (its terminal is the source
+  node) or an earthed grid or generator, on the in-service graph; static
+  generators are not earth-fault sources. Electrodes are the busbar
+  `r_grid` of the nodes on the path; the source electrode RB is the
+  `r_grid` of the source busbar in parallel with the new grid field `r_b`
+  (0 = solidly earthed). A part of the path behind a section without
+  metallic return that has no electrode is taken as earthed without
+  resistance (as before). Electrodes on other branches are not included.
+- Meshed paths and parallel sources (more than one path at LV): with a
+  metallic return on every path ΔZ₀ = 0 (electrodes neglected, error of a
+  few percent); otherwise 3·RA of the nearest electrode as before. Both
+  give the node result *L-G return path* and a rules check warning
+  *L-G return path simplified* on the busbars and loads at the node.
+- MV nodes (above 1 kV) keep 3·RA of the nearest electrode until step 2.
+- New fields: grid `r_b` (*Source electrode resistance RB*), project
+  setting *Earthing* → *Soil resistivity* (100 Ω·m). Node result
+  *L-G return path* where an electrode is on the path.
+- Not in step 1: EPR and earth-current results, E-14 to E-16.
+- Tests: `tests/engine/test_returnpath.py` (closed form of §2 and its three
+  limits, TT with RA + RB, a two-electrode chain against a hand solution,
+  cable sections, meshed fallback, MV unchanged),
+  `tests/services/test_return_path_flow.py` (TN with RA within 1 % of no
+  RA, TT and grid supply with RA + RB in series, through the full
+  analysis).
+- Result changes (validation log, 2026-12-08): L-G currents at LV nodes
+  with an electrode on the path, in `cov_earthing` and `cov_multisheet`
+  only.

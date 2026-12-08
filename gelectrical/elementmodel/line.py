@@ -226,6 +226,13 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                 'r0n': self.fields['r0n_ohm_per_km']['value'],
                 'r0g': self.fields['r0g_ohm_per_km']['value']}
 
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Earth-fault return path section (ADR 0038): lines without return
+        conductor data are taken as a metallic return with no earth
+        coupling"""
+        from ..model.returnpath import ZERO_SECTION
+        return ZERO_SECTION
+
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
         if not self.model_loading:
@@ -712,6 +719,38 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Earth-fault return path section of the cable (ADR 0038 §4).
+
+        The metallic fault loop is the loop of the short circuit model
+        (2*Z1 + Z0)/3 at 20 degC (max) or at the end temperature (min, as
+        pandapower); the earth coupling uses Carson terms with approximate
+        core spacing (resistance dominates at LV). CPE *None*: no metallic
+        return."""
+        from ..model.returnpath import EARTH_SECTION, section_from_loop
+        code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
+        if code_cpe == 0:
+            return EARTH_SECTION
+        r = self.sc_resistances()
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        x_1 = self.fields['x_ohm_per_km']['value']
+        x_0 = self.fields['x0g_ohm_per_km']['value']
+        z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
+        s_ph = self.fields['conductor_cross_section']['value']
+        r_c = math.sqrt(max(s_ph, 0)/math.pi)
+        r_bundle = 2.42*(r_c + 1)  # Core bundle radius of a 4 core cable, mm
+        if code_cpe == 1:
+            r_r = math.sqrt(s_ph*self.fields['neutral_xsec']['value']/math.pi)
+            d_cs = r_c + r_r + 2
+        elif code_cpe == 2:
+            d_cs = r_c + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi) + 2
+        elif code_cpe == 4:
+            d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
+        else:  # Armour (3), armour with external CPE (5)
+            d_cs = r_bundle + 2
+        return section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
+                                 self.fields['parallel']['value'], f_hz, rho_ohm_m)
+
     def set_model_cleanup(self):
         self.calculate_parameters()
             
@@ -1151,6 +1190,16 @@ Use this element for overhead lines where parameters of the line are not known b
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
+
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Earth-fault return path section (ADR 0038): earth return
+        geometries have no metallic return; neutral and armour returns are
+        taken as metallic with no earth coupling until the MV step"""
+        from ..model.returnpath import EARTH_SECTION, ZERO_SECTION
+        if (self.fields['laying_type']['value'] in self.laying_types[0:3]
+                or self.fields['cpe']['value'] == 'Ground return'):
+            return EARTH_SECTION
+        return ZERO_SECTION
 
     def set_model_cleanup(self):
         self.calculate_parameters()
