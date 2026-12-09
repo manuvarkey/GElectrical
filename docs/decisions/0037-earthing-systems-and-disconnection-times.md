@@ -267,8 +267,9 @@ the diagnostics on each change; Vue only renders it.
 ### 9. Implementation notes (engine, 2026-12-08)
 
 Engine code: `gelectrical/model/earthing.py` (`EarthingModel`) and
-`gelectrical/model/earthingrules.py` (`earthing_rules_check`; split out on
-2026-12-09, with the generic graph queries `zones`, `zone_graph`,
+`gelectrical/model/earthingrules.py` (rules E-01 to E-18 as expression
+rules of `rulescheck`, reading per-element values through `EarthingView`
+as `g`; split out on 2026-12-09, with the generic graph queries `zones`, `zone_graph`,
 `busbars_by_node`, `node_electrodes`, `get_upstream_elements` and
 `get_check_nodes` moved to `NetworkModel`), fields in `core/fields.py` and the element classes,
 results added in `ProjectModel.update_earthing_results` after

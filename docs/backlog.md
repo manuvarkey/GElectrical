@@ -36,6 +36,8 @@ In priority order:
 
 ### S01 Earthing rules as expression rules
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
+  byte-identical before and after.
 - **Scope:** an `EarthingView` per element in the rule expression context
   (`g`), registered in `RULES_POLICY`, with values computed by the check
   functions in `earthingrules.py`; rules E-01 to E-18 as entries of the rule
@@ -46,6 +48,8 @@ In priority order:
 
 ### S02 Return path zones from `NetworkModel`
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
+  byte-identical before and after.
 - **Scope:** `returnpath.earth_zones` built on `NetworkModel.zones` and the
   graph edges instead of its own pass over the elements. The graph keeps one
   edge per node pair, as for every other topology query; parallel circuits
@@ -55,6 +59,8 @@ In priority order:
 
 ### S03 One step for the short-circuit earthing results
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
+  byte-identical before and after.
 - **Scope:** replace the `ProjectModel.run_*` → `PandaPowerModel.run_*` →
   `returnpath` → `EarthingModel` round trip of the earth potential rise and
   the IT second fault with one `EarthingModel` method that reads the L-G
@@ -63,12 +69,16 @@ In priority order:
 
 ### S04 Grid and generator anchors at their own node
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
+  byte-identical before and after.
 - **Scope:** `EarthingModel.anchors` uses the grid or generator node
   instead of the graph terminal node, as transformers and `returnpath` do.
 - **Results:** unchanged (an IT zone without busbars stays not verifiable).
 
 ### S05 Fault protection model of a device
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
+  byte-identical before and after.
 - **Scope:** one element attribute (earth-fault curve, else the line curve)
   used by the disconnection and CPE rule expressions and by
   `earthing.device_model`, instead of repeating the choice in each

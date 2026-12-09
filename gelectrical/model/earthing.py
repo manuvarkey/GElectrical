@@ -46,6 +46,7 @@ from collections import namedtuple
 
 from ..core import constants
 from ..core.fields import get_field_dict
+from . import returnpath
 
 log = logging.getLogger(__name__)
 
@@ -64,8 +65,8 @@ LV_LIMIT_KV = 1.0  # IEC 60364 covers up to 1000 V AC
 U0_BAND_LIMITS = (('120', 120*1.01), ('230', 253.0), ('400', 400*1.01))
 
 # A source that sets the earthing system of its zone. ``node`` is where the
-# source feeds the zone: the LV winding node of a transformer, or the
-# graph's terminal node of a grid or generator.
+# source feeds the zone: the node of a grid or generator, or a secondary
+# winding node of a transformer.
 Anchor = namedtuple('Anchor', 'node ekey system')
 
 # A busbar whose earthing system differs from the one it is fed with.
@@ -128,18 +129,14 @@ class EarthingModel:
     def anchors(self):
         """All sources that set an earthing system, as :class:`Anchor`.
 
-        A grid or generator is anchored at its terminal node in the graph
-        (the node on the far side of its edge), not at the node it connects
-        to. A transformer is anchored at each of its secondary winding nodes."""
+        A grid or generator is anchored at its own node, a transformer at
+        each of its secondary winding nodes."""
         net = self.network
         anchors = []
         for ekey, element in sorted(net.base_elements.items()):
             gnodes = net.element_nodes(ekey)
             if element.code in ('element_grid', 'element_generator') and gnodes:
-                for u, v, data in net.graph.edges(gnodes[0], data=True):
-                    if data.get('key') == ekey:
-                        node = v if u == gnodes[0] else u
-                        anchors.append(Anchor(node, ekey, self.source_system(element.fields['earthing_system']['value'])))
+                anchors.append(Anchor(gnodes[0], ekey, self.source_system(element.fields['earthing_system']['value'])))
             elif element.code == 'element_transformer' and len(gnodes) == 2:
                 anchors.append(Anchor(gnodes[1], ekey, self.source_system(element.fields['earthing_system']['value'])))
             elif element.code == 'element_transformer3w' and len(gnodes) == 3:
@@ -429,10 +426,100 @@ class EarthingModel:
                 return 1e6
         return max(times)
 
+    # Results of the line to earth short circuit (ADR 0038, 0039)
+
+    def apply_short_circuit(self, powermodel):
+        """Earth potential rise and IT second fault from the last line to
+        earth run of ``powermodel``. Both are added to its node results.
+
+        IT nodes get no earth potential rise: a first fault in IT drives
+        almost no earth current."""
+        if powermodel is None:
+            return
+        it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
+        if powermodel.lg_fault_ka:
+            self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
+        if powermodel.lg_min_impedances and it_nodes:
+            self.second_fault = self.run_it_second_fault(powermodel, it_nodes)
+
+    @staticmethod
+    def run_earth_potentials(powermodel, exclude=()):
+        """Earth current and earth potential rise (EPR) of the earthed nodes
+        (ADR 0038 sections 3 and 5).
+
+        Earthed nodes are busbars with an electrode and sources earthed
+        through RB. The values come from the return path current split for
+        the maximum L-G current. Nodes in ``exclude`` get no results.
+
+        Adds the node results ``epr_v``, ``i_e_ka`` and ``epr_received_v``.
+        Returns ``{gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}``."""
+        corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in exclude}
+        results = returnpath.earth_potentials(corrections, powermodel.lg_fault_ka)
+        for node, result in list(results.items()):
+            if node in exclude:
+                del results[node]
+                continue
+            result['i_k1_ka'] = powermodel.lg_fault_ka.get(node)
+            node_result = powermodel.node_results.setdefault(node, dict())
+            if result['epr_v'] is not None:
+                node_result['epr_v'] = get_field_dict('float', 'EPR (L-G fault here)', 'V', result['epr_v'], decimal=0)
+                node_result['i_e_ka'] = get_field_dict('float', 'Earth current (L-G fault here)', 'kA',
+                                                       result['i_e_ka'], decimal=3)
+            node_result['epr_received_v'] = get_field_dict('float', 'EPR (L-G faults elsewhere, max)', 'V',
+                                                           result['epr_received_v'], decimal=0)
+        return results
+
+    def run_it_second_fault(self, powermodel, it_nodes):
+        """IT second fault current at the nodes ``it_nodes`` (ADR 0039).
+
+        Zs is the phase to PE loop of the minimum L-G case, with the IT
+        sources taken as solidly earthed:
+
+        * start from pandapower's impedances,
+        * remove the neutral earthing impedance 3*Zn where one transformer
+          feeds the zone,
+        * add the return path correction for RB = 0.
+
+        I_2nd = c_min*U/(2*Zs). Where the IT source distributes the neutral
+        U0 replaces U; the neutral is then taken with the impedance of the PE
+        loop.
+
+        Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``.
+        Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
+        'i_sym_min_ka'}}``."""
+        _it_nodes, neutral_distributed, neutral_impedance = self.second_fault_inputs()
+        results = dict()
+        nodes = {g for g in it_nodes if g in powermodel.lg_min_impedances}
+        if not nodes:
+            return results
+
+        # Step 1: return path of the second fault in each IT zone
+        node_vn_kv = {g: value[3] for g, value in powermodel.lg_min_impedances.items()}
+        paths = returnpath.it_second_fault(self.network, node_vn_kv, powermodel.f_hz,
+                                           powermodel.soil_resistivity, nodes)
+
+        # Step 2: fault current from the corrected loop impedance
+        for node, path in paths.items():
+            z1, z0, c_min, vn_kv = powermodel.lg_min_impedances[node]
+            z_s = abs(2*z1 + z0 + path['dz0'] - neutral_impedance.get(node, 0))/3
+            if not z_s:
+                continue
+            u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
+            i_ka = c_min*u_kv/(2*z_s)
+            node_result = powermodel.node_results.setdefault(node, dict())
+            i_sym = node_result.get('ikss_ka_3ph_min')
+            results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
+                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None}
+            node_result['ikss_ka_2nd_min'] = get_field_dict(
+                'float', 'Isc (IT 2nd fault, min)', 'kA', i_ka, decimal=2)
+            node_result['it_exposed_parts'] = get_field_dict(
+                'str', 'IT exposed parts', '', 'Interconnected' if path['interconnected'] else 'In groups')
+        return results
+
     # IT second fault (ADR 0039)
 
     def second_fault_inputs(self):
-        """Inputs of :meth:`PandaPowerModel.run_it_second_fault` as
+        """Inputs of :meth:`run_it_second_fault` as
         ``(it_nodes, neutral_distributed, neutral_impedance)``.
 
         * ``it_nodes``: all IT nodes.

@@ -592,17 +592,6 @@ class NetworkModel:
         """Global nodes of an element in port order ([] if it has none)"""
         return self.gnode_element_mapping_inverted.get(ekey, [])
 
-    @staticmethod
-    def in_service(element):
-        """False if the element is switched off: ``in_service`` unticked or a
-        switch left open. Elements without these fields are in service."""
-        fields = element.fields
-        if 'in_service' in fields and not fields['in_service']['value']:
-            return False
-        if 'closed' in fields and not fields['closed']['value']:
-            return False
-        return True
-
     def busbars_by_node(self):
         """``{gnode: [busbar ekey, ...]}``, the keys sorted"""
         results = dict()

@@ -440,42 +440,43 @@ class Zone:
 def earth_zones(network, zone_nodes):
     """Split ``zone_nodes`` into :class:`Zone` objects.
 
-    Only in-service elements count. Transformers end a zone; their LV
-    terminals are sources, as are earthed grids and generators. Elements are
-    read one by one, not from the network graph, because the graph keeps
-    only one edge between two nodes and parallel lines must all count."""
-    groups = _UnionFind()
-    for node in zone_nodes:
-        groups.find(node)
+    The zones are those of :meth:`NetworkModel.zones` for the in-service
+    network (they end at transformers), keeping only ``zone_nodes``.
+    Transformer LV terminals are sources, as are earthed grids and
+    generators. Like every topology query, this reads the network graph,
+    which has one edge per node pair: parallel circuits use the line's
+    ``parallel`` field."""
+    graph = network.graph_with_status
+    if graph is None:
+        return []
 
-    # Step 1: sort the in-service elements into branches and sources
-    branches = []
+    # Step 1: sources of the in-service network
     sources = {}
-    for ekey, element in network.base_elements.items():
-        code = element.code
-        if code in constants.NON_ELEMENT_CODES or code == 'element_busbar' or not network.in_service(element):
-            continue
+    for u, v, data in graph.edges(data=True):
+        code, ekey = data.get('code'), data.get('key')
         gnodes = network.element_nodes(ekey)
         if code in constants.TRAFO_ELEMENT_CODES:
             for gnode in gnodes[1:]:
                 if gnode in zone_nodes:
                     sources.setdefault(gnode, [])
-        elif code in constants.SUPPLY_ELEMENT_CODES:
-            if code in EARTHED_SOURCE_CODES and gnodes and gnodes[0] in zone_nodes:
-                sources.setdefault(gnodes[0], []).append(ekey)
-        elif len(gnodes) == 2 and gnodes[0] in zone_nodes and gnodes[1] in zone_nodes:
-            branches.append((gnodes[0], gnodes[1], ekey))
-            groups.union(gnodes[0], gnodes[1])
+        elif code in EARTHED_SOURCE_CODES and gnodes and gnodes[0] in zone_nodes:
+            sources.setdefault(gnodes[0], []).append(ekey)
 
-    # Step 2: group the nodes, branches and sources by zone
-    zones = {}
-    for node in zone_nodes:
-        zones.setdefault(groups.find(node), Zone([], [], {})).nodes.append(node)
-    for u, w, ekey in branches:
-        zones[groups.find(u)].branches.append((u, w, ekey))
-    for node, keys in sources.items():
-        zones[groups.find(node)].sources[node] = keys
-    return list(zones.values())
+    # Step 2: one zone per connected part, with its branches and sources.
+    # A branch is an edge between two zone nodes; transformer edges are
+    # already cut, and the terminal edges of sources and loads end outside.
+    zones = []
+    for part in network.zones(ignore_disabled=True):
+        nodes = sorted(node for node in part if node in zone_nodes)
+        if not nodes:
+            continue
+        zone = Zone(nodes, [], {node: sources[node] for node in nodes if node in sources})
+        for u, v, data in graph.subgraph(nodes).edges(data=True):
+            if data.get('code') not in constants.TRAFO_ELEMENT_CODES:
+                gnodes = network.element_nodes(data['key'])
+                zone.branches.append((gnodes[0], gnodes[1], data['key']))
+        zones.append(zone)
+    return zones
 
 
 def _zone_sections(network, zone, f_hz, rho_ohm_m, case):

@@ -173,6 +173,8 @@ def _network(cables, r_grid_board=10):
         key = ('0', 'w%d' % i)
         net.base_elements[key] = element
         net.gnode_element_mapping_inverted[key] = [u, w]
+    net.global_nodes = {g for gnodes in net.gnode_element_mapping_inverted.values() for g in gnodes}
+    net.build_graph_model()
     net.gnode_res_mapping = {1: 0, 2: r_grid_board, 3: r_grid_board}
     return net
 

@@ -503,28 +503,8 @@ class ProjectModel:
         """Earthing model of the current network, with the earth potential
         rise and IT second fault results of the last short circuit run"""
         earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
-        self.run_earth_potentials(earthing)
-        self.run_it_second_fault(earthing)
+        earthing.apply_short_circuit(self.powermodel)
         return earthing
-
-    def run_earth_potentials(self, earthing):
-        """Earth potential rise of the earthed nodes (ADR 0038), added to the
-        node results. IT nodes are left out: a first fault in IT drives
-        almost no earth current."""
-        if self.powermodel is None or not self.powermodel.lg_fault_ka:
-            return
-        it_nodes = set(node for node, system in earthing.node_system.items() if system == 'IT')
-        earthing.earth_potentials = self.powermodel.run_earth_potentials(exclude=it_nodes)
-
-    def run_it_second_fault(self, earthing):
-        """IT second fault currents (ADR 0039), added to the node results.
-        Needs the line to ground results."""
-        if self.powermodel is None or not self.powermodel.lg_min_impedances:
-            return
-        it_nodes, neutral_distributed, neutral_impedance = earthing.second_fault_inputs()
-        if it_nodes:
-            earthing.second_fault = self.powermodel.run_it_second_fault(it_nodes, neutral_distributed,
-                                                                        neutral_impedance)
 
     def update_earthing_results(self, earthing=None):
         """Add the earthing results (system, disconnection time limit, IT
