@@ -539,7 +539,117 @@ class NetworkModel:
             if key in self.node_elements:
                 results[key] = self.node_elements[key]
         return results
-    
+
+    def get_upstream_elements(self, ekey, codes, stop_codes=(), ignore_disabled=True):
+        """All elements of ``codes`` on the paths from ``ekey`` to the sources.
+
+        Unlike :meth:`get_upstream_element`, which stops at the nearest match
+        on each path, this keeps walking and collects every match. A path
+        stops at a load or at an element of ``stop_codes`` (for example
+        transformers, to stay inside one voltage level)."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        if ignore_disabled:
+            graph, sources = self.graph_with_status, self.graph_source_nodes_with_status
+        else:
+            graph, sources = self.graph, self.graph_source_nodes
+        gnodes = self.element_nodes(ekey)
+        results = dict()
+        if graph is None or not gnodes or gnodes[0] not in graph:
+            return results
+        own_nodes = set(gnodes)
+        for source in sources:
+            try:
+                paths = list(nx.all_simple_paths(graph, gnodes[0], source))
+            except nx.NodeNotFound:
+                continue
+            for path in paths:
+                for u, v in zip(path, path[1:]):
+                    key = graph.edges[u, v]['key']
+                    element = self.base_elements[key]
+                    # Loads and stop elements end the path
+                    if {u, v} & self.graph_sink_nodes or element.code in stop_codes:
+                        break
+                    # Skip the edges of the element itself
+                    if key != ekey and not {u, v}.issubset(own_nodes) and element.code in codes:
+                        results[key] = element
+        return results
+
+    def get_check_nodes(self, ekey):
+        """Nodes whose fault current is used to check the protection of a
+        line or load (sorted gnodes).
+
+        A load is checked at its supply node and a line at its far end, as
+        the disconnection rules in ``rulescheck`` do."""
+        if self.base_elements[ekey].code in constants.LOAD_ELEMENT_CODES:
+            keys = self.get_upstream_node_of_element(ekey)
+        else:
+            keys = self.get_downstream_node_of_element(ekey)
+        return sorted(key[1] for key in keys)
+
+    # Element and node queries
+
+    def element_nodes(self, ekey):
+        """Global nodes of an element in port order ([] if it has none)"""
+        return self.gnode_element_mapping_inverted.get(ekey, [])
+
+    @staticmethod
+    def in_service(element):
+        """False if the element is switched off: ``in_service`` unticked or a
+        switch left open. Elements without these fields are in service."""
+        fields = element.fields
+        if 'in_service' in fields and not fields['in_service']['value']:
+            return False
+        if 'closed' in fields and not fields['closed']['value']:
+            return False
+        return True
+
+    def busbars_by_node(self):
+        """``{gnode: [busbar ekey, ...]}``, the keys sorted"""
+        results = dict()
+        for ekey, element in sorted(self.base_elements.items()):
+            gnodes = self.element_nodes(ekey)
+            if element.code == 'element_busbar' and gnodes:
+                results.setdefault(gnodes[0], []).append(ekey)
+        return results
+
+    def node_electrodes(self):
+        """``{gnode: R}``: earth electrode resistance at each node (Ohm).
+
+        The electrode is the busbar ``r_grid`` field; several busbars on one
+        node are taken in parallel. Nodes without an electrode are left out."""
+        results = dict()
+        for gnode, ekeys in self.busbars_by_node().items():
+            values = [self.base_elements[ekey].fields['r_grid']['value'] for ekey in ekeys]
+            values = [value for value in values if value]
+            if values:
+                results[gnode] = 1/sum(1/value for value in values)
+        return results
+
+    def zone_graph(self, ignore_disabled=False, cut_codes=constants.TRAFO_ELEMENT_CODES):
+        """Copy of the network graph with the edges of ``cut_codes`` removed.
+
+        By default the cut is at transformers, so each connected part is one
+        voltage level. Every global node is kept, also unconnected ones.
+        Returns None before the graph is built."""
+        graph = self.graph_with_status if ignore_disabled else self.graph
+        if graph is None:
+            return None
+        graph = graph.copy()
+        graph.add_nodes_from(self.global_nodes)
+        graph.remove_edges_from([(u, v) for u, v, data in graph.edges(data=True)
+                                 if data.get('code') in cut_codes])
+        return graph
+
+    def zones(self, ignore_disabled=False, cut_codes=constants.TRAFO_ELEMENT_CODES):
+        """Connected parts of :meth:`zone_graph` as node sets, sorted by their
+        lowest node. They include the graph's terminal nodes of sources and
+        loads."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        graph = self.zone_graph(ignore_disabled, cut_codes)
+        if graph is None:
+            return []
+        return sorted(nx.connected_components(graph), key=min)
+
     # Export results routines
 
     def export_element_graph_html(self, filename):

@@ -163,7 +163,7 @@ def earthing_zones_table(project):
     for zone in earthing.zones:
         if not zone['anchors']:
             continue
-        sources = [networkmodel.base_elements[ekey] for ekey in sorted(set(a[1] for a in zone['anchors']))]
+        sources = [networkmodel.base_elements[ekey] for ekey in sorted(set(anchor.ekey for anchor in zone['anchors']))]
         refs = ', '.join(source.fields['ref']['value'] for source in sources)
         system = zone['system'] + (' (sources differ)' if zone['conflict'] else '')
         if zone['system'] == 'IT':

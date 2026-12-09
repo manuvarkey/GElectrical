@@ -8,6 +8,7 @@ import pytest
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
+from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone
 from gelectrical.elementmodel import registry
 
@@ -164,10 +165,7 @@ class _Simple:
 def _network(cables, r_grid_board=10):
     """Grid (r_b 0) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
 
-    class Network:
-        pass
-
-    net = Network()
+    net = NetworkModel(type('Project', (), {'drawing_models': []})())
     net.base_elements = {('0', 'g'): _Simple('element_grid', r_b=0, in_service=True),
                          ('0', 'b2'): _Simple('element_busbar', r_grid=r_grid_board)}
     net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}

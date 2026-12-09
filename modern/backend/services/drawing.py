@@ -186,10 +186,14 @@ def connectivity(ctx):
 
 @query('drawing.earthing')
 def earthing(ctx):
-    """Earthing systems of the document (ADR 0037), from the topology only (no analysis):
-    resolved system, origin and region per element; regions (``zones``: an earthing zone
-    split at its busbar overrides) with their sources; busbar overrides"""
+    """Earthing systems of the document from the topology only, without an
+    analysis (ADR 0037).
+
+    Returns, per element, its system, the element that sets it and its
+    region; the regions (``zones``) with their sources; and the busbar
+    overrides. A region is an earthing zone split at its busbar overrides."""
     from gelectrical.model.earthing import EarthingModel
+    from gelectrical.model.earthingrules import override_allowed
     project = ctx.project
     networkmodel = NetworkModel(project)
     networkmodel.setup_base_elements()
@@ -197,8 +201,8 @@ def earthing(ctx):
     networkmodel.build_graph_model()
     model = EarthingModel(networkmodel, project.get_project_fields(full=True))
     uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
-    # Regions: a zone (ends at transformers) split at its busbar overrides; the
-    # elements of one region share the system and the element that sets it
+    # Step 1: group the elements into regions. All elements of a region share
+    # the same system and the same element that sets it.
     region_index = {}
     regions = []
     elements = {}
@@ -221,10 +225,11 @@ def earthing(ctx):
         elements[uid[ekey]] = {'system': model.element_system(ekey),
                                'origin': uid.get(origin) if origin is not None else None,
                                'label': model.system_label(ekey), 'region': region}
+    # Step 2: describe each region and its sources
     zones = []
     for index, region in enumerate(regions):
         zone = model.zones[region['zone']]
-        source_keys = sorted(set(anchor[1] for anchor in zone['anchors']))
+        source_keys = sorted(set(anchor.ekey for anchor in zone['anchors']))
         sources = [networkmodel.base_elements[key] for key in source_keys]
         origin = region['origin']
         override = model.overrides.get(origin)
@@ -238,10 +243,11 @@ def earthing(ctx):
                       'imd_provided': any(source.fields['imd_provided']['value'] for source in sources),
                       'c_leak_uf': sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources),
                       'elements': sorted(region['members'])})
+    # Step 3: busbar overrides and whether rule E-01 allows them
     overrides = []
     for ekey, override in sorted(model.overrides.items()):
         parent = override['parent']
-        valid = parent in ('TN-C', 'TN-C-S') if override['system'] == 'TN-C-S' else parent != 'IT'
+        valid = override_allowed(override['system'], parent)
         overrides.append({'uid': uid[ekey], 'ref': networkmodel.base_elements[ekey].fields['ref']['value'],
                           'system': override['system'], 'parent': parent, 'valid': valid})
     return json_safe({'default': model.default_system, 'elements': elements, 'zones': zones,

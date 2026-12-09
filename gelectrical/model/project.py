@@ -499,17 +499,26 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
 
+    def new_earthing_model(self):
+        """Earthing model of the current network, with the earth potential
+        rise and IT second fault results of the last short circuit run"""
+        earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
+        self.run_earth_potentials(earthing)
+        self.run_it_second_fault(earthing)
+        return earthing
+
     def run_earth_potentials(self, earthing):
-        """Earth potential rise of the earthed nodes (ADR 0038) as node
-        results of the power model, IT nodes excluded"""
+        """Earth potential rise of the earthed nodes (ADR 0038), added to the
+        node results. IT nodes are left out: a first fault in IT drives
+        almost no earth current."""
         if self.powermodel is None or not self.powermodel.lg_fault_ka:
             return
         it_nodes = set(node for node, system in earthing.node_system.items() if system == 'IT')
         earthing.earth_potentials = self.powermodel.run_earth_potentials(exclude=it_nodes)
 
     def run_it_second_fault(self, earthing):
-        """IT second fault currents (ADR 0039) as node results of the
-        power model; needs the line to ground results"""
+        """IT second fault currents (ADR 0039), added to the node results.
+        Needs the line to ground results."""
         if self.powermodel is None or not self.powermodel.lg_min_impedances:
             return
         it_nodes, neutral_distributed, neutral_impedance = earthing.second_fault_inputs()
@@ -518,9 +527,9 @@ class ProjectModel:
                                                                         neutral_impedance)
 
     def update_earthing_results(self, earthing=None):
-        """Resolve the earthing systems (ADR 0037) and add the earthing
-        results (system, disconnection time limit, IT first fault) to the
-        elements"""
+        """Add the earthing results (system, disconnection time limit, IT
+        first fault) to the elements. Builds a new earthing model unless
+        ``earthing`` is given."""
         settings = self.get_project_fields(full=True)
         node_results = self.powermodel.node_results if self.powermodel else {}
 
@@ -529,9 +538,7 @@ class ProjectModel:
             return field['value'] if field else None
 
         if earthing is None:
-            earthing = EarthingModel(self.networkmodel, settings)
-            self.run_earth_potentials(earthing)
-            self.run_it_second_fault(earthing)
+            earthing = self.new_earthing_model()
         earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
         self.networkmodel.earthing = earthing
         return earthing
@@ -552,17 +559,15 @@ class ProjectModel:
         """ Update analysis results"""
 
         if self.status['power_model']:
-            # Earthing systems (ADR 0037), earth potential rise (ADR 0038)
-            # and the IT second fault node results (ADR 0039), before the
-            # node results are copied
-            earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
-            self.run_earth_potentials(earthing)
-            self.run_it_second_fault(earthing)
-            # Update element results
+            # Step 1: earthing model first, as it adds node results (earth
+            # potential rise, IT second fault) that must be copied below
+            earthing = self.new_earthing_model()
+            # Step 2: copy the power model results to the elements
             self.powermodel.update_results()
-            # Disconnection time limits and IT first fault (ADR 0037)
+            # Step 3: earthing results of the elements (system, time limits,
+            # IT first fault)
             self.update_earthing_results(earthing)
-            # Add new node elements
+            # Step 4: copy the node results to the node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():
                     if gnode in self.powermodel.node_results:

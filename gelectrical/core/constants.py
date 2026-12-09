@@ -111,8 +111,10 @@ DISPLAY_ELEMENT_CODES = ('element_display_node', )
 EARTHING_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S', 'TT', 'IT')
 EARTHING_DEFAULT = 'Default'  # Source value: use the project setting
 EARTHING_INHERIT = 'Inherit'  # Busbar value: take the system from upstream
-EARTHING_SOURCE_VALUES = (EARTHING_DEFAULT, *EARTHING_SYSTEMS)  # Grids: TN-C-S is a utility PEN supply split at the origin
-# Transformers and generators: no TN-C-S (TN-C at the source and a TN-C-S busbar where the PEN is split)
+# Grids may be TN-C-S: a utility PEN supply that is split at the origin
+EARTHING_SOURCE_VALUES = (EARTHING_DEFAULT, *EARTHING_SYSTEMS)
+# Transformers and generators have no TN-C-S: set TN-C at the source and
+# TN-C-S on the busbar where the PEN is split
 EARTHING_OWN_SOURCE_VALUES = tuple(value for value in EARTHING_SOURCE_VALUES if value != 'TN-C-S')
 EARTHING_BUSBAR_VALUES = (EARTHING_INHERIT, 'TN-C-S', 'TT')
 EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')

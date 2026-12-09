@@ -98,12 +98,12 @@ class PandaPowerModel:
         self.element_results = dict()
         self.node_results = dict()
         self.diagnostic_results = dict()
-        # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, without the
-        # return path correction (IT second fault, ADR 0039)
+        # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, before the
+        # return path correction. The IT second fault run starts from these.
         self.lg_min_impedances = dict()
         self.soil_resistivity = 100
         # Return path corrections and maximum L-G currents (kA) of the last
-        # line to ground run, for the earth potential rise (ADR 0038)
+        # line to earth run. The earth potential rise run uses them.
         self.lg_corrections = dict()
         self.lg_fault_ka = dict()
 
@@ -1751,9 +1751,12 @@ class PandaPowerModel:
 
     def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,
                                 soil_resistivity=100):
-        """Run line to ground short circuit calculation. The zero sequence
-        impedance of pandapower gets the return path correction of the earth
-        electrodes (ADR 0038: return-path model at LV, 3*RA at MV)."""
+        """Run the line to earth short circuit calculation.
+
+        pandapower's zero-sequence impedance at each node is corrected for
+        the earth electrodes and return conductors with the return path model
+        (ADR 0038, see ``returnpath``)."""
+        # Step 1: pandapower's L-G results, maximum and minimum case
 
         sc.calc_sc(self.power_model_gf, fault='1ph', case='max', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
@@ -1762,6 +1765,8 @@ class PandaPowerModel:
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
         res_1ph_min = self.power_model_gf.res_bus_sc.to_dict()
 
+        # Step 2: return path corrections of every node, kept for the earth
+        # potential rise and IT second fault runs
         node_vn_kv = {}
         for bus in res_1ph_max['ikss_ka']:
             node = self.power_nodes_inverted[bus]
@@ -1773,7 +1778,7 @@ class PandaPowerModel:
         self.lg_corrections = corrections
         self.lg_fault_ka = dict()
 
-        # Update nodes
+        # Step 3: fault currents with the corrected Z0, added to the node results
         for bus in res_1ph_max['ikss_ka']:
             node = self.power_nodes_inverted[bus]
             if node in self.node_results:
@@ -1827,14 +1832,16 @@ class PandaPowerModel:
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
 
     def run_earth_potentials(self, exclude=()):
-        """Earth current and earth potential rise of the earthed nodes
-        (busbar electrodes, sources earthed through RB) from the current
-        split of the return-path model for the maximum L-G current (ADR 0038
-        §3 and §5). Nodes in ``exclude`` (IT zones: no earth-fault current
-        at the first fault) get no results.
+        """Earth current and earth potential rise (EPR) of the earthed nodes
+        (ADR 0038 sections 3 and 5).
 
-        Adds the node results ``epr_v``, ``i_e_ka`` and ``epr_received_v``;
-        returns {gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}."""
+        Earthed nodes are busbars with an electrode and sources earthed
+        through RB. The values come from the return path current split for
+        the maximum L-G current. Nodes in ``exclude`` get no results (IT
+        zones: a first fault drives almost no earth current).
+
+        Adds the node results ``epr_v``, ``i_e_ka`` and ``epr_received_v``.
+        Returns ``{gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}``."""
         corrections = {g: entry for g, entry in self.lg_corrections.items() if g not in exclude}
         results = returnpath.earth_potentials(corrections, self.lg_fault_ka)
         for node, result in list(results.items()):
@@ -1853,19 +1860,23 @@ class PandaPowerModel:
         return results
 
     def run_it_second_fault(self, it_nodes, neutral_distributed, neutral_impedance):
-        """IT second fault current of the nodes ``it_nodes`` (ADR 0039).
+        """IT second fault current at the nodes ``it_nodes`` (ADR 0039).
 
-        Zs is the phase-PE loop of the minimum L-G case with the IT sources
-        solidly earthed: pandapower's impedances without the neutral earthing
-        impedance (``neutral_impedance``: gnode -> 3*Zn to remove) and with
-        the return path correction for RB = 0. I_2nd = c_min*U/(2*Zs), or
-        c_min*U0/(2*Zs) with a distributed neutral (``neutral_distributed``:
-        set of gnodes; the neutral conductor is taken with the impedance of
-        the protective conductor loop).
+        Zs is the phase to PE loop of the minimum L-G case, with the IT
+        sources taken as solidly earthed:
 
-        Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``;
-        returns {gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
-        'i_sym_min_ka'}}."""
+        * start from pandapower's impedances,
+        * remove the neutral earthing impedance (``neutral_impedance``:
+          gnode -> 3*Zn),
+        * add the return path correction for RB = 0.
+
+        I_2nd = c_min*U/(2*Zs). Where the neutral is distributed
+        (``neutral_distributed``, a set of gnodes) U0 replaces U; the neutral
+        is then taken with the impedance of the PE loop.
+
+        Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``.
+        Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
+        'i_sym_min_ka'}}``."""
         results = dict()
         nodes = {g for g in it_nodes if g in self.lg_min_impedances}
         if not nodes:

@@ -266,8 +266,11 @@ the diagnostics on each change; Vue only renders it.
 
 ### 9. Implementation notes (engine, 2026-12-08)
 
-Engine code: `gelectrical/model/earthing.py` (`EarthingModel`,
-`earthing_rules_check`), fields in `core/fields.py` and the element classes,
+Engine code: `gelectrical/model/earthing.py` (`EarthingModel`) and
+`gelectrical/model/earthingrules.py` (`earthing_rules_check`; split out on
+2026-12-09, with the generic graph queries `zones`, `zone_graph`,
+`busbars_by_node`, `node_electrodes`, `get_upstream_elements` and
+`get_check_nodes` moved to `NetworkModel`), fields in `core/fields.py` and the element classes,
 results added in `ProjectModel.update_earthing_results` after
 `PandaPowerModel.update_results`, rules merged in
 `rulescheck.electrical_rules_check`. Tests: `tests/engine/test_earthing.py`.

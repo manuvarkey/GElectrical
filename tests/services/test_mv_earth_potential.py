@@ -101,10 +101,11 @@ def test_single_point_bonding_returns_through_earth(tmp_path):
 
 def test_epr_rules(tmp_path):
     from gelectrical.core import standards
+    from gelectrical.model import earthingrules
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
     checks = {(rule[-5:-1], network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
-              for rule, ekey, voltage, limit, t_f in network.earthing.epr_checks()}
+              for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
     # No protective device upstream: maximum disconnection time (5 s)
     voltage, limit, t_f = checks[('E-14', 'B2')]
     assert t_f == 5
@@ -120,8 +121,9 @@ def test_epr_rules(tmp_path):
 
 
 def test_epr_rule_e15_with_multiple_neutral_earthing(tmp_path):
+    from gelectrical.model import earthingrules
     network, refs, node, _ = _run(_project(tmp_path, lv_board_electrode=10))
     checks = {(rule[-5:-1], network.base_elements[ekey].fields['ref']['value']): voltage
-              for rule, ekey, voltage, _limit, _t_f in network.earthing.epr_checks()}
+              for rule, ekey, voltage, _limit, _t_f in earthingrules.epr_checks(network.earthing)}
     epr = max(node('B2')['epr_v']['value'], node('B2')['epr_received_v']['value'])
     assert checks[('E-15', 'T1')] == pytest.approx(0.5*epr)

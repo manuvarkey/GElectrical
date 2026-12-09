@@ -215,7 +215,7 @@ Generated from the service registry
 | `drawing.connectivity` | query | - | Electrical nodes as sets of (element uid, port) with port positions |
 | `drawing.copy` | query | `uids` | Clipboard text (versioned JSON) of elements of one sheet |
 | `drawing.delete` | command | `uids`, `preview?`, `if_revision?` | Delete elements |
-| `drawing.earthing` | query | - | Earthing systems of the document (ADR 0037), from the topology only (no analysis): resolved system, origin and region per element; regions (``zones``: an earthing zone split at its busbar overrides) with their sources; busbar overrides |
+| `drawing.earthing` | query | - | Earthing systems of the document from the topology only, without an analysis (ADR 0037). |
 | `drawing.edit_wire` | command | `uid`, `points`, `preview?`, `if_revision?` | Replace the points of a wire |
 | `drawing.element` | query | `uid` | One element with values, field schemas and derived field state |
 | `drawing.floating_scene` | query | `sheet`, `code?`, `text?`, `orientation?`, `attachment_port?`, `fields?` | Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the attachment port at (0, 0), as the legacy floating model (preview only; nothing changes). For ``code``, ``values`` and ``field_schema`` are the new element's fields (insert-time properties) |

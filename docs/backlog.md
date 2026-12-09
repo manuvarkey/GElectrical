@@ -3,7 +3,7 @@
 Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
 · [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
 
-*Current* as of 2026-12-09. This page lists pending work, each item sized for a
+*Current* as of 2026-12-10. This page lists pending work, each item sized for a
 separate implementation pass (its own branch, and an ADR where noted). An
 item here does not authorize implementation: start one when the owner asks
 for it. Engineering result changes follow
@@ -15,7 +15,8 @@ evidence in the [validation log](migration/validation.md).
 
 ## Suggested order
 
-1. B01 Close the earthing branch.
+1. S01–S06 Earthing code structure (owner, 2026-12-10), then B01 close the
+   earthing branch.
 2. E01 Neutral current and overload rule, then E02 return path at LV.
 3. Q01 Traceable data tables and Q02 conformance suite, before the next large
    calculation change.
@@ -24,6 +25,64 @@ evidence in the [validation log](migration/validation.md).
 5. C03 Selectivity.
 6. R01–R04 Manual, release notes and distribution, once the application has
    stabilised (owner, 2026-12-01).
+
+## S. Earthing code structure (owner, 2026-12-10)
+
+Follow-up of the 2026-12-09 refactor (earthing rules split into
+`model/earthingrules.py`, generic graph queries in `NetworkModel`,
+`returnpath.solve_zone` in steps, comment style in `AGENTS.md`). Owner
+approved all items on 2026-12-10, including S06, which changes results.
+In priority order:
+
+### S01 Earthing rules as expression rules
+
+- **Scope:** an `EarthingView` per element in the rule expression context
+  (`g`), registered in `RULES_POLICY`, with values computed by the check
+  functions in `earthingrules.py`; rules E-01 to E-18 as entries of the rule
+  table; a `WARNING_RULES` caption set for the warning level; the
+  disconnection rules skip IT second-fault circuits in their match
+  expression (removes `_discard` and the separate merge).
+- **Results:** unchanged (before/after capture).
+
+### S02 Return path zones from `NetworkModel`
+
+- **Scope:** `returnpath.earth_zones` built on `NetworkModel.zones` and the
+  graph edges instead of its own pass over the elements. The graph keeps one
+  edge per node pair, as for every other topology query; parallel circuits
+  use the `parallel` field.
+- **Results:** unchanged on the test projects (none has two elements on one
+  node pair).
+
+### S03 One step for the short-circuit earthing results
+
+- **Scope:** replace the `ProjectModel.run_*` → `PandaPowerModel.run_*` →
+  `returnpath` → `EarthingModel` round trip of the earth potential rise and
+  the IT second fault with one `EarthingModel` method that reads the L-G
+  results of the power model and writes the node results.
+- **Results:** unchanged.
+
+### S04 Grid and generator anchors at their own node
+
+- **Scope:** `EarthingModel.anchors` uses the grid or generator node
+  instead of the graph terminal node, as transformers and `returnpath` do.
+- **Results:** unchanged (an IT zone without busbars stays not verifiable).
+
+### S05 Fault protection model of a device
+
+- **Scope:** one element attribute (earth-fault curve, else the line curve)
+  used by the disconnection and CPE rule expressions and by
+  `earthing.device_model`, instead of repeating the choice in each
+  expression.
+- **Results:** unchanged.
+
+### S06 One definition of the electrode resistance RA
+
+- **Scope:** `NetworkModel.gnode_res_mapping` (nearest busbar electrode by
+  path search) and `NetworkModel.node_electrodes` (electrode at the node)
+  give different RA. Settle one definition for E-08, the IT first fault and
+  the simple 3*RA correction.
+- **ADR:** required (result change), with before/after values.
+- **Results:** change; owner approved 2026-12-10.
 
 ## B. Current branch
 

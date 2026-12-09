@@ -124,19 +124,19 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                            [(3.5,None), "${parallel}#${designation}", True],
                            [(3.5,None), "${length_km}km", True],
                            [(3.5,None), "${name}", True]]
-        # Earth resistivity of this line: overrides the project value
-        # (Earthing -> soil_resistivity) when set (not 0); shown and used only
-        # for underground lines
+        # Earth resistivity of this line. When set (not 0) it replaces the
+        # project value (Earthing page). Only underground lines show and use it.
         self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
                                                               alter_structure=True)
-        # Subclasses update it once their own fields exist
+        # Subclasses decide "underground" from their own fields, so they
+        # update this flag again once those fields exist
         self.fields['soil_resistivity']['status_enable'] = Line.is_underground(self)
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
 
     def is_underground(self):
-        """Line laid underground (earth resistivity applies)"""
+        """True if the line is laid underground (its earth resistivity applies)"""
         return self.fields['type']['value'] == 'Under Ground'
 
     def update_soil_resistivity_field(self):
@@ -145,7 +145,7 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
 
     def soil_resistivity(self, project_rho):
         """Earth resistivity (Ohm.m) for the earth return of this line: its
-        own value when underground and set, otherwise the project value"""
+        own value if underground and set, else the project value"""
         own = self.fields['soil_resistivity']['value']
         return own if self.is_underground() and own > 0 else project_rho
 
@@ -255,9 +255,11 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                 'r0g': self.fields['r0g_ohm_per_km']['value']}
 
     def loop_impedance(self, case='max'):
-        """Fault loop (2*Z1 + Z0)/3 of the line for the line to ground
-        fault (Ohm, whole line, parallel circuits included): resistances at
-        20 degC (max) or at the end temperature (min, as pandapower)"""
+        """Line to earth fault loop impedance (2*Z1 + Z0)/3 of the whole line
+        (Ohm, parallel circuits included).
+
+        Resistances are taken at 20 degC for the maximum case and at the
+        conductor end temperature for the minimum case, as pandapower does."""
         r = self.sc_resistances()
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
         x_1 = self.fields['x_ohm_per_km']['value']
@@ -266,9 +268,11 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max'):
-        """Earth-fault return path section (ADR 0038): lines without return
-        conductor data are a metallic return with no earth coupling (fault
-        loop between the phase nodes, return ends joined)"""
+        """Return path section of the line (ADR 0038).
+
+        This line type has no return conductor data, so it is taken as a
+        metallic return without earth coupling: its fault loop sits between
+        the phase nodes and the return ends are joined (PHASE)."""
         from ..model.returnpath import PHASE, Section
         return Section(PHASE, self.loop_impedance(case))
 
@@ -571,13 +575,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                       alter_structure=True)
         self.fields['dfs'] = self.get_field_dict('str', 'Calculated DFs', '', 'Ca=1, Cg=1, Ci=1, Ch=1', status_inactivate=True)                                              
         self.fields['user_df'] = self.get_field_dict('float', 'Additional DF', '', 1, alter_structure=True)
-        # Earth resistivity (Line field): after the laying method it depends on
+        # Move the earth resistivity field (from Line) after the laying
+        # method, since whether it shows depends on the laying method
         self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
         
     def is_underground(self):
-        """Reference methods D1 and D2 (in the ground)"""
+        """True for reference methods D1 and D2 (cables in the ground)"""
         return self.fields['laying_type']['value'] in self.laying_types[5:7]
 
     def update_symbol(self):
@@ -690,31 +695,36 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max'):
-        """Earth-fault return path section of the cable (ADR 0038 §4).
+        """Return path section of the cable (ADR 0038 section 4).
 
-        The metallic fault loop is the loop of the short circuit model
-        (2*Z1 + Z0)/3 at 20 degC (max) or at the end temperature (min, as
-        pandapower); the earth coupling uses Carson terms with approximate
-        core spacing (resistance dominates at LV). CPE *None*: no metallic
-        return."""
+        Without a CPE the cable has no metallic return (EARTH). Otherwise it is
+        COUPLED: the metallic loop is the short circuit loop (2*Z1 + Z0)/3,
+        and the earth coupling uses Carson terms with an estimated core
+        spacing. The spacing need not be exact, because at LV the resistance
+        dominates."""
         from ..model.returnpath import EARTH, Section, section_from_loop
         code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
         if code_cpe == 0:
             return Section(EARTH, self.loop_impedance(case))
+
+        # Step 1: metallic fault loop per km (same as loop_impedance)
         r = self.sc_resistances()
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
         x_1 = self.fields['x_ohm_per_km']['value']
         x_0 = self.fields['x0g_ohm_per_km']['value']
         z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
+
+        # Step 2: estimated distance from the phase core to the return
+        # conductor (mm), by where the return conductor is
         s_ph = self.fields['conductor_cross_section']['value']
         r_c = math.sqrt(max(s_ph, 0)/math.pi)
         r_bundle = 2.42*(r_c + 1)  # Core bundle radius of a 4 core cable, mm
-        if code_cpe == 1:
+        if code_cpe == 1:  # Neutral core used as PEN
             r_r = math.sqrt(s_ph*self.fields['neutral_xsec']['value']/math.pi)
             d_cs = r_c + r_r + 2
-        elif code_cpe == 2:
+        elif code_cpe == 2:  # Additional core in the cable
             d_cs = r_c + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi) + 2
-        elif code_cpe == 4:
+        elif code_cpe == 4:  # Separate conductor laid alongside
             d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
         else:  # Armour (3), armour with external CPE (5)
             d_cs = r_bundle + 2
@@ -988,10 +998,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['max_i_ka']['value'] = Imax/1000
         self.fields['df']['value'] = round(self.fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
         self.fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
-        # Current rating of the neutral conductor of one circuit (ADR 0040):
-        # phase table rating times the neutral size, with the derating of
-        # the cable. Consistent with the sizing above, where the phase rating
-        # is limited to Imax*neutral_xsec/(3*h) when the neutral governs.
+        # Neutral rating of one circuit (ADR 0040): the phase table rating
+        # scaled by the neutral size and derated like the cable. This matches
+        # the sizing above, which caps the phase rating at
+        # Imax*neutral_xsec/(3*h) when the neutral is the limit.
         if neutral_xsec_times > 0:
             self.neutral_rating_ka = Imax_phase*neutral_xsec_times*self.fields['df']['value']/1000
         else:
@@ -1043,8 +1053,8 @@ Use this element for overhead lines where parameters of the line are not known b
                                     'line_custom_ug1.svg',
                                     'line_custom_ug2.svg',
                                     'line_custom_ug3.svg']
-        # Screen bonding of single core cables (ADR 0038 §4): only both ends
-        # bonding makes the screens a return path
+        # Screen bonding of single core cables (ADR 0038 section 4). Only
+        # screens bonded at both ends carry fault current back.
         self.bonding_list = ['Both ends', 'Single point', 'Cross-bonded']
         self.screen_materials = ['Copper', 'Aluminium']
         self.screen_permittivity = 2.5  # XLPE insulation between core and screen
@@ -1113,7 +1123,7 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['bonding'] = self.get_field_dict('str', 'Screen bonding', '', self.bonding_list[0],
                                                      selection_list=self.bonding_list,
                                                      alter_structure=True, status_enable=False)
-        # Earth resistivity (Line field): kept after the geometry fields
+        # Move the earth resistivity field (from Line) after the geometry fields
         self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
@@ -1190,29 +1200,36 @@ Use this element for overhead lines where parameters of the line are not known b
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max'):
-        """Earth-fault return path section (ADR 0038).
+        """Return path section of the line (ADR 0038).
 
-        Earth return geometries, *Ground return* and screens not bonded at
-        both ends have no metallic return. The armour of the 3-core cable
-        and the screens of single core cables bonded at both ends couple
-        with earth (Carson terms; phase to return distance: armour radius,
-        geometric mean distance to the three screens). Overhead neutral
-        returns stay a metallic return without earth coupling."""
+        * EARTH (no metallic return): earth return geometries, *Ground
+          return*, and screens not bonded at both ends.
+        * COUPLED: the armour of the 3-core cable and the screens of single
+          core cables bonded at both ends. The phase to return distance is
+          the armour radius, or the mean distance to the three screens.
+        * PHASE: overhead lines with a neutral return (metallic return,
+          earth coupling ignored)."""
         from ..model.returnpath import EARTH, PHASE, Section, section_from_loop
         code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
         z_m = self.loop_impedance(case)
+
+        # Step 1: geometries with only an earth return
         if code in (0, 1, 2):
             return Section(EARTH, z_m)
         if code in (3, 4, 5, 6) and self.fields['cpe']['value'] == 'Ground return':
             return Section(EARTH, z_m)
         if code in (7, 8) and self.fields['bonding']['value'] != self.bonding_list[0]:
             return Section(EARTH, z_m)
+
+        # Step 2: phase to return distance (mm) of the coupled geometries
         if code == 6:
             d_cs = self.fields['dims_d2']['value']/2*1000
         elif code in (7, 8):
             d_cs = self.screen_distance()*1000
         else:
             return Section(PHASE, z_m)
+
+        # Step 3: coupled section from the loop per km of one circuit
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
         return section_from_loop(z_m*max(self.fields['parallel']['value'], 1)/max(self.fields['length_km']['value'], 1e-9),
                                  self.sc_resistances()['r']*k_t, self.fields['conductor_cross_section']['value'], d_cs,
@@ -1234,8 +1251,8 @@ Use this element for overhead lines where parameters of the line are not known b
         self.calculate_parameters()
 
     def project_settings_changed(self, project_settings):
-        """The impedances use the project earth resistivity when the line
-        has none of its own"""
+        """Recalculate: the impedances use the project earth resistivity when
+        the line has none of its own"""
         Line.project_settings_changed(self, project_settings)
         self.calculate_parameters()
             

@@ -29,7 +29,7 @@ from ..core import constants
 from ..core.expressions import ExpressionNotAllowed, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
-from .earthing import FAIL, earthing_rules_check
+from .earthingrules import FAIL, earthing_rules_check
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -200,7 +200,7 @@ electrical_rules = {
 
 }
 
-# Disconnection rules replaced by the IT second fault rules in IT zones
+# Disconnection rules; in IT zones rules E-17 and E-18 replace them
 DISCONNECTION_RULES = ('Automatic disconnection time of line < X s', 'Automatic disconnection time of load < X s')
 
 def rules_check(network, sim_settings, rules_settings, rules):
@@ -361,25 +361,37 @@ def rules_check(network, sim_settings, rules_settings, rules):
     return results_dict_pass, results_dict_fail
 
 def electrical_rules_check(network, sim_settings, rules_settings):
-    """Helper function to call electrical rules check"""
-    results_dict_pass, results_dict_fail = rules_check(network, sim_settings, rules_settings, electrical_rules)
-    # Earthing rules E-01 to E-13 (ADR 0037), E-17 and E-18 (ADR 0039)
-    results_dict_warning = dict()
+    """Run the expression rules and the earthing rules; return the messages
+    for the diagnostics view"""
+    # Step 1: expression rules of this module
+    passed, failed = rules_check(network, sim_settings, rules_settings, electrical_rules)
+    warnings = dict()
+
     if network.earthing is not None:
-        # Lines and loads of IT zones: second fault rules E-17 and E-18 in
-        # place of the disconnection rules (ADR 0039)
-        second_fault = set(network.earthing.second_fault_elements())
-        for caption in DISCONNECTION_RULES:
-            for target in (results_dict_pass, results_dict_fail):
-                if caption in target:
-                    target[caption] -= second_fault
-                    if not target[caption]:
-                        del target[caption]
+        # Step 2: in IT zones the second fault rules E-17 and E-18 check the
+        # disconnection of lines and loads, so drop the disconnection rules
+        # for those elements (ADR 0039)
+        _discard(passed, failed, DISCONNECTION_RULES, network.earthing.second_fault_elements())
+
+        # Step 3: add the earthing rules. A failed rule is an error or a
+        # warning depending on its level.
         for caption, entry in earthing_rules_check(network, network.earthing).items():
             if entry['pass']:
-                results_dict_pass[caption] = entry['pass']
+                passed[caption] = entry['pass']
             if entry['fail']:
-                target = results_dict_fail if entry['level'] == FAIL else results_dict_warning
+                target = failed if entry['level'] == FAIL else warnings
                 target[caption] = entry['fail']
-    message_data = get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning)
-    return message_data
+
+    return get_message_data_struct(network, passed, failed, warnings)
+
+
+def _discard(passed, failed, captions, ekeys):
+    """Remove ``ekeys`` from the results of the rules ``captions``; a rule
+    left with no elements is removed"""
+    ekeys = set(ekeys)
+    for results in (passed, failed):
+        for caption in captions:
+            if caption in results:
+                results[caption] -= ekeys
+                if not results[caption]:
+                    del results[caption]

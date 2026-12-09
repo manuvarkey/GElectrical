@@ -149,10 +149,11 @@ def get_field_dict(field_type, caption, unit, value,
     return field_dict
 
 def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_VALUES):
-    """Earthing fields of a source (ADR 0037): the earthing system of each
-    supplied side (``earthing_system`` + suffix), the IT first-fault data and
-    the distributed neutral of the IT second fault (ADR 0039).
-    Only grids offer TN-C-S (``values``)"""
+    """Earthing fields of a source (ADR 0037 and 0039).
+
+    One ``earthing_system`` field per supplied side (code + suffix), plus the
+    IT data: insulation monitor, leakage capacitance and distributed
+    neutral. ``values`` is the system list; only grids offer TN-C-S."""
     fields = {'head_earthing': get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)}
     for suffix in suffixes:
         caption = 'Earthing system' + {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}[suffix]
@@ -173,14 +174,16 @@ def busbar_earthing_field():
                           selection_list=list(constants.EARTHING_BUSBAR_VALUES), status_inactivate=False)
 
 def circuit_type_field():
-    """Circuit type override of a protective device for the disconnection
-    time of the circuit it protects (ADR 0037; on lines before 2026-12-08,
-    where stored values are ignored)"""
+    """Circuit type of a protective device, used for the disconnection time
+    of the circuit it protects (ADR 0037). *Auto* classifies the circuit
+    from what it feeds. Before 2026-12-08 this field was on lines; values
+    stored there are ignored."""
     return get_field_dict('str', 'Circuit type', '', constants.CIRCUIT_TYPE_AUTO,
                           selection_list=list(constants.CIRCUIT_TYPES), status_inactivate=False)
 
 def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
-    """Supply type of a load for the disconnection time (ADR 0037)"""
+    """Supply type of a load (socket outlets or fixed equipment); sets the
+    disconnection time of its final circuit (ADR 0037)"""
     return get_field_dict('str', 'Supply type', '', default,
                           selection_list=list(constants.SUPPLY_TYPES), status_inactivate=False)
 
@@ -396,13 +399,14 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
                                              'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
 
-                             # Earthing systems and disconnection times (ADR 0037); before the
-                             # 2026-12-08 review on the Rules Check page (stored values there are dropped)
+                             # Earthing systems and disconnection times (ADR 0037). Before
+                             # 2026-12-08 these were on the Rules Check page; values stored
+                             # there are dropped.
                              'Earthing':{'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=[s for s in constants.EARTHING_SYSTEMS if s != 'TN-C-S'], status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
                                         'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='UL for the TT and IT touch voltage checks.\n50 V: normal conditions\n25 V: special locations'),
                                         'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='TT circuits protected by overcurrent devices with all parts bonded (Table 41.1 note).'),
-                                        # Project earth resistivity: used by every line whose own
-                                        # 'soil_resistivity' is 0 or hidden (not underground)
+                                        # Project earth resistivity. A line uses it unless it has its
+                                        # own 'soil_resistivity' (set and underground).
                                         'soil_resistivity' : get_field_dict('float', 'Earth resistivity', 'Ohm.m', 100, status_inactivate=False, tooltip='Earth resistivity for all lines. An underground line with its own value overrides it.'),
                                         'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
                                         'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
