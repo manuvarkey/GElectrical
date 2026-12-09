@@ -732,6 +732,11 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .sch-svg {
   display: block;
+  /* Lay text out with unrounded glyph advances and no kerning, as the
+     backend measures it: at small screen sizes the browser otherwise rounds
+     each advance up and labels run past their element boxes */
+  text-rendering: geometricPrecision;
+  font-kerning: none;
   font-family: var(--gel-drawing-font, osifont), osifont, var(--eui-font-sans, sans-serif);
 }
 .sch-desk {
