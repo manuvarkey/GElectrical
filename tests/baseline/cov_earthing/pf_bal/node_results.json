@@ -680,7 +680,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.025154303172427485
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -696,7 +696,23 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.022758608219429266
+   "value": 21.45305717578524
+  },
+  "ikss_ka_2nd_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (IT 2nd fault, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 18.57889250307006
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -745,6 +761,38 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "it_exposed_parts": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IT exposed parts",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Interconnected"
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -810,7 +858,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.025154303172427485
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -826,7 +874,23 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.022758608219429266
+   "value": 21.45305717578524
+  },
+  "ikss_ka_2nd_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (IT 2nd fault, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 18.57889250307006
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -875,6 +939,38 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "it_exposed_parts": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IT exposed parts",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Interconnected"
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -940,7 +1036,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.024697014149180956
+   "value": 1.3433275214246376
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -956,7 +1052,23 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.022119691900933564
+   "value": 0.7826057275341627
+  },
+  "ikss_ka_2nd_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (IT 2nd fault, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.6777564411917875
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1005,6 +1117,38 @@
    "type": "float",
    "unit": "kA",
    "value": 3.824686445993859
+  },
+  "it_exposed_parts": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IT exposed parts",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Interconnected"
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1186,6 +1330,54 @@
    "unit": "%",
    "value": 0.0
   },
+  "epr_received_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "EPR (L-G faults elsewhere, max)",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 250.45243474864353
+  },
+  "epr_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "EPR (L-G fault here)",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "i_e_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earth current (L-G fault here)",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
+  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1200,7 +1392,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.005031458529432151
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1216,7 +1408,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004552270212022338
+   "value": 21.45305717578524
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1265,6 +1457,22 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1330,7 +1538,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.005031458529432151
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1346,7 +1554,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004552270212022338
+   "value": 21.45305717578524
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1395,6 +1603,22 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1460,7 +1684,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.005031458529432151
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1476,7 +1700,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004552270212022338
+   "value": 21.45305717578524
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1525,6 +1749,22 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1590,7 +1830,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004987130096305292
+   "value": 0.005009048694972764
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1606,7 +1846,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004490011074608389
+   "value": 0.00452071950992925
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1655,6 +1895,22 @@
    "type": "float",
    "unit": "kA",
    "value": 1.6197735875188521
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1720,7 +1976,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.005031458529432151
+   "value": 26.888158673188386
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1736,7 +1992,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004552270212022338
+   "value": 21.45305717578524
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1785,6 +2041,22 @@
    "type": "float",
    "unit": "kA",
    "value": 60.9939979939562
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1850,7 +2122,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004987130096305292
+   "value": 0.005009048694972764
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1866,7 +2138,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.004490011074608389
+   "value": 0.00452071950992925
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1915,6 +2187,22 @@
    "type": "float",
    "unit": "kA",
    "value": 1.6197735875188521
+  },
+  "lg_return_path": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G return path",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Return path model"
   },
   "vm_pu": {
    "alter_structure": false,

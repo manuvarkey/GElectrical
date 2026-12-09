@@ -450,6 +450,28 @@
    ]
   ],
   [
+   "Neutral current < Neutral conductor rating\nElements: W4, W3, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: G1, T1",
    [
     [

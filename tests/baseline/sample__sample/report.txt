@@ -568,6 +568,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -853,9 +856,6 @@ cross-sectional area
 | 26
 | D2
 | 0.6 m
-| 27
-| Soil resistivity
-| 100 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -993,6 +993,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1130,6 +1133,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1267,6 +1273,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W5 - Bus Trunking
 | Sl.No.
 | Description
@@ -2605,15 +2614,27 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | % P Loss (max)
 | 0.06 %
 | 12
+| I (max phase)
+| [0.0036 | μ: 0.0055 | 0.0074]
+| 13
+| I (max phase) (max)
+| 0.0074 kA
+| 14
+| IN
+| [0.0 | μ: 0.0 | 0.0]
+| 15
+| IN (max)
+| 0.0 kA
+| 16
 | Vn
 | 11.0 kV
-| 13
+| 17
 | Earthing system
 | TN-S (from G1)
-| 14
+| 18
 | Disconnection time limit
 | 5 s
-| 15
+| 19
 | Disconnection time basis
 | circuit above 1 kV: maximum disconnection time
 W2 - LV Cable (IEC)
@@ -2656,15 +2677,27 @@ Pc: [0.0001 | μ: 0.0007 | 0.0014]
 | % P Loss (max)
 | 0.16 %
 | 12
+| I (max phase)
+| [0.0007 | μ: 0.0034 | 0.0071]
+| 13
+| I (max phase) (max)
+| 0.0071 kA
+| 14
+| IN
+| [0.0 | μ: 0.0 | 0.0]
+| 15
+| IN (max)
+| 0.0 kA
+| 16
 | Vn
 | 0.415 kV
-| 13
+| 17
 | Earthing system
 | TN-S (from T1)
-| 14
+| 18
 | Disconnection time limit
 | 5 s
-| 15
+| 19
 | Disconnection time basis
 | TN, distribution circuit, In 63 A: distribution time
 W3 - LV Cable (IEC)
@@ -2707,15 +2740,27 @@ Pc: [0.0108 | μ: 0.0171 | 0.0249]
 | % P Loss (max)
 | 3.19 %
 | 12
+| I (max phase)
+| [0.0566 | μ: 0.0897 | 0.1303]
+| 13
+| I (max phase) (max)
+| 0.1303 kA
+| 14
+| IN
+| [0.0001 | μ: 0.0004 | 0.0007]
+| 15
+| IN (max)
+| 0.0007 kA
+| 16
 | Vn
 | 0.415 kV
-| 13
+| 17
 | Earthing system
 | TN-S (from T1)
-| 14
+| 18
 | Disconnection time limit
 | 0.4 s
-| 15
+| 19
 | Disconnection time basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W4 - LV Cable (IEC)
@@ -2758,15 +2803,27 @@ Pc: [0.0107 | μ: 0.0167 | 0.0241]
 | % P Loss (max)
 | 0.55 %
 | 12
+| I (max phase)
+| [0.0566 | μ: 0.0897 | 0.1303]
+| 13
+| I (max phase) (max)
+| 0.1303 kA
+| 14
+| IN
+| [0.0001 | μ: 0.0004 | 0.0007]
+| 15
+| IN (max)
+| 0.0007 kA
+| 16
 | Vn
 | 0.415 kV
-| 13
+| 17
 | Earthing system
 | TN-S (from T1)
-| 14
+| 18
 | Disconnection time limit
 | 0.4 s
-| 15
+| 19
 | Disconnection time basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W5 - Bus Trunking
@@ -2809,15 +2866,27 @@ Pc: [0.011 | μ: 0.0179 | 0.0264]
 | % P Loss (max)
 | 0.1 %
 | 12
+| I (max phase)
+| [0.0972 | μ: 0.1624 | 0.228]
+| 13
+| I (max phase) (max)
+| 0.228 kA
+| 14
+| IN
+| [0.04 | μ: 0.0696 | 0.1061]
+| 15
+| IN (max)
+| 0.1061 kA
+| 16
 | Vn
 | 0.415 kV
-| 13
+| 17
 | Earthing system
 | TN-S (from T1)
-| 14
+| 18
 | Disconnection time limit
 | 5 s
-| 15
+| 19
 | Disconnection time basis
 | TN, distribution circuit, In 80 A: distribution time
 X1 - Load 3ph

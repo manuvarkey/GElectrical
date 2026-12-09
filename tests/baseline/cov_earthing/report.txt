@@ -315,6 +315,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 G2 - External Grid
 | Sl.No.
 | Description
@@ -367,6 +370,9 @@ G2 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 G3 - External Grid
 | Sl.No.
 | Description
@@ -419,6 +425,9 @@ G3 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 G4 - Generator
 | Sl.No.
 | Description
@@ -1097,6 +1106,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 31
 | Additional leakage capacitance (IT)
 | 1.0 uF
+| 32
+| Neutral distributed (IT)
+| False
 T3 - Transformer
 | Sl.No.
 | Description
@@ -1742,10 +1754,10 @@ W5 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 35.451 Ohm/km
+| 9.011 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 2.2 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1760,7 +1772,7 @@ W5 - LV Cable (IEC)
 | 0.287 kA
 | 20
 | Isc cpe (1s)
-| 0.287 kA
+| 0.0 kA
 | 21
 | DF
 | 1
@@ -1789,7 +1801,7 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| None
 |
 | Installation
 |
@@ -1866,10 +1878,10 @@ W6 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 35.451 Ohm/km
+| 9.011 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 2.2 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1884,7 +1896,7 @@ W6 - LV Cable (IEC)
 | 0.287 kA
 | 20
 | Isc cpe (1s)
-| 0.287 kA
+| 0.0 kA
 | 21
 | DF
 | 1
@@ -1913,7 +1925,7 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| None
 |
 | Installation
 |
@@ -2684,16 +2696,16 @@ Nodes
 | 26.50
 | 20.27
 | 60.99
-| 0.03
-| 0.02
+| 26.89
+| 21.45
 | 9
 | 0.415
 | 0.05
 | 2.65
 | 1.55
 | 3.82
-| 0.02
-| 0.02
+| 1.34
+| 0.78
 | 10
 | 11.000
 | 0.00
@@ -2708,23 +2720,23 @@ Nodes
 | 26.50
 | 20.27
 | 60.99
-| 0.01
-| 0.00
+| 26.89
+| 21.45
 | 12
 | 0.415
 | 0.00
 | 26.50
 | 20.27
 | 60.99
-| 0.01
-| 0.00
+| 26.89
+| 21.45
 | 13
 | 0.415
 | 0.12
 | 1.12
 | 0.65
 | 1.62
-| 0.00
+| 0.01
 | 0.00
 | 14
 | 0.415
@@ -2732,15 +2744,15 @@ Nodes
 | 26.50
 | 20.27
 | 60.99
-| 0.01
-| 0.00
+| 26.89
+| 21.45
 | 15
 | 0.415
 | 0.12
 | 1.12
 | 0.65
 | 1.62
-| 0.00
+| 0.01
 | 0.00
 | 16
 | 0.415
@@ -2780,16 +2792,16 @@ Nodes
 | 26.50
 | 20.27
 | 60.99
-| 0.03
-| 0.02
+| 26.89
+| 21.45
 | 21
 | 0.415
 | 0.00
 | 26.50
 | 20.27
 | 60.99
-| 0.01
-| 0.00
+| 26.89
+| 21.45
 | 22
 | 0.415
 | nan
@@ -2938,11 +2950,14 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.01 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 21.45 kA
 12 - Network Node
 | Sl.No.
 | Description
@@ -2966,11 +2981,14 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.01 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 21.45 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -2994,9 +3012,12 @@ Analysis results
 | Isc (pk, max)
 | 1.62 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 0.01 kA
+| 9
 | Isc (L-G, min)
 | 0.0 kA
 14 - Network Node
@@ -3022,11 +3043,14 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.01 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 21.45 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -3050,9 +3074,12 @@ Analysis results
 | Isc (pk, max)
 | 1.62 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 0.01 kA
+| 9
 | Isc (L-G, min)
 | 0.0 kA
 16 - Network Node
@@ -3218,11 +3245,20 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 21.45 kA
+| 10
+| Isc (IT 2nd fault, min)
+| 18.58 kA
+| 11
+| IT exposed parts
+| Interconnected
 21 - Network Node
 | Sl.No.
 | Description
@@ -3246,11 +3282,23 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.01 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
+| 21.45 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
 | 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 250.0 V
 22 - Network Node
 | Sl.No.
 | Description
@@ -3442,11 +3490,20 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 21.45 kA
+| 10
+| Isc (IT 2nd fault, min)
+| 18.58 kA
+| 11
+| IT exposed parts
+| Interconnected
 9 - Network Node
 | Sl.No.
 | Description
@@ -3470,11 +3527,20 @@ Analysis results
 | Isc (pk, max)
 | 3.82 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.34 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 0.78 kA
+| 10
+| Isc (IT 2nd fault, min)
+| 0.68 kA
+| 11
+| IT exposed parts
+| Interconnected
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -3560,21 +3626,30 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
-| Isc (L-G, min)
-| 0.02 kA
+| Isc (L-G, max)
+| 26.89 kA
 | 9
+| Isc (L-G, min)
+| 21.45 kA
+| 10
+| Isc (IT 2nd fault, min)
+| 18.58 kA
+| 11
+| IT exposed parts
+| Interconnected
+| 12
 | Earthing system
 | IT (from T2)
-| 10
+| 13
 | IT: capacitance to earth
 | 1.0 uF
-| 11
+| 14
 | IT: first fault current Id
 | 0.225808 A
-| 12
+| 15
 | IT: touch voltage RA x Id
 | 2.25808 V
 B4 - Bus Bar
@@ -3600,12 +3675,24 @@ B4 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
-| Isc (L-G, max)
-| 0.01 kA
+| L-G return path
+| Return path model
 | 8
-| Isc (L-G, min)
-| 0.0 kA
+| Isc (L-G, max)
+| 26.89 kA
 | 9
+| Isc (L-G, min)
+| 21.45 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 250.0 V
+| 13
 | Earthing system
 | TT (from T3)
 B5 - Bus Bar

@@ -102,6 +102,9 @@ In priority order:
 
 ### B01 Close `feat/earthing-systems`
 
+- **Status:** done 2026-12-10 except the merge (baseline re-captured with
+  owner approval, Python tests, `npm run check`, e2e, page order test);
+  merge to `master` pending.
 - **Scope:** re-capture the regression baseline for the *Earthing* settings
   page move (deferred by the owner until the open fixes are in); restore
   drawings, `status.json` and `environment.json` after the capture as in the
@@ -116,7 +119,7 @@ In priority order:
 ### E01 Neutral current and overload rule
 
 - **Status:** implemented 2026-12-08 on `feat/earthing-systems`; baseline
-  update pending owner approval (with B01).
+  updated 2026-12-10 (B01).
 - **ADR:** [0040](decisions/0040-neutral-current-and-overload.md).
 - **Scope:** read `res_line_3ph.i_n_ka` (and from/to values) into the line
   results of the asymmetric power flow, with diversity and time series
@@ -128,8 +131,7 @@ In priority order:
 ### E02 Earth-fault return path, LV
 
 - **Status:** implemented 2026-12-08 on `feat/earthing-systems` (radial
-  return-path model, no TN/TT shortcut); baseline update pending owner
-  approval (with B01).
+  return-path model, no TN/TT shortcut); baseline updated 2026-12-10 (B01).
 - **ADR:** [0038](decisions/0038-earth-fault-return-path-and-epr.md),
   implementation step 1.
 - **Scope:** Z_cs and Z_ss with earth terms for the IEC cable return paths
@@ -146,8 +148,9 @@ In priority order:
 
 - **Status:** implemented 2026-12-09 on `feat/earthing-systems` (MV zones in
   the nodal network, screened single core formations, EPR, E-14, E-15 with
-  IS 3043:2026 Table 2); coverage project with an MV chain and baseline
-  update pending (with B01).
+  IS 3043:2026 Table 2); baseline updated 2026-12-10 (B01). Open: a
+  coverage project with an MV chain (the MV case is covered by
+  `tests/services/test_mv_earth_potential.py` only).
 - **ADR:** 0038, implementation step 2.
 - **Scope:** *Line (Custom Geometry)*: underground 3-core with armour in
   parallel with earth, single-core trefoil and flat formations with screens,
@@ -172,7 +175,7 @@ In priority order:
 ### E05 IT second fault
 
 - **Status:** implemented 2026-12-09 on `feat/earthing-systems`; baseline
-  update pending owner approval (with B01).
+  updated 2026-12-10 (B01).
 - **ADR:** [0039](decisions/0039-it-second-fault.md); after E02.
 - **Scope:** *Neutral distributed* on IT sources; Zs from the return-path
   model with the IT source neutral solidly earthed; I_2nd = U/(2·Zs) or

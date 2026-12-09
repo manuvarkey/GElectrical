@@ -294,4 +294,16 @@ mod tests {
         }
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    #[test]
+    fn backend_messages_keep_key_order() {
+        // Project settings pages arrive as a JSON object; the shell parses
+        // each backend line into a Value, so serde_json needs the
+        // preserve_order feature to keep the page order of the backend
+        let line = r#"{"result":{"Information":{},"Simulation":{},"Earthing":{},"Rules Check":{},"Report":{}}}"#;
+        let message: serde_json::Value = serde_json::from_str(line).unwrap();
+        let pages: Vec<&str> = message["result"].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(pages, ["Information", "Simulation", "Earthing", "Rules Check", "Report"]);
+        assert_eq!(serde_json::to_string(&message).unwrap(), line);
+    }
 }

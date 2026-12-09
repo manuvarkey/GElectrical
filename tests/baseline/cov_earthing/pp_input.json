@@ -441,13 +441,13 @@
      "max_i_ka": 0.018,
      "name": "W5",
      "parallel": 1,
-     "r0_ohm_per_km": 29.63,
+     "r0_ohm_per_km": 7.555,
      "r_ohm_per_km": 7.407,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 23):1|(0, 24):0]",
      "type": "cs",
-     "x0_ohm_per_km": 0.4,
+     "x0_ohm_per_km": 2.2,
      "x_ohm_per_km": 0.1
     },
     "5": {
@@ -465,13 +465,13 @@
      "max_i_ka": 0.018,
      "name": "W6",
      "parallel": 1,
-     "r0_ohm_per_km": 29.63,
+     "r0_ohm_per_km": 7.555,
      "r_ohm_per_km": 7.407,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 26):1|(0, 27):0]",
      "type": "cs",
-     "x0_ohm_per_km": 0.4,
+     "x0_ohm_per_km": 2.2,
      "x_ohm_per_km": 0.1
     },
     "6": {

@@ -130,6 +130,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -753,6 +756,9 @@ in the ground
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -1616,15 +1622,21 @@ W1 - LV Cable (IEC)
 | % P Loss
 | 0.4 %
 | 10
+| I (max phase)
+| 0.0014 kA
+| 11
+| IN
+| 0.0 kA
+| 12
 | Vn
 | 0.415 kV
-| 11
+| 13
 | Earthing system
 | TN-S (from G1)
-| 12
+| 14
 | Disconnection time limit
 | 5 s
-| 13
+| 15
 | Disconnection time basis
 | TN, final circuit, socket outlets, no protective device: distribution time
 W2 - LV Cable (IEC)
@@ -1659,15 +1671,21 @@ W2 - LV Cable (IEC)
 | % P Loss
 | 0.65 %
 | 10
+| I (max phase)
+| 0.014 kA
+| 11
+| IN
+| 0.0001 kA
+| 12
 | Vn
 | 0.415 kV
-| 11
+| 13
 | Earthing system
 | TN-S (from G1)
-| 12
+| 14
 | Disconnection time limit
 | 5 s
-| 13
+| 15
 | Disconnection time basis
 | TN, final circuit, socket outlets, no protective device: distribution time
 W3 - LV Cable (IEC)
@@ -1702,15 +1720,21 @@ W3 - LV Cable (IEC)
 | % P Loss
 | 2.44 %
 | 10
+| I (max phase)
+| 0.0042 kA
+| 11
+| IN
+| 0.0042 kA
+| 12
 | Vn
 | 0.415 kV
-| 11
+| 13
 | Earthing system
 | TN-S (from G1)
-| 12
+| 14
 | Disconnection time limit
 | 5 s
-| 13
+| 15
 | Disconnection time basis
 | TN, final circuit, socket outlets, no protective device: distribution time
 W4 - LV Cable (IEC)
@@ -1745,15 +1769,21 @@ W4 - LV Cable (IEC)
 | % P Loss
 | 3.95 %
 | 10
+| I (max phase)
+| 0.0431 kA
+| 11
+| IN
+| 0.0431 kA
+| 12
 | Vn
 | 0.415 kV
-| 11
+| 13
 | Earthing system
 | TN-S (from G1)
-| 12
+| 14
 | Disconnection time limit
 | 5 s
-| 13
+| 15
 | Disconnection time basis
 | TN, final circuit, socket outlets, no protective device: distribution time
 W5 - LV Cable (IEC)
@@ -1788,15 +1818,21 @@ W5 - LV Cable (IEC)
 | % P Loss
 | 1.72 %
 | 10
+| I (max phase)
+| 0.0141 kA
+| 11
+| IN
+| 0.0001 kA
+| 12
 | Vn
 | 0.415 kV
-| 11
+| 13
 | Earthing system
 | TN-S (from G1)
-| 12
+| 14
 | Disconnection time limit
 | 5 s
-| 13
+| 15
 | Disconnection time basis
 | TN, final circuit, socket outlets, no protective device: distribution time
 X1 - Load 3ph

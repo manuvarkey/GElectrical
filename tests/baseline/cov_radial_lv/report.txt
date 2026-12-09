@@ -160,6 +160,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 K4 - Contactor
 | Sl.No.
 | Description
@@ -846,9 +849,6 @@ cross-sectional area
 | 26
 | D2
 | 0.6 m
-| 27
-| Soil resistivity
-| 100 Ohm.m
 W3 - Bus Trunking
 | Sl.No.
 | Description
@@ -1016,6 +1016,9 @@ W4 - Line
 | 27
 | Damage curve
 |
+| 28
+| Earth resistivity
+| 0 Ohm.m
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description

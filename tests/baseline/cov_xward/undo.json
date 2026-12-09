@@ -83,7 +83,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -121,7 +121,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -159,7 +159,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -215,7 +215,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -295,7 +295,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -333,7 +333,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -371,7 +371,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -409,7 +409,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -465,7 +465,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -503,7 +503,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -541,7 +541,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -621,7 +621,7 @@
   {
    "label": "Undo Add draw element at '6'",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -659,7 +659,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 142,
+    "differences_vs_initial": 144,
     "sheets": [
      [
       [
@@ -699,7 +699,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -737,7 +737,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -775,7 +775,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -855,7 +855,7 @@
   {
    "label": "Undo Add draw element at '6'",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -893,7 +893,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 110,
+    "differences_vs_initial": 112,
     "sheets": [
      [
       [
@@ -942,8 +942,10 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_btm",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_top",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/name",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_min",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_b",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_grid",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/ref/value",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rx_max",
@@ -977,9 +979,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/name",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/pcurve_g",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/pcurve_l",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/poles",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/prot_0_curve_type",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/prot_curve_type"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/poles"
  ],
  "undo_all_restores_initial": false
 }

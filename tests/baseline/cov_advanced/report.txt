@@ -186,6 +186,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 K8 - Changeover switch
 | Sl.No.
 | Description

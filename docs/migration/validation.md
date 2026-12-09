@@ -2508,3 +2508,17 @@ IS/IEC 60479-1 Table 1 and Figure 20 (supplied by the owner, 2026-12-09).
 | `pixi run -e test test` | 833 passed, 13 skipped, 25 xfailed, 30 failed (the same stored-baseline comparisons as before the work) |
 | Baseline update | **not done** (pending owner approval with B01) |
 | Not run | `npm run check`, `npm run e2e` (no frontend change) |
+
+## 2026-12-10 — B01 baseline update and branch close checks
+
+Owner approval of the baseline update for ADRs 0037 to 0042 (2026-12-10).
+
+| Check | Result |
+| --- | --- |
+| Fresh capture (`baseline-capture --out <scratch>`) against `tests/baseline/` | Same file set. Differences: `results.json` and `rules.json` (earthing rules, per-circuit time limits, neutral current, L-G with the return path), `node_results.json` (EPR, IT second fault, return path basis), `sc.json` and `pp_input.json` of `cov_earthing` (custom geometry Z0, ADR 0038), `topology.json` RA of `cov_earthing` and `cov_multisheet` (ADR 0042), `model.json`, `undo.json`, `d8.json` and `report.txt` (settings page move, new fields). Environment: machine, fonts and lock hash only |
+| Baseline update | data files copied from the capture; drawing PNGs, `status.json` and `environment.json` restored from `tests/baseline/`; `baseline_reason` extended |
+| `pixi run -e test test` | 863 passed, 13 skipped, 25 xfailed, 0 failed |
+| `npm run check` | passed (format, boundary, licences, type check, Vitest 271 tests, story tests 44, builds) |
+| `npm run e2e` | 29 passed |
+| Settings page order in the shell | `cargo test --lib`: new `backend_messages_keep_key_order` passes (`serde_json` `preserve_order` keeps the backend page order through the shell's `Value` round trip) |
+| Not run | `npm run build-storybook` (no frontend change); visual check of the dialog in the Tauri window |

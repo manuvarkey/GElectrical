@@ -129,6 +129,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 Q4 - Circuit Breaker
 | Sl.No.
 | Description

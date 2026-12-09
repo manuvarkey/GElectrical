@@ -305,6 +305,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

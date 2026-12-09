@@ -2,7 +2,7 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "Automatic disconnection time of line < X s\nElements: W5, W7, W6, W4",
+    "message": "Automatic disconnection time of line < X s\nElements: W5, W7, W6",
     "type": "warning"
    },
    [
@@ -20,10 +20,6 @@
       [
        0,
        26
-      ],
-      [
-       0,
-       16
       ]
      ]
     ]
@@ -31,7 +27,7 @@
   ],
   [
    {
-    "message": "Automatic disconnection time of load < X s\nElements: X4, X5, X6, X3",
+    "message": "Automatic disconnection time of load < X s\nElements: X4, X5, X6",
     "type": "warning"
    },
    [
@@ -49,10 +45,6 @@
       [
        0,
        33
-      ],
-      [
-       0,
-       17
       ]
      ]
     ]
@@ -159,7 +151,7 @@
   ],
   [
    {
-    "message": "CPE conductor sized for minimum fault current\nElements: W5, W7, W6, W4",
+    "message": "CPE conductor sized for minimum fault current\nElements: W5, W7, W6",
     "type": "warning"
    },
    [
@@ -177,10 +169,6 @@
       [
        0,
        26
-      ],
-      [
-       0,
-       16
       ]
      ]
     ]
@@ -434,7 +422,7 @@
    ]
   ],
   [
-   "CPE conductor sized for minimum fault current\nElements: W2, W1, W3",
+   "CPE conductor sized for minimum fault current\nElements: W2, W1, W3, W4",
    [
     [
      "element",
@@ -450,6 +438,10 @@
       [
        0,
        10
+      ],
+      [
+       0,
+       16
       ]
      ]
     ]
@@ -492,6 +484,24 @@
       [
        0,
        13
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)\nElements: W4, X3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       16
+      ],
+      [
+       0,
+       17
       ]
      ]
     ]

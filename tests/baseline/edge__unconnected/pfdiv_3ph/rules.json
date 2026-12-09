@@ -161,6 +161,24 @@
    ]
   ],
   [
+   "Neutral current < Neutral conductor rating\nElements: W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: G1",
    [
     [

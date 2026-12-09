@@ -281,6 +281,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 Q0 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2093,40 +2096,40 @@ Nodes
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 4
 | 0.415
 | 0.00
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 5
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 6
 | 0.415
 | 0.50
 | 2.66
 | 1.65
 | 3.84
-| 0.02
-| 0.02
+| 1.44
+| 0.86
 | 7
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 8
 | 0.415
 | nan
@@ -2157,56 +2160,56 @@ Nodes
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 | 12
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 | 13
 | 0.415
 | 0.00
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 14
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 15
 | 0.415
 | 0.13
 | 4.65
 | 3.17
 | 6.93
-| 0.02
-| 0.02
+| 2.88
+| 1.80
 | 16
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 17
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 Load Profiles
 Day shift
 [img]
@@ -2344,11 +2347,14 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
 12 - Network Node
 | Sl.No.
 | Description
@@ -2372,11 +2378,14 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -2400,11 +2409,23 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 10.0 V
 14 - Network Node
 | Sl.No.
 | Description
@@ -2428,11 +2449,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 14 - Network Node
 | Sl.No.
 | Description
@@ -2456,11 +2480,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -2484,11 +2511,14 @@ Analysis results
 | Isc (pk, max)
 | 6.93 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.88 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.8 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -2512,11 +2542,14 @@ Analysis results
 | Isc (pk, max)
 | 6.93 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.88 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.8 kA
 16 - Network Node
 | Sl.No.
 | Description
@@ -2540,11 +2573,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 17 - Network Node
 | Sl.No.
 | Description
@@ -2568,11 +2604,23 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
+| 10
+| EPR (L-G fault here)
+| 101.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.001 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 101.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -2624,11 +2672,14 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -2652,11 +2703,14 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -2680,11 +2734,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -2708,11 +2765,14 @@ Analysis results
 | Isc (pk, max)
 | 3.84 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.44 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 0.86 kA
 7 - Network Node
 | Sl.No.
 | Description
@@ -2736,11 +2796,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 8 - Network Node
 | Sl.No.
 | Description
@@ -2820,12 +2883,24 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
-| Isc (L-G, min)
-| 0.02 kA
+| Isc (L-G, max)
+| 8.18 kA
 | 9
+| Isc (L-G, min)
+| 7.08 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 10.0 V
+| 13
 | Earthing system
 | TN-S (from T1)
 B2 - Bus Bar
@@ -2851,12 +2926,15 @@ B2 - Bus Bar
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
-| Isc (L-G, min)
-| 0.02 kA
+| Isc (L-G, max)
+| 1.93 kA
 | 9
+| Isc (L-G, min)
+| 1.17 kA
+| 10
 | Earthing system
 | TN-S (from T1)
 B3 - Bus Bar
@@ -2882,12 +2960,24 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
-| Isc (L-G, min)
-| 0.0 kA
+| Isc (L-G, max)
+| 2.48 kA
 | 9
+| Isc (L-G, min)
+| 1.53 kA
+| 10
+| EPR (L-G fault here)
+| 101.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.001 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 101.0 V
+| 13
 | Earthing system
 | TN-S (from T1)
 G1 - External Grid

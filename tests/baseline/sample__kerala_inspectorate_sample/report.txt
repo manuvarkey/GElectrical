@@ -216,6 +216,9 @@ G1 - External Grid
 | 15
 | Earthing system
 | Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 T1 - Transformer
 | Sl.No.
 | Description
@@ -413,9 +416,6 @@ cross-sectional area
 | 27
 | D3
 | 1.2 m
-| 28
-| Soil resistivity
-| 100 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -553,6 +553,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -690,6 +693,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 Bill of Quantities
 Lines
 | Sl.No.
