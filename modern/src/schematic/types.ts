@@ -20,6 +20,8 @@ export interface LabelLine {
   y: number;
   size: number;
   bold: boolean;
+  /** Measured line width; the line is drawn stretched to it (absent in older fixtures). */
+  width?: number;
 }
 
 export type Layer = { kind: "schem"; tone: Tone; items: PathItem[] } | { kind: "text"; tone: Tone; lines: LabelLine[] };

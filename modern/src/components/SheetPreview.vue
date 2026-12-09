@@ -80,11 +80,6 @@ function toggle(uid: string) {
   display: block;
   width: 100%;
   height: 100%;
-  /* Lay text out with unrounded glyph advances and no kerning, as the
-     backend measures it: at small screen sizes the browser otherwise rounds
-     each advance up and labels run past their element boxes */
-  text-rendering: geometricPrecision;
-  font-kerning: none;
   font-family: var(--gel-drawing-font, osifont), osifont, sans-serif;
   background: var(--eui-panel);
 }
