@@ -2522,3 +2522,13 @@ Owner approval of the baseline update for ADRs 0037 to 0042 (2026-12-10).
 | `npm run e2e` | 29 passed |
 | Settings page order in the shell | `cargo test --lib`: new `backend_messages_keep_key_order` passes (`serde_json` `preserve_order` keeps the backend page order through the shell's `Value` round trip) |
 | Not run | `npm run build-storybook` (no frontend change); visual check of the dialog in the Tauri window |
+
+## 2026-12-10 — Labels inside element boxes (desktop and browser)
+
+| Check | Result |
+| --- | --- |
+| Cause | the backend measures label widths with the font's own advances (46.97 units for "IS1180, EEL2"); at the small on-screen size Chromium drew 49.83 units, and WebKitGTK also ran past the box |
+| Fix | scene label lines carry their measured `width`; SVG views draw them with `textLength` and `lengthAdjust="spacing"` |
+| `modern/e2e/labels.spec.ts` | passes (no label outside its box on `sample.gepro`, `cov_earthing`); fails with 19 overflows without the fix |
+| Desktop app (WebKitGTK, `npm run tauri:dev`) | owner checked 2026-12-10: labels fit |
+| `npm run check`, `npm run e2e` | passed; 31 e2e tests passed |
