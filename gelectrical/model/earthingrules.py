@@ -276,7 +276,7 @@ def _override_allowed(data, ekey, view):
 
 def _r_a(data, ekey, view):
     """Earth electrode resistance RA at the element (0 if none given)"""
-    return data.network.gnode_res_mapping.get(data.earthing.element_node(ekey), 0) or 0
+    return data.earthing.node_ra.get(data.earthing.element_node(ekey), 0)
 
 
 def _it_u_touch_v(data, ekey, view):

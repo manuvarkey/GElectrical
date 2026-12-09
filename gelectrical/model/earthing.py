@@ -40,6 +40,7 @@ The earthing rules (E-01 to E-18) that use these answers are in
 :mod:`earthingrules`.
 """
 
+import functools
 import logging
 import math
 from collections import namedtuple
@@ -102,6 +103,7 @@ class EarthingModel:
         self.network = network
         self.settings = {code: field['value'] for code, field in project_fields['Earthing'].items()}
         self.max_disc_time = project_fields['Rules Check']['max_disc_time']['value']
+        self.frequency_hz = project_fields['Simulation']['grid_frequency']['value']
         self.default_system = self.settings['default_earthing_system']
 
         # Filled by resolve()
@@ -252,6 +254,12 @@ class EarthingModel:
                                                       stop_codes=constants.TRAFO_ELEMENT_CODES)
         return {key: element for key, element in breakers.items() if is_rcd(element)}
 
+    @functools.cached_property
+    def node_ra(self):
+        """``{gnode: RA}``: earth electrode resistance of the exposed parts
+        at each node (see :func:`returnpath.electrode_resistances`)"""
+        return returnpath.electrode_resistances(self.network, self.frequency_hz, self.settings['soil_resistivity'])
+
     def node_voltage(self, gnode):
         """Nominal voltage (kV) of a node from the last results update"""
         return self._node_voltage(gnode) if self._node_voltage else None
@@ -392,7 +400,7 @@ class EarthingModel:
 
             # Step 4: Id = U0/|Z + RA| and the touch voltage RA*Id at each point
             for ekey, node in points:
-                r_a = net.gnode_res_mapping.get(node, 0) or 0
+                r_a = self.node_ra.get(node, 0)
                 result = {'c_total_uf': c_total_uf, 'r_a': r_a, 'id_a': None, 'u_touch_v': None}
                 if abs(admittance) > 0 and r_a > 0 and vn_kv:
                     u0 = vn_kv*1000/math.sqrt(3)

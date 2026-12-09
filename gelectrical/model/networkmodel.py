@@ -64,7 +64,6 @@ class NetworkModel:
         self.gnode_element_mapping = dict()  # Maps global_node -> [element1, ..]
         self.gnode_element_mapping_inverted = dict()  # Maps element -> [global_node1, ..]
         self.gnode_df_mapping = dict()  # Maps global_node -> DF
-        self.gnode_res_mapping = dict()  # Maps global_node -> r_grid resistance applicable
         self.earthing = None  # EarthingModel of the last results update (ADR 0037)
         self.node_mapping = dict()  # Maps local_node -> global_node i.e. ('(page,element):port') -> global_node
         self.port_mapping = dict()  # Maps (page,x,y) -> global_node
@@ -101,7 +100,6 @@ class NetworkModel:
         self.port_mapping = dict()
         self.port_mapping_inverted = dict()
         self.gnode_df_mapping = dict()
-        self.gnode_res_mapping = dict()
 
         duplicate_ports_list = []
         cur_gnode_num = 1
@@ -229,7 +227,6 @@ class NetworkModel:
         disabled_sources_edges = []
         disabled_lines = []
         disabled_switches = []
-        tranformers = []
         if self.global_nodes:
             term_node_count = max(self.global_nodes) + 1
         else:
@@ -246,8 +243,6 @@ class NetworkModel:
                     disabled_lines.append(gnodes)
                 if code in constants.SWITCH_ELEMENT_CODES and element.fields['closed']['value'] == False:
                     disabled_switches.append(gnodes)
-                if code in constants.TRAFO_ELEMENT_CODES:
-                    tranformers.append(gnodes)
                 # Single port elements
                 if len(gnodes) == 1:
                     if code in constants.SUPPLY_ELEMENT_CODES:
@@ -276,44 +271,6 @@ class NetworkModel:
         self.graph_source_nodes_with_status = copy.copy(self.graph_source_nodes)
         self.graph_source_nodes_with_status -= set(disabled_sources)
 
-        # Populate self.gnode_res_mapping
-        self.gnode_res_mapping = {}
-        # Populate bus_gnodes
-        bus_gnodes = {}  # Maps gnode of element_busbar to r_grid
-        for e_code, element in self.base_elements.items():
-            if element.code == 'element_busbar' and element.fields['r_grid']['value'] != 0:
-                r_grid = element.fields['r_grid']['value']
-                gnode = self.gnode_element_mapping_inverted[e_code][0]
-                bus_gnodes[gnode] = r_grid
-        # Populate tranformers_gnodes
-        tranformers_gnodes = set(list(itertools.chain(*tranformers)))
-        # Evaluate r_grid
-        for gnode in self.global_nodes:
-            # Find all paths from current node to each source
-            r_grids = {}
-            for source in self.graph_source_nodes:
-                try:
-                    simple_paths = nx.all_simple_paths(self.graph, gnode, source)
-                    for simple_path in simple_paths:
-                        # Iterate over each gnode of path
-                        for path_gnode in simple_path:
-                            # If bus is found update and break
-                            if path_gnode in bus_gnodes:
-                                r_grids[path_gnode] = bus_gnodes[path_gnode]
-                                break
-                            # If transformer is found break
-                            # Current gnode excluded from tranformer list for cases when gnode is upstream node of transformer
-                            if path_gnode in (tranformers_gnodes - set([gnode])):
-                                break
-                except nx.NodeNotFound:
-                    continue
-            # If r_grids populated, find parallel resistance of all grids
-            if r_grids:
-                r_grids_array = np.array(list(r_grids.values()))
-                r_grid = 1/(np.sum(1/r_grids_array))
-            else:
-                r_grid = 0
-            self.gnode_res_mapping[gnode] = r_grid
         log.info('NetworkModel - build_graph - model generated')
 
     def get_elements_sorted_loc(self, mode='horz-vert'):

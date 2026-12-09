@@ -39,7 +39,6 @@ class Net:
         self.model.graph = nx.Graph()
         self.model.gnode_element_mapping_inverted = {}
         self.model.base_elements = {}
-        self.model.gnode_res_mapping = {}
         self.next_term = 1000
         self.count = 0
 
@@ -72,8 +71,10 @@ class Net:
         m = self.model
         m.graph_with_status = m.graph.copy()
         m.graph_source_nodes_with_status = set(m.graph_source_nodes)
-        m.gnode_res_mapping = {gnode: 0 for gnode in m.global_nodes}
-        m.gnode_res_mapping.update(r_grid or {})
+        # Earth electrodes: r_grid of the busbars at the given gnodes
+        for ekey, element in m.base_elements.items():
+            if element.code == 'element_busbar':
+                element.fields['r_grid']['value'] = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
         return em.EarthingModel(m, project_settings(**settings))
 
 

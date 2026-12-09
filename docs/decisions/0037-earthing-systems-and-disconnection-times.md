@@ -398,7 +398,9 @@ adds 3·RA to the zero-sequence resistance of every node whose path to its
 source reaches that busbar before a transformer (`NetworkModel`
 `gnode_res_mapping`, parallel combination of several busbars;
 `PandaPowerModel.run_linetoground_sccalc`). The minimum line-to-ground
-current feeds the disconnection rules.
+current feeds the disconnection rules. (RA is defined by
+[ADR 0042](0042-earth-electrode-resistance-ra.md) since 2026-12-10;
+`gnode_res_mapping` is removed.)
 
 Finding (2026-12-08): in TN systems, PME supplies included, the fault
 current returns through the PE/PEN conductor; earth electrodes are in

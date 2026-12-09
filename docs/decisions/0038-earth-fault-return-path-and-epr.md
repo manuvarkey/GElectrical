@@ -16,7 +16,8 @@ A busbar `r_grid` (earth electrode resistance RA) adds `3·RA` in series to
 the zero-sequence resistance of every node whose path to its source reaches
 that busbar before a transformer (`NetworkModel.gnode_res_mapping`, parallel
 combination of several busbars; L-G post-processing in
-`model/pandapower.py`, `rk0 + 3·r_grid`).
+`model/pandapower.py`, `rk0 + 3·r_grid`). (Replaced by the RA of
+[ADR 0042](0042-earth-electrode-resistance-ra.md) on 2026-12-10.)
 
 This is right only where the fault current has no metallic return to the
 source:

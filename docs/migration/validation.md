@@ -2496,3 +2496,15 @@ IS/IEC 60479-1 Table 1 and Figure 20 (supplied by the owner, 2026-12-09).
 | `pixi run -e test test` | 832 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
 | Baseline update | **not done** (pending owner approval with B01) |
 | Not run | `npm run check`, `npm run e2e` (no frontend change; new line types and fields are schema driven) |
+
+## 2026-12-10 — Earthing code structure S01–S06 (ADR 0042)
+
+| Check | Result |
+| --- | --- |
+| Refactor of 2026-12-09 (rules split, `NetworkModel` queries, comments) | baseline capture byte-identical to the capture of the previous commit (separate worktree), all 18 projects |
+| S01–S05 (expression rules, zones from the graph, one short-circuit step, grid anchors, `fault_protection_model`) | baseline capture byte-identical, all 18 projects |
+| S06 RA from metallic groups (ADR 0042) | analysis results, reports and rules identical; only the per-node RA of `topology.json` moved in `cov_earthing` (2 nodes, 50 → 0 Ω) and `cov_multisheet` (11 nodes 10/100 → 9.09 Ω, 3 switched-off nodes 10 → 0 Ω); values in the ADR |
+| `tests/engine/test_returnpath.py` | 32 passed (new: RA follows the metallic return) |
+| `pixi run -e test test` | 833 passed, 13 skipped, 25 xfailed, 30 failed (the same stored-baseline comparisons as before the work) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change) |

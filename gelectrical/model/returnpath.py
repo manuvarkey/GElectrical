@@ -492,11 +492,10 @@ def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None):
     return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {}}
 
 
-def _simple_correction(network, gnode):
-    """3*RA with RA the electrode nearest to the node: used where the
-    return path model cannot be solved"""
-    r_series = network.gnode_res_mapping.get(gnode, 0) or 0
-    return _correction(complex(3*r_series, 0), complex(3*r_series, 0))
+def _simple_correction(r_a):
+    """3*RA (RA of :func:`electrode_resistances`): used where the return
+    path model cannot be solved"""
+    return _correction(complex(3*r_a, 0), complex(3*r_a, 0))
 
 
 def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
@@ -513,20 +512,22 @@ def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
     * ``earth``: the electrode (or source RB) of each earthed node.
 
     A node without a voltage, or in a zone without a source or that cannot
-    be solved, gets the simple 3*RA correction instead."""
+    be solved, gets the simple 3*RA correction instead (RA of
+    :func:`electrode_resistances`)."""
     known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
-    results = {g: _simple_correction(network, g) for g in node_vn_kv if g not in known_nodes}
+    r_a = electrode_resistances(network, f_hz, rho_ohm_m)
+    results = {g: _simple_correction(r_a.get(g, 0)) for g in node_vn_kv if g not in known_nodes}
     electrodes = network.node_electrodes()
     for zone in earth_zones(network, known_nodes):
-        results.update(_zone_corrections(network, zone, electrodes, f_hz, rho_ohm_m))
+        results.update(_zone_corrections(network, zone, electrodes, r_a, f_hz, rho_ohm_m))
     return results
 
 
-def _zone_corrections(network, zone, electrodes, f_hz, rho_ohm_m):
+def _zone_corrections(network, zone, electrodes, r_a, f_hz, rho_ohm_m):
     """:func:`lg_corrections` entries of the nodes of one zone"""
     # Step 1: without a source there is nothing to solve against
     if not zone.sources:
-        return {g: _simple_correction(network, g) for g in zone.nodes}
+        return {g: _simple_correction(r_a.get(g, 0)) for g in zone.nodes}
 
     # Step 2: a source is earthed through the electrode at its node in
     # parallel with the RB of its grids and generators
@@ -549,7 +550,7 @@ def _zone_corrections(network, zone, electrodes, f_hz, rho_ohm_m):
                             zone_electrodes, sources)
     if solved_max is None or solved_min is None:
         log.warning('returnpath - lg_corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
-        return {g: _simple_correction(network, g) for g in zone.nodes}
+        return {g: _simple_correction(r_a.get(g, 0)) for g in zone.nodes}
     dz_max, voltages = solved_max
 
     # Step 5: the earthed nodes and their resistances, for the earth current
@@ -598,6 +599,28 @@ def metallic_groups(nodes, branches):
     return groups
 
 
+def electrode_resistances(network, f_hz, rho_ohm_m):
+    """``{gnode: RA}``: earth electrode resistance seen from each node (Ohm).
+
+    RA is the parallel resistance of all electrodes joined to the node by
+    metallic return conductors (PE, PEN, armour, screens) in the
+    in-service network; 0 if there is none. This is the electrode the
+    exposed parts at the node are earthed through (IEC 60364-4-41 411.5).
+    One definition for the TT touch voltage, the IT faults and the simple
+    3*RA correction (ADR 0042)."""
+    electrodes = network.node_electrodes()
+    results = {}
+    for zone in earth_zones(network, set(network.global_nodes)):
+        groups = metallic_groups(zone.nodes, _zone_sections(network, zone, f_hz, rho_ohm_m, 'max'))
+        by_group = {}
+        for node in zone.nodes:
+            if node in electrodes:
+                by_group.setdefault(groups.find(node), []).append(electrodes[node])
+        for node in zone.nodes:
+            results[node] = _parallel(by_group.get(groups.find(node), []))
+    return results
+
+
 def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
     """Return path of the IT second fault (ADR 0039 sections 1 and 3).
 
@@ -609,9 +632,10 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
     * ``interconnected``: True if the node's return conductors reach a
       source without passing through earth (exposed parts interconnected).
     * ``r_a``: otherwise the exposed parts are earthed in a group, and this
-      is the parallel resistance of the group's electrodes (None: none)."""
+      is its RA (:func:`electrode_resistances`; None: no electrode)."""
     lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
     electrodes = network.node_electrodes()
+    r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m)
     results = {}
     for zone in earth_zones(network, lv_nodes):
         targets = [g for g in zone.nodes if g in it_nodes]
@@ -627,15 +651,12 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
             log.warning('returnpath - it_second_fault - zone of nodes %s not solved', sorted(zone.nodes)[:5])
 
         # Step 2: group the nodes by metallic return; a group with a source
-        # has its exposed parts interconnected
+        # has its exposed parts interconnected, otherwise they are earthed
+        # through the group's electrodes
         groups = metallic_groups(zone.nodes, branches)
         source_roots = {groups.find(node) for node in sources}
         for g in targets:
-            root = groups.find(g)
-            interconnected = root in source_roots
-            r_a = None
-            if not interconnected:
-                r_a = _parallel([electrodes[n] for n in zone.nodes
-                                 if n in electrodes and groups.find(n) == root]) or None
+            interconnected = groups.find(g) in source_roots
+            r_a = None if interconnected else (r_a_by_node.get(g) or None)
             results[g] = {'dz0': 3*solved[g] if solved else 0j, 'interconnected': interconnected, 'r_a': r_a}
     return results

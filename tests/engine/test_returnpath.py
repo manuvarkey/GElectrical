@@ -175,7 +175,6 @@ def _network(cables, r_grid_board=10):
         net.gnode_element_mapping_inverted[key] = [u, w]
     net.global_nodes = {g for gnodes in net.gnode_element_mapping_inverted.values() for g in gnodes}
     net.build_graph_model()
-    net.gnode_res_mapping = {1: 0, 2: r_grid_board, 3: r_grid_board}
     return net
 
 
@@ -331,3 +330,22 @@ def test_custom_line_uses_project_resistivity_and_follows_changes():
     x0_own = custom.fields['x0g_ohm_per_km']['value']
     custom.project_settings_changed(settings)
     assert custom.fields['x0g_ohm_per_km']['value'] == x0_own
+
+
+# Earth electrode resistance RA (ADR 0042)
+
+def test_ra_follows_the_metallic_return():
+    pe = 'As an additional core\nin cable/ conduit'
+    # Cable without PE: the source node reaches no electrode, the board its own
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[1] == 0 and r_a[2] == pytest.approx(10)
+    # Cable with PE: both nodes share the board electrode
+    net = _network([(1, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[1] == pytest.approx(10) and r_a[2] == pytest.approx(10)
+    # Second electrode joined by the PE: in parallel
+    net.base_elements[('0', 'b3')] = _Simple('element_busbar', r_grid=40)
+    net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[2] == pytest.approx(1/(1/10 + 1/40))

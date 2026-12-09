@@ -87,6 +87,10 @@ In priority order:
 
 ### S06 One definition of the electrode resistance RA
 
+- **Status:** done 2026-12-10 on `feat/earthing-systems`
+  ([ADR 0042](decisions/0042-earth-electrode-resistance-ra.md)); only the
+  per-node RA of `topology.json` moved on the test projects (baseline update
+  with B01).
 - **Scope:** `NetworkModel.gnode_res_mapping` (nearest busbar electrode by
   path search) and `NetworkModel.node_electrodes` (electrode at the node)
   give different RA. Settle one definition for E-08, the IT first fault and
