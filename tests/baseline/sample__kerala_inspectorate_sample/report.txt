@@ -23,6 +23,7 @@ Nodes
 Load Profiles
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 2 - Network Node
@@ -65,8 +66,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -93,8 +97,11 @@ B2 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -121,8 +128,11 @@ B3 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -149,8 +159,11 @@ B4 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -197,6 +210,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 T1 - Transformer
 | Sl.No.
 | Description
@@ -292,6 +314,12 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -388,9 +416,6 @@ cross-sectional area
 | 27
 | D3
 | 1.2 m
-| 28
-| Soil resistivity
-| 100 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -528,6 +553,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -665,6 +693,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 Bill of Quantities
 Lines
 | Sl.No.
@@ -856,6 +887,11 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+| 2 | TN-S | T1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -1025,6 +1061,9 @@ B1 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 4.8 kA
+| 9
+| Earthing system
+| TN-S (from G1)
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -1053,6 +1092,9 @@ B2 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 9.78 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -1081,6 +1123,9 @@ B3 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 8.02 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -1109,6 +1154,9 @@ B4 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 0.83 kA
+| 9
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1122,6 +1170,9 @@ G1 - External Grid
 | 3
 | PF
 | 0.0
+| 4
+| Earthing system
+| TN-S
 T1 - Transformer
 | Sl.No.
 | Description
@@ -1138,6 +1189,9 @@ T1 - Transformer
 | 4
 | P loss
 | -0.0 MW
+| 5
+| Earthing system
+| TN-S
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -1166,6 +1220,15 @@ W1 - Line (Custom Geometry)
 | 8
 | Vn
 | 11.0 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| circuit above 1 kV: maximum disconnection time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1194,6 +1257,15 @@ W2 - LV Cable (IEC)
 | 8
 | Vn
 | 0.433 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, distribution circuit: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1222,3 +1294,12 @@ W3 - LV Cable (IEC)
 | 8
 | Vn
 | 0.433 kV
+| 9
+| Earthing system
+| TN-S (from T1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, distribution circuit: distribution time

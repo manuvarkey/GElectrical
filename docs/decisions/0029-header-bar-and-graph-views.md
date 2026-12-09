@@ -1,6 +1,6 @@
 # 0029. Header bar and graph view improvements
 
-- Status: Proposed (awaiting owner review)
+- Status: Accepted (owner, 2026-12-08, after review)
 - Date: 2026-12-03
 - Related: [UI guidelines](../ui-guidelines.md),
   [frontend](../architecture/frontend.md),

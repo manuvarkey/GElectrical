@@ -297,6 +297,9 @@ defineExpose({ focusSearch: () => search.value?.focus() });
   cursor: default;
 }
 .eui-settings__body {
+  /* Containing block of absolutely positioned content (visually hidden
+     labels): without it they overflow the dialog instead of this body */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

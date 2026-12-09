@@ -27,6 +27,7 @@ warnings.simplefilter(action='ignore', category=FutureWarning)
 
 import logging
 import copy
+import math
 import cmath
 import numpy as np
 import pandas as pd
@@ -44,6 +45,7 @@ from networkx.algorithms.components.connected import connected_components
 from ..core import constants
 from ..core.fields import get_field_dict
 from ..model.graph import GraphModel
+from ..model import returnpath
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -96,6 +98,14 @@ class PandaPowerModel:
         self.element_results = dict()
         self.node_results = dict()
         self.diagnostic_results = dict()
+        # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, before the
+        # return path correction. The IT second fault run starts from these.
+        self.lg_min_impedances = dict()
+        self.soil_resistivity = 100
+        # Return path corrections and maximum L-G currents (kA) of the last
+        # line to earth run. The earth potential rise run uses them.
+        self.lg_corrections = dict()
+        self.lg_fault_ka = dict()
 
     # Analysis functions
 
@@ -877,6 +887,12 @@ class PandaPowerModel:
                         element_result['pl_perc_max'] = get_field_dict('float', '% P Loss', '%',
                             percentage_3_3_func(result['pl_a_mw'], result['pl_b_mw'], result['pl_c_mw'],
                                                 result['p_a_from_mw'], result['p_b_from_mw'], result['p_c_from_mw'], 2))
+                        # Phase and neutral currents, all parallel circuits
+                        # (ADR 0040; i_n_ka is the larger of the two ends)
+                        element_result['i_ka_max'] = get_field_dict('float', 'I (max phase)', 'kA',
+                            R(max(result['i_a_ka'], result['i_b_ka'], result['i_c_ka']), 4))
+                        element_result['i_n_ka_max'] = get_field_dict('float', 'IN', 'kA',
+                            R(result['i_n_ka'], 4))
                 else:
                     if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
                         element_result['p_mw'] = get_field_dict(
@@ -1258,6 +1274,10 @@ class PandaPowerModel:
                         log_variables.append(('res_'+elementcode+'_3ph', 'pl_c_mw'))
                         log_variables.append(('res_'+elementcode+'_3ph', 'ql_c_mvar'))
                         log_variables.append(('res_'+elementcode+'_3ph', 'loading_percent'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_a_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_b_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_c_ka'))
+                        log_variables.append(('res_'+elementcode+'_3ph', 'i_n_ka'))
                     # elif elementcode == 'gen':
                     #     log_variables.append(('res_'+elementcode, 'p_mw'))
                     #     log_variables.append(('res_'+elementcode, 'q_mvar'))
@@ -1630,6 +1650,12 @@ class PandaPowerModel:
                         combine_graphdata(element_result, elementcode, ['pl_perc', element_id, '% P Loss', '%', 2, None],
                             ['pl_a_mw', 'pl_b_mw', 'pl_c_mw', 'p_a_from_mw', 'p_b_from_mw', 'p_c_from_mw'],
                             percentage_3_3_func, stat_fields=['max'])
+                        # Phase and neutral currents, maximum over the time steps (ADR 0040)
+                        combine_graphdata(element_result, elementcode, ['i_ka', element_id, 'I (max phase)', 'kA', 4, None],
+                            ['i_a_ka', 'i_b_ka', 'i_c_ka'], maxfunc, stat_fields=['max'])
+                        set_graphdata(element_result, elementcode, [['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']])
+                        set_graph_data_stats(element_result, elementcode, [
+                            ['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']], fields=['max'])
                 else:
                     if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
                         set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
@@ -1723,8 +1749,14 @@ class PandaPowerModel:
                 'float', 'Isc (pk, max)', 'kA', res_3ph_max['ip_ka'][bus], decimal=2)
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
 
-    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False):
-        """Run line to ground short circuit calculation"""
+    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,
+                                soil_resistivity=100):
+        """Run the line to earth short circuit calculation.
+
+        pandapower's zero-sequence impedance at each node is corrected for
+        the earth electrodes and return conductors with the return path model
+        (ADR 0038, see ``returnpath``)."""
+        # Step 1: pandapower's L-G results, maximum and minimum case
 
         sc.calc_sc(self.power_model_gf, fault='1ph', case='max', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
@@ -1733,7 +1765,20 @@ class PandaPowerModel:
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
         res_1ph_min = self.power_model_gf.res_bus_sc.to_dict()
 
-        # Update nodes
+        # Step 2: return path corrections of every node, kept for the earth
+        # potential rise and IT second fault runs
+        node_vn_kv = {}
+        for bus in res_1ph_max['ikss_ka']:
+            node = self.power_nodes_inverted[bus]
+            field = self.node_results.get(node, {}).get('vn_kv')
+            node_vn_kv[node] = field['value'] if field else None
+        corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
+        self.soil_resistivity = soil_resistivity
+        self.lg_min_impedances = dict()
+        self.lg_corrections = corrections
+        self.lg_fault_ka = dict()
+
+        # Step 3: fault currents with the corrected Z0, added to the node results
         for bus in res_1ph_max['ikss_ka']:
             node = self.power_nodes_inverted[bus]
             if node in self.node_results:
@@ -1742,7 +1787,7 @@ class PandaPowerModel:
                 node_result = dict()
                 self.node_results[node] = node_result
             vn_kv = node_result['vn_kv']['value']
-            r_grid = self.network_model.gnode_res_mapping[node]
+            correction = corrections[node]
 
             def find_ikss(case='max'):
                 c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
@@ -1754,13 +1799,18 @@ class PandaPowerModel:
                     c = c_min
                 r1 = res['rk_ohm'][bus]
                 x1 = res['xk_ohm'][bus]
-                r0 = res['rk0_ohm'][bus] + r_grid*3
-                x0 = res['xk0_ohm'][bus]
+                r0 = res['rk0_ohm'][bus] + correction[case].real
+                x0 = res['xk0_ohm'][bus] + correction[case].imag
                 z_eff = ((r1*2 + r0)**2 + (x1*2 + x0)**2)**0.5
                 return c*vn_kv/((3**0.5)*z_eff)*3
 
             ikss_max = find_ikss('max')
             ikss_min = find_ikss('min')
+            self.lg_fault_ka[node] = ikss_max
+            if vn_kv:
+                self.lg_min_impedances[node] = (complex(res_1ph_min['rk_ohm'][bus], res_1ph_min['xk_ohm'][bus]),
+                                                complex(res_1ph_min['rk0_ohm'][bus], res_1ph_min['xk0_ohm'][bus]),
+                                                voltage_factors(vn_kv, lv_tol_percent)[1], vn_kv)
 
             if show_impedances:
                 z_max = str(round(res_1ph_max['rk_ohm'][bus],4)) + ' + j' + str(round(res_1ph_max['xk_ohm'][bus],4))
@@ -1772,6 +1822,8 @@ class PandaPowerModel:
                 node_result['zk0_ohm_1ph_max'] = get_field_dict('str', 'Z0 (L-G, max)', 'Ohm', z0_max)
                 node_result['zk0_ohm_1ph_min'] = get_field_dict('str', 'Z0 (L-G, min)', 'Ohm', z0_min)
 
+            if correction['basis']:
+                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
             node_result['ikss_ka_1ph_max'] = get_field_dict(
                 'float', 'Isc (L-G, max)', 'kA', ikss_max, decimal=2)
             node_result['ikss_ka_1ph_min'] = get_field_dict(

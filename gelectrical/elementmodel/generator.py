@@ -23,6 +23,7 @@ import os
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
+from ..core.fields import earthing_source_fields
 from .element import ElementModel
 
 
@@ -56,6 +57,7 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        # IEC 60909-0 6.6.1: R_Gf = 0.15 X''d for Ur <= 1 kV (0.12 pu on 1 MVA, 415 V)
                        'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0.0031),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
+        self.fields.update(earthing_source_fields())
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${sn_mva}MVA, ${cos_phi}pf", True],
                            [(5,None), "${'%g'%(vm_pu)}pu, ${'%g'%(vn_kv)}kV", True]]
@@ -72,6 +74,10 @@ If you want to model a generator as PQ load with fixed reactive power and variab
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label()
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())

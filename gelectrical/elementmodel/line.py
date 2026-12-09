@@ -21,7 +21,7 @@
 import os, math, copy
 
 # local files import
-from ..core import constants, style
+from ..core import constants, standards, style
 from ..core.fields import set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
@@ -50,19 +50,26 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.ports = [[2, 0], [2, 8]]
         
         self.conductor_materials = ['Copper','Aluminium','Steel']
-        self.conductor_B_dict = {'Copper':234.5,'Aluminium':228,'Steel':202}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_Qc_dict = {'Copper':3.45e-3,'Aluminium':2.5e-3,'Steel':3.8e-3}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_delta20_dict_k_calc = {'Copper':17.241e-6,'Aluminium':28.264e-6,'Steel':138e-6}  # IS-732:2019 Table 57 (IEC 60949)
-        self.conductor_delta20_dict = {'Copper':1/54/1000,'Aluminium':1/34/1000,'Steel':138e-6}  # IEC 60909-0 (Note under Eq 14)
-        self.conductor_ultimate_working_temp_dict = {'Copper': 395, 'Aluminium': 325, 'Steel': 500}  # IS-3043:2018 Table 11
+        # Conductor and insulation data (database/standards/conductors.json,
+        # sources recorded there)
+        data = standards.conductors()
+        materials = data['materials']
+        self.conductor_B_dict = {m: v['beta_degC'] for m, v in materials.items()}
+        self.conductor_Qc_dict = {m: v['Qc_J_per_degC_mm3'] for m, v in materials.items()}
+        self.conductor_delta20_dict_k_calc = {m: v['rho20_ohm_mm'] for m, v in materials.items()}
+        sc_rho = data['short_circuit_resistivity']
+        self.conductor_delta20_dict = {m: 1/c/1000 for m, c in sc_rho['conductivity_m_per_ohm_mm2'].items()}
+        self.conductor_delta20_dict['Steel'] = sc_rho['Steel_rho20_ohm_mm']
+        self.conductor_ultimate_working_temp_dict = {m: v['final_temperature_bare_degC'] for m, v in materials.items()}
         
         self.insulation_materials = ['PVC', 'XLPE/EPR', 'Air']
         self.material_code = {'Copper':'Cu','Aluminium':'Al','Steel':'Fe'}
         self.insulation_code = {'PVC':'Y', 'XLPE/EPR':'2X'}
-        self.insulation_max_working_temp_dict = {'PVC': 70, 'XLPE/EPR': 90}  # IS-732:2019 Table 58 (IEC 60724)
-        self.insulation_ultimate_working_temp_dict = {'PVC': 160, 'XLPE/EPR': 250}  # IS-732:2019 Table 58 (IEC 60724)
+        insulations = data['insulations']
+        self.insulation_max_working_temp_dict = {i: v['max_operating_degC'] for i, v in insulations.items()}
+        self.insulation_ultimate_working_temp_dict = {i: v['max_short_circuit_degC'] for i, v in insulations.items()}
         # Metallic covering (armour) of a cable: (initial, final) temperature, degC
-        self.armour_temp_dict = {'PVC': (60, 200), 'XLPE/EPR': (80, 200)}  # IEC 60364-5-54 Table A.54.4
+        self.armour_temp_dict = {i: tuple(v['metallic_covering_initial_final_degC']) for i, v in insulations.items()}
 
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'W?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -117,10 +124,31 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                            [(3.5,None), "${parallel}#${designation}", True],
                            [(3.5,None), "${length_km}km", True],
                            [(3.5,None), "${name}", True]]
+        # Earth resistivity of this line. When set (not 0) it replaces the
+        # project value (Earthing page). Only underground lines show and use it.
+        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
+                                                              alter_structure=True)
+        # Subclasses decide "underground" from their own fields, so they
+        # update this flag again once those fields exist
+        self.fields['soil_resistivity']['status_enable'] = Line.is_underground(self)
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
-    
+
+    def is_underground(self):
+        """True if the line is laid underground (its earth resistivity applies)"""
+        return self.fields['type']['value'] == 'Under Ground'
+
+    def update_soil_resistivity_field(self):
+        """Show the earth resistivity only for underground lines"""
+        self.fields['soil_resistivity']['status_enable'] = self.is_underground()
+
+    def soil_resistivity(self, project_rho):
+        """Earth resistivity (Ohm.m) for the earth return of this line: its
+        own value if underground and set, else the project value"""
+        own = self.fields['soil_resistivity']['value']
+        return own if self.is_underground() and own > 0 else project_rho
+
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
         if self.fields['type']['value'] == 'Over Head':
@@ -226,8 +254,32 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                 'r0n': self.fields['r0n_ohm_per_km']['value'],
                 'r0g': self.fields['r0g_ohm_per_km']['value']}
 
+    def loop_impedance(self, case='max'):
+        """Line to earth fault loop impedance (2*Z1 + Z0)/3 of the whole line
+        (Ohm, parallel circuits included).
+
+        Resistances are taken at 20 degC for the maximum case and at the
+        conductor end temperature for the minimum case, as pandapower does."""
+        r = self.sc_resistances()
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        x_1 = self.fields['x_ohm_per_km']['value']
+        x_0 = self.fields['x0g_ohm_per_km']['value']
+        z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
+        return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
+
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Return path section of the line (ADR 0038).
+
+        This line type has no return conductor data, so it is taken as a
+        metallic return without earth coupling: its fault loop sits between
+        the phase nodes and the return ends are joined (PHASE)."""
+        from ..model.returnpath import PHASE, Section
+        return Section(PHASE, self.loop_impedance(case))
+
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
+        if code == 'type':
+            self.update_soil_resistivity_field()
         if not self.model_loading:
             self.calculate_parameters()
 
@@ -392,101 +444,24 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
         self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
-        # Data current ratings (table)
-        #                PVC    XLPE/EPR
-        # Laying type 1
-        # Laying type 2
-        #    ...
-        # Laying type n
-        #
-        self.current_rating_table_al_1ph = [[ [[0,300,8.61,0.616]], [[0,300,11.6,0.615]] ],
-                                            [ [[0,120,8.361,0.6025],[120,300,7.84,0.616]], [[0,120,11.26,0.602],[120,300,10.56,0.615]] ],
-                                            [ [[0,300,10.51,0.6254]], [[0,300,13.95,0.627]] ],
-                                            [ [[0,300,10.24,0.5994]], [[0,300,13.5,0.603]] ],
-                                            [ [[0,16,11.6,0.625],[16,300,10.55,0.640]], [[0,16,14.8,0.625],[16,300,12.6,0.648]] ],
-                                            [ [[0,300,13.6,0.540]], [[0,300,15.82,0.541]] ],
-                                            [ [[0,300,1.1*13.6,0.540]], [[0,300,1.1*15.82,0.541]] ],
-                                            [ [[0,16,12.8,0.627],[16,300,11.4,0.64]], [[0,16,16.0,0.625],[16,300,13.4,0.649]] ],
-                                           ]
-        self.current_rating_table_al_3ph = [[ [[0,300,7.94,0.612]], [[0,300,10.9,0.605]] ],
-                                            [ [[0,120,7.712,0.5984],[120,300,7.225,0.612]], [[0,120,10.58,0.592],[120,300,9.92,0.605]] ],
-                                            [ [[0,300,9.265,0.627]], [[0,300,12.3,0.630]] ],
-                                            [ [[0,300,9.03,0.601]], [[0,300,11.95,0.605]] ],
-                                            [ [[0,16,10.5,0.625],[16,300,9.536,0.6324]], [[0,16,13.5,0.625],[16,300,11.5,0.639]] ],
-                                            [ [[0,300,11.2,0.542]], [[0,300,13.2,0.539]] ],
-                                            [ [[0,300,1.1*11.2,0.542]], [[0,300,1.1*13.2,0.539]] ],
-                                            [ [[0,16,11.0,0.62],[16,300,9.9,0.64]], [[0,16,13.7,0.623],[16,300,12.6,0.635]] ],
-                                           ]
-        self.current_rating_table_cu_1ph = [[ [[0,300,11.2,0.6118]], [[0,300,14.9,0.611]] ],
-                                            [ [[0,120,10.8,0.6015],[120,300,10.19,0.6118]], [[0,120,14.46,0.598],[120,300,13.56,0.611]] ],
-                                            [ [[0,300,13.5,0.625]], [[0,300,17.76,0.6250]] ],
-                                            [ [[0,300,13.1,0.600]], [[0,300,17.25,0.600]] ],
-                                            [ [[0,16,15.0,0.625],[16,300,15.0,0.625]], [[0,16,18.77,0.628],[16,300,17.0,0.650]] ],
-                                            [ [[0,300,17.42,0.540]], [[0,300,20.25,0.542]] ],
-                                            [ [[0,300,1.1*17.42,0.540]], [[0,300,1.1*20.25,0.542]] ],
-                                            [ [[0,16,16.8,0.62],[16,300,14.9,0.646]], [[0,16,20.5,0.623],[16,300,18.6,0.646]] ],
-                                           ]
-        self.current_rating_table_cu_3ph = [[ [[0,300,10.4,0.605]], [[0,300,13.34,0.611]] ],
-                                            [ [[0,120,10.1,0.592],[120,300,9.462,0.605]], [[0,120,12.95,0.598],[120,300,12.14,0.611]] ],
-                                            [ [[0,300,11.84,0.628]], [[0,300,15.62,0.6252]] ],
-                                            [ [[0,300,11.65,0.6005]], [[0,300,15.17,0.6]] ],
-                                            [ [[0,16,13.5,0.625],[16,300,12.4,0.635]], [[0,16,17,0.623],[16,300,15.4,0.635]] ],
-                                            [ [[0,300,14.34,0.542]], [[0,300,16.88,0.539]] ],
-                                            [ [[0,300,1.1*14.34,0.542]], [[0,300,1.1*16.88,0.539]] ],
-                                            [ [[0,16,14.3,0.62],[16,300,12.9,0.64]], [[0,16,17.8,0.623],[16,300,16.4,0.637]] ],
-                                           ]
-                                                                                      
-        # Data reduction factors
-        df_ab_1 = [[1,0.8,0.7,0.65,0.6,0.57,0.54,0.52,0.5,0.45,0.41,0.38]]
-        # IEC 60364-5-52 Table B.52.17: row 1 (bunched), row 2 (single layer on
-        # wall, floor or unperforated tray), row 3 (single layer under a wooden ceiling)
-        df_c_1 = [[1,0.85,0.79,0.75,0.73,0.72,0.72,0.71,0.7]]
-        df_c_2 = [[0.95,0.81,0.72,0.68,0.66,0.64,0.63,0.62,0.61]]
-        df_d_11 = [[1,0.75,0.65,0.6,0.55,0.5]]
-        df_d_12 = [[1,0.8,0.7,0.6,0.55,0.55]]
-        df_d_13 = [[1,0.85,0.75,0.7,0.65,0.6]]
-        df_d_14 = [[1,0.9,0.8,0.75,0.7,0.7]]
-        df_d_15 = [[1,0.9,0.85,0.8,0.8,0.8]]
-        df_d_21 = [[1,0.85,0.75,0.7,0.65,0.6]]
-        df_d_22 = [[1,0.9,0.85,0.8,0.8,0.8]]
-        df_d_23 = [[1,0.95,0.9,0.85,0.85,0.8]]
-        df_d_24 = [[1,0.95,0.95,0.9,0.9,0.9]]
-        df_e_1 = [[1,0.88,0.82,0.79,0.76,0.73],[1,0.87,0.8,0.77,0.73,0.68],[1,0.86,0.79,0.76,0.71,0.66],[1,0.84,0.77,0.73,0.68,0.64]]
-        df_e_2 = [[1,1,0.98,0.95,0.91],[1,0.99,0.96,0.92,0.87],[1,0.98,0.95,0.91,0.85]]
-        df_e_3 = [[1,0.88,0.82,0.78,0.73,0.72],[1,0.88,0.81,0.76,0.71,0.7]]
-        df_e_4 = [[1,0.91,0.89,0.88,0.87],[1,0.91,0.88,0.87,0.85]]
-        df_e_5 = [[0.97,0.84,0.78,0.75,0.71,0.68],[0.97,0.83,0.76,0.72,0.68,0.63],[0.97,0.82,0.75,0.71,0.66,0.61],[0.97,0.81,0.73,0.69,0.63,0.58]]
-        df_e_6 = [[1,0.87,0.82,0.8,0.79,0.78],[1,0.86,0.8,0.78,0.76,0.73],[1,0.85,0.79,0.76,0.73,0.7],[1,0.84,0.77,0.73,0.68,0.64]]
-        df_e_7 = [[1,1,1,1,1],[1,0.99,0.98,0.97,0.96],[1,0.98,0.97,0.96,0.93]]
-        self.df_dict = {(0,0) : df_ab_1,
-                        (1,0) : df_ab_1,
-                        (2,0) : df_ab_1,
-                        (3,0) : df_ab_1,
-                        (4,0) : df_ab_1,
-                        (4,1) : df_c_1,
-                        (4,2) : df_c_2,
-                        (5,0) : df_d_21,
-                        (5,1) : df_d_22,
-                        (5,2) : df_d_23,
-                        (5,3) : df_d_24,
-                        (6,0) : df_d_11,
-                        (6,1) : df_d_12,
-                        (6,2) : df_d_13,
-                        (6,3) : df_d_14,
-                        (6,4) : df_d_15,
-                        (7,0) : df_e_1,
-                        (7,1) : df_e_2,
-                        (7,2) : df_e_3,
-                        (7,3) : df_e_4,
-                        (7,4) : df_e_5,
-                        (7,5) : df_e_6,
-                        (7,6) : df_e_7}
-        self.ambient_temp_pvc_df = [1.22,1.17,1.12,1.06,1,0.94,0.87,0.79,0.71,0.61,0.5]
-        self.ambient_temp_xlpe_df = [1.15,1.12,1.08,1.04,1,0.96,0.91,0.87,0.82,0.76,0.71,0.65,0.58,0.5,0.41]
-        self.ground_temp_pvc_df = [1.1,1.05,1,0.95,0.89,0.84,0.77,0.71,0.63,0.55,0.45]
-        self.ground_temp_xlpe_df = [1.07,1.04,1,0.96,0.93,0.89,0.85,0.8,0.76,0.71,0.65,0.6,0.53,0.46,0.38]
-        self.soil_resistivity_direct_df = [1.88,1.62,1.5,1.28,1.12,1,0.9]
-        self.soil_resistivity_duct_df = [1.28,1.2,1.18,1.1,1.05,1,0.96]
+        # Current-carrying capacity formulae (database/standards/current_capacity.json):
+        # [laying type][insulation PVC, XLPE/EPR] -> segments [S above, S up to, a, m]
+        tables = standards.current_capacity_tables()
+        self.current_rating_table_al_1ph = tables[('Aluminium', 2)]
+        self.current_rating_table_al_3ph = tables[('Aluminium', 3)]
+        self.current_rating_table_cu_1ph = tables[('Copper', 2)]
+        self.current_rating_table_cu_3ph = tables[('Copper', 3)]
+
+        # Reduction factors for grouping (database/standards/derating.json)
+        self.df_dict = standards.grouping_factors()
+        # Correction factors (database/standards/derating.json)
+        derating = standards.derating()
+        self.ambient_temp_pvc_df = derating['ambient_air_temperature']['PVC']
+        self.ambient_temp_xlpe_df = derating['ambient_air_temperature']['XLPE/EPR']
+        self.ground_temp_pvc_df = derating['ground_temperature']['PVC']
+        self.ground_temp_xlpe_df = derating['ground_temperature']['XLPE/EPR']
+        self.soil_resistivity_direct_df = derating['soil_thermal_resistivity']['direct_buried']
+        self.soil_resistivity_duct_df = derating['soil_thermal_resistivity']['buried_ducts']
         
         # Schematic models
         self.schem_model_ug = [ ['LINE',(2,0),(2,8), []],
@@ -600,9 +575,16 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                       alter_structure=True)
         self.fields['dfs'] = self.get_field_dict('str', 'Calculated DFs', '', 'Ca=1, Cg=1, Ci=1, Ch=1', status_inactivate=True)                                              
         self.fields['user_df'] = self.get_field_dict('float', 'Additional DF', '', 1, alter_structure=True)
+        # Move the earth resistivity field (from Line) after the laying
+        # method, since whether it shows depends on the laying method
+        self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
         
+    def is_underground(self):
+        """True for reference methods D1 and D2 (cables in the ground)"""
+        return self.fields['laying_type']['value'] in self.laying_types[5:7]
+
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
         self.schem_model = copy.deepcopy(self.schem_models_dict[self.fields['laying_type']['value']])
@@ -712,10 +694,48 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Return path section of the cable (ADR 0038 section 4).
+
+        Without a CPE the cable has no metallic return (EARTH). Otherwise it is
+        COUPLED: the metallic loop is the short circuit loop (2*Z1 + Z0)/3,
+        and the earth coupling uses Carson terms with an estimated core
+        spacing. The spacing need not be exact, because at LV the resistance
+        dominates."""
+        from ..model.returnpath import EARTH, Section, section_from_loop
+        code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
+        if code_cpe == 0:
+            return Section(EARTH, self.loop_impedance(case))
+
+        # Step 1: metallic fault loop per km (same as loop_impedance)
+        r = self.sc_resistances()
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        x_1 = self.fields['x_ohm_per_km']['value']
+        x_0 = self.fields['x0g_ohm_per_km']['value']
+        z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
+
+        # Step 2: estimated distance from the phase core to the return
+        # conductor (mm), by where the return conductor is
+        s_ph = self.fields['conductor_cross_section']['value']
+        r_c = math.sqrt(max(s_ph, 0)/math.pi)
+        r_bundle = 2.42*(r_c + 1)  # Core bundle radius of a 4 core cable, mm
+        if code_cpe == 1:  # Neutral core used as PEN
+            r_r = math.sqrt(s_ph*self.fields['neutral_xsec']['value']/math.pi)
+            d_cs = r_c + r_r + 2
+        elif code_cpe == 2:  # Additional core in the cable
+            d_cs = r_c + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi) + 2
+        elif code_cpe == 4:  # Separate conductor laid alongside
+            d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
+        else:  # Armour (3), armour with external CPE (5)
+            d_cs = r_bundle + 2
+        return section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
+                                 self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
+
     def set_model_cleanup(self):
         self.calculate_parameters()
             
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         Sph = self.fields['conductor_cross_section']['value']
         L = self.fields['length_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
@@ -869,6 +889,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         for (i0, i1, A, m) in current_model:
             if Sph > i0 and Sph <= i1:
                 Imax += A*Sph**m
+        Imax_phase = Imax  # Table rating of the phase conductor
         if (self.fields['type_of_cable']['value'] != '1ph'
                 and i_nuetral_frac >= neutral_xsec_times):  # Case when current rating based on neutral conductor
             Imax = Imax if i_nuetral_frac == 0 else Imax*neutral_xsec_times/i_nuetral_frac
@@ -977,6 +998,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['max_i_ka']['value'] = Imax/1000
         self.fields['df']['value'] = round(self.fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
         self.fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
+        # Neutral rating of one circuit (ADR 0040): the phase table rating
+        # scaled by the neutral size and derated like the cable. This matches
+        # the sizing above, which caps the phase rating at
+        # Imax*neutral_xsec/(3*h) when the neutral is the limit.
+        if neutral_xsec_times > 0:
+            self.neutral_rating_ka = Imax_phase*neutral_xsec_times*self.fields['df']['value']/1000
+        else:
+            self.neutral_rating_ka = 0
         
         self.fields['phase_sc_current_rating']['value'] = round(phase_sc_current_rating/1000, 3)
         self.fields['armour_sc_current_rating']['value'] = round(armour_sc_current_rating/1000, 3)
@@ -1012,14 +1041,23 @@ Use this element for overhead lines where parameters of the line are not known b
                              'OH Line - \n3 phase with neutral\nHorizontal arrangement',
                              'OH Line - \n3 phase with neutral\nVertical arrangement',
                              'OH Line - \n1 phase with neutral',
-                             'UG cable - \n3 phase multicore with armour']
+                             'UG cable - \n3 phase multicore with armour',
+                             'UG cable - \n1 core with screen\nTrefoil',
+                             'UG cable - \n1 core with screen\nFlat']
         self.laying_types_images = ['line_custom_oh1.svg',
                                     'line_custom_oh2.svg',
                                     'line_custom_oh3.svg',
                                     'line_custom_oh4.svg',
                                     'line_custom_oh5.svg',
                                     'line_custom_oh6.svg',
-                                    'line_custom_ug1.svg']
+                                    'line_custom_ug1.svg',
+                                    'line_custom_ug2.svg',
+                                    'line_custom_ug3.svg']
+        # Screen bonding of single core cables (ADR 0038 section 4). Only
+        # screens bonded at both ends carry fault current back.
+        self.bonding_list = ['Both ends', 'Single point', 'Cross-bonded']
+        self.screen_materials = ['Copper', 'Aluminium']
+        self.screen_permittivity = 2.5  # XLPE insulation between core and screen
         self.conductor_materials = ['Copper','Aluminium','Steel']
         self.cpe_list = ['Neutral', 'Ground return']
         self.armour_list = ['Armour', 'Ground return']
@@ -1074,8 +1112,19 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'sq.mm.', 
                                                                   100, alter_structure=True,
                                                                   status_enable=False)
-        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Soil resistivity', 'Ohm.m', 100,
-                                                              alter_structure=True)
+        self.fields['screen_material'] = self.get_field_dict('str', 'Screen material', '', self.screen_materials[0],
+                                                             selection_list=self.screen_materials,
+                                                             alter_structure=True, status_enable=False)
+        self.fields['screen_cross_section'] = self.get_field_dict('float', 'Screen nominal\ncross-sectional area',
+                                                                  'sq.mm.', 25, alter_structure=True,
+                                                                  status_enable=False)
+        self.fields['screen_dia'] = self.get_field_dict('float', 'Screen mean diameter', 'mm', 30,
+                                                        alter_structure=True, status_enable=False)
+        self.fields['bonding'] = self.get_field_dict('str', 'Screen bonding', '', self.bonding_list[0],
+                                                     selection_list=self.bonding_list,
+                                                     alter_structure=True, status_enable=False)
+        # Move the earth resistivity field (from Line) after the geometry fields
+        self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
         
@@ -1092,6 +1141,9 @@ Use this element for overhead lines where parameters of the line are not known b
                 self.fields['cpe']['status_enable'] = False
                 self.fields['armour_material']['status_enable'] = False
                 self.fields['armour_cross_section']['status_enable'] = False
+                for screen_code in ('screen_material', 'screen_cross_section', 'screen_dia', 'bonding'):
+                    if screen_code in self.fields:
+                        self.fields[screen_code]['status_enable'] = value in self.laying_types[7:9]
                 if value == self.laying_types[0]:
                     self.fields['dims_d1']['status_enable'] = True
                     self.fields['dims_d2']['status_enable'] = True
@@ -1120,7 +1172,11 @@ Use this element for overhead lines where parameters of the line are not known b
                     set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
                     self.fields['type']['value'] = 'Over Head'
                     self.fields['symbol']['value'] = 'N'
-                elif value in self.laying_types[6]:
+                elif value in self.laying_types[7:9]:
+                    self.fields['dims_d']['status_enable'] = True
+                    self.fields['type']['value'] = 'Under Ground'
+                    self.fields['symbol']['value'] = 'None'
+                elif value == self.laying_types[6]:
                     self.fields['dims_d1']['status_enable'] = True
                     self.fields['dims_d2']['status_enable'] = True
                     self.fields['cpe']['status_enable'] = True
@@ -1143,10 +1199,65 @@ Use this element for overhead lines where parameters of the line are not known b
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Return path section of the line (ADR 0038).
+
+        * EARTH (no metallic return): earth return geometries, *Ground
+          return*, and screens not bonded at both ends.
+        * COUPLED: the armour of the 3-core cable and the screens of single
+          core cables bonded at both ends. The phase to return distance is
+          the armour radius, or the mean distance to the three screens.
+        * PHASE: overhead lines with a neutral return (metallic return,
+          earth coupling ignored)."""
+        from ..model.returnpath import EARTH, PHASE, Section, section_from_loop
+        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        z_m = self.loop_impedance(case)
+
+        # Step 1: geometries with only an earth return
+        if code in (0, 1, 2):
+            return Section(EARTH, z_m)
+        if code in (3, 4, 5, 6) and self.fields['cpe']['value'] == 'Ground return':
+            return Section(EARTH, z_m)
+        if code in (7, 8) and self.fields['bonding']['value'] != self.bonding_list[0]:
+            return Section(EARTH, z_m)
+
+        # Step 2: phase to return distance (mm) of the coupled geometries
+        if code == 6:
+            d_cs = self.fields['dims_d2']['value']/2*1000
+        elif code in (7, 8):
+            d_cs = self.screen_distance()*1000
+        else:
+            return Section(PHASE, z_m)
+
+        # Step 3: coupled section from the loop per km of one circuit
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        return section_from_loop(z_m*max(self.fields['parallel']['value'], 1)/max(self.fields['length_km']['value'], 1e-9),
+                                 self.sc_resistances()['r']*k_t, self.fields['conductor_cross_section']['value'], d_cs,
+                                 self.fields['length_km']['value'], self.fields['parallel']['value'],
+                                 f_hz, self.soil_resistivity(rho_ohm_m))
+
+    def axial_gmd(self):
+        """Geometric mean distance (m) of the single core cables"""
+        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        d = self.fields['dims_d']['value']
+        return d if code == 7 else d*2**(1/3)
+
+    def screen_distance(self):
+        """Geometric mean distance (m) from a core to the three screens"""
+        r_s = self.fields['screen_dia']['value']/1000/2
+        return (r_s*self.axial_gmd()**2)**(1/3)
+
     def set_model_cleanup(self):
+        self.calculate_parameters()
+
+    def project_settings_changed(self, project_settings):
+        """Recalculate: the impedances use the project earth resistivity when
+        the line has none of its own"""
+        Line.project_settings_changed(self, project_settings)
         self.calculate_parameters()
             
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         # Get field values
         f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
         Sph = self.fields['conductor_cross_section']['value']
@@ -1162,6 +1273,9 @@ Use this element for overhead lines where parameters of the line are not known b
         cpe = self.fields['cpe']['value']
         armour_material = self.fields['armour_material']['value']
         armour_cross_section = self.fields['armour_cross_section']['value']
+        screen_material = self.fields['screen_material']['value']
+        screen_cross_section = self.fields['screen_cross_section']['value']
+        bonding = self.fields['bonding']['value']
         # Variables
         open_imp_value = 10000
         B_ph = self.conductor_B_dict[phase_material]
@@ -1172,7 +1286,7 @@ Use this element for overhead lines where parameters of the line are not known b
             mu_0 = 4*math.pi*10**-7
             eps_0 = 8.8541878128e-12
             omega = 2*math.pi*f_hz
-            rho = self.fields['soil_resistivity']['value']
+            rho = self.soil_resistivity(self.kwargs['project_settings']['Earthing']['soil_resistivity']['value'])
             # Impedence Equations
             delta = 1.85/math.sqrt(omega*mu_0/rho)  # As per IEC 60909-3 eq.(35)
             def reactance_ll(r, d_e):
@@ -1268,6 +1382,28 @@ Use this element for overhead lines where parameters of the line are not known b
                 elif cpe == self.armour_list[1]:  # Ground return
                     r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
                     x_0 = reactance_lg(r, d_e)
+            # Single core cables with screens, trefoil or flat (ADR 0038 §4)
+            elif code_laying_type in (7, 8):
+                d_e = self.axial_gmd()
+                r_s = self.fields['screen_dia']['value']/1000/2
+                B_s = self.conductor_B_dict[screen_material]
+                resistivity_s = self.conductor_delta20_dict[screen_material]*(B_s+t_w)/(B_s+20)
+                r_scr = open_imp_value if screen_cross_section == 0 else resistivity_s*10**6/screen_cross_section
+                # Positive sequence (screen circulating currents neglected)
+                r_1 = r_ph
+                x_1 = reactance_ll(r, d_e)
+                c_1 = self.screen_permittivity*capacitance_ll(r, r_s) if r_s > r else 0
+                r_0n = x_0n = open_imp_value
+                if bonding == self.bonding_list[0]:
+                    # Metallic loop of the faulted core and the three screens
+                    # in parallel: Z_m = (2*Z1 + Z0)/3
+                    r_m = r_ph + r_scr/3
+                    x_m = reactance_ll(r, self.screen_distance())
+                    r_0 = 3*r_m - 2*r_1
+                    x_0 = 3*x_m - 2*x_1
+                else:  # No screen return: earth return
+                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
+                    x_0 = reactance_lg(r, d_e)
             return r_1, x_1, c_1, r_0n, x_0n, r_0, x_0
 
         # Power flow: conductors at operating temperature
@@ -1284,6 +1420,9 @@ Use this element for overhead lines where parameters of the line are not known b
         if code_laying_type == 6:
             k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict['PVC'])
             cpe_sc_current_rating = k_ar*armour_cross_section
+        elif code_laying_type in (7, 8) and bonding == self.bonding_list[0]:
+            k_s = self.conductor_k_value(screen_material, *self.armour_temp_dict['XLPE/EPR'])
+            cpe_sc_current_rating = 3*k_s*screen_cross_section
         else:
             cpe_sc_current_rating = 0
 
@@ -1362,7 +1501,12 @@ Creates a bus trunking element with known parameters.
         self.calculate_parameters()
         self.assign_tootltips()
                 
+    def is_underground(self):
+        """Bus trunking is not laid in the ground"""
+        return False
+
     def calculate_parameters(self):
+        self.update_soil_resistivity_field()
         r_1 = self.fields['r_ohm_per_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
         r_n_1 = self.fields['r_n_ohm_per_km']['value']

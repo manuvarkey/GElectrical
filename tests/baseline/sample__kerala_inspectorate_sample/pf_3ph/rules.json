@@ -181,6 +181,56 @@
    ]
   ],
   [
+   "Neutral current < Neutral conductor rating\nElements: W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Sources of a zone have the same earthing system (E-02)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "TN-S zone fed by a single source at a time (E-03)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Transformer loading % < 100%\nElements: T1",
    [
     [

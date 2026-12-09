@@ -154,8 +154,13 @@ def tone_of(color, default='normal'):
 
 
 def text_lines(element, text_model):
-    """Label lines of a text model: ``{'text', 'x', 'y', 'size', 'bold'}``
-    with (x, y) the left end of the baseline in element-local units"""
+    """Label lines of a text model: ``{'text', 'x', 'y', 'size', 'bold',
+    'width'}`` with (x, y) the left end of the baseline and ``width`` the
+    measured line width, in element-local units.
+
+    Views draw each line stretched to ``width`` (SVG ``textLength``): browser
+    engines round glyph advances differently at small sizes, and the element
+    boxes are sized from these widths."""
     backend = get_text_backend()
     lines = []
     for item in text_items(element, text_model or []):
@@ -173,7 +178,7 @@ def text_lines(element, text_model):
                 dx = 0
             lines.append({'text': line, 'x': round(x0 + dx, 3), 'y': round(y0 + ascent + line_no*line_height, 3),
                           'size': round(item['size']*POINTS_TO_UNITS, 3),
-                          'bold': item['weight'] >= BOLD_WEIGHT})
+                          'bold': item['weight'] >= BOLD_WEIGHT, 'width': round(width, 3)})
     return lines
 
 
@@ -307,9 +312,10 @@ def layers_svg(layers, text=True):
         elif text:
             for line in layer['lines']:
                 weight = ' font-weight="bold"' if line['bold'] else ''
-                out.append('<text x="%s" y="%s" font-size="%s"%s fill="%s"%s>%s</text>' % (
-                    _num(line['x']), _num(line['y']), _num(line['size']), weight, color, alpha,
-                    escape(line['text'])))
+                out.append('<text x="%s" y="%s" font-size="%s"%s textLength="%s" lengthAdjust="spacing"'
+                           ' fill="%s"%s>%s</text>' % (
+                               _num(line['x']), _num(line['y']), _num(line['size']), weight,
+                               _num(line['width']), color, alpha, escape(line['text'])))
     return out
 
 

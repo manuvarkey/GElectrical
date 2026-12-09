@@ -105,7 +105,7 @@ def node_result_markers(ref, results, scale=1):
     return out
 
 
-def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()):
+def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=(), disc_limits=()):
     """Coordination graphs of ``elements`` (an ordered selection).
 
     Curves are referred to the highest voltage of the selection. ``voltages``
@@ -124,6 +124,11 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
     'results', 'voltage'}``. Their items carry ``'node'`` (index into
     ``result_nodes``), no element, and ``'hidden'``: True for the markers
     other than the largest and smallest current of the node (shown at first).
+
+    ``disc_limits`` (``[(ref, seconds)]``, ADR 0037) are the disconnection
+    time limits of the selected lines and loads from the analysis results;
+    one limit line is drawn per distinct value in place of the single
+    ``max_disc_time`` line.
     """
     codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
     if voltages is None:
@@ -172,10 +177,21 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
             nodes.append({'role': role, 'element': None, 'node': index, 'curve': None, 'model': model,
                           'hidden': position not in shown})
 
-    limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
-              'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
-                        'title': 'Max disc. time = {} s'.format(max_disc_time),
-                        'xval': list(MARKER_SPAN), 'yval': [max_disc_time, max_disc_time]}}]
+    by_value = {}
+    for ref, seconds in disc_limits:
+        if seconds:
+            by_value.setdefault(seconds, []).append(ref)
+    if by_value:
+        limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
+                  'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
+                            'title': 'Disc. time limit {} = {:g} s'.format(', '.join(refs), seconds),
+                            'xval': list(MARKER_SPAN), 'yval': [seconds, seconds]}}
+                 for seconds, refs in sorted(by_value.items())]
+    else:
+        limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
+                  'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
+                            'title': 'Max disc. time = {} s'.format(max_disc_time),
+                            'xval': list(MARKER_SPAN), 'yval': [max_disc_time, max_disc_time]}}]
 
     def graph(title, devices, x_limits):
         return {'title': title, 'x_limits': x_limits, 'y_limits': constants.GRAPH_PROT_TIME_LIMITS,
@@ -190,10 +206,10 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
     return out
 
 
-def project_dataset(project, elements, voltages=None, result_nodes=()):
+def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=()):
     """``coordination_dataset`` with the project's maximum disconnection time"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
-    return coordination_dataset(elements, max_disc_time, voltages, result_nodes)
+    return coordination_dataset(elements, max_disc_time, voltages, result_nodes, disc_limits)
 
 
 def legacy_graph_models(graph):

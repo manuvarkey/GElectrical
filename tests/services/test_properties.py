@@ -312,10 +312,20 @@ def test_coordination_refers_curves_to_the_highest_voltage(runtime):
     alone = _first_x(runtime.call('protection.coordination', {'uids': [uid]}), uid, 'pcurve_l')
     assert _first_x(data, uid, 'pcurve_l') == pytest.approx(alone*0.415/11)
 
-    # Unchanged after an analysis (results stay in the analysis copy)
+    # Curves unchanged after an analysis (results stay in the analysis copy);
+    # the single disconnection time line becomes one line per circuit limit (ADR 0037)
     job = runtime.call('analysis.start', {})['job']
     assert wait_job(runtime, job)['status'] == 'finished'
-    assert runtime.call('protection.coordination', {'uids': uids})['graphs'] == data['graphs']
+    after = runtime.call('protection.coordination', {'uids': uids})['graphs']
+
+    def without_limits(graphs):
+        return {name: [item for item in graph['items'] if item['role'] != 'limit'] for name, graph in graphs.items()}
+
+    assert without_limits(after) == without_limits(data['graphs'])
+    limits = sorted({item['model']['yval'][0] for item in after['line']['items'] if item['role'] == 'limit'})
+    assert limits == [0.4, 5]
+    assert all(item['model']['title'].startswith('Disc. time limit ')
+               for item in after['line']['items'] if item['role'] == 'limit')
 
     # A parameter change keeps the voltage base; a voltage change moves it
     tab = next(t for t in data['tabs'] if t['uid'] == uid and t['curve'] == 'pcurve_l')
@@ -395,7 +405,7 @@ def test_curve_field_and_curve_file(runtime, tmp_path):
 
 def test_project_settings_pages_and_one_entry(runtime):
     pages = runtime.call('project.settings')['pages']
-    assert list(pages) == ['Information', 'Simulation', 'Reports', 'Rules Check']
+    assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Reports', 'Rules Check']
     result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
                                                               'Rules Check': {'max_disc_time': '0.4*10'}}})
     assert result['label'] == 'Update project settings'

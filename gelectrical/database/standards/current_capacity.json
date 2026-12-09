@@ -1,0 +1,328 @@
+{
+ "title": "Current-carrying capacity formulae I = a * S^m",
+ "source": "IS 732:2019 Annex U, Table 44 (coefficients a, exponents m), for the current-carrying capacity Tables 21 to 24 (methods A1 to D) and 29 to 32 (method E); IS 732:2019 adopts IEC 60364-5-52",
+ "units": {
+  "S": "mm2",
+  "I": "A"
+ },
+ "segment": ["S above (mm2)", "S up to (mm2)", "a", "m"],
+ "methods": ["A1", "A2", "B1", "B2", "C", "D1", "D2", "E"],
+ "insulations": ["PVC", "XLPE/EPR"],
+ "derived": {
+  "D2": {
+   "from": "D1",
+   "factor": 1.1,
+   "note": "Tables 21 to 24 give method D2 (column 8), but Table 44 has no coefficients for it; approximated as 1.1 x D1 (backlog C01)"
+  }
+ },
+ "conductors": {
+  "Copper": {
+   "2 loaded conductors": {
+    "PVC": {
+     "A1": {
+      "table": "21",
+      "column": 2,
+      "segments": [[0, 300, 11.2, 0.6118]]
+     },
+     "A2": {
+      "table": "21",
+      "column": 3,
+      "segments": [[0, 120, 10.8, 0.6015], [120, 300, 10.19, 0.6118]]
+     },
+     "B1": {
+      "table": "21",
+      "column": 4,
+      "segments": [[0, 300, 13.5, 0.625]]
+     },
+     "B2": {
+      "table": "21",
+      "column": 5,
+      "segments": [[0, 300, 13.1, 0.6]]
+     },
+     "C": {
+      "table": "21",
+      "column": 6,
+      "segments": [[0, 16, 15.0, 0.625], [16, 300, 15.0, 0.625]]
+     },
+     "D1": {
+      "table": "21",
+      "column": 7,
+      "segments": [[0, 300, 17.42, 0.54]]
+     },
+     "E": {
+      "table": "29",
+      "column": 2,
+      "segments": [[0, 16, 16.8, 0.62], [16, 300, 14.9, 0.646]]
+     }
+    },
+    "XLPE/EPR": {
+     "A1": {
+      "table": "22",
+      "column": 2,
+      "segments": [[0, 300, 14.9, 0.611]]
+     },
+     "A2": {
+      "table": "22",
+      "column": 3,
+      "segments": [[0, 120, 14.46, 0.598], [120, 300, 13.56, 0.611]]
+     },
+     "B1": {
+      "table": "22",
+      "column": 4,
+      "segments": [[0, 300, 17.76, 0.625]]
+     },
+     "B2": {
+      "table": "22",
+      "column": 5,
+      "segments": [[0, 300, 17.25, 0.6]]
+     },
+     "C": {
+      "table": "22",
+      "column": 6,
+      "segments": [[0, 16, 18.77, 0.628], [16, 300, 17.0, 0.65]]
+     },
+     "D1": {
+      "table": "22",
+      "column": 7,
+      "segments": [[0, 300, 20.25, 0.542]]
+     },
+     "E": {
+      "table": "31",
+      "column": 2,
+      "segments": [[0, 16, 20.5, 0.623], [16, 300, 18.6, 0.646]]
+     }
+    }
+   },
+   "3 loaded conductors": {
+    "PVC": {
+     "A1": {
+      "table": "23",
+      "column": 2,
+      "segments": [[0, 300, 10.4, 0.605]]
+     },
+     "A2": {
+      "table": "23",
+      "column": 3,
+      "segments": [[0, 120, 10.1, 0.592], [120, 300, 9.462, 0.605]]
+     },
+     "B1": {
+      "table": "23",
+      "column": 4,
+      "segments": [[0, 300, 11.84, 0.628]]
+     },
+     "B2": {
+      "table": "23",
+      "column": 5,
+      "segments": [[0, 300, 11.65, 0.6005]]
+     },
+     "C": {
+      "table": "23",
+      "column": 6,
+      "segments": [[0, 16, 13.5, 0.625], [16, 300, 12.4, 0.635]]
+     },
+     "D1": {
+      "table": "23",
+      "column": 7,
+      "segments": [[0, 300, 14.34, 0.542]]
+     },
+     "E": {
+      "table": "29",
+      "column": 3,
+      "segments": [[0, 16, 14.3, 0.62], [16, 300, 12.9, 0.64]]
+     }
+    },
+    "XLPE/EPR": {
+     "A1": {
+      "table": "24",
+      "column": 2,
+      "segments": [[0, 300, 13.34, 0.611]]
+     },
+     "A2": {
+      "table": "24",
+      "column": 3,
+      "segments": [[0, 120, 12.95, 0.598], [120, 300, 12.14, 0.611]]
+     },
+     "B1": {
+      "table": "24",
+      "column": 4,
+      "segments": [[0, 300, 15.62, 0.6252]]
+     },
+     "B2": {
+      "table": "24",
+      "column": 5,
+      "segments": [[0, 300, 15.17, 0.6]]
+     },
+     "C": {
+      "table": "24",
+      "column": 6,
+      "segments": [[0, 16, 17, 0.623], [16, 300, 15.4, 0.635]]
+     },
+     "D1": {
+      "table": "24",
+      "column": 7,
+      "segments": [[0, 300, 16.88, 0.539]]
+     },
+     "E": {
+      "table": "31",
+      "column": 3,
+      "segments": [[0, 16, 17.8, 0.623], [16, 300, 16.4, 0.637]]
+     }
+    }
+   }
+  },
+  "Aluminium": {
+   "2 loaded conductors": {
+    "PVC": {
+     "A1": {
+      "table": "21",
+      "column": 2,
+      "segments": [[0, 300, 8.61, 0.616]]
+     },
+     "A2": {
+      "table": "21",
+      "column": 3,
+      "segments": [[0, 120, 8.361, 0.6025], [120, 300, 7.84, 0.616]]
+     },
+     "B1": {
+      "table": "21",
+      "column": 4,
+      "segments": [[0, 300, 10.51, 0.6254]]
+     },
+     "B2": {
+      "table": "21",
+      "column": 5,
+      "segments": [[0, 300, 10.24, 0.5994]]
+     },
+     "C": {
+      "table": "21",
+      "column": 6,
+      "segments": [[0, 16, 11.6, 0.625], [16, 300, 10.55, 0.64]]
+     },
+     "D1": {
+      "table": "21",
+      "column": 7,
+      "segments": [[0, 300, 13.6, 0.54]]
+     },
+     "E": {
+      "table": "30",
+      "column": 2,
+      "segments": [[0, 16, 12.8, 0.627], [16, 300, 11.4, 0.64]]
+     }
+    },
+    "XLPE/EPR": {
+     "A1": {
+      "table": "22",
+      "column": 2,
+      "segments": [[0, 300, 11.6, 0.615]]
+     },
+     "A2": {
+      "table": "22",
+      "column": 3,
+      "segments": [[0, 120, 11.26, 0.602], [120, 300, 10.56, 0.615]]
+     },
+     "B1": {
+      "table": "22",
+      "column": 4,
+      "segments": [[0, 300, 13.95, 0.627]]
+     },
+     "B2": {
+      "table": "22",
+      "column": 5,
+      "segments": [[0, 300, 13.5, 0.603]]
+     },
+     "C": {
+      "table": "22",
+      "column": 6,
+      "segments": [[0, 16, 14.8, 0.625], [16, 300, 12.6, 0.648]]
+     },
+     "D1": {
+      "table": "22",
+      "column": 7,
+      "segments": [[0, 300, 15.82, 0.541]]
+     },
+     "E": {
+      "table": "32",
+      "column": 2,
+      "segments": [[0, 16, 16.0, 0.625], [16, 300, 13.4, 0.649]]
+     }
+    }
+   },
+   "3 loaded conductors": {
+    "PVC": {
+     "A1": {
+      "table": "23",
+      "column": 2,
+      "segments": [[0, 300, 7.94, 0.612]]
+     },
+     "A2": {
+      "table": "23",
+      "column": 3,
+      "segments": [[0, 120, 7.712, 0.5984], [120, 300, 7.225, 0.612]]
+     },
+     "B1": {
+      "table": "23",
+      "column": 4,
+      "segments": [[0, 300, 9.265, 0.627]]
+     },
+     "B2": {
+      "table": "23",
+      "column": 5,
+      "segments": [[0, 300, 9.03, 0.601]]
+     },
+     "C": {
+      "table": "23",
+      "column": 6,
+      "segments": [[0, 16, 10.5, 0.625], [16, 300, 9.536, 0.6324]]
+     },
+     "D1": {
+      "table": "23",
+      "column": 7,
+      "segments": [[0, 300, 11.2, 0.542]]
+     },
+     "E": {
+      "table": "30",
+      "column": 3,
+      "segments": [[0, 16, 11.0, 0.62], [16, 300, 9.9, 0.64]]
+     }
+    },
+    "XLPE/EPR": {
+     "A1": {
+      "table": "24",
+      "column": 2,
+      "segments": [[0, 300, 10.9, 0.605]]
+     },
+     "A2": {
+      "table": "24",
+      "column": 3,
+      "segments": [[0, 120, 10.58, 0.592], [120, 300, 9.92, 0.605]]
+     },
+     "B1": {
+      "table": "24",
+      "column": 4,
+      "segments": [[0, 300, 12.3, 0.63]]
+     },
+     "B2": {
+      "table": "24",
+      "column": 5,
+      "segments": [[0, 300, 11.95, 0.605]]
+     },
+     "C": {
+      "table": "24",
+      "column": 6,
+      "segments": [[0, 16, 13.5, 0.625], [16, 300, 11.5, 0.639]]
+     },
+     "D1": {
+      "table": "24",
+      "column": 7,
+      "segments": [[0, 300, 13.2, 0.539]]
+     },
+     "E": {
+      "table": "32",
+      "column": 3,
+      "segments": [[0, 16, 13.7, 0.623], [16, 300, 12.6, 0.635]]
+     }
+    }
+   }
+  }
+ }
+}

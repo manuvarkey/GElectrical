@@ -3,7 +3,8 @@
 Navigation: [documentation index](README.md) · [implementation plan](migration/implementation-plan.md)
 · [design services](architecture/design-services.md).
 
-This page lists remaining work and its status. A roadmap item is not an API
+This page lists remaining work and its status. Pending work items for
+separate implementation are in the [backlog](backlog.md). A roadmap item is not an API
 contract and does not authorize implementation outside its milestone.
 
 ## Modernisation (in order)

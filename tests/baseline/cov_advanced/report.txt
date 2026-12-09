@@ -39,6 +39,7 @@ Load Profiles
 Flat
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 10 - Network Node
@@ -58,6 +59,7 @@ Analysis results
 B1 - Bus Bar
 C4 - Shunt Capacitor
 G1 - External Grid
+K8 - Changeover switch
 K9 - Contactor
 M9 - Motor 3ph
 Q1 - Circuit Breaker
@@ -65,6 +67,7 @@ Q2 - Fuse
 Q3 - Circuit Breaker
 Q4 - Circuit Breaker
 Q5 - Circuit Breaker
+Q6 - Switch
 Q7 - Circuit Breaker
 Q8 - Circuit Breaker
 W1 - LV Cable (IEC)
@@ -72,8 +75,10 @@ W2 - LV Cable (IEC)
 W7 - LV Cable (IEC)
 X1 - Load 3ph
 X10 - Load 3ph
+X2 - Load 1ph
 X5 - Ward Equivalent
 X6 - Load 3ph
+X7 - Load 3ph Asymmetric
 Z3 - Shunt
 Elements
 B1 - Bus Bar
@@ -102,8 +107,11 @@ B1 - Bus Bar
 | DF
 | 0.8
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
@@ -172,6 +180,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 K8 - Changeover switch
 | Sl.No.
 | Description
@@ -254,21 +271,24 @@ M9 - Motor 3ph
 | Load Profile
 | Flat
 | 7
+| Supply type
+| Fixed equipment
+| 8
 | Mechanical rated power
 | 4 kW
-| 8
+| 9
 | Efficiency at operating point
 | 85 %
-| 9
+| 10
 | Rated voltage (line-line)
 | 0.415 kV
-| 10
+| 11
 | Isc/In
 | 7
-| 11
+| 12
 | R/X
 | 0.42
-| 12
+| 13
 | Damage curve
 |
 Acceleration time : 5 s
@@ -315,6 +335,9 @@ Q1 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q2 - Fuse
@@ -358,6 +381,9 @@ Q2 - Fuse
 | Line Protection
 |
 | 13
+| Circuit type
+| Auto
+| 14
 | Switch Disconnector ?
 | True
 Q3 - Circuit Breaker
@@ -402,6 +428,9 @@ Q3 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q4 - Circuit Breaker
@@ -446,6 +475,9 @@ Q4 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q5 - Circuit Breaker
@@ -490,6 +522,9 @@ Q5 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q6 - Switch
@@ -547,6 +582,9 @@ Q7 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q8 - Circuit Breaker
@@ -591,6 +629,9 @@ Q8 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 W1 - LV Cable (IEC)
@@ -993,6 +1034,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X10 - Load 3ph
 | Sl.No.
 | Description
@@ -1021,6 +1065,9 @@ X10 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -1052,6 +1099,9 @@ X2 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 X5 - Ward Equivalent
 | Sl.No.
 | Description
@@ -1105,6 +1155,9 @@ X6 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X7 - Load 3ph Asymmetric
 | Sl.No.
 | Description
@@ -1148,6 +1201,9 @@ X7 - Load 3ph Asymmetric
 | 13
 | Load Profile
 | Flat
+| 14
+| Supply type
+| Socket outlets
 Z3 - Shunt
 | Sl.No.
 | Description
@@ -1665,6 +1721,10 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -2114,6 +2174,9 @@ B1 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 11.13 kA
+| 9
+| Earthing system
+| TN-S (from G1)
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
@@ -2127,6 +2190,9 @@ C4 - Shunt Capacitor
 | 3
 | PF
 | 0.0
+| 4
+| Earthing system
+| TN-S (from G1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2140,6 +2206,16 @@ G1 - External Grid
 | 3
 | PF
 | 0.99
+| 4
+| Earthing system
+| TN-S
+K8 - Changeover switch
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from G1)
 K9 - Contactor
 | Sl.No.
 | Description
@@ -2147,6 +2223,9 @@ K9 - Contactor
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 M9 - Motor 3ph
 | Sl.No.
 | Description
@@ -2163,6 +2242,15 @@ M9 - Motor 3ph
 | 4
 | Vn
 | 0.415 kV
+| 5
+| Earthing system
+| TN-S (from G1)
+| 6
+| Disconnection time limit
+| 5 s
+| 7
+| Disconnection time basis
+| TN, final circuit, fixed equipment, above the Table 41.1 rating, In 40 A: distribution time
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2170,6 +2258,9 @@ Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q2 - Fuse
 | Sl.No.
 | Description
@@ -2177,6 +2268,9 @@ Q2 - Fuse
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2184,6 +2278,9 @@ Q3 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2191,6 +2288,9 @@ Q4 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2198,6 +2298,16 @@ Q5 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
+Q6 - Switch
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from G1)
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2205,6 +2315,9 @@ Q7 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2212,6 +2325,9 @@ Q8 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2240,6 +2356,15 @@ W1 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2268,6 +2393,15 @@ W2 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 W7 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2296,6 +2430,15 @@ W7 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 0.4 s
+| 11
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -2309,6 +2452,15 @@ X1 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 X10 - Load 3ph
 | Sl.No.
 | Description
@@ -2322,6 +2474,28 @@ X10 - Load 3ph
 | 3
 | PF
 | 0
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
+X2 - Load 1ph
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from G1)
+| 2
+| Disconnection time limit
+| 0.4 s
+| 3
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 X5 - Ward Equivalent
 | Sl.No.
 | Description
@@ -2335,6 +2509,9 @@ X5 - Ward Equivalent
 | 3
 | PF
 | 0.97
+| 4
+| Earthing system
+| TN-S (from G1)
 X6 - Load 3ph
 | Sl.No.
 | Description
@@ -2348,6 +2525,28 @@ X6 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
+X7 - Load 3ph Asymmetric
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from G1)
+| 2
+| Disconnection time limit
+| 0.4 s
+| 3
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 Z3 - Shunt
 | Sl.No.
 | Description
@@ -2361,3 +2560,6 @@ Z3 - Shunt
 | 3
 | PF
 | 1.0
+| 4
+| Earthing system
+| TN-S (from G1)

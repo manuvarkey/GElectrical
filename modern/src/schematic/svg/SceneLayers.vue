@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Scene layers as SVG: paths and label lines from scene.py, themed by tone classes. -->
+<!-- Scene layers as SVG: paths and label lines from scene.py, themed by tone classes.
+     Each label line is stretched to the width the backend measured (textLength), so
+     the text fits the element box whatever the browser engine's glyph rounding. -->
 <template>
   <template v-for="(layer, index) in layers" :key="index">
     <g v-if="layer.kind === 'schem'" :class="`sch-tone-${layer.tone}`">
@@ -19,6 +21,8 @@
         :y="line.y"
         :font-size="line.size"
         :font-weight="line.bold ? 'bold' : undefined"
+        :textLength="line.width || undefined"
+        :lengthAdjust="line.width ? 'spacing' : undefined"
       >
         {{ line.text }}
       </text>

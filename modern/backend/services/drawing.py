@@ -184,6 +184,76 @@ def connectivity(ctx):
     return {'nodes': list(node_identities(ctx.project).values())}
 
 
+@query('drawing.earthing')
+def earthing(ctx):
+    """Earthing systems of the document from the topology only, without an
+    analysis (ADR 0037).
+
+    Returns, per element, its system, the element that sets it and its
+    region; the regions (``zones``) with their sources; and the busbar
+    overrides. A region is an earthing zone split at its busbar overrides."""
+    from gelectrical.model.earthing import EarthingModel
+    from gelectrical.model.earthingrules import override_allowed
+    project = ctx.project
+    networkmodel = NetworkModel(project)
+    networkmodel.setup_base_elements()
+    networkmodel.setup_global_nodes()
+    networkmodel.build_graph_model()
+    model = EarthingModel(networkmodel, project.get_project_fields(full=True))
+    uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
+    # Step 1: group the elements into regions. All elements of a region share
+    # the same system and the same element that sets it.
+    region_index = {}
+    regions = []
+    elements = {}
+    for ekey, element in sorted(networkmodel.base_elements.items()):
+        node = model.element_node(ekey)
+        if (uid[ekey] is None or node is None
+                or (element.code in constants.NON_ELEMENT_CODES and element.code != 'element_wire')):
+            continue
+        origin = model.element_origin(ekey)
+        zone_index = model.node_zone.get(node)
+        region = None
+        if origin is not None and zone_index is not None:
+            key = (zone_index, origin)
+            if key not in region_index:
+                region_index[key] = len(regions)
+                regions.append({'zone': zone_index, 'origin': origin, 'members': []})
+            region = region_index[key]
+            if element.code not in (*constants.TRAFO_ELEMENT_CODES, 'element_wire') or ekey == origin:
+                regions[region]['members'].append(uid[ekey])
+        elements[uid[ekey]] = {'system': model.element_system(ekey),
+                               'origin': uid.get(origin) if origin is not None else None,
+                               'label': model.system_label(ekey), 'region': region}
+    # Step 2: describe each region and its sources
+    zones = []
+    for index, region in enumerate(regions):
+        zone = model.zones[region['zone']]
+        source_keys = sorted(set(anchor.ekey for anchor in zone['anchors']))
+        sources = [networkmodel.base_elements[key] for key in source_keys]
+        origin = region['origin']
+        override = model.overrides.get(origin)
+        zones.append({'index': index, 'zone': region['zone'],
+                      'system': override['system'] if override else zone['system'],
+                      'conflict': zone['conflict'] and override is None,
+                      'origin': uid[origin], 'origin_ref': networkmodel.base_elements[origin].fields['ref']['value'],
+                      'override': override is not None, 'parent': override['parent'] if override else None,
+                      'sources': [uid[key] for key in source_keys],
+                      'source_refs': [source.fields['ref']['value'] for source in sources],
+                      'imd_provided': any(source.fields['imd_provided']['value'] for source in sources),
+                      'c_leak_uf': sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources),
+                      'elements': sorted(region['members'])})
+    # Step 3: busbar overrides and whether rule E-01 allows them
+    overrides = []
+    for ekey, override in sorted(model.overrides.items()):
+        parent = override['parent']
+        valid = override_allowed(override['system'], parent)
+        overrides.append({'uid': uid[ekey], 'ref': networkmodel.base_elements[ekey].fields['ref']['value'],
+                          'system': override['system'], 'parent': parent, 'valid': valid})
+    return json_safe({'default': model.default_system, 'elements': elements, 'zones': zones,
+                      'overrides': overrides})
+
+
 @query('drawing.floating_scene')
 def floating_scene(ctx, sheet, code=None, text=None, orientation='vertical', attachment_port=0, fields=None):
     """Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the

@@ -220,6 +220,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     skillLibrary: mcp.status.value?.skill_library,
     aiChanges: active.value?.aiChanges.length ?? 0,
     aiPanel: panels.value.showBottom && bottomTab.value === "ai",
+    earthing: workspace.earthingView.value,
   }));
   const tabs = computed(() => ribbonTabs(ribbonState.value));
   // Header bar (as GEstimator): application menu, common actions, theme and help
@@ -452,6 +453,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
         break;
       case "toggle-bottom":
         panels.value.showBottom = !panels.value.showBottom;
+        break;
+      case "toggle-earthing":
+        workspace.earthingView.value = !workspace.earthingView.value;
         break;
       case "zoom-in":
         schematic.value?.zoomStep(1);

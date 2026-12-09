@@ -145,9 +145,14 @@ def build_sections(project, options, spec, report_fields, preview=False):
                                                                 'placeholder': True, 'captions': {}, 'tables': {}}))
                 continue
             captions, tables = datasets.analysis_results(project, graphs)
-            entries = [{'anchor': 'analysis-options', 'label': 'Analysis options', 'children': []},
-                       {'anchor': 'analysis-results', 'label': 'Analysis results', 'children': _entries(captions)}]
+            earthing = datasets.earthing_zones_table(project)
+            entries = [{'anchor': 'analysis-options', 'label': 'Analysis options', 'children': []}]
+            if earthing is not None:
+                entries.append({'anchor': 'earthing-systems', 'label': 'Earthing systems', 'children': []})
+            entries.append({'anchor': 'analysis-results', 'label': 'Analysis results', 'children': _entries(captions)})
             views.append(SectionView(section, entries, {'options_table': datasets.analysis_options_table(project),
+                                                        'earthing_table': earthing,
+                                                        'earthing_note': datasets.EARTHING_ASSUMPTIONS,
                                                         'captions': captions, 'tables': tables}))
         elif section.kind == 'notes':
             views.append(SectionView(section, data={'paragraphs': paragraphs(section.body)}))

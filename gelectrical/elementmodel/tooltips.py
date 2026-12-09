@@ -29,6 +29,10 @@ def print_model_field_dict(program_state):
         print('},')
     print('}')
 
+# Earth resistivity of a line (overrides the project value when set)
+LINE_SOIL_RESISTIVITY = """Earth resistivity along this underground line.
+0: project value"""
+
 tooltips = {
 'element_switch': {
 'ref': '',
@@ -36,6 +40,8 @@ tooltips = {
 'closed': '',
 },
 'element_fuse': {
+'circuit_type': """Circuit type for the disconnection time (IEC 60364-4-41 Table 41.1).
+<i>Auto</i>: final or distribution circuit from the downstream loads""",
 'ref': '',
 'name': '',
 'closed': '',
@@ -54,6 +60,8 @@ tooltips = {
 'sdfu': 'Whether the fuse unit includes a switch disconnector ?',
 },
 'element_circuitbreaker': {
+'circuit_type': """Circuit type for the disconnection time (IEC 60364-4-41 Table 41.1).
+<i>Auto</i>: final or distribution circuit from the downstream loads""",
 'ref': '',
 'name': '',
 'closed': '',
@@ -102,12 +110,13 @@ tooltips = {
 'n_top': 'Number of connection points at top',
 'n_btm': 'Number of connection points at bottom',
 'width': 'Width of each bay',
-'DF': 'Diversity factor at bus to be used in <b>Power flow with diversity</b> analysis. Do not have any effect in other power flow analysis modes.',
-'r_grid': """<b>Net resistance of eathing system including resistance of local earth grid and source earth grid.</b>
-
-This parameter is of significance only if return path of fault current is through earth and may be used to model TT &amp; IT earthing systems. If a value of 0 is specified, this parameter is ignored.
-
-The resistance value (x3) specified will be added to the zero sequence impedance for all downstream nodes of same voltage level during single line to ground short circuit calculation.""",
+'DF': 'Diversity factor of the bus, for <b>Power flow with diversity</b> only.',
+'r_grid': """Earth electrode resistance at this busbar; at a source busbar, the source electrode RB.
+0: none or not known""",
+'earthing_system': """Earthing system at this busbar.
+<i>Inherit</i>: from upstream
+<i>TN-C-S</i>: PEN split point
+<i>TT</i>: own earth electrode RA""",
 },
 'element_grid': {
 'ref': '',
@@ -124,6 +133,16 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
+'r_b': """Earth electrode resistance of the source neutral.
+0: solidly earthed""",
+'earthing_system': """Earthing system of the supplied installation.
+<i>Default</i>: project setting
+<i>TN-C-S</i>: utility PEN (for example PME) split at the origin""",
+'imd_provided': """IT system supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
+'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
+0: none or not known""",
+'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_reference': {
 'ref': 'This value is used to link references',
@@ -144,7 +163,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'sn_mva': 'Rated apparent power of the transformer',
 'vn_hv_kv': 'Rated voltage at high voltage bus (L-L)',
 'vn_lv_kv': 'Rated (no-load) voltage of the low voltage winding (L-L), for example 0.433 kV for IS 1180 transformers',
-'vn_lv_sys_kv': 'Nominal system voltage of the low voltage network (L-L), for example 0.415 kV. Used as the bus voltage for per-unit voltages, voltage drop and IEC 60909 c Un',
+'vn_lv_sys_kv': 'Nominal system voltage of the LV network (L-L), for example 0.415 kV.',
 'vkr_percent': 'Real component of short circuit voltage',
 'vk_percent': 'Short circuit voltage',
 'vkr0_percent': 'Real part of zero sequence relative short-circuit voltage',
@@ -164,8 +183,16 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'tap_pos': '',
 'tap_step_percent': '',
 'oltc': '',
-'xn_ohm': '',
+'xn_ohm': """LV neutral earthing impedance; in IT the intentional neutral impedance. 0: none.""",
 'dcurve': '',
+'earthing_system': """Earthing system of the supplied installation.
+<i>Default</i>: project setting
+<i>TN-C</i>: PEN split downstream (set <i>TN-C-S</i> on that busbar)""",
+'imd_provided': """IT system supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
+'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
+0: none or not known""",
+'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_transformer3w': {
 'ref': '',
@@ -176,8 +203,8 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'vn_hv_kv': 'Rated voltage at high voltage bus (L-L)',
 'vn_mv_kv': 'Rated (no-load) voltage of the medium voltage winding (L-L)',
 'vn_lv_kv': 'Rated (no-load) voltage of the low voltage winding (L-L)',
-'vn_mv_sys_kv': 'Nominal system voltage of the medium voltage network (L-L). Used as the bus voltage for per-unit voltages, voltage drop and IEC 60909 c Un',
-'vn_lv_sys_kv': 'Nominal system voltage of the low voltage network (L-L). Used as the bus voltage for per-unit voltages, voltage drop and IEC 60909 c Un',
+'vn_mv_sys_kv': 'Nominal system voltage of the MV network (L-L).',
+'vn_lv_sys_kv': 'Nominal system voltage of the LV network (L-L).',
 'vk_hv_percent': 'Short circuit voltage from high to medium voltage',
 'vk_mv_percent': 'Short circuit voltage from medium to low voltage',
 'vk_lv_percent': 'Short circuit voltage from high to low voltage',
@@ -191,6 +218,15 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'sym_hv': '',
 'sym_mv': '',
 'sym_lv': '',
+'earthing_system_mv': """Earthing system supplied by the MV winding.
+<i>Default</i>: project setting""",
+'earthing_system_lv': """Earthing system supplied by the LV winding.
+<i>Default</i>: project setting""",
+'imd_provided': """IT windings supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
+'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
+0: none or not known""",
+'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_load': {
 'ref': '',
@@ -201,6 +237,9 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """Supply type of the final circuit, for the disconnection time.
+<i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
+<i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_asymmetric_load': {
 'ref': '',
@@ -216,6 +255,9 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'type': 'Type variable to classify three ph load: delta/wye',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """Supply type of the final circuit, for the disconnection time.
+<i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
+<i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_single_phase_load': {
 'ref': '',
@@ -227,8 +269,12 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
 'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'supply_type': """Supply type of the final circuit, for the disconnection time.
+<i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
+<i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_line': {
+'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
 'length_km': '',
@@ -243,7 +289,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance (earth return). 0: C used for the IT first fault.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -257,6 +303,7 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'in_service': '',
 },
 'element_line_cable': {
+'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
 'length_km': '',
@@ -271,17 +318,17 @@ The resistance value (x3) specified will be added to the zero sequence impedance
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance (earth return). 0: C used for the IT first fault.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
 'phase_sc_current_rating': 'Short-Circuit current rating of phase conductor (1s)',
 'cpe_sc_current_rating': 'Short-Circuit current rating of phase ciruit protective earthing conductor (1s)',
-'dfs': """Cable current rating derating factors applicable to the cable installation conditions selected by user.
-Ca: Derating factor for ambient temperature/ ambient ground temperature
-Cg: Derating factor for grouping
-Ci: Derating factor for thermal insulation/ soil thermal resistivity
-Ch: Derating factor for harmonic currents in line conductors""",
+'dfs': """Derating factors of the current rating.
+Ca: ambient temperature
+Cg: grouping
+Ci: thermal insulation or soil
+Ch: harmonics""",
 'df': 'Derating factor',
 'designation': '',
 'type': '',
@@ -291,11 +338,8 @@ Ch: Derating factor for harmonic currents in line conductors""",
 'conductor_cross_section': '',
 'neutral_xsec': '',
 'type_of_cable': '',
-'cpe': """Type of ciruit protective earthing conductor provided along with cable.
-
-If multiple runs of cable are used, the selected ciruit protective earthing conductor is assumed to be run along with each cable.
-
-If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and return current is through earth.""",
+'cpe': """Protective conductor run with each cable.
+<i>None</i>: no conductor, earth return""",
 'armour_material': '',
 'armour_cross_section': '',
 'cpe_material': '',
@@ -313,6 +357,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'ext_cpe_sc_current_rating': 'Short-Circuit current rating of external ciruit protective earthing conductor',
 },
 'element_line_custom': {
+'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
 'length_km': '',
@@ -327,7 +372,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance (earth return). 0: C used for the IT first fault.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -349,10 +394,16 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'cpe': '',
 'armour_material': '',
 'armour_cross_section': '',
-'soil_resistivity': '',
+'screen_material': '',
+'screen_cross_section': 'Screen cross-section of one core',
+'screen_dia': 'Mean diameter of the metallic screen',
+'bonding': """Screen bonding.
+<i>Both ends</i>: screens return earth fault current
+<i>Single point</i>, <i>Cross-bonded</i>: earth return only""",
 'user_df': 'Additional derating factor',
 },
 'element_line_bus': {
+'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
 'length_km': '',
@@ -367,7 +418,7 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
 'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
-'c0g_nf_per_km': 'Zero sequence capacitance of the line for protective earth return',
+'c0g_nf_per_km': 'Zero sequence capacitance (earth return). 0: C used for the IT first fault.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
 'max_i_ka': 'Current carrying capacity of the cable in the reference installation method',
@@ -426,6 +477,14 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'xdss_pu': 'Subtransient generator reactance in per unit',
 'rdss_ohm': 'Subtransient generator resistence in ohm',
 'in_service': '',
+'earthing_system': """Earthing system of the supplied installation.
+<i>Default</i>: project setting
+<i>TN-C</i>: PEN split downstream (set <i>TN-C-S</i> on that busbar)""",
+'imd_provided': """IT system supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
+'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
+0: none or not known""",
+'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
+'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_async_motor_3ph': {
 'ref': '',
@@ -442,6 +501,9 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'k': 'Starting current as a multiple of rated current',
 'rx': 'R/X ratio of the motor for short-circuit calculation',
 'dcurve': '',
+'supply_type': """Supply type of the final circuit, for the disconnection time.
+<i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
+<i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_async_motor_1ph': {
 'ref': '',
@@ -457,6 +519,9 @@ If <i>None</i> is selected, it is assumed that no dedicated CPE is provided and 
 'vn_kv': 'Rated line-to-neutral voltage of the motor. Used for the rated current of the damage curve.',
 'k': 'Starting current as a multiple of rated current',
 'dcurve': '',
+'supply_type': """Supply type of the final circuit, for the disconnection time.
+<i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
+<i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_staticgenerator': {
 'ref': '',

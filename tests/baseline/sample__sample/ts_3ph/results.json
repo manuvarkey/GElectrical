@@ -1,6 +1,22 @@
 {
  "0,0": {
   "code": "element_transformer",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S"
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -457,6 +473,22 @@
  },
  "0,1": {
   "code": "element_fuse",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from G1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -476,6 +508,217 @@
  },
  "0,10": {
   "code": "element_line_cable",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.4
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
+  "i_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.049229999999999996,
+     0.13767
+    ],
+    "Time (Hr)",
+    "I (max phase) (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0566 | μ: 0.0897 | 0.1303]",
+    [
+     {
+      "mode": 1,
+      "title": "I (max phase)",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0567,
+       0.0566,
+       0.0566,
+       0.0566,
+       0.0566,
+       0.0567,
+       0.0567,
+       0.0567,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1153,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1303,
+       0.1155,
+       0.0859,
+       0.0859,
+       0.0713,
+       0.0713,
+       0.0567,
+       0.0567
+      ]
+     }
+    ]
+   ]
+  },
+  "i_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase) (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.1303
+  },
+  "i_n_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     4.000000000000001e-05,
+     0.00076,
+     0.1
+    ],
+    "Time (Hr)",
+    "IN (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0001 | μ: 0.0004 | 0.0007]",
+    [
+     {
+      "mode": 1,
+      "title": "IN",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0002,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0002,
+       0.0002,
+       0.0005,
+       0.0006,
+       0.0006,
+       0.0006,
+       0.0005,
+       0.0005,
+       0.0005,
+       0.0006,
+       0.0007,
+       0.0007,
+       0.0005,
+       0.0005,
+       0.0004,
+       0.0004,
+       0.0002,
+       0.0002
+      ]
+     }
+    ]
+   ]
+  },
+  "i_n_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0007
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1029,6 +1272,54 @@
  },
  "0,12": {
   "code": "element_load",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.4
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "p_mw,q_mvar": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1194,6 +1485,217 @@
  },
  "0,13": {
   "code": "element_line_cable",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.4
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
+  "i_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.049229999999999996,
+     0.13767
+    ],
+    "Time (Hr)",
+    "I (max phase) (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0566 | μ: 0.0897 | 0.1303]",
+    [
+     {
+      "mode": 1,
+      "title": "I (max phase)",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0567,
+       0.0566,
+       0.0566,
+       0.0566,
+       0.0566,
+       0.0567,
+       0.0567,
+       0.0567,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1153,
+       0.1302,
+       0.1302,
+       0.1302,
+       0.1303,
+       0.1155,
+       0.0859,
+       0.0859,
+       0.0713,
+       0.0713,
+       0.0567,
+       0.0567
+      ]
+     }
+    ]
+   ]
+  },
+  "i_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase) (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.1303
+  },
+  "i_n_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     4.000000000000001e-05,
+     0.00076,
+     0.1
+    ],
+    "Time (Hr)",
+    "IN (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0001 | μ: 0.0004 | 0.0007]",
+    [
+     {
+      "mode": 1,
+      "title": "IN",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0002,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0001,
+       0.0002,
+       0.0002,
+       0.0005,
+       0.0006,
+       0.0006,
+       0.0006,
+       0.0005,
+       0.0005,
+       0.0005,
+       0.0006,
+       0.0007,
+       0.0007,
+       0.0005,
+       0.0005,
+       0.0004,
+       0.0004,
+       0.0002,
+       0.0002
+      ]
+     }
+    ]
+   ]
+  },
+  "i_n_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0007
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1747,6 +2249,54 @@
  },
  "0,15": {
   "code": "element_single_phase_load",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.4
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "p_a_mw,p_b_mw,p_c_mw": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2040,6 +2590,22 @@
  },
  "0,16": {
   "code": "element_circuitbreaker",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2059,6 +2625,22 @@
  },
  "0,17": {
   "code": "element_circuitbreaker",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2078,6 +2660,22 @@
  },
  "0,18": {
   "code": "element_circuitbreaker",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2097,6 +2695,217 @@
  },
  "0,19": {
   "code": "element_line_bus",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN, distribution circuit, In 80 A: distribution time"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 5
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
+  "i_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.08411999999999999,
+     0.24108000000000002
+    ],
+    "Time (Hr)",
+    "I (max phase) (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0972 | μ: 0.1624 | 0.228]",
+    [
+     {
+      "mode": 1,
+      "title": "I (max phase)",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.1045,
+       0.1003,
+       0.0982,
+       0.0972,
+       0.0979,
+       0.1045,
+       0.119,
+       0.132,
+       0.2068,
+       0.2057,
+       0.205,
+       0.2061,
+       0.19,
+       0.2018,
+       0.2007,
+       0.2039,
+       0.2196,
+       0.228,
+       0.1983,
+       0.1894,
+       0.1705,
+       0.1649,
+       0.1341,
+       0.119
+      ]
+     }
+    ]
+   ]
+  },
+  "i_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase) (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.228
+  },
+  "i_n_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.03339,
+     0.11271,
+     0.1
+    ],
+    "Time (Hr)",
+    "IN (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.04 | μ: 0.0696 | 0.1061]",
+    [
+     {
+      "mode": 1,
+      "title": "IN",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0473,
+       0.0431,
+       0.041,
+       0.04,
+       0.04,
+       0.0452,
+       0.0569,
+       0.0685,
+       0.07,
+       0.0711,
+       0.0732,
+       0.0743,
+       0.0731,
+       0.07,
+       0.0689,
+       0.0721,
+       0.0849,
+       0.1061,
+       0.1058,
+       0.0984,
+       0.094,
+       0.0897,
+       0.0748,
+       0.0611
+      ]
+     }
+    ]
+   ]
+  },
+  "i_n_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.1061
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2650,6 +3459,22 @@
  },
  "0,2": {
   "code": "element_grid",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S"
+  },
   "p_a_mw,p_b_mw,p_c_mw": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2943,6 +3768,217 @@
  },
  "0,3": {
   "code": "element_line_custom",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "circuit above 1 kV: maximum disconnection time"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 5
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from G1)"
+  },
+  "i_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0032199999999999998,
+     0.0077800000000000005
+    ],
+    "Time (Hr)",
+    "I (max phase) (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0036 | μ: 0.0055 | 0.0074]",
+    [
+     {
+      "mode": 1,
+      "title": "I (max phase)",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0038,
+       0.0037,
+       0.0036,
+       0.0036,
+       0.0036,
+       0.0038,
+       0.0041,
+       0.0044,
+       0.0071,
+       0.0071,
+       0.007,
+       0.007,
+       0.0065,
+       0.0069,
+       0.0069,
+       0.007,
+       0.0074,
+       0.0073,
+       0.0063,
+       0.006,
+       0.0054,
+       0.0053,
+       0.0044,
+       0.0041
+      ]
+     }
+    ]
+   ]
+  },
+  "i_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase) (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0074
+  },
+  "i_n_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "IN (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "IN",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "i_n_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3496,6 +4532,22 @@
  },
  "0,4": {
   "code": "element_circuitbreaker",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3724,6 +4776,22 @@
    "unit": "%",
    "value": 0.13
   },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3823,6 +4891,217 @@
  },
  "0,6": {
   "code": "element_line_cable",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN, distribution circuit, In 63 A: distribution time"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 5
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
+  "i_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     5.999999999999994e-05,
+     0.00774
+    ],
+    "Time (Hr)",
+    "I (max phase) (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0007 | μ: 0.0034 | 0.0071]",
+    [
+     {
+      "mode": 1,
+      "title": "I (max phase)",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0007,
+       0.0007,
+       0.0007,
+       0.0007,
+       0.0014,
+       0.0028,
+       0.0056,
+       0.007,
+       0.007,
+       0.0049,
+       0.0021,
+       0.0021,
+       0.0021,
+       0.0021,
+       0.0021,
+       0.0021,
+       0.0049,
+       0.0071,
+       0.007,
+       0.0056,
+       0.0056,
+       0.0042,
+       0.0028,
+       0.0014
+      ]
+     }
+    ]
+   ]
+  },
+  "i_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I (max phase) (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0071
+  },
+  "i_n_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "IN (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "IN",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "i_n_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4376,6 +5655,22 @@
  },
  "1,3": {
   "code": "element_circuitbreaker",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4395,6 +5690,54 @@
  },
  "1,4": {
   "code": "element_async_motor_3ph",
+  "disc_time_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time basis",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 20 A"
+  },
+  "disc_time_limit": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time limit",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.4
+  },
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "p_mw,q_mvar": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4576,6 +5919,22 @@
  },
  "1,5": {
   "code": "element_contactor",
+  "earthing_system": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Earthing system",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "TN-S (from T1)"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},

@@ -29,13 +29,15 @@ from ..core import constants
 from ..core.expressions import ExpressionNotAllowed, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
+from . import earthingrules
+from .earthing import device_model
 # Get logger object
 log = logging.getLogger(__name__)
 
 
 # Helper functions and classes
 
-def get_message_data_struct(network, results_dict_pass, results_dict_fail):
+def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None):
     """
     INPUT:
     results_dict  : Rules check result
@@ -62,8 +64,11 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail):
         return message_list
     message_list_pass = get_message(results_dict_pass)
     message_list_fail = get_message(results_dict_fail, warning=True)
-    return {'Electrical Rules Check - Failed': message_list_fail,
-            'Electrical Rules Check - Passed': message_list_pass}
+    message_data = {'Electrical Rules Check - Failed': message_list_fail}
+    if results_dict_warning:
+        message_data['Electrical Rules Check - Warnings'] = get_message(results_dict_warning, warning=True)
+    message_data['Electrical Rules Check - Passed'] = message_list_pass
+    return message_data
 
 # Rules check rules and functions
 
@@ -77,12 +82,22 @@ def protection_attribute(obj, name):
         return getattr(obj, name)
     raise ExpressionNotAllowed('Protection model attribute %r is not allowed' % name)
 
+def rules_element_attribute(obj, name):
+    """Attribute resolver of :class:`Element` for rule expressions: element
+    variables, plus ``fault_protection_model``, the curve a device uses for
+    earth faults (its earth-fault curve, else its line curve)"""
+    if name == 'fault_protection_model':
+        return device_model(obj)
+    return element_attribute(obj, name)
+
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
-# settings (``sr``, ``ss``) and the protection model queries
+# settings (``sr``, ``ss``), the earthing values of the element (``g``) and
+# the protection model queries
 RULES_POLICY = FIELD_POLICY.extend(
-    attributes={Element: element_attribute,
-                ProtectionModel: protection_attribute},
+    attributes={Element: rules_element_attribute,
+                ProtectionModel: protection_attribute,
+                earthingrules.EarthingView: earthingrules.earthing_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
 
 def rule_expressions(rules):
@@ -115,23 +130,33 @@ electrical_rules = {
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
-'Automatic disconnection time of line < X s': ("max(arg1[1].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0]", 
+# In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
+'Automatic disconnection time of line < X s': ("max(arg1[0].get_current(arg3))*(arg2[1]/arg1[1]) < arg2[0]",
+                    (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
+                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
+                    ('self', 'e.r.disc_time_limit')),
+'CPE conductor sized for fault current': ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv')),
-'CPE conductor sized for fault current': ("arg3 / (max(arg1[1].get_time(arg2[0]*(arg2[1]/arg1[2]))) if arg1[1] else max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[2]))))**0.5 > arg2[0]", 
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
+                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-'CPE conductor sized for minimum fault current': ("arg3 / (max(arg1[1].get_time(arg2[0]*(arg2[1]/arg1[2]))) if arg1[1] else max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[2]))))**0.5 > arg2[0]",
+'CPE conductor sized for minimum fault current': ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
+                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Minimum earth fault current at the far end: longest clearing time
                     # (IEC 60364-5-54 543.1.2)
                     ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
+# Neutral current IN = power-flow neutral current and 3rd-harmonic current
+# 3*h*I (rms sum, different frequencies) against the neutral rating
+# (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
+# match fails without the i_n_ka_max result.
+'Neutral current < Neutral conductor rating': ("(arg1[0]**2 + (3*arg1[1]/100*arg1[2])**2)**0.5 <= arg1[3]",
+                    (['element_line_cable'], "e.r.i_n_ka_max >= 0 and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')", 'all'),
+                    ('self', 'e.r.i_n_ka_max, e.f.perc_3rd_harm, e.r.i_ka_max, e.neutral_rating_ka * e.f.parallel')),
 'Bus trunking peak withstand current > Peak fault current': ("arg1 >= arg2",
                     (['element_line_bus'], 'True', 'all'),
                     ('self', 'e.f.i_pk * e.f.parallel * 1000'),
@@ -171,10 +196,12 @@ electrical_rules = {
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')),
 # LOADS
-'Automatic disconnection time of load < X s': ("max(arg1[1].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0] if arg1[1] else max(arg1[0].get_current(sr.max_disc_time))*(arg2[1]/arg1[2]) < arg2[0]", 
-                    (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.ground_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv')),
+'Automatic disconnection time of load < X s': ("max(arg1[0].get_current(arg3))*(arg2[1]/arg1[1]) < arg2[0]",
+                    (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
+                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('upstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
+                    ('self', 'e.r.disc_time_limit')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream_node', 'e.r.delv_perc_max')),
@@ -185,7 +212,7 @@ electrical_rules = {
 
 }
 
-def rules_check(network, sim_settings, rules_settings, rules):
+def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
     """
     Conduct rules check as per defined rules.
 
@@ -215,6 +242,10 @@ def rules_check(network, sim_settings, rules_settings, rules):
             ex: "e.f.i_ka < e.r.i_ka_max"
         <expression>       : Expression using class notation to access elements
             ex: "e.f.i_ka + e.f.i_ka_max"
+
+    Every expression can also read ``g``, the earthing values of the element
+    being checked (see ``earthingrules.EarthingView``). ``earthing`` is the
+    earthing model to use; by default ``network.earthing``.
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -235,8 +266,14 @@ def rules_check(network, sim_settings, rules_settings, rules):
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
 
+    # Earthing values of each element (``g`` in the expressions)
+    if earthing is None:
+        earthing = getattr(network, 'earthing', None)
+    earthing_data = earthingrules.RuleData(network, earthing)
+
     for eid, element in network.base_elements.items():
         cur_element_var = Element(element)
+        g = earthing_data.view(eid)
 
         # Evaluate each rule for selected element
         for rule_caption, rule in rules.items():
@@ -245,14 +282,14 @@ def rules_check(network, sim_settings, rules_settings, rules):
             check_expression, (match_codes, match_expression, match_type), *args = rule
             
             # Check if match_criterion satisfied
-            if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss}):
+            if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g}):
                 args_eval = []
 
                 # Fill arguments from rule
                 for arg in args:
                     if arg[0] == 'self':
                         expr = arg[1]
-                        args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss})])
+                        args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g})])
 
                     elif arg[0] in ('upstream', 'downstream', 'upstream_node', 'downstream_node'):
                         if arg[0] == 'upstream':
@@ -273,7 +310,7 @@ def rules_check(network, sim_settings, rules_settings, rules):
                             args_eval_sub = []
                             for arg_element in arg_element_dict.values():
                                 e = Element(arg_element)
-                                args_eval_sub.append(eval_(expr, {'e':e,'sr':sr,'ss':ss}))
+                                args_eval_sub.append(eval_(expr, {'e':e,'sr':sr,'ss':ss,'g':g}))
                             args_eval.append(args_eval_sub)
                         else:
                             if match_type in ('all', 'any'):
@@ -292,12 +329,12 @@ def rules_check(network, sim_settings, rules_settings, rules):
                         arg_element_dict = dict()
                         for eid_sub, element_sub in network.base_elements.items():
                             sub_element_var = Element(element_sub)
-                            if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss}):
+                            if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g}):
                                 arg_element_dict[eid_sub] = sub_element_var
                         if arg_element_dict:
                             args_eval_sub = []
                             for arg_element in arg_element_dict.values():
-                                args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss}))
+                                args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g}))
                             args_eval.append(args_eval_sub)
                         else:
                             if match_type in ('all', 'any'):
@@ -321,7 +358,7 @@ def rules_check(network, sim_settings, rules_settings, rules):
                             args_eval_pair.append((arg1, 0, 0))
                     # Evaluate argument pairs
                     for (arg1, arg2, arg3) in args_eval_pair:
-                        if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss}):
+                        if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g}):
                             if match_type in ('any', 'any_ifexist'):
                                 break
                         else:
@@ -343,7 +380,11 @@ def rules_check(network, sim_settings, rules_settings, rules):
     return results_dict_pass, results_dict_fail
 
 def electrical_rules_check(network, sim_settings, rules_settings):
-    """Helper function to call electrical rules check"""
-    results_dict_pass, results_dict_fail = rules_check(network, sim_settings, rules_settings, electrical_rules)
-    message_data = get_message_data_struct(network, results_dict_pass, results_dict_fail)
-    return message_data
+    """Run the electrical and earthing rules; return the messages for the
+    diagnostics view"""
+    rules = dict(electrical_rules, **earthingrules.earthing_rules)
+    passed, failed = rules_check(network, sim_settings, rules_settings, rules)
+    # A failed rule of the warning level is shown as a warning, not an error
+    warnings = {caption: failed.pop(caption) for caption in list(failed)
+                if caption in earthingrules.WARNING_RULES}
+    return get_message_data_struct(network, passed, failed, warnings)

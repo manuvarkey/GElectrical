@@ -92,14 +92,16 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 - Python: match surrounding style; 4-space indents;
   `log = logging.getLogger(__name__)`; log messages as
   `'Class - method - message'`. New modules: module docstring, docstrings for
-  public functions, short step comments for multi-step logic. A formatter
+  public functions, step comments for multi-step logic. A formatter
   configuration (Ruff, as in GEstimator) is proposed for new modules only in M1;
   do not reformat legacy files wholesale.
 - TypeScript/Vue: strict TypeScript; Prettier (2 spaces, double quotes,
   semicolons, 120 columns, as GEstimator); `<script setup lang="ts">`; scoped
   styles using tokens.
 - Rust: `rustfmt`, Clippy with warnings denied; propagate errors with `Result`.
-- Comments explain why and constraints; avoid narrating obvious code.
+- Comments: plain, simple English; "Step 1: ..." comments for multi-step
+  functions; explain the why behind non-obvious decisions. Full rule in
+  [AGENTS.md](../AGENTS.md#code-comments).
 
 ## 9. Provenance and licences
 

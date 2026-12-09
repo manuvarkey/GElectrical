@@ -341,13 +341,19 @@ def topology(session):
                 names.append('T[%s]' % ekey_str(data['key']))
         return sorted(set(names))
 
+    # Earth electrode resistance RA seen from each node (ADR 0042)
+    from gelectrical.model import returnpath
+    settings = project.get_project_fields(full=True)
+    r_a = returnpath.electrode_resistances(nm, settings['Simulation']['grid_frequency']['value'],
+                                           settings['Earthing']['soil_resistivity']['value'])
+
     nodes = []
     for gnode in sorted(nm.global_nodes, key=lambda g: keys[g]):
         nodes.append({'key': keys[gnode],
                       'ports': sorted(str(p) for p in nm.port_mapping_inverted.get(gnode, ())),
                       'elements': sorted(ekey_str(e) for e in nm.gnode_element_mapping.get(gnode, [])),
                       'df': canon(nm.gnode_df_mapping.get(gnode)),
-                      'r_grid': canon(nm.gnode_res_mapping.get(gnode))})
+                      'r_grid': canon(r_a.get(gnode))})
 
     def rel(func, ekey, kind):
         try:

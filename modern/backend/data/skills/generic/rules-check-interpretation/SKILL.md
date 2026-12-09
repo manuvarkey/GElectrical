@@ -7,12 +7,16 @@ description: Meaning and typical remedies of diagnostics and electrical rules ch
 
 `get_messages` returns `diagnostics` (category `Electrical Model`, from
 pandapower diagnostics) and `rules` (categories `Electrical Rules Check -
-Failed` and `Electrical Rules Check - Passed`). Each message lists the element
+Failed`, `Electrical Rules Check - Warnings` and `Electrical Rules Check -
+Passed`). Each message lists the element
 `uids` (and node keys) it refers to. Results must be current (`stale` false).
 The rules check needs power flow and both short circuit calculations
 (`run_analysis` with `powerflow`, `sc_sym`, `sc_gf`, then `run_rules_check`
-or `rules_check: true`). Limits come from the project settings page
-`Rules Check` (`line_max_loss` %, `max_disc_time` s, `max_voltage_drop` %).
+or `rules_check: true`). Limits come from the project settings pages
+`Rules Check` (`line_max_loss` %, `max_voltage_drop` %, `max_disc_time` s for
+circuits above 1 kV) and `Earthing` (`default_earthing_system`,
+`touch_voltage_limit` V, `tt_use_tn_times`, the Table 41.1 disconnection
+times `disc_time_tn_*`/`disc_time_tt_*`).
 
 Report findings to the user with the element references; propose changes
 and make them only when asked. State the limits and assumptions you used.
@@ -38,8 +42,9 @@ and make them only when asked. State the limits and assumptions you used.
 | Line loading % < 100% | Maximum line loading | Larger cable, parallel runs, less load |
 | Line loss % < X % | Line losses against `line_max_loss` | Larger cable, shorter route |
 | Line protection by upstream breaker | Upstream device curve protects the cable damage curve up to the maximum fault current at the line origin, and device `In` ≤ cable rating | Lower `In`, larger cable, different curve |
-| Automatic disconnection time of line / load < X s | Upstream device trips within `max_disc_time` at minimum fault current | Lower `In`, RCD or earth fault protection, larger conductors (lower loop impedance) |
+| Automatic disconnection time of line / load < X s | Upstream device trips within the element's `disc_time_limit` result at minimum fault current. The limit follows IEC 60364-4-41 Table 41.1 by earthing system, U0 (230 V row up to 253 V, so 240/415 V gets 0.4 s TN / 0.2 s TT) and circuit type (final: supplies loads directly, In ≤ 63 A with socket outlets or ≤ 32 A fixed equipment; otherwise distribution: 5 s TN / 1 s TT); `disc_time_basis` states the basis | Lower `In`, RCD or earth fault protection, larger conductors (lower loop impedance) |
 | CPE conductor sized for fault current / for minimum fault current | Protective conductor withstands the earth fault for the trip time: maximum earth fault current at the line origin, minimum at the far end (longest trip time) | Larger CPE, faster protection |
+| Neutral current < Neutral conductor rating | IEC cables with a neutral (`neutral_xsec` > 0 or PEN), asymmetric power flow only: √(IN² + (3·h·I)²) ≤ neutral rating, with IN the power-flow neutral current (`i_n_ka_max`), I the largest phase current (`i_ka_max`) and h the 3rd-harmonic content (`perc_3rd_harm`); the rating is the phase table rating × `neutral_xsec` × derating | Full-size neutral, balance the single-phase loads, larger cable |
 | Bus trunking peak withstand current > Peak fault current | Trunking `Ipk` ≥ peak short-circuit current `ip` at its origin | Trunking with higher `Ipk`, current-limiting protection (check the conditional rating) |
 | Transformer loading % < 100% | Transformer loading | Larger transformer, less load |
 | Transformer protection by upstream breaker | Upstream device protects the transformer damage curve | Adjust device settings |
@@ -49,6 +54,31 @@ and make them only when asked. State the limits and assumptions you used.
 | Breaker coordination with upstream | Selectivity between a device and its upstream device | Upstream device with higher rating or delay |
 | Voltage drop < X % | Voltage drop at the load node, measured from the origin of its voltage level (transformer LV terminals, grid or generator bus), against `max_voltage_drop` | Larger cables, shorter routes, split the load |
 | Three phase load connected to three phase line | Upstream device poles of a 3-phase load or motor | Use TP/TPN/FP devices |
+
+## Earthing rules (ADR 0037)
+
+Each element result `earthing_system` gives the resolved system and where it
+comes from, for example `TT (from B3)`. Sources (grid, generator, transformer
+windings) set the system of their zone (`earthing_system`, *Default* = project
+setting); a busbar `earthing_system` of `TN-C-S` or `TT` overrides it
+downstream.
+
+| Rule | Level | Checks | Typical remedies |
+| --- | --- | --- | --- |
+| Earthing system override allowed below the upstream system (E-01) | Failed | `TN-C-S` only below TN-C, `TT` not below IT | Correct the busbar override or the source system |
+| Sources of a zone have the same earthing system (E-02) | Failed | All sources feeding one zone | Make the source systems equal |
+| TN-S zone fed by a single source at a time (E-03) | Warning | Parallel TN-S sources (several N-PE bonds) | Single central earthing point, or a change-over switch |
+| TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al (E-04) | Failed | Lines with `cpe` = Neutral (PEN) | Larger neutral, TN-C-S split upstream |
+| TN-C: no switching device opens the PEN conductor (E-05) | Failed | Poles SPN, DP, TPN, FP in TN-C | TP devices |
+| TN-C: no RCD in a TN-C system (E-06) | Failed | RCCB/RCBO in TN-C | Split to TN-C-S upstream of the RCD |
+| TT: RA x IΔn ≤ UL for the RCD (E-08) | Failed | Busbar `r_grid` (RA) times the RCD `I0` | Lower RA, more sensitive RCD; a warning asks for RA when it is 0 |
+| TT: load protected by an RCD (E-10) | Warning | RCD upstream of TT loads | Add an RCD |
+| IT: RA x Id ≤ UL for the first fault (E-11) | Failed | Id from the capacitance to earth of the lines plus `it_c_leak_uf`, the IMD impedance `z_imd_ohm` and the neutral impedance `xn_ohm`; results `it_id_a`, `it_u_touch_v` on busbars. A warning says *not verifiable* without capacitance or RA | Lower RA, give the capacitance data |
+| IT: insulation monitoring device provided (E-12) | Warning | `imd_provided` on an IT source | Provide an IMD |
+| Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13) | Warning | Loads with `supply_type` Socket outlets, In ≤ 32 A | 30 mA RCD upstream, or `supply_type` Fixed equipment where true |
+
+The IT second fault is not checked. Equipment leakage capacitance (filters,
+drives) counts only through `it_c_leak_uf`.
 
 Short circuit uses IEC 60909 in pandapower; maximum and minimum cases depend
 on the grid `s_sc_max_mva`/`s_sc_min_mva` and the project LV tolerance

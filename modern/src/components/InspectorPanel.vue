@@ -48,6 +48,19 @@
             @click="emit('database', [element.uid])"
           />
         </div>
+        <p v-if="earthing" class="inspector__earthing" data-testid="earthing-row">
+          <span>Earthing system: {{ earthing.label }}</span>
+          <QBtn
+            v-if="earthing.origin && earthing.origin !== element.uid"
+            class="eui-compact"
+            flat
+            no-caps
+            color="accent"
+            label="Select origin"
+            :aria-label="`Select the element that sets the earthing system (${earthing.label})`"
+            @click="emit('select', [earthing.origin])"
+          />
+        </p>
         <EuiPropertyInspector
           :images="images"
           :fields="element.field_schema"
@@ -196,6 +209,7 @@ import { formatResult, resultSummary } from "../format";
 import type { FieldActionId } from "../composables/useProperties";
 import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type {
+  EarthingElement,
   CurveData,
   ElementDetail,
   FieldSchema,
@@ -239,8 +253,11 @@ const props = withDefaults(
     showResultGraphs?: boolean;
     /** Selection list images (C01): data URLs by image name. */
     images?: Record<string, string>;
+    /** Earthing system of the element while the earthing view is on (ADR 0037). */
+    earthing?: EarthingElement | null;
   }>(),
   {
+    earthing: null,
     errors: () => ({}),
     insert: null,
     sheet: null,
@@ -266,6 +283,8 @@ const emit = defineEmits<{
   "field-action": [uid: string, code: string, action: FieldActionId];
   /** Show a graph in the graph dialog. */
   graph: [graph: GraphView];
+  /** Select elements (the origin of the earthing system). */
+  select: [uids: string[]];
 }>();
 
 /**
@@ -357,6 +376,14 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+.inspector__earthing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eui-space-2);
+  margin: 0 0 var(--eui-space-2);
+  font-size: var(--eui-font-size-small);
 }
 .inspector__head {
   display: flex;

@@ -34,6 +34,7 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
   "proj_fields": {
     "Information": {"project_name": {"value": "PROJECT", "type": "str"}, "...": {}},
     "Simulation": {"...": {}},
+    "Earthing": {"...": {}},
     "Reports": {"...": {}},
     "Rules Check": {"...": {}}
   }

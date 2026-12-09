@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# earthingrules
+#
+#  Copyright 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+#  MA 02110-1301, USA.
+#
+
+"""Earthing rules E-01 to E-18 of the electrical rules check (ADR 0037 to 0039).
+
+The rules are ordinary expression rules of ``rulescheck`` (see
+:data:`earthing_rules`). The expressions only compare values; the values
+come from the functions in this module through :class:`EarthingView`, which
+the rule expressions read as ``g`` (for example ``g.system``, ``g.r_a``).
+
+E-07 and E-09 (disconnection times in TN and TT) are the expression rules
+*Automatic disconnection time of line/load* in ``rulescheck``, with the
+per-circuit time limit. E-16 is not a rule check.
+"""
+
+import functools
+import logging
+
+from ..core import constants, standards
+from ..core.expressions import ExpressionError
+from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
+
+log = logging.getLogger(__name__)
+
+PEN_SWITCHING_POLES = ('SPN', 'DP', 'TPN', 'FP')
+PEN_MIN_MM2 = {'Copper': 10, 'Aluminium': 16}  # IEC 60364-5-54 543.4.1
+ADDITIONAL_PROTECTION_LIMIT_A = 32  # IEC 60364-4-41 411.3.3
+ADDITIONAL_PROTECTION_IDN_A = 0.03
+SOURCE_CODES = ('element_grid', 'element_generator', *constants.TRAFO_ELEMENT_CODES)
+
+# Rule captions, shown in the rules check results
+E01 = 'Earthing system override allowed below the upstream system (E-01)'
+E02 = 'Sources of a zone have the same earthing system (E-02)'
+E03 = 'TN-S zone fed by a single source at a time (E-03)'
+E04 = 'TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al (E-04)'
+E05 = 'TN-C: no switching device opens the PEN conductor (E-05)'
+E06 = 'TN-C: no RCD in a TN-C system (E-06)'
+E08 = 'TT: RA x IΔn ≤ UL for the RCD (E-08)'
+E08_NV = 'TT: earth electrode resistance RA given for the RCD check (E-08)'
+E10 = 'TT: load protected by an RCD (E-10)'
+E11 = 'IT: RA x Id ≤ UL for the first fault (E-11)'
+E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and RA given) (E-11)'
+E12 = 'IT: insulation monitoring device provided (E-12)'
+E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)'
+E14 = 'Earth potential rise of the earth grid within the permissible touch voltage (E-14)'
+E15 = 'TN: fault voltage from the high voltage earth grid within the permissible limit (E-15)'
+E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)'
+E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups (E-18)'
+E18_NV = 'IT: earth electrode resistance RA given for exposed parts earthed in groups (E-18)'
+
+# Rule levels: a failed rule is an error, unless its caption is listed here
+FAIL = 'fail'
+WARNING = 'warning'
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV})
+
+# The rules, in the format of ``rulescheck.rules_check``. A rule that never
+# fails is written with the check ``False``: it only lists the elements its
+# match finds (for example "RA not given").
+earthing_rules = {
+# Zone and source rules
+E01: ('arg1',
+      (['element_busbar'], 'g.override_allowed is not None', 'all'),
+      ('self', 'g.override_allowed')),
+E02: ('not arg1',
+      (SOURCE_CODES, 'g.zone_conflict is not None', 'all'),
+      ('self', 'g.zone_conflict')),
+E03: ('arg1 == 1',
+      (SOURCE_CODES, 'g.parallel_sources is not None', 'all'),
+      ('self', 'g.parallel_sources')),
+E12: ('arg1',
+      (SOURCE_CODES, 'g.it_imd is not None', 'all'),
+      ('self', 'g.it_imd')),
+# TN-C
+E04: ('arg1[0]*arg1[1] >= arg1[2]',
+      (constants.LINE_ELEMENT_CODES,
+       "g.system == 'TN-C' and e.f.cpe == 'Neutral' and e.f.conductor_material in %r"
+       " and e.f.conductor_cross_section is not None and e.f.neutral_xsec is not None" % (PEN_MIN_MM2,), 'all'),
+      ('self', 'e.f.conductor_cross_section, e.f.neutral_xsec, %r[e.f.conductor_material]' % (PEN_MIN_MM2,))),
+E05: ('arg1 not in %r' % (PEN_SWITCHING_POLES,),
+      (constants.SWITCH_ELEMENT_CODES, "g.system == 'TN-C' and e.f.poles is not None", 'all'),
+      ('self', 'e.f.poles')),
+E06: ('False',
+      (['element_circuitbreaker'], "g.system == 'TN-C' and g.is_rcd", 'all'),
+      ('constant', 0)),
+# TT
+E08: ('arg1[0]*arg1[1] <= arg1[2]',
+      (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a > 0", 'all'),
+      ('self', 'g.r_a, e.f.I0, g.u_l')),
+E08_NV: ('False',
+         (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and not g.r_a > 0", 'all'),
+         ('constant', 0)),
+E10: ('arg1',
+      (constants.LOAD_ELEMENT_CODES, "g.system == 'TT'", 'all'),
+      ('self', 'g.has_rcd')),
+# Additional protection of socket outlet circuits
+E13: ('arg1',
+      (constants.LOAD_ELEMENT_CODES,
+       'e.f.supply_type == %r and g.circuit_type == %r and g.i_n is not None and g.i_n <= %r'
+       % (constants.SUPPLY_TYPE_SOCKETS, constants.CIRCUIT_TYPE_FINAL_SOCKETS, ADDITIONAL_PROTECTION_LIMIT_A),
+       'all'),
+      ('self', 'g.has_30ma_rcd')),
+# IT first fault
+E11: ('arg1[0] <= arg1[1]',
+      (('element_busbar', *SOURCE_CODES), 'g.it_u_touch_v is not None', 'all'),
+      ('self', 'g.it_u_touch_v, g.u_l')),
+E11_NV: ('False',
+         (('element_busbar', *SOURCE_CODES), 'g.it_checked and g.it_u_touch_v is None', 'all'),
+         ('constant', 0)),
+# Earth potential rise: (voltage, permissible limit)
+E14: ('arg1[0] <= arg1[1]',
+      (['element_busbar'], 'g.epr_e14 is not None', 'all'),
+      ('self', 'g.epr_e14')),
+E15: ('arg1[0] <= arg1[1]',
+      (constants.TRAFO_ELEMENT_CODES, 'g.epr_e15 is not None', 'all'),
+      ('self', 'g.epr_e15')),
+# IT second fault. E-17: every upstream device trips at the fault current
+# within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
+E17: ('max(arg1[0].get_current(arg2[1]))*(arg2[2]/arg1[1]) < arg2[0]',
+      (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
+      ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+      ('self', 'g.second_fault_i_a, e.r.disc_time_limit, g.second_fault_vn_kv')),
+E18: ('arg1[0]*arg1[1] <= arg1[2]',
+      (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
+       "g.second_fault == 'groups' and g.second_fault_r_a is not None", 'all'),
+      ('self', 'g.second_fault_r_a, g.second_fault_operating_a, g.u_l')),
+E18_NV: ('False',
+         (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
+          "g.second_fault == 'groups' and g.second_fault_r_a is None", 'all'),
+         ('constant', 0)),
+}
+
+
+def earthing_rules_check(network, earthing):
+    """Run only the earthing rules (for tests and checks of one model).
+
+    Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey),
+    'fail': set(ekey)}}``. A caption appears only if the rule applied to at
+    least one element."""
+    from .rulescheck import rules_check  # rulescheck imports this module
+    passed, failed = rules_check(network, {}, {}, earthing_rules, earthing=earthing)
+    results = dict()
+    for caption in earthing_rules:
+        if caption in passed or caption in failed:
+            results[caption] = {'level': WARNING if caption in WARNING_RULES else FAIL,
+                                'pass': passed.get(caption, set()), 'fail': failed.get(caption, set())}
+    return results
+
+
+# Values read by the rule expressions
+
+class RuleData:
+    """Values of the earthing rules for one rules check run.
+
+    Network wide values (zones, earth potential checks) are worked out once
+    on first use and shared by all elements."""
+
+    def __init__(self, network, earthing):
+        self.network = network
+        self.earthing = earthing
+
+    def view(self, ekey):
+        """The ``g`` object of the rule expressions of element ``ekey``"""
+        return EarthingView(self, ekey)
+
+    @functools.cached_property
+    def zone_conflict(self):
+        """``{source ekey: True if the sources of any of its zones disagree}``"""
+        results = dict()
+        for zone in self.earthing.zones:
+            for anchor in zone['anchors']:
+                results[anchor.ekey] = results.get(anchor.ekey, False) or zone['conflict']
+        return results
+
+    @functools.cached_property
+    def it_imd(self):
+        """``{source ekey: True if each of its IT zones has an IMD}``, for IT
+        zones whose sources agree"""
+        results = dict()
+        for zone in self.earthing.zones:
+            if zone['system'] != 'IT' or zone['conflict']:
+                continue
+            ekeys = set(anchor.ekey for anchor in zone['anchors'])
+            imd = any(self.network.base_elements[ekey].fields['imd_provided']['value'] for ekey in ekeys)
+            for ekey in ekeys:
+                results[ekey] = results.get(ekey, True) and imd
+        return results
+
+    @functools.cached_property
+    def parallel_sources(self):
+        """``{TN-S source ekey: number of sources that can feed its nodes at
+        the same time}`` (the largest group if it is in several)"""
+        results = dict()
+        for ekeys in parallel_source_groups(self.network, self.earthing):
+            for ekey in ekeys:
+                results[ekey] = max(results.get(ekey, 0), len(ekeys))
+        return results
+
+    @functools.cached_property
+    def epr(self):
+        """``{caption: {ekey: (voltage, limit)}}`` of E-14 and E-15; the worst
+        case if an element is checked more than once"""
+        results = {E14: {}, E15: {}}
+        for caption, ekey, voltage, limit, _t_f in epr_checks(self.earthing):
+            old = results[caption].get(ekey)
+            if old is None or voltage - limit > old[0] - old[1]:
+                results[caption][ekey] = (voltage, limit)
+        return results
+
+    @functools.cached_property
+    def second_fault_elements(self):
+        return self.earthing.second_fault_elements()
+
+
+class EarthingView:
+    """Earthing values of one element, read in rule expressions as ``g``.
+
+    Each value is worked out on first use. Without an earthing model every
+    value is None."""
+
+    def __init__(self, data, ekey):
+        self.data = data
+        self.ekey = ekey
+        self.cache = dict()
+
+    def get(self, name):
+        if name not in self.cache:
+            data = self.data
+            if data.earthing is None:
+                self.cache[name] = None
+            else:
+                self.cache[name] = VIEW_VALUES[name](data, self.ekey, self)
+        return self.cache[name]
+
+
+def earthing_view_attribute(obj, name):
+    """Attribute resolver of :class:`EarthingView` for rule expressions"""
+    if name in VIEW_VALUES:
+        return obj.get(name)
+    raise ExpressionError('Unknown earthing value %r' % name)
+
+
+def _element(data, ekey):
+    return data.network.base_elements[ekey]
+
+
+def _upstream_rcds(data, ekey, view):
+    if 'rcds' not in view.cache:
+        view.cache['rcds'] = data.earthing.upstream_rcds(ekey)
+    return view.cache['rcds']
+
+
+def _override_allowed(data, ekey, view):
+    override = data.earthing.overrides.get(ekey)
+    return override_allowed(override['system'], override['parent']) if override else None
+
+
+def _r_a(data, ekey, view):
+    """Earth electrode resistance RA at the element (0 if none given)"""
+    return data.earthing.node_ra.get(data.earthing.element_node(ekey), 0)
+
+
+def _it_u_touch_v(data, ekey, view):
+    result = data.earthing.it_results.get(ekey)
+    return result['u_touch_v'] if result and result['id_a'] is not None else None
+
+
+def _second_fault(data, ekey, view):
+    """Second fault values of an IT line or load, over all its check nodes:
+    'interconnected' only if every node is, the smallest fault current and
+    the largest RA (None if any node has no electrode)"""
+    nodes = data.second_fault_elements.get(ekey)
+    if not nodes:
+        return None
+    faults = [data.earthing.second_fault[node] for node in nodes]
+    currents = [min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka'])*1000 for f in faults]
+    r_as = [f['r_a'] for f in faults]
+    view.cache['second_fault_i_a'] = min(currents)
+    view.cache['second_fault_vn_kv'] = faults[0]['vn_kv']
+    view.cache['second_fault_r_a'] = None if None in r_as else max(r_as)
+    return 'interconnected' if all(f['interconnected'] for f in faults) else 'groups'
+
+
+def _second_fault_value(name):
+    def value(data, ekey, view):
+        view.get('second_fault')
+        return view.cache.get(name)
+    return value
+
+
+def _second_fault_operating_a(data, ekey, view):
+    """Largest operating current Ia of the upstream devices (None if a device
+    has none, or there is no device)"""
+    devices = data.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+    limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
+    currents = [_operating_current(device, view.get('second_fault_vn_kv'), limit) for device in devices.values()]
+    if not currents or None in currents:
+        return None
+    return max(currents)
+
+
+VIEW_VALUES = {
+    'system': lambda d, k, v: d.earthing.element_system(k),
+    'is_rcd': lambda d, k, v: is_rcd(_element(d, k)),
+    'r_a': _r_a,
+    'u_l': lambda d, k, v: d.earthing.settings['touch_voltage_limit'],
+    'has_rcd': lambda d, k, v: bool(_upstream_rcds(d, k, v)),
+    'has_30ma_rcd': lambda d, k, v: any((rcd.fields['I0']['value'] or 1e9) <= ADDITIONAL_PROTECTION_IDN_A
+                                        for rcd in _upstream_rcds(d, k, v).values()),
+    'circuit_type': lambda d, k, v: d.earthing.circuit_class(k)[0],
+    'i_n': lambda d, k, v: d.earthing.circuit_class(k)[1],
+    'override_allowed': _override_allowed,
+    'zone_conflict': lambda d, k, v: d.zone_conflict.get(k),
+    'it_imd': lambda d, k, v: d.it_imd.get(k),
+    'parallel_sources': lambda d, k, v: d.parallel_sources.get(k),
+    'it_checked': lambda d, k, v: k in d.earthing.it_results,
+    'it_u_touch_v': _it_u_touch_v,
+    'epr_e14': lambda d, k, v: d.epr[E14].get(k),
+    'epr_e15': lambda d, k, v: d.epr[E15].get(k),
+    'second_fault': _second_fault,
+    'second_fault_i_a': _second_fault_value('second_fault_i_a'),
+    'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
+    'second_fault_r_a': _second_fault_value('second_fault_r_a'),
+    'second_fault_operating_a': _second_fault_operating_a,
+}
+
+
+# Helper functions of the values
+
+def override_allowed(system, parent):
+    """E-01 test: may a busbar set ``system`` below the ``parent`` system?
+    TN-C-S needs a PEN to split (TN-C or TN-C-S above); TT works below
+    anything except IT."""
+    if system == 'TN-C-S':
+        return parent in ('TN-C', 'TN-C-S')
+    return parent != 'IT'  # TT
+
+
+def parallel_source_groups(network, earthing):
+    """Groups of TN-S sources that can feed the same nodes at the same time.
+
+    Sources are grouped by the part of the in-service network they feed.
+    Transformers and change-over switches separate the parts, since a
+    change-over switch connects only one source at a time."""
+    import networkx as nx  # lazy: keeps networkx off the backend start path
+    graph = network.zone_graph(ignore_disabled=True,
+                               cut_codes=constants.TRAFO_ELEMENT_CODES + ('element_co_switch',))
+    if graph is None:
+        return []
+    groups = dict()
+    for zone in earthing.zones:
+        if zone['system'] != 'TN-S' or zone['conflict']:
+            continue
+        for anchor in zone['anchors']:
+            fields = network.base_elements[anchor.ekey].fields
+            # Transformers have no in_service field
+            if ('in_service' in fields and fields['in_service']['value'] is False) or anchor.node not in graph:
+                continue
+            part = frozenset(nx.node_connected_component(graph, anchor.node))
+            groups.setdefault(part, set()).add(anchor.ekey)
+    return [sorted(ekeys) for _, ekeys in sorted(groups.items(), key=lambda item: min(item[0]))]
+
+
+def epr_checks(earthing):
+    """Values of rules E-14 and E-15 as ``[(caption, ekey, voltage, limit, t_f)]``.
+
+    The limit is the permissible touch voltage for the fault duration
+    ``t_f`` (s)."""
+    net = earthing.network
+    potentials = earthing.earth_potentials
+    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    checks = []
+
+    def epr_and_time(ekey, node):
+        # Highest EPR at the node (from its own fault or one elsewhere) and
+        # how long the node's own fault lasts
+        result = potentials[node]
+        epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
+        if result.get('i_k1_ka'):
+            t_f = earthing.clearing_time(ekey, node, result['i_k1_ka'])
+        else:
+            t_f = earthing.max_disc_time
+        return epr, t_f
+
+    # E-14: earth grids above 1 kV
+    for node, ekey in sorted(busbar_at.items()):
+        if node not in potentials or net.base_elements[ekey].fields['r_grid']['value'] <= 0:
+            continue
+        vn_kv = earthing.node_voltage(node)
+        if vn_kv is None or vn_kv <= LV_LIMIT_KV:
+            continue
+        epr, t_f = epr_and_time(ekey, node)
+        checks.append((E14, ekey, epr, standards.permissible_touch_voltage(t_f), t_f))
+
+    # E-15: a TN installation fed by a transformer whose high voltage earth
+    # grid is joined to the LV neutral earth sees the EPR of that grid
+    # (IS 732 4.5.2.2)
+    for zone in earthing.zones:
+        for anchor in zone['anchors']:
+            element = net.base_elements[anchor.ekey]
+            if element.code not in constants.TRAFO_ELEMENT_CODES or anchor.system not in constants.EARTHING_TN_SYSTEMS:
+                continue
+            vn_lv = earthing.node_voltage(anchor.node)
+            if vn_lv is None or vn_lv > LV_LIMIT_KV:
+                continue
+            hv_node = net.element_nodes(anchor.ekey)[0]
+            if hv_node not in potentials or potentials[hv_node]['epr_v'] is None:
+                continue
+            epr, t_f = epr_and_time(busbar_at.get(hv_node, anchor.ekey), hv_node)
+            # A PEN earthed at more than one point halves the fault voltage
+            # (Uf = 0.5*RE*IE)
+            others = [n for n in zone['nodes'] if n != anchor.node and n in busbar_at
+                      and net.base_elements[busbar_at[n]].fields['r_grid']['value'] > 0]
+            u_f = 0.5*epr if others else epr
+            checks.append((E15, anchor.ekey, u_f, standards.permissible_touch_voltage(t_f), t_f))
+    return checks
+
+
+def _operating_current(device, vn_kv, limit):
+    """Ia (A): the current that makes the device trip in time. For an RCD
+    this is IΔn, else the upper-curve current at the time limit."""
+    if is_rcd(device):
+        return device.fields['I0']['value'] or None
+    model = device_model(device)
+    if model is None or limit is None:
+        return None
+    try:
+        return max(model.get_current(limit))*device_scale(device, vn_kv)
+    except (TypeError, ValueError):
+        return None

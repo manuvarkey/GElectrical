@@ -1,6 +1,6 @@
 # 0023. Properties, settings, databases, load profiles and protection
 
-- Status: Proposed (implemented in M11, 2026-11-30)
+- Status: Accepted (owner, 2026-12-08; implemented in M11, 2026-11-30)
 - Date: 2026-11-30
 - Related: [frontend](../architecture/frontend.md),
   [graphing](../architecture/graphing.md),

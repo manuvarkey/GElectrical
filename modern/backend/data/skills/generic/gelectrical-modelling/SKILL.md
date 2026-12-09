@@ -53,12 +53,24 @@ right).
 - Equipment databases: `search_library` (by `uid` or element `code`) then
   `apply_library_item` copies cable, breaker, fuse, transformer and motor data.
   Prefer this over typing impedances.
+- Earthing (ADR 0037): `earthing_system` on grids, generators and
+  transformers (`earthing_system_mv`/`_lv` on three-winding transformers;
+  *Default* = project setting `default_earthing_system`); busbar
+  `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT` (own electrode,
+  `r_grid` = RA); IT sources: `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
+  Circuit breakers and fuses have `circuit_type` (Auto, final,
+  distribution; overrides the class of the circuit they protect) and loads
+  `supply_type` (Socket outlets, Fixed equipment) for the disconnection time.
+  Source `TN-C-S` is offered on grids only (utility PEN split at the
+  origin); for a PEN split downstream use TN-C at the source and TN-C-S on
+  the busbar.
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,
-  `Simulation`, `Reports`, `Rules Check`) hold the analysis options, LV voltage
-  tolerance (`lv_tol_percent`), grid frequency, fault impedance and rules
-  check limits.
+  `Simulation`, `Earthing`, `Reports`, `Rules Check`) hold the analysis
+  options, LV voltage tolerance (`lv_tol_percent`), grid frequency, fault
+  impedance, the earthing defaults and disconnection times, and rules check
+  limits.
 
 ## Edit recipe
 

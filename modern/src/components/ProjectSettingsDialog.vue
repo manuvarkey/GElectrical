@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Project settings (A10): the pages Information, Simulation, Reports and
-     Rules Check from Python (project.settings / project.set_settings). The
+<!-- Project settings (A10): the pages Information, Simulation, Earthing,
+     Reports and Rules Check from Python (project.settings / project.set_settings). The
      Information page shows how its values appear in the drawing title
      block, updated while typing. The Reports page is the report form of the
      report settings (ReportForm, ADR 0031) without the preview; Apply sends
@@ -125,6 +125,10 @@ function apply(values: PageValues) {
 const pageMeta: Record<string, PageMeta> = {
   Information: { icon: "info", description: "Project name and the title block fields of every sheet" },
   Simulation: { icon: "calculate", description: "Analysis methods and grid parameters" },
+  Earthing: {
+    icon: "ground",
+    description: "Default earthing system, touch voltage limit and disconnection times (IEC 60364-4-41)",
+  },
   Reports: { icon: "file", description: "Cover page, sections and options of the project report" },
   "Rules Check": { icon: "success", description: "Limits checked after an analysis" },
 };

@@ -241,6 +241,64 @@
    ]
   ],
   [
+   "Neutral current < Neutral conductor rating\nElements: W5, W2, W4, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Sources of a zone have the same earthing system (E-02)\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "TN-S zone fed by a single source at a time (E-03)\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Three phase load connected to three phase line\nElements: X3, X1, X2",
    [
     [

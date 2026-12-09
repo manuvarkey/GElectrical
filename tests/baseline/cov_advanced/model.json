@@ -19,6 +19,256 @@
   ]
  },
  "project_fields": {
+  "Earthing": {
+   "default_earthing_system": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Default earthing system",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": [
+     "TN-S",
+     "TN-C",
+     "TT",
+     "IT"
+    ],
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "str",
+    "unit": "",
+    "value": "TN-S"
+   },
+   "disc_time_tn_120": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TN final circuits, 50 V < U0 ≤ 120 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.8
+   },
+   "disc_time_tn_230": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.4
+   },
+   "disc_time_tn_400": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TN final circuits, 253 V < U0 ≤ 400 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.2
+   },
+   "disc_time_tn_above": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TN final circuits, U0 > 400 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.1
+   },
+   "disc_time_tn_dist": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TN distribution circuits",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 5
+   },
+   "disc_time_tt_120": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT final circuits, 50 V < U0 ≤ 120 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.3
+   },
+   "disc_time_tt_230": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT final circuits, 120 V < U0 ≤ 230 V (to 253 V)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.2
+   },
+   "disc_time_tt_400": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT final circuits, 253 V < U0 ≤ 400 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.07
+   },
+   "disc_time_tt_above": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT final circuits, U0 > 400 V",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 0.04
+   },
+   "disc_time_tt_dist": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT distribution circuits",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "s",
+    "value": 1
+   },
+   "soil_resistivity": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Earth resistivity",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "Ohm.m",
+    "value": 100
+   },
+   "sub_head_disc_times": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Disconnection Times (IEC 60364-4-41 Table 41.1)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "heading",
+    "unit": "",
+    "value": ""
+   },
+   "touch_voltage_limit": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Conventional touch voltage limit UL",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": [
+     50,
+     25
+    ],
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "V",
+    "value": 50
+   },
+   "tt_use_tn_times": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "TT: use TN disconnection times (Table 41.1 note)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": false
+   }
+  },
   "Information": {
    "drawing_field_address": {
     "alter_structure": false,
@@ -251,7 +501,7 @@
    "max_disc_time": {
     "alter_structure": false,
     "alter_values_dict": {},
-    "caption": "Maximum disconnection time for faults",
+    "caption": "Maximum disconnection time, circuits above 1 kV",
     "click_to_edit_message": null,
     "decimal": 6,
     "max_chars": null,
@@ -541,6 +791,61 @@
      "assembly_parent": null,
      "code": "element_grid",
      "fields": {
+      "earthing_system": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing system",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Default",
+        "TN-S",
+        "TN-C",
+        "TN-C-S",
+        "TT",
+        "IT"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Default"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
+      },
+      "imd_provided": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "IMD provided (IT)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
+      },
       "in_service": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -557,6 +862,22 @@
        "unit": "",
        "value": true
       },
+      "it_c_leak_uf": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Additional leakage capacitance (IT)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "uF",
+       "value": 0
+      },
       "name": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -572,6 +893,22 @@
        "type": "str",
        "unit": "",
        "value": "EXTERNAL GRID"
+      },
+      "neutral_distributed": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral distributed (IT)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
       },
       "r0x0_max": {
        "alter_structure": false,
@@ -603,6 +940,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "",
+       "value": 0
+      },
+      "r_b": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Source electrode resistance RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
        "value": 0
       },
       "ref": {
@@ -764,6 +1117,22 @@
        "type": "float",
        "unit": "",
        "value": 1
+      },
+      "z_imd_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "IMD internal impedance (IT)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       }
      },
      "orientation": "vertical",
@@ -828,6 +1197,26 @@
        "unit": "kA",
        "value": 25
       },
+      "earthing_system": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing system",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "TN-C-S",
+        "TT"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "n_btm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -863,7 +1252,7 @@
       "r_grid": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earthing resistance",
+       "caption": "Earth electrode resistance RA",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
@@ -1030,6 +1419,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -2448,6 +2858,22 @@
        "unit": "",
        "value": "W1"
       },
+      "soil_resistivity": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Earth resistivity",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm.m",
+       "value": 0
+      },
       "soil_thermal_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -2791,6 +3217,25 @@
        "type": "float",
        "unit": "kVA",
        "value": 10
+      },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Socket outlets"
       }
      },
      "orientation": "vertical",
@@ -2895,6 +3340,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -4085,6 +4551,22 @@
        "unit": "",
        "value": "W2"
       },
+      "soil_resistivity": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Earth resistivity",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm.m",
+       "value": 0
+      },
       "soil_thermal_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -4448,6 +4930,25 @@
        "type": "float",
        "unit": "kVA",
        "value": 3
+      },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Socket outlets"
       }
      },
      "orientation": "vertical",
@@ -4539,6 +5040,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -5291,6 +5813,27 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
+      },
       "closed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -6041,6 +6584,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -6960,6 +7524,25 @@
        "type": "float",
        "unit": "kVA",
        "value": 4
+      },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Socket outlets"
       }
      },
      "orientation": "vertical",
@@ -7051,6 +7634,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -8469,6 +9073,22 @@
        "unit": "",
        "value": "W7"
       },
+      "soil_resistivity": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Earth resistivity",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm.m",
+       "value": 0
+      },
       "soil_thermal_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -8877,6 +9497,25 @@
        "unit": "kVA",
        "value": 1
       },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Socket outlets"
+      },
       "type": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -8986,6 +9625,27 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Auto",
+        "Final (socket outlets)",
+        "Final (fixed equipment)",
+        "Distribution"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Auto"
       },
       "closed": {
        "alter_structure": false,
@@ -10317,6 +10977,25 @@
        "unit": "kVA",
        "value": 5.88235294117647
       },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Fixed equipment"
+      },
       "vn_kv": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -10593,6 +11272,25 @@
        "type": "float",
        "unit": "kVA",
        "value": 6
+      },
+      "supply_type": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Supply type",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Socket outlets",
+        "Fixed equipment"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Socket outlets"
       }
      },
      "orientation": "vertical",

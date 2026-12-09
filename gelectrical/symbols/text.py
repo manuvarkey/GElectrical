@@ -80,6 +80,16 @@ class CairoTextBackend(TextBackend):
     def __init__(self):
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)
         self._measure_context = cairo.Context(surface)
+        # Widths without hinting: hinted advances are rounded to whole pixels
+        # at the drawing font size (about 2 % narrower than the text that SVG
+        # views and PDF output draw), which cut assembly boxes, selection
+        # bounds and reference underlines short on the right. Line height and
+        # ascent stay hinted so the vertical label layout does not move.
+        self._width_context = cairo.Context(surface)
+        options = cairo.FontOptions()
+        options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+        options.set_hint_style(cairo.HINT_STYLE_NONE)
+        self._width_context.set_font_options(options)
         self._cache = dict()
 
     @staticmethod
@@ -88,9 +98,15 @@ class CairoTextBackend(TextBackend):
         context.select_font_face(fontname, cairo.FONT_SLANT_NORMAL, weight)
         context.set_font_size(fontsize*POINTS_TO_UNITS)
 
-    def _line_metrics(self, context, lines):
+    def _line_metrics(self, context, lines, font):
+        """Ascent and line height of ``context`` (font selected), unhinted
+        line widths of ``font`` = (fontname, fontsize, fontweight)"""
         ascent, descent, _height, _max_x, _max_y = context.font_extents()
-        widths = [context.text_extents(line).x_advance for line in lines]
+        width_context = self._width_context
+        width_context.save()
+        self._select_font(width_context, *font)
+        widths = [width_context.text_extents(line).x_advance for line in lines]
+        width_context.restore()
         return ascent, ascent + descent, widths
 
     def measure_text(self, text, fontname, fontsize, fontweight, context=None):
@@ -101,7 +117,7 @@ class CairoTextBackend(TextBackend):
             context.save()
             self._select_font(context, fontname, fontsize, fontweight)
             lines = text.split('\n')
-            _ascent, line_height, widths = self._line_metrics(context, lines)
+            _ascent, line_height, widths = self._line_metrics(context, lines, (fontname, fontsize, fontweight))
             context.restore()
             self._cache[key] = (max(widths), line_height*len(lines))
         return self._cache[key]
@@ -112,7 +128,7 @@ class CairoTextBackend(TextBackend):
         context.save()
         self._select_font(context, fontname, fontsize, fontweight)
         lines = text.split('\n')
-        ascent, line_height, widths = self._line_metrics(context, lines)
+        ascent, line_height, widths = self._line_metrics(context, lines, (fontname, fontsize, fontweight))
         context.restore()
         return ascent, line_height, list(zip(lines, widths))
 
@@ -132,7 +148,8 @@ class CairoTextBackend(TextBackend):
         # Line advance and widths from the measuring context (scale independent)
         self._measure_context.save()
         self._select_font(self._measure_context, fontname, fontsize, fontweight)
-        ascent, line_height, widths = self._line_metrics(self._measure_context, lines)
+        ascent, line_height, widths = self._line_metrics(self._measure_context, lines,
+                                                         (fontname, fontsize, fontweight))
         self._measure_context.restore()
         for line_no, (line, width) in enumerate(zip(lines, widths)):
             # Lines are aligned inside the block like Pango layout alignment

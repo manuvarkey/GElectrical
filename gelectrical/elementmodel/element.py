@@ -78,6 +78,16 @@ class ElementModel:
             self.extents_stale = True
             if not self.model_loading:
                 self.symbol_stale = True
+            if code.startswith('earthing_system') and 'imd_provided' in self.fields:
+                self.update_earthing_fields()
+
+    def update_earthing_fields(self):
+        """Show the IT first-fault fields of a source only when a side is set
+        to IT (ADR 0037); hidden fields keep their values"""
+        it = any(self.fields[code]['value'] == 'IT'
+                 for code in ('earthing_system', 'earthing_system_mv', 'earthing_system_lv') if code in self.fields)
+        for code in constants.EARTHING_IT_FIELDS:
+            self.fields[code]['status_enable'] = it
 
     def refresh_symbol(self):
         """Update the symbol (ports) after field edits; a view drawing the
@@ -118,15 +128,19 @@ class ElementModel:
         """Get dimensions (computes the symbol extents if not current)"""
         if self.extents_stale:
             self.layout()
+        # Box offset in element coordinates (parts left of or above the origin)
+        x0 = getattr(self, 'model_x0', 0)
+        y0 = getattr(self, 'model_y0', 0)
         if self.orientation == 'vertical':
-            rect = (int(self.x), 
-                    int(self.y), 
-                    int(self.model_width), 
+            rect = (int(self.x + x0),
+                    int(self.y + y0),
+                    int(self.model_width),
                     int(self.model_height))
-        elif self.orientation == 'horizontal': 
-            rect = (int(self.x), 
-                    int(self.y-self.model_width), 
-                    int(self.model_height), 
+        elif self.orientation == 'horizontal':
+            # Element x runs up the sheet, element y to the right
+            rect = (int(self.x + y0),
+                    int(self.y - x0 - self.model_width),
+                    int(self.model_height),
                     int(self.model_width))
         return rect
     
@@ -186,6 +200,11 @@ class ElementModel:
     def set_model_cleanup(self):
         # Function called after model loading
         pass
+
+    def project_settings_changed(self, project_settings):
+        """Project fields replaced (project settings changed or undone)"""
+        if 'project_settings' in self.kwargs:
+            self.kwargs['project_settings'] = project_settings
 
     def set_model(self, model, gid=None):
         """Set storage model"""
@@ -266,6 +285,25 @@ class ElementModel:
         """Update symbol data (schem_model, text_model, ports) from fields"""
         pass
     
+    def update_earthing_label(self, index=None):
+        """Label line with the earthing system set on a source (ADR 0037):
+        shown when not *Default*; three-winding transformers show both sides"""
+        model = getattr(self, 'earthing_label_model', None)
+        if model is not None and model in self.text_model:
+            self.text_model.remove(model)
+        self.earthing_label_model = None
+        parts = []
+        for code, prefix in (('earthing_system', ''), ('earthing_system_mv', 'MV '), ('earthing_system_lv', 'LV ')):
+            if code in self.fields and self.fields[code]['value'] != constants.EARTHING_DEFAULT:
+                parts.append(prefix + str(self.fields[code]['value']).replace('$', ''))
+        if parts:
+            x = self.text_model[0][0][0] if self.text_model else 0
+            self.earthing_label_model = [(x, None), ', '.join(parts), True]
+            if index is None:
+                self.text_model.append(self.earthing_label_model)
+            else:
+                self.text_model.insert(index, self.earthing_label_model)
+
     def symbol_active(self):
         """False when the symbol is drawn in the inactive colour"""
         return True

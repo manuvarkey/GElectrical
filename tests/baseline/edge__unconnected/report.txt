@@ -20,6 +20,7 @@ Load Profiles
 Flat
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 2 - Network Node
@@ -58,8 +59,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -106,6 +110,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -382,6 +395,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -410,6 +426,9 @@ X2 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -637,6 +656,10 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -778,6 +801,9 @@ B1 - Bus Bar
 | 8
 | Isc (L-G, min)
 | 6.96 kA
+| 9
+| Earthing system
+| TN-S (from G1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -791,6 +817,9 @@ G1 - External Grid
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -819,6 +848,15 @@ W1 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -847,6 +885,15 @@ W2 - LV Cable (IEC)
 | 8
 | Vn
 | 0.415 kV
+| 9
+| Earthing system
+| TN-S (from G1)
+| 10
+| Disconnection time limit
+| 5 s
+| 11
+| Disconnection time basis
+| TN, distribution circuit: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -860,6 +907,15 @@ X1 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -873,3 +929,12 @@ X2 - Load 3ph
 | 3
 | PF
 | 0
+| 4
+| Earthing system
+| None (no source)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| no earthing system, TN times, final circuit, socket outlets, no protective device: distribution time

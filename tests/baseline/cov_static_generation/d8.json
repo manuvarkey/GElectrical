@@ -1,6 +1,24 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_b",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/soil_resistivity",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/soil_resistivity",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/soil_resistivity",
+  "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/vn_kv",
+  "/proj_fields/Earthing",
   "/proj_fields/Information/drawing_field_logo"
  ],
  "changed": [
@@ -116,7 +134,7 @@
   }
  ],
  "counts": {
-  "added": 2,
+  "added": 20,
   "changed": 22,
   "removed": 0
  },

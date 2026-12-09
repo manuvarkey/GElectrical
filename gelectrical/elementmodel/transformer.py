@@ -23,6 +23,7 @@ import math
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
+from ..core.fields import earthing_source_fields
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
@@ -81,6 +82,7 @@ Creates a two-winding transformer.
                        'tap_pos':       self.get_field_dict('int', 'Current tap position', '', 0),
                        'tap_step_percent': self.get_field_dict('float', 'Tap step size', '%', 2.5),
                        'oltc':          self.get_field_dict('bool', 'OLTC provided ?', '', False)}
+        self.fields.update(earthing_source_fields())
         self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
                                                     constants.GRAPH_PROT_TIME_LIMITS, 
                                                     'CURRENT IN AMPERES', 
@@ -102,6 +104,10 @@ Creates a two-winding transformer.
         self.assign_tootltips()
     
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label(4)
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())
@@ -223,6 +229,7 @@ Creates a three-winding transformer.
                        'i0_percent':    self.get_field_dict('float', 'I0m', '%', 0.1),
                        'shift_mv_degree':   self.get_field_dict('float', 'Shift MV Degree', 'deg', 30),
                        'shift_lv_degree':   self.get_field_dict('float', 'Shift LV Degree', 'deg', 30)}
+        self.fields.update(earthing_source_fields(('_mv', '_lv')))
         
         self.text_model = [[(8.5,2.5), "${ref}", True],
                            [(8.5,None), "${sn_hv_mva}/${sn_mv_mva}/${sn_lv_mva}MVA", True],
@@ -242,6 +249,10 @@ Creates a three-winding transformer.
         self.assign_tootltips()
     
         
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label(4)
+
     def get_nodes(self, code):
         """Return nodes for analysis"""
         ports = tuple(tuple(x) for x in self.get_ports_global())

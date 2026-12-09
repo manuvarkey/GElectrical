@@ -1,0 +1,351 @@
+"""Earth-fault return path solve (ADR 0038, LV and MV steps)"""
+
+import math
+
+import numpy as np
+import pytest
+
+from gelectrical.core import fields
+from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import returnpath
+from gelectrical.model.networkmodel import NetworkModel
+from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone
+from gelectrical.elementmodel import registry
+
+F = 50
+RHO = 100
+Z_CC = complex(0.06, 0.04)   # phase conductor with earth return, 30 m of 16 sq.mm
+Z_SS = complex(0.04, 0.03)   # PE with earth return
+Z_CS = complex(0.0015, 0.025)
+
+
+def coupled(scale=1):
+    return Section(COUPLED, Z_CC*scale, Z_SS*scale, Z_CS*scale)
+
+
+def chain(sections, electrodes, r_b):
+    """Radial zone: source at node 0, fault at the last node"""
+    n = len(sections)
+    result = solve_zone(range(n + 1), [(k, k + 1, sec) for k, sec in enumerate(sections)],
+                        {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b})
+    return result[n]
+
+
+def single_section(r):
+    """ADR 0038 §2: change of the loop impedance against the metallic loop"""
+    z_ret = -(Z_CS + r)**2/(Z_SS + r) + r
+    return z_ret - (Z_SS - 2*Z_CS)
+
+
+@pytest.mark.parametrize('r_e, r_b', [(10, 0), (1, 1), (0.5, 0.2), (1e-6, 0), (100, 50)])
+def test_single_section_matches_closed_form(r_e, r_b):
+    assert chain([coupled()], [r_e], r_b) == pytest.approx(single_section(r_e + r_b), rel=1e-7, abs=1e-10)
+
+
+def test_limits_of_the_single_section():
+    # R >> Z_ss (TN with an electrode): metallic loop alone, change below 1 %
+    loop = abs(Z_CC + Z_SS - 2*Z_CS)
+    assert abs(chain([coupled()], [10], 0)) < 0.01*loop
+    # No electrode: no change
+    assert chain([coupled()], [0], 0) == pytest.approx(0, abs=1e-12)
+    # R -> 0: metallic return and earth fully in parallel, Z_cc - Z_cs^2/Z_ss
+    assert chain([coupled()], [1e-9], 0) == pytest.approx(-Z_CS**2/Z_SS - (Z_SS - 2*Z_CS), abs=1e-7)
+
+
+def test_tt_electrodes_in_series():
+    earth = Section(EARTH, Z_CC)
+    # No metallic return: RA + RB in series; without RB: RA alone (as before)
+    assert chain([earth], [10], 5) == pytest.approx(15)
+    assert chain([earth], [10], 0) == pytest.approx(10)
+    # No electrode at the installation: earth without resistance, RB only
+    assert chain([earth], [0], 5) == pytest.approx(5)
+    # TT board behind a TN cable (metallic first section): the PE of the
+    # first section carries no current, so its loop is Z_cc instead of the
+    # metallic loop Z_cc - 2 Z_cs + Z_ss
+    assert chain([coupled(), earth], [0, 20], 2) == pytest.approx(22 - (Z_SS - 2*Z_CS))
+
+
+def test_two_section_pme_chain_against_hand_solution():
+    z_ss = [complex(0.05, 0.03), complex(0.2, 0.04)]
+    z_cs = [complex(0.002, 0.02), complex(0.005, 0.03)]
+    re1, re2, rb = 20.0, 10.0, 1.0
+    sections = [Section(COUPLED, Z_CC, z_ss[0], z_cs[0]), Section(COUPLED, Z_CC, z_ss[1], z_cs[1])]
+    # Hand: unknowns I1, I2 (metallic return currents), I = 1
+    # V0 = -(1 - I1)*rb, V1 = (I2 - I1)*re1, V2 = (1 - I2)*re2
+    # V1 - V0 = z_ss1*I1 - z_cs1, V2 - V1 = z_ss2*I2 - z_cs2
+    a = np.array([[-re1 - rb - z_ss[0], re1],
+                  [re1, -re2 - re1 - z_ss[1]]], dtype=complex)
+    b = np.array([-z_cs[0] - rb, -z_cs[1] - re2], dtype=complex)
+    i1, i2 = np.linalg.solve(a, b)
+    v0, v2 = -(1 - i1)*rb, (1 - i2)*re2
+    u = -z_cs[0]*i1 - z_cs[1]*i2 + v2 - v0
+    ref = (z_ss[0] - 2*z_cs[0]) + (z_ss[1] - 2*z_cs[1])
+    assert chain(sections, [re1, re2], rb) == pytest.approx(u - ref)
+
+
+def test_zero_sections_join_nodes():
+    # A breaker between two busbars: both electrodes act at one node
+    assert chain([coupled(), returnpath.ZERO_SECTION], [20, 20], 0) == pytest.approx(single_section(10))
+
+
+def test_phase_sections_join_return_ends():
+    # Line without return conductor data: its loop cancels; electrodes at both
+    # ends act at one return node
+    phase = Section(PHASE, complex(0.1, 0.02))
+    assert chain([coupled(), phase], [20, 20], 0) == pytest.approx(single_section(10))
+
+
+# Meshed networks and parallel sources: no special treatment
+
+def test_parallel_routes_equal_one_route_of_half_impedance():
+    # Two identical routes 0-a-2 and 0-b-2 against one route of half impedance
+    meshed = solve_zone(['s', 'a', 'b', 'f'],
+                        [('s', 'a', coupled()), ('a', 'f', coupled()), ('s', 'b', coupled()), ('b', 'f', coupled())],
+                        {'f': 10, 'a': 30, 'b': 30}, {'s': 1})
+    single = solve_zone(['s', 'm', 'f'], [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
+                        {'f': 10, 'm': 15}, {'s': 1})
+    assert meshed['f'] == pytest.approx(single['f'])
+    assert meshed['a'] == pytest.approx(meshed['b'])
+
+
+def test_parallel_sources_equal_one_source():
+    # Fault midway between two identical sources = one source feeding half impedance
+    both = solve_zone([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())], {1: 10}, {0: 4, 2: 4})
+    one = solve_zone([0, 1], [(0, 1, coupled(0.5))], {1: 10}, {0: 2})
+    assert both[1] == pytest.approx(one[1])
+    assert both[0] == both[2] == 0
+
+
+def new(code, **values):
+    element = registry.ELEMENT_MODELS[code](project_settings=fields.new_project_settings())
+    for key, value in values.items():
+        element.set_text_field_value(key, value)
+    return element
+
+
+def test_iec_cable_section_reproduces_short_circuit_loop():
+    cable = new('element_line_cable', conductor_cross_section=16, length_km=0.05, parallel=2,
+                cpe='As an additional core\nin cable/ conduit', cpe_cross_section=16)
+    section = cable.return_path_section(F, RHO, 'max')
+    assert section.metallic
+    r = cable.sc_resistances()
+    x1 = cable.fields['x_ohm_per_km']['value']
+    x0 = cable.fields['x0g_ohm_per_km']['value']
+    z_m = complex((2*r['r'] + r['r0g'])/3, (2*x1 + x0)/3)*0.05/2
+    # Without electrodes the solve keeps the metallic loop: Z_cc - 2 Z_cs + Z_ss = Z_m
+    r_e = returnpath.earth_resistance_per_km(F)
+    depth = returnpath.earth_return_depth(RHO, F)
+    z_cc = complex(r['r'] + r_e, returnpath.reactance_per_km(F, depth, 0.7788*math.sqrt(16/math.pi)/1000))*0.05/2
+    assert z_cc - 2*section.z_cs + section.z_ss == pytest.approx(z_m)
+    # Earth coupling: real part of Z_cs is the earth resistance
+    assert section.z_cs.real == pytest.approx(r_e*0.05/2)
+    # Minimum case at the end temperature
+    k = 1 + 0.004*(cable.fields['endtemp_degree']['value'] - 20)
+    section_min = cable.return_path_section(F, RHO, 'min')
+    # Z_ss = Z_m - Z_cc + 2 Z_cs: the return conductor resistance (r0g - r1)/3 scales
+    assert (section_min.z_ss - section.z_ss).real == pytest.approx((k - 1)*(r['r0g'] - r['r'])/3*0.05/2, rel=1e-6)
+
+
+def test_cable_without_cpe_and_custom_earth_return_break_the_chain():
+    assert not new('element_line_cable', cpe='None').return_path_section(F, RHO).metallic
+    custom = new('element_line_custom')
+    assert not custom.return_path_section(F, RHO).metallic  # OH line with earth return
+    line = new('element_line')
+    section = line.return_path_section(F, RHO)
+    assert section.kind == PHASE and section.z_cc == pytest.approx(line.loop_impedance('max'))
+    assert new('element_line_bus').return_path_section(F, RHO).kind == PHASE
+
+
+class _Simple:
+    def __init__(self, code, **values):
+        self.code = code
+        self.fields = {k: {'value': v} for k, v in values.items()}
+
+
+def _network(cables, r_grid_board=10):
+    """Grid (r_b 0) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
+
+    net = NetworkModel(type('Project', (), {'drawing_models': []})())
+    net.base_elements = {('0', 'g'): _Simple('element_grid', r_b=0, in_service=True),
+                         ('0', 'b2'): _Simple('element_busbar', r_grid=r_grid_board)}
+    net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}
+    for i, (u, w, element) in enumerate(cables):
+        key = ('0', 'w%d' % i)
+        net.base_elements[key] = element
+        net.gnode_element_mapping_inverted[key] = [u, w]
+    net.global_nodes = {g for gnodes in net.gnode_element_mapping_inverted.values() for g in gnodes}
+    net.build_graph_model()
+    return net
+
+
+def test_radial_network_through_corrections():
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
+    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415}, F, RHO)[2]
+    assert result['basis'] == returnpath.BASIS_MODEL
+    assert result['max'] == pytest.approx(3*10)
+
+
+def test_meshed_network_uses_the_model():
+    pe = 'As an additional core\nin cable/ conduit'
+    net = _network([(1, 2, new('element_line_cable', cpe='None')),
+                    (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
+                    (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
+    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415, 3: 0.415}, F, RHO)
+    assert result[2]['basis'] == returnpath.BASIS_MODEL
+    # The PE route returns most of the current: far below 3*RA in series
+    assert abs(result[2]['min']) < 3
+
+
+def test_mv_nodes_use_the_model():
+    # ADR 0038 step 2: MV zones are solved like LV zones (cable without
+    # metallic return: RA in series)
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
+    result = returnpath.lg_corrections(net, {1: 11, 2: 11}, F, RHO)[2]
+    assert result['basis'] == returnpath.BASIS_MODEL and result['max'] == pytest.approx(30)
+
+
+# Current split and earth potential rise (ADR 0038 §3)
+
+@pytest.mark.parametrize('r_e, r_b', [(1, 0.5), (10, 0), (0.2, 2)])
+def test_single_section_earth_current_matches_closed_form(r_e, r_b):
+    _dz, voltages = solve_zone([0, 1], [(0, 1, coupled())], {1: r_e}, {0: r_b}, split=True)
+    r = r_e + r_b
+    i_earth = (Z_SS - Z_CS)/(Z_SS + r)  # I - I_s for I = 1 (ADR 0038 §2)
+    assert abs(voltages[1][1]) == pytest.approx(abs(i_earth)*r_e, rel=1e-9)
+    if r_b:
+        assert abs(voltages[1][0]) == pytest.approx(abs(i_earth)*r_b, rel=1e-9)
+
+
+def test_earth_return_only_puts_the_whole_current_through_the_electrode():
+    _dz, voltages = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], {1: 5}, {0: 1}, split=True)
+    assert abs(voltages[1][1]) == pytest.approx(5)
+    assert abs(voltages[1][0]) == pytest.approx(1)
+
+
+def test_earth_potentials_from_the_split():
+    corrections = {1: {'split': {1: 2+0j, 2: 0.5j}, 'earth': {1: 4, 2: 1}},
+                   2: {'split': {1: 0.1+0j, 2: 1+0j}, 'earth': {1: 4, 2: 1}}}
+    result = returnpath.earth_potentials(corrections, {1: 3.0, 2: 1.0})
+    assert result[1]['epr_v'] == pytest.approx(6000)
+    assert result[1]['i_e_ka'] == pytest.approx(1.5)
+    assert result[1]['epr_received_v'] == pytest.approx(100)
+    assert result[2]['epr_v'] == pytest.approx(1000)
+    assert result[2]['epr_received_v'] == pytest.approx(1500)
+
+
+# Line (Custom Geometry): underground return paths (ADR 0038 §4)
+
+def _custom(laying, **values):
+    cable = new('element_line_custom')
+    cable.set_text_field_value('laying_type', cable.laying_types[laying])
+    for key, value in dict(conductor_material='Copper', conductor_cross_section=240, dims_dia=18.4,
+                           dims_d=0.045, screen_dia=42, length_km=2, **values).items():
+        cable.set_text_field_value(key, value)
+    return cable
+
+
+@pytest.mark.parametrize('laying', [6, 7, 8])
+def test_custom_underground_sections_reproduce_the_short_circuit_loop(laying):
+    cable = _custom(laying, parallel=2)
+    for case in ('max', 'min'):
+        section = cable.return_path_section(F, RHO, case)
+        assert section.kind == COUPLED
+        assert section.z_loop == pytest.approx(cable.loop_impedance(case), rel=1e-9)
+
+
+@pytest.mark.parametrize('laying', [7, 8])
+def test_screened_cable_impedances(laying):
+    cable = _custom(laying)
+    f = {key: cable.fields[key]['value'] for key in ('r_ohm_per_km', 'x_ohm_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km')}
+    b = cable.conductor_B_dict['Copper']
+    r_screen = cable.conductor_delta20_dict['Copper']*(b + 70)/(b + 20)*1e6/25
+    assert f['r0g_ohm_per_km'] == pytest.approx(f['r_ohm_per_km'] + r_screen, abs=2e-3)
+    s = 0.045 if laying == 7 else 0.045*2**(1/3)
+    r = 0.0092
+    def x(d):
+        return F*4*math.pi*1e-7*(0.25 + math.log(d/r))*1000  # omega*mu_0/(2*pi)*(1/4 + ln(d/r)), Ohm/km
+    x_1 = x(s)
+    x_m = x((0.021*s**2)**(1/3))
+    assert f['x_ohm_per_km'] == pytest.approx(x_1, abs=1e-3)
+    assert f['x0g_ohm_per_km'] == pytest.approx(3*x_m - 2*x_1, abs=3e-3)
+    assert cable.fields['cpe_sc_current_rating']['value'] > 0
+
+
+def test_screens_not_bonded_at_both_ends_give_an_earth_return():
+    for bonding in ('Single point', 'Cross-bonded'):
+        cable = _custom(7, bonding=bonding)
+        assert cable.return_path_section(F, RHO).kind == EARTH
+        assert cable.fields['cpe_sc_current_rating']['value'] == 0
+    assert _custom(6, cpe='Ground return').return_path_section(F, RHO).kind == EARTH
+
+
+# Earth resistivity of lines: own value for underground lines, else project value
+
+UNDERGROUND_IEC = 'Reference method D2 - \nMulti-core cable\nin the ground'
+
+
+def test_line_earth_resistivity_shown_only_underground():
+    cable = new('element_line_cable')
+    assert cable.fields['soil_resistivity']['value'] == 0
+    assert not cable.fields['soil_resistivity']['status_enable']
+    cable.set_text_field_value('laying_type', UNDERGROUND_IEC)
+    assert cable.fields['soil_resistivity']['status_enable']
+    line = new('element_line', type='Over Head')
+    assert not line.fields['soil_resistivity']['status_enable']
+    line.set_text_field_value('type', 'Under Ground')
+    assert line.fields['soil_resistivity']['status_enable']
+    assert not new('element_line_bus').fields['soil_resistivity']['status_enable']
+    custom = new('element_line_custom')
+    assert not custom.fields['soil_resistivity']['status_enable']  # overhead geometry
+    custom.set_text_field_value('laying_type', custom.laying_types[6])
+    assert custom.fields['soil_resistivity']['status_enable']
+
+
+def test_line_earth_resistivity_overrides_project_value():
+    cable = new('element_line_cable', laying_type=UNDERGROUND_IEC)
+    assert cable.soil_resistivity(100) == 100           # 0: project value
+    cable.set_text_field_value('soil_resistivity', 500)
+    assert cable.soil_resistivity(100) == 500
+    # Earth return term follows the resistivity used
+    x_own = cable.return_path_section(F, 100).z_cs.imag
+    cable.set_text_field_value('soil_resistivity', 0)
+    assert cable.return_path_section(F, 500).z_cs.imag == pytest.approx(x_own)
+    # Not underground: own value ignored
+    cable.set_text_field_value('soil_resistivity', 500)
+    cable.set_text_field_value('laying_type', cable.laying_types[4])
+    assert cable.soil_resistivity(100) == 100
+
+
+def test_custom_line_uses_project_resistivity_and_follows_changes():
+    settings = fields.new_project_settings()
+    custom = registry.ELEMENT_MODELS['element_line_custom'](project_settings=settings)
+    x0_100 = custom.fields['x0g_ohm_per_km']['value']
+    changed = fields.new_project_settings()
+    changed['Earthing']['soil_resistivity']['value'] = 1000
+    custom.project_settings_changed(changed)
+    assert custom.fields['x0g_ohm_per_km']['value'] > x0_100
+    # Underground with its own value: the project value no longer applies
+    custom.set_text_field_value('laying_type', custom.laying_types[6])
+    custom.set_text_field_value('soil_resistivity', 100)
+    x0_own = custom.fields['x0g_ohm_per_km']['value']
+    custom.project_settings_changed(settings)
+    assert custom.fields['x0g_ohm_per_km']['value'] == x0_own
+
+
+# Earth electrode resistance RA (ADR 0042)
+
+def test_ra_follows_the_metallic_return():
+    pe = 'As an additional core\nin cable/ conduit'
+    # Cable without PE: the source node reaches no electrode, the board its own
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[1] == 0 and r_a[2] == pytest.approx(10)
+    # Cable with PE: both nodes share the board electrode
+    net = _network([(1, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[1] == pytest.approx(10) and r_a[2] == pytest.approx(10)
+    # Second electrode joined by the PE: in parallel
+    net.base_elements[('0', 'b3')] = _Simple('element_busbar', r_grid=40)
+    net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[2] == pytest.approx(1/(1/10 + 1/40))

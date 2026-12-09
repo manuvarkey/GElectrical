@@ -23,6 +23,7 @@ import os
 # local files import
 from ..core import constants
 from ..core.paths import abs_path
+from ..core.fields import busbar_earthing_field
 from .element import ElementModel
 
 
@@ -55,7 +56,8 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
                        'n_btm':   self.get_field_dict('int', '#P(B)', '', 3, status_floating=True, status_enable=True, max_chars=2),
                        'width':   self.get_field_dict('int', 'Bay Width', 'pt', 12),
                        'DF':      self.get_field_dict('float', 'DF', '', 1),
-                       'r_grid':  self.get_field_dict('float', 'Earthing resistance', 'Ohm', 0),}
+                       'r_grid':  self.get_field_dict('float', 'Earth electrode resistance RA', 'Ohm', 0),}
+        self.fields['earthing_system'] = busbar_earthing_field()
         self.widths = []
         # Set parameters
         self.set_model_from_param()
@@ -108,6 +110,8 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
         special_fields_str_parts = []
         if self.fields['DF']['value'] != 1:
             special_fields_str_parts.append("DF=${DF}")
+        if self.fields['earthing_system']['value'] != constants.EARTHING_INHERIT:
+            special_fields_str_parts.append(str(self.fields['earthing_system']['value']).replace('$', ''))
         if self.fields['r_grid']['value'] != 0:
             special_fields_str_parts.append("Rg=${'%g'%(r_grid)}Ω")
         special_fields_str = ", ".join(special_fields_str_parts)

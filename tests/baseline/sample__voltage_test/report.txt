@@ -26,6 +26,7 @@ Load Profiles
 Flat
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 2 - Network Node
@@ -72,8 +73,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -120,6 +124,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -743,6 +756,9 @@ in the ground
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -771,6 +787,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -799,6 +818,9 @@ X2 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -827,6 +849,9 @@ X3 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X4 - Load 1ph
 | Sl.No.
 | Description
@@ -858,6 +883,9 @@ X4 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 X5 - Load 1ph
 | Sl.No.
 | Description
@@ -889,6 +917,9 @@ X5 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -1207,6 +1238,10 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -1530,6 +1565,9 @@ B1 - Bus Bar
 | 14
 | Isc (L-G, min)
 | 13.91 kA
+| 15
+| Earthing system
+| TN-S (from G1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1549,6 +1587,9 @@ G1 - External Grid
 | 5
 | Pc
 | 0.0057 MW
+| 6
+| Earthing system
+| TN-S
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1581,8 +1622,23 @@ W1 - LV Cable (IEC)
 | % P Loss
 | 0.4 %
 | 10
+| I (max phase)
+| 0.0014 kA
+| 11
+| IN
+| 0.0 kA
+| 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1615,8 +1671,23 @@ W2 - LV Cable (IEC)
 | % P Loss
 | 0.65 %
 | 10
+| I (max phase)
+| 0.014 kA
+| 11
+| IN
+| 0.0001 kA
+| 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1649,8 +1720,23 @@ W3 - LV Cable (IEC)
 | % P Loss
 | 2.44 %
 | 10
+| I (max phase)
+| 0.0042 kA
+| 11
+| IN
+| 0.0042 kA
+| 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1683,8 +1769,23 @@ W4 - LV Cable (IEC)
 | % P Loss
 | 3.95 %
 | 10
+| I (max phase)
+| 0.0431 kA
+| 11
+| IN
+| 0.0431 kA
+| 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1717,8 +1818,23 @@ W5 - LV Cable (IEC)
 | % P Loss
 | 1.72 %
 | 10
+| I (max phase)
+| 0.0141 kA
+| 11
+| IN
+| 0.0001 kA
+| 12
 | Vn
 | 0.415 kV
+| 13
+| Earthing system
+| TN-S (from G1)
+| 14
+| Disconnection time limit
+| 5 s
+| 15
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -1732,6 +1848,15 @@ X1 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -1745,6 +1870,15 @@ X2 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -1758,6 +1892,15 @@ X3 - Load 3ph
 | 3
 | PF
 | 0.8
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 5 s
+| 6
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X4 - Load 1ph
 | Sl.No.
 | Description
@@ -1777,6 +1920,15 @@ X4 - Load 1ph
 | 5
 | Pc
 | 0.0 MW
+| 6
+| Earthing system
+| TN-S (from G1)
+| 7
+| Disconnection time limit
+| 5 s
+| 8
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X5 - Load 1ph
 | Sl.No.
 | Description
@@ -1796,3 +1948,12 @@ X5 - Load 1ph
 | 5
 | Pc
 | 0.0 MW
+| 6
+| Earthing system
+| TN-S (from G1)
+| 7
+| Disconnection time limit
+| 5 s
+| 8
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time

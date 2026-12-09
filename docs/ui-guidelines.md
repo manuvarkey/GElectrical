@@ -31,6 +31,20 @@ two-tone icon grammar, used as references only).
   way. Command menus are for commands only, never for picking a value.
 - User-facing text describes GElectrical behaviour only; never mention the GTK
   application or implementation references in labels or messages.
+- Tooltips of fields, settings and options (*current*; element field
+  tooltips in `gelectrical/elementmodel/tooltips.py`, project settings in
+  `gelectrical/core/fields.py`) are a short reference to identify what the
+  field or option is for, not documentation:
+  - One short sentence. Full explanations go in the user manual
+    (`docs/features.md`).
+  - Each option of a selection on its own line (`<i>Option</i>: meaning`);
+    special values the same way (`0: not given`).
+  - A blank line only between real paragraphs; no line breaks inside a
+    sentence (the tooltip wraps). `EuiTooltips` shows paragraphs with a small
+    gap and keeps single line breaks.
+  - Never repeat the caption: the tooltip shows it as its heading.
+  - No development references (ADR, audit, milestone or backlog numbers);
+    cite standards (for example IEC 60364-4-41 Table 41.1) where useful.
 
 ## 2. Layout
 

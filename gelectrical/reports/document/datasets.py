@@ -144,6 +144,42 @@ def analysis_options_table(project):
     return Markup(fields_to_table(project.get_project_fields(page='Simulation')))
 
 
+EARTHING_ASSUMPTIONS = (
+    'Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); '
+    'circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth '
+    'of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the '
+    'fault current) plus the additional leakage capacitance of the sources; equipment leakage is included '
+    'only through that value.')
+
+
+def earthing_zones_table(project):
+    """Earthing zones of the last analysis (ADR 0037): HTML table, or None"""
+    import html
+    networkmodel = project.networkmodel
+    earthing = networkmodel.earthing if networkmodel is not None else None
+    if earthing is None or not earthing.zones:
+        return None
+    rows = []
+    for zone in earthing.zones:
+        if not zone['anchors']:
+            continue
+        sources = [networkmodel.base_elements[ekey] for ekey in sorted(set(anchor.ekey for anchor in zone['anchors']))]
+        refs = ', '.join(source.fields['ref']['value'] for source in sources)
+        system = zone['system'] + (' (sources differ)' if zone['conflict'] else '')
+        if zone['system'] == 'IT':
+            imd = 'Yes' if any(source.fields['imd_provided']['value'] for source in sources) else 'No'
+            c_leak = '%g' % sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources)
+        else:
+            imd, c_leak = '-', '-'
+        rows.append((len(rows) + 1, system, refs, imd, c_leak))
+    if not rows:
+        return None
+    head = ''.join('<th>%s</th>' % html.escape(h) for h in
+                   ('Sl.No.', 'Earthing system', 'Sources', 'IMD', 'Additional leakage capacitance (uF)'))
+    body = ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % html.escape(str(v)) for v in row) for row in rows)
+    return Markup('<table class="dataframe"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (head, body))
+
+
 def analysis_results(project, graphs):
     """Captions and result tables of the elements with results, sorted by
     caption"""

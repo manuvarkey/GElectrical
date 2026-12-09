@@ -24,7 +24,7 @@ from shapely import Polygon, Point, LineString
 
 # local files import
 from ..core import constants, style
-from ..core.fields import FieldDict, get_blank_data_struct, set_field_selection_list
+from ..core.fields import FieldDict, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 from ..model.protection import ProtectionModel
@@ -144,6 +144,8 @@ class ProtectionDevice(Switch):
                                                     constants.GRAPH_PROT_TIME_LIMITS, 
                                                     'CURRENT IN AMPERES', 
                                                     'TIME IN SECONDS', {})
+        # Circuit type override of the circuit this device protects (ADR 0037)
+        self.fields['circuit_type'] = circuit_type_field()
         self.line_protection_model = None
         self.ground_protection_model = None
         self.assign_tootltips()

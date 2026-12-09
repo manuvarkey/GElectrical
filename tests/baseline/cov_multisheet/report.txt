@@ -44,6 +44,7 @@ Day shift
 Flat
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 10 - Network Node
@@ -73,6 +74,7 @@ Q1 - Circuit Breaker
 Q11 - Circuit Breaker
 Q12 - Circuit Breaker
 Q13 - Circuit Breaker
+Q14 - Switch
 Q2 - Circuit Breaker
 Q22 - Circuit Breaker
 Q23 - Circuit Breaker
@@ -87,6 +89,7 @@ X1 - Load 3ph
 X12 - Load 3ph
 X13 - Load 3ph
 X14 - Load 3ph
+X22 - Load 1ph
 X23 - Load 3ph
 Elements
 A? - Assembly
@@ -159,8 +162,11 @@ B1 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 10 Ohm
+| 9
+| Earthing system
+| Inherit
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -187,8 +193,11 @@ B2 - Bus Bar
 | DF
 | 0.7
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -215,8 +224,11 @@ B3 - Bus Bar
 | DF
 | 1
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 100 Ohm
+| 9
+| Earthing system
+| Inherit
 G1 - External Grid
 | Sl.No.
 | Description
@@ -263,6 +275,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 Q0 - Circuit Breaker
 | Sl.No.
 | Description
@@ -305,6 +326,9 @@ Q0 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q1 - Circuit Breaker
@@ -349,6 +373,9 @@ Q1 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q11 - Circuit Breaker
@@ -393,6 +420,9 @@ Q11 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q12 - Circuit Breaker
@@ -437,6 +467,9 @@ Q12 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q13 - Circuit Breaker
@@ -481,6 +514,9 @@ Q13 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q14 - Switch
@@ -538,6 +574,9 @@ Q2 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q22 - Circuit Breaker
@@ -582,6 +621,9 @@ Q22 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 Q23 - Circuit Breaker
@@ -626,6 +668,9 @@ Q23 - Circuit Breaker
 |
 Instantaneous trip time (max) : 0.01 s
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 T1 - Transformer
@@ -723,6 +768,12 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1495,6 +1546,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Day shift
+| 9
+| Supply type
+| Socket outlets
 X12 - Load 3ph
 | Sl.No.
 | Description
@@ -1523,6 +1577,9 @@ X12 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X13 - Load 3ph
 | Sl.No.
 | Description
@@ -1551,6 +1608,9 @@ X13 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 X14 - Load 3ph
 | Sl.No.
 | Description
@@ -1579,6 +1639,9 @@ X14 - Load 3ph
 | 8
 | Load Profile
 | Day shift
+| 9
+| Supply type
+| Socket outlets
 X22 - Load 1ph
 | Sl.No.
 | Description
@@ -1610,6 +1673,9 @@ X22 - Load 1ph
 | 9
 | Load Profile
 | Flat
+| 10
+| Supply type
+| Socket outlets
 X23 - Load 3ph
 | Sl.No.
 | Description
@@ -1638,6 +1704,9 @@ X23 - Load 3ph
 | 8
 | Load Profile
 | Flat
+| 9
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -2027,40 +2096,40 @@ Nodes
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 4
 | 0.415
 | 0.00
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 5
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 6
 | 0.415
 | 0.50
 | 2.66
 | 1.65
 | 3.84
-| 0.02
-| 0.02
+| 1.44
+| 0.86
 | 7
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 8
 | 0.415
 | nan
@@ -2091,56 +2160,56 @@ Nodes
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 | 12
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 | 13
 | 0.415
 | 0.00
 | 8.10
 | 6.96
 | 19.72
-| 0.03
-| 0.02
+| 8.18
+| 7.08
 | 14
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 15
 | 0.415
 | 0.13
 | 4.65
 | 3.17
 | 6.93
-| 0.02
-| 0.02
+| 2.88
+| 1.80
 | 16
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 0.02
-| 0.02
+| 1.93
+| 1.17
 | 17
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 0.00
-| 0.00
+| 2.48
+| 1.53
 Load Profiles
 Day shift
 [img]
@@ -2193,6 +2262,11 @@ Analysis options
 | 11
 | Fault reactance
 | 0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+| 2 | TN-S | T1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -2273,11 +2347,14 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
 12 - Network Node
 | Sl.No.
 | Description
@@ -2301,11 +2378,14 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -2329,11 +2409,23 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 10.0 V
 14 - Network Node
 | Sl.No.
 | Description
@@ -2357,11 +2449,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 14 - Network Node
 | Sl.No.
 | Description
@@ -2385,11 +2480,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -2413,11 +2511,14 @@ Analysis results
 | Isc (pk, max)
 | 6.93 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.88 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.8 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -2441,11 +2542,14 @@ Analysis results
 | Isc (pk, max)
 | 6.93 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.88 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.8 kA
 16 - Network Node
 | Sl.No.
 | Description
@@ -2469,11 +2573,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 17 - Network Node
 | Sl.No.
 | Description
@@ -2497,11 +2604,23 @@ Analysis results
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
+| 10
+| EPR (L-G fault here)
+| 101.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.001 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 101.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -2553,11 +2672,14 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -2581,11 +2703,14 @@ Analysis results
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -2609,11 +2734,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -2637,11 +2765,14 @@ Analysis results
 | Isc (pk, max)
 | 3.84 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.44 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 0.86 kA
 7 - Network Node
 | Sl.No.
 | Description
@@ -2665,11 +2796,14 @@ Analysis results
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
 8 - Network Node
 | Sl.No.
 | Description
@@ -2749,11 +2883,26 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 19.72 kA
 | 7
-| Isc (L-G, max)
-| 0.03 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 8.18 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 7.08 kA
+| 10
+| EPR (L-G fault here)
+| 0.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.0 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 10.0 V
+| 13
+| Earthing system
+| TN-S (from T1)
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -2777,11 +2926,17 @@ B2 - Bus Bar
 | Isc (pk, max)
 | 4.96 kA
 | 7
-| Isc (L-G, max)
-| 0.02 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 1.93 kA
+| 9
 | Isc (L-G, min)
-| 0.02 kA
+| 1.17 kA
+| 10
+| Earthing system
+| TN-S (from T1)
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -2805,11 +2960,26 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 6.12 kA
 | 7
-| Isc (L-G, max)
-| 0.0 kA
+| L-G return path
+| Return path model
 | 8
+| Isc (L-G, max)
+| 2.48 kA
+| 9
 | Isc (L-G, min)
-| 0.0 kA
+| 1.53 kA
+| 10
+| EPR (L-G fault here)
+| 101.0 V
+| 11
+| Earth current (L-G fault here)
+| 0.001 kA
+| 12
+| EPR (L-G faults elsewhere, max)
+| 101.0 V
+| 13
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2821,6 +2991,9 @@ Q: [0.0104 | μ: 0.0115 | 0.0129]
 | 2
 | PF
 | [0.96 | μ: 0.97 | 0.97]
+| 3
+| Earthing system
+| TN-S
 Q0 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2828,6 +3001,9 @@ Q0 - Circuit Breaker
 | 1
 | Vn
 | 11.0 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2835,6 +3011,9 @@ Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q11 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2842,6 +3021,9 @@ Q11 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q12 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2849,6 +3031,9 @@ Q12 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q13 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2856,6 +3041,16 @@ Q13 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
+Q14 - Switch
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from T1)
 Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2863,6 +3058,9 @@ Q2 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q22 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2870,6 +3068,9 @@ Q22 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 Q23 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2877,6 +3078,9 @@ Q23 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 T1 - Transformer
 | Sl.No.
 | Description
@@ -2897,6 +3101,9 @@ Q: [0.0104 | μ: 0.0115 | 0.0129]
 | 5
 | P Loss (max)
 | 0.02994 MW
+| 6
+| Earthing system
+| TN-S
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2928,6 +3135,15 @@ W1 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 5 s
+| 12
+| Disconnection time basis
+| TN, distribution circuit, In 63 A: distribution time
 W12 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2959,6 +3175,15 @@ W12 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 0.4 s
+| 12
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 W13 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2990,6 +3215,15 @@ W13 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 0.4 s
+| 12
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 W14 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -3021,6 +3255,15 @@ W14 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 5 s
+| 12
+| Disconnection time basis
+| TN, distribution circuit: distribution time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -3052,6 +3295,15 @@ W2 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 5 s
+| 12
+| Disconnection time basis
+| TN, distribution circuit, In 40 A: distribution time
 W21 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -3083,6 +3335,15 @@ W21 - LV Cable (IEC)
 | 9
 | Vn
 | 0.415 kV
+| 10
+| Earthing system
+| TN-S (from T1)
+| 11
+| Disconnection time limit
+| 5 s
+| 12
+| Disconnection time basis
+| TN, distribution circuit, In 40 A: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -3094,6 +3355,15 @@ Q: [0.0006 | μ: 0.0017 | 0.003]
 | 2
 | PF
 | [0.8 | μ: 0.8 | 0.8]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 0.4 s
+| 5
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 X12 - Load 3ph
 | Sl.No.
 | Description
@@ -3105,6 +3375,15 @@ Q: [0.006 | μ: 0.006 | 0.006]
 | 2
 | PF
 | [0.8 | μ: 0.8 | 0.8]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 0.4 s
+| 5
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
 X13 - Load 3ph
 | Sl.No.
 | Description
@@ -3116,6 +3395,15 @@ Q: [0.0 | μ: 0.0 | 0.0]
 | 2
 | PF
 | [1.0 | μ: 1.0 | 1.0]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 5 s
+| 5
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
 X14 - Load 3ph
 | Sl.No.
 | Description
@@ -3127,6 +3415,28 @@ Q: [0.0 | μ: 0.0 | 0.0]
 | 2
 | PF
 | [1.0 | μ: 1.0 | 1.0]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 5 s
+| 5
+| Disconnection time basis
+| TN, final circuit, socket outlets, no protective device: distribution time
+X22 - Load 1ph
+| Sl.No.
+| Description
+| Value
+| 1
+| Earthing system
+| TN-S (from T1)
+| 2
+| Disconnection time limit
+| 0.4 s
+| 3
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 X23 - Load 3ph
 | Sl.No.
 | Description
@@ -3138,3 +3448,12 @@ Q: [0.0024 | μ: 0.0024 | 0.0024]
 | 2
 | PF
 | [0.8 | μ: 0.8 | 0.8]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 0.4 s
+| 5
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A

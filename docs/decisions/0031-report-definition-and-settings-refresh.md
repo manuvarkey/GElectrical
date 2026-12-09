@@ -1,6 +1,6 @@
 # 0031. Report definition, report settings dialog and settings refresh
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-05 (revised the same day after the owner's review: logo in
   the project settings, report form on the *Reports* page, MCP page in the
   program settings, ribbon changes)

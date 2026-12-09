@@ -33,6 +33,7 @@ from ..elementmodel import registry
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
+from .earthing import EarthingModel
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -131,10 +132,19 @@ class ProjectModel:
     def get_drawing_model_index(self, model):
         return self.drawing_models.index(model)
     
+    def refresh_element_settings(self):
+        """Point the elements at the current project fields after they are
+        replaced, and let elements that depend on them recalculate (for
+        example the project earth resistivity of Line (Custom Geometry))"""
+        for drawing_model in self.drawing_models:
+            for element in drawing_model.elements:
+                element.project_settings_changed(self.fields)
+
     @undoable
     def update_project_fields(self, new_fields):
         old_fields = self.fields
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
         
         self.update_tabs()
@@ -151,6 +161,7 @@ class ProjectModel:
         old_report, old_fields = self.report, self.fields
         self.report = copy.deepcopy(report)
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
 
         self.update_tabs()
@@ -168,6 +179,7 @@ class ProjectModel:
         old_report, old_fields = self.report, self.fields
         self.report = copy.deepcopy(report)
         self.fields = new_fields
+        self.refresh_element_settings()
         self.notify('fields_changed', fields=self.fields)
 
         yield "Update report settings"
@@ -480,11 +492,36 @@ class ProjectModel:
             self.powermodel.run_linetoground_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'], 
                                                     r_fault_ohm=sim_settings['r_fault_ohm']['value'], 
                                                     x_fault_ohm=sim_settings['x_fault_ohm']['value'],
-                                                    show_impedances=sim_settings['show_impedances']['value'])
+                                                    show_impedances=sim_settings['show_impedances']['value'],
+                                                    soil_resistivity=self.get_project_fields(page='Earthing')['soil_resistivity']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
+
+    def new_earthing_model(self):
+        """Earthing model of the current network, with the earth potential
+        rise and IT second fault results of the last short circuit run"""
+        earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
+        earthing.apply_short_circuit(self.powermodel)
+        return earthing
+
+    def update_earthing_results(self, earthing=None):
+        """Add the earthing results (system, disconnection time limit, IT
+        first fault) to the elements. Builds a new earthing model unless
+        ``earthing`` is given."""
+        settings = self.get_project_fields(full=True)
+        node_results = self.powermodel.node_results if self.powermodel else {}
+
+        def node_voltage(gnode):
+            field = node_results.get(gnode, {}).get('vn_kv')
+            return field['value'] if field else None
+
+        if earthing is None:
+            earthing = self.new_earthing_model()
+        earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
+        self.networkmodel.earthing = earthing
+        return earthing
 
     def run_rulescheck(self):
         """Run electrical rules check and report errors in diagnostic view"""
@@ -492,6 +529,8 @@ class ProjectModel:
         settings = self.get_project_fields(full=True)
         sim_settings = settings['Simulation']
         rules_settings = settings['Rules Check']
+        if self.networkmodel.earthing is None:
+            self.update_earthing_results()
         diagnostic_results = electrical_rules_check(self.networkmodel, sim_settings, rules_settings)
         self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)
         log.info('ProjectModel - run_rulescheck - rulescheck run')
@@ -500,9 +539,15 @@ class ProjectModel:
         """ Update analysis results"""
 
         if self.status['power_model']:
-            # Update element results
+            # Step 1: earthing model first, as it adds node results (earth
+            # potential rise, IT second fault) that must be copied below
+            earthing = self.new_earthing_model()
+            # Step 2: copy the power model results to the elements
             self.powermodel.update_results()
-            # Add new node elements
+            # Step 3: earthing results of the elements (system, time limits,
+            # IT first fault)
+            self.update_earthing_results(earthing)
+            # Step 4: copy the node results to the node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():
                     if gnode in self.powermodel.node_results:

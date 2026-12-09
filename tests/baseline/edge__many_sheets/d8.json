@@ -1,5 +1,31 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_b",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/soil_resistivity",
+  "/pages/proj_drawing_page_1.json/1/elements/1/fields/soil_resistivity",
+  "/pages/proj_drawing_page_1.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_1.json/1/elements/3/fields/supply_type",
+  "/pages/proj_drawing_page_2.json/1/elements/1/fields/soil_resistivity",
+  "/pages/proj_drawing_page_2.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_2.json/1/elements/3/fields/supply_type",
+  "/pages/proj_drawing_page_3.json/1/elements/1/fields/soil_resistivity",
+  "/pages/proj_drawing_page_3.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_3.json/1/elements/3/fields/supply_type",
+  "/pages/proj_drawing_page_4.json/1/elements/1/fields/soil_resistivity",
+  "/pages/proj_drawing_page_4.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_4.json/1/elements/3/fields/supply_type",
+  "/pages/proj_drawing_page_5.json/1/elements/1/fields/soil_resistivity",
+  "/pages/proj_drawing_page_5.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_5.json/1/elements/3/fields/supply_type",
+  "/proj_fields/Earthing",
   "/proj_fields/Information/drawing_field_logo"
  ],
  "changed": [
@@ -95,7 +121,7 @@
   }
  ],
  "counts": {
-  "added": 1,
+  "added": 27,
   "changed": 18,
   "removed": 0
  },

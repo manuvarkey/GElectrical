@@ -2301,3 +2301,234 @@ Owner request of 2026-12-06: give three-winding transformers the same system-vol
 | `tests/engine/test_calculation_corrections.py` (adds old-file system voltages and MV/LV buses at the system voltages for `cov_trafo3w`) | 39 passed |
 | `pytest tests/engine tests/services -k "not baseline"` | 550 passed, 11 skipped |
 | Baseline tests of `cov_trafo3w` | Service analysis baseline and report text pass. `test_baseline` fails only on the stored model: `d8.json` lists the two new fields as added on load, `model.json` and `undo.json` store them; no result differences (old file: system = rated voltages). Same kind of difference (`vn_lv_sys_kv`) in the projects with two-winding transformers. Baseline not updated (owner approval pending) |
+
+## 2026-12-08 — Earthing systems and disconnection times, engine (ADR 0037)
+
+Owner request of 2026-12-08: accept ADR 0037 and start the implementation. Engine part: fields, earthing resolution, disconnection limits, IT first fault, rules E-01 to E-13.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_earthing.py` (resolution, overrides, 3-winding transformers, E-01 to E-13, Table 41.1 limits by system, U0 band and circuit type, IT first fault against hand calculations) | 39 passed |
+| `pixi run -e test test` (before the baseline update) | 600 passed, 39 failed, 12 skipped: the failures are the baseline comparisons (`test_baseline`, service analysis baseline, report text, MCP voltage-test rebuild); no other failures |
+| Baseline capture compared with `tests/baseline/` (`pf.json`, `sc.json`, `node_results.json`, `results.json` without the new result fields) | No numeric change in any of the 17 projects and 6 variants. Disconnection rules: same pass/fail sets in all projects (the circuits that get 0.2 s already failed at 5 s) |
+| Rules check, new results | E-02 and E-03 pass on all sources; E-03 warns in `cov_generation` (G1, G2 in parallel); E-13 warns on socket-outlet loads up to 32 A without a 30 mA RCD in 6 projects (`cov_advanced` X1, X2, X7; `cov_generation` X3, X4; `cov_multisheet` X12, X22, X23; `cov_radial_lv` X5; `cov_static_generation` X2; `edge__unusual_values` X4) |
+| Stored model | New fields stored (`d8.json` lists them as added on load), `r_grid` and `max_disc_time` captions changed, new result fields on elements |
+
+| Owner decision 2026-12-08: the 230 V row of Table 41.1 ends at 253 V (230 V + 10 %), so 240/415 V networks get 0.4 s (TN) / 0.2 s (TT) | `tests/engine/test_earthing.py` 42 passed (adds 415 V TN and TT, U0 252.9 V and 277 V cases); disconnection rule outcomes unchanged in all baseline projects |
+| Baseline update (owner approval 2026-12-08), `baseline-capture --reason` | Kept from the capture: `results.json`, `rules.json`, `model.json`, `undo.json`, `d8.json`, `report.txt` (313 files in 17 projects). Restored from `tests/baseline/`: drawing PNGs, `status.json` and `environment.json` (only machine and font differences, unrelated to ADR 0037); `baseline_reason` extended |
+
+## 2026-12-08 — Earthing systems, UI pass (ADR 0037)
+
+Owner request of 2026-12-08: start the UI pass.
+
+| Check | Result |
+| --- | --- |
+| `tests/services/test_earthing_service.py` (`drawing.earthing` without analysis, follows field edits) | 2 passed |
+| `tests/services/test_properties.py::test_coordination_refers_curves_to_the_highest_voltage` (curves unchanged after an analysis; limit lines 0.4 s and 5 s from `disc_time_limit`) | passed |
+| `npm run check` | passed (Vitest 271 and 44 tests, story tests, builds) |
+| `npm run e2e` | 28 passed; `e2e/earthing.spec.ts` (overlay, zones, origin) 1 passed |
+| Browser check (`npm run dev` on `sample.gepro`): overlay on, T1 set to TT, zone and hatch follow, T1 label `TT`, inspector *TT (from T1)* and *Select origin*, undo | as expected; no console errors. Dark theme not checked by eye (theme tokens have dark values) |
+| `source/cable_iec.ods`: comment on the `c_nf_per_km` header (Havells cable catalogue) | CSV export identical before and after |
+| `tests/projects/cov_earthing.gepro` (built by `tools/baseline/build_earthing_project.py`) | E-01, E-03, E-04, E-05, E-08, E-10, E-11 (Id 0.226 A at B3), E-12, E-13 results as intended |
+| Baseline (owner approval of the ADR 0037 baseline, 2026-12-08) | `cov_earthing` added; `report.txt` of 9 projects gets the *Earthing systems* subsection (5 or 6 lines each); no other file changes |
+
+## 2026-12-08 — Earthing UI review and text extents
+
+Owner review of the earthing UI pass (items 2 to 6) and the generic text width report.
+
+| Check | Result |
+| --- | --- |
+| IT fields (`imd_provided`, `z_imd_ohm`, `it_c_leak_uf`) shown only while a source side is set to IT; `tests/services/test_earthing_service.py::test_imd_fields_shown_only_for_it` (set, change, undo) | passed |
+| `drawing.earthing` regions (zone split at busbar overrides, `region` per element); `test_earthing_regions_split_at_overrides` on `cov_earthing` (TN-C from T1 and TN-C-S from B2 in one zone) | passed |
+| Earthing toggle on the Analysis ribbon; merged rounded region outlines; colour fill default, hatch switch in the legend | browser check on `cov_earthing.gepro`; `e2e/earthing.spec.ts` covers regions, fill/hatch switch and the Analysis toggle |
+| Text widths: Cairo widths measured without hinting (osifont 7 pt `Q1 MCB 63A TPN Rg=10Ω`: 98.0 hinted, 99.64 unhinted, browser 99.59); line height unchanged | element boxes of `sample.gepro` checked against label widths (osifont and Iosevka): no label past its box (loads were 3.3 units short before the box offset fix) |
+| Element box offset (`model_x0`, `model_y0`) | browser: selection outlines enclose all labels of `sample.gepro` |
+| Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` of 16 projects (`status_enable` of the three IT fields) and `report.txt` of 10 projects (hidden IT fields left out of the component tables); drawings, `status.json` and `environment.json` restored, `baseline_reason` extended |
+| `pixi run -e test test` | 692 passed, 13 skipped |
+| `npm run check` | passed |
+
+## 2026-12-08 — Earthing review: circuit type, TN-C-S sources, legend, settings dialog
+
+Owner decisions of 2026-12-08: circuit type override on protective devices, TN-C-S at a source on grids only.
+
+| Check | Result |
+| --- | --- |
+| `circuit_type` moved from lines to circuit breakers and fuses; `tests/engine/test_earthing.py::test_distribution_circuit_and_manual_circuit_type` (one override on Q1 covers W1 and W2 in series; X1 below Q2 keeps its own class) | passed |
+| Source `earthing_system`: TN-C-S on grids only; project default without TN-C-S | engine and service tests passed |
+| Legend zone rows: badge column and wrapping text column (long override rows) | browser check on `cov_earthing.gepro` |
+| Project settings, Rules Check page: dialog card scrolled because visually hidden labels had no positioned ancestor in the settings body (`EuiSettingsLayout`: `position: relative`) | browser: card scroll height equals its height |
+| Baseline (`baseline-capture`, owner approval of the ADR 0037 baseline) | `model.json` (18), `report.txt` (10), `undo.json` (13), `d8.json` (15): the moved `circuit_type` field, the source selection lists and component table row numbers; results unchanged; drawings, `status.json` and `environment.json` restored |
+| `pixi run -e test test` | 692 passed, 13 skipped |
+| `npm run check` | passed |
+
+## 2026-12-08 — Earthing settings page; ADR 0037 §11 under review
+
+Owner decisions of 2026-12-08: the earthing settings move to a new project settings page *Earthing*; values stored on *Rules Check* by earlier files are dropped. ADR 0037 §11 (earth electrode resistance in the fault loop) marked for review; nothing implemented.
+
+| Check | Result |
+| --- | --- |
+| Tests, baseline capture, `npm run check`, e2e | **not run** (owner asked not to run tests in this step). Expected: the baseline `model.json`/`report.txt` of projects that store project fields may need a re-capture for the page move; results should not change |
+| `python -m modern.backend --write-docs` | regenerated (`project.settings` summary) |
+
+## 2026-12-08 — Earthing settings read in place; settings page order in the desktop app
+
+Owner decisions of 2026-12-08: engine code reads fields at their current place; compatibility with older files only at load time (project and element fields laid over the current defaults). `earthing_settings` (merge of *Rules Check* and *Earthing*) removed: `EarthingModel` takes the full project fields, `earthing_rules_check` takes UL from the model, the rules check gets *Rules Check* only. Default-value fallbacks for fields every element class of the rule has removed (`earthing.py`, report earthing table, `drawing.earthing`). Tauri shell: `serde_json` `preserve_order`, so JSON objects keep the backend key order (the settings pages showed alphabetically, *Earthing* first).
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 673 passed, 14 skipped, 18 failed: all regression baseline projects, from the page move of the previous entry (stored baseline has the earthing fields under *Rules Check*) |
+| Baseline capture at `HEAD` and with this change (all 18 projects) | byte-identical: no result change |
+| `cargo check` (`modern/src-tauri/`) | passed |
+| Baseline re-capture, `npm run check`, e2e, packaged app page order | **not run** (re-capture deferred by the owner until the open fixes are in) |
+
+## 2026-12-08 — Neutral current (ADR 0040) and LV earth-fault return path (ADR 0038 step 1)
+
+Owner decisions of 2026-12-08: neutral currents combine root-sum-square;
+general radial return-path model at LV (no TN/TT shortcut); meshed paths
+and parallel sources fall back (metallic on every path: electrodes
+neglected; otherwise nearest RA in series) with a warning. Work on
+`feat/earthing-systems`.
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` | 686 passed, 13 skipped, 30 failed: the 18 regression baseline projects (stored baseline still has the earthing fields under *Rules Check*, previous entries) and 12 service tests that compare with the same baseline (`test_analysis_baseline` for `cov_earthing`, `cov_multisheet`; `test_analysis_reports` report text for 10 projects: new grid field *Source electrode resistance RB* in the element tables) |
+| New tests | `tests/engine/test_neutral_current.py`, `tests/engine/test_returnpath.py`, `tests/services/test_neutral_current_flow.py`, `tests/services/test_return_path_flow.py`: 24 passed |
+| Baseline capture before the change, after ADR 0040, after ADR 0038 (all 18 projects, scratch folders) | ADR 0040: new line results `i_ka_max`, `i_n_ka_max` (time series also the graphs `i_ka`, `i_n_ka`) in the `*_3ph` modes; new rule *Neutral current < Neutral conductor rating* passes in 10 projects, no failures; no other change. ADR 0038: new fields (`soil_resistivity` on *Earthing*, grid `r_b`) in `model.json`, `report.txt`, `undo.json`, `d8.json`; L-G currents change only in `cov_earthing` and `cov_multisheet` (below) |
+| `python -m modern.backend --write-docs`, `--write-schemas` | no change |
+| `npm run check`, e2e, desktop app check of the *Earthing* page | **not run** (no frontend file changed; the page is schema-driven, `project.settings` lists the new field) |
+| Baseline update | **not done**: pending owner approval, together with B01 |
+
+L-G currents (kA, max / min) that change, all modes:
+
+| Project | Nodes | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| `cov_earthing` | IT zone B3 (`r_grid` 10 Ω at the source busbar) and the busbars below | 0.025 / 0.023 | 26.9 / 21.5 | Cables with PEN (default CPE *Neutral*) are a metallic return to the source; RA no longer in series |
+| `cov_earthing` | IT zone, far end of W4 | 0.025 / 0.022 | 1.34 / 0.78 | Same |
+| `cov_earthing` | TT zone B4 (`r_grid` 50 Ω at the source busbar) and below | 0.005 / 0.0046 | 26.9 / 21.5 | Same: the TT zone cables have a PEN in the test project (cable data decide, ADR 0038 §1; E-16 will flag such data) |
+| `cov_earthing` | TT zone, far ends of W5, W6 | 0.005 / 0.0045 | 0.56 / 0.33 | Same |
+| `cov_multisheet` | Sheet 1 board and the busbars below | 0.025 / 0.023 | 8.18 / 7.08 | PE return in parallel with the electrode |
+| `cov_multisheet` | Sheet 2/3 boards and far ends | 0.0025–0.025 | 1.2–2.9 | Same |
+
+Rules that change: `cov_earthing` W4–W6, X3–X5 and `cov_multisheet` W1,
+W2, W12, W13, W21, X1, X12, X22, X23 now pass the disconnection and CPE
+rules that failed with RA in series. The IT zone L-G current is not a
+first-fault current in either version (ADR 0039 covers the second fault).
+
+## 2026-12-08 — `cov_earthing`: TT zone cables without a protective conductor
+
+Owner decision of 2026-12-08: the TT zone of the coverage project gets cables
+with CPE *None* (W5, W6), so the zone matches its label under ADR 0038 (the
+default CPE *Neutral* made it a metallic return to the source).
+`tools/baseline/build_earthing_project.py` changed; `cov_earthing.gepro`
+regenerated (a rebuild with the unchanged script first gave the same results
+as the committed file).
+
+| Check | Result |
+| --- | --- |
+| Capture of the rebuilt project against the ADR 0038 capture | L-G at the far ends of W5 and W6 (X4, X5): 0.564 / 0.328 kA → 0.005 / 0.0045 kA (max / min), the same as before ADR 0038 (RB 50 Ω in series; no electrode at the loads). W5, W6, X4, X5 fail the disconnection and minimum CPE rules again, as before ADR 0038. TT busbar B4 and the nodes before the cables keep 26.9 / 21.5 kA (fault at the source busbar) |
+| `tests/services/test_earthing_service.py` | 4 passed |
+| Baseline update | **not done** (pending owner approval with B01) |
+
+## 2026-12-09 — Earth fault return path: one nodal network per LV zone (ADR 0038)
+
+Owner decision of 2026-12-09: replace the per-path ladder and its meshed
+fallback (with the rules check warning) by one two-layer nodal network per LV
+zone. Also in this pass (2026-12-08/09): concise tooltips with option lines
+(UI guidelines), earth resistivity on all lines.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_returnpath.py` | 20 passed: closed form and limits, TT, two-electrode chain against a hand solution (unchanged expectations from the ladder), parallel routes and parallel sources against equivalent radial zones, meshed network now below 3·RA |
+| Baseline capture against the previous capture (after the earth resistivity change) | identical in 17 projects; `cov_multisheet` one node (sheet 2 entry, (0, 8)/(2, 0)): L-G 2.8764 → 2.8768 kA max, 1.8037 → 1.8042 kA min, because the electrodes of the neighbouring branches now take part. No rule change |
+| `pixi run -e test test` | 692 passed, 13 skipped, 30 failed: the same comparisons with the stored baseline as in the 2026-12-08 entry (18 baseline projects, 12 service tests) |
+| Baseline update | **not done** (pending owner approval with B01) |
+
+## 2026-12-09 — Q01 traceable data tables
+
+Cable data moved from `line.py` to `gelectrical/database/standards/`
+(`current_capacity.json`, `derating.json`, `conductors.json`, each with its
+standard, table and column), read by `gelectrical/core/standards.py`.
+Published values: IS 732:2019 (adopting IEC 60364-5-52 and -5-54), IS 3043:2018,
+cross-checked with IEC 60364-5-52:2001 Table C.52-1.
+`tools/standards/transcribe_is732.py` transcribes Tables 21–24 and 29–32 to
+`tests/engine/data/is732_current_capacity.json`.
+
+| Check | Result |
+| --- | --- |
+| Table attributes of the four line classes against `HEAD` (separate worktree, `repr`) | 43 attributes identical |
+| Baseline capture against the previous capture | identical in all 18 projects |
+| `tests/engine/test_standards.py` | 90 passed, 25 strict xfail. Formulae A1, A2, C, D1, E reproduce all 620 published cells (with 47.5 mm² for 50 mm²) except one (Table 21 copper A1 240 mm²: 320 against 321 A). Grouping and temperature factors equal Tables 33–39; k factors within 1 of Tables 3, 58–62; IS 3043 Table 11A k1 within 1 |
+| Findings (strict xfail, backlog) | C14: B1 and B2 formulae exceed the tables above about 120 mm², up to +11.2 % (aluminium XLPE three loaded, 300 mm²); C15: 50 mm² used instead of 47.5 mm²; C01: D2 = 1.1·D1 is −5 % to +11 % against the published D2 column |
+| `pixi run -e test test` | 782 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+
+## 2026-12-09 — Q02 standards conformance suite
+
+| Check | Result |
+| --- | --- |
+| `tests/services/test_iec60909_4.py`: IEC TR 60909-4:2000 clause 3 (LV system Un = 400 V, figure 6, table 3 data) built through the backend services | Table 4a reproduced: Ik″ 34.62 / 34.12 / 6.94 kA (published 34.62 / 34.12 / 6.95), ip 70.86 / 69.07 / 10.36 kA (70.85 / 69.10 / 10.38), Ik1 35.71 / 34.98 / 4.83 kA (35.64 / 34.98 / 4.83); largest difference 0.18 % (Ik1 at F1) |
+| `test_standards.py` gG fuse-links (IEC 60269-1:1998 Tables 2, 3, 6) | The generic gG model of every rating 16–1250 A lies on the conventional currents and times, the gates and the 0.01 s I²t limits |
+| Library gG curves against the gates (3 % digitising tolerance) | 16 of 39 curves outside, recorded in the test (backlog C16): Schneider gG DIN-NH upper curves above Imax(5 s), up to 16 % (125 A, 200 A); L&T gG-HF 16 A and 63 A |
+| k factors, B.52 spot values | in the Q01 entry |
+| `tests/engine/test_standards.py` | 111 passed, 25 strict xfail |
+
+## 2026-12-09 — E05 IT second fault (ADR 0039)
+
+| Check | Result |
+| --- | --- |
+| Measured before the change (`cov_earthing`, IT zone of T2) | L-G minimum 21.45 kA at B3, 0.783 kA at X3: TN-like (IT transformer modelled as Dyn; metallic return of W4, RB not in the loop); used by the disconnection rules |
+| `tests/services/test_it_second_fault.py` against hand calculations | 5 passed: interconnected without neutral (I_2nd = c_min·U/(2·Zs), equal to √3/2 of the L-G minimum), with a distributed neutral (1/√3 of that), two groups with separate electrodes (RA 20 Ω in the loop; E-18 fails with a 16 A MCB, passes with a 30 mA RCBO), neutral earthing reactor not in the loop |
+| Baseline capture against the capture of `HEAD` (separate worktree) | results identical in 17 projects; every project gains the stored field `neutral_distributed` (model, undo and D8 records). `cov_earthing`: new node results at B3/Q4/W4 nodes (I_2nd 18.58 kA, interconnected) and X3 (0.678 kA); W4 and X3 move from the automatic disconnection rules to E-17 (pass); the report lists *Neutral distributed (IT)* for T2 and the new node results |
+| `pixi run -e test test` | 814 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change; the inspector shows the field through `status_enable`) |
+
+## 2026-12-09 — E03 MV return path and earth potential rise (ADR 0038 step 2)
+
+Touch voltage data: IS 3043:2026 Table 2 with a 10 s point derived from
+IS/IEC 60479-1 Table 1 and Figure 20 (supplied by the owner, 2026-12-09).
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_standards.py` (touch voltage) | 3 passed: table and interpolation; 75 V at 10 s from Z_T (50 %) and c2 = 50 mA; the body currents behind Table 2 fall with the duration within the c2 limits |
+| `tests/engine/test_returnpath.py` | 31 passed: MV zones use the model; earth current of one section against I_E/I = (Z_ss − Z_cs)/(Z_ss + R); earth return only; custom armour, trefoil and flat sections reproduce the loop; screened cable R0 = R1 + R_screen and X0 = 3·X_m − 2·X1 against hand values; single point and cross-bonded give an earth return |
+| `tests/services/test_mv_earth_potential.py` (11 kV, 2 km 240 mm² Cu trefoil, RE 1 Ω, RB 0.5 Ω) | 4 passed. Both ends bonding: I_k1 8.89 kA at B2, I_E 1.79 kA (20 %), EPR 1793 V, received at B1 897 V. Single point: I_k1 2.80 kA, all through earth, EPR 2804 V. E-14 and E-15 (5 s, U_Tp 76 V) fail; E-15 halves Uf with a second LV electrode |
+| Baseline capture against the capture after E05 | L-G currents and rules identical in all 18 projects. New node results `epr_v`, `i_e_ka`, `epr_received_v` at the earthed nodes of `cov_earthing` (TT source electrode: received 250 V) and `cov_multisheet`; projects with *Line (Custom Geometry)* store the new screen fields |
+| `pixi run -e test test` | 832 passed, 13 skipped, 25 xfailed, 30 failed (the stored-baseline comparisons of the earlier entries) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change; new line types and fields are schema driven) |
+
+## 2026-12-10 — Earthing code structure S01–S06 (ADR 0042)
+
+| Check | Result |
+| --- | --- |
+| Refactor of 2026-12-09 (rules split, `NetworkModel` queries, comments) | baseline capture byte-identical to the capture of the previous commit (separate worktree), all 18 projects |
+| S01–S05 (expression rules, zones from the graph, one short-circuit step, grid anchors, `fault_protection_model`) | baseline capture byte-identical, all 18 projects |
+| S06 RA from metallic groups (ADR 0042) | analysis results, reports and rules identical; only the per-node RA of `topology.json` moved in `cov_earthing` (2 nodes, 50 → 0 Ω) and `cov_multisheet` (11 nodes 10/100 → 9.09 Ω, 3 switched-off nodes 10 → 0 Ω); values in the ADR |
+| `tests/engine/test_returnpath.py` | 32 passed (new: RA follows the metallic return) |
+| `pixi run -e test test` | 833 passed, 13 skipped, 25 xfailed, 30 failed (the same stored-baseline comparisons as before the work) |
+| Baseline update | **not done** (pending owner approval with B01) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change) |
+
+## 2026-12-10 — B01 baseline update and branch close checks
+
+Owner approval of the baseline update for ADRs 0037 to 0042 (2026-12-10).
+
+| Check | Result |
+| --- | --- |
+| Fresh capture (`baseline-capture --out <scratch>`) against `tests/baseline/` | Same file set. Differences: `results.json` and `rules.json` (earthing rules, per-circuit time limits, neutral current, L-G with the return path), `node_results.json` (EPR, IT second fault, return path basis), `sc.json` and `pp_input.json` of `cov_earthing` (custom geometry Z0, ADR 0038), `topology.json` RA of `cov_earthing` and `cov_multisheet` (ADR 0042), `model.json`, `undo.json`, `d8.json` and `report.txt` (settings page move, new fields). Environment: machine, fonts and lock hash only |
+| Baseline update | data files copied from the capture; drawing PNGs, `status.json` and `environment.json` restored from `tests/baseline/`; `baseline_reason` extended |
+| `pixi run -e test test` | 863 passed, 13 skipped, 25 xfailed, 0 failed |
+| `npm run check` | passed (format, boundary, licences, type check, Vitest 271 tests, story tests 44, builds) |
+| `npm run e2e` | 29 passed |
+| Settings page order in the shell | `cargo test --lib`: new `backend_messages_keep_key_order` passes (`serde_json` `preserve_order` keeps the backend page order through the shell's `Value` round trip) |
+| Not run | `npm run build-storybook` (no frontend change); visual check of the dialog in the Tauri window |
+
+## 2026-12-10 — Labels inside element boxes (desktop and browser)
+
+| Check | Result |
+| --- | --- |
+| Cause | the backend measures label widths with the font's own advances (46.97 units for "IS1180, EEL2"); at the small on-screen size Chromium drew 49.83 units, and WebKitGTK also ran past the box |
+| Fix | scene label lines carry their measured `width`; SVG views draw them with `textLength` and `lengthAdjust="spacing"` |
+| `modern/e2e/labels.spec.ts` | passes (no label outside its box on `sample.gepro`, `cov_earthing`); fails with 19 overflows without the fix |
+| Desktop app (WebKitGTK, `npm run tauri:dev`) | owner checked 2026-12-10: labels fit |
+| `npm run check`, `npm run e2e` | passed; 31 e2e tests passed |

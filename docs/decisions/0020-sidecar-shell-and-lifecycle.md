@@ -1,6 +1,7 @@
 # 0020. Sidecar launch, lifecycle and the M5 proof-of-concept shell
 
-- Status: Proposed (implemented in M5; Linux verified and measured 2026-11-29, Windows pending)
+- Status: Accepted (owner, 2026-12-08; implemented in M5; Linux verified and
+  measured 2026-11-29, Windows pending)
 - Date: 2026-11-28
 - Related: [packaging](../architecture/packaging.md),
   [backend protocol](../architecture/backend-protocol.md),

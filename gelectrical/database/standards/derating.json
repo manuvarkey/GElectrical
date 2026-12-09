@@ -1,0 +1,185 @@
+{
+ "title": "Correction and reduction factors of the current-carrying capacity",
+ "source": "IS 732:2019 Tables 33 to 39 (adopting IEC 60364-5-52)",
+ "ambient_air_temperature": {
+  "table": "33",
+  "temperatures_degC": [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80],
+  "PVC": [1.22, 1.17, 1.12, 1.06, 1, 0.94, 0.87, 0.79, 0.71, 0.61, 0.5],
+  "XLPE/EPR": [1.15, 1.12, 1.08, 1.04, 1, 0.96, 0.91, 0.87, 0.82, 0.76, 0.71, 0.65, 0.58, 0.5, 0.41]
+ },
+ "ground_temperature": {
+  "table": "34",
+  "temperatures_degC": [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80],
+  "PVC": [1.1, 1.05, 1, 0.95, 0.89, 0.84, 0.77, 0.71, 0.63, 0.55, 0.45],
+  "XLPE/EPR": [1.07, 1.04, 1, 0.96, 0.93, 0.89, 0.85, 0.8, 0.76, 0.71, 0.65, 0.6, 0.53, 0.46, 0.38]
+ },
+ "soil_thermal_resistivity": {
+  "table": "35",
+  "resistivities_K_m_per_W": [0.5, 0.7, 1, 1.5, 2, 2.5, 3],
+  "buried_ducts": [1.28, 1.2, 1.18, 1.1, 1.05, 1, 0.96],
+  "direct_buried": [1.88, 1.62, 1.5, 1.28, 1.12, 1, 0.9]
+ },
+ "grouping": [
+  {
+   "method": "A1",
+   "arrangement": 0,
+   "table": "36",
+   "description": "Item 1, bunched in air, on a surface, embedded or enclosed",
+   "factors": [[1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5, 0.45, 0.41, 0.38]]
+  },
+  {
+   "method": "A2",
+   "arrangement": 0,
+   "table": "36",
+   "description": "Item 1",
+   "factors": [[1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5, 0.45, 0.41, 0.38]]
+  },
+  {
+   "method": "B1",
+   "arrangement": 0,
+   "table": "36",
+   "description": "Item 1",
+   "factors": [[1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5, 0.45, 0.41, 0.38]]
+  },
+  {
+   "method": "B2",
+   "arrangement": 0,
+   "table": "36",
+   "description": "Item 1",
+   "factors": [[1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5, 0.45, 0.41, 0.38]]
+  },
+  {
+   "method": "C",
+   "arrangement": 0,
+   "table": "36",
+   "description": "Item 1",
+   "factors": [[1, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5, 0.45, 0.41, 0.38]]
+  },
+  {
+   "method": "C",
+   "arrangement": 1,
+   "table": "36",
+   "description": "Item 2, single layer on wall, floor or unperforated cable tray",
+   "factors": [[1, 0.85, 0.79, 0.75, 0.73, 0.72, 0.72, 0.71, 0.7]]
+  },
+  {
+   "method": "C",
+   "arrangement": 2,
+   "table": "36",
+   "description": "Item 3, single layer fixed directly under a wooden ceiling",
+   "factors": [[0.95, 0.81, 0.72, 0.68, 0.66, 0.64, 0.63, 0.62, 0.61]]
+  },
+  {
+   "method": "D1",
+   "arrangement": 0,
+   "table": "38 A",
+   "description": "Multi-core cables in single-way ducts, ducts touching",
+   "factors": [[1, 0.85, 0.75, 0.7, 0.65, 0.6]]
+  },
+  {
+   "method": "D1",
+   "arrangement": 1,
+   "table": "38 A",
+   "description": "Duct to duct clearance 0.25 m",
+   "factors": [[1, 0.9, 0.85, 0.8, 0.8, 0.8]]
+  },
+  {
+   "method": "D1",
+   "arrangement": 2,
+   "table": "38 A",
+   "description": "Duct to duct clearance 0.5 m",
+   "factors": [[1, 0.95, 0.9, 0.85, 0.85, 0.8]]
+  },
+  {
+   "method": "D1",
+   "arrangement": 3,
+   "table": "38 A",
+   "description": "Duct to duct clearance 1.0 m",
+   "factors": [[1, 0.95, 0.95, 0.9, 0.9, 0.9]]
+  },
+  {
+   "method": "D2",
+   "arrangement": 0,
+   "table": "37",
+   "description": "Cables touching",
+   "factors": [[1, 0.75, 0.65, 0.6, 0.55, 0.5]]
+  },
+  {
+   "method": "D2",
+   "arrangement": 1,
+   "table": "37",
+   "description": "One cable diameter",
+   "factors": [[1, 0.8, 0.7, 0.6, 0.55, 0.55]]
+  },
+  {
+   "method": "D2",
+   "arrangement": 2,
+   "table": "37",
+   "description": "Clearance 0.125 m",
+   "factors": [[1, 0.85, 0.75, 0.7, 0.65, 0.6]]
+  },
+  {
+   "method": "D2",
+   "arrangement": 3,
+   "table": "37",
+   "description": "Clearance 0.25 m",
+   "factors": [[1, 0.9, 0.8, 0.75, 0.7, 0.7]]
+  },
+  {
+   "method": "D2",
+   "arrangement": 4,
+   "table": "37",
+   "description": "Clearance 0.5 m",
+   "factors": [[1, 0.9, 0.85, 0.8, 0.8, 0.8]]
+  },
+  {
+   "method": "E",
+   "arrangement": 0,
+   "table": "39",
+   "description": "Perforated cable tray, touching; rows: 1, 2, 3, 6 trays",
+   "factors": [[1, 0.88, 0.82, 0.79, 0.76, 0.73], [1, 0.87, 0.8, 0.77, 0.73, 0.68], [1, 0.86, 0.79, 0.76, 0.71, 0.66], [1, 0.84, 0.77, 0.73, 0.68, 0.64]]
+  },
+  {
+   "method": "E",
+   "arrangement": 1,
+   "table": "39",
+   "description": "Perforated cable tray, spaced; rows: 1, 2, 3 trays",
+   "factors": [[1, 1, 0.98, 0.95, 0.91], [1, 0.99, 0.96, 0.92, 0.87], [1, 0.98, 0.95, 0.91, 0.85]]
+  },
+  {
+   "method": "E",
+   "arrangement": 2,
+   "table": "39",
+   "description": "Vertical perforated cable tray, touching; rows: 1, 2 trays",
+   "factors": [[1, 0.88, 0.82, 0.78, 0.73, 0.72], [1, 0.88, 0.81, 0.76, 0.71, 0.7]]
+  },
+  {
+   "method": "E",
+   "arrangement": 3,
+   "table": "39",
+   "description": "Vertical perforated cable tray, spaced; rows: 1, 2 trays",
+   "factors": [[1, 0.91, 0.89, 0.88, 0.87], [1, 0.91, 0.88, 0.87, 0.85]]
+  },
+  {
+   "method": "E",
+   "arrangement": 4,
+   "table": "39",
+   "description": "Unperforated cable tray, touching; rows: 1, 2, 3, 6 trays",
+   "factors": [[0.97, 0.84, 0.78, 0.75, 0.71, 0.68], [0.97, 0.83, 0.76, 0.72, 0.68, 0.63], [0.97, 0.82, 0.75, 0.71, 0.66, 0.61], [0.97, 0.81, 0.73, 0.69, 0.63, 0.58]]
+  },
+  {
+   "method": "E",
+   "arrangement": 5,
+   "table": "39",
+   "description": "Cable ladder, cleats, touching; rows: 1, 2, 3, 6 ladders",
+   "factors": [[1, 0.87, 0.82, 0.8, 0.79, 0.78], [1, 0.86, 0.8, 0.78, 0.76, 0.73], [1, 0.85, 0.79, 0.76, 0.73, 0.7], [1, 0.84, 0.77, 0.73, 0.68, 0.64]]
+  },
+  {
+   "method": "E",
+   "arrangement": 6,
+   "table": "39",
+   "description": "Cable ladder, cleats, spaced; rows: 1, 2, 3 ladders",
+   "factors": [[1, 1, 1, 1, 1], [1, 0.99, 0.98, 0.97, 0.96], [1, 0.98, 0.97, 0.96, 0.93]]
+  }
+ ]
+}

@@ -28,7 +28,7 @@ import copy
 from collections.abc import MutableMapping
 from uuid import uuid4 as uuid
 
-from . import style
+from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
 
 
@@ -147,6 +147,45 @@ def get_field_dict(field_type, caption, unit, value,
     field_dict['alter_values_dict'] = alter_values_dict if alter_values_dict is not None else {}
     field_dict['tooltip'] = tooltip
     return field_dict
+
+def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_VALUES):
+    """Earthing fields of a source (ADR 0037 and 0039).
+
+    One ``earthing_system`` field per supplied side (code + suffix), plus the
+    IT data: insulation monitor, leakage capacitance and distributed
+    neutral. ``values`` is the system list; only grids offer TN-C-S."""
+    fields = {'head_earthing': get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)}
+    for suffix in suffixes:
+        caption = 'Earthing system' + {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}[suffix]
+        fields['earthing_system' + suffix] = get_field_dict('str', caption, '', constants.EARTHING_DEFAULT,
+                                                            selection_list=list(values),
+                                                            status_inactivate=False)
+    fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False, status_enable=False)
+    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False, status_enable=False)
+    fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'uF', 0,
+                                            status_inactivate=False, status_enable=False)
+    fields['neutral_distributed'] = get_field_dict('bool', 'Neutral distributed (IT)', '', False,
+                                                   status_inactivate=False, status_enable=False)
+    return fields
+
+def busbar_earthing_field():
+    """Earthing system override of a busbar (ADR 0037)"""
+    return get_field_dict('str', 'Earthing system', '', constants.EARTHING_INHERIT,
+                          selection_list=list(constants.EARTHING_BUSBAR_VALUES), status_inactivate=False)
+
+def circuit_type_field():
+    """Circuit type of a protective device, used for the disconnection time
+    of the circuit it protects (ADR 0037). *Auto* classifies the circuit
+    from what it feeds. Before 2026-12-08 this field was on lines; values
+    stored there are ignored."""
+    return get_field_dict('str', 'Circuit type', '', constants.CIRCUIT_TYPE_AUTO,
+                          selection_list=list(constants.CIRCUIT_TYPES), status_inactivate=False)
+
+def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
+    """Supply type of a load (socket outlets or fixed equipment); sets the
+    disconnection time of its final circuit (ADR 0037)"""
+    return get_field_dict('str', 'Supply type', '', default,
+                          selection_list=list(constants.SUPPLY_TYPES), status_inactivate=False)
 
 def get_fields_trunc(fields):
     updated_fields = dict()
@@ -311,12 +350,12 @@ def get_blank_data_struct(data_type='protection'):
 # for an independent copy, D4)
 
 default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
-                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
-                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
-                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
-                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
-                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                        'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
+                                        'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
+                                        'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
+                                        'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
+                                        'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                                        'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
                                                                     tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
                             'Interface':{'dark_mode' : get_field_dict('bool', 'Enable dark theme', '(Requires program restart to take effect)', False, status_inactivate=False),
                                          'advanced_mode' : get_field_dict('bool', 'Enable advanced mode', '(Requires program restart to take effect)', False, status_inactivate=False),
@@ -330,35 +369,56 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
                             'Paths': {'library_path':    get_field_dict('path', 'User Library', '', '')}}
                                          
 default_project_settings = {'Information': {'project_name': get_field_dict('str', 'Project Name', '', 'PROJECT', status_inactivate=False),
-                            'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
-                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
-                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
-                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
-                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
-                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
-                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
-                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
-                             
-                             'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
-                             # Power flow
-                             'sub_head_power_flow' : get_field_dict('heading', 'Power Flow', '', '', status_inactivate=False),
-                             'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
-                             'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
-                                                          status_inactivate=False,
-                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'] ),
-                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False),
-                             # Short circuit
-                             'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
-                             'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),
-                             'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
-                             'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
-                             # Simulation parameters
-                             'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
-                             'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
-                             'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
-                             'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),
-                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
-                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
+                                            'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
+                                            'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
+                                            'drawing_field_created': get_field_dict('str', 'Created by', '', '', status_inactivate=False),
+                                            'drawing_field_approved':get_field_dict('str', 'Approved by', '', '', status_inactivate=False),
+                                            'drawing_field_lang':    get_field_dict('str', 'Language code', '', 'en', status_inactivate=False),
+                                            'drawing_field_address': get_field_dict('multiline_str', 'Address', '', 'WING\nORGANISATION\nLOCATION', status_inactivate=False),
+                                            'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
+                                                                                    tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
+                                             
+                                             'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
+                                             # Power flow
+                                             'sub_head_power_flow' : get_field_dict('heading', 'Power Flow', '', '', status_inactivate=False),
+                                             'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
+                                             'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
+                                                                          status_inactivate=False,
+                                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'] ),
+                                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False),
+                                             # Short circuit
+                                             'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
+                                             'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),
+                                             'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
+                                             'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
+                                             # Simulation parameters
+                                             'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
+                                             'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
+                                             'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
+                                             'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),
+                                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
+                                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
+
+                             # Earthing systems and disconnection times (ADR 0037). Before
+                             # 2026-12-08 these were on the Rules Check page; values stored
+                             # there are dropped.
+                             'Earthing':{'default_earthing_system' : get_field_dict('str', 'Default earthing system', '', 'TN-S', selection_list=[s for s in constants.EARTHING_SYSTEMS if s != 'TN-C-S'], status_inactivate=False, tooltip='Earthing system of sources set to Default (IEC 60364-1 312.2).'),
+                                        'touch_voltage_limit' : get_field_dict('float', 'Conventional touch voltage limit UL', 'V', 50, selection_list=[50, 25], status_inactivate=False, tooltip='UL for the TT and IT touch voltage checks.\n50 V: normal conditions\n25 V: special locations'),
+                                        'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='TT circuits protected by overcurrent devices with all parts bonded (Table 41.1 note).'),
+                                        # Project earth resistivity. A line uses it unless it has its
+                                        # own 'soil_resistivity' (set and underground).
+                                        'soil_resistivity' : get_field_dict('float', 'Earth resistivity', 'Ohm.m', 100, status_inactivate=False, tooltip='Earth resistivity for all lines. An underground line with its own value overrides it.'),
+                                        'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
+                                        'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
+                                        'disc_time_tn_230' : get_field_dict('float', 'TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.4, status_inactivate=False),
+                                        'disc_time_tn_400' : get_field_dict('float', 'TN final circuits, 253 V < U0 ≤ 400 V', 's', 0.2, status_inactivate=False),
+                                        'disc_time_tn_above' : get_field_dict('float', 'TN final circuits, U0 > 400 V', 's', 0.1, status_inactivate=False),
+                                        'disc_time_tn_dist' : get_field_dict('float', 'TN distribution circuits', 's', 5, status_inactivate=False),
+                                        'disc_time_tt_120' : get_field_dict('float', 'TT final circuits, 50 V < U0 ≤ 120 V', 's', 0.3, status_inactivate=False),
+                                        'disc_time_tt_230' : get_field_dict('float', 'TT final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.2, status_inactivate=False),
+                                        'disc_time_tt_400' : get_field_dict('float', 'TT final circuits, 253 V < U0 ≤ 400 V', 's', 0.07, status_inactivate=False),
+                                        'disc_time_tt_above' : get_field_dict('float', 'TT final circuits, U0 > 400 V', 's', 0.04, status_inactivate=False),
+                                        'disc_time_tt_dist' : get_field_dict('float', 'TT distribution circuits', 's', 1, status_inactivate=False)},
 
                              'Reports':{'export_elements' : get_field_dict('bool', 'Export elements', '', True, status_inactivate=False),
                                         'export_boq' : get_field_dict('bool', 'Export BOQ', '', True, status_inactivate=False),
@@ -367,7 +427,7 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                         'export_graphs' : get_field_dict('bool', 'Include graphs in report', '', False, status_inactivate=False),},
                              
                              'Rules Check':{'line_max_loss' : get_field_dict('float', 'Maximum line loss', '%', 3, status_inactivate=False),
-                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time for faults', 's', 5, status_inactivate=False),
+                                            'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit above 1 kV AC (not covered by IEC 60364-4-41).'),
                                             'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False)}}
 
 loadprofile_blank_fields = {'name': get_field_dict('str', 'Title', '', ''),

@@ -215,6 +215,7 @@ Generated from the service registry
 | `drawing.connectivity` | query | - | Electrical nodes as sets of (element uid, port) with port positions |
 | `drawing.copy` | query | `uids` | Clipboard text (versioned JSON) of elements of one sheet |
 | `drawing.delete` | command | `uids`, `preview?`, `if_revision?` | Delete elements |
+| `drawing.earthing` | query | - | Earthing systems of the document from the topology only, without an analysis (ADR 0037). |
 | `drawing.edit_wire` | command | `uid`, `points`, `preview?`, `if_revision?` | Replace the points of a wire |
 | `drawing.element` | query | `uid` | One element with values, field schemas and derived field state |
 | `drawing.floating_scene` | query | `sheet`, `code?`, `text?`, `orientation?`, `attachment_port?`, `fields?` | Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the attachment port at (0, 0), as the legacy floating model (preview only; nothing changes). For ``code``, ``values`` and ``field_schema`` are the new element's fields (insert-time properties) |
@@ -261,7 +262,7 @@ Generated from the service registry
 | `project.save` | session | - | Save to the current file (atomic, previous file kept as ``.bak``) |
 | `project.save_as` | session | `path` | Save to a new file (``.gepro`` added when missing) |
 | `project.set_settings` | command | `values?`, `report?`, `preview?`, `if_revision?` | Change project settings (``{page: {code: value}}``) and, with ``report`` (``{definition, include_graphs}`` as ``report.set_definition``), the report definition; one undo entry |
-| `project.settings` | query | - | Project settings pages (Information, Simulation, Reports, Rules Check) |
+| `project.settings` | query | - | Project settings pages (Information, Simulation, Earthing, Reports, Rules Check) |
 | `project.state` | query | - | Session state: path, revision, dirty flag, history, sheets, analysis |
 | `protection.coordination` | query | `uids` | Coordination view of a selection (legacy order): line and ground graphs (items with role, element uid and curve) and one tab per curve model with the element's curve fields and the model parameters; ``labels`` names each element and node by uid (reference and type). Result node keys (``N[...]``) in ``uids`` add the node's short circuit currents (symmetrical and line to ground, minimum and maximum) from the current analysis; their items carry the node key as ``uid``, and ``hidden`` is true for the node markers other than its largest and smallest current (shown at first). |
 | `protection.curve_field` | query | `uid`, `curve` | A curve field of the properties pane (legacy data field view): the stored curve, its parameter fields and whether a data file may replace it |

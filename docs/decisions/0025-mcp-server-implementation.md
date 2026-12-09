@@ -1,6 +1,6 @@
 # 0025. MCP server: SDK listener in the backend, intent-level tools, AI changes review
 
-- Status: Proposed (implemented in M13, 2026-11-30)
+- Status: Accepted (owner, 2026-12-08; implemented in M13, 2026-11-30)
 - Date: 2026-11-30
 - Related: [MCP](../architecture/mcp.md),
   [backend protocol](../architecture/backend-protocol.md),

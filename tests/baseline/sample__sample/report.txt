@@ -39,6 +39,7 @@ Midrise Apartment - Apartment - Equipment
 Midrise Apartment - Building - Elevator
 Analysis
 Analysis options
+Earthing systems
 Analysis results
 1 - Network Node
 10 - Network Node
@@ -122,8 +123,11 @@ A1-B1 - Bus Bar
 | DF
 | 0.8
 | 8
-| Earthing resistance
+| Earth electrode resistance RA
 | 0 Ohm
+| 9
+| Earthing system
+| Inherit
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -190,6 +194,9 @@ Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
 | 14
+| Circuit type
+| Auto
+| 15
 | Drawout type ?
 | False
 A1-Q2 - Circuit Breaker
@@ -258,6 +265,9 @@ Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
 | 14
+| Circuit type
+| Auto
+| 15
 | Drawout type ?
 | False
 A1-Q3 - Circuit Breaker
@@ -326,6 +336,9 @@ Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
 | 14
+| Circuit type
+| Auto
+| 15
 | Drawout type ?
 | False
 A1-Q4 - Circuit Breaker
@@ -394,6 +407,9 @@ Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
 | 14
+| Circuit type
+| Auto
+| 15
 | Drawout type ?
 | False
 A2 - Assembly
@@ -495,6 +511,9 @@ Tmin : 0.1 s
 Instantaneous protection
 Enable instantaneous protection : False
 | 13
+| Circuit type
+| Auto
+| 14
 | Drawout type ?
 | False
 G1 - External Grid
@@ -543,6 +562,15 @@ G1 - External Grid
 | 14
 | In Service ?
 | True
+|
+| Earthing
+|
+| 15
+| Earthing system
+| Default
+| 16
+| Source electrode resistance RB
+| 0 Ohm
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -566,21 +594,24 @@ M1 - Motor 3ph
 | Load Profile
 | Midrise Apartment - Building - Elevator
 | 7
+| Supply type
+| Fixed equipment
+| 8
 | Mechanical rated power
 | 7.5 kW
-| 8
+| 9
 | Efficiency at operating point
 | 88.1 %
-| 9
+| 10
 | Rated voltage (line-line)
 | 0.415 kV
-| 10
+| 11
 | Isc/In
 | 7.0
-| 11
+| 12
 | R/X
 | 0.42
-| 12
+| 13
 | Damage curve
 |
 Acceleration time : 5 s
@@ -626,6 +657,9 @@ Q1 - Fuse
 | Line Protection
 |
 | 13
+| Circuit type
+| Auto
+| 14
 | Switch Disconnector ?
 | True
 T1 - Transformer
@@ -723,6 +757,12 @@ Inrush current @ 0.01 s : 25 xIn
 | 27
 | OLTC provided ?
 | False
+|
+| Earthing
+|
+| 28
+| Earthing system
+| Default
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -816,9 +856,6 @@ cross-sectional area
 | 26
 | D2
 | 0.6 m
-| 27
-| Soil resistivity
-| 100 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -956,6 +993,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1093,6 +1133,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1230,6 +1273,9 @@ in the ground
 | 38
 | Additional DF
 | 1
+| 39
+| Earth resistivity
+| 0 Ohm.m
 W5 - Bus Trunking
 | Sl.No.
 | Description
@@ -1337,6 +1383,9 @@ X1 - Load 3ph
 | 8
 | Load Profile
 | Large Office - Building - Equipment
+| 9
+| Supply type
+| Socket outlets
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -1368,6 +1417,9 @@ X2 - Load 1ph
 | 9
 | Load Profile
 | Midrise Apartment - Apartment - Equipment
+| 10
+| Supply type
+| Socket outlets
 Bill of Quantities
 Lines
 | Sl.No.
@@ -1832,6 +1884,11 @@ Analysis options
 | 11
 | Fault reactance
 | 0.0 Ohm
+Earthing systems
+| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
+| 1 | TN-S | G1 | - | -
+| 2 | TN-S | T1 | - | -
+Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -2361,6 +2418,9 @@ A1-B1 - Bus Bar
 | 9
 | Isc (L-G, min)
 | 13.64 kA
+| 10
+| Earthing system
+| TN-S (from T1)
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2368,6 +2428,9 @@ A1-Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2375,6 +2438,9 @@ A1-Q2 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2382,6 +2448,9 @@ A1-Q3 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A1-Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2389,6 +2458,9 @@ A1-Q4 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A2-K1 - Contactor
 | Sl.No.
 | Description
@@ -2396,6 +2468,9 @@ A2-K1 - Contactor
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 A2-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2403,6 +2478,9 @@ A2-Q1 - Circuit Breaker
 | 1
 | Vn
 | 0.415 kV
+| 2
+| Earthing system
+| TN-S (from T1)
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2424,6 +2502,9 @@ G1 - External Grid
 | Pa: [0.0134 | μ: 0.0219 | 0.0307]
 Pb: [0.0112 | μ: 0.0181 | 0.0266]
 Pc: [0.0167 | μ: 0.0277 | 0.0383]
+| 6
+| Earthing system
+| TN-S
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -2438,6 +2519,15 @@ Q: [0.0003 | μ: 0.0013 | 0.0026]
 | 3
 | Vn
 | 0.415 kV
+| 4
+| Earthing system
+| TN-S (from T1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 20 A
 Q1 - Fuse
 | Sl.No.
 | Description
@@ -2445,6 +2535,9 @@ Q1 - Fuse
 | 1
 | Vn
 | 11.0 kV
+| 2
+| Earthing system
+| TN-S (from G1)
 T1 - Transformer
 | Sl.No.
 | Description
@@ -2478,6 +2571,9 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | 9
 | P Loss (max)
 | 0.00088 MW
+| 10
+| Earthing system
+| TN-S
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2518,8 +2614,29 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | % P Loss (max)
 | 0.06 %
 | 12
+| I (max phase)
+| [0.0036 | μ: 0.0055 | 0.0074]
+| 13
+| I (max phase) (max)
+| 0.0074 kA
+| 14
+| IN
+| [0.0 | μ: 0.0 | 0.0]
+| 15
+| IN (max)
+| 0.0 kA
+| 16
 | Vn
 | 11.0 kV
+| 17
+| Earthing system
+| TN-S (from G1)
+| 18
+| Disconnection time limit
+| 5 s
+| 19
+| Disconnection time basis
+| circuit above 1 kV: maximum disconnection time
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2560,8 +2677,29 @@ Pc: [0.0001 | μ: 0.0007 | 0.0014]
 | % P Loss (max)
 | 0.16 %
 | 12
+| I (max phase)
+| [0.0007 | μ: 0.0034 | 0.0071]
+| 13
+| I (max phase) (max)
+| 0.0071 kA
+| 14
+| IN
+| [0.0 | μ: 0.0 | 0.0]
+| 15
+| IN (max)
+| 0.0 kA
+| 16
 | Vn
 | 0.415 kV
+| 17
+| Earthing system
+| TN-S (from T1)
+| 18
+| Disconnection time limit
+| 5 s
+| 19
+| Disconnection time basis
+| TN, distribution circuit, In 63 A: distribution time
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2602,8 +2740,29 @@ Pc: [0.0108 | μ: 0.0171 | 0.0249]
 | % P Loss (max)
 | 3.19 %
 | 12
+| I (max phase)
+| [0.0566 | μ: 0.0897 | 0.1303]
+| 13
+| I (max phase) (max)
+| 0.1303 kA
+| 14
+| IN
+| [0.0001 | μ: 0.0004 | 0.0007]
+| 15
+| IN (max)
+| 0.0007 kA
+| 16
 | Vn
 | 0.415 kV
+| 17
+| Earthing system
+| TN-S (from T1)
+| 18
+| Disconnection time limit
+| 0.4 s
+| 19
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2644,8 +2803,29 @@ Pc: [0.0107 | μ: 0.0167 | 0.0241]
 | % P Loss (max)
 | 0.55 %
 | 12
+| I (max phase)
+| [0.0566 | μ: 0.0897 | 0.1303]
+| 13
+| I (max phase) (max)
+| 0.1303 kA
+| 14
+| IN
+| [0.0001 | μ: 0.0004 | 0.0007]
+| 15
+| IN (max)
+| 0.0007 kA
+| 16
 | Vn
 | 0.415 kV
+| 17
+| Earthing system
+| TN-S (from T1)
+| 18
+| Disconnection time limit
+| 0.4 s
+| 19
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 W5 - Bus Trunking
 | Sl.No.
 | Description
@@ -2686,8 +2866,29 @@ Pc: [0.011 | μ: 0.0179 | 0.0264]
 | % P Loss (max)
 | 0.1 %
 | 12
+| I (max phase)
+| [0.0972 | μ: 0.1624 | 0.228]
+| 13
+| I (max phase) (max)
+| 0.228 kA
+| 14
+| IN
+| [0.04 | μ: 0.0696 | 0.1061]
+| 15
+| IN (max)
+| 0.1061 kA
+| 16
 | Vn
 | 0.415 kV
+| 17
+| Earthing system
+| TN-S (from T1)
+| 18
+| Disconnection time limit
+| 5 s
+| 19
+| Disconnection time basis
+| TN, distribution circuit, In 80 A: distribution time
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -2699,6 +2900,15 @@ Q: [0.024 | μ: 0.0375 | 0.054]
 | 2
 | PF
 | [0.8 | μ: 0.8 | 0.8]
+| 3
+| Earthing system
+| TN-S (from T1)
+| 4
+| Disconnection time limit
+| 0.4 s
+| 5
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -2720,3 +2930,12 @@ X2 - Load 1ph
 | Pa: [0.0076 | μ: 0.0132 | 0.02]
 Pb: [0.0 | μ: 0.0 | 0.0]
 Pc: [0.0 | μ: 0.0 | 0.0]
+| 6
+| Earthing system
+| TN-S (from T1)
+| 7
+| Disconnection time limit
+| 0.4 s
+| 8
+| Disconnection time basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A

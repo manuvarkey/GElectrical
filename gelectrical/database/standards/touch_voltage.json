@@ -1,0 +1,20 @@
+{
+ "title": "Permissible touch voltage U_Tp against the fault duration",
+ "source": "IS 3043:2026 Table 2 column 3 (clause 5.2.4.2): calculated per IS/IEC 61936-1 from IS/IEC 60479-1 (body impedance Table 1, not exceeded by 50 % of the population; body current curve c2 of Figure 20; body factor 0.75; heart-current factor 1.0)",
+ "points": {
+  "table": "IS 3043:2026 Table 2",
+  "duration_s": [0.1, 0.2, 0.5, 1, 3],
+  "u_tp_v": [478, 428, 199, 104, 77]
+ },
+ "long_duration": {
+  "source": "Derived with the same inputs: IS/IEC 60479-1 Figure 20 curve c2 long-time limit 50 mA, Table 1 (50 %) body impedance 2000 Ohm at 75 V, body factor 0.75, heart-current factor 1.0 (Table 12, left hand to feet)",
+  "duration_s": 10,
+  "u_tp_v": 75
+ },
+ "body_impedance": {
+  "table": "IS/IEC 60479-1 Table 1, hand to hand, AC 50/60 Hz, large surface areas, dry, 50 % of the population",
+  "touch_voltage_v": [25, 50, 75, 100, 125, 150, 175, 200, 225, 400, 500, 700, 1000],
+  "z_t_ohm": [3250, 2500, 2000, 1725, 1550, 1400, 1325, 1275, 1225, 950, 850, 775, 775]
+ },
+ "notes": "Interpolated linearly in log(t) and log(U). Below 0.1 s the 0.1 s value (conservative: the curve rises for shorter faults); above 10 s the 10 s value."
+}

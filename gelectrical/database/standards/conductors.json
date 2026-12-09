@@ -1,0 +1,54 @@
+{
+ "title": "Conductor and insulation material data",
+ "materials": {
+  "Copper": {
+   "beta_degC": 234.5,
+   "Qc_J_per_degC_mm3": 0.00345,
+   "rho20_ohm_mm": 1.7241e-05,
+   "final_temperature_bare_degC": 395
+  },
+  "Aluminium": {
+   "beta_degC": 228,
+   "Qc_J_per_degC_mm3": 0.0025,
+   "rho20_ohm_mm": 2.8264e-05,
+   "final_temperature_bare_degC": 325
+  },
+  "Steel": {
+   "beta_degC": 202,
+   "Qc_J_per_degC_mm3": 0.0038,
+   "rho20_ohm_mm": 0.000138,
+   "final_temperature_bare_degC": 500
+  }
+ },
+ "material_sources": {
+  "beta_degC": "IS 732:2019 Table 57 (IEC 60949)",
+  "Qc_J_per_degC_mm3": "IS 732:2019 Table 57 (IEC 60949)",
+  "rho20_ohm_mm": "IS 732:2019 Table 57 (IEC 60949), for the factor k",
+  "final_temperature_bare_degC": "IS 3043:2018 Table 11"
+ },
+ "short_circuit_resistivity": {
+  "source": "IEC 60909-0:2016, note to equation 14: rho20 = 1/54 (copper), 1/34 (aluminium) ohm mm2/m",
+  "conductivity_m_per_ohm_mm2": {
+   "Copper": 54,
+   "Aluminium": 34
+  },
+  "Steel_rho20_ohm_mm": 0.000138
+ },
+ "insulations": {
+  "PVC": {
+   "max_operating_degC": 70,
+   "max_short_circuit_degC": 160,
+   "metallic_covering_initial_final_degC": [60, 200]
+  },
+  "XLPE/EPR": {
+   "max_operating_degC": 90,
+   "max_short_circuit_degC": 250,
+   "metallic_covering_initial_final_degC": [80, 200]
+  }
+ },
+ "insulation_sources": {
+  "max_operating_degC": "IS 732:2019 Table 58 (IEC 60724)",
+  "max_short_circuit_degC": "IS 732:2019 Table 58 (IEC 60724)",
+  "metallic_covering_initial_final_degC": "IEC 60364-5-54 Table A.54.4 (IS 732:2019 Table 61)"
+ }
+}

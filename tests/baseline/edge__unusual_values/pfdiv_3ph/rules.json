@@ -274,6 +274,64 @@
    ]
   ],
   [
+   "Neutral current < Neutral conductor rating\nElements: W3, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Sources of a zone have the same earthing system (E-02)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "TN-S zone fed by a single source at a time (E-03)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Three phase load connected to three phase line\nElements: X3, X1, X4, X2",
    [
     [
@@ -334,6 +392,25 @@
       [
        0,
        6
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       10
       ]
      ]
     ]
