@@ -247,7 +247,8 @@ of 2026-12-08).
   source busbar in parallel with the grid field `r_b` (0 = solidly
   earthed). A part of the return layer with no electrode (behind a line
   without metallic return) is earthed without resistance at its node
-  nearest to a source. A zone without a source, or one that cannot be
+  nearest to a source (replaced by [ADR 0043](0043-earthing-inputs-and-earth-return-path.md)
+  decision 6: no earth-fault current for a fault in such a part). A zone without a source, or one that cannot be
   solved, keeps 3·RA of the nearest electrode (logged).
 - MV nodes (above 1 kV) keep 3·RA of the nearest electrode until step 2.
 - New fields: grid `r_b` (*Source electrode resistance RB*), project

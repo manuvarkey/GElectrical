@@ -15,6 +15,9 @@ evidence in the [validation log](migration/validation.md).
 
 ## Suggested order
 
+0. **Next:** E06 Earthing inputs and nodes without an earth return path
+   ([ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md),
+   owner, 2026-12-10).
 1. S01–S06 Earthing code structure (owner, 2026-12-10), then B01 close the
    earthing branch.
 2. E01 Neutral current and overload rule, then E02 return path at LV.
@@ -171,6 +174,22 @@ In priority order:
   data; E-16 consistency rule (earthing system label against the cable
   data), warning.
 - **Size:** data task plus small code change.
+
+### E06 Earthing inputs and nodes without an earth return path
+
+- **Status:** next (owner, 2026-12-10). ADR accepted; not started.
+- **ADR:** [0043](decisions/0043-earthing-inputs-and-earth-return-path.md).
+- **Scope:** RE, RB, RA names; busbar *No local electrode* / *Local
+  electrode*; grid neutral earthing (*Isolated*, *Solid*, *Electrode*);
+  transformer and generator neutral earthing, *Linked* / *Separate*, RE
+  and RB; one *Return conductor* field for cables (drop *Cross-bonded*);
+  CPE *Neutral (PEN)* / *None* on OH lines with a neutral, as COUPLED; no
+  earth-fault current where the return reaches no earth; rules E-19,
+  E-20, E-21; file version 1 with `migrate_v0_to_v1`.
+- **Results:** change (nodes behind earth-return lines without an
+  electrode, cross-bonded cables, OH lines with a PEN); before/after
+  values and owner approval of the baseline update.
+- **Size:** large.
 
 ### E05 IT second fault
 

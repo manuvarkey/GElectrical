@@ -54,6 +54,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0040](0040-neutral-current-and-overload.md) | Neutral current from the asymmetric power flow and neutral overload rule (fail); neutral-to-earth voltage recorded as a limit | Accepted (owner, 2026-12-08); implemented 2026-12-08 |
 | [0041](0041-cable-current-ratings-from-published-tables.md) | Cable current ratings from the published IS 732:2019 table cells instead of the Annex U formulae (B1/B2 above 120 mm², 50 mm², D2) | Proposed |
 | [0042](0042-earth-electrode-resistance-ra.md) | One definition of the earth electrode resistance RA: electrodes joined by metallic return conductors, in parallel | Accepted (owner, 2026-12-10); implemented 2026-12-10 |
+| [0043](0043-earthing-inputs-and-earth-return-path.md) | Earthing inputs: RE, RB, RA names; busbar electrode choice; neutral earthing of grids, transformers and generators; one return conductor field for lines; no earth-fault current where the return reaches no earth; file version 1 migration | Accepted (owner, 2026-12-10); implementation next (backlog E06) |
 
 ## Template
 
