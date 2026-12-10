@@ -1750,7 +1750,7 @@ class PandaPowerModel:
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
 
     def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,
-                                soil_resistivity=100):
+                                soil_resistivity=100, default_earthing_system='TN-S'):
         """Run the line to earth short circuit calculation.
 
         pandapower's zero-sequence impedance at each node is corrected for
@@ -1772,7 +1772,8 @@ class PandaPowerModel:
             node = self.power_nodes_inverted[bus]
             field = self.node_results.get(node, {}).get('vn_kv')
             node_vn_kv[node] = field['value'] if field else None
-        corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity)
+        corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity,
+                                                default_earthing_system)
         self.soil_resistivity = soil_resistivity
         self.lg_min_impedances = dict()
         self.lg_corrections = corrections
@@ -1806,6 +1807,15 @@ class PandaPowerModel:
 
             ikss_max = find_ikss('max')
             ikss_min = find_ikss('min')
+            # A node with no earth return path, or in a zone fed only by
+            # isolated neutrals, drives no earth-fault current (ADR 0043).
+            # A node without supply (NaN) keeps pandapower's result.
+            basis = correction['basis']
+            if correction.get('no_return'):
+                if math.isnan(ikss_max):
+                    basis = None
+                else:
+                    ikss_max = ikss_min = 0.0
             self.lg_fault_ka[node] = ikss_max
             if vn_kv:
                 self.lg_min_impedances[node] = (complex(res_1ph_min['rk_ohm'][bus], res_1ph_min['xk_ohm'][bus]),
@@ -1822,8 +1832,8 @@ class PandaPowerModel:
                 node_result['zk0_ohm_1ph_max'] = get_field_dict('str', 'Z0 (L-G, max)', 'Ohm', z0_max)
                 node_result['zk0_ohm_1ph_min'] = get_field_dict('str', 'Z0 (L-G, min)', 'Ohm', z0_min)
 
-            if correction['basis']:
-                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
+            if basis:
+                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', basis)
             node_result['ikss_ka_1ph_max'] = get_field_dict(
                 'float', 'Isc (L-G, max)', 'kA', ikss_max, decimal=2)
             node_result['ikss_ka_1ph_min'] = get_field_dict(

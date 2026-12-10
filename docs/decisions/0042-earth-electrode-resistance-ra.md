@@ -1,6 +1,9 @@
 # 0042. One definition of the earth electrode resistance RA
 
-- Status: Accepted (owner, 2026-12-10); implemented 2026-12-10
+- Status: Accepted (owner, 2026-12-10); implemented 2026-12-10. The parallel
+  sum of electrodes is replaced by the Thevenin impedance of the return
+  layer ([ADR 0043](0043-earthing-inputs-and-earth-return-path.md)
+  implementation note 5, owner 2026-12-10).
 - Date: 2026-12-10
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),

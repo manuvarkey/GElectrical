@@ -44,10 +44,17 @@ transformers; LV and MV alike):
      return Z_cc; the current comes back through the earth.
    - ZERO: a switching device. It joins both layers of its two ends.
 
-3. Earth electrodes RE (busbar ``r_grid``) connect the return layer to
-   earth. A source joins its phase and return nodes and is earthed through
-   its electrode RB (0: solidly earthed). A part of the return layer with no
-   electrode at all is earthed directly at its node nearest to a source.
+3. Earth electrodes connect the return layer to earth: busbar electrodes
+   (RA, or RE above 1 kV), the substation earth RE at a transformer's HV
+   node, and RE of a source with an isolated neutral. An earthed source
+   joins its phase and return nodes and is earthed through RE or RB (0:
+   ideal earth; ADR 0043). A source with an isolated neutral is not
+   joined, so a zone fed only by such sources has no earth-fault current
+   (the first fault of an IT system). A part of the return layer
+   with no electrode and no source has *no earth return path*: a fault
+   there drives no earth-fault current. The solver still ties such a part
+   to earth at one node, only so that the equations can be solved; a
+   single tie carries no current for faults elsewhere.
 4. For a fault at node F, inject a unit current between the phase and return
    nodes of F. The voltage between them is the loop impedance seen from F.
 5. Do the same on the simple network pandapower uses (every line as its
@@ -72,9 +79,8 @@ log = logging.getLogger(__name__)
 
 # Return path basis recorded per node
 BASIS_MODEL = 'Return path model'
-
-# Sources with an earthed neutral that return earth-fault current
-EARTHED_SOURCE_CODES = ('element_grid', 'element_generator')
+BASIS_NO_RETURN = 'No earth return path'  # ADR 0043 decision 6
+BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
 
 LV_LIMIT_KV = 1.0
 
@@ -239,19 +245,24 @@ class _NodalEquations:
         return x[self.index[node], col] if node in self.index else 0j
 
 
-def solve_zone(nodes, branches, electrodes, sources, split=False):
+def solve_zone(nodes, branches, electrodes, sources, split=False, unbonded=()):
     """Loop impedance corrections of one zone.
 
     nodes      : node ids of the zone
     branches   : [(u, w, Section)]
-    electrodes : {node: RE} earth electrodes of nodes that are not sources
-    sources    : {node: RB} source nodes; RB 0 means solidly earthed
+    electrodes : {node: R} earth electrodes of nodes that are not sources;
+                 0 means an ideal earth
+    sources    : {node: R} earthed source nodes, earthed through RE or RB;
+                 0 means an ideal earth
     split      : also return the return-layer voltages
+    unbonded   : source nodes whose neutral is earthed on its own, apart
+                 from the exposed parts (TT, IT): the neutral is not joined
+                 to the return layer, and RB earths the phase side
 
     Returns ``{node: dz_loop}`` (Ohm), or None if the network cannot be
     solved. With ``split`` it returns ``(dz, voltages)``. ``voltages[F][k]``
-    is the voltage to remote earth at each earthed node k (electrodes and
-    sources with RB) for a unit fault current at node F. Scaled by the fault
+    is the voltage to remote earth at each node k earthed through a
+    resistance (electrodes and sources) for a unit fault current at node F. Scaled by the fault
     current this gives the earth current V/RE and the earth potential rise
     (ADR 0038 section 3)."""
     nodes = list(nodes)
@@ -259,12 +270,13 @@ def solve_zone(nodes, branches, electrodes, sources, split=False):
         return None
 
     # Step 1: merge the layer nodes that are joined without impedance
-    layers = _join_layers(nodes, branches, sources)
+    layers = _join_layers(nodes, branches, sources, unbonded)
 
     # Step 2: earth connections of the return layer (sources and electrodes)
-    ground, shunts = _earth_connections(layers, electrodes, sources)
+    ground, shunts = _earth_connections(layers, electrodes, sources, unbonded)
 
-    # Step 3: earth any part of the return layer that has no earth yet
+    # Step 3: tie each part of the return layer that has no earth (no earth
+    # return path) to earth at one node, so that the equations can be solved
     _earth_floating_parts(nodes, branches, sources, layers, ground, shunts)
 
     # Step 4: actual network, unit fault current at each node
@@ -287,18 +299,25 @@ def solve_zone(nodes, branches, electrodes, sources, split=False):
     if not split:
         return result
 
-    # Step 7: voltage at each earthed node, for the earth current split
-    observed = sorted(set(electrodes) | {node for node, r_b in sources.items() if r_b}, key=str)
+    # Step 7: voltage at each earthed node, for the earth current split. A
+    # node with an electrode on the exposed parts reports that one; an
+    # unbonded neutral earth RB elsewhere reports the neutral.
+    observed = {node: ('r', node) for node, r_e in electrodes.items()
+                if r_e and (node not in sources or node in unbonded)}
+    for node, r_b in sources.items():
+        if r_b and node not in observed:
+            observed[node] = ('p', node) if node in unbonded else ('r', node)
     voltages = {}
     for col, node in enumerate(nodes):
-        voltages[node] = {k: complex(actual.voltage(x, col, layers.find(('r', k)))) for k in observed}
+        voltages[node] = {k: complex(actual.voltage(x, col, layers.find(key)))
+                          for k, key in sorted(observed.items(), key=lambda item: str(item[0]))}
     return result, voltages
 
 
-def _join_layers(nodes, branches, sources):
+def _join_layers(nodes, branches, sources, unbonded=()):
     """Merge layer nodes ``('p', node)`` and ``('r', node)`` that are joined
     without impedance: both layers across a switch, the return ends of a
-    PHASE line, and phase to return at each source"""
+    PHASE line, and phase to return at each bonded source"""
     layers = _UnionFind()
     for node in nodes:
         layers.find(('p', node))
@@ -310,35 +329,39 @@ def _join_layers(nodes, branches, sources):
         elif sec.kind == PHASE:
             layers.union(('r', u), ('r', w))
     for node in sources:
-        layers.union(('p', node), ('r', node))
+        if node not in unbonded:
+            layers.union(('p', node), ('r', node))
     return layers
 
 
-def _earth_connections(layers, electrodes, sources):
-    """``(ground, shunts)``: return nodes joined straight to earth (solidly
-    earthed sources) and ``{return node: admittance to earth}``"""
+def _earth_connections(layers, electrodes, sources, unbonded=()):
+    """``(ground, shunts)``: return nodes joined straight to earth (ideal
+    earths) and ``{return node: admittance to earth}``"""
     ground = set()
     shunts = {}
     for node, r_b in sources.items():
-        rep = layers.find(('r', node))
+        # An unbonded neutral is earthed on the phase side of its source
+        rep = layers.find(('p', node) if node in unbonded else ('r', node))
         if r_b:
             shunts[rep] = shunts.get(rep, 0) + 1/r_b
         else:
             ground.add(rep)
     for node, r_e in electrodes.items():
-        if r_e and node not in sources:
-            rep = layers.find(('r', node))
+        if node in sources and node not in unbonded:
+            continue
+        rep = layers.find(('r', node))
+        if r_e:
             shunts[rep] = shunts.get(rep, 0) + 1/r_e
+        else:
+            ground.add(rep)
     return ground, shunts
 
 
 def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts):
-    """Earth each part of the return layer that has no earth connection.
-
-    Parts are return nodes joined by COUPLED lines. A part with no
-    electrode would float, so it is earthed directly at its node nearest to
-    a source (an earth return with no electrode resistance). Adds to
-    ``ground``."""
+    """Tie each part of the return layer that has no earth connection to
+    earth at its node nearest to a source. Such a part has no earth return
+    path (:func:`no_return_nodes`); the tie only keeps the equations
+    solvable, and one tie carries no current. Adds to ``ground``."""
     parts = _UnionFind()
     for node in nodes:
         parts.find(layers.find(('r', node)))
@@ -353,6 +376,23 @@ def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts):
         if root not in earthed:
             ground.add(rep)
             earthed.add(root)
+
+
+def no_return_nodes(nodes, branches, electrodes, sources):
+    """Nodes with *no earth return path* (ADR 0043 decision 6).
+
+    The return part of a node is the set of return nodes joined by return
+    conductors (COUPLED and PHASE sections) and switching devices (ZERO). A
+    part that holds no electrode and no source cannot return earth-fault
+    current. Returns the set of its nodes."""
+    parts = _UnionFind()
+    for node in nodes:
+        parts.find(node)
+    for u, w, sec in branches:
+        if sec.kind != EARTH:
+            parts.union(u, w)
+    earthed = {parts.find(node) for node in list(sources) + list(electrodes) if node in parts.parent}
+    return {node for node in nodes if parts.find(node) not in earthed}
 
 
 def _solve_actual(nodes, branches, layers, ground, shunts):
@@ -433,8 +473,8 @@ class Zone:
     """Nodes joined by in-service lines and switching devices"""
     nodes: list      # gnodes of the zone
     branches: list   # [(u, w, ekey)] of the lines and switching devices
-    sources: dict    # {gnode: [ekey]}: transformer LV terminals ([]) and
-                     # earthed grids and generators
+    sources: dict    # {gnode: [ekey]}: the source windings feeding each
+                     # source node (grids, generators, transformer secondaries)
 
 
 def earth_zones(network, zone_nodes):
@@ -442,7 +482,7 @@ def earth_zones(network, zone_nodes):
 
     The zones are those of :meth:`NetworkModel.zones` for the in-service
     network (they end at transformers), keeping only ``zone_nodes``.
-    Transformer LV terminals are sources, as are earthed grids and
+    Transformer secondary terminals are sources, as are grids and
     generators. Like every topology query, this reads the network graph,
     which has one edge per node pair: parallel circuits use the line's
     ``parallel`` field."""
@@ -450,17 +490,12 @@ def earth_zones(network, zone_nodes):
     if graph is None:
         return []
 
-    # Step 1: sources of the in-service network
+    # Step 1: source windings of the in-service network
+    in_service = {data.get('key') for _u, _v, data in graph.edges(data=True)}
     sources = {}
-    for u, v, data in graph.edges(data=True):
-        code, ekey = data.get('code'), data.get('key')
-        gnodes = network.element_nodes(ekey)
-        if code in constants.TRAFO_ELEMENT_CODES:
-            for gnode in gnodes[1:]:
-                if gnode in zone_nodes:
-                    sources.setdefault(gnode, [])
-        elif code in EARTHED_SOURCE_CODES and gnodes and gnodes[0] in zone_nodes:
-            sources.setdefault(gnodes[0], []).append(ekey)
+    for gnode, ekey, _suffix in network.source_windings():
+        if ekey in in_service and gnode in zone_nodes:
+            sources.setdefault(gnode, []).append(ekey)
 
     # Step 2: one zone per connected part, with its branches and sources.
     # A branch is an edge between two zone nodes; transformer edges are
@@ -487,77 +522,129 @@ def _zone_sections(network, zone, f_hz, rho_ohm_m, case):
 
 # Line to earth fault corrections
 
-def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None):
+def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None, no_return=False):
     """One node entry of :func:`lg_corrections`"""
-    return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {}}
+    return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {},
+            'no_return': no_return}
 
 
 def _simple_correction(r_a):
-    """3*RA (RA of :func:`electrode_resistances`): used where the return
-    path model cannot be solved"""
+    """3*RA (RA of :func:`electrode_resistances`, None: no earth): used
+    where the return path model cannot be solved"""
+    r_a = r_a or 0
     return _correction(complex(3*r_a, 0), complex(3*r_a, 0))
 
 
-def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m):
-    """Zero-sequence corrections of the line-to-earth fault (ADR 0038).
+def _no_return_correction(basis=BASIS_NO_RETURN):
+    """Entry of a node with no earth return path, or in a zone fed only by
+    sources with an isolated neutral: no earth-fault current"""
+    return _correction(basis=basis, no_return=True)
 
-    Returns ``{gnode: {'max', 'min', 'basis', 'split', 'earth'}}`` for every
-    node in ``node_vn_kv``:
+
+def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m, default_system='TN-S'):
+    """Zero-sequence corrections of the line-to-earth fault (ADR 0038, 0043).
+
+    Returns ``{gnode: {'max', 'min', 'basis', 'split', 'earth', 'no_return'}}``
+    for every node in ``node_vn_kv``:
 
     * ``max``, ``min``: dz0 (complex, Ohm) to add to pandapower's
       zero-sequence impedance at the node.
-    * ``basis``: :data:`BASIS_MODEL` if the return path model was used.
+    * ``basis``: :data:`BASIS_MODEL` if the return path model was used,
+      :data:`BASIS_NO_RETURN` for a node with no earth return path,
+      :data:`BASIS_ISOLATED` for a zone fed only by sources with an
+      isolated neutral.
     * ``split``: return-layer voltages of the maximum case for a unit fault
       current at the node (see :func:`solve_zone`).
-    * ``earth``: the electrode (or source RB) of each earthed node.
+    * ``earth``: the electrode (or source RE/RB) of each earthed node.
+    * ``no_return``: True if the node has no earth return path or an
+      isolated neutral; its earth-fault current is 0.
 
     A node without a voltage, or in a zone without a source or that cannot
     be solved, gets the simple 3*RA correction instead (RA of
-    :func:`electrode_resistances`)."""
+    :func:`electrode_resistances`). ``default_system`` replaces *Default*
+    on the sources."""
     known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
-    r_a = electrode_resistances(network, f_hz, rho_ohm_m)
-    results = {g: _simple_correction(r_a.get(g, 0)) for g in node_vn_kv if g not in known_nodes}
+    r_a = electrode_resistances(network, f_hz, rho_ohm_m, default_system)
+    results = {g: _simple_correction(r_a.get(g)) for g in node_vn_kv if g not in known_nodes}
     electrodes = network.node_electrodes()
+    source_earths = network.source_earths(default_system)
     for zone in earth_zones(network, known_nodes):
-        results.update(_zone_corrections(network, zone, electrodes, r_a, f_hz, rho_ohm_m))
+        results.update(_zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_ohm_m))
     return results
 
 
-def _zone_corrections(network, zone, electrodes, r_a, f_hz, rho_ohm_m):
-    """:func:`lg_corrections` entries of the nodes of one zone"""
-    # Step 1: without a source there is nothing to solve against
-    if not zone.sources:
-        return {g: _simple_correction(r_a.get(g, 0)) for g in zone.nodes}
+def zone_sources(zone, electrodes, source_earths):
+    """``(sources, unbonded)`` of the earthed sources of a zone.
 
-    # Step 2: a source is earthed through the electrode at its node in
-    # parallel with the RB of its grids and generators
+    ``sources`` is ``{source node: R}``: each source node is earthed through
+    its source windings (RE or RB). At a bonded source an electrode at the
+    node is in parallel, as the neutral and the exposed parts are joined
+    there. An ideal earth (0) on any of them makes the node ideally earthed.
+    ``unbonded`` holds the source nodes whose neutral is earthed apart from
+    the exposed parts (TT, IT; see :meth:`NetworkModel.earth_entries`). A
+    node whose windings all have an isolated neutral is left out."""
     sources = {}
+    unbonded = set()
     for node, keys in zone.sources.items():
-        r_b = [network.base_elements[k].fields['r_b']['value'] for k in keys
-               if 'r_b' in network.base_elements[k].fields]
-        sources[node] = _parallel([electrodes.get(node, 0)] + r_b)
-    zone_electrodes = {g: electrodes[g] for g in zone.nodes if g in electrodes and g not in sources}
+        entries = [(r, bonded) for ekey, r, bonded in source_earths.get(node, []) if ekey in keys]
+        if not entries:
+            continue
+        values = [r for r, _bonded in entries]
+        bonded = any(flag for _r, flag in entries)
+        if bonded and node in electrodes:
+            values.append(electrodes[node])
+        if not bonded:
+            unbonded.add(node)
+        sources[node] = 0 if 0 in values else _parallel(values)
+    return sources, unbonded
 
-    # Step 3: no electrode anywhere: the metallic return alone, no correction
+
+def _zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_ohm_m):
+    """:func:`lg_corrections` entries of the nodes of one zone"""
+    # Step 1: without a source there is nothing to solve against (an island
+    # keeps pandapower's result)
+    if not zone.sources:
+        return {g: _simple_correction(r_a.get(g)) for g in zone.nodes}
+
+    # Step 2: the earthed source nodes with their earth resistance, and the
+    # electrodes elsewhere. Without an earthed source (isolated neutrals
+    # only) a fault has no return path: the first fault of an IT system,
+    # whose small capacitive current is not modelled here.
+    sources, unbonded = zone_sources(zone, electrodes, source_earths)
+    if not sources:
+        return {g: _no_return_correction(BASIS_ISOLATED) for g in zone.nodes}
+    zone_electrodes = {g: electrodes[g] for g in zone.nodes
+                       if g in electrodes and (g not in sources or g in unbonded)}
+    branches_max = _zone_sections(network, zone, f_hz, rho_ohm_m, 'max')
+
+    # Step 3: nodes whose return part reaches no electrode and no bonded
+    # source (an unbonded neutral earth is reached only through the earth)
+    bonded = {g: r for g, r in sources.items() if g not in unbonded}
+    no_return = no_return_nodes(zone.nodes, branches_max, zone_electrodes, bonded)
+    results = {g: _no_return_correction() for g in no_return}
+
+    # Step 4: no electrode anywhere: the metallic return alone, no correction
     if not zone_electrodes and not any(sources.values()):
-        return {g: _correction() for g in zone.nodes}
+        results.update({g: _correction() for g in zone.nodes if g not in no_return})
+        return results
 
-    # Step 4: solve the maximum case (with the earth current split) and the
+    # Step 5: solve the maximum case (with the earth current split) and the
     # minimum case
-    solved_max = solve_zone(zone.nodes, _zone_sections(network, zone, f_hz, rho_ohm_m, 'max'),
-                            zone_electrodes, sources, split=True)
+    solved_max = solve_zone(zone.nodes, branches_max, zone_electrodes, sources, split=True, unbonded=unbonded)
     solved_min = solve_zone(zone.nodes, _zone_sections(network, zone, f_hz, rho_ohm_m, 'min'),
-                            zone_electrodes, sources)
+                            zone_electrodes, sources, unbonded=unbonded)
     if solved_max is None or solved_min is None:
         log.warning('returnpath - lg_corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
-        return {g: _simple_correction(r_a.get(g, 0)) for g in zone.nodes}
+        results.update({g: _simple_correction(r_a.get(g)) for g in zone.nodes if g not in no_return})
+        return results
     dz_max, voltages = solved_max
 
-    # Step 5: the earthed nodes and their resistances, for the earth current
-    earth = dict(zone_electrodes)
-    earth.update({node: r_b for node, r_b in sources.items() if r_b})
-    return {g: _correction(3*dz_max[g], 3*solved_min[g], BASIS_MODEL, voltages[g], earth)
-            for g in zone.nodes}
+    # Step 6: the nodes earthed through a resistance, for the earth current
+    earth = {g: r for g, r in zone_electrodes.items() if r}
+    earth.update({node: r for node, r in sources.items() if r and node not in earth})
+    results.update({g: _correction(3*dz_max[g], 3*solved_min[g], BASIS_MODEL, voltages[g], earth)
+                    for g in zone.nodes if g not in no_return})
+    return results
 
 
 def earth_potentials(corrections, fault_ka):
@@ -572,7 +659,7 @@ def earth_potentials(corrections, fault_ka):
     for fault, entry in corrections.items():
         split = entry.get('split')
         i_ka = fault_ka.get(fault)
-        if not split or not i_ka:
+        if not split or not i_ka or entry.get('no_return'):
             continue
         for node, voltage in split.items():
             epr = abs(voltage)*i_ka*1000
@@ -599,29 +686,94 @@ def metallic_groups(nodes, branches):
     return groups
 
 
-def electrode_resistances(network, f_hz, rho_ohm_m):
-    """``{gnode: RA}``: earth electrode resistance seen from each node (Ohm).
+def electrode_resistances(network, f_hz, rho_ohm_m, default_system='TN-S'):
+    """``{gnode: RA}``: resistance from the exposed parts at each node to
+    remote earth (Ohm), or None where they reach no earth.
 
-    RA is the parallel resistance of all electrodes joined to the node by
-    metallic return conductors (PE, PEN, armour, screens) in the
-    in-service network; 0 if there is none. This is the electrode the
-    exposed parts at the node are earthed through (IEC 60364-4-41 411.5).
-    One definition for the TT touch voltage, the IT faults and the simple
-    3*RA correction (ADR 0042)."""
+    RA is the Thevenin impedance (its magnitude) of the return layer seen
+    from the node: the return conductors (PE, PEN, armour, screens) with
+    their impedance, the electrodes and the earthed source neutrals (0:
+    ideal earth). This is the earth the exposed parts at the node are
+    earthed through (IEC 60364-4-41 411.5). A far electrode counts less
+    than a near one, because the return conductor to it is in series. One
+    definition for the TT touch voltage, the IT faults and the simple
+    3*RA correction (ADR 0042, 0043).
+
+    A source neutral earthed apart from the exposed parts (TT, IT) is not
+    part of RA. The conductors are taken at their fault temperature (the
+    minimum short-circuit case), which gives the higher RA.
+    ``default_system`` replaces *Default* on the sources."""
     electrodes = network.node_electrodes()
+    source_earths = network.source_earths(default_system)
     results = {}
     for zone in earth_zones(network, set(network.global_nodes)):
-        groups = metallic_groups(zone.nodes, _zone_sections(network, zone, f_hz, rho_ohm_m, 'max'))
-        by_group = {}
-        for node in zone.nodes:
-            if node in electrodes:
-                by_group.setdefault(groups.find(node), []).append(electrodes[node])
-        for node in zone.nodes:
-            results[node] = _parallel(by_group.get(groups.find(node), []))
+        sources, unbonded = zone_sources(zone, electrodes, source_earths)
+        earths = {g: electrodes[g] for g in zone.nodes if g in electrodes}
+        earths.update({g: r for g, r in sources.items() if g not in unbonded})
+        branches = _zone_sections(network, zone, f_hz, rho_ohm_m, 'min')
+        results.update(thevenin_to_earth(zone.nodes, branches, earths))
     return results
 
 
-def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
+def thevenin_to_earth(nodes, branches, earths):
+    """``{node: |Z|}``: impedance from the return node of each node to
+    remote earth through the return layer, or None where the return part
+    of the node has no earth.
+
+    ``earths`` is ``{node: R}`` (0: ideal earth). The return layer is the
+    return conductors only: with no current in the phase conductors, the
+    self impedance Z_ss of a return conductor (with its earth return terms)
+    is all that matters. Switching devices and PHASE sections join the
+    return nodes of their ends."""
+    # Step 1: merge the return nodes joined without impedance
+    layers = _UnionFind()
+    for node in nodes:
+        layers.find(node)
+    for u, w, sec in branches:
+        if sec.kind in (ZERO, PHASE):
+            layers.union(u, w)
+
+    # Step 2: earth connections of the merged nodes
+    ground, shunts = set(), {}
+    for node, r in earths.items():
+        rep = layers.find(node)
+        if r:
+            shunts[rep] = shunts.get(rep, 0) + 1/r
+        else:
+            ground.add(rep)
+
+    # Step 3: return parts (joined by return conductors) that reach an earth
+    parts = _UnionFind()
+    for node in nodes:
+        parts.find(layers.find(node))
+    coupled = [(layers.find(u), layers.find(w), sec) for u, w, sec in branches if sec.kind == COUPLED]
+    for a, b, _sec in coupled:
+        parts.union(a, b)
+    earthed = {parts.find(rep) for rep in ground | set(shunts)}
+
+    # Step 4: nodal equations of the earthed parts; ideal earths are the
+    # 0 V reference
+    reps = sorted({layers.find(node) for node in nodes}, key=str)
+    unknown = [rep for rep in reps if parts.find(rep) in earthed and rep not in ground]
+    equations = _NodalEquations(unknown)
+    for a, b, sec in coupled:
+        if a != b:
+            equations.add_branch(a, b, sec.z_ss)
+    for rep, g in shunts.items():
+        equations.add_shunt(rep, g)
+    x = equations.solve([[(rep, 1)] for rep in unknown])
+
+    # Step 5: the driving point impedance of each merged node
+    impedance = {rep: 0.0 for rep in ground}
+    if x is None:
+        log.warning('returnpath - thevenin_to_earth - return layer of nodes %s not solved', sorted(nodes)[:5])
+    else:
+        for col, rep in enumerate(unknown):
+            impedance[rep] = float(abs(equations.voltage(x, col, rep)))
+    return {node: impedance.get(layers.find(node)) for node in nodes}
+
+
+def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes, default_system='TN-S'):
     """Return path of the IT second fault (ADR 0039 sections 1 and 3).
 
     Returns ``{gnode: {'dz0', 'interconnected', 'r_a'}}`` for the LV nodes of
@@ -632,10 +784,10 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
     * ``interconnected``: True if the node's return conductors reach a
       source without passing through earth (exposed parts interconnected).
     * ``r_a``: otherwise the exposed parts are earthed in a group, and this
-      is its RA (:func:`electrode_resistances`; None: no electrode)."""
+      is its RA (:func:`electrode_resistances`; None: no earth)."""
     lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
     electrodes = network.node_electrodes()
-    r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m)
+    r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m, default_system)
     results = {}
     for zone in earth_zones(network, lv_nodes):
         targets = [g for g in zone.nodes if g in it_nodes]
@@ -657,6 +809,6 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes):
         source_roots = {groups.find(node) for node in sources}
         for g in targets:
             interconnected = groups.find(g) in source_roots
-            r_a = None if interconnected else (r_a_by_node.get(g) or None)
+            r_a = None if interconnected else r_a_by_node.get(g)
             results[g] = {'dz0': 3*solved[g] if solved else 0j, 'interconnected': interconnected, 'r_a': r_a}
     return results

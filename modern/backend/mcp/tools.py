@@ -493,11 +493,11 @@ def get_results(owner, args):
 
 
 @tool('get_messages', 'Diagnostics and rules check messages of the last analysis (severity filter).',
-      {'severity': enum('error', 'warning', 'info')})
+      {'severity': enum('error', 'warning', 'info', 'success')})
 def get_messages(owner, args):
     _results(owner)
     severity = args.get('severity')
-    require(severity in (None, 'error', 'warning', 'info'), 'Unknown severity', field='severity',
+    require(severity in (None, 'error', 'warning', 'info', 'success'), 'Unknown severity', field='severity',
             allowed=['error', 'warning', 'info'])
     data = owner.call('analysis.results', {'nodes': False})
 

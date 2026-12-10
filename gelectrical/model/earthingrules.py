@@ -21,7 +21,8 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-18 of the electrical rules check (ADR 0037 to 0039).
+"""Earthing rules E-01 to E-21 of the electrical rules check (ADR 0037 to 0039,
+0043).
 
 The rules are ordinary expression rules of ``rulescheck`` (see
 :data:`earthing_rules`). The expressions only compare values; the values
@@ -67,11 +68,15 @@ E15 = 'TN: fault voltage from the high voltage earth grid within the permissible
 E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)'
 E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups (E-18)'
 E18_NV = 'IT: earth electrode resistance RA given for exposed parts earthed in groups (E-18)'
+E19 = 'One earth electrode entry per node (E-19)'
+E20 = 'Neutral earthing matches the earthing system (E-20)'
+E21 = 'Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)'
+NO_RETURN = 'Node has an earth return path (otherwise no earth-fault current)'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV})
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, NO_RETURN})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
 # fails is written with the check ``False``: it only lists the elements its
@@ -104,10 +109,10 @@ E06: ('False',
       ('constant', 0)),
 # TT
 E08: ('arg1[0]*arg1[1] <= arg1[2]',
-      (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a > 0", 'all'),
+      (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a is not None", 'all'),
       ('self', 'g.r_a, e.f.I0, g.u_l')),
 E08_NV: ('False',
-         (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and not g.r_a > 0", 'all'),
+         (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a is None", 'all'),
          ('constant', 0)),
 E10: ('arg1',
       (constants.LOAD_ELEMENT_CODES, "g.system == 'TT'", 'all'),
@@ -128,7 +133,7 @@ E11_NV: ('False',
          ('constant', 0)),
 # Earth potential rise: (voltage, permissible limit)
 E14: ('arg1[0] <= arg1[1]',
-      (['element_busbar'], 'g.epr_e14 is not None', 'all'),
+      (('element_busbar', *SOURCE_CODES), 'g.epr_e14 is not None', 'all'),
       ('self', 'g.epr_e14')),
 E15: ('arg1[0] <= arg1[1]',
       (constants.TRAFO_ELEMENT_CODES, 'g.epr_e15 is not None', 'all'),
@@ -147,6 +152,26 @@ E18_NV: ('False',
          (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
           "g.second_fault == 'groups' and g.second_fault_r_a is None", 'all'),
          ('constant', 0)),
+# Earthing inputs (ADR 0043). E-19: an element with an electrode entry
+# shares its node with no other entry. E-20: the neutral earthing of each
+# source winding suits its system. E-21: a PEN line ends in TN-C or TN-C-S.
+E19: ('arg1 <= 1',
+      (('element_busbar', *SOURCE_CODES), 'g.electrode_entries is not None', 'all'),
+      ('self', 'g.electrode_entries')),
+E20: ('arg1',
+      (SOURCE_CODES, 'g.neutral_matches_system is not None', 'all'),
+      ('self', 'g.neutral_matches_system')),
+E21: ('arg1',
+      (constants.LINE_ELEMENT_CODES, 'g.pen_feeds_tn_c is not None', 'all'),
+      ('self', 'g.pen_feeds_tn_c')),
+# A node whose return conductors reach no electrode and no source has no
+# earth return path: its L-G current is 0 (ADR 0043 decision 6). The
+# busbars, lines and loads at such nodes are listed, so that the failed
+# disconnection checks there have a clear cause.
+NO_RETURN: ('False',
+            (('element_busbar', *constants.LINE_ELEMENT_CODES, *constants.LOAD_ELEMENT_CODES),
+             'g.no_earth_return', 'all'),
+            ('constant', 0)),
 }
 
 
@@ -230,6 +255,16 @@ class RuleData:
     def second_fault_elements(self):
         return self.earthing.second_fault_elements()
 
+    @functools.cached_property
+    def source_windings(self):
+        return self.network.source_windings()
+
+    @functools.cached_property
+    def electrode_entries(self):
+        """``{gnode: [ekey, ...]}``: the elements with an electrode entry at
+        each node, one item per entry (E-19)"""
+        return electrode_entries(self.network)
+
 
 class EarthingView:
     """Earthing values of one element, read in rule expressions as ``g``.
@@ -275,8 +310,9 @@ def _override_allowed(data, ekey, view):
 
 
 def _r_a(data, ekey, view):
-    """Earth electrode resistance RA at the element (0 if none given)"""
-    return data.earthing.node_ra.get(data.earthing.element_node(ekey), 0)
+    """Earth resistance RA of the exposed parts at the element (None if
+    they reach no earth)"""
+    return data.earthing.node_ra.get(data.earthing.element_node(ekey))
 
 
 def _it_u_touch_v(data, ekey, view):
@@ -318,6 +354,50 @@ def _second_fault_operating_a(data, ekey, view):
     return max(currents)
 
 
+def _electrode_entries(data, ekey, view):
+    """Number of electrode entries at the node of a busbar or source winding
+    that has one itself (the largest over a transformer's windings), else
+    None (E-19)"""
+    entries = data.electrode_entries
+    own = [node for node, ekeys in entries.items() if ekey in ekeys]
+    if not own:
+        return None
+    return max(len(entries[node]) for node in own)
+
+
+def _neutral_matches_system(data, ekey, view):
+    """E-20: True if the neutral earthing of every winding of a source suits
+    the earthing system of its zone; None for a source without a system.
+    IT needs *Isolated* or *Impedance*; TN and TT an earthed neutral
+    (*Solid*, *Impedance* or a grid *Electrode*)."""
+    element = _element(data, ekey)
+    results = []
+    for node, key, suffix in data.source_windings:
+        if key != ekey or 'neutral_earthing' + suffix not in element.fields:
+            continue
+        system = data.earthing.node_system.get(node)
+        if system is None:
+            continue
+        neutral = element.fields['neutral_earthing' + suffix]['value']
+        if system == 'IT':
+            results.append(neutral in (constants.NEUTRAL_ISOLATED, constants.NEUTRAL_IMPEDANCE))
+        else:
+            results.append(neutral != constants.NEUTRAL_ISOLATED)
+    return all(results) if results else None
+
+
+def _pen_feeds_tn_c(data, ekey, view):
+    """E-21: for a line with a PEN conductor (IEC LT cable with CPE
+    *Neutral*, OH line with CPE *Neutral (PEN)*), True if the system at
+    both of its ends is TN-C or TN-C-S; None for other lines"""
+    element = _element(data, ekey)
+    if not getattr(element, 'has_pen', lambda: False)():
+        return None
+    nodes = data.network.element_nodes(ekey)
+    systems = [data.earthing.node_system.get(node) for node in nodes]
+    return all(system in ('TN-C', 'TN-C-S') for system in systems)
+
+
 VIEW_VALUES = {
     'system': lambda d, k, v: d.earthing.element_system(k),
     'is_rcd': lambda d, k, v: is_rcd(_element(d, k)),
@@ -341,6 +421,10 @@ VIEW_VALUES = {
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
     'second_fault_r_a': _second_fault_value('second_fault_r_a'),
     'second_fault_operating_a': _second_fault_operating_a,
+    'electrode_entries': _electrode_entries,
+    'neutral_matches_system': _neutral_matches_system,
+    'pen_feeds_tn_c': _pen_feeds_tn_c,
+    'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
 }
 
 
@@ -380,6 +464,27 @@ def parallel_source_groups(network, earthing):
     return [sorted(ekeys) for _, ekeys in sorted(groups.items(), key=lambda item: min(item[0]))]
 
 
+def electrode_entries(network):
+    """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
+    (a resistance, not an ideal earth) at each node: busbar electrodes,
+    source neutral earths RE or RB, and the substation earth RE of a
+    transformer at its HV node (see :meth:`NetworkModel.earth_entries`)"""
+    results = dict()
+    for gnode, entries in network.earth_entries().items():
+        for ekey, r, _kind in entries:
+            if r:
+                results.setdefault(gnode, []).append(ekey)
+    return results
+
+
+def _winding_suffix(network, anchor):
+    """Field suffix of the transformer winding an anchor stands for"""
+    element = network.base_elements[anchor.ekey]
+    if element.code != 'element_transformer3w':
+        return ''
+    return '_mv' if network.element_nodes(anchor.ekey)[1] == anchor.node else '_lv'
+
+
 def epr_checks(earthing):
     """Values of rules E-14 and E-15 as ``[(caption, ekey, voltage, limit, t_f)]``.
 
@@ -388,6 +493,7 @@ def epr_checks(earthing):
     net = earthing.network
     potentials = earthing.earth_potentials
     busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    entries = electrode_entries(net)
     checks = []
 
     def epr_and_time(ekey, node):
@@ -401,23 +507,29 @@ def epr_checks(earthing):
             t_f = earthing.max_disc_time
         return epr, t_f
 
-    # E-14: earth grids above 1 kV
-    for node, ekey in sorted(busbar_at.items()):
-        if node not in potentials or net.base_elements[ekey].fields['r_grid']['value'] <= 0:
+    # E-14: earth grids above 1 kV, on the busbar or source that holds the
+    # electrode. The clearing time is that of the faults at the node.
+    for node, ekeys in sorted(entries.items()):
+        if node not in potentials:
             continue
         vn_kv = earthing.node_voltage(node)
         if vn_kv is None or vn_kv <= LV_LIMIT_KV:
             continue
-        epr, t_f = epr_and_time(ekey, node)
-        checks.append((E14, ekey, epr, standards.permissible_touch_voltage(t_f), t_f))
+        epr, t_f = epr_and_time(busbar_at.get(node, ekeys[0]), node)
+        for ekey in sorted(set(ekeys)):
+            checks.append((E14, ekey, epr, standards.permissible_touch_voltage(t_f), t_f))
 
     # E-15: a TN installation fed by a transformer whose high voltage earth
-    # grid is joined to the LV neutral earth sees the EPR of that grid
-    # (IS 732 4.5.2.2)
+    # grid is joined to the LV neutral earth (*Linked*) sees the EPR of that
+    # grid (IS 732 4.5.2.2)
     for zone in earthing.zones:
         for anchor in zone['anchors']:
             element = net.base_elements[anchor.ekey]
             if element.code not in constants.TRAFO_ELEMENT_CODES or anchor.system not in constants.EARTHING_TN_SYSTEMS:
+                continue
+            suffix = _winding_suffix(net, anchor)
+            body = element.fields.get('neutral_body' + suffix, {}).get('value', constants.NEUTRAL_BODY_LINKED)
+            if body != constants.NEUTRAL_BODY_LINKED:
                 continue
             vn_lv = earthing.node_voltage(anchor.node)
             if vn_lv is None or vn_lv > LV_LIMIT_KV:
@@ -428,8 +540,7 @@ def epr_checks(earthing):
             epr, t_f = epr_and_time(busbar_at.get(hv_node, anchor.ekey), hv_node)
             # A PEN earthed at more than one point halves the fault voltage
             # (Uf = 0.5*RE*IE)
-            others = [n for n in zone['nodes'] if n != anchor.node and n in busbar_at
-                      and net.base_elements[busbar_at[n]].fields['r_grid']['value'] > 0]
+            others = [n for n in zone['nodes'] if n != anchor.node and n in entries]
             u_f = 0.5*epr if others else epr
             checks.append((E15, anchor.ekey, u_f, standards.permissible_touch_voltage(t_f), t_f))
     return checks

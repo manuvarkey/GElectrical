@@ -71,11 +71,15 @@ downstream.
 | TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al (E-04) | Failed | Lines with `cpe` = Neutral (PEN) | Larger neutral, TN-C-S split upstream |
 | TN-C: no switching device opens the PEN conductor (E-05) | Failed | Poles SPN, DP, TPN, FP in TN-C | TP devices |
 | TN-C: no RCD in a TN-C system (E-06) | Failed | RCCB/RCBO in TN-C | Split to TN-C-S upstream of the RCD |
-| TT: RA x IΔn ≤ UL for the RCD (E-08) | Failed | Busbar `r_grid` (RA) times the RCD `I0` | Lower RA, more sensitive RCD; a warning asks for RA when it is 0 |
+| TT: RA x IΔn ≤ UL for the RCD (E-08) | Failed | RA (impedance from the exposed parts to earth through return conductors and electrodes) times the RCD `I0` | Lower RA, more sensitive RCD; a warning lists RCDs whose exposed parts reach no earth |
 | TT: load protected by an RCD (E-10) | Warning | RCD upstream of TT loads | Add an RCD |
-| IT: RA x Id ≤ UL for the first fault (E-11) | Failed | Id from the capacitance to earth of the lines plus `it_c_leak_uf`, the IMD impedance `z_imd_ohm` and the neutral impedance `xn_ohm`; results `it_id_a`, `it_u_touch_v` on busbars. A warning says *not verifiable* without capacitance or RA | Lower RA, give the capacitance data |
+| IT: RA x Id ≤ UL for the first fault (E-11) | Failed | Id from the capacitance to earth of the lines plus `it_c_leak_uf`, the IMD impedance `z_imd_ohm` and the neutral impedance (`rn_ohm`, `xn_ohm`); results `it_id_a`, `it_u_touch_v` on busbars. A warning says *not verifiable* without capacitance or RA | Lower RA, give the capacitance data |
 | IT: insulation monitoring device provided (E-12) | Warning | `imd_provided` on an IT source | Provide an IMD |
 | Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13) | Warning | Loads with `supply_type` Socket outlets, In ≤ 32 A | 30 mA RCD upstream, or `supply_type` Fixed equipment where true |
+| One earth electrode entry per node (E-19) | Failed | A busbar electrode and a source RE/RB (or two sources) at one node; a transformer RE also counts at its HV node | Enter the combined, measured resistance in one place |
+| Neutral earthing matches the earthing system (E-20) | Failed | IT needs *Isolated* or *Impedance*; TN and TT an earthed neutral | Correct `neutral_earthing` or the earthing system |
+| Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21) | Warning | IEC cables with `cpe` *Neutral* and custom overhead lines with `cpe` *Neutral (PEN)* | Give the line a separate CPE (or *None (earth return)*), or set the system at its end |
+| Node has an earth return path (otherwise no earth-fault current) | Warning | Nodes whose return conductors reach no electrode and no source; their L-G current is 0 | Enter an electrode beyond the earth-return line, or a return conductor |
 
 The IT second fault is not checked. Equipment leakage capacitance (filters,
 drives) counts only through `it_c_leak_uf`.

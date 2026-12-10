@@ -83,25 +83,33 @@ Do not start a migration milestone unless the user asks for it.
 3. **Do not change engineering results while refactoring.** Compare before and
    after with the [regression baseline](docs/migration/regression-baseline.md). Intended changes need an ADR, before/after values and owner
    approval. Never widen tolerances or regenerate baselines to make a change pass.
-4. **Keep old `.gepro` files loadable.** Element codes and field codes are
+4. **Correct analysis comes first.** This is an engineering application:
+   correct, validated results matter more than passing checks, keeping old
+   numbers or convenience. Never compromise the analysis method to make a
+   failing check, test or rule pass: no non-physical modelling, made-up
+   values, placeholder defaults or narrowed rule scope to avoid a
+   failure. When a correct model changes results or fails checks, report
+   it with the values; where a correct model is not possible yet, say so
+   and record the gap (backlog) instead of hiding it.
+5. **Keep old `.gepro` files loadable.** Element codes and field codes are
    permanent. Follow the [compatibility policy](docs/architecture/project-format.md#4-compatibility-policy-proposed).
-5. **Headless engine.** New engine code must not import GTK, Tauri, MCP,
+6. **Headless engine.** New engine code must not import GTK, Tauri, MCP,
    transport or `modern` code (headless Cairo is allowed).
-6. **No code execution from data.** Do not add `eval`, `exec` or `pickle` on
+7. **No code execution from data.** Do not add `eval`, `exec` or `pickle` on
    project, database, clipboard or request data; evaluate expressions with
    `gelectrical/core/expressions.py` ([ADR 0011](docs/decisions/0011-safe-expressions.md)).
    `tests/engine/test_security.py` fails on any such call.
-7. **EngineeringUI boundary.** `packages/engineering-ui/`
+8. **EngineeringUI boundary.** `packages/engineering-ui/`
    (`@kavilgroup/engineering-ui`) is **MIT** licensed and never imports
    application code or backend method names. Only MIT-compatible code enters
    it; the rest of the repository is GPL-3.0-or-later.
-8. **Mutations are undoable.** Engine models: `@undoable` generators and
+9. **Mutations are undoable.** Engine models: `@undoable` generators and
    `with group(self, "...")`. Services: one transaction, one undo entry,
    one revision, one change event per command.
-9. **Document decisions.** Significant architectural or behavioural decisions
-   get an ADR in [docs/decisions/](docs/decisions/README.md). Mark documentation
-   as *current* or *proposed*.
-10. **Report honestly.** State which checks ran, their results and which were
+10. **Document decisions.** Significant architectural or behavioural decisions
+    get an ADR in [docs/decisions/](docs/decisions/README.md). Mark documentation
+    as *current* or *proposed*.
+11. **Report honestly.** State which checks ran, their results and which were
     not run; record migration evidence in the
     [validation log](docs/migration/validation.md).
 

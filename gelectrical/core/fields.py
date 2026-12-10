@@ -168,6 +168,134 @@ def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_
                                                    status_inactivate=False, status_enable=False)
     return fields
 
+def positive_number(value):
+    """Validation of a value that must be above 0 (electrode resistances).
+    Text is evaluated like any numeric field entry."""
+    number = float(evaluate_numeric(value)) if isinstance(value, str) else float(value)
+    if not number > 0:
+        raise ValueError('must be greater than 0')
+    return number
+
+# Earthing inputs (ADR 0043). The field codes are permanent (project format
+# section 4); which ones are shown follows from the selections, see
+# update_earthing_visibility().
+
+SIDE_CAPTIONS = {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}
+
+def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
+    """Neutral earthing of one source winding (transformer, generator).
+
+    * ``neutral_earthing``: *Isolated*, *Solid* or *Impedance*.
+    * ``neutral_body``: *Linked* (neutral earthed through RE) or *Separate*
+      (own electrode RB), the "a" and "b" arrangements of IEC 60364-4-44 442.
+    * ``re_earth``/``re_ohm``: substation earth RE, *Ideal* or an electrode.
+    * ``rb_earth``/``rb_ohm``: neutral earth RB, only when *Separate*.
+
+    The neutral impedance (RN, XN) of a two-winding transformer is added by
+    the transformer itself."""
+    side = SIDE_CAPTIONS[suffix]
+    fields = dict()
+    fields['neutral_earthing' + suffix] = get_field_dict('str', 'Neutral earthing' + side, '', constants.NEUTRAL_SOLID,
+                                                         selection_list=list(values), status_inactivate=False)
+    fields['neutral_body' + suffix] = get_field_dict('str', 'Neutral and body' + side, '', constants.NEUTRAL_BODY_LINKED,
+                                                     selection_list=list(constants.NEUTRAL_BODY_VALUES),
+                                                     status_inactivate=False)
+    fields['re_earth' + suffix] = get_field_dict('str', 'Substation earth RE' + side, '', constants.EARTH_IDEAL,
+                                                 selection_list=list(constants.EARTH_VALUES), status_inactivate=False)
+    fields['re_ohm' + suffix] = get_field_dict('float', 'RE' + side, 'Ohm', 1, validation_func=positive_number,
+                                               status_inactivate=False, status_enable=False)
+    fields['rb_earth' + suffix] = get_field_dict('str', 'Neutral earth RB' + side, '', constants.EARTH_IDEAL,
+                                                 selection_list=list(constants.EARTH_VALUES),
+                                                 status_inactivate=False, status_enable=False)
+    fields['rb_ohm' + suffix] = get_field_dict('float', 'RB' + side, 'Ohm', 1, validation_func=positive_number,
+                                               status_inactivate=False, status_enable=False)
+    return fields
+
+def grid_neutral_fields():
+    """Neutral earthing of an external grid: *Isolated*, *Solid* (ideal
+    earth, for example a utility neutral earthed at many points) or
+    *Electrode* with RB"""
+    return {'neutral_earthing': get_field_dict('str', 'Neutral earthing', '', constants.NEUTRAL_SOLID,
+                                               selection_list=list(constants.NEUTRAL_GRID_VALUES),
+                                               status_inactivate=False),
+            'rb_ohm': get_field_dict('float', 'RB', 'Ohm', 1, validation_func=positive_number,
+                                     status_inactivate=False, status_enable=False)}
+
+def busbar_electrode_fields():
+    """Earth electrode of a busbar: none, or a local electrode with its
+    resistance (RA on LV busbars, RE above 1 kV)"""
+    return {'earth_electrode': get_field_dict('str', 'Earth electrode', '', constants.ELECTRODE_NONE,
+                                              selection_list=list(constants.ELECTRODE_VALUES),
+                                              status_inactivate=False),
+            'r_electrode': get_field_dict('float', 'Electrode resistance RA/RE', 'Ohm', 10,
+                                          validation_func=positive_number,
+                                          status_inactivate=False, status_enable=False)}
+
+EARTHING_INPUT_CODES = frozenset(code + suffix
+                                 for code in ('neutral_earthing', 'neutral_body', 're_earth', 'rb_earth')
+                                 for suffix in SIDE_CAPTIONS) | {'earth_electrode'}
+
+def update_earthing_visibility(fields):
+    """Show the earthing inputs that apply to the current selections; hidden
+    fields keep their values. Works on any element's fields dictionary."""
+    if 'earth_electrode' in fields and 'r_electrode' in fields:
+        fields['r_electrode']['status_enable'] = fields['earth_electrode']['value'] == constants.ELECTRODE_LOCAL
+    for suffix in SIDE_CAPTIONS:
+        code = 'neutral_earthing' + suffix
+        if code not in fields:
+            continue
+        neutral = fields[code]['value']
+        # Grid: only RB, for an earth electrode
+        if 'neutral_body' + suffix not in fields:
+            if 'rb_ohm' in fields:
+                fields['rb_ohm']['status_enable'] = neutral == constants.NEUTRAL_ELECTRODE
+            continue
+        # Source winding: neutral impedance, then RE and RB
+        for impedance_code in ('rn_ohm' + suffix, 'xn_ohm' + suffix):
+            if impedance_code in fields:
+                fields[impedance_code]['status_enable'] = neutral == constants.NEUTRAL_IMPEDANCE
+        earthed = neutral != constants.NEUTRAL_ISOLATED
+        separate = earthed and fields['neutral_body' + suffix]['value'] == constants.NEUTRAL_BODY_SEPARATE
+        fields['neutral_body' + suffix]['status_enable'] = earthed
+        fields['re_ohm' + suffix]['status_enable'] = fields['re_earth' + suffix]['value'] == constants.EARTH_ELECTRODE
+        fields['rb_earth' + suffix]['status_enable'] = separate
+        fields['rb_ohm' + suffix]['status_enable'] = (separate and
+                                                      fields['rb_earth' + suffix]['value'] == constants.EARTH_ELECTRODE)
+
+def source_earth_resistance(fields, suffix=''):
+    """Resistance (Ohm) through which a source winding's neutral is earthed
+    (ADR 0043 decision 4); 0 is an ideal earth.
+
+    *Linked* uses RE, *Separate* RB; a grid uses RB for *Electrode* and 0 for
+    *Solid*. An *Isolated* neutral has no earth: None. Also None if
+    ``fields`` has no neutral earthing inputs."""
+    code = 'neutral_earthing' + suffix
+    if code not in fields:
+        return None
+    neutral = fields[code]['value']
+    if neutral == constants.NEUTRAL_ISOLATED:
+        return None
+    if 'neutral_body' + suffix not in fields:  # grid
+        if neutral == constants.NEUTRAL_ELECTRODE:
+            return max(fields['rb_ohm']['value'] or 0, 0)
+        return 0
+    if fields['neutral_body' + suffix]['value'] == constants.NEUTRAL_BODY_SEPARATE:
+        earth, ohm = 'rb_earth', 'rb_ohm'
+    else:
+        earth, ohm = 're_earth', 're_ohm'
+    if fields[earth + suffix]['value'] == constants.EARTH_ELECTRODE:
+        return max(fields[ohm + suffix]['value'] or 0, 0)
+    return 0
+
+def substation_earth_resistance(fields, suffix=''):
+    """Substation earth RE (Ohm) of a transformer or generator winding; 0 is
+    an ideal earth. None if ``fields`` has no RE input (grid)."""
+    if 're_earth' + suffix not in fields:
+        return None
+    if fields['re_earth' + suffix]['value'] == constants.EARTH_ELECTRODE:
+        return max(fields['re_ohm' + suffix]['value'] or 0, 0)
+    return 0
+
 def busbar_earthing_field():
     """Earthing system override of a busbar (ADR 0037)"""
     return get_field_dict('str', 'Earthing system', '', constants.EARTHING_INHERIT,

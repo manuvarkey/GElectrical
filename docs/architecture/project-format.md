@@ -18,8 +18,10 @@ application, now by `gelectrical/persistence/gepro.py`):
 | `proj_drawing_page_<N>.json` | One per sheet, `N` from 0 |
 | `proj_loadprofiles.json` | Load profile dictionary |
 
-`_file_version` is `misc.PROJECT_FILE_VER = "GELECTRICAL_FILE_REFERENCE_VER_0"`.
-Loading rejects other values. JSON is written with `indent=2`, without an
+`_file_version` is `constants.PROJECT_FILE_VER = "GELECTRICAL_FILE_REFERENCE_VER_1"`
+(since 2026-12-10, [ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md)).
+`VER_0` files are still read and migrated on load (section 4.1); loading
+rejects other values. JSON is written with `indent=2`, without an
 explicit encoding argument to `json.dumps` (ASCII escapes are used).
 
 ## 2. Documents (current)
@@ -28,7 +30,7 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
 
 ```json
 {
-  "_file_version": "GELECTRICAL_FILE_REFERENCE_VER_0",
+  "_file_version": "GELECTRICAL_FILE_REFERENCE_VER_1",
   "_files": ["proj_drawing_page_0.json", "proj_drawing_page_1.json", "proj_loadprofiles.json"],
   "proj_drawing_names": ["proj_drawing_page_0.json", "proj_drawing_page_1.json"],
   "proj_fields": {
@@ -110,6 +112,16 @@ missing keys keep defaults. This is the de facto migration mechanism.
    new field code plus migration.
 6. Unknown element codes or fields are preserved on round trip where possible
    and reported, never silently dropped.
+
+### 4.1 Migrations (current)
+
+| From | To | Where | What changes |
+| --- | --- | --- | --- |
+| `VER_0` | `VER_1` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earthing inputs ([ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md) section 7): busbar `r_grid` becomes `earth_electrode`/`r_electrode`; grid `r_b` becomes `neutral_earthing`/`rb_ohm`; sources get `neutral_earthing`, `neutral_body`, `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; a busbar electrode at a source node moves to the source (RE, or grid RB); cables get `return_conductor`; custom line `cpe` values *Neutral (PEN)* / *None (earth return)* and `bonding` dropped |
+
+The migration runs in two steps: `migrate_v0_to_v1` rewrites the stored
+element fields before loading, and `finish_v0_to_v1` moves source busbar
+electrodes once the network nodes are known. Saving writes `VER_1`.
 
 ## 5. Additive keys (current since M4)
 

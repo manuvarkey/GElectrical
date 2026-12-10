@@ -23,7 +23,7 @@ import math
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields
+from ..core.fields import earthing_source_fields, source_neutral_fields
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
@@ -70,7 +70,6 @@ Creates a two-winding transformer.
                        'vector_group':  self.get_field_dict('str', 'Vector Group', '', 'Dyn', selection_list=['Dyn','Yyn','Yzn','YNyn']),
                        'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 1),
                        'i0_percent':    self.get_field_dict('float', 'I0', '%', 2),
-                       'xn_ohm': self.get_field_dict('float', 'Impedance of the grounding reactor', 'Ohm', 0),
                        'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                                     alter_structure=True,
                                                                     status_inactivate=True),
@@ -83,6 +82,13 @@ Creates a two-winding transformer.
                        'tap_step_percent': self.get_field_dict('float', 'Tap step size', '%', 2.5),
                        'oltc':          self.get_field_dict('bool', 'OLTC provided ?', '', False)}
         self.fields.update(earthing_source_fields())
+        # Neutral earthing of the LV winding (ADR 0043): RN and XN of an
+        # *Impedance* neutral go to pandapower; xn_ohm keeps its version 0 code
+        neutral = source_neutral_fields()
+        self.fields['neutral_earthing'] = neutral.pop('neutral_earthing')
+        self.fields['rn_ohm'] = self.get_field_dict('float', 'Neutral resistance RN', 'Ohm', 0, status_enable=False)
+        self.fields['xn_ohm'] = self.get_field_dict('float', 'Neutral reactance XN', 'Ohm', 0, status_enable=False)
+        self.fields.update(neutral)
         self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
                                                     constants.GRAPH_PROT_TIME_LIMITS, 
                                                     'CURRENT IN AMPERES', 
@@ -145,8 +151,19 @@ Creates a two-winding transformer.
                                             'tap_step_percent': self.fields['tap_step_percent']['value'],
                                             'oltc': self.fields['oltc']['value'],
                                             'shift_degree': self.fields['shift_degree']['value'],
-                                            'xn_ohm': self.fields['xn_ohm']['value']}),)
+                                            'xn_ohm': self.neutral_impedance().imag}),)
+        # RN only when given, so that pandapower's input stays as before
+        # for transformers without a neutral resistance
+        if self.neutral_impedance().real:
+            power_model[0][2]['rn_ohm'] = self.neutral_impedance().real
         return power_model
+
+    def neutral_impedance(self):
+        """Neutral earthing impedance RN + jXN (Ohm) of the LV winding; 0
+        unless the neutral earthing is *Impedance*"""
+        if self.fields['neutral_earthing']['value'] != constants.NEUTRAL_IMPEDANCE:
+            return 0j
+        return complex(self.fields['rn_ohm']['value'] or 0, self.fields['xn_ohm']['value'] or 0)
     
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
@@ -229,7 +246,19 @@ Creates a three-winding transformer.
                        'i0_percent':    self.get_field_dict('float', 'I0m', '%', 0.1),
                        'shift_mv_degree':   self.get_field_dict('float', 'Shift MV Degree', 'deg', 30),
                        'shift_lv_degree':   self.get_field_dict('float', 'Shift LV Degree', 'deg', 30)}
-        self.fields.update(earthing_source_fields(('_mv', '_lv')))
+        # Earthing: one group per secondary winding (system, neutral
+        # earthing, RE and RB; ADR 0043), then the IT data shared by both.
+        # pandapower has no neutral impedance for three-winding
+        # transformers, so there is no *Impedance* choice.
+        common = earthing_source_fields(('_mv', '_lv'))
+        del common['head_earthing']
+        for suffix, caption in (('_mv', 'Earthing (MV)'), ('_lv', 'Earthing (LV)')):
+            self.fields['head_earthing' + suffix] = self.get_field_dict('heading', caption, '', '',
+                                                                       status_inactivate=False)
+            self.fields['earthing_system' + suffix] = common.pop('earthing_system' + suffix)
+            self.fields.update(source_neutral_fields(suffix, values=constants.NEUTRAL_SIMPLE_VALUES))
+        self.fields['head_earthing'] = self.get_field_dict('heading', 'IT system', '', '', status_inactivate=False)
+        self.fields.update(common)
         
         self.text_model = [[(8.5,2.5), "${ref}", True],
                            [(8.5,None), "${sn_hv_mva}/${sn_mv_mva}/${sn_lv_mva}MVA", True],

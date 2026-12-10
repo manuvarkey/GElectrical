@@ -59,11 +59,14 @@ def analysed_copy_state(runtime):
 
 
 def _messages(data):
-    """(category, severity, text, element count) of baseline messages"""
+    """(category, severity, text, element count) of baseline messages. Rules
+    check groups take their severity from the group (``dto.RULE_SEVERITIES``)."""
+    from modern.backend.dto import RULE_SEVERITIES
     out = []
     for category, items in (data or {}).items():
+        group = next((value for suffix, value in RULE_SEVERITIES if category.endswith(suffix)), None)
         for head, links in items:
-            severity = head.get('type', 'info') if isinstance(head, dict) else 'info'
+            severity = group or (head.get('type', 'info') if isinstance(head, dict) else 'info')
             text = head['message'] if isinstance(head, dict) else head
             count = sum(len(ids) for kind, ids in links if kind != 'node')
             nodes = sum(len(ids) for kind, ids in links if kind == 'node')

@@ -250,7 +250,7 @@ def test_saved_file_opens_in_legacy_loader_with_same_model(runtime, tmp_path):
     with zipfile.ZipFile(target) as archive:
         document = json.loads(archive.read('document.json'))
         page = json.loads(archive.read('proj_drawing_page_0.json'))
-    assert document['_file_version'] == 'GELECTRICAL_FILE_REFERENCE_VER_0'
+    assert document['_file_version'] == 'GELECTRICAL_FILE_REFERENCE_VER_1'  # ADR 0043
     assert document['app']['saved_by'] == 'modern'
     assert 'uid' in page[1] and all('uid' in e for e in page[1]['elements'])
     assemblies = [e for e in page[1]['elements'] if e['code'] == 'element_assembly']

@@ -15,9 +15,9 @@ evidence in the [validation log](migration/validation.md).
 
 ## Suggested order
 
-0. **Next:** E06 Earthing inputs and nodes without an earth return path
+0. E06 Earthing inputs and nodes without an earth return path
    ([ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md),
-   owner, 2026-12-10).
+   owner, 2026-12-10): implemented, baseline update pending approval.
 1. S01–S06 Earthing code structure (owner, 2026-12-10), then B01 close the
    earthing branch.
 2. E01 Neutral current and overload rule, then E02 return path at LV.
@@ -177,7 +177,8 @@ In priority order:
 
 ### E06 Earthing inputs and nodes without an earth return path
 
-- **Status:** next (owner, 2026-12-10). ADR accepted; not started.
+- **Status:** implemented 2026-12-10 on `feat/earthing-inputs`; baseline
+  update pending owner approval (values in the ADR implementation notes).
 - **ADR:** [0043](decisions/0043-earthing-inputs-and-earth-return-path.md).
 - **Scope:** RE, RB, RA names; busbar *No local electrode* / *Local
   electrode*; grid neutral earthing (*Isolated*, *Solid*, *Electrode*);
@@ -190,6 +191,20 @@ In priority order:
   electrode, cross-bonded cables, OH lines with a PEN); before/after
   values and owner approval of the baseline update.
 - **Size:** large.
+
+### E07 Stress voltages with separate earths (IEC 60364-4-44 §442)
+
+- **ADR:** to write; follows [ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md).
+- **Scope:** where a transformer's neutral and body are *Separate*, check
+  the power-frequency stress voltages of an HV earth fault on the LV
+  equipment in the substation, U1 = RE·IE + U0 and U2 = U0 (and the IT
+  values with √3·U0), against Table 44.A2, fail. Today only E-15 (*Linked*,
+  fault voltage) is checked.
+- **Also open:** the body earth RE of a generator with a *Separate*
+  neutral is not modelled (one return node per node), and the RE of a
+  three-winding transformer is not placed at its HV node (with C07).
+- **Results:** new rules entries.
+- **Size:** small to medium.
 
 ### E05 IT second fault
 
@@ -227,6 +242,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C14 | Current ratings B1, B2 above about 120 mm²: the Table 44 formulae exceed IS 732:2019 Tables 21–24 by up to 11 % (unsafe); the tables were revised, the coefficients (same as IEC 60364-5-52:2001) not | Q01 finding 1 (`test_standards.py`, strict xfail) | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) (proposed); with C01 |
 | C15 | 50 mm² in the current rating formula: IS 732:2019 Annex U uses 47.5 mm² for extruded insulation | Q01 finding 2 (strict xfail) | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) (proposed) |
 | C16 | Library gG fuse curves outside the IEC 60269-1 gates by more than 3 %: Schneider gG DIN-NH upper curves above Imax(5 s) at most ratings up to 16 % (125 A, 200 A), some lower curves below Imin(0.1 s); L&T gG-HF 16 A (Imax 0.1 s) and 63 A (Imin 10 s) | Q02 (`test_library_gg_fuse_curves_against_gates`, recorded list) | Library data: check the manufacturer curves (upper band may be total clearing time) |
+| C17 | Neutral impedance (RN, XN) for generators and three-winding transformers: offered on two-winding transformers only, as pandapower has no neutral impedance for the other sources | E06 ([ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md)) | Needs a pandapower model (for example an earthing transformer or zero-sequence impedance at the node) |
 
 ## Q. Quality foundations
 
@@ -249,3 +265,4 @@ From [audit §5](audits/2026-12-06-calculations-audit.md#5-suggested-improvement
 | R03 | Packaged-app checks: A03 drag-and-drop opening and clean-machine check; confirm whether "Windows pending" in ADRs 0020 and 0021 is still open (owner checked the installed Windows build 2026-12-04) | [Feature inventory](migration/feature-inventory.md) | |
 | R04 | Distribution (M14): G01 code signing of the Windows installer; G02 Flathub submission and approval of the binary sidecar; G03 Snap store upload; G06 clean-machine checks of the `.deb` and AppImage; ADR 0027 approvals (version number, Flatpak backend source and permissions) | [ADR 0027](decisions/0027-distribution.md), feature inventory G rows | Deferred until the application has stabilised (owner, 2026-12-01) |
 | R05 | [Roadmap](roadmap.md) milestone table: update statuses (M1–M15 implemented) | | Documentation |
+| R06 | Review of the sample and test projects (`sample_files/`, `tests/projects/`) once the analysis has stabilised: check that each project's earthing inputs (substation earth RE, neutral earthing, electrodes, return conductors, CPE) describe a real installation, since migrated files take RE *Ideal*, *Linked* and PEN cables by default; correct the data and rebaseline with owner approval | Owner, 2026-12-10 (E06) | After the earthing work settles |

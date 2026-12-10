@@ -382,7 +382,7 @@ def cov_multisheet(b):
         ('element_circuitbreaker', {'ref': 'Q0', 'In': 63}),
         ('element_transformer', {'ref': 'T1', 'sn_mva': 0.25, 'vector_group': 'Dyn'}),
     ])
-    _, _, bottom = b.bus(end, n_btm=3, width=30, ref='B1', In=400, Isc=25, r_grid=10)
+    _, _, bottom = b.bus(end, n_btm=3, width=30, ref='B1', In=400, Isc=25, earth_electrode='Local electrode', r_electrode=10)
     e1, f1 = b.chain(bottom[0], [('element_circuitbreaker', {'ref': 'Q1', 'In': 63}),
                                  ('element_line_cable', {'ref': 'W1', 'length_km': 0.08})])
     b.place('element_reference', e1, 0, ref='CR1', sheet='2', title='TO SHEET 2')
@@ -422,7 +422,7 @@ def cov_multisheet(b):
                    title='FROM SHEET 1')
     end, _ = b.chain(b.ports(refb)[1], [('element_line_cable', {'ref': 'W21',
                                                                 'length_km': 0.01})])
-    _, _, bottom = b.bus(end, n_btm=2, width=16, ref='B3', In=100, Isc=10, r_grid=100)
+    _, _, bottom = b.bus(end, n_btm=2, width=16, ref='B3', In=100, Isc=10, earth_electrode='Local electrode', r_electrode=100)
     b.chain(bottom[0], [('element_circuitbreaker', {'ref': 'Q22', 'In': 16}),
                         ('element_single_phase_load', {'ref': 'X22', 'sn_kva': 2, 'phase': 'A'})])
     b.chain(bottom[1], [('element_circuitbreaker', {'ref': 'Q23', 'In': 16}),

@@ -17,7 +17,12 @@ RE = 1.0   # substation earth grid
 RB = 0.5   # source substation earth grid
 
 
-def _project(tmp_path, bonding='Both ends', lv_board_electrode=0):
+def _electrode(r):
+    """Busbar fields of a local electrode (none for 0)"""
+    return {'earth_electrode': 'Local electrode', 'r_electrode': r} if r else {}
+
+
+def _project(tmp_path, return_conductor='Connected at both ends', lv_board_electrode=0):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -29,17 +34,19 @@ def _project(tmp_path, bonding='Both ends', lv_board_electrode=0):
         runtime.call('project.new')
         b = Builder(runtime)
         b.chain((96, 40), [
-            ('element_grid', dict(ref='G1')),
-            ('element_busbar', dict(ref='B1', n_btm=1, r_grid=RB)),
+            ('element_grid', dict(ref='G1', neutral_earthing='Electrode', rb_ohm=RB)),
+            ('element_busbar', dict(ref='B1', n_btm=1)),
             ('element_line_custom', dict(ref='W1', laying_type=TREFOIL, conductor_material='Copper',
                                          conductor_cross_section=240, dims_dia=18.4, dims_d=0.045,
-                                         screen_dia=42, screen_cross_section=25, bonding=bonding, length_km=2)),
-            ('element_busbar', dict(ref='B2', n_btm=1, r_grid=RE)),
-            ('element_transformer', dict(ref='T1', earthing_system='TN-S')),
+                                         screen_dia=42, screen_cross_section=25, return_conductor=return_conductor, length_km=2)),
+            ('element_busbar', dict(ref='B2', n_btm=1)),
+            # The substation earth RE is entered on the transformer: it earths
+            # the HV node B2 and, linked, the LV neutral
+            ('element_transformer', dict(ref='T1', earthing_system='TN-S', re_earth='Electrode', re_ohm=RE)),
             ('element_busbar', dict(ref='B3', n_btm=1)),
             mcb('Q1', 63, poles='TPN'),
             cable('W2', 16, cpe='As an additional core\nin cable/ conduit', cpe_cross_section=16),
-            ('element_busbar', dict(ref='B4', n_btm=1, r_grid=lv_board_electrode)),
+            ('element_busbar', dict(ref='B4', n_btm=1, **_electrode(lv_board_electrode))),
             mcb('Q2', 16),
             ('element_load', dict(ref='X1', sn_kva=5)),
         ])
@@ -92,7 +99,7 @@ def test_screens_carry_most_of_the_return_current(tmp_path):
 
 
 def test_single_point_bonding_returns_through_earth(tmp_path):
-    _network, _refs, node, _ = _run(_project(tmp_path, bonding='Single point'))
+    _network, _refs, node, _ = _run(_project(tmp_path, return_conductor='Not connected'))
     b2 = node('B2')
     # The whole fault current flows through RE and RB
     assert b2['i_e_ka']['value'] == pytest.approx(b2['ikss_ka_1ph_max']['value'], rel=1e-6)
@@ -107,14 +114,14 @@ def test_epr_rules(tmp_path):
     checks = {(rule[-5:-1], network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
               for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
     # No protective device upstream: maximum disconnection time (5 s)
-    voltage, limit, t_f = checks[('E-14', 'B2')]
+    voltage, limit, t_f = checks[('E-14', 'T1')]
     assert t_f == 5
     assert limit == pytest.approx(standards.permissible_touch_voltage(5))
     epr = max(node('B2')['epr_v']['value'], node('B2')['epr_received_v']['value'])
     assert voltage == pytest.approx(epr)
     expected = 'Passed' if voltage <= limit else 'Failed'
     assert _status(messages, 'Earth potential rise of the earth grid within the permissible touch voltage (E-14)',
-                   'B2') == expected
+                   'T1') == expected
     # E-15: PEN (TN-S neutral) earthed at the substation only: Uf = RE*IE
     u_f, limit, _ = checks[('E-15', 'T1')]
     assert u_f == pytest.approx(epr)

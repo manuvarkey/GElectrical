@@ -115,8 +115,9 @@ for development inside the workspace ([ADR 0017](../decisions/0017-frontend-work
   once, shows a themed panel (raised surface, border, shadow) for any element
   with `data-tooltip`, on hover after 300 ms and immediately on keyboard focus:
   the accessible name (or `data-tooltip-heading`) as heading, the help as
-  detail, linked with `aria-describedby`. Components use `data-tooltip`, never
-  `title`. `EuiDropdowns`, mounted once, replaces the platform popup of
+  detail, linked with `aria-describedby`. Moving the pointer onto the panel
+  closes it, so help never covers the controls below. Components use
+  `data-tooltip`, never `title`. `EuiDropdowns`, mounted once, replaces the platform popup of
   single-value `select.eui-input` controls with an anchored, field-width
   listbox (groups, disabled options, arrows, Home/End, type-to-select,
   Enter/Space, Escape without closing the dialog, Tab). The Quasar bridge

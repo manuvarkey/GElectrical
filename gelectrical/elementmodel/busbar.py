@@ -23,7 +23,7 @@ import os
 # local files import
 from ..core import constants
 from ..core.paths import abs_path
-from ..core.fields import busbar_earthing_field
+from ..core.fields import busbar_earthing_field, busbar_electrode_fields
 from .element import ElementModel
 
 
@@ -55,9 +55,13 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
                        'n_top':   self.get_field_dict('int', '#P(T)', '', 1, status_floating=True, status_enable=True, max_chars=2),
                        'n_btm':   self.get_field_dict('int', '#P(B)', '', 3, status_floating=True, status_enable=True, max_chars=2),
                        'width':   self.get_field_dict('int', 'Bay Width', 'pt', 12),
-                       'DF':      self.get_field_dict('float', 'DF', '', 1),
-                       'r_grid':  self.get_field_dict('float', 'Earth electrode resistance RA', 'Ohm', 0),}
+                       'DF':      self.get_field_dict('float', 'DF', '', 1),}
+        # Earthing group: system override and earth electrode (ADR 0043).
+        # Version 0 files stored the electrode as r_grid, where 0 meant both
+        # "none" and "not known" (persistence/migrations.py).
+        self.fields['head_earthing'] = self.get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)
         self.fields['earthing_system'] = busbar_earthing_field()
+        self.fields.update(busbar_electrode_fields())
         self.widths = []
         # Set parameters
         self.set_model_from_param()
@@ -112,8 +116,8 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
             special_fields_str_parts.append("DF=${DF}")
         if self.fields['earthing_system']['value'] != constants.EARTHING_INHERIT:
             special_fields_str_parts.append(str(self.fields['earthing_system']['value']).replace('$', ''))
-        if self.fields['r_grid']['value'] != 0:
-            special_fields_str_parts.append("Rg=${'%g'%(r_grid)}Ω")
+        if self.fields['earth_electrode']['value'] == constants.ELECTRODE_LOCAL:
+            special_fields_str_parts.append("Rg=${'%g'%(r_electrode)}Ω")
         special_fields_str = ", ".join(special_fields_str_parts)
         self.text_model = [[(bus_width+2,0.5), "${ref}", True],
                            [(bus_width+2,None), "${'%g'%(In)}A, ${'%g'%(Isc)}kA", True],

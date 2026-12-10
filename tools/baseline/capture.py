@@ -345,7 +345,8 @@ def topology(session):
     from gelectrical.model import returnpath
     settings = project.get_project_fields(full=True)
     r_a = returnpath.electrode_resistances(nm, settings['Simulation']['grid_frequency']['value'],
-                                           settings['Earthing']['soil_resistivity']['value'])
+                                           settings['Earthing']['soil_resistivity']['value'],
+                                           settings['Earthing']['default_earthing_system']['value'])
 
     nodes = []
     for gnode in sorted(nm.global_nodes, key=lambda g: keys[g]):

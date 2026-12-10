@@ -41,7 +41,7 @@ docs/architecture/project-format.md section 5 to ``document.json``.
 import json, logging, os, shutil, tempfile
 from zipfile import ZipFile
 
-from ..core.constants import PROJECT_FILE_VER
+from ..core.constants import PROJECT_FILE_VER, PROJECT_FILE_VERSIONS
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -58,7 +58,8 @@ def read_gepro(filename):
         with ZipFile(filename, 'r') as projzip:
             with projzip.open('document.json') as document_file:
                 document = json.load(document_file)  # load data structure
-            if document.get('_file_version') != PROJECT_FILE_VER:
+            # Older versions are migrated by ProjectModel.set_model
+            if document.get('_file_version') not in PROJECT_FILE_VERSIONS:
                 raise ProjectFileError('Wrong file type selected')
             pages = dict()
             for file_name in document['_files']:

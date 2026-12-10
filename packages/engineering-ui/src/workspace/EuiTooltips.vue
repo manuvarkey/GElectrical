@@ -6,8 +6,9 @@
   One themed tooltip overlay for the whole window. Mount it once near the
   root. Any element with `data-tooltip` gets help on hover (after a short
   delay) and on keyboard focus: its accessible name is the heading and the
-  `data-tooltip` text the detail below it. Escape, a click or leaving the
-  element closes it. `data-tooltip-heading` overrides the heading, for
+  `data-tooltip` text the detail below it. Escape, a click, leaving the
+  element or moving the pointer onto the tooltip closes it, so it never
+  stays in the way of what is under it. `data-tooltip-heading` overrides the heading, for
   example a field caption on a wrapper around a control.
   `data-tooltip-image` adds a large image (URL) below the text, for example
   the picture of the selected entry of a list. Use it instead of
@@ -58,7 +59,6 @@ let described: HTMLElement | undefined;
 let showTimer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let observer: MutationObserver | undefined;
-let pointerInPanel = false;
 
 // Node-type checks rather than instanceof, which fails across window globals.
 function isElement(value: unknown): value is HTMLElement {
@@ -96,7 +96,6 @@ function close() {
   described = undefined;
   content.value = undefined;
   placement.value = undefined;
-  pointerInPanel = false;
 }
 
 function position() {
@@ -203,19 +202,14 @@ function overPanel(event: PointerEvent) {
   );
 }
 
+/** The pointer moved onto the tooltip: it hides, so it does not cover what is below it. */
 function followPointer(event: PointerEvent) {
-  if (overPanel(event)) {
-    pointerInPanel = true;
-    clearTimeout(hideTimer);
-  } else if (pointerInPanel) {
-    pointerInPanel = false;
-    if (!anchor?.matches(":hover, :focus-visible")) hideTimer = setTimeout(close, 100);
-  }
+  if (content.value && overPanel(event)) close();
 }
 
 function pointerOver(event: PointerEvent) {
   if (event.pointerType === "touch") return;
-  if (overPanel(event)) followPointer(event);
+  if (content.value && overPanel(event)) close();
   else enter(event.target, props.delay);
 }
 

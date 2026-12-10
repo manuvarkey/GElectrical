@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Diagnostics and rules-check messages of the active project (C06, E02,
-     E11). Warnings (failed rules) and errors show in their colour, as in the
-     legacy message view. Selecting a message selects its elements, the elements at its
-     nodes and the node markers in the warning colour (B26). -->
+     E11). Every message has the same layout: icon, category, text, count.
+     The icon and category carry the severity colour: errors and failed
+     rules red, warnings amber, passed rules green, information neutral.
+     Selecting a message selects its elements, the elements at its nodes and
+     the node markers in the warning colour (B26). -->
 <template>
   <section class="messages" aria-label="Messages">
     <p v-if="!groups.length" class="messages__empty">{{ emptyText }}</p>
@@ -55,12 +57,14 @@ const emptyText = computed(() => {
 function tone(severity: string) {
   if (severity === "error" || severity === "critical") return "error";
   if (severity === "warning") return "warning";
+  if (severity === "success") return "success";
   return "info";
 }
 
+const ICONS = { error: "error", warning: "warning", success: "check", info: "info" } as const;
+
 function icon(severity: string) {
-  const value = tone(severity);
-  return value === "error" ? "error" : value === "warning" ? "warning" : "info";
+  return ICONS[tone(severity)];
 }
 
 function countText(message: AnalysisMessage) {
@@ -116,17 +120,19 @@ function countText(message: AnalysisMessage) {
 .messages__item:focus-visible {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
-.messages__item--error,
-.messages__item--error .messages__category {
-  color: var(--eui-danger);
-}
-.messages__item--warning,
-.messages__item--warning .messages__category {
-  color: var(--eui-warning);
-}
 .messages__category {
   color: var(--eui-text-muted);
   white-space: nowrap;
+}
+/* Severity colour on the icon and category; the text keeps the normal colour */
+.messages__item--error :is(.eui-icon, .messages__category) {
+  color: var(--eui-danger);
+}
+.messages__item--warning :is(.eui-icon, .messages__category) {
+  color: var(--eui-warning);
+}
+.messages__item--success :is(.eui-icon, .messages__category) {
+  color: var(--eui-success);
 }
 .messages__text {
   flex: 1;

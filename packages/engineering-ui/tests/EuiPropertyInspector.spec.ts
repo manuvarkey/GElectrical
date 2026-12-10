@@ -21,6 +21,19 @@ describe("EuiPropertyInspector", () => {
     expect(wrapper.get('[data-field="uid"] input').attributes("readonly")).toBeDefined();
   });
 
+  it("hides a heading with no visible field before the next heading", () => {
+    const heading = (code: string, caption: string) => ({ code, type: "heading", caption, enabled: true });
+    const fields = [
+      heading("head_a", "Shown"),
+      { code: "a", type: "str", caption: "A", enabled: true },
+      heading("head_b", "Empty"),
+      { code: "b", type: "str", caption: "B", enabled: false },
+      heading("head_c", "Last"),
+    ];
+    const wrapper = setup({ fields, values: { a: "x", b: "y" } });
+    expect(wrapper.findAll("h3").map((item) => item.text())).toEqual(["Shown"]);
+  });
+
   it("labels controls from their captions", () => {
     const wrapper = setup();
     const input = wrapper.get('[data-field="sn_kva"] input');

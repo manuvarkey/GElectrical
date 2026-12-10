@@ -23,7 +23,7 @@ import os
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields
+from ..core.fields import earthing_source_fields, source_neutral_fields
 from .element import ElementModel
 
 
@@ -58,6 +58,9 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0.0031),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.fields.update(earthing_source_fields())
+        # Neutral earthing, RE and RB (ADR 0043). pandapower has no neutral
+        # impedance for generators, so there is no *Impedance* choice.
+        self.fields.update(source_neutral_fields(values=constants.NEUTRAL_SIMPLE_VALUES))
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${sn_mva}MVA, ${cos_phi}pf", True],
                            [(5,None), "${'%g'%(vm_pu)}pu, ${'%g'%(vn_kv)}kV", True]]

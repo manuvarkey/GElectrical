@@ -12,7 +12,12 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 from build_earthing_project import Builder, cable, mcb  # noqa: E402
 
 
-def _project(tmp_path, source_bus, board_bus, grid=None, trafo=True, **cable_fields):
+def _electrode(r):
+    """Busbar fields of a local electrode"""
+    return {'earth_electrode': 'Local electrode', 'r_electrode': r}
+
+
+def _project(tmp_path, source_bus, board_bus, grid=None, trafo=True, trafo_fields=None, **cable_fields):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -25,7 +30,7 @@ def _project(tmp_path, source_bus, board_bus, grid=None, trafo=True, **cable_fie
         b = Builder(runtime)
         source = [('element_grid', dict(ref='G1', **(grid or {})))]
         if trafo:
-            source.append(('element_transformer', dict(ref='T1')))
+            source.append(('element_transformer', dict(ref='T1', **(trafo_fields or {}))))
         b.chain((96, 40), source + [
             ('element_busbar', dict(ref='B1', n_btm=1, **source_bus)),
             mcb('Q1', 63, poles='TPN'),
@@ -71,7 +76,7 @@ def _expected_ik1(result, case, dz0):
 def test_tn_electrode_in_parallel_barely_changes_fault_current(tmp_path):
     without = _board_result(_project(tmp_path / 'a', {}, {}, cpe='As an additional core\nin cable/ conduit',
                                      cpe_cross_section=16))
-    model = _project(tmp_path / 'b', {}, {'r_grid': 10}, cpe='As an additional core\nin cable/ conduit',
+    model = _project(tmp_path / 'b', {}, _electrode(10), cpe='As an additional core\nin cable/ conduit',
                      cpe_cross_section=16)
     with_ra = _board_result(model)
     assert with_ra['lg_return_path']['value'] == 'Return path model'
@@ -81,7 +86,7 @@ def test_tn_electrode_in_parallel_barely_changes_fault_current(tmp_path):
 
 
 def test_tt_electrodes_ra_and_rb_in_series(tmp_path):
-    model = _project(tmp_path, {'r_grid': 2}, {'r_grid': 20}, cpe='None')
+    model = _project(tmp_path, {}, _electrode(20), trafo_fields={'re_earth': 'Electrode', 're_ohm': 2}, cpe='None')
     result = _board_result(model)
     for case in ('max', 'min'):
         expected = _expected_ik1(result, case, 3*(20 + 2))
@@ -90,9 +95,9 @@ def test_tt_electrodes_ra_and_rb_in_series(tmp_path):
 
 def test_grid_source_electrode_rb(tmp_path):
     # Utility LV supply straight from the grid: RB of the grid element in
-    # parallel with the electrode of its busbar
-    model = _project(tmp_path, {'r_grid': 6}, {'r_grid': 20}, grid={'vn_kv': 0.415, 'r_b': 3}, trafo=False,
-                     cpe='None')
+    # parallel with the electrode of its busbar (rule E-19 asks for one entry)
+    model = _project(tmp_path, _electrode(6), _electrode(20),
+                     grid={'vn_kv': 0.415, 'neutral_earthing': 'Electrode', 'rb_ohm': 3}, trafo=False, cpe='None')
     result = _board_result(model)
     for case in ('max', 'min'):
         expected = _expected_ik1(result, case, 3*(20 + 2))

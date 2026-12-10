@@ -2532,3 +2532,34 @@ Owner approval of the baseline update for ADRs 0037 to 0042 (2026-12-10).
 | `modern/e2e/labels.spec.ts` | passes (no label outside its box on `sample.gepro`, `cov_earthing`); fails with 19 overflows without the fix |
 | Desktop app (WebKitGTK, `npm run tauri:dev`) | owner checked 2026-12-10: labels fit |
 | `npm run check`, `npm run e2e` | passed; 31 e2e tests passed |
+
+## 2026-12-10 — E06 Earthing inputs and nodes without an earth return path (ADR 0043)
+
+| Check | Result |
+| --- | --- |
+| "Before" capture (clean `master` worktree) against `tests/baseline/` | identical (environment only) |
+| Capture after the change against `tests/baseline/` | numeric changes only at nodes without an earth return path: `cov_radial_lv` (1 node), `sample` (2), `kerala_inspectorate_sample` (1), `cov_earthing` (X4, X5; EPR received at B4 250 V → 0); values in the ADR implementation notes. Rules: new E-20 passes, no-return warnings, disconnection failures for W2/X2 in `cov_radial_lv`. Stored fields (`model.json`, `d8.json`, `report.txt`) follow the new field codes. Drawing PNGs: sub-pixel text differences only (not checked by the compare) |
+| `tests/engine/test_earthing_inputs.py` | 32 passed (fields, migration rows, no-return cases, E-19 to E-21) |
+| `pixi run -e test test` | 853 passed, 13 skipped, 25 xfailed, 42 failed: all stored-baseline comparisons (`test_baseline`, report text, service analysis, MCP voltage test rules) and the chart fixtures of `sample` and `cov_radial_lv` |
+| Baseline and chart fixture update | **not done** (pending owner approval) |
+| Not run | `npm run check`, `npm run e2e` (no frontend code change; inspector is schema driven) |
+
+### Revision after the owner review (2026-12-10)
+
+Changes: transformer RE also at the HV node, unbonded neutrals (TT, IT
+*Separate*), no earth-fault current from isolated neutrals, RA as the
+Thevenin impedance of the return layer, E-21 on IEC cables, E-14 matched on
+sources; UI: trefoil and flat cable images, tooltip closes when the pointer
+moves onto it, *Earthing* group on busbars, MV and LV earthing groups on
+three-winding transformers, headings without a visible field hidden in the
+inspector, rules messages in red (failed), amber
+(warnings) and green (passed).
+
+| Check | Result |
+| --- | --- |
+| Capture against the last approved baseline | changes as listed in ADR 0043 implementation notes (before/after table, RA, rules) |
+| `pixi run -e test test` | 860 passed, 13 skipped, 25 xfailed, 42 failed: all stored-baseline comparisons (17 `test_baseline`, 13 service analysis, 10 report text, MCP voltage test) and the chart fixture of `cov_radial_lv` |
+| `npm run check` | passed |
+| Dev app (`npm run dev`, `cov_earthing`) | rules messages: failed red, warnings amber, passed green, same layout |
+| Baseline and chart fixture update | **not done** (pending owner approval) |
+| Not run | `npm run e2e`, `npm run build-storybook`; tooltip and inspector groups not checked by hand in the app |

@@ -71,10 +71,13 @@ class Net:
         m = self.model
         m.graph_with_status = m.graph.copy()
         m.graph_source_nodes_with_status = set(m.graph_source_nodes)
-        # Earth electrodes: r_grid of the busbars at the given gnodes
+        # Earth electrodes: local electrodes of the busbars at the given gnodes
         for ekey, element in m.base_elements.items():
             if element.code == 'element_busbar':
-                element.fields['r_grid']['value'] = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
+                value = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
+                element.fields['earth_electrode']['value'] = (constants.ELECTRODE_LOCAL if value
+                                                              else constants.ELECTRODE_NONE)
+                element.fields['r_electrode']['value'] = value or 10
         return em.EarthingModel(m, project_settings(**settings))
 
 
@@ -241,17 +244,41 @@ def test_e05_pen_switching_and_e06_rcd():
 
 # TT rules E-08, E-10
 
+def tt_net(device):
+    """TT grid G1 (neutral earthed apart from the exposed parts) - B1
+    (gnode 1) - Q1 - W1 (no PE) - X1. RA at Q1 comes from B1 only."""
+    net = Net()
+    keys = {}
+    keys['G1'] = net.add(new('element_grid', ref='G1', earthing_system='TT'), 1)
+    keys['B1'] = net.add(new('element_busbar', ref='B1'), 1)
+    keys['Q1'] = net.add(device, 1, 2)
+    keys['W1'] = net.add(new('element_line_cable', ref='W1', cpe='None'), 2, 3)
+    keys['X1'] = net.add(new('element_load', ref='X1'), 3)
+    return net, keys
+
+
 def test_e08_touch_voltage_and_e10_rcd():
-    net, k = radial(trafo_system='TT', device=rccb('Q1', 0.3))
-    earthing = net.build(r_grid={2: 100, 3: 100, 4: 100})
+    net, k = tt_net(rccb('Q1', 0.3))
+    earthing = net.build(r_grid={1: 100})
     result = rules(net, earthing)
     assert k['Q1'] in result[er.E08]['pass']  # 100 x 0.3 = 30 V
     assert k['X1'] in result[er.E10]['pass']
-    earthing = net.build(r_grid={2: 200, 3: 200, 4: 200})
+    earthing = net.build(r_grid={1: 200})
     assert k['Q1'] in rules(net, earthing)[er.E08]['fail']  # 60 V
-    earthing = net.build(r_grid={2: 200, 3: 200, 4: 200}, touch_voltage_limit=25)
+    earthing = net.build(r_grid={1: 200}, touch_voltage_limit=25)
     assert k['Q1'] in rules(net, earthing)[er.E08]['fail']
-    assert k['Q1'] in rules(net, net.build())[er.E08_NV]['fail']  # RA not given
+    assert k['Q1'] in rules(net, net.build())[er.E08_NV]['fail']  # exposed parts reach no earth
+
+
+def test_tt_substation_board_is_on_the_substation_earth():
+    # TT-a (Linked): a board at the transformer LV node has its exposed
+    # parts on RE together with the neutral, so RA there includes RE
+    net, k = radial(trafo_system='TT', device=rccb('Q1', 0.3))
+    t1 = net.model.base_elements[k['T1']]
+    t1.fields['re_earth']['value'] = constants.EARTH_ELECTRODE
+    t1.fields['re_ohm']['value'] = 4
+    earthing = net.build(r_grid={2: 200})
+    assert earthing.node_ra[2] == pytest.approx(1/(1/4 + 1/200))
 
 
 def test_e10_tt_load_without_rcd():
@@ -344,11 +371,15 @@ def test_distribution_circuit_and_manual_circuit_type():
 
 # IT first fault (ADR 0037 section 4)
 
-def it_net(c_nf_per_km=300.0, leak_uf=1.0, z_imd=0.0, xn=0.0):
+def it_net(c_nf_per_km=300.0, leak_uf=1.0, z_imd=0.0, xn=0.0, r_e=10):
+    """Grid - T1 (IT, substation earth RE = ``r_e``) - B1 (gnode 2) - Q1 -
+    W1. The exposed parts at B1 are on RE, so RA at B1 is RE (in parallel
+    with any busbar electrode given to ``build``)."""
     net = Net()
     net.add(new('element_grid', ref='G1'), 1)
     t1 = net.add(new('element_transformer', ref='T1', earthing_system='IT', it_c_leak_uf=leak_uf,
-                     z_imd_ohm=z_imd, xn_ohm=xn), 1, 2)
+                     z_imd_ohm=z_imd, neutral_earthing='Impedance' if xn else 'Isolated', xn_ohm=xn,
+                     re_earth=constants.EARTH_ELECTRODE, re_ohm=r_e), 1, 2)
     b1 = net.add(new('element_busbar', ref='B1'), 2)
     net.add(mcb('Q1', 32), 2, 3)
     cable = new('element_line_custom', ref='W1')
@@ -362,7 +393,7 @@ def it_net(c_nf_per_km=300.0, leak_uf=1.0, z_imd=0.0, xn=0.0):
 
 def test_it_first_fault_capacitance_only():
     net, t1, b1 = it_net()
-    earthing = net.build(r_grid={2: 10})
+    earthing = net.build()
     result = earthing.it_first_fault(50, lambda node: 0.4)[b1]
     c_uf = 300*0.5*2*1e-3 + 1.0
     assert result['c_total_uf'] == pytest.approx(c_uf)
@@ -373,8 +404,8 @@ def test_it_first_fault_capacitance_only():
 
 
 def test_it_first_fault_with_imd_and_neutral_impedance():
-    net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0, z_imd=1000, xn=2000)
-    earthing = net.build(r_grid={2: 5})
+    net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0, z_imd=1000, xn=2000, r_e=5)
+    earthing = net.build()
     result = earthing.it_first_fault(50, lambda node: 0.4)[b1]
     y = 1/1000 + 1/(2000j)
     assert result['id_a'] == pytest.approx((400/math.sqrt(3))/abs(1/y + 5))
@@ -384,25 +415,29 @@ def test_it_first_fault_c0_preferred_and_not_verifiable():
     net, t1, b1 = it_net(leak_uf=0)
     cable = [e for e in net.model.base_elements.values() if e.code == 'element_line_custom'][0]
     cable.fields['c0g_nf_per_km']['value'] = 100
-    earthing = net.build(r_grid={2: 10})
+    earthing = net.build()
     assert earthing.it_first_fault(50, lambda node: 0.4)[b1]['c_total_uf'] == pytest.approx(0.1)
     net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0)
-    earthing = net.build(r_grid={2: 10})
+    earthing = net.build()
     earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
     assert earthing.it_results[b1]['id_a'] is None
     assert b1 in rules(net, earthing)[er.E11_NV]['fail']
-    # RA not given: not verifiable either
+    # A board whose exposed parts reach no earth (behind W1 without a
+    # return conductor, no electrode): not verifiable either
     net, t1, b1 = it_net()
+    b2 = net.add(new('element_busbar', ref='B2'), 4)
     earthing = net.build()
-    assert earthing.it_first_fault(50, lambda node: 0.4)[b1]['id_a'] is None
+    assert earthing.node_ra[4] is None
+    assert earthing.it_first_fault(50, lambda node: 0.4)[b2]['id_a'] is None
 
 
 def test_e11_touch_voltage():
     net, t1, b1 = it_net()
-    earthing = net.build(r_grid={2: 10})
+    earthing = net.build()
     earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
     assert b1 in rules(net, earthing)[er.E11]['pass']  # about 0.28 A x 10 ohm
-    earthing = net.build(r_grid={2: 300})  # about 0.27 A x 300 ohm
+    net, t1, b1 = it_net(r_e=300)
+    earthing = net.build()  # about 0.27 A x 300 ohm
     earthing.it_results = earthing.it_first_fault(50, lambda node: 0.4)
     assert b1 in rules(net, earthing)[er.E11]['fail']
 

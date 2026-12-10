@@ -162,12 +162,20 @@ class _Simple:
         self.fields = {k: {'value': v} for k, v in values.items()}
 
 
-def _network(cables, r_grid_board=10):
-    """Grid (r_b 0) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
+def _busbar(r_electrode):
+    """Busbar with a local electrode (none for 0)"""
+    if not r_electrode:
+        return _Simple('element_busbar', earth_electrode='No local electrode', r_electrode=10)
+    return _Simple('element_busbar', earth_electrode='Local electrode', r_electrode=r_electrode)
+
+
+def _network(cables, r_grid_board=10, system='Default'):
+    """Grid (solidly earthed) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
 
     net = NetworkModel(type('Project', (), {'drawing_models': []})())
-    net.base_elements = {('0', 'g'): _Simple('element_grid', r_b=0, in_service=True),
-                         ('0', 'b2'): _Simple('element_busbar', r_grid=r_grid_board)}
+    net.base_elements = {('0', 'g'): _Simple('element_grid', neutral_earthing='Solid', rb_ohm=1, in_service=True,
+                                             earthing_system=system),
+                         ('0', 'b2'): _busbar(r_grid_board)}
     net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}
     for i, (u, w, element) in enumerate(cables):
         key = ('0', 'w%d' % i)
@@ -271,12 +279,13 @@ def test_screened_cable_impedances(laying):
     assert cable.fields['cpe_sc_current_rating']['value'] > 0
 
 
-def test_screens_not_bonded_at_both_ends_give_an_earth_return():
-    for bonding in ('Single point', 'Cross-bonded'):
-        cable = _custom(7, bonding=bonding)
-        assert cable.return_path_section(F, RHO).kind == EARTH
-        assert cable.fields['cpe_sc_current_rating']['value'] == 0
-    assert _custom(6, cpe='Ground return').return_path_section(F, RHO).kind == EARTH
+def test_return_conductor_not_connected_gives_an_earth_return():
+    cable = _custom(7, return_conductor='Not connected')
+    assert cable.return_path_section(F, RHO).kind == EARTH
+    assert cable.fields['cpe_sc_current_rating']['value'] == 0
+    assert _custom(7).return_path_section(F, RHO).kind == COUPLED
+    assert _custom(6, return_conductor='Not connected').return_path_section(F, RHO).kind == EARTH
+    assert _custom(6).return_path_section(F, RHO).kind == COUPLED
 
 
 # Earth resistivity of lines: own value for underground lines, else project value
@@ -332,20 +341,38 @@ def test_custom_line_uses_project_resistivity_and_follows_changes():
     assert custom.fields['x0g_ohm_per_km']['value'] == x0_own
 
 
-# Earth electrode resistance RA (ADR 0042)
+# Earth resistance RA: Thevenin impedance of the return layer (ADR 0042, 0043)
 
-def test_ra_follows_the_metallic_return():
+def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     pe = 'As an additional core\nin cable/ conduit'
-    # Cable without PE: the source node reaches no electrode, the board its own
-    net = _network([(1, 2, new('element_line_cable', cpe='None'))])
+    # TT grid: its neutral earth is not on the exposed parts. Without a PE
+    # the source node reaches no earth; the board has its own electrode.
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))], system='TT')
     r_a = returnpath.electrode_resistances(net, F, RHO)
-    assert r_a[1] == 0 and r_a[2] == pytest.approx(10)
-    # Cable with PE: both nodes share the board electrode
-    net = _network([(1, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
+    assert r_a[1] is None and r_a[2] == pytest.approx(10)
+    # With a PE the source node reaches the board electrode through the PE
+    cable = new('element_line_cable', cpe=pe, cpe_cross_section=16)
+    z_ss = cable.return_path_section(F, RHO, 'min').z_ss
+    net = _network([(1, 2, cable)], system='TT')
     r_a = returnpath.electrode_resistances(net, F, RHO)
-    assert r_a[1] == pytest.approx(10) and r_a[2] == pytest.approx(10)
-    # Second electrode joined by the PE: in parallel
-    net.base_elements[('0', 'b3')] = _Simple('element_busbar', r_grid=40)
+    assert r_a[1] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
+    # A second electrode at the source node, 40 Ohm: the board sees it
+    # through the PE, so it counts less than in plain parallel
+    net.base_elements[('0', 'b3')] = _busbar(40)
     net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
     r_a = returnpath.electrode_resistances(net, F, RHO)
-    assert r_a[2] == pytest.approx(1/(1/10 + 1/40))
+    assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))
+    assert r_a[2] > 1/(1/10 + 1/40)
+    # TN: the PE starts at the solidly earthed neutral
+    net = _network([(1, 2, cable)], system='TN-S')
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss)))
+
+
+def test_thevenin_ignores_parts_without_earth():
+    sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
+    result = returnpath.thevenin_to_earth([0, 1, 2, 3], [(0, 1, sec), (2, 3, Section(ZERO))], {1: 5})
+    assert result[0] == pytest.approx(abs(5 + sec.z_ss)) and result[1] == pytest.approx(5)
+    assert result[2] is None and result[3] is None
+    # An ideal earth is 0
+    assert returnpath.thevenin_to_earth([0, 1], [(0, 1, sec)], {0: 0})[0] == 0

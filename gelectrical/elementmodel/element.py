@@ -25,7 +25,7 @@ import logging, copy
 # local files import
 from ..core import constants, style
 from ..core.expressions import ExpressionNotAllowed
-from ..core.fields import get_field_dict, get_fields_trunc
+from ..core.fields import EARTHING_INPUT_CODES, get_field_dict, get_fields_trunc, update_earthing_visibility
 from ..core.geometry import rect_overlaps, rect_contains_point
 from .tooltips import tooltips
 
@@ -80,6 +80,8 @@ class ElementModel:
                 self.symbol_stale = True
             if code.startswith('earthing_system') and 'imd_provided' in self.fields:
                 self.update_earthing_fields()
+            if code in EARTHING_INPUT_CODES:
+                update_earthing_visibility(self.fields)
 
     def update_earthing_fields(self):
         """Show the IT first-fault fields of a source only when a side is set

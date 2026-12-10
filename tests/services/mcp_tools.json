@@ -163,7 +163,8 @@
      "enum": [
       "error",
       "warning",
-      "info"
+      "info",
+      "success"
      ]
     }
    }

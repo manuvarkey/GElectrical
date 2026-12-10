@@ -33,6 +33,26 @@ def print_model_field_dict(program_state):
 LINE_SOIL_RESISTIVITY = """Earth resistivity along this underground line.
 0: project value"""
 
+
+# Neutral earthing of a source winding (suffix '', '_mv' or '_lv')
+def source_neutral_tooltips(suffix='', impedance=False):
+    neutral = """<i>Isolated</i>: IT
+<i>Solid</i>: directly earthed"""
+    if impedance:
+        neutral += """
+<i>Impedance</i>: through RN and XN"""
+    return {
+        'neutral_earthing' + suffix: neutral,
+        'neutral_body' + suffix: """<i>Linked</i>: neutral earthed through the substation earth RE
+<i>Separate</i>: neutral on its own electrode RB""",
+        're_earth' + suffix: """Substation earth: HV side earth and source body.
+<i>Ideal</i>: zero resistance""",
+        're_ohm' + suffix: 'Resistance of the substation earth electrode.',
+        'rb_earth' + suffix: """Neutral earth, separate from RE.
+<i>Ideal</i>: zero resistance""",
+        'rb_ohm' + suffix: 'Resistance of the neutral earth electrode.',
+    }
+
 tooltips = {
 'element_switch': {
 'ref': '',
@@ -111,8 +131,9 @@ tooltips = {
 'n_btm': 'Number of connection points at bottom',
 'width': 'Width of each bay',
 'DF': 'Diversity factor of the bus, for <b>Power flow with diversity</b> only.',
-'r_grid': """Earth electrode resistance at this busbar; at a source busbar, the source electrode RB.
-0: none or not known""",
+'earth_electrode': """<i>No local electrode</i>: earthed only through the return conductors
+<i>Local electrode</i>: electrode at this busbar""",
+'r_electrode': 'RA on LV busbars, RE above 1 kV.',
 'earthing_system': """Earthing system at this busbar.
 <i>Inherit</i>: from upstream
 <i>TN-C-S</i>: PEN split point
@@ -133,8 +154,10 @@ tooltips = {
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
-'r_b': """Earth electrode resistance of the source neutral.
-0: solidly earthed""",
+'neutral_earthing': """<i>Isolated</i>: IT
+<i>Solid</i>: ideal earth, for example a neutral earthed at many points
+<i>Electrode</i>: earthed through RB""",
+'rb_ohm': 'Resistance of the neutral earth electrode.',
 'earthing_system': """Earthing system of the supplied installation.
 <i>Default</i>: project setting
 <i>TN-C-S</i>: utility PEN (for example PME) split at the origin""",
@@ -183,7 +206,9 @@ tooltips = {
 'tap_pos': '',
 'tap_step_percent': '',
 'oltc': '',
-'xn_ohm': """LV neutral earthing impedance; in IT the intentional neutral impedance. 0: none.""",
+'rn_ohm': 'Resistance of the neutral earthing impedance.',
+'xn_ohm': 'Reactance of the neutral earthing impedance.',
+**source_neutral_tooltips(impedance=True),
 'dcurve': '',
 'earthing_system': """Earthing system of the supplied installation.
 <i>Default</i>: project setting
@@ -222,6 +247,8 @@ tooltips = {
 <i>Default</i>: project setting""",
 'earthing_system_lv': """Earthing system supplied by the LV winding.
 <i>Default</i>: project setting""",
+**source_neutral_tooltips('_mv'),
+**source_neutral_tooltips('_lv'),
 'imd_provided': """IT windings supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
 'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
 0: none or not known""",
@@ -340,6 +367,8 @@ Ch: harmonics""",
 'type_of_cable': '',
 'cpe': """Protective conductor run with each cable.
 <i>None</i>: no conductor, earth return""",
+'return_conductor': """<i>Connected at both ends</i>: carries the earth fault current back
+<i>Not connected</i>: earth return only""",
 'armour_material': '',
 'armour_cross_section': '',
 'cpe_material': '',
@@ -391,15 +420,16 @@ Ch: harmonics""",
 'dims_d1': '',
 'dims_d2': '',
 'dims_d3': '',
-'cpe': '',
+'cpe': """<i>Neutral (PEN)</i>: neutral is a PEN and carries the earth fault current back
+<i>None (earth return)</i>: earth return only""",
+'return_conductor': """Armour or screens.
+<i>Connected at both ends</i>: carry the earth fault current back (also cross-bonded)
+<i>Not connected</i>: earth return only""",
 'armour_material': '',
 'armour_cross_section': '',
 'screen_material': '',
 'screen_cross_section': 'Screen cross-section of one core',
 'screen_dia': 'Mean diameter of the metallic screen',
-'bonding': """Screen bonding.
-<i>Both ends</i>: screens return earth fault current
-<i>Single point</i>, <i>Cross-bonded</i>: earth return only""",
 'user_df': 'Additional derating factor',
 },
 'element_line_bus': {
@@ -485,6 +515,7 @@ Ch: harmonics""",
 0: none or not known""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
 'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
+**source_neutral_tooltips(),
 },
 'element_async_motor_3ph': {
 'ref': '',

@@ -27,9 +27,15 @@ from html import escape
 
 # local files import
 from ..core import constants
+from ..core.fields import source_earth_resistance, substation_earth_resistance
 
 # Get logger object
 log = logging.getLogger(__name__)
+
+# Kinds of earth connection, see NetworkModel.earth_entries()
+EARTH_NEUTRAL = 'neutral'            # source neutral earth, neutral joined to the return conductors
+EARTH_NEUTRAL_ONLY = 'neutral only'  # source neutral earth, exposed parts earthed apart (TT, IT)
+EARTH_ELECTRODE = 'electrode'        # electrode of the return layer
 
 
 class Raw(object):
@@ -559,16 +565,124 @@ class NetworkModel:
         return results
 
     def node_electrodes(self):
-        """``{gnode: R}``: earth electrode resistance at each node (Ohm).
-
-        The electrode is the busbar ``r_grid`` field; several busbars on one
-        node are taken in parallel. Nodes without an electrode are left out."""
+        """``{gnode: R}``: earth electrode of the return layer at each node
+        (Ohm, 0: ideal earth), the entries of kind ``'electrode'`` of
+        :meth:`earth_entries`. Several electrodes at one node are taken in
+        parallel; an ideal one makes the node ideally earthed. Nodes without
+        an electrode are left out."""
         results = dict()
-        for gnode, ekeys in self.busbars_by_node().items():
-            values = [self.base_elements[ekey].fields['r_grid']['value'] for ekey in ekeys]
-            values = [value for value in values if value]
+        for gnode, entries in self.earth_entries().items():
+            values = [r for _ekey, r, kind in entries if kind == EARTH_ELECTRODE]
             if values:
-                results[gnode] = 1/sum(1/value for value in values)
+                results[gnode] = 0 if 0 in values else 1/sum(1/value for value in values)
+        return results
+
+    def busbar_electrode_entries(self, ekey):
+        """``[R]`` of a busbar with a local electrode, else ``[]``"""
+        fields = self.base_elements[ekey].fields
+        if 'earth_electrode' not in fields or fields['earth_electrode']['value'] != constants.ELECTRODE_LOCAL:
+            return []
+        value = fields['r_electrode']['value'] or 0
+        return [value] if value > 0 else []
+
+    def source_windings(self):
+        """``[(gnode, ekey, suffix)]``: each source winding that feeds a node
+        and has neutral earthing inputs: grids and generators at their node,
+        transformer secondary windings at their winding node. ``suffix`` is
+        the field suffix ('' or '_mv'/'_lv')."""
+        results = []
+        for ekey, element in sorted(self.base_elements.items()):
+            gnodes = self.element_nodes(ekey)
+            if element.code in ('element_grid', 'element_generator') and gnodes:
+                results.append((gnodes[0], ekey, ''))
+            elif element.code == 'element_transformer' and len(gnodes) == 2:
+                results.append((gnodes[1], ekey, ''))
+            elif element.code == 'element_transformer3w' and len(gnodes) == 3:
+                results.append((gnodes[1], ekey, '_mv'))
+                results.append((gnodes[2], ekey, '_lv'))
+        return results
+
+    def source_earths(self, default_system='TN-S'):
+        """``{gnode: [(ekey, R, bonded)]}``: the resistance through which each
+        earthed source winding at a node is earthed (0: ideal earth), from
+        :meth:`earth_entries`. ``bonded`` is True if the neutral is joined to
+        the return conductors at the source (:data:`EARTH_NEUTRAL`). Windings
+        with an isolated neutral are left out."""
+        results = dict()
+        for gnode, entries in self.earth_entries(default_system).items():
+            for ekey, r, kind in entries:
+                if kind in (EARTH_NEUTRAL, EARTH_NEUTRAL_ONLY):
+                    results.setdefault(gnode, []).append((ekey, r, kind == EARTH_NEUTRAL))
+        return results
+
+    def winding_system(self, ekey, suffix, default_system):
+        """Earthing system set on a source winding, *Default* resolved"""
+        value = self.base_elements[ekey].fields.get('earthing_system' + suffix, {}).get('value')
+        return default_system if value in (None, constants.EARTHING_DEFAULT) else value
+
+    def earth_entries(self, default_system='TN-S'):
+        """``{gnode: [(ekey, R, kind)]}``: every earth connection entered in
+        the project, per node (ADR 0043). R is in Ohm, 0 for an ideal earth.
+        ``default_system`` replaces *Default* on the sources.
+
+        The exposed parts of the equipment in a substation are always on its
+        earth RE (IEC 60364-4-44 442). Kinds:
+
+        * :data:`EARTH_NEUTRAL`: a source neutral earth, with the neutral
+          joined to the return conductors at the source: *Linked* (neutral
+          and bodies share RE) or a TN system (the PE starts at the neutral);
+        * :data:`EARTH_NEUTRAL_ONLY`: a source neutral earth RB with the
+          exposed parts earthed apart: *Separate* in TT or IT, and a grid in
+          TT. RE of the winding is then an electrode at the node;
+        * :data:`EARTH_ELECTRODE`: an electrode of the return layer.
+
+        Entries:
+
+        * busbar *Local electrode*: electrode;
+        * grid: RB (*Electrode*) or 0 (*Solid*); none if *Isolated*;
+        * transformer winding and generator: RE (*Linked*) or RB
+          (*Separate*). With an *Isolated* neutral, RE earths the exposed
+          parts only: electrode;
+        * two-winding transformer: RE also as electrode at the HV node, so
+          an HV earth fault there flows into it.
+
+        Not modelled (backlog E07): the body earth RE of a generator with a
+        *Separate* neutral in TN, and RE of a three-winding transformer at
+        its HV node."""
+        results = dict()
+
+        def add(gnode, ekey, value, kind):
+            if value is not None:
+                results.setdefault(gnode, []).append((ekey, value, kind))
+
+        # Step 1: busbar electrodes
+        for gnode, ekeys in self.busbars_by_node().items():
+            for ekey in ekeys:
+                for value in self.busbar_electrode_entries(ekey):
+                    add(gnode, ekey, value, EARTH_ELECTRODE)
+
+        # Step 2: source windings: the neutral earth, and RE on the exposed
+        # parts where they are not on the neutral
+        for gnode, ekey, suffix in self.source_windings():
+            fields = self.base_elements[ekey].fields
+            neutral = source_earth_resistance(fields, suffix)
+            r_e = substation_earth_resistance(fields, suffix)
+            if neutral is None:  # isolated
+                add(gnode, ekey, r_e, EARTH_ELECTRODE)
+                continue
+            system = self.winding_system(ekey, suffix, default_system)
+            linked = fields.get('neutral_body' + suffix, {}).get('value') == constants.NEUTRAL_BODY_LINKED
+            if linked or system in constants.EARTHING_TN_SYSTEMS:
+                add(gnode, ekey, neutral, EARTH_NEUTRAL)
+            else:
+                add(gnode, ekey, neutral, EARTH_NEUTRAL_ONLY)
+                add(gnode, ekey, r_e, EARTH_ELECTRODE)
+
+        # Step 3: substation earth RE at the HV node of two-winding transformers
+        for ekey, element in sorted(self.base_elements.items()):
+            gnodes = self.element_nodes(ekey)
+            if element.code == 'element_transformer' and len(gnodes) == 2:
+                add(gnodes[0], ekey, substation_earth_resistance(element.fields), EARTH_ELECTRODE)
         return results
 
     def zone_graph(self, ignore_disabled=False, cut_codes=constants.TRAFO_ELEMENT_CODES):

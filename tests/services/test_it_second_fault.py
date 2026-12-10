@@ -15,6 +15,9 @@ CPE_CORE = 'As an additional core\nin cable/ conduit'
 C_MIN = 0.95  # IEC 60909-0 Table 1, LV with 6 % tolerance
 
 
+BOARD_RA = {'earth_electrode': 'Local electrode', 'r_electrode': 20}
+
+
 def _project(tmp_path, trafo=None, board_bus=None, device=None, **cable_fields):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
@@ -28,8 +31,11 @@ def _project(tmp_path, trafo=None, board_bus=None, device=None, **cable_fields):
         b = Builder(runtime)
         b.chain((96, 40), [
             ('element_grid', dict(ref='G1')),
-            ('element_transformer', dict(ref='T1', earthing_system='IT', imd_provided=True, **(trafo or {}))),
-            ('element_busbar', dict(ref='B1', n_btm=1, r_grid=10)),
+            # Substation earth RE = 10 Ohm, neutral isolated (IT)
+            ('element_transformer', dict(ref='T1', earthing_system='IT', imd_provided=True,
+                                         **{'neutral_earthing': 'Isolated', 're_earth': 'Electrode', 're_ohm': 10,
+                                            **(trafo or {})})),
+            ('element_busbar', dict(ref='B1', n_btm=1)),
             mcb('Q1', 63, poles='TP'),
             cable('W1', 16, **cable_fields),
             ('element_busbar', dict(ref='B2', n_btm=1, **(board_bus or {}))),
@@ -99,9 +105,9 @@ def test_interconnected_without_neutral(tmp_path):
     expected = C_MIN*0.415/(2*_z_s(result))
     # (impedance results are shown to 4 decimals)
     assert result['ikss_ka_2nd_min']['value'] == pytest.approx(expected, rel=1e-3)
-    # Same loop as the L-G fault of the TN-like metallic return: sqrt(3)/2
-    assert result['ikss_ka_2nd_min']['value'] == pytest.approx(
-        math.sqrt(3)/2*result['ikss_ka_1ph_min']['value'], rel=1e-6)
+    # The first fault has no earth return (isolated neutral): L-G current 0
+    assert result['ikss_ka_1ph_min']['value'] == 0
+    assert result['lg_return_path']['value'] == 'Isolated neutral'
     rules = _rules(messages)
     assert _status(rules, E17, 'W1') == 'Passed'
     assert _status(rules, E17, 'X1') == 'Passed'
@@ -124,7 +130,7 @@ def test_interconnected_with_distributed_neutral(tmp_path):
 def test_groups_with_separate_electrodes(tmp_path):
     # No protective conductor in W1: the board's exposed parts are earthed
     # through their own electrode RA = 20 Ohm
-    model = _project(tmp_path, board_bus={'r_grid': 20}, cpe='None')
+    model = _project(tmp_path, board_bus=BOARD_RA, cpe='None')
     result, _refs, messages = _run(model)
     assert result['it_exposed_parts']['value'] == 'In groups'
     # Source neutral solidly earthed: the loop closes through RA only
@@ -141,7 +147,7 @@ def test_groups_with_separate_electrodes(tmp_path):
 
 
 def test_groups_with_rcd(tmp_path):
-    model = _project(tmp_path, board_bus={'r_grid': 20}, device=rcd('Q2', 'RCBO', 0.03, 16, poles='TP'),
+    model = _project(tmp_path, board_bus=BOARD_RA, device=rcd('Q2', 'RCBO', 0.03, 16, poles='TP'),
                      cpe='None')
     _result, _refs, messages = _run(model)
     # RA*IΔn = 20*0.03 = 0.6 V
@@ -150,5 +156,5 @@ def test_groups_with_rcd(tmp_path):
 
 def test_neutral_earthing_reactor_not_in_the_loop(tmp_path):
     without, _, _ = _run(_project(tmp_path / 'a', cpe=CPE_CORE, cpe_cross_section=16))
-    result, _, _ = _run(_project(tmp_path / 'b', trafo={'xn_ohm': 50}, cpe=CPE_CORE, cpe_cross_section=16))
+    result, _, _ = _run(_project(tmp_path / 'b', trafo={'neutral_earthing': 'Impedance', 'xn_ohm': 50}, cpe=CPE_CORE, cpe_cross_section=16))
     assert result['ikss_ka_2nd_min']['value'] == pytest.approx(without['ikss_ka_2nd_min']['value'], rel=1e-3)

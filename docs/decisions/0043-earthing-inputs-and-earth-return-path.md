@@ -1,8 +1,9 @@
 # 0043. Earthing inputs and nodes without an earth return path
 
-- Status: Accepted (owner, 2026-12-10); implementation next
-  ([backlog](../backlog.md) E06). An earlier prototype of decision 6 is
-  not reused.
+- Status: Accepted (owner, 2026-12-10); implemented 2026-12-10 on
+  `feat/earthing-inputs` ([backlog](../backlog.md) E06), baseline update
+  pending owner approval. An earlier prototype of decision 6 is not
+  reused. See the implementation notes at the end.
 - Date: 2026-12-10
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md) (its implementation
@@ -286,3 +287,102 @@ decision 6, cross-bonded cables, and OH lines with CPE *Neutral* (decision 5).
   solver tie carrying no current for faults elsewhere.
 - Service test of a full analysis with *No earth return path*.
 - Field and migration tests for each row of the migration table.
+
+## Implementation notes (2026-12-10)
+
+**Field codes** (new codes where the meaning changed, project format §4):
+
+| Element | Fields |
+| --- | --- |
+| Busbar | `earth_electrode` (*No local electrode*, *Local electrode*), `r_electrode` |
+| Grid | `neutral_earthing` (*Isolated*, *Solid*, *Electrode*), `rb_ohm` |
+| Transformer, generator | `neutral_earthing`, `neutral_body` (*Linked*, *Separate*), `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; two-winding transformer also `rn_ohm`, `xn_ohm` (code kept) |
+| Three-winding transformer | the source fields with suffix `_mv` and `_lv` |
+| IEC LT cable, custom cables (types 6–8) | `return_conductor` (*Connected at both ends*, *Not connected*) |
+| Custom OH lines with a neutral (types 3–5) | `cpe` (*Neutral (PEN)*, *None (earth return)*) |
+
+Resistances must be above 0 (`core.fields.positive_number`). Hidden fields
+keep their values (`core.fields.update_earthing_visibility`).
+
+**Choices made while implementing**, as revised in the owner review of
+2026-12-10 (correct analysis first, AGENTS.md rule 4):
+
+1. *Impedance* (RN, XN) is offered on two-winding transformers only;
+   pandapower has no neutral impedance for generators and three-winding
+   transformers, so they offer *Isolated* and *Solid* (backlog C17). RN
+   goes to pandapower as `rn_ohm` (only when not 0, so pandapower's input
+   of other transformers is unchanged).
+2. **Isolated neutral: no earth-fault current.** A zone fed only by
+   sources with an isolated neutral has no earth return for a first fault:
+   *Isc (L-G)* is 0 with the basis *Isolated neutral*, and no earth current
+   or EPR is reported. Its small capacitive current is the IT first fault
+   (E-11, `it_first_fault`). The IT second fault keeps its own calculation
+   (ADR 0039: pandapower impedances with the source solidly earthed) and
+   does not use the L-G value. These nodes are not listed by the
+   no-return warning, as they are expected to have no earth return.
+   (Superseded: the first implementation still earthed an isolated
+   neutral through RE, which only kept the old, non-physical numbers.)
+3. **RE is the substation earth** (IEC 60364-4-44 §442): it earths the
+   exposed parts at the source and, for a two-winding transformer, is also
+   an electrode at the HV node, so an HV earth fault there flows into it
+   and E-14/E-15 see its EPR. The neutral is earthed through RE (*Linked*)
+   or RB (*Separate*). A neutral is *bonded* to the return conductors at
+   the source when *Linked* or in a TN system (the PE starts at the
+   neutral). It is *unbonded* for *Separate* in TT or IT, and for a grid
+   in TT: RB then earths the neutral (phase side) only, RE earths the
+   exposed parts at the node, and a fault returns through earth, RA and RB.
+   With an isolated neutral RE earths the exposed parts. Not modelled
+   (backlog E07): RE of a three-winding transformer at its HV node, the body
+   earth of a generator with a *Separate* neutral in TN, and the stress
+   voltages U1, U2 of *Separate* arrangements. E-15 applies only to
+   *Linked* windings.
+4. Several source windings or a busbar electrode at one node: an ideal earth
+   on any of them makes the node ideally earthed; electrodes are in
+   parallel. The migration splits a busbar electrode between n windings at
+   one node as n×R each, which keeps the old resistance; E-19 then asks
+   for one combined entry. E-19 counts a transformer RE at its HV node too.
+5. **RA is the Thevenin impedance** of the return layer seen from the node:
+   the return conductors (Z_ss with their earth terms), the electrodes and
+   the bonded source neutrals, conductors at fault temperature (minimum
+   case). A far electrode counts less than a near one. An unbonded neutral
+   earth is not part of RA. A node whose exposed parts reach no earth has
+   no RA (None, E-08/E-11/E-18 *not given*). This replaces the parallel
+   sum of ADR 0042.
+6. E-14 is reported on the element that holds the electrode (busbar or
+   source); its rule now matches sources as well as busbars (before, an
+   electrode held by a source above 1 kV was never reported).
+7. E-21 checks every line with a PEN: the IEC LT cable with CPE *Neutral*
+   and custom OH lines with CPE *Neutral (PEN)*. It warns where such a line
+   feeds a TN-S, TT or IT system, which is a real inconsistency of the data.
+8. The no-return message (warning) lists the busbars, lines and loads at
+   the nodes concerned, since most such nodes have no busbar.
+9. Nodes that pandapower leaves without a result (NaN, no supply) keep it
+   and get no *No earth return path* label.
+10. Defaults and migration (owner, 2026-12-10): new transformers have RE
+    *Ideal* and *Linked*; the migration keeps *Linked*, RE *Ideal* for a
+    version 0 transformer without a busbar electrode. RE *Ideal* now also
+    earths the HV node ideally. The sample and test projects are reviewed
+    once the analysis has stabilised (backlog R06).
+
+**Before and after** (all 18 baseline projects against the last approved
+baseline; every other result unchanged within the baseline tolerances):
+
+| Project | Node | I_k1 max / min before (kA) | After |
+| --- | --- | --- | --- |
+| `cov_radial_lv` | behind W2 (X2) | 1.165 / 0.753 | 0 / 0, *No earth return path*; disconnection rules fail for W2 and X2 |
+| `cov_earthing` | IT zone (3 nodes below T2) | 26.888 / 21.453 (2 nodes), 1.343 / 0.783 | 0 / 0, *Isolated neutral* |
+| `cov_earthing` | X4, X5 | 0.0050 / 0.0045 each | 0 / 0, *No earth return path*; EPR received at B4 250 V → 0 |
+| `sample` | 2 nodes behind W1 | 5.364 / 2.937 each | unchanged, now through the ideal RE of the transformer at the end of W1 (*Return path model*) |
+| `kerala_inspectorate_sample` | B1 behind W1 | 5.776 / 4.798 | unchanged, as `sample` |
+| `cov_multisheet` | transformer HV node | no EPR | EPR and earth current 0 (ideal RE) |
+
+RA: TN nodes now have the impedance of their PE path to the source (for
+example 0.03 to 0.09 Ω in the coverage projects, before 0, read as "not
+given"); nodes whose exposed parts reach no earth have none; RA of
+`cov_multisheet` rises slightly (9.0909 → 9.09 to 9.19 Ω) with the PE in
+series. No other result moves with RA.
+
+Rules: E-20 passes on the sources of every project. E-21 warns in 11
+projects (IEC cables with CPE *Neutral* in TN-S systems). New E-19 failures:
+T1 with B3 and T2 with T3 (`cov_earthing`). The no-return warning lists W2,
+X2 (`cov_radial_lv`) and W5, X4, W6, X5 (`cov_earthing`).

@@ -76,7 +76,7 @@ RESULT_FIELD = _obj({
 }, required=('code', 'caption', 'value'))
 
 MESSAGE = _obj({
-    'category': STR, 'severity': {'enum': ['error', 'warning', 'info']}, 'text': STR,
+    'category': STR, 'severity': {'enum': ['error', 'warning', 'info', 'success']}, 'text': STR,
     'uids': {'type': 'array', 'items': UID}, 'nodes': {'type': 'array', 'items': STR},
     'node_uids': {'type': 'array', 'items': UID},
 }, required=('category', 'severity', 'text', 'uids', 'nodes'))

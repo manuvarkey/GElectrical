@@ -400,7 +400,11 @@ function options(field: EuiFieldSchema): { label: string; value: string }[] {
 
 const rows = computed(() => {
   const query = filter.value.trim().toLowerCase();
-  const visible = props.fields.filter((field) => field.enabled !== false);
+  const enabled = props.fields.filter((field) => field.enabled !== false);
+  // A heading shows only when a visible field follows it before the next heading
+  const visible = enabled.filter(
+    (field, index) => field.type !== "heading" || (enabled[index + 1] && enabled[index + 1]!.type !== "heading"),
+  );
   const matched = query
     ? visible.filter((field) => field.type !== "heading" && field.caption.toLowerCase().includes(query))
     : visible;

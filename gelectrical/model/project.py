@@ -34,6 +34,7 @@ from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
 from .earthing import EarthingModel
+from ..persistence import migrations
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -489,11 +490,13 @@ class ProjectModel:
         """Run line to ground short circuit calculation"""
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
+            earthing_settings = self.get_project_fields(page='Earthing')
             self.powermodel.run_linetoground_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'], 
                                                     r_fault_ohm=sim_settings['r_fault_ohm']['value'], 
                                                     x_fault_ohm=sim_settings['x_fault_ohm']['value'],
                                                     show_impedances=sim_settings['show_impedances']['value'],
-                                                    soil_resistivity=self.get_project_fields(page='Earthing')['soil_resistivity']['value'])
+                                                    soil_resistivity=earthing_settings['soil_resistivity']['value'],
+                                                    default_earthing_system=earthing_settings['default_earthing_system']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:
@@ -855,6 +858,10 @@ class ProjectModel:
             self.report = copy.deepcopy(document.get('proj_report'))
             self.notify('fields_changed', fields=self.fields)
             self.loadprofiles = pages['proj_loadprofiles.json']
+            # Version 0 files: element fields of version 1 (ADR 0043)
+            version_0 = document.get('_file_version') == constants.PROJECT_FILE_VER_0
+            if version_0:
+                pages = migrations.migrate_v0_to_v1(document, pages)
             slno = 0
             for page_name, page in pages.items():
                 if page_name.startswith('proj_drawing_page_'):
@@ -862,6 +869,8 @@ class ProjectModel:
                         self.append_page()
                     self.drawing_models[slno].set_model(page)
                     slno += 1
+            if version_0:
+                migrations.finish_v0_to_v1(self)
         else:
             return False
         # Switch to first page

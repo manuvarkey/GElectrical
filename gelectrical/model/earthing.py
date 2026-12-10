@@ -36,7 +36,7 @@ This module works on a built :class:`NetworkModel` and imports no GUI code.
 * Which nodes and inputs do the IT second-fault checks use, and how long
   does an earth fault last (for the earth potential rise checks)?
 
-The earthing rules (E-01 to E-18) that use these answers are in
+The earthing rules (E-01 to E-21) that use these answers are in
 :mod:`earthingrules`.
 """
 
@@ -117,6 +117,7 @@ class EarthingModel:
         self.it_results = dict()  # busbar or source ekey -> IT first fault result
         self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
+        self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
         self._node_voltage = None  # function gnode -> kV, set by update_results
 
         self.resolve()
@@ -256,9 +257,11 @@ class EarthingModel:
 
     @functools.cached_property
     def node_ra(self):
-        """``{gnode: RA}``: earth electrode resistance of the exposed parts
-        at each node (see :func:`returnpath.electrode_resistances`)"""
-        return returnpath.electrode_resistances(self.network, self.frequency_hz, self.settings['soil_resistivity'])
+        """``{gnode: RA}``: earth resistance of the exposed parts at each
+        node, None where they reach no earth (see
+        :func:`returnpath.electrode_resistances`)"""
+        return returnpath.electrode_resistances(self.network, self.frequency_hz, self.settings['soil_resistivity'],
+                                                self.default_system)
 
     def node_voltage(self, gnode):
         """Nominal voltage (kV) of a node from the last results update"""
@@ -386,9 +389,9 @@ class EarthingModel:
                 if z_imd > 0:
                     admittance += 1/z_imd
                 if element.code == 'element_transformer':
-                    xn = element.fields['xn_ohm']['value'] or 0
-                    if xn > 0:
-                        admittance += 1/(1j*xn)
+                    z_n = element.neutral_impedance()
+                    if z_n:
+                        admittance += 1/z_n
             c_total_uf = c_lines_nf*1e-3 + c_leak_uf
             admittance += 1j*3*omega*c_total_uf*1e-6
             vn_kv = next((node_voltage(node) for node in sorted(it_nodes) if node_voltage(node)), None)
@@ -400,9 +403,9 @@ class EarthingModel:
 
             # Step 4: Id = U0/|Z + RA| and the touch voltage RA*Id at each point
             for ekey, node in points:
-                r_a = self.node_ra.get(node, 0)
+                r_a = self.node_ra.get(node)
                 result = {'c_total_uf': c_total_uf, 'r_a': r_a, 'id_a': None, 'u_touch_v': None}
-                if abs(admittance) > 0 and r_a > 0 and vn_kv:
+                if abs(admittance) > 0 and r_a is not None and vn_kv:
                     u0 = vn_kv*1000/math.sqrt(3)
                     i_d = u0/abs(1/admittance + r_a)
                     result['id_a'] = i_d
@@ -445,6 +448,12 @@ class EarthingModel:
         if powermodel is None:
             return
         it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
+        # Nodes with no earth return path, whose L-G current was set to 0.
+        # Zones fed only by isolated neutrals (IT first fault) are expected
+        # to have none and are not listed.
+        self.no_return_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
+                                if entry.get('basis') == returnpath.BASIS_NO_RETURN
+                                and powermodel.lg_fault_ka.get(node) == 0}
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
         if powermodel.lg_min_impedances and it_nodes:
@@ -504,7 +513,7 @@ class EarthingModel:
         # Step 1: return path of the second fault in each IT zone
         node_vn_kv = {g: value[3] for g, value in powermodel.lg_min_impedances.items()}
         paths = returnpath.it_second_fault(self.network, node_vn_kv, powermodel.f_hz,
-                                           powermodel.soil_resistivity, nodes)
+                                           powermodel.soil_resistivity, nodes, self.default_system)
 
         # Step 2: fault current from the corrected loop impedance
         for node, path in paths.items():
@@ -533,7 +542,7 @@ class EarthingModel:
         * ``it_nodes``: all IT nodes.
         * ``neutral_distributed``: IT nodes of zones whose IT source carries
           the neutral to the loads.
-        * ``neutral_impedance``: 3*Zn of the neutral earthing reactor, to
+        * ``neutral_impedance``: 3*Zn of the neutral earthing impedance, to
           remove where one transformer feeds the zone (the second fault is
           taken with the source neutral solidly earthed)."""
         net = self.network
@@ -549,9 +558,9 @@ class EarthingModel:
                 neutral_distributed |= nodes
             if len(zone['anchors']) == 1:
                 element = net.base_elements[it_anchors[0].ekey]
-                xn = element.fields['xn_ohm']['value'] if 'xn_ohm' in element.fields else 0
-                if xn:
-                    neutral_impedance.update({node: 3j*xn for node in nodes})
+                z_n = element.neutral_impedance() if hasattr(element, 'neutral_impedance') else 0
+                if z_n:
+                    neutral_impedance.update({node: 3*z_n for node in nodes})
         return it_nodes, neutral_distributed, neutral_impedance
 
     def second_fault_elements(self):

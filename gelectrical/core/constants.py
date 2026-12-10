@@ -51,8 +51,12 @@ RECTANGLE_RADIUS = 5
 PROCESS_TIMEOUT = 300 # 5 minutes
 # Timeout of auto hiding message
 MESSAGE_TIMEOUT = 10
-# String used for checking file version
-PROJECT_FILE_VER = 'GELECTRICAL_FILE_REFERENCE_VER_0'
+# String used for checking file version. Version 1 changed the earthing
+# inputs (ADR 0043); version 0 files are migrated on load
+# (persistence/migrations.py).
+PROJECT_FILE_VER_0 = 'GELECTRICAL_FILE_REFERENCE_VER_0'
+PROJECT_FILE_VER = 'GELECTRICAL_FILE_REFERENCE_VER_1'
+PROJECT_FILE_VERSIONS = (PROJECT_FILE_VER_0, PROJECT_FILE_VER)
 # Default settings
 PAGE_WIDTH = 420  # for A3
 PAGE_HEIGHT = 297  # for A3
@@ -121,6 +125,35 @@ EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')
 EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_distributed')  # Shown only for IT sources
 # Sources that define the earthing system of their zone
 EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transformer', 'element_transformer3w')
+# Earthing inputs (ADR 0043). RE: substation earth (HV side and source
+# body); RB: LV neutral earth where separate from RE; RA: earth of the
+# exposed parts of an LV installation.
+NEUTRAL_ISOLATED = 'Isolated'
+NEUTRAL_SOLID = 'Solid'
+NEUTRAL_IMPEDANCE = 'Impedance'
+NEUTRAL_ELECTRODE = 'Electrode'  # Grid only: neutral earthed through RB
+NEUTRAL_GRID_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_ELECTRODE)
+NEUTRAL_SOURCE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_IMPEDANCE)
+# Generators and three-winding transformers: pandapower has no neutral
+# impedance for them, so they offer no *Impedance* choice
+NEUTRAL_SIMPLE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
+NEUTRAL_BODY_LINKED = 'Linked'      # neutral earthed through RE
+NEUTRAL_BODY_SEPARATE = 'Separate'  # neutral has its own electrode RB
+NEUTRAL_BODY_VALUES = (NEUTRAL_BODY_LINKED, NEUTRAL_BODY_SEPARATE)
+EARTH_IDEAL = 'Ideal'
+EARTH_ELECTRODE = 'Electrode'
+EARTH_VALUES = (EARTH_IDEAL, EARTH_ELECTRODE)
+ELECTRODE_NONE = 'No local electrode'
+ELECTRODE_LOCAL = 'Local electrode'
+ELECTRODE_VALUES = (ELECTRODE_NONE, ELECTRODE_LOCAL)
+# Metallic return conductor of a line (PE, armour, screens)
+RETURN_CONNECTED = 'Connected at both ends'
+RETURN_NOT_CONNECTED = 'Not connected'
+RETURN_VALUES = (RETURN_CONNECTED, RETURN_NOT_CONNECTED)
+# CPE of an overhead line with a neutral
+OH_CPE_PEN = 'Neutral (PEN)'
+OH_CPE_NONE = 'None (earth return)'
+OH_CPE_VALUES = (OH_CPE_PEN, OH_CPE_NONE)
 CIRCUIT_TYPE_AUTO = 'Auto'
 CIRCUIT_TYPE_FINAL_SOCKETS = 'Final (socket outlets)'
 CIRCUIT_TYPE_FINAL_FIXED = 'Final (fixed equipment)'

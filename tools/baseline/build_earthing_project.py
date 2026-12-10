@@ -89,12 +89,13 @@ def build(runtime):
                               ('element_load', dict(ref='X2', supply_type='Fixed equipment'))])
     # IT supply with IMD and leakage capacitance
     b3 = source_column(b, 400, 'G2', 'T2', 'B3',
-                       {'earthing_system': 'IT', 'imd_provided': True, 'it_c_leak_uf': 1.0}, {'r_grid': 10})
+                       {'earthing_system': 'IT', 'imd_provided': True, 'it_c_leak_uf': 1.0,
+                        'neutral_earthing': 'Isolated', 're_earth': 'Electrode', 're_ohm': 10}, {})
     b.chain(b.bottom(b3, 0), [mcb('Q4', 32), cable('W4', 6), ('element_load', dict(ref='X3'))])
     # TT supply: one outgoing circuit with an RCD, one without. No protective
     # conductor back to the source (CPE None): the earth fault current returns
     # through earth (ADR 0038)
-    b4 = source_column(b, 704, 'G3', 'T3', 'B4', {'earthing_system': 'TT'}, {'r_grid': 50})
+    b4 = source_column(b, 704, 'G3', 'T3', 'B4', {'earthing_system': 'TT', 're_earth': 'Electrode', 're_ohm': 50}, {})
     b.chain(b.bottom(b4, 0), [rcd('Q5', 'RCCB', 0.3, 40), mcb('Q6', 16), cable('W5', 2.5, cpe='None'),
                               ('element_load', dict(ref='X4'))])
     b.chain(b.bottom(b4, 1), [mcb('Q7', 16), cable('W6', 2.5, cpe='None'), ('element_load', dict(ref='X5'))])

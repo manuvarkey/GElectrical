@@ -256,7 +256,9 @@ def test_coordination_of_result_nodes(runtime):
     job = runtime.call('analysis.start', {})['job']
     assert wait_job(runtime, job)['status'] == 'finished'
     nodes = runtime.call('analysis.results')['nodes']
-    node = next(n for n in nodes if any(r['code'] == 'ikss_ka_1ph_min' for r in n['results']))
+    # A node with an L-G current (nodes without an earth return path have 0
+    # and no L-G marker, ADR 0043)
+    node = next(n for n in nodes if any(r['code'] == 'ikss_ka_1ph_min' and r['value'] for r in n['results']))
     results = {r['code']: r['value'] for r in node['results']}
 
     data = runtime.call('protection.coordination', {'uids': [node['key']]})

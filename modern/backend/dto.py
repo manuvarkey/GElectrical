@@ -169,6 +169,10 @@ def result_fields(res_fields):
     return json_safe(out)
 
 
+# Severity of the rules check message groups (rulescheck.get_message_data_struct)
+RULE_SEVERITIES = ((' - Failed', 'error'), (' - Warnings', 'warning'), (' - Passed', 'success'))
+
+
 def message_list(results, key_to_uid, node_key, node_elements=None):
     """Diagnostics / rules check messages (MessageView format) as
     ``[{category, severity, text, uids, nodes, node_uids}]``. ``key_to_uid``
@@ -180,6 +184,10 @@ def message_list(results, key_to_uid, node_key, node_elements=None):
     if not results:
         return messages
     for category, items in results.items():
+        # Rules check groups set the severity: failed rules are errors,
+        # warnings stay warnings and passed rules are successes, so that
+        # the three read apart in the message view
+        rule_severity = next((value for suffix, value in RULE_SEVERITIES if category.endswith(suffix)), None)
         for item in items:
             head = item[0]
             if isinstance(head, dict):
@@ -188,6 +196,8 @@ def message_list(results, key_to_uid, node_key, node_elements=None):
             else:
                 severity = 'info'
                 text = head
+            if rule_severity:
+                severity = rule_severity
             uids, nodes, node_uids = [], [], []
             for kind, ids in (item[1] if len(item) > 1 and item[1] else []):
                 if kind == 'node':

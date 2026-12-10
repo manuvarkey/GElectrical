@@ -56,8 +56,27 @@ right).
 - Earthing (ADR 0037): `earthing_system` on grids, generators and
   transformers (`earthing_system_mv`/`_lv` on three-winding transformers;
   *Default* = project setting `default_earthing_system`); busbar
-  `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT` (own electrode,
-  `r_grid` = RA); IT sources: `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
+  `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT`; IT sources:
+  `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
+- Earth electrodes and neutral earthing (ADR 0043): busbar `earth_electrode`
+  (*No local electrode*, *Local electrode* with `r_electrode`: RA at LV, RE
+  above 1 kV); grid `neutral_earthing` (*Isolated*, *Solid*, *Electrode*
+  with `rb_ohm`); transformer and generator `neutral_earthing` (*Isolated*,
+  *Solid*, two-winding transformers also *Impedance* with `rn_ohm`,
+  `xn_ohm`), `neutral_body` (*Linked*: neutral on the substation earth RE;
+  *Separate*: own RB), `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm` (suffix
+  `_mv`/`_lv` on three-winding transformers). RE is the substation earth:
+  it earths the exposed parts at the source and, for a two-winding
+  transformer, the HV node too. *Separate* in TT or IT keeps the neutral
+  earth RB apart from the exposed parts. Enter each electrode once per
+  node. Lines: IEC cable and custom cables `return_conductor` (*Connected at
+  both ends* or *Not connected*: earth return); custom overhead lines with a
+  neutral `cpe` (*Neutral (PEN)* or *None (earth return)*). A node whose
+  return conductors reach no electrode and no source has no earth return
+  path: its L-G current is 0. A zone fed only by isolated neutrals (IT
+  first fault) also has L-G current 0 (*Isolated neutral*). RA is the
+  impedance from the exposed parts at a node to earth through the return
+  conductors and electrodes.
   Circuit breakers and fuses have `circuit_type` (Auto, final,
   distribution; overrides the class of the circuit they protect) and loads
   `supply_type` (Socket outlets, Fixed equipment) for the disconnection time.

@@ -213,7 +213,7 @@ def test_cable_resistance_at_operating_temperature():
 def test_custom_armoured_cable_zero_sequence_resistance():
     line = new('element_line_custom')
     set_values(line, laying_type=line.laying_types[6])
-    set_values(line, cpe=line.armour_list[0], armour_material='Steel', armour_cross_section=100,
+    set_values(line, return_conductor='Connected at both ends', armour_material='Steel', armour_cross_section=100,
                conductor_material='Copper', conductor_cross_section=50)
     r_ph = line.fields['r_ohm_per_km']['value']
     rho20_steel = line.conductor_delta20_dict['Steel']
