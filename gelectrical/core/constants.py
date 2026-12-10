@@ -122,6 +122,13 @@ EARTHING_SOURCE_VALUES = (EARTHING_DEFAULT, *EARTHING_SYSTEMS)
 EARTHING_OWN_SOURCE_VALUES = tuple(value for value in EARTHING_SOURCE_VALUES if value != 'TN-C-S')
 EARTHING_BUSBAR_VALUES = (EARTHING_INHERIT, 'TN-C-S', 'TT')
 EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')
+
+# Largest HV line current for an LV line to earth fault, as a fraction of the
+# LV fault current referred to the HV side by the voltage ratio (backlog C10).
+# The delta (Dyn) or zigzag (Yzn) winding passes no zero sequence current, so
+# two HV lines carry 1/sqrt(3); with an unearthed HV star (Yyn) one line
+# carries 2/3; YNyn passes the zero sequence and the full current.
+EARTH_FAULT_HV_FACTOR = {'Dyn': 3**-0.5, 'Yzn': 3**-0.5, 'Yyn': 2/3, 'YNyn': 1.0}
 EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_distributed')  # Shown only for IT sources
 # Sources that define the earthing system of their zone
 EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transformer', 'element_transformer3w')

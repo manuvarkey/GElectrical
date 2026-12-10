@@ -2563,3 +2563,12 @@ inspector, rules messages in red (failed), amber
 | Dev app (`npm run dev`, `cov_earthing`) | rules messages: failed red, warnings amber, passed green, same layout |
 | Baseline and chart fixture update | **not done** (pending owner approval) |
 | Not run | `npm run e2e`, `npm run build-storybook`; tooltip and inspector groups not checked by hand in the app |
+
+## 2026-12-11 — Transformer protection and X0 of core returns (ADR 0044)
+
+| Check | Result |
+| --- | --- |
+| Capture against the E06 capture | short-circuit currents unchanged; `pf_3ph` voltage drop and unbalance in the 6th decimal (`sample`); new node result `lg_hv_factor`; transformer protection rule outcomes unchanged; damage curves changed |
+| `tests/engine/test_transformer_protection.py` | 13 passed (C57.109 categories and curves, Dyn factor, HV side markers, X0 of reduced cores) |
+| `pixi run -e test test` | 873 passed, 13 skipped, 25 xfailed, 42 failed: the same stored-baseline comparisons as for E06 and the chart fixtures `coordination-sample-s1.json`, `coordination-radial-lv.json` |
+| Baseline and chart fixture update | **not done** (pending owner approval) |

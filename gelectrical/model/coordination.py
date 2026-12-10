@@ -35,6 +35,12 @@ ROLE_FAULT_SYM_MIN = 'fault-sym-min'
 ROLE_FAULT_SYM_MAX = 'fault-sym-max'
 ROLE_FAULT_LG_MIN = 'fault-lg-min'
 ROLE_FAULT_LG_MAX = 'fault-lg-max'
+# L-G fault current of a node seen by the protection on the HV side of its
+# transformer (node result lg_hv_factor, backlog C10)
+ROLE_FAULT_LG_HV_MIN = 'fault-lg-hv-min'
+ROLE_FAULT_LG_HV_MAX = 'fault-lg-hv-max'
+LG_HV_MARKERS = (('ikss_ka_1ph_min', ROLE_FAULT_LG_HV_MIN, 'Isc L-G min on HV side'),
+                 ('ikss_ka_1ph_max', ROLE_FAULT_LG_HV_MAX, 'Isc L-G max on HV side'))
 NODE_RESULT_MARKERS = (('ikss_ka_3ph_min', ROLE_FAULT_SYM_MIN, 'Isc sym min'),
                        ('ikss_ka_3ph_max', ROLE_FAULT_SYM_MAX, 'Isc sym max'),
                        ('ikss_ka_1ph_min', ROLE_FAULT_LG_MIN, 'Isc L-G min'),
@@ -105,6 +111,19 @@ def node_result_markers(ref, results, scale=1):
         out.append((role, {'mode': constants.GRAPH_DATATYPE_MARKER,
                            'title': 'N{} {} = {:0.2f} kA'.format(ref, caption, value),
                            'xval': [current, current], 'yval': list(MARKER_SPAN)}))
+    # Referred to a higher voltage (protection on the HV side of the node's
+    # transformer): the HV line current of an L-G fault is only the
+    # lg_hv_factor share (1/sqrt(3) for Dyn), shown as its own marker
+    factor = results.get('lg_hv_factor')
+    if scale < 1 and isinstance(factor, (int, float)) and 0 < factor < 1:
+        for code, role, caption in LG_HV_MARKERS:
+            value = results.get(code)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or value != value or value <= 0:
+                continue
+            current = value*1000*scale*factor
+            out.append((role, {'mode': constants.GRAPH_DATATYPE_MARKER,
+                               'title': 'N{} {} = {:0.2f} kA x {:0.3f}'.format(ref, caption, value, factor),
+                               'xval': [current, current], 'yval': list(MARKER_SPAN)}))
     return out
 
 
@@ -174,8 +193,11 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
         markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
         # The largest current sets the maximum short circuit duty and the
         # smallest the disconnection check; the other markers start hidden
-        currents = [model['xval'][0] for role, model in markers]
+        # The HV side markers are shown too: they are what the HV protection sees
+        hv_roles = (ROLE_FAULT_LG_HV_MIN, ROLE_FAULT_LG_HV_MAX)
+        currents = [model['xval'][0] for role, model in markers if role not in hv_roles]
         shown = {currents.index(max(currents)), currents.index(min(currents))} if currents else set()
+        shown |= {position for position, (role, _model) in enumerate(markers) if role in hv_roles}
         for position, (role, model) in enumerate(markers):
             nodes.append({'role': role, 'element': None, 'node': index, 'curve': None, 'model': model,
                           'hidden': position not in shown})

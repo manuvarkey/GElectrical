@@ -165,11 +165,17 @@ electrical_rules = {
 'Transformer loading % < 100%': ('arg1 <= 100', 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.r.loading_percent_max')),
-'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3, scale=arg2[1]/arg1[1])", 
+# Transformer protection: the HV device must clear before the damage curve
+# for both fault types. A three phase fault is referred by the voltage ratio;
+# for an LV line to earth fault the HV device sees only the
+# earth_fault_factor share (1/sqrt(3) for Dyn), so its curve shifts right
+# by 1/factor (backlog C10).
+'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=arg2[1]/arg1[1]) and "
+                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=arg2[1]/arg1[1]/arg1[2]))",
                     (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv'),
+                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv, e.earth_fault_factor'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')),
+                    ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
 'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=arg2[1]/arg1[1])", 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),

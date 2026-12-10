@@ -330,7 +330,9 @@ export interface CoordinationItem {
     | "fault-sym-min"
     | "fault-sym-max"
     | "fault-lg-min"
-    | "fault-lg-max";
+    | "fault-lg-max"
+    | "fault-lg-hv-min"
+    | "fault-lg-hv-max";
   uid: string | null;
   curve: string | null;
   model: GraphModel;

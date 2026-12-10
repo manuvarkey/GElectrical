@@ -793,6 +793,22 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
         # Impedence
 
+        def x_0_core(a_return):
+            """Zero sequence reactance (Ohm/km) with the whole return in one
+            core of the cable (neutral or CPE core) of ``a_return`` sq.mm.
+
+            For four equal cores laid up on a square the mean distance from
+            the phases to the return core equals the mean distance between
+            the phases, and the phase-return loop is 2*Z1, so X0 = 4*X1
+            (averaged over the three phases). A smaller return core has a
+            smaller geometric mean radius, which adds
+            3*(omega*mu_0/(4*pi))*ln(Ap/An) (about 0.065 Ohm/km at 50 Hz for
+            a half size core). Owner derivation, 2026-12-11 (backlog C02)."""
+            x_0 = 4*x_1
+            if Sph > 0 and a_return and a_return > 0:
+                x_0 += 3*omega*mu_0/(4*math.pi)*1000*math.log(Sph/a_return)
+            return x_0
+
         def impedances(t_w, t_a):
             """Resistances and zero sequence reactances (Ohm/km) with the
             phase, core CPE and armour at t_w and an external CPE at t_a"""
@@ -800,9 +816,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
             # Positive sequence
             r_1 = r_ph
-            # Zero sequence for neutral return
+            # Zero sequence for neutral return: R0 = R1 + 3*Rn, X0 from the
+            # core geometry (neutral of neutral_xsec times the phase size)
             r_0n = r_ph + 3*r_n
-            x_0n = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+            x_0n = x_0_core(Sph*neutral_xsec_times)
             # Zero sequence for ground return
             if code_cpe == 0:
                 # As per IEC 60909-2 eq.(1 & 3) following equation for earth return path can be derived
@@ -817,8 +834,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                [(3.5,None), "${int(length_km*1000)}m", True],
                                [(3.5,None), "${name}", True]]
             elif code_cpe == 1:
+                # PEN: the neutral core carries the return
                 r_0 = r_ph + 3*r_n
-                x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+                x_0 = x_0n
                 self.text_model = [[(3.5,1), "${ref}", True],
                                [(3.5,None), "${parallel}#${designation}", True],
                                [(3.5,None), "PEN", True],
@@ -829,7 +847,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                 resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
                 resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_w)/(B_cpe+20)
                 r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
-                x_0 = x_1 + 3*x_1  # Nuetral reactance contribution to loop assumed same as phase
+                # Additional core in the cable: the CPE core carries the return
+                x_0 = x_0_core(cpe_cross_section)
                 mat_code = self.material_code[cpe_material]
                 ins_code = self.insulation_code[cpe_insulation]
                 self.text_model = [[(3.5,1), "${ref}", True],

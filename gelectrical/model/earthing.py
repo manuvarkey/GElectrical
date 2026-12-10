@@ -456,8 +456,31 @@ class EarthingModel:
                                 and powermodel.lg_fault_ka.get(node) == 0}
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
+            self.add_hv_side_factors(powermodel)
         if powermodel.lg_min_impedances and it_nodes:
             self.second_fault = self.run_it_second_fault(powermodel, it_nodes)
+
+    def add_hv_side_factors(self, powermodel):
+        """Node result ``lg_hv_factor`` of the nodes fed by one two-winding
+        transformer: the share of their L-G fault current, referred by the
+        voltage ratio, that the largest HV line current carries (1/sqrt(3)
+        for Dyn; backlog C10). The coordination view uses it for the fault
+        current seen by the HV protection. Zones fed by several sources, or
+        by a three-winding transformer, get none."""
+        net = self.network
+        for zone in self.zones:
+            anchors = zone['anchors']
+            if len(anchors) != 1:
+                continue
+            element = net.base_elements[anchors[0].ekey]
+            if element.code != 'element_transformer':
+                continue
+            factor = element.earth_fault_factor
+            for node in zone['nodes']:
+                node_result = powermodel.node_results.get(node)
+                if node_result and 'ikss_ka_1ph_max' in node_result:
+                    node_result['lg_hv_factor'] = get_field_dict(
+                        'float', 'L-G fault current share on HV side', '', factor, decimal=3)
 
     @staticmethod
     def run_earth_potentials(powermodel, exclude=()):

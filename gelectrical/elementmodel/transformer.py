@@ -27,6 +27,73 @@ from ..core.fields import earthing_source_fields, source_neutral_fields
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
+# Through-fault capability of transformers (IEEE C57.109, backlog C10)
+DAMAGE_CATEGORIES = ('Auto', 'I', 'II', 'III', 'IV')
+# Thermal withstand points common to all categories: (current, per unit of
+# rated current; time, s). Category I follows I^2*t = 1250 beyond them.
+C57109_THERMAL = ((2, 1800), (3, 300), (4.75, 60), (6.3, 30), (11.3, 10), (25, 2))
+# Start of the mechanical (frequent fault) part, as a fraction of the
+# largest through-fault current 1/Z, per category
+C57109_MECHANICAL_FROM = {'II': 0.7, 'III': 0.5, 'IV': 0.5}
+
+
+def damage_category(sn_kva):
+    """IEEE C57.109 category of a three-phase transformer by its rating"""
+    if sn_kva <= 500:
+        return 'I'
+    if sn_kva <= 5000:
+        return 'II'
+    if sn_kva <= 30000:
+        return 'III'
+    return 'IV'
+
+
+def through_fault_curve(z_pu, category, frequent):
+    """Through-fault damage curve of IEEE C57.109 as ``[(I, t)]``, I in
+    per unit of rated current, rising current.
+
+    Step 1: the thermal curve (the points of C57.109_THERMAL; category I
+    continues with I^2*t = 1250), up to the largest through-fault current
+    1/Z, with Z the transformer impedance in per unit.
+    Step 2: categories II to IV with frequent faults add the mechanical part:
+    from a fraction of 1/Z (0.7 for II, 0.5 for III and IV) the curve drops
+    to I^2*t = 2*(1/Z)^2, that is 2 s at 1/Z.
+
+    The system impedance, which C57.109 adds to Z for categories III and
+    IV, is not included (the curve then allows a slightly higher current)."""
+    i_max = 1/z_pu
+
+    def thermal(i):
+        # Log-log interpolation between the thermal points; I^2*t = 1250
+        # beyond the last one (category I) or as a guard
+        points = C57109_THERMAL
+        if i >= points[-1][0]:
+            return 1250/i**2
+        for (i1, t1), (i2, t2) in zip(points, points[1:]):
+            if i1 <= i <= i2:
+                k = math.log(i/i1)/math.log(i2/i1)
+                return math.exp(math.log(t1) + k*math.log(t2/t1))
+        return points[0][1]
+
+    # Step 1: thermal part up to 1/Z
+    curve = [(i, t) for i, t in C57109_THERMAL if i < i_max]
+    if category == 'I' and i_max > C57109_THERMAL[-1][0]:
+        curve.append((i_max, 1250/i_max**2))
+    elif category != 'I' and i_max > C57109_THERMAL[-1][0]:
+        i_max = C57109_THERMAL[-1][0]  # thermal curve ends at 25 per unit
+    if not curve or curve[-1][0] < i_max:
+        curve.append((i_max, thermal(i_max)))
+
+    # Step 2: mechanical part of frequent faults
+    fraction = C57109_MECHANICAL_FROM.get(category)
+    if frequent and fraction:
+        i_k = fraction/z_pu
+        k = 2*(1/z_pu)**2
+        if i_k < i_max:
+            curve = [(i, t) for i, t in curve if i < i_k]
+            curve += [(i_k, thermal(i_k)), (i_k, k/i_k**2), (i_max, k/i_max**2)]
+    return curve
+
 
 class Transformer(ElementModel):
 
@@ -158,6 +225,13 @@ Creates a two-winding transformer.
             power_model[0][2]['rn_ohm'] = self.neutral_impedance().real
         return power_model
 
+    @property
+    def earth_fault_factor(self):
+        """Largest HV line current of an LV line to earth fault as a
+        fraction of the LV fault current referred by the voltage ratio
+        (1/sqrt(3) for Dyn; see constants.EARTH_FAULT_HV_FACTOR)"""
+        return constants.EARTH_FAULT_HV_FACTOR.get(self.fields['vector_group']['value'], 1.0)
+
     def neutral_impedance(self):
         """Neutral earthing impedance RN + jXN (Ohm) of the LV winding; 0
         unless the neutral earthing is *Impedance*"""
@@ -180,19 +254,38 @@ Creates a two-winding transformer.
         self.calculate_parameters()
 
     def calculate_parameters(self):
-        # Damage curve
+        """Damage curve (LV current): the IEEE C57.109 through-fault curve
+        and the inrush points.
+
+        Like the curves of protection devices, the choices are parameters of
+        the curve: *Through-fault category* (*Auto*: from the rating) and
+        *Frequent through faults*. One curve is prepared per category and
+        fault frequency; the selection expressions pick the one in use."""
         title = (self.fields['ref']['value'])
-        i_n = self.fields['sn_mva']['value']*1e3 / (1.732*self.fields['vn_lv_kv']['value'])
-        i_sc = i_n / self.fields['vk_percent']['value'] * 100
-        curve_u = [('point', 'd.i_e*'+str(i_n), 3600),
-                    ('point', i_sc, 'd.t_sc')]
+        sn_mva = self.fields['sn_mva']['value']
+        i_n = sn_mva*1e3/(math.sqrt(3)*self.fields['vn_lv_kv']['value'])
+        z_pu = self.fields['vk_percent']['value']/100
+        auto = damage_category(sn_mva*1000)
         curve_l = [('point', 'd.i_100ms*'+str(i_n), 0.1),
                     ('point', 'd.i_10ms*'+str(i_n), 0.01),]
-        curves = {'curve_u': curve_u, 'curve_l': curve_l}
-        param = {'i_e'  : ['Short time emergency load', 'xIn', 2, None],
-                't_sc'  : ['Short circuit withstand time', 's', 2, None],
-                'i_100ms'  : ['Inrush current @ 0.1 s', 'xIn', 12, None],
-                'i_10ms'  : ['Inrush current @ 0.01 s', 'xIn', 25, None],}
+        # Step 1: one upper curve per category and fault frequency
+        curves = {'select_expr_list': []}
+        for category in DAMAGE_CATEGORIES[1:]:
+            chosen = "(d.category == '{0}' or (d.category == 'Auto' and '{1}' == '{0}'))".format(category, auto)
+            for frequent in (True, False):
+                points = through_fault_curve(z_pu, category, frequent) if z_pu > 0 else []
+                curves['select_expr_list'].append(
+                    chosen + (' and d.frequent' if frequent else ' and not d.frequent'))
+                index = len(curves['select_expr_list'])
+                curves['curve_u%d' % index] = [('point', i*i_n, t) for i, t in points]
+                curves['curve_l%d' % index] = curve_l
+        # Step 2: the curve parameters
+        param = {'category': ['Through-fault category', '', 'Auto', list(DAMAGE_CATEGORIES),
+                              'IEEE C57.109 category.\n<i>Auto</i>: from the rating', 'str', True],
+                 'frequent': ['Frequent through faults', '', True, [True, False],
+                              'Adds the mechanical damage part (categories II to IV)', 'bool', True],
+                 'i_100ms'  : ['Inrush current @ 0.1 s', 'xIn', 12, None],
+                 'i_10ms'  : ['Inrush current @ 0.01 s', 'xIn', 25, None],}
         self.damage_model = ProtectionModel(title, param, curves, element_type='damage')
         # Use parameters from saved model if available
         if self.fields['dcurve']['value'] is not None:
