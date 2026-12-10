@@ -1,6 +1,9 @@
 # 0041. Cable current ratings from the published tables
 
-- Status: Proposed (draft for the owner, 2026-12-09). Not implemented.
+- Status: Accepted (owner, 2026-12-11: C14, C15, C01 and C05 approved);
+  implemented 2026-12-11 on `feat/earthing-inputs` together with C05
+  (methods F and G, sizes up to 630 mm²). Baseline update pending owner
+  approval. See the decision record at the end.
 - Date: 2026-12-09
 - Related: [backlog](../backlog.md) C01, C14, C15 (findings of Q01),
   [calculations audit](../audits/2026-12-06-calculations-audit.md) (H2,
@@ -131,3 +134,54 @@ state this.
    the three corrections (alternative 1)?
 2. Aluminium 2.5 to 10 mm² in method D2: D1 cell (a) or not covered (b)?
 3. Do it now, or together with C05 (methods F and G, sizes up to 630 mm²)?
+
+## Decision record and implementation notes (2026-12-11)
+
+Owner decisions (2026-12-11): C14, C15, C01 and C05 approved; the open
+questions are settled as follows.
+
+1. **Ratings from the table cells** for every method (the proposal). The
+   transcribed tables are engine data
+   (`gelectrical/database/standards/current_capacity_tables.json`, written
+   by `tools/standards/transcribe_is732.py`), read by
+   `core.standards.tabulated_capacity`. The Annex U formulae
+   (`current_capacity.json`) stay as reference data for the conformance
+   tests only.
+2. **No rating where the table has no cell** (option b), for example
+   aluminium 2.5 to 10 mm² in method D2, sizes above 300 mm² in the
+   multi-core methods, or method G with two loaded conductors. Substituting
+   another column (option a) would be a made-up value (AGENTS.md rule 4):
+   copper D2 is below D1 in one cell. The element shows *no rating in IS 732
+   for this size and method* in its derating text, its current rating is 0
+   (so the loading and protection rules fail), and the new rule *Current
+   rating given by IS 732 for the size and method* fails for it.
+3. **Together with C05.** Laying types *Reference method F* (single-core
+   cables touching in free air) and *Reference method G* (single-core
+   cables spaced in free air) are added after method E; the size lists run
+   to 630 mm².
+   - F, two loaded conductors: Tables 29 to 32 column 4. Three loaded: flat
+     touching (column 6) on perforated tray, vertical perforated tray or
+     ladder, or trefoil (column 5) in the same three arrangements.
+   - Grouping of F: IS 732:2019 Table 40 (circuits per tray 1 to 3, trays
+     1 to 3; 1 to 2 for vertical trays where the table stops). Note 6 of
+     the table (m parallel conductors count as m circuits) is left to the
+     user's *number in group*, as for the other methods.
+   - G: flat spaced horizontal (column 7) or vertical (column 8), three
+     loaded conductors only; IS 732 gives no grouping factors for G, so it
+     is one circuit (factor 1).
+   - The reactance X of single-core cables stays an input (library or
+     user); X0 of a core return uses the 4-core relation (ADR 0044), which
+     is an approximation for single-core cables.
+
+**Before and after** (18 baseline projects against the ADR 0044 capture):
+exactly the four cables of the consequences table change rating —
+`sample` W2, W4 192 → 197 A; `kerala_inspectorate_sample` W2 271 → 282 A,
+W3 209 → 214 A — with their loading (for example 50.4 → 49.1 %). No rule
+outcome changes; the new rating rule passes for every IEC cable.
+
+**Tests:** `tests/engine/test_standards.py`
+`test_cable_rating_is_the_published_cell` checks the element against the
+transcribed cell for every material, insulation, loaded conductors,
+method, arrangement and size; the 50 mm² test is a normal test; the B1, B2
+and D2 formula findings stay as strict expected failures of the formula
+data, which the element no longer uses.

@@ -316,6 +316,10 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         curve_u = [('point', i_z, 3600),
                     ('point', i_sc/math.sqrt(10), 10),
                     ('point', i_sc/math.sqrt(0.01), 0.01)]
+        if i_z <= 0:
+            # No current rating (size and method not in the tables): only the
+            # adiabatic short circuit part is known
+            curve_u = curve_u[1:]
         curve_l = []
         curves = {'curve_u': curve_u, 'curve_l': curve_l}
         param = {}
@@ -352,7 +356,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                         'Reference method C - \nMulti-core cable \non a wooden wall',
                         'Reference method D1 - \nMulti-core cable in ducts \nin the ground',
                         'Reference method D2 - \nMulti-core cable\nin the ground',
-                        'Reference method E - \nMulti-core cable \nin free air',]
+                        'Reference method E - \nMulti-core cable \nin free air',
+                        'Reference method F - \nSingle-core cables touching \nin free air',
+                        'Reference method G - \nSingle-core cables spaced \nin free air',]
         self.laying_types_images = ['cable_iec_a1.svg',
                                     'cable_iec_a2.svg',
                                     'cable_iec_b1.svg',
@@ -360,7 +366,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                     'cable_iec_c.svg',
                                     'cable_iec_d1.svg',
                                     'cable_iec_d2.svg',
-                                    'cable_iec_e.svg']
+                                    'cable_iec_e.svg',
+                                    'cable_iec_f.svg',
+                                    'cable_iec_g.svg']
         self.conductor_materials = ['Copper','Aluminium']
         self.insulation_materials = ['PVC', 'XLPE/EPR']
         self.cpe_list = ['None', 'Neutral', 'As an additional core\nin cable/ conduit', 
@@ -378,6 +386,16 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                             'Unperforated cable tray\n(Touching)', 
                             'Cable ladder/ cleats\n(Touching)',
                             'Cable ladder/ cleats\n(Spaced)']
+        # Method F (IS 732:2019 Table 40): touching in flat formation (Tables
+        # 29 to 32 column 6) or in trefoil groups spaced 2 De (column 5)
+        self.f_arrangements = ['Perforated cable tray\n(Flat, touching)',
+                               'Vertical perforated cable tray\n(Flat, touching)',
+                               'Cable ladder/ cleats\n(Flat, touching)',
+                               'Perforated cable tray\n(Trefoil)',
+                               'Vertical perforated cable tray\n(Trefoil)',
+                               'Cable ladder/ cleats\n(Trefoil)']
+        # Method G: flat, spaced one cable diameter (columns 7 and 8)
+        self.g_arrangements = ['Horizontal\n(Spaced)', 'Vertical\n(Spaced)']
         self.laying_arrangements_dict = {self.laying_types[0]: ['Bunched'],
                                  self.laying_types[1]: ['Bunched'],
                                  self.laying_types[2]: ['Bunched'],
@@ -385,9 +403,13 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                  self.laying_types[4]: surface_arrangements,
                                  self.laying_types[5]: ground_arrangements_1,
                                  self.laying_types[6]: ground_arrangements_2,
-                                 self.laying_types[7]: air_arrangements}
-        cross_sections_cu = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300]
-        cross_sections_al = [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300]
+                                 self.laying_types[7]: air_arrangements,
+                                 self.laying_types[8]: self.f_arrangements,
+                                 self.laying_types[9]: self.g_arrangements}
+        # Sizes of IS 732:2019 Tables 21 to 32; 400 to 630 sq.mm only have
+        # ratings for methods F and G (single-core cables)
+        cross_sections_cu = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630]
+        cross_sections_al = [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630]
         self.cross_section_dict = {self.conductor_materials[0]: cross_sections_cu,
                                    self.conductor_materials[1]: cross_sections_al,}
         ambient_temps_pvc = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
@@ -421,7 +443,16 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (7,3) : no_groups_e_2,
                                (7,4) : no_groups_e_1,
                                (7,5) : no_groups_e_1,
-                               (7,6) : no_groups_e_2}
+                               (7,6) : no_groups_e_2,
+                               # Table 40: circuits per tray or ladder
+                               (8,0) : ['1', '2', '3'],
+                               (8,1) : ['1', '2'],
+                               (8,2) : ['1', '2', '3'],
+                               (8,3) : ['1', '2', '3'],
+                               (8,4) : ['1', '2', '3'],
+                               (8,5) : ['1', '2', '3'],
+                               (9,0) : ['1'],
+                               (9,1) : ['1']}
         self.no_layers_dict = {(0,0) : ['1'],
                                (1,0) : ['1'],
                                (2,0) : ['1'],
@@ -444,17 +475,22 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (7,3) : ['1', '2'],
                                (7,4) : ['1', '2', '3', '6'],
                                (7,5) : ['1', '2', '3', '6'],
-                               (7,6) : ['1', '2', '3']}
+                               (7,6) : ['1', '2', '3'],
+                               # Table 40: trays or ladders
+                               (8,0) : ['1', '2', '3'],
+                               (8,1) : ['1', '2'],
+                               (8,2) : ['1', '2', '3'],
+                               (8,3) : ['1', '2', '3'],
+                               (8,4) : ['1', '2'],
+                               (8,5) : ['1', '2', '3'],
+                               (9,0) : ['1'],
+                               (9,1) : ['1']}
         # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
         self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
-        # Current-carrying capacity formulae (database/standards/current_capacity.json):
-        # [laying type][insulation PVC, XLPE/EPR] -> segments [S above, S up to, a, m]
-        tables = standards.current_capacity_tables()
-        self.current_rating_table_al_1ph = tables[('Aluminium', 2)]
-        self.current_rating_table_al_3ph = tables[('Aluminium', 3)]
-        self.current_rating_table_cu_1ph = tables[('Copper', 2)]
-        self.current_rating_table_cu_3ph = tables[('Copper', 3)]
+        # Current-carrying capacity: the published cells of IS 732:2019
+        # Tables 21 to 32 (standards.tabulated_capacity, ADR 0041)
+        self.rating_covered = True
 
         # Reduction factors for grouping (database/standards/derating.json)
         self.df_dict = standards.grouping_factors()
@@ -493,7 +529,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                  self.laying_types[4]: self.schem_model_surface,
                                  self.laying_types[5]: self.schem_model_ug,
                                  self.laying_types[6]: self.schem_model_ug,
-                                 self.laying_types[7]: self.schem_model_surface}
+                                 self.laying_types[7]: self.schem_model_surface,
+                                 self.laying_types[8]: self.schem_model_surface,
+                                 self.laying_types[9]: self.schem_model_surface}
                                                                                        
         # Modify existing fields
         self.fields['conductor_material'] = self.get_field_dict('str', 'Conductor material', '', self.conductor_materials[0], 
@@ -917,23 +955,21 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
         # Current carrying capacity
         
-        # Copper cable
-        if self.fields['conductor_material']['value'] == self.conductor_materials[0]:
-            if self.fields['type_of_cable']['value'] == '1ph':
-                current_model = self.current_rating_table_cu_1ph[code_laying_type][code_insulation_material]
-            else:
-                current_model = self.current_rating_table_cu_3ph[code_laying_type][code_insulation_material]
-        # Aluminium cable
-        else:
-            if self.fields['type_of_cable']['value'] == '1ph':
-                current_model = self.current_rating_table_al_1ph[code_laying_type][code_insulation_material]
-            else:
-                current_model = self.current_rating_table_al_3ph[code_laying_type][code_insulation_material]
-        # Parse current model
-        Imax = 0
-        for (i0, i1, A, m) in current_model:
-            if Sph > i0 and Sph <= i1:
-                Imax += A*Sph**m
+        # Current-carrying capacity of one circuit: the published cell of
+        # IS 732:2019 (ADR 0041). Step 1: the column (method, loaded
+        # conductors, and for single-core cables the formation)
+        method = standards.METHODS[code_laying_type]
+        loaded = 2 if self.fields['type_of_cable']['value'] == '1ph' else 3
+        formation = None
+        if method == 'F':
+            formation = 'flat' if code_laying_sub_type < 3 else 'trefoil'
+        elif method == 'G':
+            formation = 'horizontal' if code_laying_sub_type == 0 else 'vertical'
+        # Step 2: the cell; a combination the tables do not give (for example
+        # a size above 300 sq.mm in a multi-core method) has no rating
+        Imax = standards.tabulated_capacity(phase_material, phase_insulation, loaded, method, Sph, formation)
+        self.rating_covered = Imax is not None
+        Imax = Imax or 0
         Imax_phase = Imax  # Table rating of the phase conductor
         if (self.fields['type_of_cable']['value'] != '1ph'
                 and i_nuetral_frac >= neutral_xsec_times):  # Case when current rating based on neutral conductor
@@ -1043,6 +1079,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['max_i_ka']['value'] = Imax/1000
         self.fields['df']['value'] = round(self.fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
         self.fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
+        if not self.rating_covered:
+            self.fields['dfs']['value'] += '; no rating in IS 732 for this size and method'
         # Neutral rating of one circuit (ADR 0040): the phase table rating
         # scaled by the neutral size and derated like the cable. This matches
         # the sizing above, which caps the phase rating at

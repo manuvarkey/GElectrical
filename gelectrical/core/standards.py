@@ -41,6 +41,21 @@ log = logging.getLogger(__name__)
 
 STANDARDS_DIR = ('database', 'standards')
 
+# Installation methods of the LV cable, in the order of its laying types
+METHODS = ('A1', 'A2', 'B1', 'B2', 'C', 'D1', 'D2', 'E', 'F', 'G')
+INSULATIONS = ('PVC', 'XLPE/EPR')
+# IS 732:2019 tables of the current-carrying capacity (ADR 0041):
+# methods A1 to D2 by (insulation, loaded conductors); methods E to G by
+# (material, insulation)
+TABLES_A_TO_D = {('PVC', 2): '21', ('XLPE/EPR', 2): '22', ('PVC', 3): '23', ('XLPE/EPR', 3): '24'}
+TABLES_E_TO_G = {('Copper', 'PVC'): '29', ('Aluminium', 'PVC'): '30',
+                 ('Copper', 'XLPE/EPR'): '31', ('Aluminium', 'XLPE/EPR'): '32'}
+# Columns of Tables 29 to 32: E two and three loaded (multi-core), F two
+# loaded touching, F three loaded trefoil, F three loaded flat touching, G
+# flat spaced horizontal, G flat spaced vertical
+COLUMNS_E_TO_G = {('E', 2): 0, ('E', 3): 1, ('F', 2): 2, ('F', 'trefoil'): 3, ('F', 'flat'): 4,
+                  ('G', 'horizontal'): 5, ('G', 'vertical'): 6}
+
 
 @functools.lru_cache(maxsize=None)
 def load(name):
@@ -81,11 +96,45 @@ def current_capacity_tables():
 
 @functools.lru_cache(maxsize=None)
 def grouping_factors():
-    """Reduction factors for grouping: ``{(method_index, arrangement): rows}``"""
+    """Reduction factors for grouping: ``{(method_index, arrangement): rows}``,
+    the method index in the order of :data:`METHODS`"""
     data = load('derating')
-    methods = load('current_capacity')['methods']
-    return {(methods.index(entry['method']), entry['arrangement']): entry['factors']
+    return {(METHODS.index(entry['method']), entry['arrangement']): entry['factors']
             for entry in data['grouping']}
+
+
+@functools.lru_cache(maxsize=None)
+def capacity_cells():
+    """Published current-carrying capacity tables of IS 732:2019 (Tables
+    21 to 24 and 29 to 32): ``{table: {material: {size: [cells]}}}``, A"""
+    return load('current_capacity_tables')['tables']
+
+
+def tabulated_capacity(material, insulation, loaded, method, size, formation=None):
+    """Current-carrying capacity (A) of one circuit from the published cell
+    of IS 732:2019 (ADR 0041), or None where the table has no value (for
+    example a size the method does not cover).
+
+    ``loaded`` is 2 or 3 loaded conductors. ``formation`` chooses the column
+    of the single-core methods with three loaded conductors: 'trefoil' or
+    'flat' for method F, 'horizontal' or 'vertical' for method G."""
+    tables = capacity_cells()
+    if method in METHODS[:7]:
+        table = TABLES_A_TO_D.get((insulation, loaded))
+        column = METHODS.index(method)
+    else:
+        table = TABLES_E_TO_G.get((material, insulation))
+        key = (method, loaded) if method == 'E' or (method == 'F' and loaded == 2) else (method, formation)
+        if method == 'G' and loaded != 3:
+            return None  # Tables 29 to 32 give method G for three loaded conductors only
+        column = COLUMNS_E_TO_G.get(key)
+    if table is None or column is None:
+        return None
+    by_size = tables.get(table, {}).get(material, {})
+    cells = by_size.get('%g' % size)
+    if not cells or column >= len(cells):
+        return None
+    return cells[column]
 
 
 def derating():

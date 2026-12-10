@@ -1,6 +1,6 @@
 {
  "title": "Correction and reduction factors of the current-carrying capacity",
- "source": "IS 732:2019 Tables 33 to 39 (adopting IEC 60364-5-52)",
+ "source": "IS 732:2019 Tables 33 to 40 (adopting IEC 60364-5-52)",
  "ambient_air_temperature": {
   "table": "33",
   "temperatures_degC": [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80],
@@ -180,6 +180,62 @@
    "table": "39",
    "description": "Cable ladder, cleats, spaced; rows: 1, 2, 3 ladders",
    "factors": [[1, 1, 1, 1, 1], [1, 0.99, 0.98, 0.97, 0.96], [1, 0.98, 0.97, 0.96, 0.93]]
+  },
+  {
+   "method": "F",
+   "arrangement": 0,
+   "table": "40",
+   "description": "Perforated cable tray, three cables touching in horizontal formation; rows: 1, 2, 3 trays; columns: 1, 2, 3 circuits",
+   "factors": [[0.98, 0.91, 0.87], [0.96, 0.87, 0.81], [0.95, 0.85, 0.78]]
+  },
+  {
+   "method": "F",
+   "arrangement": 1,
+   "table": "40",
+   "description": "Vertical perforated cable tray, three cables touching in vertical formation; rows: 1, 2 trays; columns: 1, 2 circuits",
+   "factors": [[0.96, 0.86], [0.95, 0.84]]
+  },
+  {
+   "method": "F",
+   "arrangement": 2,
+   "table": "40",
+   "description": "Cable ladder, cleats, three cables touching in horizontal formation; rows: 1, 2, 3 ladders; columns: 1, 2, 3 circuits",
+   "factors": [[1.0, 0.97, 0.96], [0.98, 0.93, 0.89], [0.97, 0.9, 0.86]]
+  },
+  {
+   "method": "F",
+   "arrangement": 3,
+   "table": "40",
+   "description": "Perforated cable tray, trefoil groups spaced 2 De; rows: 1, 2, 3 trays; columns: 1, 2, 3 circuits",
+   "factors": [[1.0, 0.98, 0.96], [0.97, 0.93, 0.89], [0.96, 0.92, 0.86]]
+  },
+  {
+   "method": "F",
+   "arrangement": 4,
+   "table": "40",
+   "description": "Vertical perforated cable tray, trefoil groups spaced 2 De; rows: 1, 2 trays; columns: 1, 2, 3 circuits",
+   "factors": [[1.0, 0.91, 0.89], [1.0, 0.9, 0.86]]
+  },
+  {
+   "method": "F",
+   "arrangement": 5,
+   "table": "40",
+   "description": "Cable ladder, cleats, trefoil groups spaced 2 De; rows: 1, 2, 3 ladders; columns: 1, 2, 3 circuits",
+   "factors": [[1.0, 1.0, 1.0], [0.97, 0.95, 0.93], [0.96, 0.94, 0.9]]
+  },
+  {
+   "method": "G",
+   "arrangement": 0,
+   "table": "29-32",
+   "description": "Method G, one circuit spaced horizontally (no group factors in IS 732)",
+   "factors": [[1.0]]
+  },
+  {
+   "method": "G",
+   "arrangement": 1,
+   "table": "29-32",
+   "description": "Method G, one circuit spaced vertically (no group factors in IS 732)",
+   "factors": [[1.0]]
   }
  ]
 }

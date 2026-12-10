@@ -39,6 +39,7 @@ and make them only when asked. State the limits and assumptions you used.
 
 | Rule | Checks | Typical remedies |
 | --- | --- | --- |
+| Current rating given by IS 732 for the size and method | IEC cable size and installation method with a published rating (IS 732:2019 Tables 21 to 32) | Another size or method; sizes above 300 mm² need method F or G |
 | Line loading % < 100% | Maximum line loading | Larger cable, parallel runs, less load |
 | Line loss % < X % | Line losses against `line_max_loss` | Larger cable, shorter route |
 | Line protection by upstream breaker | Upstream device curve protects the cable damage curve up to the maximum fault current at the line origin, and device `In` ≤ cable rating | Lower `In`, larger cable, different curve |

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Transcribe the current-carrying capacity tables of IS 732:2019.
 
-Writes tests/engine/data/is732_current_capacity.json from the text of the
-published standard (Tables 21 to 24 and 29 to 32), for the standards
-conformance tests (backlog Q01)::
+Writes gelectrical/database/standards/current_capacity_tables.json from the
+text of the published standard (Tables 21 to 24 and 29 to 32). The LV cable
+takes its rating from these cells (ADR 0041); the standards conformance
+tests compare the Annex U formulae with them (backlog Q01)::
 
     pdftotext -layout "IS 732.pdf" is732.txt
     python3 tools/standards/transcribe_is732.py is732.txt
@@ -18,7 +19,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, 'tests', 'engine', 'data', 'is732_current_capacity.json')
+OUT = os.path.join(ROOT, 'gelectrical', 'database', 'standards', 'current_capacity_tables.json')
 
 
 def find(text, title):

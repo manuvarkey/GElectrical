@@ -2572,3 +2572,13 @@ inspector, rules messages in red (failed), amber
 | `tests/engine/test_transformer_protection.py` | 13 passed (C57.109 categories and curves, Dyn factor, HV side markers, X0 of reduced cores) |
 | `pixi run -e test test` | 873 passed, 13 skipped, 25 xfailed, 42 failed: the same stored-baseline comparisons as for E06 and the chart fixtures `coordination-sample-s1.json`, `coordination-radial-lv.json` |
 | Baseline and chart fixture update | **not done** (pending owner approval) |
+
+## 2026-12-11 — Cable ratings from IS 732 tables, methods F and G (ADR 0041, C05)
+
+| Check | Result |
+| --- | --- |
+| Capture against the ADR 0044 capture | ratings change for exactly the four cables of ADR 0041 (`sample` W2, W4 192 → 197 A; `kerala_inspectorate_sample` W2 271 → 282 A, W3 209 → 214 A) with their loading; no rule outcome changes; new rule *Current rating given by IS 732 for the size and method* passes for every IEC cable |
+| `tests/engine/test_standards.py` | element rating equals the transcribed cell for every material, insulation, loaded conductors, method (A1 to G), arrangement and size; 50 mm² test now a normal test |
+| `pixi run -e test test` | 883 passed, 13 skipped, 24 xfailed, 42 failed: the same stored-baseline comparisons and two chart fixtures as before |
+| Baseline and chart fixture update | **not done** (pending owner approval) |
+| Not run | `npm run e2e`; the F and G laying types and images not checked by hand in the app |

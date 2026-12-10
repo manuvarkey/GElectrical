@@ -22,7 +22,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.elementmodel import registry
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PUBLISHED = json.load(open(os.path.join(HERE, 'data', 'is732_current_capacity.json'), encoding='utf-8'))['tables']
+PUBLISHED = standards.capacity_cells()
 
 METHODS = ['A1', 'A2', 'B1', 'B2', 'C', 'D1', 'D2', 'E']
 INSULATIONS = ['PVC', 'XLPE/EPR']
@@ -76,31 +76,82 @@ def test_capacity_formulae_reproduce_published_tables(material, loaded, insulati
 
 
 @pytest.mark.xfail(strict=True, reason='Finding Q01-1: Table 44 formulae for B1 and B2 exceed the published cells '
-                                       'above about 120 mm2 (up to 11 %); the tables were revised, the coefficients not')
+                                       'above about 120 mm2 (up to 11 %); the tables were revised, the coefficients not. '
+                                       'The cable element uses the table cells (ADR 0041)')
 @pytest.mark.parametrize('method', ['B1', 'B2'])
 @pytest.mark.parametrize('material, loaded, insulation', CASES)
 def test_capacity_formulae_b1_b2(material, loaded, insulation, method):
     assert mismatches(material, loaded, insulation, method) == []
 
 
-@pytest.mark.xfail(strict=True, reason='Backlog C01: D2 is approximated as 1.1 x D1; Table 44 has no D2 coefficients')
+@pytest.mark.xfail(strict=True, reason='Table 44 has no D2 coefficients (the formula data approximates D2 as 1.1 x D1); '
+                                       'the cable element uses the table cells (ADR 0041)')
 @pytest.mark.parametrize('material, loaded, insulation', CASES)
 def test_capacity_d2(material, loaded, insulation):
     assert mismatches(material, loaded, insulation, 'D2') == []
 
 
-@pytest.mark.xfail(strict=True, reason='Finding Q01-2: the cable element uses 50 mm2 in the formula, not 47.5 mm2 '
-                                       '(IS 732:2019 Annex U footnote)')
 def test_cable_rating_at_50_sq_mm():
     cable = registry.ELEMENT_MODELS['element_line_cable'](project_settings=fields.new_project_settings())
+    cable.set_text_field_value('laying_type', cable.laying_types[METHODS.index('C')])
     cable.set_text_field_value('conductor_cross_section', 50)
-    method = METHODS.index('C')
-    assert cable.fields['laying_type']['value'] == cable.laying_types[method]
     loaded = 2 if cable.fields['type_of_cable']['value'] == '1ph' else 3
     material = cable.fields['conductor_material']['value']
     insulation = cable.fields['insulation_material']['value']
     expected = dict(published_cells(material, loaded, insulation, 'C'))[50.0]
     assert cable.fields['max_i_ka']['value']*1000 == expected
+
+
+# The LV cable rating is the published cell (ADR 0041)
+
+def _cell(material, insulation, loaded, method, size, formation=None):
+    """The published cell, read straight from the transcribed tables"""
+    if method in METHODS[:7]:
+        table = {('PVC', 2): '21', ('XLPE/EPR', 2): '22', ('PVC', 3): '23', ('XLPE/EPR', 3): '24'}[(insulation, loaded)]
+        column = METHODS.index(method)
+    else:
+        table = TABLES[(material, loaded)][2 + INSULATIONS.index(insulation)]
+        column = {('E', 2): 0, ('E', 3): 1, ('F', 2): 2, ('F', 'trefoil'): 3, ('F', 'flat'): 4,
+                  ('G', 'horizontal'): 5, ('G', 'vertical'): 6}.get(
+            (method, loaded) if method == 'E' or (method == 'F' and loaded == 2) else (method, formation))
+        if column is None or (method == 'G' and loaded != 3):
+            return None  # method G: three loaded conductors only
+    cells = PUBLISHED[table][material].get('%g' % size)
+    return cells[column] if cells and column < len(cells) else None
+
+
+@pytest.mark.parametrize('material', ['Copper', 'Aluminium'])
+@pytest.mark.parametrize('insulation', INSULATIONS)
+@pytest.mark.parametrize('cable_type, loaded', [('1ph', 2), ('3ph', 3)])
+def test_cable_rating_is_the_published_cell(material, insulation, cable_type, loaded):
+    cable = registry.ELEMENT_MODELS['element_line_cable'](project_settings=fields.new_project_settings())
+    cable.set_text_field_value('conductor_material', material)
+    cable.set_text_field_value('insulation_material', insulation)
+    cable.set_text_field_value('type_of_cable', cable_type)
+    cable.set_text_field_value('neutral_xsec', 1)
+    cable.set_text_field_value('perc_3rd_harm', 0)
+    checked = 0
+    for index, method in enumerate(standards.METHODS):
+        cable.set_text_field_value('laying_type', cable.laying_types[index])
+        arrangements = cable.fields['laying_type_sub']['selection_list']
+        for arrangement in (arrangements if method in ('F', 'G') else arrangements[:1]):
+            cable.set_text_field_value('laying_type_sub', arrangement)
+            position = arrangements.index(arrangement)
+            formation = (('flat' if position < 3 else 'trefoil') if method == 'F'
+                         else ('horizontal' if position == 0 else 'vertical') if method == 'G' else None)
+            for size in cable.fields['conductor_cross_section']['selection_list']:
+                cable.set_text_field_value('conductor_cross_section', size)
+                expected = _cell(material, insulation, loaded, method, size, formation)
+                assert cable.rating_covered == (expected is not None), (method, arrangement, size)
+                assert cable.fields['max_i_ka']['value']*1000 == pytest.approx(expected or 0), (method, arrangement, size)
+                checked += expected is not None
+    assert checked > 150
+
+
+def test_d2_aluminium_small_sizes_have_no_rating():
+    # Tables 21 to 24 give no D2 value for aluminium 2.5 to 10 mm2 (ADR 0041)
+    assert standards.tabulated_capacity('Aluminium', 'PVC', 3, 'D2', 10) is None
+    assert standards.tabulated_capacity('Aluminium', 'PVC', 3, 'D2', 16) is not None
 
 
 def test_capacity_data_records_its_source():

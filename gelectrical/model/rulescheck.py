@@ -117,6 +117,11 @@ def rule_expressions(rules):
 
 electrical_rules = {
 # LINES
+# The cable size and installation method have a published rating (IS 732:2019
+# Tables 21 to 32, ADR 0041); without one the line has no current rating
+'Current rating given by IS 732 for the size and method': ('arg1',
+                    (['element_line_cable'], 'True', 'all'),
+                    ('self', 'e.rating_covered')),
 'Line loading % < 100%': ('arg1 <= arg2', 
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.r.loading_percent_max'),
