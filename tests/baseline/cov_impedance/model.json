@@ -910,6 +910,26 @@
        "unit": "",
        "value": false
       },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
+      },
       "r0x0_max": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -942,21 +962,21 @@
        "unit": "",
        "value": 0
       },
-      "r_b": {
+      "rb_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Source electrode resistance RB",
+       "caption": "RB",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -1197,6 +1217,25 @@
        "unit": "kA",
        "value": 25
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1216,6 +1255,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -1249,21 +1304,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,

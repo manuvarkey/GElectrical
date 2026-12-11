@@ -404,7 +404,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.028358639605921
+   "value": 5.02835863960592
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -420,7 +420,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.0399223502655675
+   "value": 4.039922350265567
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -436,7 +436,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.295047592779377
+   "value": 7.295047592779376
   },
   "vn_kv": {
    "alter_structure": false,
@@ -680,7 +680,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.028358639605921
+   "value": 5.02835863960592
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -696,7 +696,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.0399223502655675
+   "value": 4.039922350265567
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -712,7 +712,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.295047592779377
+   "value": 7.295047592779376
   },
   "vn_kv": {
    "alter_structure": false,
@@ -924,7 +924,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.0270145333290825
+   "value": 5.027014533329084
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1216,7 +1216,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.14360499308115654
+   "value": 0.1436049930811565
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1508,7 +1508,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.0776261050620257
+   "value": 2.077626105062026
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1540,7 +1540,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.9971976779188627
+   "value": 2.997197677918863
   },
   "vn_kv": {
    "alter_structure": false,

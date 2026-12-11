@@ -161,12 +161,15 @@ B1 - Bus Bar
 | 7
 | DF
 | 1
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 10 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| No local electrode
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -192,12 +195,15 @@ B2 - Bus Bar
 | 7
 | DF
 | 0.7
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 0 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| No local electrode
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -223,12 +229,18 @@ B3 - Bus Bar
 | 7
 | DF
 | 1
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 100 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| Local electrode
+| 10
+| Electrode resistance RA/RE
+| 100.0 Ohm
 G1 - External Grid
 | Sl.No.
 | Description
@@ -282,8 +294,8 @@ G1 - External Grid
 | Earthing system
 | Default
 | 16
-| Source electrode resistance RB
-| 0 Ohm
+| Neutral earthing
+| Solid
 Q0 - Circuit Breaker
 | Sl.No.
 | Description
@@ -738,42 +750,51 @@ T1 - Transformer
 | I0
 | 0.1 %
 | 20
-| Impedance of the grounding reactor
-| 0 Ohm
-| 21
 | Damage curve
 |
-Short time emergency load : 2 xIn
-Short circuit withstand time : 2 s
+Through-fault category : Auto
+Frequent through faults : True
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 22
+| 21
 | Tap side
 | hv
-| 23
+| 22
 | Minimum tap position
 | -2
-| 24
+| 23
 | Maximum tap position
 | 4
-| 25
+| 24
 | Current tap position
 | 0
-| 26
+| 25
 | Tap step size
 | 2.5 %
-| 27
+| 26
 | OLTC provided ?
 | False
 |
 | Earthing
 |
-| 28
+| 27
 | Earthing system
 | Default
+| 28
+| Neutral earthing
+| Solid
+| 29
+| Neutral and body
+| Linked
+| 30
+| Substation earth RE
+| Electrode
+| 31
+| RE
+| 10.0 Ohm
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -870,32 +891,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W12 - LV Cable (IEC)
@@ -994,32 +1018,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W13 - LV Cable (IEC)
@@ -1118,32 +1145,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W14 - LV Cable (IEC)
@@ -1242,32 +1272,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W2 - LV Cable (IEC)
@@ -1366,32 +1399,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W21 - LV Cable (IEC)
@@ -1490,32 +1526,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 X1 - Load 3ph
@@ -2291,9 +2330,12 @@ Analysis results
 | Isc (pk, max)
 | 25.92 kA
 | 7
+| L-G return path
+| Return path model
+| 8
 | Isc (L-G, max)
 | 9.8 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 10 - Network Node
@@ -2355,6 +2397,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.53 kA
+| 10
+| Uf
+| 0.0 V
 12 - Network Node
 | Sl.No.
 | Description
@@ -2386,6 +2431,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.53 kA
+| 10
+| Uf
+| 0.0 V
 13 - Network Node
 | Sl.No.
 | Description
@@ -2418,14 +2466,17 @@ Analysis results
 | Isc (L-G, min)
 | 7.08 kA
 | 10
-| EPR (L-G fault here)
+| UE
 | 0.0 V
 | 11
-| Earth current (L-G fault here)
+| IE
 | 0.0 kA
 | 12
-| EPR (L-G faults elsewhere, max)
+| UE (other faults, max)
 | 10.0 V
+| 13
+| Uf
+| 0.0 V
 14 - Network Node
 | Sl.No.
 | Description
@@ -2457,6 +2508,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.17 kA
+| 10
+| Uf
+| 0.0 V
 14 - Network Node
 | Sl.No.
 | Description
@@ -2488,6 +2542,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.17 kA
+| 10
+| Uf
+| 0.0 V
 15 - Network Node
 | Sl.No.
 | Description
@@ -2519,6 +2576,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.8 kA
+| 10
+| Uf
+| 0.0 V
 15 - Network Node
 | Sl.No.
 | Description
@@ -2550,6 +2610,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.8 kA
+| 10
+| Uf
+| 0.0 V
 16 - Network Node
 | Sl.No.
 | Description
@@ -2581,6 +2644,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.17 kA
+| 10
+| Uf
+| 0.0 V
 17 - Network Node
 | Sl.No.
 | Description
@@ -2613,14 +2679,17 @@ Analysis results
 | Isc (L-G, min)
 | 1.53 kA
 | 10
-| EPR (L-G fault here)
+| UE
 | 101.0 V
 | 11
-| Earth current (L-G fault here)
+| IE
 | 0.001 kA
 | 12
-| EPR (L-G faults elsewhere, max)
+| UE (other faults, max)
 | 101.0 V
+| 13
+| Uf
+| 0.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -2644,11 +2713,23 @@ Analysis results
 | Isc (pk, max)
 | 25.92 kA
 | 7
+| L-G return path
+| Return path model
+| 8
 | Isc (L-G, max)
 | 9.8 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
+| 10
+| UE
+| 0.0 V
+| 11
+| IE
+| 0.0 kA
+| 12
+| UE (other faults, max)
+| 0.0 V
 3 - Network Node
 | Sl.No.
 | Description
@@ -2680,6 +2761,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 7.08 kA
+| 10
+| Uf
+| 0.0 V
 4 - Network Node
 | Sl.No.
 | Description
@@ -2711,6 +2795,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 7.08 kA
+| 10
+| Uf
+| 0.0 V
 5 - Network Node
 | Sl.No.
 | Description
@@ -2742,6 +2829,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.17 kA
+| 10
+| Uf
+| 0.0 V
 6 - Network Node
 | Sl.No.
 | Description
@@ -2773,6 +2863,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 0.86 kA
+| 10
+| Uf
+| 0.0 V
 7 - Network Node
 | Sl.No.
 | Description
@@ -2804,6 +2897,9 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 1.17 kA
+| 10
+| Uf
+| 0.0 V
 8 - Network Node
 | Sl.No.
 | Description
@@ -2892,15 +2988,18 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 7.08 kA
 | 10
-| EPR (L-G fault here)
+| UE
 | 0.0 V
 | 11
-| Earth current (L-G fault here)
+| IE
 | 0.0 kA
 | 12
-| EPR (L-G faults elsewhere, max)
+| UE (other faults, max)
 | 10.0 V
 | 13
+| Uf
+| 0.0 V
+| 14
 | Earthing system
 | TN-S (from T1)
 B2 - Bus Bar
@@ -2935,8 +3034,14 @@ B2 - Bus Bar
 | Isc (L-G, min)
 | 1.17 kA
 | 10
+| Uf
+| 0.0 V
+| 11
 | Earthing system
 | TN-S (from T1)
+| 12
+| UTp
+| 478.0 V
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -2969,17 +3074,23 @@ B3 - Bus Bar
 | Isc (L-G, min)
 | 1.53 kA
 | 10
-| EPR (L-G fault here)
+| UE
 | 101.0 V
 | 11
-| Earth current (L-G fault here)
+| IE
 | 0.001 kA
 | 12
-| EPR (L-G faults elsewhere, max)
+| UE (other faults, max)
 | 101.0 V
 | 13
+| Uf
+| 0.0 V
+| 14
 | Earthing system
 | TN-S (from T1)
+| 15
+| UTp
+| 478.0 V
 G1 - External Grid
 | Sl.No.
 | Description
@@ -3104,6 +3215,24 @@ Q: [0.0104 | μ: 0.0115 | 0.0129]
 | 6
 | Earthing system
 | TN-S
+| 7
+| Uf
+| 0.0 V
+| 8
+| UTp
+| 478.0 V
+| 9
+| U1
+| 240.0 V
+| 10
+| U2
+| 240.0 V
+| 11
+| U1, U2 permissible
+| 1440.0 V
+| 12
+| L-G fault current share on HV side
+| 0.577
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

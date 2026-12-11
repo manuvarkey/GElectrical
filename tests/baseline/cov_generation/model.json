@@ -893,6 +893,25 @@
        "unit": "kA",
        "value": 25
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -912,6 +931,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -945,21 +980,21 @@
        "unit": "",
        "value": 4
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -1155,6 +1190,26 @@
        "unit": "",
        "value": false
       },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
+      },
       "r0x0_max": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1187,21 +1242,21 @@
        "unit": "",
        "value": 0
       },
-      "r_b": {
+      "rb_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Source electrode resistance RB",
+       "caption": "RB",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -1512,6 +1567,25 @@
        "unit": "",
        "value": "GENERATOR"
       },
+      "neutral_body": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral and body",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Linked",
+        "Separate"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Linked"
+      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1527,6 +1601,25 @@
        "type": "bool",
        "unit": "",
        "value": false
+      },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
       },
       "p_mw": {
        "alter_structure": false,
@@ -1544,6 +1637,41 @@
        "unit": "MW",
        "value": 0.05
       },
+      "rb_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "rb_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
       "rdss_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1559,6 +1687,41 @@
        "type": "float",
        "unit": "Ohm",
        "value": 0
+      },
+      "re_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "re_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -2428,7 +2591,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.5668040577744,
+            363.56680405777445,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -2449,7 +2612,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.3858387323821,
+            159.38583873238213,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -2495,7 +2658,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946593,
+            172.28328513946596,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -2506,7 +2669,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.09339878170798,
+            240.093398781708,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -2537,7 +2700,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625247,
+            16.846519994625236,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -2558,7 +2721,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.2933818769233,
+            122.29338187692328,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -2604,7 +2767,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.823615197879174,
+            0.8236151978791736,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -2615,7 +2778,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.3855703491168541,
+            0.38557034911685395,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -2932,7 +3095,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -3373,7 +3539,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -3383,7 +3551,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -3632,6 +3802,27 @@
        "type": "str",
        "unit": "",
        "value": "W1"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -4390,7 +4581,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.5668040577744,
+            363.56680405777445,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -4411,7 +4602,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.3858387323821,
+            159.38583873238213,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -4457,7 +4648,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946593,
+            172.28328513946596,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -4468,7 +4659,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.09339878170798,
+            240.093398781708,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -4499,7 +4690,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625247,
+            16.846519994625236,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -4520,7 +4711,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.2933818769233,
+            122.29338187692328,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -4566,7 +4757,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.823615197879174,
+            0.8236151978791736,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -4577,7 +4768,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.3855703491168541,
+            0.38557034911685395,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -4894,7 +5085,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -5335,7 +5529,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -5345,7 +5541,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -5594,6 +5792,27 @@
        "type": "str",
        "unit": "",
        "value": "W2"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -6355,7 +6574,7 @@
             184.6688528547425,
             177.557747960873,
             170.72047274661628,
-            164.1464827614883,
+            164.14648276148833,
             157.82563959366504,
             151.74819523451623,
             145.9047770452191,
@@ -6366,7 +6585,7 @@
             119.894536899095,
             115.27771811828005,
             110.83868071271499,
-            106.57057879589536,
+            106.57057879589537,
             102.4668300981435,
             98.52110581542799,
             94.72732084907753,
@@ -6377,7 +6596,7 @@
             77.84041410359211,
             74.84298740647465,
             71.96098361541512,
-            69.18995810220774,
+            69.18995810220775,
             66.5256373894223,
             63.96391255984421,
             61.50083291969981,
@@ -6401,11 +6620,11 @@
             46.4388860321236,
             47.86137419149853,
             49.327435156693156,
-            50.83840362381342,
+            50.83840362381343,
             52.39565517257737,
             54.00060751863766,
             55.65472180426412,
-            57.359503928561985,
+            57.35950392856199,
             59.11650591843652,
             60.927327341552136,
             62.79361676257241,
@@ -6422,7 +6641,7 @@
             87.50897022956998,
             90.18949262419733,
             92.95212317629984,
-            95.79937697380872,
+            95.79937697380873,
             98.73384614532314,
             101.75820221997388,
             104.875198559573,
@@ -6464,7 +6683,7 @@
             8.423259997312627,
             9.161908103327862,
             9.97016958202475,
-            10.855505213356599,
+            10.855505213356595,
             11.826345801942326,
             12.89225102684501,
             14.06410080256394,
@@ -6475,7 +6694,7 @@
             22.01977791042554,
             24.166683388558372,
             26.560726052220215,
-            29.23841830223486,
+            29.238418302234845,
             32.24348906415786,
             35.62876048509959,
             39.458644087162675,
@@ -6486,7 +6705,7 @@
             68.89612979659205,
             78.03943857050967,
             88.95284577057669,
-            102.16034268385411,
+            102.160342683854,
             118.41419856282643,
             138.83456994053884,
             165.1658567770172,
@@ -6510,11 +6729,11 @@
             6.1602252689054255,
             5.319737307582093,
             4.646365385289605,
-            4.09568667943091,
+            4.095686679430908,
             3.637732127203506,
             3.2515494738887227,
             2.922048837566561,
-            2.638085956296533,
+            2.638085956296531,
             2.39125133700539,
             2.175079549016949,
             1.9845178807913961,
@@ -6531,7 +6750,7 @@
             0.823615197879174,
             0.7661475964046529,
             0.7132827265576934,
-            0.6645742052564555,
+            0.6645742052564552,
             0.619629159516533,
             0.5781004536860729,
             0.5396802373647603,
@@ -6856,7 +7075,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -7297,7 +7519,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -7307,7 +7531,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -7556,6 +7782,27 @@
        "type": "str",
        "unit": "",
        "value": "W3"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -8395,7 +8642,7 @@
             52.10894366643041,
             53.705113637255245,
             55.35017653118503,
-            57.045630006973774,
+            57.04563000697378,
             58.79301759876207,
             60.593930121304226,
             62.450007118240016,
@@ -8504,7 +8751,7 @@
             1.6649893681636543,
             1.5301915474775638,
             1.4090213743433484,
-            1.2997012290255572,
+            1.2997012290255565,
             1.200745629449233,
             1.110903522229265,
             1.0291137433501825,
@@ -8838,7 +9085,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9279,7 +9529,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -9289,7 +9541,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9538,6 +9792,27 @@
        "type": "str",
        "unit": "",
        "value": "W4"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,

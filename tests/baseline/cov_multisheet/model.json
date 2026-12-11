@@ -939,6 +939,26 @@
        "unit": "",
        "value": false
       },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
+      },
       "r0x0_max": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -971,21 +991,21 @@
        "unit": "",
        "value": 0
       },
-      "r_b": {
+      "rb_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Source electrode resistance RB",
+       "caption": "RB",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -1487,7 +1507,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.5668040577744,
+            363.56680405777445,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -1508,7 +1528,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.3858387323821,
+            159.38583873238213,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -1554,7 +1574,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946593,
+            172.28328513946596,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -1565,7 +1585,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.09339878170798,
+            240.093398781708,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -1596,7 +1616,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625247,
+            16.846519994625236,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -1617,7 +1637,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.2933818769233,
+            122.29338187692328,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -1663,7 +1683,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.823615197879174,
+            0.8236151978791736,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -1674,7 +1694,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.3855703491168541,
+            0.38557034911685395,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -1872,29 +1892,387 @@
        "unit": "",
        "value": {
         "data": {
-         "curve_l": [
+         "curve_l1": [
           [
            "point",
-           "d.i_100ms*347.81156960405133",
+           "d.i_100ms*347.8013669817023",
            0.1
           ],
           [
            "point",
-           "d.i_10ms*347.81156960405133",
+           "d.i_10ms*347.8013669817023",
            0.01
           ]
          ],
-         "curve_u": [
+         "curve_l2": [
           [
            "point",
-           "d.i_e*347.81156960405133",
-           3600
+           "d.i_100ms*347.8013669817023",
+           0.1
           ],
           [
            "point",
-           7729.1459912011405,
-           "d.t_sc"
+           "d.i_10ms*347.8013669817023",
+           0.01
           ]
+         ],
+         "curve_l3": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_l4": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_l5": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_l6": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_l7": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_l8": [
+          [
+           "point",
+           "d.i_100ms*347.8013669817023",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*347.8013669817023",
+           0.01
+          ]
+         ],
+         "curve_u1": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u2": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u3": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           5410.243486382035,
+           5.231954513700958
+          ],
+          [
+           "point",
+           5410.243486382035,
+           4.081632653061225
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.0
+          ]
+         ],
+         "curve_u4": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u5": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3864.4596331300254,
+           10.322053459671306
+          ],
+          [
+           "point",
+           3864.4596331300254,
+           8.0
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.0
+          ]
+         ],
+         "curve_u6": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u7": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3864.4596331300254,
+           10.322053459671306
+          ],
+          [
+           "point",
+           3864.4596331300254,
+           8.0
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.0
+          ]
+         ],
+         "curve_u8": [
+          [
+           "point",
+           695.6027339634046,
+           1800
+          ],
+          [
+           "point",
+           1043.4041009451068,
+           300
+          ],
+          [
+           "point",
+           1652.0564931630859,
+           60
+          ],
+          [
+           "point",
+           2191.1486119847245,
+           30
+          ],
+          [
+           "point",
+           3930.1554468932363,
+           10
+          ],
+          [
+           "point",
+           7728.919266260051,
+           2.5392567061709626
+          ]
+         ],
+         "select_expr_list": [
+          "(d.category == 'I' or (d.category == 'Auto' and 'I' == 'I')) and d.frequent",
+          "(d.category == 'I' or (d.category == 'Auto' and 'I' == 'I')) and not d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'I' == 'II')) and d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'I' == 'II')) and not d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'I' == 'III')) and d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'I' == 'III')) and not d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'I' == 'IV')) and d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'I' == 'IV')) and not d.frequent"
          ]
         },
         "graph_model": [
@@ -1904,20 +2282,28 @@
            "mode": 1,
            "title": "T1 - Damage",
            "xval": [
-            695.6231392081027,
-            7729.1459912011405
+            695.6027339634046,
+            1043.4041009451068,
+            1652.0564931630859,
+            2191.1486119847245,
+            3930.1554468932363,
+            7728.919266260051
            ],
            "yval": [
-            3600.0,
-            2.0
+            1800.0,
+            300.0,
+            60.0,
+            30.0,
+            10.0,
+            2.5392567061709626
            ]
           },
           {
            "mode": 1,
            "title": "T1 - Starting",
            "xval": [
-            4173.738835248616,
-            8695.289240101283
+            4173.616403780427,
+            8695.034174542558
            ],
            "yval": [
             0.1,
@@ -1927,6 +2313,33 @@
          ]
         ],
         "parameters": {
+         "category": [
+          "Through-fault category",
+          "",
+          "Auto",
+          [
+           "Auto",
+           "I",
+           "II",
+           "III",
+           "IV"
+          ],
+          "IEEE C57.109 category.\n<i>Auto</i>: from the rating",
+          "str",
+          true
+         ],
+         "frequent": [
+          "Frequent through faults",
+          "",
+          true,
+          [
+           true,
+           false
+          ],
+          "Adds the mechanical damage part (categories II to IV)",
+          "bool",
+          true
+         ],
          "i_100ms": [
           "Inrush current @ 0.1 s",
           "xIn",
@@ -1937,18 +2350,6 @@
           "Inrush current @ 0.01 s",
           "xIn",
           25,
-          null
-         ],
-         "i_e": [
-          "Short time emergency load",
-          "xIn",
-          2,
-          null
-         ],
-         "t_sc": [
-          "Short circuit withstand time",
-          "s",
-          2,
           null
          ]
         },
@@ -2121,6 +2522,25 @@
        "unit": "",
        "value": ""
       },
+      "neutral_body": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral and body",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Linked",
+        "Separate"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Linked"
+      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2136,6 +2556,26 @@
        "type": "bool",
        "unit": "",
        "value": false
+      },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Impedance"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
       },
       "oltc": {
        "alter_structure": false,
@@ -2169,6 +2609,76 @@
        "unit": "kW",
        "value": 30
       },
+      "rb_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "rb_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
+      "re_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Electrode"
+      },
+      "re_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 10.0
+      },
       "ref": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2184,6 +2694,22 @@
        "type": "str",
        "unit": "",
        "value": "T1"
+      },
+      "rn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral resistance RN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "shift_degree": {
        "alter_structure": false,
@@ -2484,13 +3010,13 @@
       "xn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Impedance of the grounding reactor",
+       "caption": "Neutral reactance XN",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
@@ -2580,6 +3106,25 @@
        "unit": "kA",
        "value": 25
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2599,6 +3144,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -2632,21 +3193,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 10
+       "value": 10.0
       },
       "ref": {
        "alter_structure": false,
@@ -3016,7 +3577,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.5668040577744,
+            363.56680405777445,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -3037,7 +3598,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.3858387323821,
+            159.38583873238213,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -3083,7 +3644,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946593,
+            172.28328513946596,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -3094,7 +3655,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.09339878170798,
+            240.093398781708,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -3125,7 +3686,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625247,
+            16.846519994625236,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -3146,7 +3707,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.2933818769233,
+            122.29338187692328,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -3192,7 +3753,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.823615197879174,
+            0.8236151978791736,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -3203,7 +3764,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.3855703491168541,
+            0.38557034911685395,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -3520,7 +4081,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -3961,7 +4525,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -3971,7 +4537,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -4220,6 +4788,27 @@
        "type": "str",
        "unit": "",
        "value": "W1"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -4799,7 +5388,7 @@
             10000.0,
             400.0,
             400.0,
-            384.5970670550214,
+            384.59706705502145,
             369.7872599683115,
             355.5477390453136,
             341.85654408717926,
@@ -4814,7 +5403,7 @@
             240.08094272378224,
             230.83606606842804,
             221.9471849510916,
-            213.40059093327048,
+            213.4005909332705,
             205.18310345186052,
             197.28204949208146,
             189.68524404314522,
@@ -4858,7 +5447,7 @@
             53.02512427077858,
             54.649358137464986,
             56.323344563715814,
-            58.0486075401545,
+            58.04860754015451,
             59.826717739373166,
             61.65929394586645,
             63.548004529766786,
@@ -4877,7 +5466,7 @@
             94.06882815801931,
             96.95028819408682,
             99.92001138918408,
-            102.98070136756554,
+            102.98070136756556,
             106.13514456928561,
             109.38621278696243,
             112.73686578024673,
@@ -4908,7 +5497,7 @@
             0.01,
             0.01,
             5.369136086212621,
-            5.818019651220897,
+            5.818019651220896,
             6.30535849683392,
             6.834609256615939,
             7.40956780627054,
@@ -4923,7 +5512,7 @@
             15.495203756929403,
             16.846519994625268,
             18.323816206655664,
-            19.940339164049476,
+            19.94033916404947,
             21.711010426713166,
             23.652691603884616,
             25.78450205369004,
@@ -4967,7 +5556,7 @@
             10.632197387329638,
             8.661423504122334,
             7.236616430748812,
-            6.1602252689054255,
+            6.160225268905419,
             5.3197373075820895,
             4.646365385289601,
             4.095686679430908,
@@ -5316,7 +5905,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -5757,7 +6349,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -5767,7 +6361,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -6016,6 +6612,27 @@
        "type": "str",
        "unit": "",
        "value": "W2"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -7375,7 +7992,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.5668040577744,
+            363.56680405777445,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -7396,7 +8013,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.3858387323821,
+            159.38583873238213,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -7442,7 +8059,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946593,
+            172.28328513946596,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -7453,7 +8070,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.09339878170798,
+            240.093398781708,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -7484,7 +8101,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625247,
+            16.846519994625236,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -7505,7 +8122,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.2933818769233,
+            122.29338187692328,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -7551,7 +8168,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.823615197879174,
+            0.8236151978791736,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -7562,7 +8179,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.3855703491168541,
+            0.38557034911685395,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -7775,6 +8392,25 @@
        "unit": "kA",
        "value": 16
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -7794,6 +8430,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -7827,21 +8479,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -8214,7 +8866,7 @@
             184.6688528547425,
             177.557747960873,
             170.72047274661628,
-            164.1464827614883,
+            164.14648276148833,
             157.82563959366504,
             151.74819523451623,
             145.9047770452191,
@@ -8225,7 +8877,7 @@
             119.894536899095,
             115.27771811828005,
             110.83868071271499,
-            106.57057879589536,
+            106.57057879589537,
             102.4668300981435,
             98.52110581542799,
             94.72732084907753,
@@ -8236,7 +8888,7 @@
             77.84041410359211,
             74.84298740647465,
             71.96098361541512,
-            69.18995810220774,
+            69.18995810220775,
             66.5256373894223,
             63.96391255984421,
             61.50083291969981,
@@ -8260,11 +8912,11 @@
             46.4388860321236,
             47.86137419149853,
             49.327435156693156,
-            50.83840362381342,
+            50.83840362381343,
             52.39565517257737,
             54.00060751863766,
             55.65472180426412,
-            57.359503928561985,
+            57.35950392856199,
             59.11650591843652,
             60.927327341552136,
             62.79361676257241,
@@ -8281,7 +8933,7 @@
             87.50897022956998,
             90.18949262419733,
             92.95212317629984,
-            95.79937697380872,
+            95.79937697380873,
             98.73384614532314,
             101.75820221997388,
             104.875198559573,
@@ -8323,7 +8975,7 @@
             8.423259997312627,
             9.161908103327862,
             9.97016958202475,
-            10.855505213356599,
+            10.855505213356595,
             11.826345801942326,
             12.89225102684501,
             14.06410080256394,
@@ -8334,7 +8986,7 @@
             22.01977791042554,
             24.166683388558372,
             26.560726052220215,
-            29.23841830223486,
+            29.238418302234845,
             32.24348906415786,
             35.62876048509959,
             39.458644087162675,
@@ -8345,7 +8997,7 @@
             68.89612979659205,
             78.03943857050967,
             88.95284577057669,
-            102.16034268385411,
+            102.160342683854,
             118.41419856282643,
             138.83456994053884,
             165.1658567770172,
@@ -8369,11 +9021,11 @@
             6.1602252689054255,
             5.319737307582093,
             4.646365385289605,
-            4.09568667943091,
+            4.095686679430908,
             3.637732127203506,
             3.2515494738887227,
             2.922048837566561,
-            2.638085956296533,
+            2.638085956296531,
             2.39125133700539,
             2.175079549016949,
             1.9845178807913961,
@@ -8390,7 +9042,7 @@
             0.823615197879174,
             0.7661475964046529,
             0.7132827265576934,
-            0.6645742052564555,
+            0.6645742052564552,
             0.619629159516533,
             0.5781004536860729,
             0.5396802373647603,
@@ -8715,7 +9367,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9156,7 +9811,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -9166,7 +9823,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9415,6 +10074,27 @@
        "type": "str",
        "unit": "",
        "value": "W12"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -10151,7 +10831,7 @@
             184.6688528547425,
             177.557747960873,
             170.72047274661628,
-            164.1464827614883,
+            164.14648276148833,
             157.82563959366504,
             151.74819523451623,
             145.9047770452191,
@@ -10162,7 +10842,7 @@
             119.894536899095,
             115.27771811828005,
             110.83868071271499,
-            106.57057879589536,
+            106.57057879589537,
             102.4668300981435,
             98.52110581542799,
             94.72732084907753,
@@ -10173,7 +10853,7 @@
             77.84041410359211,
             74.84298740647465,
             71.96098361541512,
-            69.18995810220774,
+            69.18995810220775,
             66.5256373894223,
             63.96391255984421,
             61.50083291969981,
@@ -10197,11 +10877,11 @@
             46.4388860321236,
             47.86137419149853,
             49.327435156693156,
-            50.83840362381342,
+            50.83840362381343,
             52.39565517257737,
             54.00060751863766,
             55.65472180426412,
-            57.359503928561985,
+            57.35950392856199,
             59.11650591843652,
             60.927327341552136,
             62.79361676257241,
@@ -10218,7 +10898,7 @@
             87.50897022956998,
             90.18949262419733,
             92.95212317629984,
-            95.79937697380872,
+            95.79937697380873,
             98.73384614532314,
             101.75820221997388,
             104.875198559573,
@@ -10260,7 +10940,7 @@
             8.423259997312627,
             9.161908103327862,
             9.97016958202475,
-            10.855505213356599,
+            10.855505213356595,
             11.826345801942326,
             12.89225102684501,
             14.06410080256394,
@@ -10271,7 +10951,7 @@
             22.01977791042554,
             24.166683388558372,
             26.560726052220215,
-            29.23841830223486,
+            29.238418302234845,
             32.24348906415786,
             35.62876048509959,
             39.458644087162675,
@@ -10282,7 +10962,7 @@
             68.89612979659205,
             78.03943857050967,
             88.95284577057669,
-            102.16034268385411,
+            102.160342683854,
             118.41419856282643,
             138.83456994053884,
             165.1658567770172,
@@ -10306,11 +10986,11 @@
             6.1602252689054255,
             5.319737307582093,
             4.646365385289605,
-            4.09568667943091,
+            4.095686679430908,
             3.637732127203506,
             3.2515494738887227,
             2.922048837566561,
-            2.638085956296533,
+            2.638085956296531,
             2.39125133700539,
             2.175079549016949,
             1.9845178807913961,
@@ -10327,7 +11007,7 @@
             0.823615197879174,
             0.7661475964046529,
             0.7132827265576934,
-            0.6645742052564555,
+            0.6645742052564552,
             0.619629159516533,
             0.5781004536860729,
             0.5396802373647603,
@@ -10652,7 +11332,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -11093,7 +11776,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -11103,7 +11788,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -11352,6 +12039,27 @@
        "type": "str",
        "unit": "",
        "value": "W13"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -11995,7 +12703,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -12436,7 +13147,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -12446,7 +13159,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -12695,6 +13410,27 @@
        "type": "str",
        "unit": "",
        "value": "W14"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -13666,7 +14402,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -14107,7 +14846,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -14117,7 +14858,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -14367,6 +15110,27 @@
        "unit": "",
        "value": "W21"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "soil_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -14614,6 +15378,25 @@
        "unit": "kA",
        "value": 10
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -14633,6 +15416,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -14666,10 +15465,10 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
@@ -14680,7 +15479,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 100
+       "value": 100.0
       },
       "ref": {
        "alter_structure": false,
@@ -15039,7 +15838,7 @@
             136.7426176348716,
             131.47702420949463,
             126.41419474023418,
-            121.54632132804092,
+            121.54632132804093,
             116.86589673522931,
             112.36570280781058,
             108.03879934365031,
@@ -15050,7 +15849,7 @@
             88.77887398043657,
             85.36023637330814,
             82.07324138074415,
-            78.91281979683255,
+            78.91281979683257,
             75.8740976172581,
             72.95238852260962,
             70.14318665113515,
@@ -15068,13 +15867,13 @@
             43.786195526149385,
             42.10010594213688,
             40.478943170128815,
-            38.92020705179607,
+            38.920207051796076,
             37.42149370323732,
             35.98049180770757,
             34.594979051103884,
             33.262818694711164,
             31.98195627992212,
-            30.750416459849916,
+            30.75041645984992,
             29.566299952946842,
             28.427780613930924,
             27.333102617503567,
@@ -15085,7 +15884,7 @@
             23.2,
             18.08,
             18.24,
-            18.79871676183297,
+            18.798716761832974,
             19.37454780107565,
             19.968017352029335,
             20.57966570702661,
@@ -15109,7 +15908,7 @@
             35.42411297995841,
             36.509203204463226,
             37.627531263207715,
-            38.780115277634714,
+            38.78011527763472,
             39.9680045556736,
             41.19228054702621,
             42.45405782771426,
@@ -15123,7 +15922,7 @@
             54.04383643263178,
             55.699274880475556,
             57.40542172793521,
-            59.16383024435453,
+            59.163830244354536,
             60.97610127789407,
             62.84388471293705,
             64.76888097213758,
@@ -15148,7 +15947,7 @@
             3.704783903135275,
             4.017203783878171,
             4.356861503295989,
-            4.726289587285111,
+            4.726289587285109,
             5.128284157891961,
             5.565937378384166,
             6.042674775596758,
@@ -15159,7 +15958,7 @@
             9.161908103327846,
             9.97016958202475,
             10.855505213356599,
-            11.826345801942317,
+            11.826345801942312,
             12.892251026845017,
             14.06410080256391,
             15.3543272306721,
@@ -15177,13 +15976,13 @@
             48.789298819793096,
             54.51397596509884,
             61.146690938461546,
-            68.89612979659196,
+            68.89612979659192,
             78.03943857050973,
             88.95284577057657,
             102.16034268385395,
             118.41419856282623,
             138.8345699405386,
-            165.1658567770169,
+            165.1658567770168,
             200.28214961706226,
             249.2787010431077,
             322.1319717373249,
@@ -15194,7 +15993,7 @@
             100000.0,
             100000.0,
             225.0044052863429,
-            49.33138052067899,
+            49.33138052067872,
             26.96709680563259,
             18.20198831347628,
             13.53059257796239,
@@ -15218,7 +16017,7 @@
             1.4090213743433497,
             1.2997012290255556,
             1.2007456294492345,
-            1.1109035222292643,
+            1.1109035222292638,
             1.0291137433501834,
             0.9544702705276916,
             0.8861948444604046,
@@ -15232,7 +16031,7 @@
             0.5040945592110667,
             0.47109884650795486,
             0.4404740921745995,
-            0.41202362315061236,
+            0.4120236231506122,
             0.38557034911685445,
             0.36095441009727885,
             0.3380311568996089,
@@ -15944,7 +16743,7 @@
             136.7426176348716,
             131.47702420949463,
             126.41419474023418,
-            121.54632132804092,
+            121.54632132804093,
             116.86589673522931,
             112.36570280781058,
             108.03879934365031,
@@ -15955,7 +16754,7 @@
             88.77887398043657,
             85.36023637330814,
             82.07324138074415,
-            78.91281979683255,
+            78.91281979683257,
             75.8740976172581,
             72.95238852260962,
             70.14318665113515,
@@ -15973,13 +16772,13 @@
             43.786195526149385,
             42.10010594213688,
             40.478943170128815,
-            38.92020705179607,
+            38.920207051796076,
             37.42149370323732,
             35.98049180770757,
             34.594979051103884,
             33.262818694711164,
             31.98195627992212,
-            30.750416459849916,
+            30.75041645984992,
             29.566299952946842,
             28.427780613930924,
             27.333102617503567,
@@ -15990,7 +16789,7 @@
             23.2,
             18.08,
             18.24,
-            18.79871676183297,
+            18.798716761832974,
             19.37454780107565,
             19.968017352029335,
             20.57966570702661,
@@ -16014,7 +16813,7 @@
             35.42411297995841,
             36.509203204463226,
             37.627531263207715,
-            38.780115277634714,
+            38.78011527763472,
             39.9680045556736,
             41.19228054702621,
             42.45405782771426,
@@ -16028,7 +16827,7 @@
             54.04383643263178,
             55.699274880475556,
             57.40542172793521,
-            59.16383024435453,
+            59.163830244354536,
             60.97610127789407,
             62.84388471293705,
             64.76888097213758,
@@ -16053,7 +16852,7 @@
             3.704783903135275,
             4.017203783878171,
             4.356861503295989,
-            4.726289587285111,
+            4.726289587285109,
             5.128284157891961,
             5.565937378384166,
             6.042674775596758,
@@ -16064,7 +16863,7 @@
             9.161908103327846,
             9.97016958202475,
             10.855505213356599,
-            11.826345801942317,
+            11.826345801942312,
             12.892251026845017,
             14.06410080256391,
             15.3543272306721,
@@ -16082,13 +16881,13 @@
             48.789298819793096,
             54.51397596509884,
             61.146690938461546,
-            68.89612979659196,
+            68.89612979659192,
             78.03943857050973,
             88.95284577057657,
             102.16034268385395,
             118.41419856282623,
             138.8345699405386,
-            165.1658567770169,
+            165.1658567770168,
             200.28214961706226,
             249.2787010431077,
             322.1319717373249,
@@ -16099,7 +16898,7 @@
             100000.0,
             100000.0,
             225.0044052863429,
-            49.33138052067899,
+            49.33138052067872,
             26.96709680563259,
             18.20198831347628,
             13.53059257796239,
@@ -16123,7 +16922,7 @@
             1.4090213743433497,
             1.2997012290255556,
             1.2007456294492345,
-            1.1109035222292643,
+            1.1109035222292638,
             1.0291137433501834,
             0.9544702705276916,
             0.8861948444604046,
@@ -16137,7 +16936,7 @@
             0.5040945592110667,
             0.47109884650795486,
             0.4404740921745995,
-            0.41202362315061236,
+            0.4120236231506122,
             0.38557034911685445,
             0.36095441009727885,
             0.3380311568996089,

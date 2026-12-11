@@ -372,6 +372,28 @@
    ]
   ],
   [
+   "Current rating given by IS 732 for the size and method\nElements: W4, W3, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W3, W4, W5, W1, W2",
    [
     [
@@ -444,6 +466,24 @@
       [
        0,
        6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
       ]
      ]
     ]

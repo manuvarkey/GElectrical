@@ -258,7 +258,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 34.35191676955068
+   "value": 34.35191676955067
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -274,7 +274,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.022014754158627702
+   "value": 0.02201475415862771
   },
   "vm_a_pu": {
    "alter_structure": false,

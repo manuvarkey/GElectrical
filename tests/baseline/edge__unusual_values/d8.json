@@ -5,20 +5,53 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_b",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l1",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l2",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l3",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l4",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l5",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l6",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l7",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l8",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u1",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u2",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u3",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u4",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u5",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u6",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u7",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u8",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/select_expr_list",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/category",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/frequent",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_body",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/rb_earth",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/rb_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/re_earth",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/re_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/rn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/earth_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/7/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/9/fields/circuit_type",
@@ -27,6 +60,26 @@
   "/proj_fields/Information/drawing_field_logo"
  ],
  "changed": [
+  {
+   "loaded": "<list 7 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/graph_model/1/0/xval",
+   "stored": "<list 2 items>"
+  },
+  {
+   "loaded": "<list 7 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/graph_model/1/0/yval",
+   "stored": "<list 2 items>"
+  },
+  {
+   "loaded": 41736.16403780428,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/graph_model/1/1/xval/0",
+   "stored": 41737.38835248616
+  },
+  {
+   "loaded": 86950.34174542558,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/graph_model/1/1/xval/1",
+   "stored": 86952.89240101282
+  },
   {
    "loaded": 3.545,
    "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
@@ -74,9 +127,15 @@
   }
  ],
  "counts": {
-  "added": 25,
-  "changed": 9,
-  "removed": 0
+  "added": 58,
+  "changed": 13,
+  "removed": 5
  },
- "removed": []
+ "removed": [
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/i_e",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/t_sc",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_grid"
+ ]
 }

@@ -2,8 +2,8 @@
 
 - Status: Proposed (owner asked for it on 2026-12-11); implemented
   2026-12-11 on `claude/tn-tt-board-earthing-415fb2`, on top of
-  `feat/earthing-inputs` (ADR 0045). Owner acceptance and the baseline
-  update are pending.
+  `feat/earthing-inputs` (ADR 0045); baseline updated 2026-12-11 (owner approval). Owner acceptance of
+  the ADR is pending.
 - Date: 2026-12-11
 - Related: [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
   [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),

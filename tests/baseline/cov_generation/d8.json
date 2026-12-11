@@ -1,29 +1,43 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_distributed",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_b",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/it_c_leak_uf",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_body",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/rb_earth",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/rb_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/re_earth",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/re_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/9/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/12/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/14/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/15/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/16/fields/supply_type",
   "/proj_fields/Earthing",
@@ -92,9 +106,11 @@
   }
  ],
  "counts": {
-  "added": 28,
+  "added": 42,
   "changed": 12,
-  "removed": 0
+  "removed": 1
  },
- "removed": []
+ "removed": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_grid"
+ ]
 }

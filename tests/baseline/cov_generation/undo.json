@@ -171,7 +171,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -253,7 +253,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -335,7 +335,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -487,7 +487,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -655,7 +655,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -737,7 +737,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -819,7 +819,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -901,7 +901,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -1053,7 +1053,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -1135,7 +1135,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -1217,7 +1217,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -1385,7 +1385,7 @@
   {
    "label": "Undo Add draw element at '17'",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -1467,7 +1467,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 727,
+    "differences_vs_initial": 745,
     "sheets": [
      [
       [
@@ -1551,7 +1551,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -1633,7 +1633,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -1715,7 +1715,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -1883,7 +1883,7 @@
   {
    "label": "Undo Add draw element at '17'",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -1965,7 +1965,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'Bus Bar' element",
    "model": {
-    "differences_vs_initial": 733,
+    "differences_vs_initial": 754,
     "sheets": [
      [
       [
@@ -2050,8 +2050,8 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/DF",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/In",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/Isc",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system/value",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/in_service",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
@@ -2059,10 +2059,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_top",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/name",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_min",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_b",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_grid",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/ref/value",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rx_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rx_min",
@@ -2081,21 +2082,20 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/code",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cos_phi",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/name/value",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_body",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/p_mw",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/r0x0_max",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/r0x0_min",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_b",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/rb_earth",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/rdss_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/re_earth",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/re_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/ref/value",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/rx_max",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/rx_min",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/s_sc_max_mva",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/s_sc_min_mva",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/sn_mva",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/va_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/x0x_max",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/x0x_min",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/xdss_pu"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/sn_mva"
  ],
  "undo_all_restores_initial": false
 }

@@ -394,6 +394,54 @@
    ]
   ],
   [
+   "Current rating given by IS 732 for the size and method\nElements: W21, W12, W13, W14, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       1
+      ],
+      [
+       1,
+       4
+      ],
+      [
+       1,
+       7
+      ],
+      [
+       1,
+       10
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       8
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Earth potential rise of the earth grid within the permissible touch voltage (E-14)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W2, W12, W21, W1",
    [
     [
@@ -510,6 +558,42 @@
    ]
   ],
   [
+   "Neutral earthing matches the earthing system (E-20)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "One earth electrode entry per node (E-19)\nElements: T1, B3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       2,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: T1, G1",
    [
     [
@@ -540,6 +624,28 @@
       [
        0,
        0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: T1, B2, B3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       2
       ]
      ]
     ]
@@ -590,6 +696,20 @@
    ]
   ],
   [
+   "Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Voltage drop  < X %\nElements: X22, X23, X1, X12",
    [
     [
@@ -617,6 +737,43 @@
   ]
  ],
  "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W21, W12, W13, W14, W1, W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       1
+      ],
+      [
+       1,
+       4
+      ],
+      [
+       1,
+       7
+      ],
+      [
+       1,
+       10
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       8
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X22, X23, X12",

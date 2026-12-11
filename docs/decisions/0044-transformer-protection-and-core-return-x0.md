@@ -1,8 +1,7 @@
 # 0044. Transformer through-fault curves, HV side earth-fault share and X0 of core returns
 
 - Status: Accepted (owner, 2026-12-11: backlog C10 and C02 approved);
-  implemented 2026-12-11 on `feat/earthing-inputs`. Baseline update
-  pending owner approval.
+  implemented 2026-12-11 on `feat/earthing-inputs`; baseline updated 2026-12-11 (owner approval).
 - Date: 2026-12-11
 - Related: [backlog](../backlog.md) C02, C10,
   [calculations audit](../audits/2026-12-06-calculations-audit.md) (M4,

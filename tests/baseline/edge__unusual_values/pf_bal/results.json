@@ -84,6 +84,22 @@
    "unit": "",
    "value": "TN-S"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -328,7 +344,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.028358639605921
+   "value": 5.02835863960592
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -344,7 +360,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.0399223502655675
+   "value": 4.039922350265567
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -360,7 +376,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.295047592779377
+   "value": 7.295047592779376
   },
   "vm_pu": {
    "alter_structure": false,
@@ -929,7 +945,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0
+   "value": -0.0
   },
   "vn_kv": {
    "alter_structure": false,

@@ -137,6 +137,24 @@
  ],
  "Electrical Rules Check - Passed": [
   [
+   "Current rating given by IS 732 for the size and method\nElements: W3, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W1, W3, W2",
    [
     [
@@ -175,6 +193,24 @@
       [
        0,
        6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
       ]
      ]
     ]

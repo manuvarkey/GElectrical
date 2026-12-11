@@ -198,6 +198,22 @@
    "unit": "",
    "value": "TN-C"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1315,6 +1331,22 @@
    "unit": "",
    "value": "IT"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1691,7 +1723,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.888158673188386
+   "value": 0.0
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1707,7 +1739,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 21.45305717578524
+   "value": 0.0
   },
   "ikss_ka_2nd_min": {
    "alter_structure": false,
@@ -1755,7 +1787,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 20.27040892324467
+   "value": 20.270408923244663
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1851,7 +1883,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Return path model"
+   "value": "Isolated neutral"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2760,6 +2792,22 @@
    "unit": "",
    "value": "TT"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3136,7 +3184,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.888158673188386
+   "value": 26.888158673188382
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -3168,7 +3216,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.499429757308256
+   "value": 26.499429757308253
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -3184,7 +3232,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 20.27040892324467
+   "value": 20.270408923244663
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -3200,7 +3248,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 60.99399799395621
+   "value": 60.9939979939562
   },
   "vn_kv": {
    "alter_structure": false,
@@ -3322,7 +3370,7 @@
   "epr_received_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G faults elsewhere, max)",
+   "caption": "UE (other faults, max)",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -3333,12 +3381,12 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 250.45243474864353
+   "value": 0.0
   },
   "epr_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G fault here)",
+   "caption": "UE",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -3354,7 +3402,7 @@
   "i_e_ka": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Earth current (L-G fault here)",
+   "caption": "IE",
    "click_to_edit_message": null,
    "decimal": 3,
    "max_chars": null,
@@ -3381,7 +3429,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.888158673188386
+   "value": 26.888158673188382
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -7003,7 +7051,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.4681996727310906
+   "value": 3.468199672731091
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,

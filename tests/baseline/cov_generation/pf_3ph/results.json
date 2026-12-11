@@ -143,7 +143,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.614834266835881
+   "value": 14.61483426683588
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,

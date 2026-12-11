@@ -973,6 +973,26 @@
        "unit": "",
        "value": false
       },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
+      },
       "r0x0_max": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1005,21 +1025,21 @@
        "unit": "",
        "value": 0.1
       },
-      "r_b": {
+      "rb_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Source electrode resistance RB",
+       "caption": "RB",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -1248,26 +1268,6 @@
        "unit": "",
        "value": "Steel"
       },
-      "bonding": {
-       "alter_structure": true,
-       "alter_values_dict": {},
-       "caption": "Screen bonding",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Both ends",
-        "Single point",
-        "Cross-bonded"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Both ends"
-      },
       "c0g_nf_per_km": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1355,21 +1355,21 @@
       "cpe": {
        "alter_structure": true,
        "alter_values_dict": {},
-       "caption": "Fault current return path",
+       "caption": "CPE Conductor",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": [
-        "Neutral",
-        "Ground return"
+        "Neutral (PEN)",
+        "None (earth return)"
        ],
        "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "Neutral (PEN)"
       },
       "cpe_sc_current_rating": {
        "alter_structure": false,
@@ -1860,6 +1860,27 @@
        "unit": "",
        "value": "W1"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "screen_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -2099,6 +2120,25 @@
        "unit": "kA",
        "value": 25.0
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2118,6 +2158,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -2151,21 +2207,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -2251,29 +2307,387 @@
        "unit": "",
        "value": {
         "data": {
-         "curve_l": [
+         "curve_l1": [
           [
            "point",
-           "d.i_100ms*533.3646240579448",
+           "d.i_100ms*533.3489784661671",
            0.1
           ],
           [
            "point",
-           "d.i_10ms*533.3646240579448",
+           "d.i_10ms*533.3489784661671",
            0.01
           ]
          ],
-         "curve_u": [
+         "curve_l2": [
           [
            "point",
-           "d.i_e*533.3646240579448",
-           3600
+           "d.i_100ms*533.3489784661671",
+           0.1
           ],
           [
            "point",
-           10667.292481158896,
-           "d.t_sc"
+           "d.i_10ms*533.3489784661671",
+           0.01
           ]
+         ],
+         "curve_l3": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_l4": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_l5": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_l6": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_l7": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_l8": [
+          [
+           "point",
+           "d.i_100ms*533.3489784661671",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*533.3489784661671",
+           0.01
+          ]
+         ],
+         "curve_u1": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           10666.979569323341,
+           3.1437535888885018
+          ]
+         ],
+         "curve_u2": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           10666.979569323341,
+           3.1437535888885018
+          ]
+         ],
+         "curve_u3": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           7466.885698526338,
+           6.477476554212309
+          ],
+          [
+           "point",
+           7466.885698526338,
+           4.0816326530612255
+          ],
+          [
+           "point",
+           10666.979569323341,
+           2.0
+          ]
+         ],
+         "curve_u4": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           10666.979569323341,
+           3.1437535888885018
+          ]
+         ],
+         "curve_u5": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           5333.4897846616705,
+           12.583664771049019
+          ],
+          [
+           "point",
+           5333.4897846616705,
+           8.0
+          ],
+          [
+           "point",
+           10666.979569323341,
+           2.0
+          ]
+         ],
+         "curve_u6": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           10666.979569323341,
+           3.1437535888885018
+          ]
+         ],
+         "curve_u7": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           5333.4897846616705,
+           12.583664771049019
+          ],
+          [
+           "point",
+           5333.4897846616705,
+           8.0
+          ],
+          [
+           "point",
+           10666.979569323341,
+           2.0
+          ]
+         ],
+         "curve_u8": [
+          [
+           "point",
+           1066.6979569323341,
+           1800
+          ],
+          [
+           "point",
+           1600.0469353985013,
+           300
+          ],
+          [
+           "point",
+           2533.4076477142935,
+           60
+          ],
+          [
+           "point",
+           3360.0985643368526,
+           30
+          ],
+          [
+           "point",
+           6026.843456667688,
+           10
+          ],
+          [
+           "point",
+           10666.979569323341,
+           3.1437535888885018
+          ]
+         ],
+         "select_expr_list": [
+          "(d.category == 'I' or (d.category == 'Auto' and 'I' == 'I')) and d.frequent",
+          "(d.category == 'I' or (d.category == 'Auto' and 'I' == 'I')) and not d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'I' == 'II')) and d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'I' == 'II')) and not d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'I' == 'III')) and d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'I' == 'III')) and not d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'I' == 'IV')) and d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'I' == 'IV')) and not d.frequent"
          ]
         },
         "graph_model": [
@@ -2283,20 +2697,28 @@
            "mode": 1,
            "title": "T1 - Damage",
            "xval": [
-            1066.7292481158895,
-            10667.292481158896
+            1066.6979569323341,
+            1600.0469353985013,
+            2533.4076477142935,
+            3360.0985643368526,
+            6026.843456667688,
+            10666.979569323341
            ],
            "yval": [
-            3600.0,
-            2.0
+            1800.0,
+            300.0,
+            60.0,
+            30.0,
+            10.0,
+            3.1437535888885018
            ]
           },
           {
            "mode": 1,
            "title": "T1 - Starting",
            "xval": [
-            6400.3754886953375,
-            13334.115601448619
+            6400.187741594005,
+            13333.724461654178
            ],
            "yval": [
             0.1,
@@ -2306,6 +2728,33 @@
          ]
         ],
         "parameters": {
+         "category": [
+          "Through-fault category",
+          "",
+          "Auto",
+          [
+           "Auto",
+           "I",
+           "II",
+           "III",
+           "IV"
+          ],
+          "IEEE C57.109 category.\n<i>Auto</i>: from the rating",
+          "str",
+          true
+         ],
+         "frequent": [
+          "Frequent through faults",
+          "",
+          true,
+          [
+           true,
+           false
+          ],
+          "Adds the mechanical damage part (categories II to IV)",
+          "bool",
+          true
+         ],
          "i_100ms": [
           "Inrush current @ 0.1 s",
           "xIn",
@@ -2316,18 +2765,6 @@
           "Inrush current @ 0.01 s",
           "xIn",
           25,
-          null
-         ],
-         "i_e": [
-          "Short time emergency load",
-          "xIn",
-          2,
-          null
-         ],
-         "t_sc": [
-          "Short circuit withstand time",
-          "s",
-          2,
           null
          ]
         },
@@ -2500,6 +2937,25 @@
        "unit": "",
        "value": ""
       },
+      "neutral_body": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral and body",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Linked",
+        "Separate"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Linked"
+      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2515,6 +2971,26 @@
        "type": "bool",
        "unit": "",
        "value": false
+      },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Impedance"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
       },
       "oltc": {
        "alter_structure": false,
@@ -2548,6 +3024,76 @@
        "unit": "kW",
        "value": 0.0
       },
+      "rb_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "rb_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
+      "re_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "re_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
       "ref": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2563,6 +3109,22 @@
        "type": "str",
        "unit": "",
        "value": "T1"
+      },
+      "rn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral resistance RN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "shift_degree": {
        "alter_structure": false,
@@ -2863,13 +3425,13 @@
       "xn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Impedance of the grounding reactor",
+       "caption": "Neutral reactance XN",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
@@ -2959,6 +3521,25 @@
        "unit": "kA",
        "value": 25.0
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -2978,6 +3559,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -3011,21 +3608,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -3229,7 +3826,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -3388,7 +3988,7 @@
          "curve_u": [
           [
            "point",
-           597.284,
+           621.5279999999999,
            3600
           ],
           [
@@ -3410,7 +4010,7 @@
            "mode": 1,
            "title": "W2 - Damage",
            "xval": [
-            597.284,
+            621.5279999999999,
             14436.429974200684,
             456520.0
            ],
@@ -3670,7 +4270,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -3680,7 +4282,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -3741,7 +4345,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 0.271
+       "value": 0.282
       },
       "name": {
        "alter_structure": false,
@@ -3928,6 +4532,27 @@
        "unit": "",
        "value": "W2"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "soil_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -4090,7 +4715,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.284
+       "value": 0.349
       },
       "x_ohm_per_km": {
        "alter_structure": false,
@@ -4175,6 +4800,25 @@
        "unit": "kA",
        "value": 25.0
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -4194,6 +4838,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -4227,21 +4887,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -4453,7 +5113,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -4612,7 +5275,7 @@
          "curve_u": [
           [
            "point",
-           230.318,
+           235.828,
            3600
           ],
           [
@@ -4634,7 +5297,7 @@
            "mode": 1,
            "title": "W3 - Damage",
            "xval": [
-            230.318,
+            235.828,
             4451.222034453011,
             140760.0
            ],
@@ -4894,7 +5557,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -4904,7 +5569,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -4965,7 +5632,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 0.209
+       "value": 0.214
       },
       "name": {
        "alter_structure": false,
@@ -5151,6 +5818,27 @@
        "type": "str",
        "unit": "",
        "value": "W3"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -5399,6 +6087,25 @@
        "unit": "kA",
        "value": 25.0
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -5418,6 +6125,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -5451,21 +6174,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,

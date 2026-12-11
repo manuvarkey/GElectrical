@@ -358,7 +358,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 34.35191676955068
+   "value": 34.35191676955067
   },
   "vn_kv": {
    "alter_structure": false,

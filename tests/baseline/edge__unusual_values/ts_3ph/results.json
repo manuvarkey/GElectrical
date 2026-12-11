@@ -326,6 +326,22 @@
    "unit": "",
    "value": "TN-S"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1266,7 +1282,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.028358639605921
+   "value": 5.02835863960592
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1282,7 +1298,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.0399223502655675
+   "value": 4.039922350265567
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1298,7 +1314,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.295047592779377
+   "value": 7.295047592779376
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2715,7 +2731,7 @@
    "type": "graph",
    "unit": "MW, MW, MW",
    "value": [
-    "Pa: [-0.0 | μ: 0.0 | -0.0]\nPb: [0.0 | μ: 0.0 | 0.0]\nPc: [-0.0 | μ: 0.0 | -0.0]",
+    "Pa: [-0.0 | μ: 0.0 | -0.0]\nPb: [-0.0 | μ: 0.0 | -0.0]\nPc: [-0.0 | μ: 0.0 | -0.0]",
     [
      {
       "mode": 1,
@@ -2753,30 +2769,30 @@
       "title": "Pb",
       "xval": "range(0, 24)",
       "yval": [
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0,
+       -0.0
       ]
      },
      {
@@ -2988,7 +3004,7 @@
      1
     ],
     [
-     -0.0,
+     0.0,
      0.0
     ],
     "Time (Hr)",
@@ -3004,37 +3020,37 @@
    "type": "graph",
    "unit": "MW",
    "value": [
-    "[-0.0 | μ: 0.0 | -0.0]",
+    "[0.0 | μ: 0.0 | 0.0]",
     [
      {
       "mode": 1,
       "title": "P Loss",
       "xval": "range(0, 24)",
       "yval": [
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0,
-       -0.0
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
       ]
      }
     ]
@@ -3054,7 +3070,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": -0.0
+   "value": 0.0
   },
   "pl_perc": {
    "alter_structure": false,

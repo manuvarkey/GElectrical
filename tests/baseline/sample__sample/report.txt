@@ -122,12 +122,15 @@ A1-B1 - Bus Bar
 | 7
 | DF
 | 0.8
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 0 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| No local electrode
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -569,8 +572,8 @@ G1 - External Grid
 | Earthing system
 | Default
 | 16
-| Source electrode resistance RB
-| 0 Ohm
+| Neutral earthing
+| Solid
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -727,42 +730,48 @@ T1 - Transformer
 | I0
 | 2.5 %
 | 20
-| Impedance of the grounding reactor
-| 0 Ohm
-| 21
 | Damage curve
 |
-Short time emergency load : 2 xIn
-Short circuit withstand time : 2 s
+Through-fault category : Auto
+Frequent through faults : True
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 22
+| 21
 | Tap side
 | hv
-| 23
+| 22
 | Minimum tap position
 | -2
-| 24
+| 23
 | Maximum tap position
 | 4
-| 25
+| 24
 | Current tap position
 | 0
-| 26
+| 25
 | Tap step size
 | 2.5 %
-| 27
+| 26
 | OLTC provided ?
 | False
 |
 | Earthing
 |
-| 28
+| 27
 | Earthing system
 | Default
+| 28
+| Neutral earthing
+| Solid
+| 29
+| Neutral and body
+| Linked
+| 30
+| Substation earth RE
+| Ideal
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -901,7 +910,7 @@ W2 - LV Cable (IEC)
 | 1.931 Ohm/km
 | 13
 | X0n
-| 0.32 Ohm/km
+| 0.371 Ohm/km
 | 14
 | R0g
 | 6.825 Ohm/km
@@ -916,7 +925,7 @@ W2 - LV Cable (IEC)
 | 250 degC
 | 18
 | Iz
-| 0.192 kA
+| 0.197 kA
 | 19
 | Isc phase (1s)
 | 11.346 kA
@@ -953,47 +962,50 @@ of line current
 | CPE Conductor
 | Cable armour
 | 28
+| Return conductor
+| Connected at both ends
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Cables touching
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 0 Ohm.m
 W3 - LV Cable (IEC)
@@ -1041,7 +1053,7 @@ W3 - LV Cable (IEC)
 | 1.931 Ohm/km
 | 13
 | X0n
-| 0.32 Ohm/km
+| 0.371 Ohm/km
 | 14
 | R0g
 | 6.825 Ohm/km
@@ -1093,47 +1105,50 @@ of line current
 | CPE Conductor
 | Cable armour
 | 28
+| Return conductor
+| Connected at both ends
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D1 -
 Multi-core cable in ducts
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Ducts touching
-| 33
+| 34
 | # of cables in group
 | 1
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 0 Ohm.m
 W4 - LV Cable (IEC)
@@ -1181,7 +1196,7 @@ W4 - LV Cable (IEC)
 | 1.931 Ohm/km
 | 13
 | X0n
-| 0.32 Ohm/km
+| 0.371 Ohm/km
 | 14
 | R0g
 | 6.825 Ohm/km
@@ -1196,7 +1211,7 @@ W4 - LV Cable (IEC)
 | 250 degC
 | 18
 | Iz
-| 0.192 kA
+| 0.197 kA
 | 19
 | Isc phase (1s)
 | 11.346 kA
@@ -1233,47 +1248,50 @@ of line current
 | CPE Conductor
 | Cable armour
 | 28
+| Return conductor
+| Connected at both ends
+| 29
 | Armour material
 | Steel
-| 29
+| 30
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 30
+| 31
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 31
+| 32
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 32
+| 33
 | Laying arrangement
 | Cables touching
-| 33
+| 34
 | # of cables in group
 | 2
-| 34
+| 35
 | # of layers
 | 1
-| 35
+| 36
 | Ground temperature
 | 20 degC
-| 36
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 0 Ohm.m
 W5 - Bus Trunking
@@ -1471,7 +1489,7 @@ Lines
 | Under Ground
 | 2
 | 0.300
-| 0.192
+| 0.197
 | 0.75
 | True
 | 2.4
@@ -1499,10 +1517,10 @@ Lines
 | Under Ground
 | 2
 | 0.050
-| 0.192
+| 0.197
 | 0.75
 | True
-| 45.2
+| 44.1
 | 0.00040
 | 0.55
 | LV Cable (IEC)
@@ -1918,9 +1936,12 @@ Analysis results
 | Isc (pk, max)
 | 15.58 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 5.36 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 2.94 kA
 10 - Network Node
@@ -2149,9 +2170,12 @@ Analysis results
 | Isc (pk, max)
 | 57.82 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 15.75 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.24 kA
 3 - Network Node
@@ -2182,9 +2206,12 @@ Analysis results
 | Isc (pk, max)
 | 15.58 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 5.36 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 2.94 kA
 4 - Network Node
@@ -2574,6 +2601,9 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | 10
 | Earthing system
 | TN-S
+| 11
+| L-G fault current share on HV side
+| 0.577
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2786,10 +2816,10 @@ Pb: [0.0107 | μ: 0.0167 | 0.0241]
 Pc: [0.0107 | μ: 0.0167 | 0.0241]
 | 6
 | % Loading
-| [19.7 | μ: 31.2 | 45.2]
+| [19.2 | μ: 30.4 | 44.1]
 | 7
 | % Loading (max)
-| 45.2 %
+| 44.1 %
 | 8
 | P Loss
 | [8e-05 | μ: 0.00022 | 0.0004]

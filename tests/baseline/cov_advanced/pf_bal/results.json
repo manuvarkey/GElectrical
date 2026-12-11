@@ -146,7 +146,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 20.924785599249667
+   "value": 20.924785599249663
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -178,7 +178,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 51.60270535698378
+   "value": 51.602705356983776
   },
   "vm_pu": {
    "alter_structure": false,

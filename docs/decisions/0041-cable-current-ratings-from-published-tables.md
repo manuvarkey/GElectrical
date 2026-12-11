@@ -2,8 +2,7 @@
 
 - Status: Accepted (owner, 2026-12-11: C14, C15, C01 and C05 approved);
   implemented 2026-12-11 on `feat/earthing-inputs` together with C05
-  (methods F and G, sizes up to 630 mm²). Baseline update pending owner
-  approval. See the decision record at the end.
+  (methods F and G, sizes up to 630 mm²); baseline updated 2026-12-11 (owner approval). See the decision record at the end.
 - Date: 2026-12-09
 - Related: [backlog](../backlog.md) C01, C14, C15 (findings of Q01),
   [calculations audit](../audits/2026-12-06-calculations-audit.md) (H2,

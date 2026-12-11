@@ -1007,29 +1007,387 @@
        "unit": "",
        "value": {
         "data": {
-         "curve_l": [
+         "curve_l1": [
           [
            "point",
-           "d.i_100ms*876.4851554022093",
+           "d.i_100ms*876.4594447938898",
            0.1
           ],
           [
            "point",
-           "d.i_10ms*876.4851554022093",
+           "d.i_10ms*876.4594447938898",
            0.01
           ]
          ],
-         "curve_u": [
+         "curve_l2": [
           [
            "point",
-           "d.i_e*876.4851554022093",
-           3600
+           "d.i_100ms*876.4594447938898",
+           0.1
           ],
           [
            "point",
-           19477.447897826874,
-           "d.t_sc"
+           "d.i_10ms*876.4594447938898",
+           0.01
           ]
+         ],
+         "curve_l3": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_l4": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_l5": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_l6": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_l7": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_l8": [
+          [
+           "point",
+           "d.i_100ms*876.4594447938898",
+           0.1
+          ],
+          [
+           "point",
+           "d.i_10ms*876.4594447938898",
+           0.01
+          ]
+         ],
+         "curve_u1": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u2": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u3": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           13633.81358568273,
+           5.231954513700958
+          ],
+          [
+           "point",
+           13633.81358568273,
+           4.081632653061225
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.0
+          ]
+         ],
+         "curve_u4": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u5": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9738.438275487664,
+           10.322053459671306
+          ],
+          [
+           "point",
+           9738.438275487664,
+           8.0
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.0
+          ]
+         ],
+         "curve_u6": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.5392567061709626
+          ]
+         ],
+         "curve_u7": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9738.438275487664,
+           10.322053459671306
+          ],
+          [
+           "point",
+           9738.438275487664,
+           8.0
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.0
+          ]
+         ],
+         "curve_u8": [
+          [
+           "point",
+           1752.9188895877796,
+           1800
+          ],
+          [
+           "point",
+           2629.3783343816694,
+           300
+          ],
+          [
+           "point",
+           4163.182362770976,
+           60
+          ],
+          [
+           "point",
+           5521.694502201506,
+           30
+          ],
+          [
+           "point",
+           9903.991726170956,
+           10
+          ],
+          [
+           "point",
+           19476.87655097533,
+           2.5392567061709626
+          ]
+         ],
+         "select_expr_list": [
+          "(d.category == 'I' or (d.category == 'Auto' and 'II' == 'I')) and d.frequent",
+          "(d.category == 'I' or (d.category == 'Auto' and 'II' == 'I')) and not d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'II' == 'II')) and d.frequent",
+          "(d.category == 'II' or (d.category == 'Auto' and 'II' == 'II')) and not d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'II' == 'III')) and d.frequent",
+          "(d.category == 'III' or (d.category == 'Auto' and 'II' == 'III')) and not d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'II' == 'IV')) and d.frequent",
+          "(d.category == 'IV' or (d.category == 'Auto' and 'II' == 'IV')) and not d.frequent"
          ]
         },
         "graph_model": [
@@ -1039,11 +1397,23 @@
            "mode": 1,
            "title": "T1 - Damage",
            "xval": [
-            1752.9703108044187,
-            19477.447897826874
+            1752.9188895877796,
+            2629.3783343816694,
+            4163.182362770976,
+            5521.694502201506,
+            9903.991726170956,
+            13633.81358568273,
+            13633.81358568273,
+            19476.87655097533
            ],
            "yval": [
-            3600.0,
+            1800.0,
+            300.0,
+            60.0,
+            30.0,
+            10.0,
+            5.231954513700958,
+            4.081632653061225,
             2.0
            ]
           },
@@ -1051,8 +1421,8 @@
            "mode": 1,
            "title": "T1 - Starting",
            "xval": [
-            10517.821864826512,
-            21912.128885055234
+            10517.513337526678,
+            21911.486119847246
            ],
            "yval": [
             0.1,
@@ -1062,6 +1432,33 @@
          ]
         ],
         "parameters": {
+         "category": [
+          "Through-fault category",
+          "",
+          "Auto",
+          [
+           "Auto",
+           "I",
+           "II",
+           "III",
+           "IV"
+          ],
+          "IEEE C57.109 category.\n<i>Auto</i>: from the rating",
+          "str",
+          true
+         ],
+         "frequent": [
+          "Frequent through faults",
+          "",
+          true,
+          [
+           true,
+           false
+          ],
+          "Adds the mechanical damage part (categories II to IV)",
+          "bool",
+          true
+         ],
          "i_100ms": [
           "Inrush current @ 0.1 s",
           "xIn",
@@ -1072,18 +1469,6 @@
           "Inrush current @ 0.01 s",
           "xIn",
           25,
-          null
-         ],
-         "i_e": [
-          "Short time emergency load",
-          "xIn",
-          2,
-          null
-         ],
-         "t_sc": [
-          "Short circuit withstand time",
-          "s",
-          2,
           null
          ]
         },
@@ -1256,6 +1641,25 @@
        "unit": "",
        "value": "IS1180, EEL2"
       },
+      "neutral_body": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral and body",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Linked",
+        "Separate"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Linked"
+      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1271,6 +1675,26 @@
        "type": "bool",
        "unit": "",
        "value": false
+      },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Impedance"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
       },
       "oltc": {
        "alter_structure": false,
@@ -1304,6 +1728,76 @@
        "unit": "kW",
        "value": 0.713
       },
+      "rb_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "rb_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RB",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
+      "re_earth": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Ideal",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Ideal"
+      },
+      "re_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 1
+      },
       "ref": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1319,6 +1813,22 @@
        "type": "str",
        "unit": "",
        "value": "T1"
+      },
+      "rn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral resistance RN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "shift_degree": {
        "alter_structure": false,
@@ -1619,13 +2129,13 @@
       "xn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Impedance of the grounding reactor",
+       "caption": "Neutral reactance XN",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
@@ -3543,6 +4053,26 @@
        "unit": "",
        "value": false
       },
+      "neutral_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Isolated",
+        "Solid",
+        "Electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Solid"
+      },
       "r0x0_max": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -3575,21 +4105,21 @@
        "unit": "",
        "value": 0.1
       },
-      "r_b": {
+      "rb_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Source electrode resistance RB",
+       "caption": "RB",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -3818,26 +4348,6 @@
        "unit": "",
        "value": "Steel"
       },
-      "bonding": {
-       "alter_structure": true,
-       "alter_values_dict": {},
-       "caption": "Screen bonding",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Both ends",
-        "Single point",
-        "Cross-bonded"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Both ends"
-      },
       "c0g_nf_per_km": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -3925,21 +4435,21 @@
       "cpe": {
        "alter_structure": true,
        "alter_values_dict": {},
-       "caption": "Fault current return path",
+       "caption": "CPE Conductor",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": [
-        "Neutral",
-        "Ground return"
+        "Neutral (PEN)",
+        "None (earth return)"
        ],
        "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "Neutral (PEN)"
       },
       "cpe_sc_current_rating": {
        "alter_structure": false,
@@ -4429,6 +4939,27 @@
        "type": "str",
        "unit": "",
        "value": "W1"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
       },
       "screen_cross_section": {
        "alter_structure": true,
@@ -4958,7 +5489,7 @@
             3659.555358309605,
             3586.7489735094205,
             3515.3910624030786,
-            3445.4528077920945,
+            3445.452807792095,
             3376.9059657924504,
             3309.722854428591,
             3243.876342454306,
@@ -4966,7 +5497,7 @@
             3116.087279814251,
             3054.093122778214,
             2993.332331550479,
-            2933.7803684763708,
+            2933.780368476371,
             2875.413184074717,
             2818.2072073256786,
             2762.1393361518476,
@@ -5052,7 +5583,7 @@
             909.7154001500649,
             926.3841059900792,
             943.3582323542872,
-            960.6433754597854,
+            960.6433754597855,
             978.2452340630982,
             996.1696113390066,
             1014.4224167938019,
@@ -5061,7 +5592,7 @@
             1071.2121334321919,
             1090.8399422408477,
             1110.8273911866954,
-            1131.181069952238,
+            1131.1810699522382,
             1151.9076889626629,
             1173.014081598208,
             1194.507206447067,
@@ -5080,18 +5611,18 @@
             1512.519228981624,
             1540.2331031241317,
             1568.4547782950626,
-            1597.1935589273928,
+            1597.193558927393,
             1626.4589199391276,
             1656.2605098570957,
             1686.6081539979825,
-            1717.5118577076528,
+            1717.511857707653,
             1748.981809659816,
             1781.028385215145,
             1813.6621498419388,
             1846.893862599463,
             1880.7344796851141,
             1915.19515804658,
-            1950.2872590601828,
+            1950.287259060183,
             1986.022352276632,
             2022.4122192353882,
             2059.4688573489393,
@@ -5101,14 +5632,14 @@
             2214.610848701296,
             2255.189140308778,
             2296.5109475324443,
-            2338.5898938012183,
+            2338.5898938012188,
             2381.439852165967,
-            2425.0749498733303,
+            2425.0749498733308,
             2469.5095730233375,
             2514.7583713123795,
             2560.836262863083,
             2607.758439142681,
-            2655.540369971502,
+            2655.5403699715025,
             2704.1978086232316,
             2753.7467970186312,
             2804.2036710144034,
@@ -5129,7 +5660,7 @@
             3682.0762766239577,
             3749.5429220445058,
             3818.2457581092326,
-            3888.2074355264845,
+            3888.207435526485,
             3959.451020033305,
             4032.0,
             4032.0,
@@ -5167,7 +5698,7 @@
             42.1809722957085,
             44.00594416946772,
             45.91417861836895,
-            47.90985715935237,
+            47.90985715935235,
             49.99740559180157,
             52.18151133404259,
             54.467142263902474,
@@ -5175,7 +5706,7 @@
             59.36437833248364,
             61.98751539684784,
             64.73529248166028,
-            67.61442704773098,
+            67.61442704773097,
             70.63207184090922,
             73.79584988070052,
             77.11389290202106,
@@ -5261,7 +5792,7 @@
             368.624552965585,
             344.16713205570375,
             322.012228665294,
-            301.8619986534929,
+            301.86199865349283,
             283.4677363263027,
             266.62013877424386,
             251.14179677956554,
@@ -5270,7 +5801,7 @@
             211.51207779419906,
             200.1937426548992,
             189.6689232270531,
-            179.86324418020513,
+            179.863244180205,
             170.7112700102521,
             162.1551997961164,
             154.1437842237006,
@@ -5289,7 +5820,7 @@
             83.96381923332224,
             80.36780015108191,
             76.95027984858541,
-            73.70038093995655,
+            73.7003809399565,
             70.60805683985737,
             67.66401398785403,
             64.85964267366296,
@@ -5300,7 +5831,7 @@
             52.67214350860694,
             50.556288215548534,
             48.534540374779894,
-            46.602004770655306,
+            46.602004770655284,
             44.75409623663998,
             42.98651569266369,
             41.295228382058575,
@@ -5310,14 +5841,14 @@
             35.22050699738963,
             33.85812388478754,
             32.55238147017488,
-            31.30062809444368,
+            31.300628094443663,
             30.100358591381845,
-            28.9492045283449,
+            28.949204528344886,
             27.8449252210879,
             26.78539945167681,
             25.768617825768832,
             24.792675712071162,
-            23.85576671256728,
+            23.85576671256727,
             22.956176617231183,
             22.092277801512402,
             21.262524028937907,
@@ -5338,7 +5869,7 @@
             12.063109569289821,
             11.620406956969756,
             11.194392403619974,
-            10.784405118039905,
+            10.784405118039903,
             10.389812751134702,
             10.010010010010008,
             0.0010000000000000009,
@@ -5906,6 +6437,25 @@
        "unit": "kA",
        "value": 25.0
       },
+      "earth_electrode": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth electrode",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "No local electrode",
+        "Local electrode"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "No local electrode"
+      },
       "earthing_system": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -5925,6 +6475,22 @@
        "type": "str",
        "unit": "",
        "value": "Inherit"
+      },
+      "head_earthing": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earthing",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "heading",
+       "unit": "",
+       "value": ""
       },
       "n_btm": {
        "alter_structure": false,
@@ -5958,21 +6524,21 @@
        "unit": "",
        "value": 1
       },
-      "r_grid": {
+      "r_electrode": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Earth electrode resistance RA",
+       "caption": "Electrode resistance RA/RE",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": true,
+       "status_enable": false,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "Ohm",
-       "value": 0
+       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -6188,7 +6754,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -6347,7 +6916,7 @@
          "curve_u": [
           [
            "point",
-           417.59999999999997,
+           428.47499999999997,
            3600
           ],
           [
@@ -6369,7 +6938,7 @@
            "mode": 1,
            "title": "W2 - Damage",
            "xval": [
-            417.59999999999997,
+            428.47499999999997,
             7175.840466454086,
             226920.0
            ],
@@ -6633,7 +7202,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -6643,7 +7214,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -6704,7 +7277,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 0.192
+       "value": 0.197
       },
       "name": {
        "alter_structure": false,
@@ -6891,6 +7464,27 @@
        "unit": "",
        "value": "W2"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "soil_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -7053,7 +7647,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.371
       },
       "x_ohm_per_km": {
        "alter_structure": false,
@@ -7508,7 +8102,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -7953,7 +8550,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -7963,7 +8562,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -8210,6 +8811,27 @@
        "unit": "",
        "value": "W3"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "soil_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -8372,7 +8994,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.371
       },
       "x_ohm_per_km": {
        "alter_structure": false,
@@ -8987,7 +9609,10 @@
         150,
         185,
         240,
-        300
+        300,
+        400,
+        500,
+        630
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9146,7 +9771,7 @@
          "curve_u": [
           [
            "point",
-           417.59999999999997,
+           428.47499999999997,
            3600
           ],
           [
@@ -9168,7 +9793,7 @@
            "mode": 1,
            "title": "W4 - Damage",
            "xval": [
-            417.59999999999997,
+            428.47499999999997,
             7175.840466454086,
             226920.0
            ],
@@ -9432,7 +10057,9 @@
         "cable_iec_c.svg",
         "cable_iec_d1.svg",
         "cable_iec_d2.svg",
-        "cable_iec_e.svg"
+        "cable_iec_e.svg",
+        "cable_iec_f.svg",
+        "cable_iec_g.svg"
        ],
        "selection_list": [
         "Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall",
@@ -9442,7 +10069,9 @@
         "Reference method C - \nMulti-core cable \non a wooden wall",
         "Reference method D1 - \nMulti-core cable in ducts \nin the ground",
         "Reference method D2 - \nMulti-core cable\nin the ground",
-        "Reference method E - \nMulti-core cable \nin free air"
+        "Reference method E - \nMulti-core cable \nin free air",
+        "Reference method F - \nSingle-core cables touching \nin free air",
+        "Reference method G - \nSingle-core cables spaced \nin free air"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -9503,7 +10132,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 0.192
+       "value": 0.197
       },
       "name": {
        "alter_structure": false,
@@ -9690,6 +10319,27 @@
        "unit": "",
        "value": "W4"
       },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Not connected",
+        "Connected at source end only",
+        "Connected at load end only"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
       "soil_resistivity": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -9852,7 +10502,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.32
+       "value": 0.371
       },
       "x_ohm_per_km": {
        "alter_structure": false,
@@ -10654,7 +11304,7 @@
             604.8,
             592.767581518567,
             580.9745464606002,
-            569.4161323235713,
+            569.4161323235714,
             558.0876713543316,
             546.9845886640801,
             536.1024003808449,
@@ -10682,17 +11332,17 @@
             344.54528077920946,
             337.69059657924504,
             330.97228544285906,
-            324.3876342454302,
+            324.38763424543026,
             317.9339838396051,
             311.6087279814251,
-            305.40931227782136,
+            305.4093122778214,
             299.3332331550476,
             293.3780368476371,
             287.5413184074717,
             281.82072073256785,
-            276.2139336151847,
+            276.21393361518477,
             270.71869280886756,
-            265.3327791140547,
+            265.33277911405474,
             260.05401748187535,
             254.88027613577776,
             249.80946571063058,
@@ -10748,7 +11398,7 @@
             91.46226829203037,
             89.64263818728362,
             87.8592093902448,
-            86.11126168053696,
+            86.11126168053697,
             84.39808916647544,
             82.71900000000001,
             81.9,
@@ -10758,15 +11408,15 @@
             69.2823035979622,
             70.55176252808745,
             71.84448174102067,
-            73.16088743468245,
+            73.16088743468246,
             74.50141361621347,
             75.86650224506268,
             77.25660337869758,
             78.67217532098385,
             80.1136847732842,
             81.5816069883255,
-            83.07642592688555,
-            84.59863441735033,
+            83.07642592688556,
+            84.59863441735034,
             86.14873431819527,
             87.72723668344341,
             89.33466193115535,
@@ -10781,7 +11431,7 @@
             105.19374936483509,
             107.12121334321918,
             109.08399422408478,
-            111.08273911866954,
+            111.08273911866955,
             113.11810699522381,
             115.19076889626628,
             117.3014081598208,
@@ -10816,14 +11466,14 @@
             198.60223522766321,
             202.24122192353883,
             205.94688573489393,
-            209.72044838582374,
+            209.72044838582377,
             213.56315398606154,
             217.47626944115012,
             221.4610848701296,
             225.5189140308778,
             229.65109475324445,
             233.85898938012184,
-            238.14398521659666,
+            238.1439852165967,
             242.50749498733305,
             246.95095730233376,
             251.47583713123794,
@@ -10841,7 +11491,7 @@
             312.6963734661673,
             318.42590587343113,
             324.2604204435576,
-            330.20184076362847,
+            330.2018407636285,
             336.2521256665907,
             342.41326987706725,
             348.6873046689997,
@@ -10863,7 +11513,7 @@
             14.944180391289937,
             15.568960038844361,
             16.220380090046408,
-            16.899620953385035,
+            16.89962095338503,
             17.607919151697587,
             18.34657031491537,
             19.11693235969465,
@@ -10891,17 +11541,17 @@
             47.90985715935237,
             49.99740559180157,
             52.18151133404262,
-            54.467142263902616,
+            54.46714226390259,
             56.859567219158436,
             59.36437833248364,
-            61.98751539684787,
+            61.98751539684784,
             64.73529248166044,
             67.61442704773101,
             70.63207184090922,
             73.79584988070053,
-            77.1138929020211,
+            77.11389290202106,
             80.5948836564517,
-            84.24810253495826,
+            84.24810253495824,
             88.08347903837176,
             92.11164869648391,
             96.34401612327983,
@@ -10957,7 +11607,7 @@
             3236.9969121291583,
             4040.14303049926,
             5304.39431534968,
-            7584.154450462445,
+            7584.1544504624135,
             12917.027837304702,
             39800.99502487561,
             100000.0,
@@ -10967,15 +11617,15 @@
             1910.38289433394,
             1574.1392272206529,
             1331.1761319066013,
-            1147.511579820634,
+            1147.5115798206327,
             1003.8820879042197,
             888.5525006378753,
             793.965634882331,
             715.0349111602409,
             648.2110024830126,
             590.9418840558877,
-            541.3455300055076,
-            498.0035713626343,
+            541.3455300055072,
+            498.00357136263386,
             459.82678718588454,
             425.96485390067403,
             395.7442465036995,
@@ -10990,7 +11640,7 @@
             223.70882641722122,
             211.51207779419906,
             200.19374265489918,
-            189.6689232270531,
+            189.66892322705303,
             179.863244180205,
             170.71127001025215,
             162.15519979611634,
@@ -11025,14 +11675,14 @@
             44.75409623663998,
             42.98651569266369,
             41.295228382058575,
-            39.676444075541724,
+            39.67644407554171,
             38.12659903737867,
             36.642339572892915,
             35.22050699738963,
             33.85812388478754,
             32.55238147017487,
             31.300628094443674,
-            30.100358591381855,
+            30.100358591381845,
             28.949204528344893,
             27.8449252210879,
             26.78539945167681,
@@ -11050,7 +11700,7 @@
             16.92356495084512,
             16.295435125143037,
             15.69149620751687,
-            15.110752846183319,
+            15.110752846183313,
             14.552255262042156,
             14.015096831452576,
             13.498411820329668,
@@ -11901,7 +12551,7 @@
             604.8,
             592.767581518567,
             580.9745464606002,
-            569.4161323235713,
+            569.4161323235714,
             558.0876713543316,
             546.9845886640801,
             536.1024003808449,
@@ -11929,17 +12579,17 @@
             344.54528077920946,
             337.69059657924504,
             330.97228544285906,
-            324.3876342454302,
+            324.38763424543026,
             317.9339838396051,
             311.6087279814251,
-            305.40931227782136,
+            305.4093122778214,
             299.3332331550476,
             293.3780368476371,
             287.5413184074717,
             281.82072073256785,
-            276.2139336151847,
+            276.21393361518477,
             270.71869280886756,
-            265.3327791140547,
+            265.33277911405474,
             260.05401748187535,
             254.88027613577776,
             249.80946571063058,
@@ -11995,7 +12645,7 @@
             91.46226829203037,
             89.64263818728362,
             87.8592093902448,
-            86.11126168053696,
+            86.11126168053697,
             84.39808916647544,
             82.71900000000001,
             81.9,
@@ -12005,15 +12655,15 @@
             69.2823035979622,
             70.55176252808745,
             71.84448174102067,
-            73.16088743468245,
+            73.16088743468246,
             74.50141361621347,
             75.86650224506268,
             77.25660337869758,
             78.67217532098385,
             80.1136847732842,
             81.5816069883255,
-            83.07642592688555,
-            84.59863441735033,
+            83.07642592688556,
+            84.59863441735034,
             86.14873431819527,
             87.72723668344341,
             89.33466193115535,
@@ -12028,7 +12678,7 @@
             105.19374936483509,
             107.12121334321918,
             109.08399422408478,
-            111.08273911866954,
+            111.08273911866955,
             113.11810699522381,
             115.19076889626628,
             117.3014081598208,
@@ -12063,14 +12713,14 @@
             198.60223522766321,
             202.24122192353883,
             205.94688573489393,
-            209.72044838582374,
+            209.72044838582377,
             213.56315398606154,
             217.47626944115012,
             221.4610848701296,
             225.5189140308778,
             229.65109475324445,
             233.85898938012184,
-            238.14398521659666,
+            238.1439852165967,
             242.50749498733305,
             246.95095730233376,
             251.47583713123794,
@@ -12088,7 +12738,7 @@
             312.6963734661673,
             318.42590587343113,
             324.2604204435576,
-            330.20184076362847,
+            330.2018407636285,
             336.2521256665907,
             342.41326987706725,
             348.6873046689997,
@@ -12110,7 +12760,7 @@
             14.944180391289937,
             15.568960038844361,
             16.220380090046408,
-            16.899620953385035,
+            16.89962095338503,
             17.607919151697587,
             18.34657031491537,
             19.11693235969465,
@@ -12138,17 +12788,17 @@
             47.90985715935237,
             49.99740559180157,
             52.18151133404262,
-            54.467142263902616,
+            54.46714226390259,
             56.859567219158436,
             59.36437833248364,
-            61.98751539684787,
+            61.98751539684784,
             64.73529248166044,
             67.61442704773101,
             70.63207184090922,
             73.79584988070053,
-            77.1138929020211,
+            77.11389290202106,
             80.5948836564517,
-            84.24810253495826,
+            84.24810253495824,
             88.08347903837176,
             92.11164869648391,
             96.34401612327983,
@@ -12204,7 +12854,7 @@
             3236.9969121291583,
             4040.14303049926,
             5304.39431534968,
-            7584.154450462445,
+            7584.1544504624135,
             12917.027837304702,
             39800.99502487561,
             100000.0,
@@ -12214,15 +12864,15 @@
             1910.38289433394,
             1574.1392272206529,
             1331.1761319066013,
-            1147.511579820634,
+            1147.5115798206327,
             1003.8820879042197,
             888.5525006378753,
             793.965634882331,
             715.0349111602409,
             648.2110024830126,
             590.9418840558877,
-            541.3455300055076,
-            498.0035713626343,
+            541.3455300055072,
+            498.00357136263386,
             459.82678718588454,
             425.96485390067403,
             395.7442465036995,
@@ -12237,7 +12887,7 @@
             223.70882641722122,
             211.51207779419906,
             200.19374265489918,
-            189.6689232270531,
+            189.66892322705303,
             179.863244180205,
             170.71127001025215,
             162.15519979611634,
@@ -12272,14 +12922,14 @@
             44.75409623663998,
             42.98651569266369,
             41.295228382058575,
-            39.676444075541724,
+            39.67644407554171,
             38.12659903737867,
             36.642339572892915,
             35.22050699738963,
             33.85812388478754,
             32.55238147017487,
             31.300628094443674,
-            30.100358591381855,
+            30.100358591381845,
             28.949204528344893,
             27.8449252210879,
             26.78539945167681,
@@ -12297,7 +12947,7 @@
             16.92356495084512,
             16.295435125143037,
             15.69149620751687,
-            15.110752846183319,
+            15.110752846183313,
             14.552255262042156,
             14.015096831452576,
             13.498411820329668,
@@ -13148,7 +13798,7 @@
             604.8,
             592.767581518567,
             580.9745464606002,
-            569.4161323235713,
+            569.4161323235714,
             558.0876713543316,
             546.9845886640801,
             536.1024003808449,
@@ -13176,17 +13826,17 @@
             344.54528077920946,
             337.69059657924504,
             330.97228544285906,
-            324.3876342454302,
+            324.38763424543026,
             317.9339838396051,
             311.6087279814251,
-            305.40931227782136,
+            305.4093122778214,
             299.3332331550476,
             293.3780368476371,
             287.5413184074717,
             281.82072073256785,
-            276.2139336151847,
+            276.21393361518477,
             270.71869280886756,
-            265.3327791140547,
+            265.33277911405474,
             260.05401748187535,
             254.88027613577776,
             249.80946571063058,
@@ -13242,7 +13892,7 @@
             91.46226829203037,
             89.64263818728362,
             87.8592093902448,
-            86.11126168053696,
+            86.11126168053697,
             84.39808916647544,
             82.71900000000001,
             81.9,
@@ -13252,15 +13902,15 @@
             69.2823035979622,
             70.55176252808745,
             71.84448174102067,
-            73.16088743468245,
+            73.16088743468246,
             74.50141361621347,
             75.86650224506268,
             77.25660337869758,
             78.67217532098385,
             80.1136847732842,
             81.5816069883255,
-            83.07642592688555,
-            84.59863441735033,
+            83.07642592688556,
+            84.59863441735034,
             86.14873431819527,
             87.72723668344341,
             89.33466193115535,
@@ -13275,7 +13925,7 @@
             105.19374936483509,
             107.12121334321918,
             109.08399422408478,
-            111.08273911866954,
+            111.08273911866955,
             113.11810699522381,
             115.19076889626628,
             117.3014081598208,
@@ -13310,14 +13960,14 @@
             198.60223522766321,
             202.24122192353883,
             205.94688573489393,
-            209.72044838582374,
+            209.72044838582377,
             213.56315398606154,
             217.47626944115012,
             221.4610848701296,
             225.5189140308778,
             229.65109475324445,
             233.85898938012184,
-            238.14398521659666,
+            238.1439852165967,
             242.50749498733305,
             246.95095730233376,
             251.47583713123794,
@@ -13335,7 +13985,7 @@
             312.6963734661673,
             318.42590587343113,
             324.2604204435576,
-            330.20184076362847,
+            330.2018407636285,
             336.2521256665907,
             342.41326987706725,
             348.6873046689997,
@@ -13357,7 +14007,7 @@
             14.944180391289937,
             15.568960038844361,
             16.220380090046408,
-            16.899620953385035,
+            16.89962095338503,
             17.607919151697587,
             18.34657031491537,
             19.11693235969465,
@@ -13385,17 +14035,17 @@
             47.90985715935237,
             49.99740559180157,
             52.18151133404262,
-            54.467142263902616,
+            54.46714226390259,
             56.859567219158436,
             59.36437833248364,
-            61.98751539684787,
+            61.98751539684784,
             64.73529248166044,
             67.61442704773101,
             70.63207184090922,
             73.79584988070053,
-            77.1138929020211,
+            77.11389290202106,
             80.5948836564517,
-            84.24810253495826,
+            84.24810253495824,
             88.08347903837176,
             92.11164869648391,
             96.34401612327983,
@@ -13451,7 +14101,7 @@
             3236.9969121291583,
             4040.14303049926,
             5304.39431534968,
-            7584.154450462445,
+            7584.1544504624135,
             12917.027837304702,
             39800.99502487561,
             100000.0,
@@ -13461,15 +14111,15 @@
             1910.38289433394,
             1574.1392272206529,
             1331.1761319066013,
-            1147.511579820634,
+            1147.5115798206327,
             1003.8820879042197,
             888.5525006378753,
             793.965634882331,
             715.0349111602409,
             648.2110024830126,
             590.9418840558877,
-            541.3455300055076,
-            498.0035713626343,
+            541.3455300055072,
+            498.00357136263386,
             459.82678718588454,
             425.96485390067403,
             395.7442465036995,
@@ -13484,7 +14134,7 @@
             223.70882641722122,
             211.51207779419906,
             200.19374265489918,
-            189.6689232270531,
+            189.66892322705303,
             179.863244180205,
             170.71127001025215,
             162.15519979611634,
@@ -13519,14 +14169,14 @@
             44.75409623663998,
             42.98651569266369,
             41.295228382058575,
-            39.676444075541724,
+            39.67644407554171,
             38.12659903737867,
             36.642339572892915,
             35.22050699738963,
             33.85812388478754,
             32.55238147017487,
             31.300628094443674,
-            30.100358591381855,
+            30.100358591381845,
             28.949204528344893,
             27.8449252210879,
             26.78539945167681,
@@ -13544,7 +14194,7 @@
             16.92356495084512,
             16.295435125143037,
             15.69149620751687,
-            15.110752846183319,
+            15.110752846183313,
             14.552255262042156,
             14.015096831452576,
             13.498411820329668,
@@ -15486,7 +16136,7 @@
            "xval": [
             10000.0,
             9409.816135101699,
-            8854.463969642016,
+            8854.463969642018,
             8331.8877929214,
             7840.153218968867,
             7377.440026152269,
@@ -15510,7 +16160,7 @@
             2468.1193857889994,
             2322.4549619754594,
             2185.387417424368,
-            2056.4093781928045,
+            2056.409378192805,
             1935.0434147293065,
             1820.8402746042116,
             1713.3772195413717,
@@ -15545,7 +16195,7 @@
             293.5661496443316,
             276.2403491642911,
             259.93708947322733,
-            244.59602186365433,
+            244.59602186365436,
             230.16035931143023,
             216.57666627094986,
             203.79466087629197,
@@ -15565,7 +16215,7 @@
             86.96184141656079,
             81.82949384997085,
             77.000049155666,
-            72.45563049486094,
+            72.45563049486096,
             68.17941609095088,
             64.15557696144417,
             60.36921832485558,
@@ -15576,7 +16226,7 @@
             44.537028761731435,
             41.908525185162866,
             39.4351516485661,
-            37.10775262728594,
+            37.10775262728595,
             34.91771294095975,
             32.85692586326921,
             30.917763113803076,
@@ -15637,14 +16287,14 @@
             419.53034063990714,
             446.44505242027674,
             475.0864610329075,
-            505.56534165439683,
+            505.5653416543969,
             537.9995761748787,
             572.5146091248704,
             609.2439328518356,
-            648.3296038229374,
+            648.3296038229375,
             689.9227920508976,
             734.1843657679128,
-            781.2855136089878,
+            781.2855136089879,
             831.4084067110456,
             884.7469032886052,
             941.5072984110794,
@@ -15680,7 +16330,7 @@
             6080.8302823681415,
             6470.942220841172,
             6886.0815515406175,
-            7327.853891469944,
+            7327.853891469945,
             7797.967865006973,
             8298.241712278952,
             8830.610321493625,
@@ -15781,7 +16431,7 @@
             121.77856008276696,
             141.08902637982004,
             164.2405908395428,
-            192.34227516404016,
+            192.34227516404005,
             227.00836529375826,
             270.7185040106892,
             327.57001459700217,

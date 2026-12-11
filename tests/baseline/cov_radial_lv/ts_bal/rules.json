@@ -2,13 +2,17 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "Automatic disconnection time of line < X s\nElements: W4",
+    "message": "Automatic disconnection time of line < X s\nElements: W2, W4",
     "type": "warning"
    },
    [
     [
      "element",
      [
+      [
+       0,
+       8
+      ],
       [
        0,
        14
@@ -19,7 +23,7 @@
   ],
   [
    {
-    "message": "Automatic disconnection time of load < X s\nElements: M4",
+    "message": "Automatic disconnection time of load < X s\nElements: M4, X2",
     "type": "warning"
    },
    [
@@ -29,6 +33,10 @@
       [
        0,
        15
+      ],
+      [
+       0,
+       9
       ]
      ]
     ]
@@ -226,11 +234,15 @@
  ],
  "Electrical Rules Check - Passed": [
   [
-   "Automatic disconnection time of line < X s\nElements: W6, W1, W2, W3, W5",
+   "Automatic disconnection time of line < X s\nElements: W5, W6, W1, W3",
    [
     [
      "element",
      [
+      [
+       0,
+       17
+      ],
       [
        0,
        20
@@ -241,37 +253,25 @@
       ],
       [
        0,
-       8
-      ],
-      [
-       0,
        11
-      ],
-      [
-       0,
-       17
       ]
      ]
     ]
    ]
   ],
   [
-   "Automatic disconnection time of load < X s\nElements: X2, X1, X3, M6, X5",
+   "Automatic disconnection time of load < X s\nElements: X3, X5, M6, X1",
    [
     [
      "element",
      [
       [
        0,
-       9
-      ],
-      [
-       0,
-       6
-      ],
-      [
-       0,
        12
+      ],
+      [
+       0,
+       18
       ],
       [
        0,
@@ -279,7 +279,7 @@
       ],
       [
        0,
-       18
+       6
       ]
      ]
     ]
@@ -386,6 +386,28 @@
    ]
   ],
   [
+   "Current rating given by IS 732 for the size and method\nElements: W6, W1, W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W6, W1, W2, W4, W3, W5",
    [
     [
@@ -474,6 +496,24 @@
       [
        0,
        17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
       ]
      ]
     ]
@@ -591,6 +631,52 @@
   ]
  ],
  "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W6, W1, W5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "No earth fault current here: the earthing conductors reach no earth electrode or earthed source\nElements: W2, X2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       9
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X5",

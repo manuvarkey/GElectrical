@@ -172,6 +172,28 @@
    ]
   ],
   [
+   "Current rating given by IS 732 for the size and method\nElements: W2, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W2, W1, W3",
    [
     [
@@ -232,6 +254,20 @@
       [
        0,
        11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
       ]
      ]
     ]
@@ -307,6 +343,31 @@
   ]
  ],
  "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W2, W1, W3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X2",

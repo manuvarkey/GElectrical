@@ -175,7 +175,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04860900145752318
+   "value": 0.0486090014575232
   },
   "vm_a_pu": {
    "alter_structure": false,

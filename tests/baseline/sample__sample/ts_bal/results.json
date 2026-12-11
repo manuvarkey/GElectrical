@@ -17,6 +17,22 @@
    "unit": "",
    "value": "TN-S"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1033,8 +1049,8 @@
      1
     ],
     [
-     17.05,
-     47.65,
+     16.61,
+     46.49,
      0.1
     ],
     "Time (Hr)",
@@ -1050,37 +1066,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[19.6 | μ: 31.1 | 45.1]",
+    "[19.1 | μ: 30.3 | 44.0]",
     [
      {
       "mode": 1,
       "title": "% Loading",
       "xval": "range(0, 24)",
       "yval": [
-       19.6,
-       19.6,
-       19.6,
-       19.6,
-       19.6,
-       19.6,
-       19.6,
-       19.7,
-       45.1,
-       45.1,
-       45.1,
-       45.1,
-       39.9,
-       45.1,
-       45.1,
-       45.1,
-       45.1,
-       40.0,
-       29.7,
-       29.7,
-       24.7,
-       24.7,
-       19.7,
-       19.6
+       19.1,
+       19.1,
+       19.1,
+       19.1,
+       19.1,
+       19.1,
+       19.1,
+       19.2,
+       44.0,
+       44.0,
+       43.9,
+       43.9,
+       38.9,
+       43.9,
+       43.9,
+       43.9,
+       44.0,
+       38.9,
+       29.0,
+       29.0,
+       24.0,
+       24.0,
+       19.2,
+       19.1
       ]
      }
     ]
@@ -1100,7 +1116,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 45.1
+   "value": 44.0
   },
   "p_from_mw": {
    "alter_structure": false,
@@ -2833,7 +2849,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.890312955298718
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -2849,7 +2865,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.94280890921576
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2960,7 +2976,7 @@
        0.2,
        0.2,
        0.5,
-       1.0,
+       0.9,
        1.9,
        2.4,
        2.4,
@@ -2976,8 +2992,8 @@
        2.4,
        1.9,
        1.9,
-       1.5,
-       1.0,
+       1.4,
+       0.9,
        0.5
       ]
      }

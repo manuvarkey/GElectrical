@@ -92,6 +92,20 @@
  ],
  "Electrical Rules Check - Passed": [
   [
+   "Current rating given by IS 732 for the size and method\nElements: W1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W1",
    [
     [
@@ -128,6 +142,20 @@
       [
        0,
        2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       0
       ]
      ]
     ]
@@ -188,6 +216,25 @@
       [
        0,
        4
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
       ]
      ]
     ]

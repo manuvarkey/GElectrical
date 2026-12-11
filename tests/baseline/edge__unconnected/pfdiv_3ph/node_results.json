@@ -142,7 +142,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 34.35191676955068
+   "value": 34.35191676955067
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -158,7 +158,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 9.012380332359364e-18
+   "value": 7.155734338404326e-18
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -320,7 +320,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.8554318151470195
+   "value": 3.8554318151470204
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -352,7 +352,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.456518579055418
+   "value": 5.456518579055417
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -368,7 +368,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.066094280988054
+   "value": 15.066094280988057
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -384,7 +384,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 1.3621227671963035e-17
+   "value": 1.081511021383763e-17
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -546,7 +546,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.8554318151470195
+   "value": 3.8554318151470204
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -578,7 +578,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.456518579055418
+   "value": 5.456518579055417
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -594,7 +594,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.066094280988054
+   "value": 15.066094280988057
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -610,7 +610,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 9.012380332359364e-18
+   "value": 7.155734338404326e-18
   },
   "vm_a_pu": {
    "alter_structure": false,

@@ -106,12 +106,15 @@ B1 - Bus Bar
 | 7
 | DF
 | 0.8
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 0 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| No local electrode
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
@@ -187,8 +190,8 @@ G1 - External Grid
 | Earthing system
 | Default
 | 16
-| Source electrode resistance RB
-| 0 Ohm
+| Neutral earthing
+| Solid
 K8 - Changeover switch
 | Sl.No.
 | Description
@@ -730,32 +733,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W2 - LV Cable (IEC)
@@ -854,32 +860,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W7 - LV Cable (IEC)
@@ -978,32 +987,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 X1 - Load 3ph

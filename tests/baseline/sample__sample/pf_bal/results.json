@@ -17,6 +17,22 @@
    "unit": "",
    "value": "TN-S"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -475,7 +491,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 50.4
+   "value": 49.1
   },
   "p_from_mw": {
    "alter_structure": false,
@@ -1206,7 +1222,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07907494239266555
+   "value": 0.07907494239269397
   },
   "earthing_system": {
    "alter_structure": false,
@@ -1286,7 +1302,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.890312955298718
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1302,7 +1318,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.94280890921576
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1417,7 +1433,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 4.9
+   "value": 4.8
   },
   "p_from_mw": {
    "alter_structure": false,

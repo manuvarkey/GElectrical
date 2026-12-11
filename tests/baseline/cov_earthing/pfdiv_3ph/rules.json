@@ -114,7 +114,7 @@
   ],
   [
    {
-    "message": "CPE conductor sized for fault current\nElements: W5, W2, W6, W3, W4, W7",
+    "message": "CPE conductor sized for fault current\nElements: W5, W2, W6, W3, W7",
     "type": "warning"
    },
    [
@@ -136,10 +136,6 @@
       [
        0,
        10
-      ],
-      [
-       0,
-       16
       ],
       [
        0,
@@ -408,7 +404,7 @@
    ]
   ],
   [
-   "CPE conductor sized for fault current\nElements: W1",
+   "CPE conductor sized for fault current\nElements: W1, W4",
    [
     [
      "element",
@@ -416,6 +412,10 @@
       [
        0,
        4
+      ],
+      [
+       0,
+       16
       ]
      ]
     ]
@@ -442,6 +442,44 @@
       [
        0,
        16
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Current rating given by IS 732 for the size and method\nElements: W5, W2, W1, W3, W4, W6, W7",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       23
+      ],
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       16
+      ],
+      [
+       0,
+       26
+      ],
+      [
+       0,
+       32
       ]
      ]
     ]
@@ -606,6 +644,28 @@
    ]
   ],
   [
+   "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W2, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Neutral current < Neutral conductor rating\nElements: W5, W2, W1, W3, W4, W6",
    [
     [
@@ -634,6 +694,66 @@
       [
        0,
        26
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Neutral earthing matches the earthing system (E-20)\nElements: T1, G5, G1, T2, T3, G4, G2, G3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       30
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       19
+      ],
+      [
+       0,
+       28
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       0,
+       18
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "One earth electrode entry per node (E-19)\nElements: T2, T3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       19
       ]
      ]
     ]
@@ -861,6 +981,56 @@
   ]
  ],
  "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W7, W4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       32
+      ],
+      [
+       0,
+       16
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "No earth fault current here: the earthing conductors reach no earth electrode or earthed source\nElements: W5, X4, W6, X5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       23
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       26
+      ],
+      [
+       0,
+       27
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X4, X5, X6, X3",

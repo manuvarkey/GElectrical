@@ -75,7 +75,7 @@
   {
    "label": "delete_element_0",
    "model": {
-    "differences_vs_initial": 171,
+    "differences_vs_initial": 176,
     "sheets": [
      [
       [
@@ -109,7 +109,7 @@
   {
    "label": "renumber_all",
    "model": {
-    "differences_vs_initial": 170,
+    "differences_vs_initial": 175,
     "sheets": [
      [
       [
@@ -143,7 +143,7 @@
   {
    "label": "setup_base_model",
    "model": {
-    "differences_vs_initial": 170,
+    "differences_vs_initial": 175,
     "sheets": [
      [
       [
@@ -191,7 +191,7 @@
   {
    "label": "Redo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 171,
+    "differences_vs_initial": 176,
     "sheets": [
      [
       [
@@ -263,7 +263,7 @@
   {
    "label": "Redo Delete draw elements at '[0]'",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -297,7 +297,7 @@
   {
    "label": "Redo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -331,7 +331,7 @@
   {
    "label": "Redo Clear analysis results",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -365,7 +365,7 @@
   {
    "label": "Redo Add node elements",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -413,7 +413,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 170,
+    "differences_vs_initial": 175,
     "sheets": [
      [
       [
@@ -447,7 +447,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 170,
+    "differences_vs_initial": 175,
     "sheets": [
      [
       [
@@ -481,7 +481,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 171,
+    "differences_vs_initial": 176,
     "sheets": [
      [
       [
@@ -553,7 +553,7 @@
   {
    "label": "Undo Add draw element at '5'",
    "model": {
-    "differences_vs_initial": 171,
+    "differences_vs_initial": 176,
     "sheets": [
      [
       [
@@ -587,7 +587,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 171,
+    "differences_vs_initial": 176,
     "sheets": [
      [
       [
@@ -623,7 +623,7 @@
   {
    "label": "Undo Add node elements",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -657,7 +657,7 @@
   {
    "label": "Undo Clear analysis results",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -691,7 +691,7 @@
   {
    "label": "Undo Renumber Elements - All",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -763,7 +763,7 @@
   {
    "label": "Undo Add draw element at '5'",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -797,7 +797,7 @@
   {
    "label": "Undo Modify 'ref' field  of 'External Grid' element",
    "model": {
-    "differences_vs_initial": 166,
+    "differences_vs_initial": 171,
     "sheets": [
      [
       [
@@ -834,8 +834,8 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/DF",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/In",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/Isc",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system/value",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/in_service",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
@@ -843,10 +843,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_top",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/name",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/r0x0_min",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_b",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_grid",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/ref/value",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rx_max",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rx_min",
@@ -878,8 +879,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_cross_section",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_insulation",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_material",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_sc_current_rating"
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/cpe_material"
  ],
  "undo_all_restores_initial": false
 }

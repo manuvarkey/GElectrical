@@ -1,8 +1,8 @@
 # 0045. Shared substation earth and stress voltages (IEC 60364-4-44 §442)
 
 - Status: Proposed (owner asked for backlog E07 and C18 on 2026-12-11);
-  implemented 2026-12-11 on `feat/earthing-inputs`. Owner acceptance and
-  the baseline update are pending.
+  implemented 2026-12-11 on `feat/earthing-inputs`; baseline updated 2026-12-11 (owner approval).
+  Owner acceptance of the ADR is pending.
 - Date: 2026-12-11
 - Related: [backlog](../backlog.md) E07, C18 (new: C20),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),

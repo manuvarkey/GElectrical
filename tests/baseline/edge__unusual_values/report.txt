@@ -71,12 +71,15 @@ B1 - Bus Bar
 | 7
 | DF
 | 0.5
+|
+| Earthing
+|
 | 8
-| Earth electrode resistance RA
-| 0 Ohm
-| 9
 | Earthing system
 | Inherit
+| 9
+| Earth electrode
+| No local electrode
 G1 - External Grid
 | Sl.No.
 | Description
@@ -130,8 +133,8 @@ G1 - External Grid
 | Earthing system
 | Default
 | 16
-| Source electrode resistance RB
-| 0 Ohm
+| Neutral earthing
+| Solid
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -244,42 +247,48 @@ T1 - Transformer
 | I0
 | 0.1 %
 | 20
-| Impedance of the grounding reactor
-| 0 Ohm
-| 21
 | Damage curve
 |
-Short time emergency load : 2 xIn
-Short circuit withstand time : 2 s
+Through-fault category : Auto
+Frequent through faults : True
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
 | Tap changer
 |
-| 22
+| 21
 | Tap side
 | hv
-| 23
+| 22
 | Minimum tap position
 | -2
-| 24
+| 23
 | Maximum tap position
 | 4
-| 25
+| 24
 | Current tap position
 | 4
-| 26
+| 25
 | Tap step size
 | 2.5 %
-| 27
+| 26
 | OLTC provided ?
 | False
 |
 | Earthing
 |
-| 28
+| 27
 | Earthing system
 | Default
+| 28
+| Neutral earthing
+| Solid
+| 29
+| Neutral and body
+| Linked
+| 30
+| Substation earth RE
+| Ideal
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -376,32 +385,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W2 - LV Cable (IEC)
@@ -500,32 +512,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 W3 - LV Cable (IEC)
@@ -624,32 +639,35 @@ of line current
 | 27
 | CPE Conductor
 | Neutral
+| 28
+| Return conductor
+| Connected at both ends
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
 X1 - Load 3ph
@@ -1465,6 +1483,9 @@ T1 - Transformer
 | 5
 | Earthing system
 | TN-S
+| 6
+| L-G fault current share on HV side
+| 0.577
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1511,7 +1532,7 @@ W2 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| 0.0 MW
+| -0.0 MW
 | 3
 | PF
 | 0

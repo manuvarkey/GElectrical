@@ -2627,3 +2627,20 @@ inspector, rules messages in red (failed), amber
 | `pixi run -e test test` | 903 passed, 14 skipped, 24 xfailed, 42 failed: the stored-baseline comparisons and chart fixture already pending since ADR 0045 (run before the zero-voltage fix; the earthing modules were rerun after it) |
 | Baseline update | **not done** (pending owner approval, together with ADR 0045) |
 | Not run | `npm run check`, `npm run e2e` (no frontend change; the new select values and result rows not checked by hand in the app) |
+
+## 2026-12-11 — Baseline update for feat/earthing-inputs and ADR 0046 (owner approval)
+
+Owner approved the stored baseline update on 2026-12-11 for ADRs 0041,
+0043, 0044, 0045 and 0046 (the result changes recorded in their entries
+above). Done as for B01 (2026-12-10): the data files re-captured, the
+stored drawings, `status.json` and `environment.json` kept, and
+`baseline_reason` extended.
+
+| Check | Result |
+| --- | --- |
+| Fresh capture against the stored baseline | 17 of 18 projects differ (`edge__empty` identical): model, undo, D8, curves, topology, rules, results and report files; 425 data files replaced, no file added or removed |
+| Drawings | not replaced: raster differences of 0.8–1.8 % are notes only on this machine (fonts differ from the baseline environment), as in the B01 update |
+| Chart fixtures (`tools/charts/export.py fixtures`) | `coordination-radial-lv.json` and `coordination-sample-s1.json` regenerated (ADR 0044 damage curves and HV share); the other four unchanged |
+| `pixi run -e test test` | 946 passed, 14 skipped, 24 xfailed, 0 failed |
+| Not run | `npm run check` / story tests with the regenerated chart fixtures; drawing rasters not re-captured on the baseline font environment |
+

@@ -250,6 +250,22 @@
    "unit": "",
    "value": "TN-S"
   },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
+  },
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -313,6 +329,86 @@
    "type": "float",
    "unit": "MW",
    "value": 0.02993
+  },
+  "u12_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1, U2 permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 1439.6003617136946
+  },
+  "u1_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 239.6003617136947
+  },
+  "u2_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U2",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 239.6003617136947
+  },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 478.0
+  },
+  "uf_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Uf",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
   }
  },
  "0,3": {
@@ -400,7 +496,7 @@
   "epr_received_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G faults elsewhere, max)",
+   "caption": "UE (other faults, max)",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -411,12 +507,12 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 10.130693016436693
+   "value": 10.130693016423914
   },
   "epr_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G fault here)",
+   "caption": "UE",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -432,7 +528,7 @@
   "i_e_ka": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Earth current (L-G fault here)",
+   "caption": "IE",
    "click_to_edit_message": null,
    "decimal": 3,
    "max_chars": null,
@@ -459,7 +555,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 8.18243905717127
+   "value": 8.182439057171269
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -475,7 +571,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.081752424618633
+   "value": 7.081752424618632
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -491,7 +587,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 8.099270067565289
+   "value": 8.099270067565287
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -507,7 +603,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 6.958175958661903
+   "value": 6.9581759586619025
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -523,7 +619,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 19.718249870241117
+   "value": 19.718249870241113
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -541,6 +637,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "uf_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Uf",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -555,7 +667,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03774474035641938
+   "value": 0.03774474035641937
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1571,7 +1683,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.3606333544583009
+   "value": 0.3606333544583151
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1587,7 +1699,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.3605938941808944
+   "value": 0.3605938941809228
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1603,7 +1715,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.3597853536804223
+   "value": 0.3597853536804507
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1619,7 +1731,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.3606333544583009
+   "value": 0.3606333544583151
   },
   "earthing_system": {
    "alter_structure": false,
@@ -1651,7 +1763,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.9274113329426312
+   "value": 1.9274113329426323
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1667,7 +1779,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.1710932947421504
+   "value": 1.171093294742152
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1699,7 +1811,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.185865859901063
+   "value": 2.1858658599010634
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1733,6 +1845,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 478.0
+  },
+  "uf_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Uf",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1747,7 +1891,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03780007614846256
+   "value": 0.03780007614846258
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -2846,7 +2990,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.43253134675056515
+   "value": 0.4325313467506078
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -2862,7 +3006,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.10845862062531353
+   "value": 0.10845862062538458
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -2878,7 +3022,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": -0.05618897634720099
+   "value": -0.05618897634711573
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -2894,7 +3038,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.43253134675056515
+   "value": 0.4325313467506078
   },
   "earthing_system": {
    "alter_structure": false,
@@ -2915,7 +3059,7 @@
   "epr_received_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G faults elsewhere, max)",
+   "caption": "UE (other faults, max)",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -2926,12 +3070,12 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 101.30693016418537
+   "value": 101.30693016419804
   },
   "epr_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "EPR (L-G fault here)",
+   "caption": "UE",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -2942,12 +3086,12 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 101.30693016418537
+   "value": 101.30693016419804
   },
   "i_e_ka": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Earth current (L-G fault here)",
+   "caption": "IE",
    "click_to_edit_message": null,
    "decimal": 3,
    "max_chars": null,
@@ -2958,7 +3102,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0010130693016418538
+   "value": 0.0010130693016419804
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -2974,7 +3118,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.4754969363962576
+   "value": 2.4754969363962562
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2990,7 +3134,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.530460814351445
+   "value": 1.530460814351444
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -3022,7 +3166,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.7633988785950763
+   "value": 2.7633988785950696
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -3055,6 +3199,38 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 478.0
+  },
+  "uf_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Uf",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
   },
   "unbalance_perc": {
    "alter_structure": false,
