@@ -55,9 +55,9 @@ Transformer / generator RE                ``RE <ref>``; a two-winding
                                           ``RE <ref>``
 *Separate*, TN                            Neutral and body on ``RB <ref>``:
                                           the PE starts at the neutral and RE
-                                          is on the HV side only (as before;
-                                          ADR 0047 phase 2 will put the body
-                                          on RE)
+                                          is on the HV side only, so an HV
+                                          fault does not raise the LV
+                                          neutral (TN-b)
 *Isolated* neutral                        No neutral connection; body on
                                           ``RE <ref>``
 Grid *Electrode* / *Solid*                Neutral on ``RB <ref>`` (0 for
@@ -69,7 +69,7 @@ model, not of the earth network.
 """
 
 import logging
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from ..core import constants
 from ..core.fields import source_earth_resistance, substation_earth_resistance
@@ -152,33 +152,14 @@ class EarthModel:
 
     def in_service_view(self, in_service):
         """The model as the analysis sees it. ``in_service`` holds the keys
-        of the elements on the in-service network graph, plus the busbars.
+        of the elements in service (:meth:`NetworkModel.in_service_keys`).
 
-        An element not in it (switched out, or a second transformer between
-        the same two nodes, which the graph does not keep) feeds nothing:
-        its neutral connections are dropped, and so is its body connection
-        to the network of its own neutral (the bond). Its other electrodes
-        stay in the ground, but each of its nodes gets a copy of the
-        network of its own: the element does not join its nodes to one
-        network. That is how the program has always treated such an
-        element; ADR 0047 phase 1 keeps it, to review with the worked-out
-        system (phase 3)."""
-        view = EarthModel(dict(self.networks), [])
-        neutral_nets = {(c.ekey, c.suffix, c.gnode): c.network for c in self.connections if c.kind == NEUTRAL}
-        for c in self.connections:
-            owner = self.networks[c.network].owner
-            if c.ekey in in_service and (owner is None or owner in in_service):
-                view.connections.append(c)
-                continue
-            if c.ekey not in in_service:
-                if c.kind == NEUTRAL or neutral_nets.get((c.ekey, c.suffix, c.gnode)) == c.network:
-                    continue
-            # Split the network: one copy per node
-            network = self.networks[c.network]
-            uid = f'{network.uid}@{c.gnode}'
-            view.add_network(replace(network, uid=uid))
-            view.connections.append(replace(c, network=uid))
-        return view
+        An element out of service is out of the study: all of its earthing
+        connections are dropped, as its line sections are (owner decision,
+        2026-12-11). Networks left without a connection carry no current."""
+        connections = [c for c in self.connections if c.ekey in in_service]
+        used = {c.network for c in connections}
+        return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections)
 
 
 def _ref(element, ekey):

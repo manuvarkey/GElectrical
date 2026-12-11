@@ -70,7 +70,7 @@ Each element connects its earthing points to an earth network, to
 
 | Element | Points |
 | --- | --- |
-| Transformer, each winding | **Neutral**: network, *Isolated*, or *Impedance* (existing RN, XN) to a network. **Body** (tank, the substation's LV exposed parts): network |
+| Transformer, each winding | **Neutral**: network, *Isolated*, or *Impedance* (existing RN, XN) to a network. **Body** (tank and HV exposed parts of the substation): network. **LV protective conductors** at the winding's node (the LV board in the substation and the PE leaving it): network. In TN they are on the neutral's network, because the PE starts at the neutral |
 | Two-winding transformer, HV side | **HV earth**: network (today RE at the HV node) |
 | Generator | **Neutral** and **Body**, as a transformer winding |
 | Grid | **Neutral**: network, *Solid*, *Isolated*. The upstream neutral is earthed at the grid's own source (see C20) |
@@ -178,7 +178,7 @@ on every baseline project.
 | Transformer RE (*Electrode*, R) | Network `RE <ref>` (R); HV earth and body on it |
 | Transformer RE *Ideal* | Network `RE <ref>` (0) |
 | *Linked* | Neutral on the RE network |
-| *Separate*, RB (*Electrode*, R or *Ideal*) | Network `RB <ref>`; neutral on it, body on RE |
+| *Separate*, RB (*Electrode*, R or *Ideal*) | Network `RB <ref>`; neutral on it. Body and HV earth stay on RE. LV protective conductors: on RB in TN (the PE starts at the neutral; RE and RB stay apart, so an HV fault does not raise the LV neutral), on RE in TT and IT |
 | Neutral *Isolated* / impedance RN, XN | Neutral *Isolated* / *Impedance* to the RE network |
 | Grid *Electrode* RB / *Solid* / *Isolated* | Grid neutral as now (C20 unchanged in phase 1) |
 | Generator RE / RB | As a transformer winding |
@@ -254,7 +254,9 @@ on every baseline project.
 
 ## Phase 1 implementation
 
-Current (2026-12-11). No input, file or result change.
+Current (2026-12-11). No input or file change. No result change on the
+baseline projects; the parallel-element fix below changes results where
+two elements share a node pair.
 
 - `gelectrical/model/earthnetworks.py` (headless): `EarthNetwork` (uid,
   name, `r_earth`, basis, notes), `EarthConnection` (network, kind
@@ -262,9 +264,11 @@ Current (2026-12-11). No input, file or result change.
   `build_earth_model(network, default_system)` (also
   `NetworkModel.earth_model()`) turns the existing inputs into networks by
   the table of section 8, with one difference kept from the old model:
-  *Separate* in TN puts the LV exposed parts on RB, not RE (the PE starts
-  at the neutral; RE stays on the HV side). Moving the body to RE is the
-  phase 2 migration and a result change.
+  *Separate* in TN puts the LV protective conductors on RB (the PE
+  starts at the neutral); RE holds the tank and the HV earth only. This is
+  the section 8 migration as corrected on 2026-12-11 (owner approval):
+  the tank and the LV protective conductors are separate points, so the
+  phase 2 migration keeps these results.
 - `returnpath.py`: earth networks are nodes of the solve (`ZoneEarth`).
   Each has a shunt 1/R (an ideal network is the 0 V reference) and is
   joined without impedance to the return layer of the nodes whose bodies
@@ -278,16 +282,30 @@ Current (2026-12-11). No input, file or result change.
 - `NetworkModel.earth_entries`, `node_electrodes`, `source_earths`,
   `substation_earth_links` and `winding_system` are removed. Rule E-19
   counts electrode entries from `EarthModel.entries()`.
-- Elements not on the in-service graph (switched out, or a second
-  transformer between the same two nodes, which the graph does not keep)
-  are handled as before by `EarthModel.in_service_view`: their neutral
-  and its bond drop out, and their other electrodes stay but do not join
-  the element's nodes into one network. To review in phase 3 (a parallel
-  transformer's neutral should count).
+- Elements out of service drop out of the earth model completely
+  (`EarthModel.in_service_view`; owner decision 2026-12-11, option B):
+  their neutral, exposed-parts and HV earth connections all go, as their
+  line sections do. Rule E-19 counts in-service elements only.
+- Earth zones, their sources and their branches are read from the element
+  list (`NetworkModel.element_in_service`, `in_service_keys`), not the
+  network graph. The graph keeps one edge per node pair, so a second
+  transformer or line between the same two nodes was lost: its neutral
+  earth and its return conductor (owner approved the fix 2026-12-11). A
+  changeover switch joins its common terminal to the terminal of its
+  position, as its pandapower model does (the graph joined all three).
+  Before/after on a constructed network (grid; T1 and T2 in parallel, TN,
+  *Separate*, RE 2 Ω, RB 5 Ω each; cable without return conductor to a
+  board with RA 10 Ω): LV source earth 5 → 2.5 Ω, RA at the LV board
+  5 → 2.5 Ω, dz0 at the far board 45 → 37.5 Ω (3·(10 + RB)). With *Linked*
+  transformers the solve does not move (both RE meet at the HV node
+  either way); the earth resistance reported at the LV node does (2 → 1 Ω,
+  used for the earth current). No baseline project has two elements on
+  one node pair or a source out of service.
 - A grid's connections count in its own zone only (C20 unchanged).
 - Tests: `tests/engine/test_earth_networks.py` (building, zone grouping,
-  in-service view, entries, solving with networks, two boards sharing one
-  electrode); regression baseline identical
+  parallel transformers and cables, elements out of service, entries,
+  solving with networks, two boards sharing one electrode); regression
+  baseline identical
   ([validation log](../migration/validation.md)).
 
 ## Consequences (if accepted)

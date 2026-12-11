@@ -558,6 +558,25 @@ class NetworkModel:
                 results.setdefault(gnodes[0], []).append(ekey)
         return results
 
+    def element_in_service(self, ekey):
+        """False for a line or source switched out (*In service* off) and a
+        switching device left open, as in :meth:`build_graph_model`; True
+        for everything else (transformers have no such input).
+
+        Read per element: the network graph keeps one edge per node pair,
+        so a second element between the same two nodes is not on it."""
+        element = self.base_elements[ekey]
+        fields = element.fields
+        if element.code in (*constants.LINE_ELEMENT_CODES, *constants.SUPPLY_ELEMENT_CODES):
+            return fields.get('in_service', {}).get('value') is not False
+        if element.code in constants.SWITCH_ELEMENT_CODES:
+            return fields.get('closed', {}).get('value') is not False
+        return True
+
+    def in_service_keys(self):
+        """Keys of the elements in service (:meth:`element_in_service`)"""
+        return {ekey for ekey in self.base_elements if self.element_in_service(ekey)}
+
     def busbar_electrode_entries(self, ekey):
         """``[R]`` of a busbar with a local electrode, else ``[]``"""
         fields = self.base_elements[ekey].fields

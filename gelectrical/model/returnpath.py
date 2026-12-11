@@ -614,38 +614,66 @@ class Zone:
 def earth_zones(network, zone_nodes):
     """Split ``zone_nodes`` into :class:`Zone` objects.
 
-    The zones are those of :meth:`NetworkModel.zones` for the in-service
-    network (they end at transformers), keeping only ``zone_nodes``.
-    Transformer secondary terminals are sources, as are grids and
-    generators. Like every topology query, this reads the network graph,
-    which has one edge per node pair: parallel circuits use the line's
-    ``parallel`` field."""
-    graph = network.graph_with_status
-    if graph is None:
-        return []
+    The zones are the parts of the in-service network joined by lines and
+    switching devices (they end at transformers), keeping only
+    ``zone_nodes``. Transformer secondary terminals are sources, as are
+    grids and generators.
 
-    # Step 1: source windings of the in-service network
-    in_service = {data.get('key') for _u, _v, data in graph.edges(data=True)}
+    This reads the element list, not the network graph: the graph keeps
+    one edge per node pair, so a second transformer or line between the
+    same two nodes would be lost (its neutral earth, its return
+    conductor)."""
+    if network.graph_with_status is None:
+        return []
+    in_service = network.in_service_keys()
+
+    # Step 1: source windings in service
     sources = {}
     for gnode, ekey, _suffix in network.source_windings():
         if ekey in in_service and gnode in zone_nodes:
             sources.setdefault(gnode, []).append(ekey)
 
-    # Step 2: one zone per connected part, with its branches and sources.
-    # A branch is an edge between two zone nodes; transformer edges are
-    # already cut, and the terminal edges of sources and loads end outside.
+    # Step 2: the in-service elements that join nodes within a zone, as
+    # node pairs (every element with two or more nodes, except transformers,
+    # where the zone ends)
+    skip = (*constants.TRAFO_ELEMENT_CODES, *constants.NON_ELEMENT_CODES, 'element_busbar')
+    links = []
+    for ekey, element in sorted(network.base_elements.items()):
+        gnodes = network.element_nodes(ekey)
+        if len(gnodes) >= 2 and element.code not in skip and ekey in in_service:
+            links += [(ekey, pair) for pair in _element_links(element, gnodes)]
+
+    # Step 3: parts of the whole network, then the zone nodes of each part
+    # with the branches between them and their sources
+    parts = _UnionFind()
+    for node in network.global_nodes:
+        parts.find(node)
+    for _ekey, (u, w) in links:
+        parts.union(u, w)
+    members = {}
+    for node in sorted(zone_nodes):
+        if node in parts.parent:
+            members.setdefault(parts.find(node), []).append(node)
     zones = []
-    for part in network.zones(ignore_disabled=True):
-        nodes = sorted(node for node in part if node in zone_nodes)
-        if not nodes:
-            continue
+    for nodes in sorted(members.values(), key=min):
         zone = Zone(nodes, [], {node: sources[node] for node in nodes if node in sources})
-        for u, v, data in graph.subgraph(nodes).edges(data=True):
-            if data.get('code') not in constants.TRAFO_ELEMENT_CODES:
-                gnodes = network.element_nodes(data['key'])
-                zone.branches.append((gnodes[0], gnodes[1], data['key']))
+        node_set = set(nodes)
+        for ekey, (u, w) in links:
+            if u in node_set and w in node_set:
+                zone.branches.append((u, w, ekey))
         zones.append(zone)
     return zones
+
+
+def _element_links(element, gnodes):
+    """Node pairs an element joins: a changeover switch joins its common
+    terminal to the terminal of its position (as in its pandapower model);
+    any other element with three nodes joins the first to each of the
+    others"""
+    if element.code == 'element_co_switch' and len(gnodes) == 3:
+        position = element.fields.get('position', {}).get('value')
+        return [(gnodes[0], gnodes[2] if position == 2 else gnodes[1])]
+    return [(gnodes[0], node) for node in gnodes[1:]]
 
 
 def _zone_sections(network, zone, f_hz, rho_ohm_m, case):
@@ -656,20 +684,11 @@ def _zone_sections(network, zone, f_hz, rho_ohm_m, case):
 
 # Earth networks of the analysis (ADR 0047)
 
-def in_service_keys(network):
-    """Keys of the elements on the in-service network graph, plus the
-    busbars (which are nodes, not edges, of the graph)"""
-    graph = network.graph_with_status
-    keys = {data.get('key') for _u, _v, data in graph.edges(data=True)} if graph is not None else set()
-    keys.update(ekey for ekeys in network.busbars_by_node().values() for ekey in ekeys)
-    return keys
-
-
 def analysis_earth_model(network, default_system='TN-S'):
     """:class:`EarthModel` of a network as the analysis sees it (elements
     not in service drop out, see :meth:`EarthModel.in_service_view`).
     ``default_system`` replaces *Default* on the sources."""
-    return build_earth_model(network, default_system).in_service_view(in_service_keys(network))
+    return build_earth_model(network, default_system).in_service_view(network.in_service_keys())
 
 
 def node_electrodes(model):

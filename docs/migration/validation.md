@@ -2660,3 +2660,21 @@ intended result change.
 | `tests/engine/test_earthing_inputs.py` | `earth_entries` test rewritten against the earth model; passed |
 | `pixi run -e test python -m pytest tests --ignore=tests/test_baseline.py` | 915 passed, 14 skipped, 24 xfailed |
 | Not run | `npm run check`, `npm run e2e` (no frontend, backend method or schema change) |
+
+### Owner review (2026-12-11): TN *Separate*, parallel elements, elements out of service
+
+ADR 0047 section 8 corrected (owner approval): the transformer tank and
+the LV protective conductors are separate points, so *Separate* in TN
+keeps the LV protective conductors on RB. Earth zones are read from the
+element list instead of the network graph (a second transformer or line
+between the same two nodes was lost; a changeover switch now joins the
+terminal of its position, as in pandapower). Elements out of service drop
+all their earthing (owner decision, option B), E-19 included.
+
+| Check | Result |
+| --- | --- |
+| Constructed network, two parallel TN transformers, *Separate*, RB 5 Ω each (against commit 16c0c14) | LV source earth 5 → 2.5 Ω, RA at the LV board 5 → 2.5 Ω, dz0 at a board behind an earth-return cable 45 → 37.5 Ω. With *Linked* (RE 2 Ω each) the solve does not move; the earth resistance reported at the LV node 2 → 1 Ω |
+| First full run (`pixi run -e test test`) | 955 passed, 3 failed: `cov_advanced` L-G current 0 at two nodes behind changeover switch K8 (three nodes): the element-list zones took two-node elements only. Fixed (`_element_links`), test added |
+| `cov_advanced` baseline, service analysis and report text | 3 passed after the fix |
+| `tests/engine` | 677 passed, 1 skipped, 24 xfailed (13 tests in `test_earth_networks.py`) |
+| Not run | the full suite after the changeover fix (only `cov_advanced` and the engine tests were rerun); `npm run check`, `npm run e2e` (no frontend change) |

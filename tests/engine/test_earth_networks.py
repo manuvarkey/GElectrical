@@ -8,7 +8,9 @@ from gelectrical.model import returnpath
 from gelectrical.model.earthnetworks import BODY, NEUTRAL
 from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, node_earths, solve_zone, zone_earth
 
-from .test_earthing import new, radial
+from gelectrical.model import earthingrules as er
+
+from .test_earthing import Net, new, radial
 
 Z_CC = complex(0.06, 0.04)
 
@@ -42,7 +44,6 @@ def test_networks_of_a_radial_network():
 
 
 def test_three_winding_transformer_has_one_network_per_winding():
-    from .test_earthing import Net
     net = Net()
     net.add(new('element_grid', ref='G1'), 1)
     t3 = net.add(new('element_transformer3w', ref='T3'), 1, 2, 3)
@@ -78,24 +79,56 @@ def test_zones_not_joined(r_e, values):
     assert all(len(members) == 1 for members in groups.values())
 
 
-def test_element_off_the_graph_feeds_nothing_and_joins_nothing():
-    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE)
+def _parallel_transformers(r_e=2):
+    """Grid - T1 and T2 (TN-S, Linked, RE ``r_e``) between gnodes 1 and 2 - B1.
+    The network graph keeps only one of the two transformers."""
+    net = Net()
+    k = {'G1': net.add(new('element_grid', ref='G1'), 1)}
+    for ref in ('T1', 'T2'):
+        k[ref] = net.add(new('element_transformer', ref=ref, earthing_system='TN-S', re_earth=constants.EARTH_ELECTRODE,
+                             re_ohm=r_e), 1, 2)
+    k['B1'] = net.add(new('element_busbar', ref='B1'), 2)
     net.build()
-    t1 = k['T1']
-    model = net.model.earth_model()
-    view = model.in_service_view(set(model_keys(net)) - {t1})
-    connections = [c for c in view.connections if c.ekey == t1]
-    # No neutral; RE split into one copy per node (HV earth, LV exposed parts)
-    assert all(c.kind == BODY for c in connections)
-    assert {c.network for c in connections} == {f'RE:{t1}@1', f'RE:{t1}@2'}
-    # Linked: the LV body is the neutral's bond, so it goes as well
-    net.model.base_elements[t1].set_text_field_value('neutral_body', constants.NEUTRAL_BODY_LINKED)
-    view = net.model.earth_model().in_service_view(set(model_keys(net)) - {t1})
-    assert [(c.kind, c.gnode) for c in view.connections if c.ekey == t1] == [(BODY, 1)]
+    return net, k
 
 
-def model_keys(net):
-    return net.model.base_elements.keys()
+def test_parallel_transformers_both_count():
+    net, k = _parallel_transformers()
+    assert len([1 for _u, _v, d in net.model.graph.edges(data=True) if d['code'] == 'element_transformer']) == 1
+    model = returnpath.analysis_earth_model(net.model)
+    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+    lv = next(i for i, zone in enumerate(zones) if 2 in zone.nodes)
+    assert sorted(zones[lv].sources[2]) == sorted([k['T1'], k['T2']])
+    # Both neutrals on their RE: RE1 || RE2 at the LV node; both REs join the HV and LV zones
+    groups = returnpath.zone_groups(model, zones)
+    earth = returnpath.zone_earth_of(net.model, model, zones, lv, groups, 50, 100, 'min')
+    _electrodes, sources, unbonded = node_earths(earth)
+    assert sources[2] == pytest.approx(1) and not unbonded
+    assert len(groups[lv]) == 2
+
+
+def test_parallel_cables_both_carry_return_current():
+    net, k = radial(trafo_system='TN-S')
+    w2 = net.add(new('element_line_cable', ref='W2'), 3, 4)
+    net.build()
+    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+    zone = next(zone for zone in zones if 3 in zone.nodes)
+    assert {ekey for _u, _w, ekey in zone.branches} >= {k['W1'], w2}
+
+
+def test_element_out_of_service_drops_all_its_earthing():
+    net, k = radial(trafo_system='TT')
+    gen = new('element_generator', ref='GEN1', re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
+    g1 = net.add(gen, 2)
+    net.build()
+    assert any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model).connections)
+    gen.set_text_field_value('in_service', False)
+    assert not any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model).connections)
+    assert all(g1 not in ekeys for ekeys in er.electrode_entries(net.model).values())
+    # Lines too: a cable out of service is no branch
+    net.model.base_elements[k['W1']].set_text_field_value('in_service', False)
+    assert all(k['W1'] not in {e for _u, _w, e in zone.branches}
+               for zone in returnpath.earth_zones(net.model, set(net.model.global_nodes)))
 
 
 def test_electrode_entries_count_each_network_once():
@@ -141,3 +174,18 @@ def test_two_boards_sharing_one_electrode():
     # Apart: RA of board 1 in series with RB, parallel to RA of board 2 (on the source by its PE)
     assert solve_zone(nodes, branches, earth=apart)[1] == pytest.approx(10 + 1/(1/1 + 1/10))
     assert solve_zone(nodes, branches, earth=shared)[1] == pytest.approx(0, abs=1e-9)
+
+
+def test_changeover_switch_joins_the_terminal_of_its_position():
+    net, k = radial(trafo_system='TN-S')
+    co = new('element_co_switch', ref='K1')
+    kc = net.add(co, 2, 5, 6)
+    net.build()
+
+    def branches():
+        zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+        return {(u, w) for zone in zones for u, w, ekey in zone.branches if ekey == kc}
+
+    assert branches() == {(2, 5)}
+    co.set_text_field_value('position', 2)
+    assert branches() == {(2, 6)}
