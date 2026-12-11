@@ -2642,5 +2642,6 @@ stored drawings, `status.json` and `environment.json` kept, and
 | Drawings | not replaced: raster differences of 0.8–1.8 % are notes only on this machine (fonts differ from the baseline environment), as in the B01 update |
 | Chart fixtures (`tools/charts/export.py fixtures`) | `coordination-radial-lv.json` and `coordination-sample-s1.json` regenerated (ADR 0044 damage curves and HV share); the other four unchanged |
 | `pixi run -e test test` | 946 passed, 14 skipped, 24 xfailed, 0 failed |
-| Not run | `npm run check` / story tests with the regenerated chart fixtures; drawing rasters not re-captured on the baseline font environment |
+| `npm run check` | passed: Prettier, boundaries, licences, tool tests, `vue-tsc`, Vitest (EngineeringUI 35 files / 272 tests including the Storybook story tests; app 6 files / 44 tests), library and app builds |
+| Not run | `npm run e2e`, `npm run build-storybook`; drawing rasters not re-captured on the baseline font environment |
 
