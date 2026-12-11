@@ -139,7 +139,11 @@ electrical_rules = {
 'Automatic disconnection time of line < X s': ("max(arg1[0].get_current(arg3))*(arg2[1]/arg1[1]) < arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    # A return conductor connected at the source end only
+                    # is not joined at the far node: the earth fault of the
+                    # line is the fault onto that conductor (ADR 0046)
+                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min if g.line_fault_ka is None'
+                                        ' else g.line_fault_ka)*1000, e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
                     ('self', 'e.r.disc_time_limit')),
 'CPE conductor sized for fault current': ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",

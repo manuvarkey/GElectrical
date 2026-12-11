@@ -2614,3 +2614,16 @@ inspector, rules messages in red (failed), amber
 | Capture against the presentation capture | no value moves; added rows only: UE, IE (and UE (other faults, max)) shown with 0 at earthed nodes in 14 + 3 node results, Uf 0 at 16 + 3 LV nodes (`cov_earthing`, `cov_multisheet`, `cov_radial_lv`); captions of E-15, E-22 and the no-return warning reworded, which reorders the rules lists |
 | `pixi run -e test test` | 887 passed, 13 skipped, 24 xfailed, 42 failed: stored-baseline comparisons (`test_baseline`, `test_service_analysis_matches_baseline`, `test_report_text_equals_baseline`, the MCP voltage test baseline) and the chart fixtures, all pending the owner's baseline approval |
 | Not run | `npm run e2e` (no frontend change in this pass); result tooltips not checked by hand in the app |
+
+## 2026-12-11 — TT boards fed from TN, one-end return conductors, E-15 per TN board (ADR 0046)
+
+| Check | Result |
+| --- | --- |
+| Capture against the ADR 0045 commit (7d239c3, separate checkout) | no value moves; return conductor selection list has four entries in every project; `cov_multisheet`: E-15 pass entries and UTp 478 V on its two TN boards outside the substation, transformer UTp unchanged (478 V) |
+| First capture | transformer UTp in `cov_multisheet` moved 478 V → 76 V: with Uf 0 from every fault the smallest-margin choice took an unrelated long fault. Fixed (faults that raise nothing are left out; fallback to the source's own HV fault), re-captured as above |
+| `tests/services/test_tn_tt_board.py` | 8 passed: node results unchanged by a one-end connection; source end fault 1.04 kA (min) equal to the closed form; line check passes (source end) and fails (load end, not connected); E-22 on B4 U2 = 2033 V fails; TN-C-S neutral at the split B6; armour at both ends U2 = 257 V passes; no E-15 without TN boards outside the substation; E-15 on B5 and on T1 |
+| `tests/engine/test_earthing_inputs.py` | 47 passed (adds return bonding, metallic loop, per-fault transfer, worst fault pairing) |
+| `tests/services/test_mv_earth_potential.py` | passed; `test_stress_voltage_rule` used a dict as a folder name, refused on Windows (failed before this change too); now one folder per run |
+| `pixi run -e test test` | 903 passed, 14 skipped, 24 xfailed, 42 failed: the stored-baseline comparisons and chart fixture already pending since ADR 0045 (run before the zero-voltage fix; the earthing modules were rerun after it) |
+| Baseline update | **not done** (pending owner approval, together with ADR 0045) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change; the new select values and result rows not checked by hand in the app) |

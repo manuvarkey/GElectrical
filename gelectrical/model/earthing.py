@@ -74,6 +74,12 @@ TOOLTIP_U2 = ('Voltage between live parts and enclosure of the LV equipment in t
 TOOLTIP_U12_LIMIT = ('Highest permissible U1 and U2 (U0: LV line to earth voltage).\n'
                      'Fault up to 5 s: U0 + 1200 V\n'
                      'Fault over 5 s: U0 + 250 V')
+TOOLTIP_RETURN_FAULT = ('Earth fault from a phase onto the return conductor (armour, screens) at its far end. '
+                        'The conductor is connected at the source end only, so the current comes back on it.')
+TOOLTIP_UF_BOARD = 'Voltage on the metal enclosures of LV equipment here, for the worst HV earth fault.'
+TOOLTIP_U2_BOARD = ('Voltage between live parts and enclosure of the equipment of this TT board, for an HV earth '
+                    'fault. The neutral comes from a TN system and rises with the substation earth; the enclosures '
+                    'stay on the board\'s own electrode.')
 TOOLTIP_HV_SHARE = ('Part of an LV earth fault current that the HV protection sees, after the voltage ratio.\n'
                     '<i>Dyn, Yzn</i>: 0.577\n'
                     '<i>Yyn</i>: 0.667\n'
@@ -140,7 +146,10 @@ class EarthingModel:
         self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
+        self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
         self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
+        self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
+        self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
         self._node_voltage = None  # function gnode -> kV, set by update_results
 
@@ -478,9 +487,12 @@ class EarthingModel:
         self.no_return_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
                                 if entry.get('basis') == returnpath.BASIS_NO_RETURN
                                 and powermodel.lg_fault_ka.get(node) == 0}
+        self.line_faults = dict(getattr(powermodel, 'line_fault_ka', {}))
+        self.lg_fault_ka = dict(powermodel.lg_fault_ka)
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
-            self.transferred = self.run_transferred_voltages(powermodel)
+            self.transferred_by_fault = self.run_transferred_voltages(powermodel)
+            self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
         if powermodel.lg_min_impedances and it_nodes:
             self.second_fault = self.run_it_second_fault(powermodel, it_nodes)
@@ -545,17 +557,19 @@ class EarthingModel:
         """Voltage that HV earth faults pass on to the LV return conductors
         through a shared substation earth RE (ADR 0045).
 
-        Only faults above 1 kV count. Adds the node result ``uf_v`` to the
-        LV nodes the faults reach through RE. Returns ``{gnode: V}``."""
+        Only faults above 1 kV count. Adds the node result ``uf_v`` (the
+        highest of the faults) to the LV nodes the faults reach through RE.
+        Returns ``{gnode: {fault gnode: V}}``."""
         def vn_kv(node):
             field = powermodel.node_results.get(node, {}).get('vn_kv')
             return field['value'] if field else None
 
         corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
                        if (vn_kv(g) or 0) > LV_LIMIT_KV}
-        results = returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka)
+        results = returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka, per_fault=True)
         # Every LV node the HV faults reach through RE gets the row, 0 included
-        for node, voltage in results.items():
+        for node, voltages in results.items():
+            voltage = max(voltages.values())
             if vn_kv(node) is not None and vn_kv(node) <= LV_LIMIT_KV:
                 node_result = powermodel.node_results.setdefault(node, dict())
                 node_result['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=TOOLTIP_UF)
@@ -677,6 +691,14 @@ class EarthingModel:
                 limits[ekey] = limit
                 res['disc_time_limit'] = get_field_dict('float', 'Disconnection time limit', 's', limit)
                 res['disc_time_basis'] = get_field_dict('str', 'Disconnection time basis', '', basis)
+            # Fault onto a return conductor connected at the source end only
+            # (ADR 0046): the disconnection check of the line uses it
+            if ekey in self.line_faults:
+                i_max, i_min = self.line_faults[ekey]
+                res['ikss_ka_1ph_ret_max'] = get_field_dict('float', 'Isc (L-G onto return conductor, max)', 'kA',
+                                                            i_max, decimal=2, tooltip=TOOLTIP_RETURN_FAULT)
+                res['ikss_ka_1ph_ret_min'] = get_field_dict('float', 'Isc (L-G onto return conductor, min)', 'kA',
+                                                            i_min, decimal=2, tooltip=TOOLTIP_RETURN_FAULT)
 
         # Step 2: IT first fault at the IT check points
         self.it_results = self.it_first_fault(frequency_hz, node_voltage)
@@ -697,15 +719,29 @@ class EarthingModel:
     def add_transformer_results(self):
         """Uf and UTp (rule E-15), U1, U2 and their limit (E-22) and the HV
         share of an LV L-G fault, on the transformers. A transformer checked
-        on two windings shows the worse one."""
-        from .earthingrules import E15, epr_checks, stress_checks  # earthingrules imports this module
+        on two windings shows the worse one. TN boards get their Uf and UTp
+        (E-15), TT boards fed from a TN system their U2 and its limit
+        (E-22; ADR 0046)."""
+        from .earthingrules import board_stress_checks, stress_checks, tn_board_checks  # imports this module
         net = self.network
-        for caption, ekey, voltage, limit, _t_f in epr_checks(self):
-            res = net.base_elements[ekey].res_fields
-            if caption != E15 or ('uf_v' in res and res['uf_v']['value'] - res['u_tp_v']['value'] >= voltage - limit):
+        # Step 1: E-15 on the TN boards and on the transformers (worst board)
+        checked = set()
+        for ekey, _source, voltage, limit, _t_f in tn_board_checks(self):
+            element = net.base_elements[ekey]
+            res = element.res_fields
+            if ekey in checked and res['uf_v']['value'] - res['u_tp_v']['value'] >= voltage - limit:
                 continue
-            res['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=TOOLTIP_UF_RULE)
+            checked.add(ekey)
+            tooltip = TOOLTIP_UF_BOARD if element.code == 'element_busbar' else TOOLTIP_UF_RULE
+            res['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=tooltip)
             res['u_tp_v'] = get_field_dict('float', 'UTp', 'V', limit, decimal=0, tooltip=TOOLTIP_UTP)
+        # Step 2: E-22 on the TT boards fed from a TN system
+        for ekey, u_2, limit, _t_f in board_stress_checks(self):
+            res = net.base_elements[ekey].res_fields
+            res['u2_v'] = get_field_dict('float', 'U2', 'V', u_2, decimal=0, tooltip=TOOLTIP_U2_BOARD)
+            res['u12_limit_v'] = get_field_dict('float', 'U2 permissible', 'V', limit, decimal=0,
+                                                tooltip=TOOLTIP_U12_LIMIT)
+        # Step 3: E-22 on the transformers
         for ekey, u_1, u_2, limit, _t_f in stress_checks(self):
             res = net.base_elements[ekey].res_fields
             if 'u1_v' in res and max(res['u1_v']['value'], res['u2_v']['value']) - res['u12_limit_v']['value'] \

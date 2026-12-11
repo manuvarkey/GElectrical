@@ -156,7 +156,13 @@ ELECTRODE_VALUES = (ELECTRODE_NONE, ELECTRODE_LOCAL)
 # Metallic return conductor of a line (PE, armour, screens)
 RETURN_CONNECTED = 'Connected at both ends'
 RETURN_NOT_CONNECTED = 'Not connected'
-RETURN_VALUES = (RETURN_CONNECTED, RETURN_NOT_CONNECTED)
+# Connected at one end only (ADR 0046). The source end is the end nearer to
+# the supply. A conductor open at one end carries no current for faults at
+# the nodes, only for a fault from a phase onto the conductor itself.
+RETURN_SOURCE_END = 'Connected at source end only'
+RETURN_LOAD_END = 'Connected at load end only'
+RETURN_VALUES = (RETURN_CONNECTED, RETURN_NOT_CONNECTED, RETURN_SOURCE_END, RETURN_LOAD_END)
+RETURN_BONDING = {RETURN_CONNECTED: 'both', RETURN_SOURCE_END: 'source', RETURN_LOAD_END: 'load'}
 # CPE of an overhead line with a neutral
 OH_CPE_PEN = 'Neutral (PEN)'
 OH_CPE_NONE = 'None (earth return)'

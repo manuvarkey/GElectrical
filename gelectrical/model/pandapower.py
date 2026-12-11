@@ -106,6 +106,10 @@ class PandaPowerModel:
         # line to earth run. The earth potential rise run uses them.
         self.lg_corrections = dict()
         self.lg_fault_ka = dict()
+        # line ekey -> (max, min) L-G current (kA) of a fault onto the line's
+        # own return conductor where it is connected at the source end only
+        # (ADR 0046)
+        self.line_fault_ka = dict()
 
     # Analysis functions
 
@@ -1839,7 +1843,66 @@ class PandaPowerModel:
             node_result['ikss_ka_1ph_min'] = get_field_dict(
                 'float', 'Isc (L-G, min)', 'kA', ikss_min, decimal=2)
 
+        # Step 4: faults onto return conductors connected at the source end only
+        self.line_fault_ka = self.return_conductor_faults(res_1ph_max, res_1ph_min, corrections, lv_tol_percent)
+
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
+
+    def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, lv_tol_percent):
+        """``{line ekey: (max, min)}``: L-G current (kA) of a fault from a
+        phase onto the line's own return conductor at its far end, for the
+        lines whose return conductor is connected at the source end only
+        (ADR 0046).
+
+        For faults at the nodes such a conductor floats and the line counts
+        as an earth return line. For a fault onto the conductor itself the
+        current goes out on the phase and comes back on the conductor to
+        the source end node A. The loop is the corrected loop at A plus the
+        line's metallic loop. Other paths that also feed the far end are
+        left out: that gives the lower current, which is on the safe side
+        for the disconnection check."""
+        network = self.network_model
+        results = dict()
+        for ekey, element in network.base_elements.items():
+            if element.code not in constants.LINE_ELEMENT_CODES or not hasattr(element, 'return_bonding'):
+                continue
+            if element.return_bonding() != 'source':
+                continue
+            # Step 1: the source end node A (one node upstream, one downstream)
+            gnodes = network.element_nodes(ekey)
+            if len(gnodes) != 2:
+                continue
+            try:
+                upstream = network.get_upstream_nodes(ekey) & set(gnodes)
+            except Exception:
+                continue
+            if len(upstream) != 1:
+                continue
+            node_a = upstream.pop()
+            bus = self.power_nodes.get(node_a)
+            if bus is None or bus not in res_1ph_max['ikss_ka'] or node_a not in corrections:
+                continue
+            vn_kv = self.node_results.get(node_a, {}).get('vn_kv', {}).get('value')
+            if not vn_kv:
+                continue
+            # A source end with no earth return path drives no fault current
+            if corrections[node_a].get('no_return'):
+                results[ekey] = (0.0, 0.0)
+                continue
+            # Step 2: loop at A with its return path correction, plus the line
+            values = []
+            for case, res in (('max', res_1ph_max), ('min', res_1ph_min)):
+                c = voltage_factors(vn_kv, lv_tol_percent)[0 if case == 'max' else 1]
+                z_1 = complex(res['rk_ohm'][bus], res['xk_ohm'][bus])
+                z_0 = complex(res['rk0_ohm'][bus], res['xk0_ohm'][bus]) + corrections[node_a][case]
+                z_loop = (2*z_1 + z_0)/3 + element.metallic_loop_impedance(case)
+                if math.isnan(abs(z_loop)) or abs(z_loop) == 0:
+                    values = None
+                    break
+                values.append(c*vn_kv/(3**0.5)/abs(z_loop))
+            if values:
+                results[ekey] = tuple(values)
+        return results
 
     def update_results(self):
         # Copy node data to element power model

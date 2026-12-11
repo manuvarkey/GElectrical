@@ -276,6 +276,31 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         from ..model.returnpath import PHASE, Section
         return Section(PHASE, self.loop_impedance(case))
 
+    def return_bonding(self):
+        """Where the metallic return conductor is connected (ADR 0046):
+        ``'both'``, ``'source'`` or ``'load'`` (one end only), or None when
+        there is no metallic return. This line type has no return conductor
+        data and counts as connected at both ends."""
+        return 'both'
+
+    def metallic_loop_impedance(self, case='max'):
+        """Fault loop (Ohm) from a phase to the line's own return conductor
+        over the whole length, as if that conductor were connected at both
+        ends. Used for a fault onto a conductor connected at one end only
+        (ADR 0046).
+
+        A line whose return conductor is connected at one end only uses an
+        earth return zero sequence for faults at the nodes; it keeps the
+        metallic one in ``metallic_values`` = (R1, X1, R0, X0) per km at
+        20 degC. Otherwise the line's own loop is the metallic loop."""
+        values = getattr(self, 'metallic_values', None)
+        if values is None:
+            return self.loop_impedance(case)
+        r_1, x_1, r_0, x_0 = values
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        z_m = complex((2*r_1 + r_0)/3*k_t, (2*x_1 + x_0)/3)
+        return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
+
     def has_pen(self):
         """True for a line whose neutral is a PEN conductor (rule E-21)"""
         return False
@@ -786,9 +811,17 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
 
     def earth_return(self):
         """True if the earth fault current returns through earth only: no
-        CPE, or a CPE that is not connected at both ends (ADR 0043)"""
-        return (self.fields['cpe']['value'] == self.cpe_list[0]
-                or self.fields['return_conductor']['value'] == constants.RETURN_NOT_CONNECTED)
+        CPE, or a CPE that is not connected at both ends (ADR 0043). A CPE
+        connected at one end only floats at the other, so for faults at
+        the nodes it carries no current either (ADR 0046)."""
+        return self.return_bonding() != 'both'
+
+    def return_bonding(self):
+        """``'both'``, ``'source'``, ``'load'`` or None (no CPE, or a CPE
+        that is not connected), see :meth:`Line.return_bonding`"""
+        if self.fields['cpe']['value'] == self.cpe_list[0]:
+            return None
+        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
     def set_model_cleanup(self):
         self.calculate_parameters()
@@ -847,9 +880,11 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                 x_0 += 3*omega*mu_0/(4*math.pi)*1000*math.log(Sph/a_return)
             return x_0
 
-        def impedances(t_w, t_a):
+        def impedances(t_w, t_a, earth_return=None):
             """Resistances and zero sequence reactances (Ohm/km) with the
-            phase, core CPE and armour at t_w and an external CPE at t_a"""
+            phase, core CPE and armour at t_w and an external CPE at t_a.
+            ``earth_return`` False gives the metallic zero sequence even when
+            the CPE is not connected at both ends (default: as entered)."""
             r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
             r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
             # Positive sequence
@@ -940,7 +975,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code + ", Ar/" + ar_mat_code, True],
                                [(3.5,None), "${int(length_km*1000)}m", True],
                                [(3.5,None), "${name}", True]]
-            if code_cpe != 0 and self.earth_return():
+            if code_cpe != 0 and (self.earth_return() if earth_return is None else earth_return):
                 # CPE not connected at both ends: zero sequence with earth
                 # return, as for a cable without CPE (ADR 0043)
                 r_0 = r_1 + 3*omega*mu_0/8*1000
@@ -952,6 +987,13 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Short circuit: all conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
         r_1_sc, r_0n_sc, _, r_0_sc, _ = impedances(20, 20)
         self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
+        # Metallic loop of a CPE connected at one end only, at 20 degC:
+        # (R1, X1, R0, X0) per km (ADR 0046)
+        if self.return_bonding() in ('source', 'load'):
+            _, _, _, r_0_m, x_0_m = impedances(20, 20, earth_return=False)
+            self.metallic_values = (r_1_sc, x_1, r_0_m, x_0_m)
+        else:
+            self.metallic_values = None
         
         # Current carrying capacity
         
@@ -1319,13 +1361,20 @@ Use this element for overhead lines where parameters of the line are not known b
         """True if the earth fault current returns through earth only
         (ADR 0043): earth return geometries, CPE *None (earth return)* on
         overhead lines with a neutral, and armour or screens not connected
-        at both ends"""
+        at both ends. Armour or screens connected at one end only float at
+        the other, so they carry no current for faults at the nodes
+        (ADR 0046)."""
+        return self.return_bonding() != 'both'
+
+    def return_bonding(self):
+        """``'both'``, ``'source'``, ``'load'`` or None (no metallic
+        return), see :meth:`Line.return_bonding`"""
         code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
         if code in (0, 1, 2):
-            return True
+            return None
         if code in (3, 4, 5):
-            return self.fields['cpe']['value'] != constants.OH_CPE_PEN
-        return self.fields['return_conductor']['value'] != constants.RETURN_CONNECTED
+            return 'both' if self.fields['cpe']['value'] == constants.OH_CPE_PEN else None
+        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
     def has_pen(self):
         """True for an overhead line with a neutral whose CPE is *Neutral
@@ -1382,6 +1431,10 @@ Use this element for overhead lines where parameters of the line are not known b
         d = self.fields['dims_d']['value']
         neutral_return = self.fields['cpe']['value'] == constants.OH_CPE_PEN
         return_connected = self.fields['return_conductor']['value'] == constants.RETURN_CONNECTED
+        # Armour or screens connected at one end only carry the current of a
+        # fault onto themselves (ADR 0046): their metallic loop is kept apart
+        one_end = self.fields['return_conductor']['value'] in (constants.RETURN_SOURCE_END,
+                                                                constants.RETURN_LOAD_END)
         armour_material = self.fields['armour_material']['value']
         armour_cross_section = self.fields['armour_cross_section']['value']
         screen_material = self.fields['screen_material']['value']
@@ -1390,8 +1443,10 @@ Use this element for overhead lines where parameters of the line are not known b
         open_imp_value = 10000
         B_ph = self.conductor_B_dict[phase_material]
         resistivity_20_ph = self.conductor_delta20_dict[phase_material]
-        def impedances(t_w):
-            """Line parameters (Ohm/km, nF/km) with conductors and armour at t_w"""
+        def impedances(t_w, return_connected=return_connected):
+            """Line parameters (Ohm/km, nF/km) with conductors and armour at
+            t_w. ``return_connected`` gives the zero sequence of the
+            metallic return (armour, screens) instead of the earth return."""
             r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
             mu_0 = 4*math.pi*10**-7
             eps_0 = 8.8541878128e-12
@@ -1521,6 +1576,13 @@ Use this element for overhead lines where parameters of the line are not known b
         # Short circuit: conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
         r_1_sc, _, _, r_0n_sc, _, r_0_sc, _ = impedances(20)
         self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
+        # Metallic loop of armour or screens connected at one end only, at
+        # 20 degC: (R1, X1, R0, X0) per km (ADR 0046)
+        if one_end and code_laying_type in (6, 7, 8):
+            r_1_m, x_1_m, _, _, _, r_0_m, x_0_m = impedances(20, return_connected=True)
+            self.metallic_values = (r_1_m, x_1_m, r_0_m, x_0_m)
+        else:
+            self.metallic_values = None
 
         # Short circuit ratings
         phase_ultimate_temp = self.fields['endtemp_degree']['value']
@@ -1530,7 +1592,7 @@ Use this element for overhead lines where parameters of the line are not known b
         if code_laying_type == 6:
             k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict['PVC'])
             cpe_sc_current_rating = k_ar*armour_cross_section
-        elif code_laying_type in (7, 8) and return_connected:
+        elif code_laying_type in (7, 8) and (return_connected or one_end):
             k_s = self.conductor_k_value(screen_material, *self.armour_temp_dict['XLPE/EPR'])
             cpe_sc_current_rating = 3*k_s*screen_cross_section
         else:

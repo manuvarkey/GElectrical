@@ -368,7 +368,11 @@ Ch: harmonics""",
 'cpe': """Protective conductor run with each cable.
 <i>None</i>: no conductor, earth return""",
 'return_conductor': """<i>Connected at both ends</i>: carries the earth fault current back
-<i>Not connected</i>: earth return only""",
+<i>Not connected</i>: earth return only
+<i>Connected at source end only</i>: on the supply side earth; a fault onto it is cleared
+through it (TT board fed from TN: insulate it from the TT enclosure)
+<i>Connected at load end only</i>: on the earth of the receiving board; a fault onto it
+returns through that board's electrode""",
 'armour_material': '',
 'armour_cross_section': '',
 'cpe_material': '',
@@ -424,7 +428,9 @@ Ch: harmonics""",
 <i>None (earth return)</i>: earth return only""",
 'return_conductor': """Armour or screens.
 <i>Connected at both ends</i>: carry the earth fault current back (also cross-bonded)
-<i>Not connected</i>: earth return only""",
+<i>Not connected</i>: earth return only
+<i>Connected at source end only</i>, <i>load end only</i>: single point bonded; carry
+only the current of a fault onto themselves, back to the connected end""",
 'armour_material': '',
 'armour_cross_section': '',
 'screen_material': '',

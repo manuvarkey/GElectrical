@@ -831,18 +831,26 @@ def _zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_o
     return results
 
 
-def transferred_voltages(corrections, fault_ka):
+def transferred_voltages(corrections, fault_ka, per_fault=False):
     """``{gnode: V}``: the highest return-layer voltage (V) that an earth
     fault in a zone passes on to the nodes of the zones joined to it by a
     shared substation earth (ADR 0045). ``fault_ka`` maps a gnode to its
-    maximum L-G fault current (kA)."""
+    maximum L-G fault current (kA).
+
+    With ``per_fault`` the result is ``{gnode: {fault gnode: V}}``, one
+    value for each fault, so that a check can pair each voltage with the
+    time its own fault lasts (ADR 0046)."""
     results = {}
     for fault, entry in corrections.items():
         i_ka = fault_ka.get(fault)
         if not entry.get('transfer') or not i_ka or entry.get('no_return'):
             continue
         for node, voltage in entry['transfer'].items():
-            results[node] = max(results.get(node, 0.0), abs(voltage)*i_ka*1000)
+            value = abs(voltage)*i_ka*1000
+            if per_fault:
+                results.setdefault(node, {})[fault] = value
+            else:
+                results[node] = max(results.get(node, 0.0), value)
     return results
 
 

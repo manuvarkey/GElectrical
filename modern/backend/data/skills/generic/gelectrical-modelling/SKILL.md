@@ -70,7 +70,12 @@ right).
   transformer, the HV node too. *Separate* in TT or IT keeps the neutral
   earth RB apart from the exposed parts. Enter each electrode once per
   node. Lines: IEC cable and custom cables `return_conductor` (*Connected at
-  both ends* or *Not connected*: earth return); custom overhead lines with a
+  both ends*; *Not connected*: earth return; *Connected at source end only*
+  or *load end only*: earth return for faults at the nodes, and a fault onto
+  the conductor returns to its connected end). For a TT board fed from a TN
+  board, connect the armour at the source end only and insulate it from the
+  TT enclosure, or at the load end only with an RCD at the cable's source
+  end. Custom overhead lines with a
   neutral `cpe` (*Neutral (PEN)* or *None (earth return)*). A node whose
   return conductors reach no electrode and no source has no earth return
   path: its L-G current is 0. A zone fed only by isolated neutrals (IT

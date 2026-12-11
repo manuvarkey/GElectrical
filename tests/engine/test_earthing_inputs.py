@@ -383,3 +383,87 @@ def test_e21_iec_cable_with_pen():
     assert not cable.has_pen()
     result = rules(net, net.build()).get(er.E21, {'fail': set(), 'pass': set()})
     assert k['W1'] not in result['fail'] | result['pass']
+
+
+# Return conductor connected at one end only (ADR 0046)
+
+@pytest.mark.parametrize('value, bonding', [(constants.RETURN_CONNECTED, 'both'), (constants.RETURN_NOT_CONNECTED, None),
+                                            (constants.RETURN_SOURCE_END, 'source'),
+                                            (constants.RETURN_LOAD_END, 'load')])
+def test_cable_return_bonding(value, bonding):
+    """A CPE connected at one end floats at the other: an earth return for
+    faults at the nodes, but its metallic loop is kept for a fault onto it"""
+    connected = new('element_line_cable', cpe='Cable armour', armour_material='Steel', armour_cross_section=44)
+    cable = new('element_line_cable', cpe='Cable armour', armour_material='Steel', armour_cross_section=44,
+                return_conductor=value)
+    assert cable.return_bonding() == bonding
+    assert cable.earth_return() == (bonding != 'both')
+    assert cable.return_path_section(50, 100).kind == (COUPLED if bonding == 'both' else EARTH)
+    if bonding in ('source', 'load'):
+        not_connected = new('element_line_cable', cpe='Cable armour', armour_material='Steel',
+                            armour_cross_section=44, return_conductor=constants.RETURN_NOT_CONNECTED)
+        # Faults at the nodes: the same zero sequence as not connected
+        assert cable.fields['r0g_ohm_per_km']['value'] == pytest.approx(not_connected.fields['r0g_ohm_per_km']['value'])
+    if bonding is not None:
+        for case in ('max', 'min'):
+            assert cable.metallic_loop_impedance(case) == pytest.approx(connected.loop_impedance(case), rel=1e-3)
+    assert new('element_line_cable', cpe='None', return_conductor=value).return_bonding() is None
+
+
+@pytest.mark.parametrize('laying', [6, 7, 8])
+def test_custom_line_return_bonding(laying):
+    """Armour (6) and screens (7, 8) connected at one end: earth return for
+    the nodes, the metallic loop of the connected conductor for a fault onto
+    it, and the screens keep their short-circuit rating"""
+    def custom(**values):
+        line = new('element_line_custom')
+        line.set_text_field_value('laying_type', line.laying_types[laying])
+        for key, value in dict(conductor_material='Copper', conductor_cross_section=240, dims_dia=18.4,
+                               dims_d=0.045, screen_dia=42, length_km=2, **values).items():
+            line.set_text_field_value(key, value)
+        return line
+    connected = custom()
+    one_end = custom(return_conductor=constants.RETURN_SOURCE_END)
+    assert one_end.return_bonding() == 'source'
+    assert one_end.return_path_section(50, 100).kind == EARTH
+    assert custom(return_conductor=constants.RETURN_LOAD_END).return_bonding() == 'load'
+    for case in ('max', 'min'):
+        assert one_end.metallic_loop_impedance(case) == pytest.approx(connected.loop_impedance(case), rel=1e-2)
+    assert one_end.fields['cpe_sc_current_rating']['value'] == pytest.approx(
+        connected.fields['cpe_sc_current_rating']['value'])
+
+
+def test_transferred_voltages_per_fault():
+    """Per fault the voltages are kept apart; the plain form is the highest"""
+    corrections = {'F1': {'transfer': {'A': 0.5, 'B': 0.25}}, 'F2': {'transfer': {'A': 0.1}},
+                   'F3': {'transfer': {'A': 1.0}, 'no_return': True}}
+    fault_ka = {'F1': 2.0, 'F2': 30.0, 'F3': 5.0}
+    assert returnpath.transferred_voltages(corrections, fault_ka, per_fault=True) == {
+        'A': {'F1': 1000.0, 'F2': 3000.0}, 'B': {'F1': 500.0}}
+    assert returnpath.transferred_voltages(corrections, fault_ka) == {'A': 3000.0, 'B': 500.0}
+
+
+def test_worst_fault_pairs_each_voltage_with_its_own_time():
+    """A short fault may have a higher voltage: the check with the smallest
+    margin is kept, not the highest voltage"""
+    from gelectrical.core import standards
+    voltages = {'fast': 400.0, 'slow': 150.0}
+    times = {'fast': 0.1, 'slow': 5.0}
+    voltage, limit, t_f = er._worst_fault(voltages, times, 5.0, standards.permissible_touch_voltage)
+    assert (voltage, t_f) == (150.0, 5.0)
+    assert limit == pytest.approx(standards.permissible_touch_voltage(5.0))
+
+
+def test_worst_fault_ignores_faults_that_raise_nothing():
+    """With no voltage from any fault the limit is that of the preferred
+    fault (the source's own HV node), not of the longest unrelated fault"""
+    from gelectrical.core import standards
+    times = {'own': 0.2, 'other': 5.0}
+    voltage, limit, t_f = er._worst_fault({'own': 0.0, 'other': 0.0}, times, 5.0,
+                                          standards.permissible_touch_voltage, preferred='own')
+    assert (voltage, t_f) == (0.0, 0.2)
+    assert limit == pytest.approx(standards.permissible_touch_voltage(0.2))
+    # The offset (U0 of the stress voltage) is added to the voltages
+    voltage, _limit, t_f = er._worst_fault({'own': 0.0, 'other': 100.0}, times, 5.0,
+                                           standards.permissible_touch_voltage, offset=240.0, preferred='own')
+    assert (voltage, t_f) == (340.0, 5.0)

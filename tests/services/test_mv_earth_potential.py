@@ -168,8 +168,12 @@ def test_stress_voltage_rule(tmp_path):
     from gelectrical.model import earthingrules
     u0 = 415/math.sqrt(3)
 
+    runs = []
+
     def stress(**kwargs):
-        model = _project(tmp_path / str(len(kwargs)) / '_'.join(map(str, kwargs.values())), **kwargs)
+        # One folder per run (a dict in a folder name is refused on Windows)
+        runs.append(kwargs)
+        model = _project(tmp_path / str(len(runs)), **kwargs)
         network, refs, node, messages = _run(model)
         checks = {network.base_elements[ekey].fields['ref']['value']: (u_1, u_2, limit, t_f)
                   for ekey, u_1, u_2, limit, t_f in earthingrules.stress_checks(network.earthing)}
