@@ -224,6 +224,13 @@ on every baseline project.
   tools: milestone-sized. Each phase ships on its own.
 - **Grid neutral (C20)** stays a special case until decided. The upstream
   neutral is not an earth network of this project.
+- **Open switching devices (backlog C24).** An open device, or the
+  unselected way of a changeover, cuts the return layer as well as the
+  phases, although the PE is never switched. Electrodes beyond it are
+  missing from the supplied side, and a de-energised board on the same PE
+  gets no fault voltage. Fixing it needs zones that follow the phase
+  connections while the return layer runs through (architectural change,
+  owner 2026-12-11); not part of these phases yet.
 
 ## Alternatives considered
 
