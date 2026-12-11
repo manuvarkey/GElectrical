@@ -7,7 +7,7 @@
    viewBox="0 0 23.812501 15.874999"
    version="1.1"
    id="svg3178"
-   inkscape:version="1.1.2 (0a00cf5339, 2022-02-04)"
+   inkscape:version="1.4.3 (0d15f75042, 2025-12-25)"
    sodipodi:docname="cable_iec_c.svg"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -30,15 +30,17 @@
      fit-margin-bottom="2"
      lock-margins="true"
      inkscape:zoom="3.754372"
-     inkscape:cx="65.923142"
-     inkscape:cy="63.659115"
-     inkscape:window-width="1846"
-     inkscape:window-height="1016"
+     inkscape:cx="23.43934"
+     inkscape:cy="20.109888"
+     inkscape:window-width="2493"
+     inkscape:window-height="1371"
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="1"
      inkscape:current-layer="layer1"
-     units="px" />
+     units="px"
+     inkscape:showpageshadow="2"
+     inkscape:deskcolor="#d1d1d1" />
   <defs
      id="defs3175">
     <pattern
@@ -349,7 +351,7 @@
        ry="0" />
     <g
        id="g1191"
-       transform="matrix(0.75166279,0,0,0.75166279,32.608055,18.241897)">
+       transform="matrix(0.75166279,0,0,0.75166279,30.566135,18.241897)">
       <g
          id="g1628"
          transform="matrix(0.34800469,0,0,0.35761083,115.77529,152.89869)">

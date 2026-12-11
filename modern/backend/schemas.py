@@ -72,7 +72,7 @@ SHEET = _obj({
 
 RESULT_FIELD = _obj({
     'code': STR, 'caption': STR, 'unit': _nullable(STR), 'type': _nullable(STR), 'value': ANY,
-    'decimal': _nullable(INT), 'graph_options': {'type': 'object'},
+    'decimal': _nullable(INT), 'graph_options': {'type': 'object'}, 'tooltip': STR,
 }, required=('code', 'caption', 'value'))
 
 MESSAGE = _obj({

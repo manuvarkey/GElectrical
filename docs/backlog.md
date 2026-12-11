@@ -3,7 +3,7 @@
 Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
 · [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
 
-*Current* as of 2026-12-10. This page lists pending work, each item sized for a
+*Current* as of 2026-12-11. This page lists pending work, each item sized for a
 separate implementation pass (its own branch, and an ADR where noted). An
 item here does not authorize implementation: start one when the owner asks
 for it. Engineering result changes follow
@@ -194,7 +194,10 @@ In priority order:
 
 ### E07 Stress voltages with separate earths (IEC 60364-4-44 §442)
 
-- **ADR:** to write; follows [ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md).
+- **Status:** implemented 2026-12-11 on `feat/earthing-inputs` (rule E-22,
+  U1 and U2 for TN, TT, IT, arrangements a and b); ADR proposed, baseline
+  update pending owner approval. The two *Also open* items stay open.
+- **ADR:** [0045](decisions/0045-shared-substation-earth-and-stress-voltages.md); follows [ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md).
 - **Scope:** where a transformer's neutral and body are *Separate*, check
   the power-frequency stress voltages of an HV earth fault on the LV
   equipment in the substation, U1 = RE·IE + U0 and U2 = U0 (and the IT
@@ -243,8 +246,10 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C15 | 50 mm² in the current rating formula: IS 732:2019 Annex U uses 47.5 mm² for extruded insulation | Q01 finding 2 (strict xfail) | **Done 2026-12-11** ([ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md)); baseline update pending |
 | C16 | Library gG fuse curves outside the IEC 60269-1 gates by more than 3 %: Schneider gG DIN-NH upper curves above Imax(5 s) at most ratings up to 16 % (125 A, 200 A), some lower curves below Imin(0.1 s); L&T gG-HF 16 A (Imax 0.1 s) and 63 A (Imin 10 s) | Q02 (`test_library_gg_fuse_curves_against_gates`, recorded list) | Library data: check the manufacturer curves (upper band may be total clearing time) |
 | C17 | Neutral impedance (RN, XN) for generators and three-winding transformers: offered on two-winding transformers only, as pandapower has no neutral impedance for the other sources | E06 ([ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md)) | Needs a pandapower model (for example an earthing transformer or zero-sequence impedance at the node) |
-| C18 | E-15 fault voltage from the coupled zones: with *Linked* earthing one electrode RE is both the HV earth (MV zone) and the LV neutral earth (LV zone), but the two zones are solved apart. The LV PEN and its electrodes in parallel with RE (lower EPR) and the PEN voltage at each LV node are not computed; E-15 uses Uf = EPR or 0.5·EPR (IEC 60364-4-44 §442). Couple the zones at RE and take Uf from the model | E06 review (owner, 2026-12-11) | Changes EPR and E-15 values where LV electrodes exist |
+| C18 | E-15 fault voltage from the coupled zones: with *Linked* earthing one electrode RE is both the HV earth (MV zone) and the LV neutral earth (LV zone), but the two zones are solved apart. The LV PEN and its electrodes in parallel with RE (lower EPR) and the PEN voltage at each LV node are not computed; E-15 uses Uf = EPR or 0.5·EPR (IEC 60364-4-44 §442). Couple the zones at RE and take Uf from the model | E06 review (owner, 2026-12-11) | **Done 2026-12-11** ([ADR 0045](decisions/0045-shared-substation-earth-and-stress-voltages.md)): zones joined at RE, Uf from the model (no 0.5 factor), node result `uf_v`; baseline update pending |
 | C19 | Earth faults in isolated (and impedance earthed) systems from pandapower: pandapower's L-G short circuit already includes the zero-sequence line capacitance (C0); with a source that has no zero-sequence path it returns the capacitive current 3ωC0·U0 (checked 2026-12-11). Model isolated neutrals as such in pandapower (very large XN, isolated grid X0), give every line type C0 (C04), IMD and neutral impedance as the neutral impedance, leakage capacitance (`it_c_leak_uf`, equipment capacitance such as EMC filters; owner approved 2026-12-11) as a zero-sequence shunt at the source bus; report the capacitive L-G current instead of 0; IT first fault Id from pandapower's Z1, Z0 with RA in the loop (replaces the summed capacitance) | E06 review (owner, 2026-12-11) | ADR needed; changes IT and isolated MV results |
+| C20 | Grid neutral earth at the HV node of a transformer: a grid drawn at the node earths it ideally (*Solid*) or through RB, so an HV earth fault there returns through the grid without earth current; EPR 0, and E-14, E-15, E-22 pass trivially. The utility neutral is earthed at its own source: model the grid neutral earth as remote for faults in its zone (an HV fault at the substation then returns through RE and the earth) | ADR 0045 review | Changes EPR and E-14/E-15/E-22 wherever a grid is drawn at a transformer HV terminal (`cov_multisheet`) |
+| C21 | HV share of an LV earth fault through two transformer stages: the coordination marker and the transformer protection rule use the share of the transformer feeding the node only. Through a second Dyn stage the line-to-line current on the higher side reaches 2/√3 of its referred value (33/11/0.415 kV Dyn-Dyn: 2/3 of the referred LV current, not 1/√3) | ADR 0045 review | Moves the HV side markers where the selection spans two transformer stages; check whether the transformer protection rule can match a device beyond a second transformer |
 
 ## Q. Quality foundations
 

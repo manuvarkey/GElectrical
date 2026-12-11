@@ -301,6 +301,28 @@ The top-level structure is in [ARCHITECTURE.md](ARCHITECTURE.md#current-reposito
 - Code adapted from GEstimator keeps its header plus an
   `Adapted from GEstimator <path> at <commit>` line.
 
+## User-facing text
+
+Rule messages, tooltips, captions, error messages and dialogs are read by
+engineers who have not read the code or the clause of the standard. Each
+one must be easy to understand and still technically correct.
+
+- Say in plain words what the value is, or what was checked or is wrong,
+  and where. Use short sentences and everyday words; name the standard
+  quantity, not internal field names.
+- A rule message must read correctly in the list it appears in (passed,
+  warning, failed). A rule that only lists elements states the problem
+  ("No earth fault current here: ..."), not the condition that should hold.
+- Result captions use the standard symbol (Uf, U1, UE, IE); the tooltip says
+  what the value is, where, and for which fault. Two values never share one
+  tooltip. Follow the tooltip length rules of the existing tooltips (one
+  short sentence, options on their own lines).
+- No development terms (ADR, backlog or rule-table codes other than the
+  rule number, milestones) and no abbreviations beyond common ones (LV, HV,
+  RCD, L-G).
+- Show a result wherever it applies, 0 included. Leave it out only where it
+  does not apply.
+
 ## Code comments
 
 This project comments more than the general default minimal style: the

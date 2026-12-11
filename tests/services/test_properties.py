@@ -286,6 +286,28 @@ def test_coordination_of_result_nodes(runtime):
     assert not any(i['uid'] == node['key'] for g in data['graphs'].values() for i in g['items'])
 
 
+def test_coordination_hv_side_marker(runtime):
+    """With protection at a higher voltage, an LV node fed by a Dyn
+    transformer adds its L-G currents seen on the HV side (C10): the referred
+    current times 1/sqrt(3). The share comes from the analysed copy."""
+    runtime.call('project.open', {'path': SAMPLE})
+    elements = [e for sheet in runtime.call('project.state')['sheets']
+                for e in runtime.call('drawing.sheet', {'sheet': sheet['uid']})['elements']]
+    devices = [e['uid'] for e in elements if e['code'] in constants.PROTECTION_ELEMENT_CODES]
+    job = runtime.call('analysis.start', {})['job']
+    assert wait_job(runtime, job)['status'] == 'finished'
+    found = False
+    for node in runtime.call('analysis.results')['nodes']:
+        data = runtime.call('protection.coordination', {'uids': devices + [node['key']]})
+        items = {i['role']: i for i in data['graphs']['line']['items'] if i['uid'] == node['key']}
+        if 'fault-lg-hv-max' in items:
+            found = True
+            ratio = items['fault-lg-hv-max']['model']['xval'][0]/items['fault-lg-max']['model']['xval'][0]
+            assert ratio == pytest.approx(3**-0.5)
+            break
+    assert found
+
+
 def test_coordination_refers_curves_to_the_highest_voltage(runtime):
     """Curves of a selection with several voltage levels are referred to the
     highest voltage (legacy ProtectionViewDialog). Analysis runs on copies, so the

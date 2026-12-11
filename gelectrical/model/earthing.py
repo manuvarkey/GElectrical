@@ -57,6 +57,28 @@ FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
 LV_LIMIT_KV = 1.0  # IEC 60364 covers up to 1000 V AC
 
+# Tooltips of the earthing results. Captions are the symbols of the
+# standards (IEC 61936-1, IEC 60364-4-44); the tooltip says in plain words
+# what the value is. HV: above 1 kV, LV: up to 1 kV.
+TOOLTIP_UE = 'Voltage of the earth electrode here against remote earth, for an earth fault at this node.'
+TOOLTIP_IE = 'Part of the earth fault current at this node that flows into the earth electrode here.'
+TOOLTIP_UE_RECEIVED = 'Highest voltage of the earth electrode here, for an earth fault at another node of the same voltage.'
+TOOLTIP_UF = ('Highest voltage on the metal enclosures of LV equipment here, for an earth fault in the HV network. '
+              'The fault current in the substation earth raises the LV earthing conductors.')
+TOOLTIP_UF_RULE = 'Highest Uf on the LV equipment fed by this transformer, outside the substation.'
+TOOLTIP_UTP = 'Permissible touch voltage for the time the HV earth fault lasts.'
+TOOLTIP_U1 = ('Voltage between live parts and enclosure of the LV equipment inside the substation, '
+              'for an HV earth fault.')
+TOOLTIP_U2 = ('Voltage between live parts and enclosure of the LV equipment in the installation, '
+              'for an HV earth fault.')
+TOOLTIP_U12_LIMIT = ('Highest permissible U1 and U2 (U0: LV line to earth voltage).\n'
+                     'Fault up to 5 s: U0 + 1200 V\n'
+                     'Fault over 5 s: U0 + 250 V')
+TOOLTIP_HV_SHARE = ('Part of an LV earth fault current that the HV protection sees, after the voltage ratio.\n'
+                    '<i>Dyn, Yzn</i>: 0.577\n'
+                    '<i>Yyn</i>: 0.667\n'
+                    '<i>YNyn</i>: 1')
+
 # Upper U0 limit of each Table 41.1 row (U0 = Un/sqrt(3)).
 # - 120 V and 400 V get 1 % extra: U0 of the IEC 60038 voltages 120/208 V
 #   and 400/690 V is up to 0.4 % above the row value.
@@ -117,6 +139,8 @@ class EarthingModel:
         self.it_results = dict()  # busbar or source ekey -> IT first fault result
         self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
+        self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
+        self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
         self._node_voltage = None  # function gnode -> kV, set by update_results
 
@@ -456,18 +480,21 @@ class EarthingModel:
                                 and powermodel.lg_fault_ka.get(node) == 0}
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
+            self.transferred = self.run_transferred_voltages(powermodel)
             self.add_hv_side_factors(powermodel)
         if powermodel.lg_min_impedances and it_nodes:
             self.second_fault = self.run_it_second_fault(powermodel, it_nodes)
 
     def add_hv_side_factors(self, powermodel):
-        """Node result ``lg_hv_factor`` of the nodes fed by one two-winding
-        transformer: the share of their L-G fault current, referred by the
+        """``hv_side_factors``: for the nodes fed by one two-winding
+        transformer, the share of their L-G fault current, referred by the
         voltage ratio, that the largest HV line current carries (1/sqrt(3)
         for Dyn; backlog C10). The coordination view uses it for the fault
-        current seen by the HV protection. Zones fed by several sources, or
-        by a three-winding transformer, get none."""
+        current seen by the HV protection; the transformer shows it as a
+        result. Zones fed by several sources, or by a three-winding
+        transformer, get none."""
         net = self.network
+        self.hv_side_factors = dict()
         for zone in self.zones:
             anchors = zone['anchors']
             if len(anchors) != 1:
@@ -477,10 +504,8 @@ class EarthingModel:
                 continue
             factor = element.earth_fault_factor
             for node in zone['nodes']:
-                node_result = powermodel.node_results.get(node)
-                if node_result and 'ikss_ka_1ph_max' in node_result:
-                    node_result['lg_hv_factor'] = get_field_dict(
-                        'float', 'L-G fault current share on HV side', '', factor, decimal=3)
+                if 'ikss_ka_1ph_max' in powermodel.node_results.get(node, {}):
+                    self.hv_side_factors[node] = factor
 
     @staticmethod
     def run_earth_potentials(powermodel, exclude=()):
@@ -501,12 +526,39 @@ class EarthingModel:
                 continue
             result['i_k1_ka'] = powermodel.lg_fault_ka.get(node)
             node_result = powermodel.node_results.setdefault(node, dict())
+            # Shown at every earthed node, 0 included: a fault whose current
+            # returns only through metallic conductors gives UE = 0
             if result['epr_v'] is not None:
-                node_result['epr_v'] = get_field_dict('float', 'EPR (L-G fault here)', 'V', result['epr_v'], decimal=0)
-                node_result['i_e_ka'] = get_field_dict('float', 'Earth current (L-G fault here)', 'kA',
-                                                       result['i_e_ka'], decimal=3)
-            node_result['epr_received_v'] = get_field_dict('float', 'EPR (L-G faults elsewhere, max)', 'V',
-                                                           result['epr_received_v'], decimal=0)
+                node_result['epr_v'] = get_field_dict('float', 'UE', 'V', result['epr_v'], decimal=0,
+                                                      tooltip=TOOLTIP_UE)
+                node_result['i_e_ka'] = get_field_dict('float', 'IE', 'kA', result['i_e_ka'], decimal=3,
+                                                       tooltip=TOOLTIP_IE)
+            # Shown where faults at other nodes of the level were computed
+            if result['epr_received_v'] is not None:
+                node_result['epr_received_v'] = get_field_dict('float', 'UE (other faults, max)', 'V',
+                                                               result['epr_received_v'], decimal=0,
+                                                               tooltip=TOOLTIP_UE_RECEIVED)
+        return results
+
+    @staticmethod
+    def run_transferred_voltages(powermodel):
+        """Voltage that HV earth faults pass on to the LV return conductors
+        through a shared substation earth RE (ADR 0045).
+
+        Only faults above 1 kV count. Adds the node result ``uf_v`` to the
+        LV nodes the faults reach through RE. Returns ``{gnode: V}``."""
+        def vn_kv(node):
+            field = powermodel.node_results.get(node, {}).get('vn_kv')
+            return field['value'] if field else None
+
+        corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
+                       if (vn_kv(g) or 0) > LV_LIMIT_KV}
+        results = returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka)
+        # Every LV node the HV faults reach through RE gets the row, 0 included
+        for node, voltage in results.items():
+            if vn_kv(node) is not None and vn_kv(node) <= LV_LIMIT_KV:
+                node_result = powermodel.node_results.setdefault(node, dict())
+                node_result['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=TOOLTIP_UF)
         return results
 
     def run_it_second_fault(self, powermodel, it_nodes):
@@ -636,7 +688,39 @@ class EarthingModel:
                 res['it_u_touch_v'] = get_field_dict('float', 'IT: touch voltage RA x Id', 'V', round(result['u_touch_v'], 6))
             else:
                 res['it_id_a'] = get_field_dict('str', 'IT: first fault current Id', 'A', 'Not verifiable')
+
+        # Step 3: transformer results of an HV earth fault (ADR 0045) and the
+        # HV share of an LV earth fault (C10)
+        self.add_transformer_results()
         return limits
+
+    def add_transformer_results(self):
+        """Uf and UTp (rule E-15), U1, U2 and their limit (E-22) and the HV
+        share of an LV L-G fault, on the transformers. A transformer checked
+        on two windings shows the worse one."""
+        from .earthingrules import E15, epr_checks, stress_checks  # earthingrules imports this module
+        net = self.network
+        for caption, ekey, voltage, limit, _t_f in epr_checks(self):
+            res = net.base_elements[ekey].res_fields
+            if caption != E15 or ('uf_v' in res and res['uf_v']['value'] - res['u_tp_v']['value'] >= voltage - limit):
+                continue
+            res['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=TOOLTIP_UF_RULE)
+            res['u_tp_v'] = get_field_dict('float', 'UTp', 'V', limit, decimal=0, tooltip=TOOLTIP_UTP)
+        for ekey, u_1, u_2, limit, _t_f in stress_checks(self):
+            res = net.base_elements[ekey].res_fields
+            if 'u1_v' in res and max(res['u1_v']['value'], res['u2_v']['value']) - res['u12_limit_v']['value'] \
+                    >= max(u_1, u_2) - limit:
+                continue
+            res['u1_v'] = get_field_dict('float', 'U1', 'V', u_1, decimal=0, tooltip=TOOLTIP_U1)
+            res['u2_v'] = get_field_dict('float', 'U2', 'V', u_2, decimal=0, tooltip=TOOLTIP_U2)
+            res['u12_limit_v'] = get_field_dict('float', 'U1, U2 permissible', 'V', limit, decimal=0,
+                                                tooltip=TOOLTIP_U12_LIMIT)
+        for ekey, element in net.base_elements.items():
+            nodes = net.element_nodes(ekey)
+            if element.code == 'element_transformer' and len(nodes) == 2 and nodes[1] in self.hv_side_factors:
+                element.res_fields['lg_hv_factor'] = get_field_dict(
+                    'float', 'L-G fault current share on HV side', '', self.hv_side_factors[nodes[1]], decimal=3,
+                    tooltip=TOOLTIP_HV_SHARE)
 
 
 def _nearest(overrides):

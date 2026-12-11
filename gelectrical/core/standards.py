@@ -170,3 +170,16 @@ def permissible_touch_voltage(t_s):
             k = math.log(t_s/t0)/math.log(t1/t0)
             return math.exp(math.log(u0) + k*(math.log(u1) - math.log(u0)))
     return float(points[-1][1])
+
+
+def permissible_stress_voltage(t_s, u0_v):
+    """Permissible power-frequency stress voltage (V) on LV equipment for an
+    HV earth fault lasting ``t_s`` (s), IEC 60364-4-44 Table 44.A2: U0 + 250 V
+    above 5 s, U0 + 1200 V up to 5 s. ``u0_v`` is the line-to-earth voltage,
+    or the line-to-line voltage where there is no neutral conductor. A
+    None duration is a long one."""
+    rows = load('stress_voltage')['rows']
+    for limit_s, u_add in sorted(zip(rows['duration_above_s'], rows['u_add_v']), reverse=True):
+        if t_s is None or t_s > limit_s:
+            return float(u0_v + u_add)
+    return float(u0_v + rows['u_add_v'][-1])

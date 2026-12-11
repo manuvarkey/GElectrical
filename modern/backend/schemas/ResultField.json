@@ -21,6 +21,9 @@
     "graph_options": {
       "type": "object"
     },
+    "tooltip": {
+      "type": "string"
+    },
     "type": {
       "anyOf": [
         {

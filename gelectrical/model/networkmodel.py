@@ -564,15 +564,16 @@ class NetworkModel:
                 results.setdefault(gnodes[0], []).append(ekey)
         return results
 
-    def node_electrodes(self):
+    def node_electrodes(self, default_system='TN-S', exclude=()):
         """``{gnode: R}``: earth electrode of the return layer at each node
         (Ohm, 0: ideal earth), the entries of kind ``'electrode'`` of
         :meth:`earth_entries`. Several electrodes at one node are taken in
         parallel; an ideal one makes the node ideally earthed. Nodes without
-        an electrode are left out."""
+        an electrode are left out. Entries of the ``(gnode, ekey)`` pairs in
+        ``exclude`` are skipped (see :meth:`substation_earth_links`)."""
         results = dict()
-        for gnode, entries in self.earth_entries().items():
-            values = [r for _ekey, r, kind in entries if kind == EARTH_ELECTRODE]
+        for gnode, entries in self.earth_entries(default_system).items():
+            values = [r for ekey, r, kind in entries if kind == EARTH_ELECTRODE and (gnode, ekey) not in exclude]
             if values:
                 results[gnode] = 0 if 0 in values else 1/sum(1/value for value in values)
         return results
@@ -602,17 +603,52 @@ class NetworkModel:
                 results.append((gnodes[2], ekey, '_lv'))
         return results
 
-    def source_earths(self, default_system='TN-S'):
+    def source_earths(self, default_system='TN-S', exclude=()):
         """``{gnode: [(ekey, R, bonded)]}``: the resistance through which each
         earthed source winding at a node is earthed (0: ideal earth), from
         :meth:`earth_entries`. ``bonded`` is True if the neutral is joined to
         the return conductors at the source (:data:`EARTH_NEUTRAL`). Windings
-        with an isolated neutral are left out."""
+        with an isolated neutral are left out. Bonded entries of the
+        ``(gnode, ekey)`` pairs in ``exclude`` are skipped (see
+        :meth:`substation_earth_links`)."""
         results = dict()
         for gnode, entries in self.earth_entries(default_system).items():
             for ekey, r, kind in entries:
+                if kind == EARTH_NEUTRAL and (gnode, ekey) in exclude:
+                    continue
                 if kind in (EARTH_NEUTRAL, EARTH_NEUTRAL_ONLY):
                     results.setdefault(gnode, []).append((ekey, r, kind == EARTH_NEUTRAL))
+        return results
+
+    def substation_earth_links(self, default_system='TN-S'):
+        """``[(ekey, RE, hv_gnode, lv_gnode)]``: two-winding transformers whose
+        substation earth RE is on the return layer at both of their nodes
+        (ADR 0045, backlog C18).
+
+        RE is one electrode. At the HV node it takes the HV earth-fault
+        current; at the LV node it earths the LV return conductors when the
+        neutral is *Linked* (neutral on RE), when the neutral is isolated, or
+        when a *Separate* neutral is unbonded (TT, IT: the exposed parts at
+        the substation are on RE). A *Separate* neutral in TN puts the LV
+        return conductors on RB instead: no link. An ideal RE (0) earths
+        both nodes ideally, so it needs no link either.
+
+        Three-winding transformers have no RE at their HV node (backlog C07)."""
+        results = []
+        for ekey, element in sorted(self.base_elements.items()):
+            gnodes = self.element_nodes(ekey)
+            if element.code != 'element_transformer' or len(gnodes) != 2:
+                continue
+            fields = element.fields
+            r_e = substation_earth_resistance(fields)
+            if not r_e:
+                continue
+            neutral = source_earth_resistance(fields)
+            linked = fields.get('neutral_body', {}).get('value') == constants.NEUTRAL_BODY_LINKED
+            system = self.winding_system(ekey, '', default_system)
+            if neutral is not None and not linked and system in constants.EARTHING_TN_SYSTEMS:
+                continue
+            results.append((ekey, r_e, gnodes[0], gnodes[1]))
         return results
 
     def winding_system(self, ekey, suffix, default_system):
@@ -646,9 +682,12 @@ class NetworkModel:
         * two-winding transformer: RE also as electrode at the HV node, so
           an HV earth fault there flows into it.
 
+        A transformer RE that appears at both of its nodes is one electrode
+        (:meth:`substation_earth_links`, ADR 0045).
+
         Not modelled (backlog E07): the body earth RE of a generator with a
         *Separate* neutral in TN, and RE of a three-winding transformer at
-        its HV node."""
+        its HV node (with C07)."""
         results = dict()
 
         def add(gnode, ekey, value, kind):

@@ -56,6 +56,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0042](0042-earth-electrode-resistance-ra.md) | One definition of the earth electrode resistance RA: electrodes joined by metallic return conductors, in parallel | Accepted (owner, 2026-12-10); implemented 2026-12-10 |
 | [0043](0043-earthing-inputs-and-earth-return-path.md) | Earthing inputs: RE, RB, RA names; busbar electrode choice; neutral earthing of grids, transformers and generators; one return conductor field for lines; no earth-fault current where the return reaches no earth; file version 1 migration | Accepted (owner, 2026-12-10); implementation next (backlog E06) |
 | [0044](0044-transformer-protection-and-core-return-x0.md) | Transformer through-fault curves (IEEE C57.109), HV side share of an LV earth fault (Dyn 1/√3) in the protection rule and coordination view, X0 of a return in one cable core | Accepted (owner, 2026-12-11); implemented 2026-12-11 |
+| [0045](0045-shared-substation-earth-and-stress-voltages.md) | One substation earth RE shared by the HV and LV zones in the return path model; E-15 fault voltage from the model (no 0.5 factor); stress voltages U1, U2 (rule E-22) | Proposed; implemented 2026-12-11 (backlog E07, C18) |
 
 ## Template
 

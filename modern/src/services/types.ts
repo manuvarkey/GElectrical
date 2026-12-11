@@ -374,6 +374,8 @@ export interface ResultField {
   decimal: number | null;
   /** Result graphs (time-series results, C05). */
   graph_options?: GraphOptions | null;
+  /** Short description of the result (shown as a tooltip). */
+  tooltip?: string;
 }
 
 export interface NodeResult {

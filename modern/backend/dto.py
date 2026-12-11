@@ -163,6 +163,8 @@ def result_fields(res_fields):
     for code, field in res_fields.items():
         record = {'code': code, 'caption': field.get('caption', ''), 'unit': field.get('unit', ''),
                   'type': field.get('type'), 'value': field.get('value'), 'decimal': field.get('decimal')}
+        if field.get('tooltip'):
+            record['tooltip'] = plain_text(field['tooltip'])
         if field.get('graph_options'):
             record['graph_options'] = _graph_options(field)   # result graphs (C05)
         out.append(record)

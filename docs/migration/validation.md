@@ -2582,3 +2582,35 @@ inspector, rules messages in red (failed), amber
 | `pixi run -e test test` | 883 passed, 13 skipped, 24 xfailed, 42 failed: the same stored-baseline comparisons and two chart fixtures as before |
 | Baseline and chart fixture update | **not done** (pending owner approval) |
 | Not run | `npm run e2e`; the F and G laying types and images not checked by hand in the app |
+
+## 2026-12-11 — Shared substation earth and stress voltages (ADR 0045, E07, C18)
+
+| Check | Result |
+| --- | --- |
+| Capture against the ADR 0041 capture (same tree, changes stashed) | 17 of 18 projects identical; `cov_multisheet`: new E-22 pass on T1 and new node result `uf_v` (0 V, since its transformer HV node has EPR 0 with the grid drawn there, backlog C20; `uf_v` is now written only above 0) |
+| `tests/services/test_mv_earth_potential.py` | coupled EPR, earth current into RE and board voltage equal the closed form RE ∥ (Z_ss + RA); E-15 1675.2 V (before 896.7 V with the 0.5 factor); E-22 for TN-a, TT-a, TN-b |
+| `tests/engine/test_standards.py` | Table 44.A2 values and the 5 s boundary |
+| `pixi run -e test test` | 885 passed, 13 skipped, 24 xfailed, 42 failed: the same stored-baseline comparisons and two chart fixtures as before |
+| Baseline and chart fixture update | **not done** (pending owner approval) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change); Table 44.A1/44.A2 transcription not checked against the standard text |
+
+### Presentation revision (2026-12-11, owner review)
+
+| Check | Result |
+| --- | --- |
+| Capture against the ADR 0041 capture | no value moves; captions UE, IE, UE (other faults, max), Uf; UE/IE rows dropped where 0 (metallic return); `lg_hv_factor` leaves the node results (6 projects) and appears on transformers; transformer results Uf, UTp, U1, U2, U1/U2 permissible (`cov_multisheet`); report text follows |
+| `tests/services/test_mv_earth_potential.py` | 6 passed (adds the transformer results and the LV board rows) |
+| `pixi run -e test test-services` | 208 passed, 13 skipped, 24 failed: the same stored-baseline comparisons |
+| `pixi run -e test python -m pytest tests/engine` | passed except the two chart fixtures pending approval |
+| `--write-docs`, `--write-schemas` | `ResultField.json` gains `tooltip` |
+| `npm run check` | passed |
+| Not run | `npm run e2e`; tooltips on result rows not checked by hand in the app |
+
+### Second review (2026-12-11, owner): applicable values, plain text, coordination
+
+| Check | Result |
+| --- | --- |
+| Coordination HV side markers | `protection._result_nodes` read the HV share from the live project, which is never analysed, so the HV side markers were missing after the share left the node results; now read from the analysed copy. New `test_coordination_hv_side_marker` (sample.gepro, ratio 1/√3) fails without the fix and passes with it |
+| Capture against the presentation capture | no value moves; added rows only: UE, IE (and UE (other faults, max)) shown with 0 at earthed nodes in 14 + 3 node results, Uf 0 at 16 + 3 LV nodes (`cov_earthing`, `cov_multisheet`, `cov_radial_lv`); captions of E-15, E-22 and the no-return warning reworded, which reorders the rules lists |
+| `pixi run -e test test` | 887 passed, 13 skipped, 24 xfailed, 42 failed: stored-baseline comparisons (`test_baseline`, `test_service_analysis_matches_baseline`, `test_report_text_equals_baseline`, the MCP voltage test baseline) and the chart fixtures, all pending the owner's baseline approval |
+| Not run | `npm run e2e` (no frontend change in this pass); result tooltips not checked by hand in the app |

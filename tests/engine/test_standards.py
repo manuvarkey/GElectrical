@@ -434,3 +434,14 @@ def test_touch_voltage_table_implies_curve_c2():
         currents.append(i_b)
     assert all(a > b for a, b in zip(currents, currents[1:]))
     assert 0.049 < currents[-1] and currents[0] < 1.0
+
+
+# Permissible stress voltage (IEC 60364-4-44 Table 44.A2; ADR 0045 E-22)
+
+def test_stress_voltage_table():
+    u0 = 230
+    assert standards.permissible_stress_voltage(0.2, u0) == pytest.approx(u0 + 1200)
+    assert standards.permissible_stress_voltage(5, u0) == pytest.approx(u0 + 1200)
+    assert standards.permissible_stress_voltage(5.01, u0) == pytest.approx(u0 + 250)
+    assert standards.permissible_stress_voltage(None, u0) == pytest.approx(u0 + 250)
+    assert standards.permissible_stress_voltage(0, u0) == pytest.approx(u0 + 1200)

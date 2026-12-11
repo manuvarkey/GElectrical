@@ -1,0 +1,10 @@
+{
+ "title": "Permissible power-frequency stress voltage on LV equipment from an HV earth fault",
+ "source": "IEC 60364-4-44:2007 Table 44.A2 (clause 442.2.2), as IS 732:2019 4.5.2.2",
+ "rows": {
+  "table": "IEC 60364-4-44:2007 Table 44.A2",
+  "duration_above_s": [5, 0],
+  "u_add_v": [250, 1200]
+ },
+ "notes": "Permissible stress voltage U0 + u_add: duration of the HV earth fault above 5 s: U0 + 250 V; up to 5 s: U0 + 1200 V. In systems without a neutral conductor U0 is the line-to-line voltage (table note)."
+}

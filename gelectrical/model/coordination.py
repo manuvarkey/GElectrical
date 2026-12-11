@@ -36,7 +36,7 @@ ROLE_FAULT_SYM_MAX = 'fault-sym-max'
 ROLE_FAULT_LG_MIN = 'fault-lg-min'
 ROLE_FAULT_LG_MAX = 'fault-lg-max'
 # L-G fault current of a node seen by the protection on the HV side of its
-# transformer (node result lg_hv_factor, backlog C10)
+# transformer (``lg_hv_factor`` of the earthing model, backlog C10)
 ROLE_FAULT_LG_HV_MIN = 'fault-lg-hv-min'
 ROLE_FAULT_LG_HV_MAX = 'fault-lg-hv-max'
 LG_HV_MARKERS = (('ikss_ka_1ph_min', ROLE_FAULT_LG_HV_MIN, 'Isc L-G min on HV side'),

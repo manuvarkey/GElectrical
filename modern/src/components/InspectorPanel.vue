@@ -137,7 +137,13 @@
         <tbody>
           <template v-for="field in results" :key="field.code">
             <tr :data-result="field.code">
-              <th scope="row">{{ field.caption || field.code }}</th>
+              <th
+                scope="row"
+                :data-tooltip-heading="field.tooltip ? field.caption || field.code : undefined"
+                :data-tooltip="field.tooltip || undefined"
+              >
+                {{ field.caption || field.code }}
+              </th>
               <td>
                 <span class="inspector__result">
                   <!-- Time series: minimum, mean and maximum (one row per series) -->

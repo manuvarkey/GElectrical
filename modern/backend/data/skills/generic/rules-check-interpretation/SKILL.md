@@ -80,7 +80,8 @@ downstream.
 | One earth electrode entry per node (E-19) | Failed | A busbar electrode and a source RE/RB (or two sources) at one node; a transformer RE also counts at its HV node | Enter the combined, measured resistance in one place |
 | Neutral earthing matches the earthing system (E-20) | Failed | IT needs *Isolated* or *Impedance*; TN and TT an earthed neutral | Correct `neutral_earthing` or the earthing system |
 | Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21) | Warning | IEC cables with `cpe` *Neutral* and custom overhead lines with `cpe` *Neutral (PEN)* | Give the line a separate CPE (or *None (earth return)*), or set the system at its end |
-| Node has an earth return path (otherwise no earth-fault current) | Warning | Nodes whose return conductors reach no electrode and no source; their L-G current is 0 | Enter an electrode beyond the earth-return line, or a return conductor |
+| Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22) | Failed | U1 (substation LV equipment) and U2 (installation equipment) from the EPR of the transformer HV node: U1 rises with `neutral_body` *Separate*, U2 with *Linked* in TT and IT; limit U0 + 1200 V up to 5 s, U0 + 250 V above | Lower RE, faster HV protection, or change the neutral and body arrangement |
+| No earth fault current here: the earthing conductors reach no earth electrode or earthed source | Warning | Nodes whose return conductors reach no electrode and no source; their L-G current is 0 | Enter an electrode beyond the earth-return line, or a return conductor |
 
 The IT second fault is not checked. Equipment leakage capacitance (filters,
 drives) counts only through `it_c_leak_uf`.

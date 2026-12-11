@@ -163,12 +163,20 @@ def _result_nodes(session, keys):
             or state.revision != session.revision:
         return [], []
     by_key = {node['key']: node for node in state.nodes}
+    # HV share of a node's L-G fault current (C10): a property of the
+    # transformer feeding it, kept by the earthing model, not a node result.
+    # Read it from the analysed copy: the live project is never analysed.
+    analysed = state.project.networkmodel if state.project is not None else None
+    earthing = getattr(analysed, 'earthing', None)
+    hv_factors = getattr(earthing, 'hv_side_factors', {}) if earthing is not None else {}
     found, out = [], []
     for key in keys:
         node = by_key.get(key)
         if node is None:
             continue
         results = {record['code']: record['value'] for record in node['results']}
+        if node['gnode'] in hv_factors:
+            results['lg_hv_factor'] = hv_factors[node['gnode']]
         found.append(key)
         out.append({'ref': node['gnode'], 'results': results, 'voltage': results.get('vn_kv') or 0})
     return found, out
