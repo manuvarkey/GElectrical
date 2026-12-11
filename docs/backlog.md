@@ -265,6 +265,7 @@ From [audit §5](audits/2026-12-06-calculations-audit.md#5-suggested-improvement
 | Q03 | Rules: I_B ≤ I_n ≤ I_z, busbar loading, Icw ≥ I_th, adiabatic checks at both cable ends | New rules results; after C08, C09 |
 | Q04 | Report appendix of assumptions (c factors, temperatures, X0/X1, derating factors) | Earthing assumptions already in the report |
 | Q05 | Default validation: warnings for values outside standard ranges (for example uk below the IEC 60076-5 minimum, generator R per IEC 60909) | |
+| Q06 | Review of the test projects (`sample_files/`, `tests/projects/`, `tests/projects/edge/`) behind the regression baseline: list what each project covers and what no project does. Known gaps from the ADR 0047 review: two transformers or lines between the same two nodes, a source out of service with earthing inputs, an open switch or changeover with an electrode or board beyond it (C24), a changeover in position 2. Add coverage projects where a case is missing, so the targeted engine tests become baseline checks | Owner, 2026-12-11. A new project adds stored files (first capture) but moves no existing value |
 
 ## R. Release and migration close-out
 
