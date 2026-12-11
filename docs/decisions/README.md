@@ -58,6 +58,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0044](0044-transformer-protection-and-core-return-x0.md) | Transformer through-fault curves (IEEE C57.109), HV side share of an LV earth fault (Dyn 1/√3) in the protection rule and coordination view, X0 of a return in one cable core | Accepted (owner, 2026-12-11); implemented 2026-12-11 |
 | [0045](0045-shared-substation-earth-and-stress-voltages.md) | One substation earth RE shared by the HV and LV zones in the return path model; E-15 fault voltage from the model (no 0.5 factor); stress voltages U1, U2 (rule E-22) | Proposed; implemented 2026-12-11 (backlog E07, C18) |
 | [0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md) | Return conductors connected at the source or load end only (fault onto the conductor in the line check); E-22 on TT boards fed from TN; E-15 on each TN board, no fallback to RE; HV fault voltages paired with their own clearing time | Proposed; implemented 2026-12-11 |
+| [0047](0047-earth-networks.md) | Earth networks: project-level earths with R to remote earth; neutrals, bodies, busbars and conductor ends connect to them; earthing system worked out from the connections, declared system kept; distributed grids, earth links, mutual resistance; phased with an identical-baseline first phase | Proposed (draft, owner review pending) |
 
 ## Template
 

@@ -1,0 +1,258 @@
+# 0047. Earth networks: explicit earthing connections, earthing system derived from them
+
+- Status: Proposed (owner asked for a draft on 2026-12-11). Not
+  implemented. Owner review needed before any code.
+- Date: 2026-12-11
+- Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md),
+  [ADR 0038](0038-earth-fault-return-path-and-epr.md),
+  [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
+  [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),
+  [ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md),
+  [project format](../architecture/project-format.md)
+
+## Context
+
+IEC 60364-1 defines TN, TT and IT by two facts: how the source neutral is
+earthed, and how the exposed parts are earthed. The program does the
+reverse. The earthing system is an input (on sources, with busbar
+overrides). The earth connections are then worked out from scattered
+fields and rules:
+
+- `NetworkModel.earth_entries` turns the transformer, generator, grid and
+  busbar fields into three kinds of entry (neutral joined to the return
+  conductors, neutral only, electrode). The kind depends on the declared
+  system and on *Linked* / *Separate*.
+- `substation_earth_links` and `returnpath.AttachedEarth` (ADR 0045) add
+  back the fact that one RE serves both sides of a transformer.
+- ADR 0046 adds one-end return conductors as special field values. It also
+  finds "inside the substation" from the topology (nodes joined to the
+  transformer by switchgear only). And it finds a TT board's neutral voltage
+  by walking to the nearest PEN line.
+- A TT board's electrode is assumed independent of every other electrode.
+  Two boards are in the same earth only if a return conductor joins them.
+
+Each new case so far has needed a new special rule. Some real arrangements
+can't be entered at all:
+
+- two boards sharing one electrode without a conductor between them;
+- an LV electrode bonded to a neighbouring substation grid;
+- a substation grid spread over several meshes joined by buried
+  conductors;
+- a generator body earthed apart from its neutral in TN (backlog E07);
+- a three-winding transformer's RE at its HV node (C07).
+
+The overlay shows declared systems, not where things are actually earthed.
+
+## Decision (proposed)
+
+### 1. Earth network: a project-level object
+
+An **earth network** is one body of earth electrodes that is taken as one
+voltage. It is stored in a project list (`document.json`, key
+`earth_networks`), not drawn on the single-line diagram:
+
+| Field | Meaning |
+| --- | --- |
+| `uid` | Permanent id (referenced by elements; never reused) |
+| `name` | For example `SS1 grid`, `B4 rod` |
+| `r_earth` | Resistance to remote earth (Ω). 0 means an ideal earth |
+| `basis` | *Entered*, or later *Earthing design* (value from a design module) |
+| `notes` | Free text |
+
+Later phases add mutual resistances and links (sections 6 and 7).
+
+### 2. Connection points on elements
+
+Each element connects its earthing points to an earth network, to
+**None**, or (for neutrals) to *Isolated* / *Impedance*:
+
+| Element | Points |
+| --- | --- |
+| Transformer, each winding | **Neutral**: network, *Isolated*, or *Impedance* (existing RN, XN) to a network. **Body** (tank, the substation's LV exposed parts): network |
+| Two-winding transformer, HV side | **HV earth**: network (today RE at the HV node) |
+| Generator | **Neutral** and **Body**, as a transformer winding |
+| Grid | **Neutral**: network, *Solid*, *Isolated*. The upstream neutral is earthed at the grid's own source (see C20) |
+| Busbar | **Exposed parts**: network, or **None**. None means they reach earth only through the protective conductors (the common case for sub-boards) |
+| Line | **Return conductor**, at each end: *Connected* to the node's protective conductor, or *Open*. This replaces the four values of ADR 0043 and 0046 with one choice per end |
+
+Protective conductors (PE, PEN, armour, screens) stay **conductors with
+impedance** in the return layer. An earth network is only where the return
+layer meets the soil. The two are never merged: in an LV fault the PE
+carries kA, and its voltage drop is the touch voltage.
+
+### 3. Solver
+
+The return path model (`returnpath.py`) gets earth networks as nodes.
+Each one has a shunt 1/R to remote earth, and is joined without impedance
+to the return-layer nodes connected to it. Neutral connections join a
+source's phase-side star point to its network.
+
+- Zones that share an earth network are solved together. This replaces
+  `AttachedEarth` and `substation_earth_links` with one general rule.
+- The solve stays one matrix per group of joined zones. The number of
+  networks is small, so the cost is small.
+- `earth_entries`, `source_earths`, `node_electrodes` and the *Linked* /
+  *Separate* branches become one function that reads the connections.
+
+### 4. Earthing system worked out, declared system kept
+
+For every node, the system follows from the connections:
+
+| Neutral of the source | Exposed parts at the node | System |
+| --- | --- | --- |
+| On a network | Reach the neutral through protective conductors | **TN**; TN-C where N and PE are one conductor (PEN) all the way, TN-C-S where a PEN line lies upstream and N and PE run apart below it |
+| On a network | Reach the neutral only through the soil (different networks, no metallic path) | **TT** |
+| *Isolated* or *Impedance* | Earthed (any network, or interconnected by protective conductors) | **IT** |
+| Any | Reach no earth and no neutral | **No earth return** (ADR 0043 warning) |
+| Mixed (for example the exposed parts reach the neutral both metallically and through a separate network) | | The metallic path decides (TN); the extra electrode is recorded |
+
+The **declared system** (source field, busbar override) stays. It is the
+designer's intent. A new rule warns where the declared and the worked-out
+system differ. That catches errors like an armour connected at both ends
+into a TT board, which today is silently treated as TT. The disconnection
+times and the rule choice use the worked-out system. Arrangements that
+fit no row get **Non-standard**. Only the checks that do not depend on the
+system type run for them (EPR, touch voltage on each network, conductor
+sizing).
+
+### 5. What becomes simpler
+
+| Today | With earth networks |
+| --- | --- |
+| *Linked* / *Separate*, RE / RB fields | Neutral and body connected to the same network, or to two networks |
+| `substation_earth_links`, `AttachedEarth` (ADR 0045) | Shared network |
+| "Inside the substation" from switchgear-only paths (ADR 0046) | Exposed parts on the substation's network |
+| TT board neutral by walking to the PEN split (ADR 0046) | Voltage of the neutral's network and conductors from the solve |
+| One-end return conductors as special values | End *Connected* / *Open* |
+| TT independence assumed | Visible: the board's network is or is not shared (and later coupled, section 6) |
+
+### 6. Distributed grids and the size of the links
+
+There is no general assumption that the links between earths have a small
+impedance. It depends on the conductor's impedance compared with the
+earth resistances it joins, and on whether it carries fault current:
+
+| Case | Typical values | Treatment |
+| --- | --- | --- |
+| Meshed grid of one substation (50×50 m, 95 mm² Cu, R 0.5–1 Ω) | A few mΩ resistive, about 10–20 mΩ inductive across the grid, much less than R | **One network.** The grid rises almost uniformly. Touch and step voltages inside it come from the soil surface potential, which is grid design (IEEE 80, IEC 61936-1), not this model |
+| LV boards with electrodes (RA 10–100 Ω) joined by PE or armour | PE tens of mΩ to about 1 Ω, much less than RA | **Separate networks joined by the conductors**, which stay in the return layer with their impedance |
+| Substations joined by HV cable screens, overhead earth wires, long PEN feeders | 0.1–3 Ω/km plus tower footings, comparable to RE | **Separate networks**; the conductors are coupled sections (as today) |
+| Large plant grids, global earthing systems (hundreds of m to km) | Inductive drop along the grid significant during a fault | **Several networks** joined by **earth links** (below), like a ladder |
+
+**Earth links** (phase 3): a list of branches between two networks with a
+resistance and reactance, or conductor data (material, size, length). They
+stand for buried bonding conductors that are not part of any line. Merging
+electrodes into one network is always the user's choice; there is no
+automatic impedance threshold.
+
+**Mutual resistance** (phase 4): electrodes within each other's area of
+influence are not independent. A TT rod 5 m from a substation grid sits in
+its voltage rise. Optional entries `R_ij` between networks (entered, or
+estimated as ρ/(2π·d) from the distance d and the soil resistivity) add an
+earth-side coupling. Without them every network is independent. That is
+today's assumption, and the ADR records it as a stated limit.
+
+### 7. Overlay and inspector
+
+- An **earth network overlay**, beside the earthing system overlay: each
+  network has a colour. Busbars, source neutrals and bodies are marked
+  with the colour of their network. Return conductor ends that are *Open*
+  are marked. The panel lists the networks with R, members and the worst
+  EPR.
+- The earthing system overlay shows the **worked-out** system, with
+  declared/worked-out mismatches flagged.
+- The inspector shows connection points as a selection of the project's
+  networks, with *New network…*.
+
+### 8. Old files
+
+A migration (file version 2) turns today's fields into networks and
+connections. Old field codes stay readable by the migration (AGENTS.md
+rule 4). The first implementation phase must give **identical results**
+on every baseline project.
+
+| Today | Earth networks |
+| --- | --- |
+| Transformer RE (*Electrode*, R) | Network `RE <ref>` (R); HV earth and body on it |
+| Transformer RE *Ideal* | Network `RE <ref>` (0) |
+| *Linked* | Neutral on the RE network |
+| *Separate*, RB (*Electrode*, R or *Ideal*) | Network `RB <ref>`; neutral on it, body on RE |
+| Neutral *Isolated* / impedance RN, XN | Neutral *Isolated* / *Impedance* to the RE network |
+| Grid *Electrode* RB / *Solid* / *Isolated* | Grid neutral as now (C20 unchanged in phase 1) |
+| Generator RE / RB | As a transformer winding |
+| Busbar *Local electrode* (R) | Network `RA <ref>` (R); exposed parts on it |
+| Busbar *No local electrode* | Exposed parts *None* |
+| Return conductor *Connected at both ends* | Both ends *Connected* |
+| *Not connected* | Both ends *Open* |
+| *Connected at source end only* / *load end only* (ADR 0046) | Upstream / downstream end *Connected*, the other *Open* |
+| Declared system (sources, busbar overrides) | Kept as the declared system |
+
+### 9. Phases
+
+1. **Internal model.** Earth networks built from the existing fields;
+   solver and rules read them. No input or file change. Baseline
+   identical. `earth_entries`, `substation_earth_links` and
+   `AttachedEarth` are retired.
+2. **Inputs and file version 2.** Network list, connection fields,
+   migration, inspector, earth network overlay, MCP tools and skills.
+3. **Worked-out system.** Derivation (section 4), declared/worked-out
+   rule, inside-substation from networks, earth links. Intended result
+   changes, each with before/after values.
+4. **Coupling and design.** Mutual resistances, and the interface for an
+   earthing design module (grid geometry → R, later step and touch
+   voltages).
+
+## Risks
+
+- **Results of old files.** Mitigated by phase 1: same inputs, new model,
+  identical baseline before anything else moves.
+- **False precision.** Independent networks look exact but ignore
+  coupling through the soil. The overlay and report must say so until
+  phase 4. Mutual resistances need soil data that users often do not
+  have.
+- **Ambiguous arrangements.** The derivation must be written down and
+  tested case by case. *Non-standard* must not silently drop checks that
+  the declared system would have run. The declared/worked-out rule
+  exposes the difference.
+- **Input burden.** Simple projects must stay simple. Networks are created
+  automatically (one per transformer, one per busbar electrode), and
+  sub-boards default to *None*.
+- **Scope.** It touches persistence, element fields, the solver, the
+  rules, results, reports, inspector, overlay, backend schemas and MCP
+  tools: milestone-sized. Each phase ships on its own.
+- **Grid neutral (C20)** stays a special case until decided. The upstream
+  neutral is not an earth network of this project.
+
+## Alternatives considered
+
+- **Keep inferring the connections from the declared system** and add
+  rules as cases come up (status quo). Each case adds code and some cases
+  cannot be entered. Rejected.
+- **Earth networks as elements on the single-line diagram.** Visible, but
+  it clutters the diagram and mixes earth geometry with the power
+  circuit. Rejected in favour of a project list plus overlay.
+- **Merge electrodes automatically below an impedance threshold.** It
+  hides a modelling decision that depends on the fault (current in the
+  conductor or not). Rejected; merging is explicit.
+- **Drop the declared system.** It loses the designer's intent and the
+  check against it. Rejected; both are kept.
+
+## Open questions for the owner
+
+1. Phase 1 first, with the existing inputs, or straight to phase 2?
+2. Should the earth network list be per project only, or also offered as
+   a library for repeated sites?
+3. Worked-out system for the disconnection times from phase 3, or only a
+   warning until the owner accepts the derivation table?
+4. Mutual resistance: entered values only, or also the ρ/(2π·d) estimate
+   from a distance?
+5. C20 (grid neutral earth) together with this ADR, or separately?
+
+## Consequences (if accepted)
+
+- One general earthing model replaces the special cases of ADRs 0043,
+  0045 and 0046 listed in section 5.
+- New file version with a migration; old field codes kept readable.
+- Rules E-15 and E-22 read networks instead of topology heuristics. A new
+  declared/worked-out rule.
+- A base for an earthing design module.
