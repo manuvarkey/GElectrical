@@ -44,17 +44,20 @@ transformers; LV and MV alike):
      return Z_cc; the current comes back through the earth.
    - ZERO: a switching device. It joins both layers of its two ends.
 
-3. Earth electrodes connect the return layer to earth: busbar electrodes
-   (RA, or RE above 1 kV), the substation earth RE at a transformer's HV
-   node, and RE of a source with an isolated neutral. An earthed source
-   joins its phase and return nodes and is earthed through RE or RB (0:
-   ideal earth; ADR 0043). A source with an isolated neutral is not
-   joined, so a zone fed only by such sources has no earth-fault current
-   (the first fault of an IT system). A part of the return layer
-   with no electrode and no source has *no earth return path*: a fault
-   there drives no earth-fault current. The solver still ties such a part
-   to earth at one node, only so that the equations can be solved; a
-   single tie carries no current for faults elsewhere.
+3. Earth networks (ADR 0047, :mod:`earthnetworks`) connect the layers to
+   earth. Each network is a node with a shunt 1/R to remote earth (0: an
+   ideal earth), joined without impedance to the return layer at the nodes
+   whose exposed parts are on it (busbar electrodes RA, the substation earth
+   RE at both sides of a transformer) and to the phase side of the source
+   nodes whose neutral is on it. A source whose neutral and exposed parts
+   share a network is bonded: phase and return are joined there. A source
+   with an isolated neutral is not joined, so a zone fed only by such
+   sources has no earth-fault current (the first fault of an IT system). A
+   part of the return layer with no network and no bonded source has *no
+   earth return path*: a fault there drives no earth-fault current. The
+   solver still ties such a part to earth at one node, only so that the
+   equations can be solved; a single tie carries no current for faults
+   elsewhere.
 4. For a fault at node F, inject a unit current between the phase and return
    nodes of F. The voltage between them is the loop impedance seen from F.
 5. Do the same on the simple network pandapower uses (every line as its
@@ -65,13 +68,11 @@ transformers; LV and MV alike):
 One matrix solve per zone handles all its fault nodes, so meshed networks
 and parallel sources need nothing special.
 
-A transformer's substation earth RE can be on the return layer of both its
-zones: at the HV node, and at the LV node when the LV neutral or exposed
-parts are on RE. RE is then one electrode shared by two zones. Each zone is
-solved with the return layer of the other attached at RE (ADR 0045,
-:class:`AttachedEarth`): the LV PEN and electrodes are in parallel with RE
-for an HV fault, and the voltage they receive is the fault voltage of rule
-E-15.
+Zones that share an earth network are solved together: the zone being
+solved gets the return layers of the others attached (:class:`ZoneEarth`).
+A transformer's substation earth RE serves both of its sides this way: the
+LV PEN and electrodes are in parallel with RE for an HV fault, and the
+voltage they receive is the fault voltage of rule E-15 (ADR 0045).
 """
 
 import logging
@@ -82,6 +83,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..core import constants
+from .earthnetworks import BODY, NEUTRAL, build_earth_model
 
 log = logging.getLogger(__name__)
 
@@ -253,51 +255,149 @@ class _NodalEquations:
         return x[self.index[node], col] if node in self.index else 0j
 
 
-def solve_zone(nodes, branches, electrodes, sources, split=False, unbonded=(), attached=None):
+@dataclass
+class ZoneEarth:
+    """Earth connections of one zone solve (ADR 0047).
+
+    Earth networks are nodes of the return path model. Each one has a shunt
+    1/R to remote earth (an ideal network, R = 0, is the 0 V reference
+    itself) and is joined without impedance to the layer nodes connected to
+    it: ``body`` joins the return layer at a node, ``neutral`` the phase
+    side (star point) of a source node. A source whose neutral and body are
+    on the same network is *bonded*: its phase and return nodes are joined
+    through the network.
+
+    ``attached`` holds the nodes of other zones whose return layers are
+    joined to this one through shared earth networks (a substation earth RE
+    that serves both sides of a transformer, ADR 0045). They carry earth
+    current only: their phase conductors carry none for a fault here.
+    ``body`` may hold attached nodes too; ``neutral`` holds zone nodes only.
+
+    Node names are gnodes; network names are their uids."""
+    nodes: frozenset = frozenset()     # nodes of the zone being solved
+    networks: dict = None              # {uid: R} (Ohm); 0: ideal earth
+    body: tuple = ()                   # (gnode, uid): exposed parts on a network
+    neutral: tuple = ()                # (gnode, uid): source star point on a network
+    attached: frozenset = frozenset()  # nodes of attached zones
+    branches: tuple = ()               # (a, b, Z): return conductors of attached zones
+    joins: tuple = ()                  # (a, b): attached nodes joined without impedance
+
+    def key(self, node):
+        """Return-layer key of a node: the zone's return node, or an attached node"""
+        return ('r', node) if node in self.nodes else ('a', node)
+
+
+def _network_key(uid):
+    """Layer key of an earth network"""
+    return ('n', uid)
+
+
+def zone_earth(nodes, electrodes, sources, unbonded=()):
+    """:class:`ZoneEarth` from earths given per node, one network each.
+
+    ``electrodes`` is ``{node: R}``: an electrode on the return layer at the
+    node. ``sources`` is ``{node: R}``: the neutral earth of an earthed
+    source node; it is on the return layer as well unless the node is in
+    ``unbonded``. At a bonded source node ``R`` already includes the
+    electrode there, so the electrode is not added again."""
+    networks, body, neutral = {}, [], []
+    for node, r in sources.items():
+        uid = f'S:{node}'
+        networks[uid] = r
+        neutral.append((node, uid))
+        if node not in unbonded:
+            body.append((node, uid))
+    for node, r in electrodes.items():
+        if node in sources and node not in unbonded:
+            continue
+        uid = f'E:{node}'
+        networks[uid] = r
+        body.append((node, uid))
+    return ZoneEarth(frozenset(nodes), networks, tuple(body), tuple(neutral))
+
+
+def node_earths(earth):
+    """``(electrodes, sources, unbonded)`` of the zone nodes of a
+    :class:`ZoneEarth`, per node (0: ideal earth):
+
+    * ``electrodes``: ``{node: R}`` of the networks that the exposed parts
+      at the node are on, other than the network of a source neutral there;
+    * ``sources``: ``{node: R}`` of each earthed source node: its neutral
+      networks, with the electrodes in parallel when the source is bonded;
+    * ``unbonded``: the source nodes whose neutral is earthed apart from the
+      exposed parts (TT, IT)."""
+    body, neutral = {}, {}
+    for node, uid in earth.body:
+        if node in earth.nodes and uid not in body.setdefault(node, []):
+            body[node].append(uid)
+    for node, uid in earth.neutral:
+        neutral.setdefault(node, []).append(uid)
+    electrodes, sources, unbonded = {}, {}, set()
+    for node, uids in body.items():
+        values = [earth.networks[uid] for uid in uids if uid not in neutral.get(node, ())]
+        if values:
+            electrodes[node] = 0 if 0 in values else 1/sum(1/value for value in values)
+    for node, uids in neutral.items():
+        values = [earth.networks[uid] for uid in uids]
+        bonded = any(uid in body.get(node, ()) for uid in uids)
+        if bonded and node in electrodes:
+            values.append(electrodes[node])
+        if not bonded:
+            unbonded.add(node)
+        sources[node] = 0 if 0 in values else _parallel(values)
+    return electrodes, sources, unbonded
+
+
+def solve_zone(nodes, branches, electrodes=None, sources=None, split=False, unbonded=(), earth=None):
     """Loop impedance corrections of one zone.
 
     nodes      : node ids of the zone
     branches   : [(u, w, Section)]
+    earth      : :class:`ZoneEarth`, the earth networks of the zone and the
+                 return layers of other zones joined to it through shared
+                 networks (ADR 0045, 0047)
+    split      : also return the return-layer voltages
+
+    Instead of ``earth`` the earths may be given per node (see
+    :func:`zone_earth`):
+
     electrodes : {node: R} earth electrodes of nodes that are not sources;
                  0 means an ideal earth
     sources    : {node: R} earthed source nodes, earthed through RE or RB;
                  0 means an ideal earth
-    split      : also return the return-layer voltages
     unbonded   : source nodes whose neutral is earthed on its own, apart
                  from the exposed parts (TT, IT): the neutral is not joined
                  to the return layer, and RB earths the phase side
-    attached   : :class:`AttachedEarth`, the return layers of other zones
-                 joined to this one through shared substation earths
-                 (ADR 0045); they carry earth current only
 
     Returns ``{node: dz_loop}`` (Ohm), or None if the network cannot be
     solved. With ``split`` it returns ``(dz, voltages)``. ``voltages[F][k]``
     is the voltage to remote earth at each node k earthed through a
-    resistance (electrodes and sources) for a unit fault current at node F. Scaled by the fault
-    current this gives the earth current V/RE and the earth potential rise
-    (ADR 0038 section 3). With ``attached``, ``(dz, voltages, transfer)``
-    is returned: ``transfer[F][k]`` is the return-layer voltage at every
-    attached node k (ADR 0045). ``voltages`` keeps the zone's own earthed
-    nodes only."""
+    resistance (electrodes and sources) for a unit fault current at node F.
+    Scaled by the fault current this gives the earth current V/RE and the
+    earth potential rise (ADR 0038 section 3). With attached zones,
+    ``(dz, voltages, transfer)`` is returned: ``transfer[F][k]`` is the
+    return-layer voltage at every attached node k (ADR 0045). ``voltages``
+    keeps the zone's own earthed nodes only."""
     nodes = list(nodes)
+    if earth is None:
+        earth = zone_earth(nodes, electrodes or {}, sources or {}, unbonded)
+    electrodes, sources, unbonded = node_earths(earth)
     if not sources:
         return None
-    attached = attached or AttachedEarth()
 
-    # Step 1: merge the layer nodes that are joined without impedance
-    layers = _join_layers(nodes, branches, sources, unbonded)
-    attached.join(layers)
+    # Step 1: merge the layer nodes that are joined without impedance,
+    # earth networks included
+    layers = _join_layers(nodes, branches, earth)
 
-    # Step 2: earth connections of the return layer (sources and electrodes)
-    ground, shunts = _earth_connections(layers, electrodes, sources, unbonded)
-    attached.add_earths(layers, ground, shunts)
+    # Step 2: earth connections of the networks
+    ground, shunts = _earth_connections(layers, earth)
 
     # Step 3: tie each part of the return layer that has no earth (no earth
     # return path) to earth at one node, so that the equations can be solved
-    _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, attached)
+    _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, earth)
 
     # Step 4: actual network, unit fault current at each node
-    actual, x = _solve_actual(nodes, branches, layers, ground, shunts, attached)
+    actual, x = _solve_actual(nodes, branches, layers, ground, shunts, earth)
     if x is None:
         return None
 
@@ -328,22 +428,23 @@ def solve_zone(nodes, branches, electrodes, sources, split=False, unbonded=(), a
     for col, node in enumerate(nodes):
         voltages[node] = {k: complex(actual.voltage(x, col, layers.find(key)))
                           for k, key in sorted(observed.items(), key=lambda item: str(item[0]))}
-    if not attached.nodes:
+    if not earth.attached:
         return result, voltages
 
     # Step 8: return-layer voltage at every attached node (the voltage an
     # HV earth fault passes on to the LV exposed parts)
     transfer = {}
     for col, node in enumerate(nodes):
-        transfer[node] = {k: complex(actual.voltage(x, col, layers.find(attached.key(k))))
-                          for k in sorted(attached.nodes, key=str)}
+        transfer[node] = {k: complex(actual.voltage(x, col, layers.find(earth.key(k))))
+                          for k in sorted(earth.attached, key=str)}
     return result, voltages, transfer
 
 
-def _join_layers(nodes, branches, sources, unbonded=()):
-    """Merge layer nodes ``('p', node)`` and ``('r', node)`` that are joined
-    without impedance: both layers across a switch, the return ends of a
-    PHASE line, and phase to return at each bonded source"""
+def _join_layers(nodes, branches, earth):
+    """Merge layer nodes that are joined without impedance: both layers
+    across a switch, the return ends of a PHASE line, the attached nodes
+    joined together, and every layer node with the earth networks it is
+    connected to (which joins phase to return at a bonded source)"""
     layers = _UnionFind()
     for node in nodes:
         layers.find(('p', node))
@@ -354,36 +455,34 @@ def _join_layers(nodes, branches, sources, unbonded=()):
             layers.union(('r', u), ('r', w))
         elif sec.kind == PHASE:
             layers.union(('r', u), ('r', w))
-    for node in sources:
-        if node not in unbonded:
-            layers.union(('p', node), ('r', node))
+    for node in earth.attached:
+        layers.find(('a', node))
+    for a, b in earth.joins:
+        layers.union(earth.key(a), earth.key(b))
+    for uid in earth.networks:
+        layers.find(_network_key(uid))
+    for node, uid in earth.body:
+        layers.union(earth.key(node), _network_key(uid))
+    for node, uid in earth.neutral:
+        layers.union(('p', node), _network_key(uid))
     return layers
 
 
-def _earth_connections(layers, electrodes, sources, unbonded=()):
-    """``(ground, shunts)``: return nodes joined straight to earth (ideal
-    earths) and ``{return node: admittance to earth}``"""
+def _earth_connections(layers, earth):
+    """``(ground, shunts)``: layer nodes joined straight to earth (ideal
+    networks) and ``{layer node: admittance to earth}``"""
     ground = set()
     shunts = {}
-    for node, r_b in sources.items():
-        # An unbonded neutral is earthed on the phase side of its source
-        rep = layers.find(('p', node) if node in unbonded else ('r', node))
-        if r_b:
-            shunts[rep] = shunts.get(rep, 0) + 1/r_b
-        else:
-            ground.add(rep)
-    for node, r_e in electrodes.items():
-        if node in sources and node not in unbonded:
-            continue
-        rep = layers.find(('r', node))
-        if r_e:
-            shunts[rep] = shunts.get(rep, 0) + 1/r_e
+    for uid, r in earth.networks.items():
+        rep = layers.find(_network_key(uid))
+        if r:
+            shunts[rep] = shunts.get(rep, 0) + 1/r
         else:
             ground.add(rep)
     return ground, shunts
 
 
-def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, attached=None):
+def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, earth):
     """Tie each part of the return layer that has no earth connection to
     earth at its node nearest to a source. Such a part has no earth return
     path (:func:`no_return_nodes`); the tie only keeps the equations
@@ -394,9 +493,8 @@ def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, atta
     for u, w, sec in branches:
         if sec.kind == COUPLED:
             parts.union(layers.find(('r', u)), layers.find(('r', w)))
-    if attached is not None:
-        for a, b, _z in attached.branches:
-            parts.union(layers.find(attached.key(a)), layers.find(attached.key(b)))
+    for a, b, _z in earth.branches:
+        parts.union(layers.find(earth.key(a)), layers.find(earth.key(b)))
     earthed = {parts.find(rep) for rep in ground | set(shunts)}
     hops = _hops(nodes, branches, sources)
     for node in sorted(nodes, key=lambda n: (hops.get(n, math.inf), str(n))):
@@ -424,13 +522,13 @@ def no_return_nodes(nodes, branches, electrodes, sources):
     return {node for node in nodes if parts.find(node) not in earthed}
 
 
-def _solve_actual(nodes, branches, layers, ground, shunts, attached=None):
+def _solve_actual(nodes, branches, layers, ground, shunts, earth):
     """Two-layer network with a unit current from the return to the phase
     node of each fault node. Returns ``(equations, solution)``."""
     # Every merged layer node gets an equation, except those tied to earth
     keys = [key for node in nodes for key in (('p', node), ('r', node))]
-    if attached is not None:
-        keys += [attached.key(node) for node in attached.nodes]
+    keys += [earth.key(node) for node in earth.attached]
+    keys += [_network_key(uid) for uid in earth.networks]
     reps = sorted({layers.find(key) for key in keys}, key=str)
     equations = _NodalEquations([rep for rep in reps if rep not in ground])
     try:
@@ -442,11 +540,10 @@ def _solve_actual(nodes, branches, layers, ground, shunts, attached=None):
                                       np.array([[sec.z_cc, sec.z_cs], [sec.z_cs, sec.z_ss]], dtype=complex))
             elif sec.kind in (PHASE, EARTH) and pu != pw:
                 equations.add_branch(pu, pw, sec.z_cc)
-        if attached is not None:
-            for a, b, z in attached.branches:
-                ra, rb = layers.find(attached.key(a)), layers.find(attached.key(b))
-                if ra != rb:
-                    equations.add_branch(ra, rb, z)
+        for a, b, z in earth.branches:
+            ra, rb = layers.find(earth.key(a)), layers.find(earth.key(b))
+            if ra != rb:
+                equations.add_branch(ra, rb, z)
     except np.linalg.LinAlgError:  # a section matrix cannot be inverted
         return equations, None
     for rep, g in shunts.items():
@@ -557,135 +654,148 @@ def _zone_sections(network, zone, f_hz, rho_ohm_m, case):
             for u, w, ekey in zone.branches]
 
 
-def _return_earths(zone, electrodes, source_earths):
-    """``{node: R}``: the earths of the return layer of a zone, electrodes
-    and bonded source neutrals (0: ideal earth)"""
-    sources, unbonded = zone_sources(zone, electrodes, source_earths)
-    earths = {g: electrodes[g] for g in zone.nodes if g in electrodes}
-    earths.update({g: r for g, r in sources.items() if g not in unbonded})
-    return earths
+# Earth networks of the analysis (ADR 0047)
 
-
-# Zones joined by a shared substation earth (ADR 0045, backlog C18)
-
-@dataclass
-class AttachedEarth:
-    """Return layers of other zones, joined to the zone being solved
-    through the substation earths RE they share with it.
-
-    A transformer's RE is one electrode: the HV earth (in the HV zone) and,
-    when the LV return conductors are on it, the LV earth (in the LV zone).
-    For an HV earth fault the LV return conductors and their electrodes
-    are in parallel with RE, and the other way round. Only the return
-    layer of the other zones is needed: their phase conductors carry no
-    current for a fault in this zone.
-
-    Node names are gnodes. ``branches`` and ``joins`` may also end at nodes
-    of the zone being solved (the shared RE nodes); those stand for the
-    zone's own return nodes.
-
-    The neutral earth of a grid is not part of an attached zone: the grid
-    stands for the upstream network, whose neutral is earthed at its own
-    source, not at the node where the grid is drawn. It earths the source
-    loop of its own zone only."""
-    zone_nodes: frozenset = frozenset()  # nodes of the zone being solved
-    nodes: frozenset = frozenset()       # nodes of the attached zones
-    branches: tuple = ()                 # (a, b, Z) return conductors
-    joins: tuple = ()                    # (a, b) joined without impedance
-    earths: dict = None                  # {attached node: R}, 0: ideal earth
-
-    def key(self, node):
-        """Layer key of a node: the zone's return node, or an attached node"""
-        return ('r', node) if node in self.zone_nodes else ('a', node)
-
-    def join(self, layers):
-        for node in self.nodes:
-            layers.find(self.key(node))
-        for a, b in self.joins:
-            layers.union(self.key(a), self.key(b))
-
-    def add_earths(self, layers, ground, shunts):
-        for node, r in (self.earths or {}).items():
-            rep = layers.find(self.key(node))
-            if r:
-                shunts[rep] = shunts.get(rep, 0) + 1/r
-            else:
-                ground.add(rep)
-
-
-def substation_links(network, zones, default_system='TN-S'):
-    """Links of :meth:`NetworkModel.substation_earth_links` whose transformer
-    is in service and whose two nodes are both in ``zones``"""
+def in_service_keys(network):
+    """Keys of the elements on the in-service network graph, plus the
+    busbars (which are nodes, not edges, of the graph)"""
     graph = network.graph_with_status
-    in_service = {data.get('key') for _u, _v, data in graph.edges(data=True)} if graph is not None else set()
-    known = {node for zone in zones for node in zone.nodes}
-    return [link for link in network.substation_earth_links(default_system)
-            if link[0] in in_service and link[2] in known and link[3] in known]
+    keys = {data.get('key') for _u, _v, data in graph.edges(data=True)} if graph is not None else set()
+    keys.update(ekey for ekeys in network.busbars_by_node().values() for ekey in ekeys)
+    return keys
 
 
-def linked_zone_groups(zones, links):
-    """Groups of zone indices joined by ``links`` (each zone in one group)"""
+def analysis_earth_model(network, default_system='TN-S'):
+    """:class:`EarthModel` of a network as the analysis sees it (elements
+    not in service drop out, see :meth:`EarthModel.in_service_view`).
+    ``default_system`` replaces *Default* on the sources."""
+    return build_earth_model(network, default_system).in_service_view(in_service_keys(network))
+
+
+def node_electrodes(model):
+    """``{gnode: R}``: the earth networks that the exposed parts at each node
+    are on, other than the network of a source neutral there, in parallel
+    (0: ideal earth). Nodes without one are left out."""
+    body, neutral = {}, {}
+    for c in model.connections:
+        target = body if c.kind == BODY else neutral
+        uids = target.setdefault(c.gnode, [])
+        if c.network not in uids:
+            uids.append(c.network)
+    results = {}
+    for gnode, uids in body.items():
+        values = [model.resistance(uid) for uid in uids if uid not in neutral.get(gnode, ())]
+        if values:
+            results[gnode] = 0 if 0 in values else 1/sum(1/value for value in values)
+    return results
+
+
+def _own_connections(model, zone):
+    """``(body, neutral)`` connections of a zone's nodes: every exposed-parts
+    connection, and the neutrals of the zone's in-service source windings"""
+    nodes = set(zone.nodes)
+    body = [(c.gnode, c.network) for c in model.connections if c.kind == BODY and c.gnode in nodes]
+    neutral = [(c.gnode, c.network) for c in model.connections
+               if c.kind == NEUTRAL and c.ekey in zone.sources.get(c.gnode, ())]
+    return body, neutral
+
+
+def zone_groups(model, zones):
+    """``{zone index: [zone indices]}``: zones joined by an earth network
+    that the exposed parts of nodes in more than one of them are on.
+
+    An ideal network (0 Ohm) joins nothing: it is the 0 V reference, so
+    no voltage passes through it. Grid connections count in their own zone
+    only (the upstream neutral is earthed at its own source, C20)."""
     zone_of = {node: i for i, zone in enumerate(zones) for node in zone.nodes}
     groups = _UnionFind()
     for i in range(len(zones)):
         groups.find(i)
-    for _ekey, _r_e, hv, lv in links:
-        groups.union(zone_of[hv], zone_of[lv])
+    first = {}
+    for c in model.connections:
+        if c.kind != BODY or c.local or model.networks[c.network].ideal or c.gnode not in zone_of:
+            continue
+        i = zone_of[c.gnode]
+        if c.network in first:
+            groups.union(first[c.network], i)
+        else:
+            first[c.network] = i
     result = {}
     for i in range(len(zones)):
         result.setdefault(groups.find(i), []).append(i)
     return {i: members for members in result.values() for i in members}
 
 
-def attached_earth(network, zones, index, links, groups, f_hz, rho_ohm_m, case, default_system='TN-S'):
-    """:class:`AttachedEarth` of zone ``zones[index]``, or None if no other
-    zone shares a substation earth with it.
+def zone_earth_of(network, model, zones, index, groups, f_hz, rho_ohm_m, case):
+    """:class:`ZoneEarth` of zone ``zones[index]``: its own earth networks,
+    and the return layers of the zones that share a network with it
+    (``groups`` of :func:`zone_groups`).
 
-    RE is counted once: the zone being solved keeps its own entry of a
-    shared RE, and the attached side drops its copy. A link between two
-    attached zones keeps RE at the HV node."""
+    In an attached zone only the return layer counts: the exposed-parts
+    connections, and the neutrals of bonded source nodes (whose phase and
+    return nodes are joined). A grid's connections are left out there
+    (C20)."""
+    zone = zones[index]
+    zone_nodes = frozenset(zone.nodes)
+    body, neutral = _own_connections(model, zone)
     members = [i for i in groups.get(index, [index]) if i != index]
+    attached = _attached_layers(network, model, zones, members, zone_nodes, body, f_hz, rho_ohm_m, case)
+    keep, branches, joins, attached_body = attached
+    body = body + attached_body
+    uids = {uid for _node, uid in body + neutral}
+    return ZoneEarth(zone_nodes, {uid: model.resistance(uid) for uid in sorted(uids)}, tuple(body), tuple(neutral),
+                     keep, branches, joins)
+
+
+def _attached_layers(network, model, zones, members, zone_nodes, zone_body, f_hz, rho_ohm_m, case):
+    """``(nodes, branches, joins, body)`` of the return layers of the zones
+    ``members`` that reach the zone of ``zone_nodes`` (see
+    :func:`zone_earth_of`)"""
+    empty = (frozenset(), (), (), [])
     if not members:
-        return None
-    zone_nodes = frozenset(zones[index].nodes)
+        return empty
     member_nodes = {node for i in members for node in zones[i].nodes}
-    group_links = [link for link in links if link[2] in member_nodes | zone_nodes]
+    member_sources = {node: keys for i in members for node, keys in zones[i].sources.items()}
 
-    # Step 1: drop the duplicate entry of each shared RE
-    exclude = set()
-    for ekey, _r_e, hv, lv in group_links:
-        exclude.add((hv, ekey) if lv in zone_nodes else (lv, ekey))
-    electrodes = network.node_electrodes(default_system, exclude)
-    source_earths = {g: [entry for entry in entries if network.base_elements[entry[0]].code != 'element_grid']
-                     for g, entries in network.source_earths(default_system, exclude).items()}
-
-    # Step 2: return conductors and earths of the attached zones
-    branches, joins, earths = [], [(hv, lv) for _ekey, _r_e, hv, lv in group_links], {}
+    # Step 1: return conductors of the attached zones
+    branches, joins = [], []
     for i in members:
-        zone = zones[i]
-        for u, w, sec in _zone_sections(network, zone, f_hz, rho_ohm_m, case):
+        for u, w, sec in _zone_sections(network, zones[i], f_hz, rho_ohm_m, case):
             if sec.kind == COUPLED and sec.z_ss:
                 branches.append((u, w, sec.z_ss))
             elif sec.kind != EARTH:
                 joins.append((u, w))
-        earths.update(_return_earths(zone, electrodes, source_earths))
 
-    # Step 3: keep the attached parts that reach the zone being solved; the
-    # others carry no current for its faults
+    # Step 2: their earth connections on the return layer: the exposed
+    # parts, and the neutrals of bonded source nodes (grids excluded)
+    connections = [c for c in model.connections if c.gnode in member_nodes and not c.local]
+    body_uids = {}
+    for c in connections:
+        if c.kind == BODY:
+            body_uids.setdefault(c.gnode, set()).add(c.network)
+    neutrals = [c for c in connections if c.kind == NEUTRAL and c.ekey in member_sources.get(c.gnode, ())]
+    bonded = {c.gnode for c in neutrals if c.network in body_uids.get(c.gnode, ())}
+    body = [(c.gnode, c.network) for c in connections if c.kind == BODY]
+    body += [(c.gnode, c.network) for c in neutrals if c.gnode in bonded]
+
+    # Step 3: keep the attached parts that reach the zone being solved,
+    # through return conductors or non-ideal networks; the others carry no
+    # current for its faults
     parts = _UnionFind()
     for a, b in joins:
         parts.union(a, b)
     for a, b, _z in branches:
         parts.union(a, b)
+    for node, uid in body + list(zone_body):
+        if not model.networks[uid].ideal:
+            parts.union(node, _network_key(uid))
     roots = {parts.find(node) for node in zone_nodes if node in parts.parent}
-    keep = {node for node in member_nodes if node in parts.parent and parts.find(node) in roots}
+    keep = frozenset(node for node in member_nodes if node in parts.parent and parts.find(node) in roots)
     if not keep:
-        return None
-    inside = keep | zone_nodes
-    return AttachedEarth(zone_nodes, frozenset(keep),
-                         tuple(b for b in branches if b[0] in inside and b[1] in inside),
-                         tuple(j for j in joins if j[0] in inside and j[1] in inside),
-                         {node: r for node, r in earths.items() if node in keep})
+        return empty
+    return (keep, tuple(b for b in branches if b[0] in keep and b[1] in keep),
+            tuple(j for j in joins if j[0] in keep and j[1] in keep),
+            [(node, uid) for node, uid in body if node in keep])
 
 
 # Line to earth fault corrections
@@ -727,60 +837,32 @@ def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m, default_system='TN-S'):
     * ``no_return``: True if the node has no earth return path or an
       isolated neutral; its earth-fault current is 0.
     * ``transfer``: return-layer voltages of the maximum case at the nodes
-      of the zones that share a substation earth with this one, for a unit
+      of the zones that share an earth network with this one, for a unit
       fault current at the node (ADR 0045).
 
-    Zones joined by a shared substation earth RE are solved with each
-    other's return layer attached (:func:`attached_earth`).
+    Zones that share an earth network are solved with each other's return
+    layer attached (:func:`zone_earth_of`, ADR 0047).
 
     A node without a voltage, or in a zone without a source or that cannot
     be solved, gets the simple 3*RA correction instead (RA of
     :func:`electrode_resistances`). ``default_system`` replaces *Default*
     on the sources."""
     known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
-    r_a = electrode_resistances(network, f_hz, rho_ohm_m, default_system)
+    model = analysis_earth_model(network, default_system)
+    r_a = electrode_resistances(network, f_hz, rho_ohm_m, default_system, model)
     results = {g: _simple_correction(r_a.get(g)) for g in node_vn_kv if g not in known_nodes}
-    electrodes = network.node_electrodes(default_system)
-    source_earths = network.source_earths(default_system)
     zones = earth_zones(network, known_nodes)
-    links = substation_links(network, zones, default_system)
-    groups = linked_zone_groups(zones, links)
+    groups = zone_groups(model, zones)
     for index, zone in enumerate(zones):
-        def attach(case, index=index):
-            return attached_earth(network, zones, index, links, groups, f_hz, rho_ohm_m, case, default_system)
-        results.update(_zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_ohm_m, attach))
+        def earth_for(case, index=index):
+            return zone_earth_of(network, model, zones, index, groups, f_hz, rho_ohm_m, case)
+        results.update(_zone_corrections(network, zone, r_a, f_hz, rho_ohm_m, earth_for))
     return results
 
 
-def zone_sources(zone, electrodes, source_earths):
-    """``(sources, unbonded)`` of the earthed sources of a zone.
-
-    ``sources`` is ``{source node: R}``: each source node is earthed through
-    its source windings (RE or RB). At a bonded source an electrode at the
-    node is in parallel, as the neutral and the exposed parts are joined
-    there. An ideal earth (0) on any of them makes the node ideally earthed.
-    ``unbonded`` holds the source nodes whose neutral is earthed apart from
-    the exposed parts (TT, IT; see :meth:`NetworkModel.earth_entries`). A
-    node whose windings all have an isolated neutral is left out."""
-    sources = {}
-    unbonded = set()
-    for node, keys in zone.sources.items():
-        entries = [(r, bonded) for ekey, r, bonded in source_earths.get(node, []) if ekey in keys]
-        if not entries:
-            continue
-        values = [r for r, _bonded in entries]
-        bonded = any(flag for _r, flag in entries)
-        if bonded and node in electrodes:
-            values.append(electrodes[node])
-        if not bonded:
-            unbonded.add(node)
-        sources[node] = 0 if 0 in values else _parallel(values)
-    return sources, unbonded
-
-
-def _zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_ohm_m, attach=lambda case: None):
-    """:func:`lg_corrections` entries of the nodes of one zone. ``attach``
-    gives the :class:`AttachedEarth` of the zone for a case ('max', 'min')."""
+def _zone_corrections(network, zone, r_a, f_hz, rho_ohm_m, earth_for):
+    """:func:`lg_corrections` entries of the nodes of one zone. ``earth_for``
+    gives the :class:`ZoneEarth` of the zone for a case ('max', 'min')."""
     # Step 1: without a source there is nothing to solve against (an island
     # keeps pandapower's result)
     if not zone.sources:
@@ -790,11 +872,11 @@ def _zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_o
     # electrodes elsewhere. Without an earthed source (isolated neutrals
     # only) a fault has no return path: the first fault of an IT system,
     # whose small capacitive current is not modelled here.
-    sources, unbonded = zone_sources(zone, electrodes, source_earths)
+    earth_max = earth_for('max')
+    electrodes, sources, unbonded = node_earths(earth_max)
     if not sources:
         return {g: _no_return_correction(BASIS_ISOLATED) for g in zone.nodes}
-    zone_electrodes = {g: electrodes[g] for g in zone.nodes
-                       if g in electrodes and (g not in sources or g in unbonded)}
+    zone_electrodes = {g: r for g, r in electrodes.items() if g not in sources or g in unbonded}
     branches_max = _zone_sections(network, zone, f_hz, rho_ohm_m, 'max')
 
     # Step 3: nodes whose return part reaches no electrode and no bonded
@@ -809,12 +891,11 @@ def _zone_corrections(network, zone, electrodes, source_earths, r_a, f_hz, rho_o
         return results
 
     # Step 5: solve the maximum case (with the earth current split) and the
-    # minimum case, with the return layers of zones that share a
-    # substation earth attached
-    solved_max = solve_zone(zone.nodes, branches_max, zone_electrodes, sources, split=True, unbonded=unbonded,
-                            attached=attach('max'))
+    # minimum case, with the return layers of zones that share an earth
+    # network attached
+    solved_max = solve_zone(zone.nodes, branches_max, split=True, earth=earth_max)
     solved_min = solve_zone(zone.nodes, _zone_sections(network, zone, f_hz, rho_ohm_m, 'min'),
-                            zone_electrodes, sources, unbonded=unbonded, attached=attach('min'))
+                            earth=earth_for('min'))
     if solved_max is None or solved_min is None:
         log.warning('returnpath - lg_corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
         results.update({g: _simple_correction(r_a.get(g)) for g in zone.nodes if g not in no_return})
@@ -893,41 +974,45 @@ def metallic_groups(nodes, branches):
     return groups
 
 
-def electrode_resistances(network, f_hz, rho_ohm_m, default_system='TN-S'):
+def electrode_resistances(network, f_hz, rho_ohm_m, default_system='TN-S', model=None):
     """``{gnode: RA}``: resistance from the exposed parts at each node to
     remote earth (Ohm), or None where they reach no earth.
 
     RA is the Thevenin impedance (its magnitude) of the return layer seen
     from the node: the return conductors (PE, PEN, armour, screens) with
-    their impedance, the electrodes and the earthed source neutrals (0:
-    ideal earth). This is the earth the exposed parts at the node are
-    earthed through (IEC 60364-4-41 411.5). A far electrode counts less
-    than a near one, because the return conductor to it is in series. One
-    definition for the TT touch voltage, the IT faults and the simple
-    3*RA correction (ADR 0042, 0043).
+    their impedance and the earth networks they are connected to (0: ideal
+    earth). This is the earth the exposed parts at the node are earthed
+    through (IEC 60364-4-41 411.5). A far electrode counts less than a near
+    one, because the return conductor to it is in series. One definition
+    for the TT touch voltage, the IT faults and the simple 3*RA correction
+    (ADR 0042, 0043).
 
     A source neutral earthed apart from the exposed parts (TT, IT) is not
     part of RA. The conductors are taken at their fault temperature (the
     minimum short-circuit case), which gives the higher RA.
-    ``default_system`` replaces *Default* on the sources."""
+    ``default_system`` replaces *Default* on the sources; ``model`` is the
+    :func:`analysis_earth_model` if the caller already has it."""
+    if model is None:
+        model = analysis_earth_model(network, default_system)
     zones = earth_zones(network, set(network.global_nodes))
-    links = substation_links(network, zones, default_system)
-    groups = linked_zone_groups(zones, links)
-    electrodes = network.node_electrodes(default_system)
-    source_earths = network.source_earths(default_system)
+    groups = zone_groups(model, zones)
     results = {}
     for index, zone in enumerate(zones):
-        # The zone's own earths, and the return layers of the zones that
-        # share a substation earth RE with it (ADR 0045)
-        earths = _return_earths(zone, electrodes, source_earths)
+        # The zone's own networks, and the return layers of the zones that
+        # share a network with it (ADR 0045, 0047)
+        earth = zone_earth_of(network, model, zones, index, groups, f_hz, rho_ohm_m, 'min')
         branches = _zone_sections(network, zone, f_hz, rho_ohm_m, 'min')
-        attached = attached_earth(network, zones, index, links, groups, f_hz, rho_ohm_m, 'min', default_system)
-        if attached is None:
-            results.update(thevenin_to_earth(zone.nodes, branches, earths))
-            continue
-        earths.update(attached.earths)
-        nodes = list(zone.nodes) + sorted(attached.nodes, key=str)
-        impedances = thevenin_to_earth(nodes, branches, earths, attached.joins, attached.branches)
+        _electrodes, sources, unbonded = node_earths(earth)
+
+        # Each network is a node of the return layer, joined to the nodes on
+        # it. At a bonded source the neutral networks are on the return
+        # layer too (phase and return are joined there).
+        joins = list(earth.joins) + [(node, _network_key(uid)) for node, uid in earth.body]
+        joins += [(node, _network_key(uid)) for node, uid in earth.neutral
+                  if node in sources and node not in unbonded]
+        nodes = list(zone.nodes) + sorted(earth.attached, key=str) + [_network_key(uid) for uid in earth.networks]
+        earths = {_network_key(uid): r for uid, r in earth.networks.items()}
+        impedances = thevenin_to_earth(nodes, branches, earths, joins, earth.branches)
         results.update({g: impedances[g] for g in zone.nodes})
     return results
 
@@ -1008,8 +1093,9 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes, default_syst
     * ``r_a``: otherwise the exposed parts are earthed in a group, and this
       is its RA (:func:`electrode_resistances`; None: no earth)."""
     lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
-    electrodes = network.node_electrodes(default_system)
-    r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m, default_system)
+    model = analysis_earth_model(network, default_system)
+    electrodes = node_electrodes(model)
+    r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m, default_system, model)
     results = {}
     for zone in earth_zones(network, lv_nodes):
         targets = [g for g in zone.nodes if g in it_nodes]

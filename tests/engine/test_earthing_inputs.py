@@ -320,27 +320,38 @@ def test_e21_pen_line_feeds_tn_c():
 
 # Substation earth, unbonded and isolated neutrals
 
-def test_transformer_re_is_an_electrode_at_its_hv_node():
-    from gelectrical.model.networkmodel import EARTH_ELECTRODE, EARTH_NEUTRAL, EARTH_NEUTRAL_ONLY
+def test_transformer_earth_networks_from_the_inputs():
+    """ADR 0047 phase 1: the earth networks built from RE, RB, Linked /
+    Separate and the earthing system"""
+    from gelectrical.model.earthnetworks import BODY, NEUTRAL
     net, k = radial(trafo_system='TN-S')
-    trafo = net.model.base_elements[k['T1']]
+    t1 = k['T1']
+    trafo = net.model.base_elements[t1]
     trafo.set_text_field_value('re_earth', constants.EARTH_ELECTRODE)
     trafo.set_text_field_value('re_ohm', 2)
     net.build()
-    entries = net.model.earth_entries()
-    assert (k['T1'], 2, EARTH_ELECTRODE) in entries[1]  # HV node
-    assert entries[2] == [(k['T1'], 2, EARTH_NEUTRAL)]  # Linked: RE earths the neutral
+
+    def points(node):
+        model = net.model.earth_model()
+        return {(c.kind, c.network, model.resistance(c.network)) for c in model.at_node(node) if c.ekey == t1}
+
+    re, rb = f'RE:{t1}', f'RB:{t1}'
+    # The HV earth is on RE
+    assert points(1) == {(BODY, re, 2)}
+    # Linked: neutral and exposed parts share RE
+    assert points(2) == {(NEUTRAL, re, 2), (BODY, re, 2)}
     # Separate in TN: the PE starts at the neutral on RB; RE stays on the HV side
     trafo.set_text_field_value('neutral_body', constants.NEUTRAL_BODY_SEPARATE)
     trafo.set_text_field_value('rb_earth', constants.EARTH_ELECTRODE)
     trafo.set_text_field_value('rb_ohm', 5)
-    assert net.model.earth_entries()[2] == [(k['T1'], 5, EARTH_NEUTRAL)]
+    assert points(2) == {(NEUTRAL, rb, 5), (BODY, rb, 5)}
     # Separate in TT: RB earths the neutral only, the substation bodies are on RE
     trafo.set_text_field_value('earthing_system', 'TT')
-    assert net.model.earth_entries()[2] == [(k['T1'], 5, EARTH_NEUTRAL_ONLY), (k['T1'], 2, EARTH_ELECTRODE)]
+    assert points(2) == {(NEUTRAL, rb, 5), (BODY, re, 2)}
+    assert net.model.earth_model().entries()[2] == [(t1, 5), (t1, 2)]
     # Isolated: no neutral earth, the bodies are on RE
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
-    assert net.model.earth_entries()[2] == [(k['T1'], 2, EARTH_ELECTRODE)]
+    assert points(2) == {(BODY, re, 2)}
 
 
 def test_e19_counts_the_substation_earth_at_the_hv_node():

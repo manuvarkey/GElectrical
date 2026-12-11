@@ -2645,3 +2645,18 @@ stored drawings, `status.json` and `environment.json` kept, and
 | `npm run check` | passed: Prettier, boundaries, licences, tool tests, `vue-tsc`, Vitest (EngineeringUI 35 files / 272 tests including the Storybook story tests; app 6 files / 44 tests), library and app builds |
 | Not run | `npm run e2e`, `npm run build-storybook`; drawing rasters not re-captured on the baseline font environment |
 
+
+## 2026-12-11 — Earth networks, phase 1 (ADR 0047)
+
+Internal model only: earth networks built from the existing inputs, the
+return path solver, RA and the IT second fault read them; `earth_entries`,
+`substation_earth_links` and `AttachedEarth` retired. No input, file or
+intended result change.
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test-baseline` | 41 passed: stored baseline identical on every project |
+| `tests/engine/test_earth_networks.py` (new) | 10 passed: networks from the inputs, three-winding windings apart, zones joined by a shared RE (not by an ideal RE or TN *Separate*), elements off the in-service graph, entries counted once per network, per-node and network forms equal, two boards sharing one electrode |
+| `tests/engine/test_earthing_inputs.py` | `earth_entries` test rewritten against the earth model; passed |
+| `pixi run -e test python -m pytest tests --ignore=tests/test_baseline.py` | 915 passed, 14 skipped, 24 xfailed |
+| Not run | `npm run check`, `npm run e2e` (no frontend, backend method or schema change) |

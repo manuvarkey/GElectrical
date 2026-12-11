@@ -1,7 +1,9 @@
 # 0047. Earth networks: explicit earthing connections, earthing system derived from them
 
-- Status: Proposed (owner asked for a draft on 2026-12-11). Not
-  implemented. Owner review needed before any code.
+- Status: Proposed (owner asked for a draft on 2026-12-11). Phase 1
+  implemented 2026-12-11 on `claude/adr-0047-fee632` (owner chose phase 1
+  first; see [Phase 1 implementation](#phase-1-implementation)). Phases
+  2–4 not started. Owner acceptance of the ADR is pending.
 - Date: 2026-12-11
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -240,6 +242,8 @@ on every baseline project.
 ## Open questions for the owner
 
 1. Phase 1 first, with the existing inputs, or straight to phase 2?
+   **Answered 2026-12-11: phase 1 first** (owner). Questions 2–5 stay open
+   for the later phases.
 2. Should the earth network list be per project only, or also offered as
    a library for repeated sites?
 3. Worked-out system for the disconnection times from phase 3, or only a
@@ -247,6 +251,44 @@ on every baseline project.
 4. Mutual resistance: entered values only, or also the ρ/(2π·d) estimate
    from a distance?
 5. C20 (grid neutral earth) together with this ADR, or separately?
+
+## Phase 1 implementation
+
+Current (2026-12-11). No input, file or result change.
+
+- `gelectrical/model/earthnetworks.py` (headless): `EarthNetwork` (uid,
+  name, `r_earth`, basis, notes), `EarthConnection` (network, kind
+  *neutral* or *body*, node, element, winding suffix) and `EarthModel`.
+  `build_earth_model(network, default_system)` (also
+  `NetworkModel.earth_model()`) turns the existing inputs into networks by
+  the table of section 8, with one difference kept from the old model:
+  *Separate* in TN puts the LV exposed parts on RB, not RE (the PE starts
+  at the neutral; RE stays on the HV side). Moving the body to RE is the
+  phase 2 migration and a result change.
+- `returnpath.py`: earth networks are nodes of the solve (`ZoneEarth`).
+  Each has a shunt 1/R (an ideal network is the 0 V reference) and is
+  joined without impedance to the return layer of the nodes whose bodies
+  are on it and to the phase side of the sources whose neutral is on it.
+  Bonded means neutral and body on the same network. Zones whose bodies
+  share a non-ideal network are solved together (`zone_groups`,
+  `zone_earth_of`); this replaces `AttachedEarth`, `substation_links`,
+  `linked_zone_groups`, `attached_earth`, `zone_sources` and
+  `_return_earths`. RA (`electrode_resistances`) and the IT second fault
+  read the same model.
+- `NetworkModel.earth_entries`, `node_electrodes`, `source_earths`,
+  `substation_earth_links` and `winding_system` are removed. Rule E-19
+  counts electrode entries from `EarthModel.entries()`.
+- Elements not on the in-service graph (switched out, or a second
+  transformer between the same two nodes, which the graph does not keep)
+  are handled as before by `EarthModel.in_service_view`: their neutral
+  and its bond drop out, and their other electrodes stay but do not join
+  the element's nodes into one network. To review in phase 3 (a parallel
+  transformer's neutral should count).
+- A grid's connections count in its own zone only (C20 unchanged).
+- Tests: `tests/engine/test_earth_networks.py` (building, zone grouping,
+  in-service view, entries, solving with networks, two boards sharing one
+  electrode); regression baseline identical
+  ([validation log](../migration/validation.md)).
 
 ## Consequences (if accepted)
 

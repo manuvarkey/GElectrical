@@ -492,10 +492,11 @@ def electrode_entries(network):
     """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
     (a resistance, not an ideal earth) at each node: busbar electrodes,
     source neutral earths RE or RB, and the substation earth RE of a
-    transformer at its HV node (see :meth:`NetworkModel.earth_entries`)"""
+    transformer at its HV node. Each element counts once per earth network
+    it is on at the node (:meth:`EarthModel.entries`, ADR 0047)."""
     results = dict()
-    for gnode, entries in network.earth_entries().items():
-        for ekey, r, _kind in entries:
+    for gnode, entries in network.earth_model().entries().items():
+        for ekey, r in entries:
             if r:
                 results.setdefault(gnode, []).append(ekey)
     return results
