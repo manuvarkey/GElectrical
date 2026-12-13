@@ -60,7 +60,7 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 ## 5. Data and compatibility
 
 - Keep old `.gepro` files loadable; follow the
-  [project format policy](architecture/project-format.md#4-compatibility-policy-proposed).
+  [project format policy](architecture/project-format.md#4-compatibility-policy-current).
 - Element codes and field codes are permanent.
 - Never evaluate project, clipboard, database or request text with `eval`,
   `exec` or `pickle`; use `gelectrical.core.expressions` (from M3).

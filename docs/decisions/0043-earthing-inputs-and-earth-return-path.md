@@ -10,7 +10,7 @@
   note on "a part of the return layer with no electrode" is replaced by
   decision 6), [ADR 0039](0039-it-second-fault.md),
   [ADR 0042](0042-earth-electrode-resistance-ra.md), [backlog](../backlog.md) E06,
-  [project format §4](../architecture/project-format.md#4-compatibility-policy-proposed),
+  [project format §4](../architecture/project-format.md#4-compatibility-policy-current),
   [regression baseline §6](../migration/regression-baseline.md#6-intentional-changes)
 
 ## Context

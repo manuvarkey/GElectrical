@@ -11,7 +11,7 @@
   [ADR 0035](0035-calculation-corrections-high-medium-low.md) (M6 deferred),
   [ADR 0033](0033-iec60909-voltage-factors.md),
   [regression baseline §6](../migration/regression-baseline.md#6-intentional-changes),
-  [project format §4](../architecture/project-format.md#4-compatibility-policy-proposed)
+  [project format §4](../architecture/project-format.md#4-compatibility-policy-current)
 
 ## Context
 

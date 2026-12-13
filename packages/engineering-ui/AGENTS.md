@@ -5,6 +5,10 @@ the repository [AGENTS.md](../../AGENTS.md). Read
 [docs/architecture/engineering-ui.md](../../docs/architecture/engineering-ui.md)
 and [docs/ui-guidelines.md](../../docs/ui-guidelines.md) before changing code.
 
+Verify changes with `npm run check` and `npm run build-storybook` from the
+repository root; for visual changes run `npm run storybook` and check
+keyboard operation in light and dark themes.
+
 ## Boundaries (mandatory)
 
 - Never import from `modern/`, `gelectrical/`, GEstimator or any application

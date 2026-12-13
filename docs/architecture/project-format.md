@@ -2,8 +2,9 @@
 
 Status: sections 1–3 describe the **current** file format (first written by
 the legacy GTK application, read and written by `gelectrical/persistence/`
-since M2); section 4 is **proposed** policy; sections 5–6 are current in the
-application services since M4. The GTK application was retired in M15
+since M2); section 4 is the **current** compatibility policy
+([ADR 0008](../decisions/0008-project-format-compatibility.md), accepted
+2026-11-26); sections 5–6 are current in the application services since M4. The GTK application was retired in M15
 ([ADR 0030](../decisions/0030-gtk-retirement.md)); notes about it below are historical. Navigation: [index](../README.md) · [backend](backend.md)
 · [ADR 0008](../decisions/0008-project-format-compatibility.md).
 
@@ -93,18 +94,20 @@ missing keys keep defaults. This is the de facto migration mechanism.
 - The legacy GTK app overwrote the target file directly. The services
   (M4) save atomically, see section 6.
 
-## 4. Compatibility policy (proposed)
+## 4. Compatibility policy (current)
 
 1. **Every existing `.gepro` must open** in the modern application and produce
    the same canonical model and engineering results (see
    [regression baseline](../migration/regression-baseline.md)).
-2. **Additive changes keep `VER_0`.** New optional keys that the legacy loader
-   ignores (for example element `uid`) may be written without a version bump,
-   provided the legacy GTK application can still open the file with identical
-   results. A test opens modern-saved files with the legacy loader while the
-   legacy code exists.
-3. **Breaking changes require a new version** (`GELECTRICAL_FILE_REFERENCE_VER_1`),
-   a migration function `migrate_v0_to_v1` in `gelectrical/persistence/migrations.py`,
+2. **Additive changes keep the current file version.** New optional keys
+   (for example element `uid`) may be written without a version bump when the
+   loader treats a missing key as its default and files without the key load
+   with identical results. `test_saved_file_opens_in_legacy_loader_with_same_model`
+   in `tests/services/test_services.py` checks that a saved file reloads to
+   the same model as the original.
+3. **Breaking changes require a new version** (the next is
+   `GELECTRICAL_FILE_REFERENCE_VER_2`), a migration function in
+   `gelectrical/persistence/migrations.py` (as `migrate_v0_to_v1`, section 4.1),
    tests on all sample files and an ADR. Old versions stay loadable indefinitely.
 4. Element `code`s are permanent. A renamed class keeps its `code`; a retired
    element keeps a loader that maps it to a replacement with documented semantics.
@@ -142,8 +145,8 @@ ignore it.
 *Current (M4):* the services write the first three keys
 (`modern/backend/document.py`, `storage_model`); files without them get new
 `uid`s on open. The legacy GTK app (retired in M15) ignored them and dropped them when it saved.
-`tests/services/test_services.py` checks that a modern-saved file loads in
-the legacy loader to the same model.
+`tests/services/test_services.py` checks that a saved file reloads to the
+same model as the original.
 
 Curve definitions stay embedded in element fields (owner decision Q8,
 2026-11-26). They are evaluated with the safe evaluator from M3
