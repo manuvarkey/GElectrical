@@ -2677,4 +2677,10 @@ all their earthing (owner decision, option B), E-19 included.
 | First full run (`pixi run -e test test`) | 955 passed, 3 failed: `cov_advanced` L-G current 0 at two nodes behind changeover switch K8 (three nodes): the element-list zones took two-node elements only. Fixed (`_element_links`), test added |
 | `cov_advanced` baseline, service analysis and report text | 3 passed after the fix |
 | `tests/engine` | 677 passed, 1 skipped, 24 xfailed (13 tests in `test_earth_networks.py`) |
-| Not run | the full suite after the changeover fix (only `cov_advanced` and the engine tests were rerun); `npm run check`, `npm run e2e` (no frontend change) |
+| Not run | `npm run check`, `npm run e2e` (no frontend change) |
+
+### Full suite after the changeover fix (2026-12-13)
+
+| Check | Result |
+| --- | --- |
+| `pixi run -e test test` on `master` (9625348) | 960 passed, 13 skipped, 24 xfailed (7 min 8 s). Baseline identical; drawing rasters reported, not checked, as usual for the headless capture |
