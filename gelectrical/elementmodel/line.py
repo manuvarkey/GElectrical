@@ -124,30 +124,34 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                            [(3.5,None), "${parallel}#${designation}", True],
                            [(3.5,None), "${length_km}km", True],
                            [(3.5,None), "${name}", True]]
-        # Earth resistivity of this line. When set (not 0) it replaces the
-        # project value (Earthing page). Only underground lines show and use it.
+        # Earth resistivity along this line. When set (not 0) it replaces the
+        # project value (Earthing page). Every line shows and uses it except
+        # bus trunking (ADR 0038, owner 2026-12-14).
         self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
                                                               alter_structure=True)
-        # Subclasses decide "underground" from their own fields, so they
-        # update this flag again once those fields exist
-        self.fields['soil_resistivity']['status_enable'] = Line.is_underground(self)
+        self.update_soil_resistivity_field()
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
 
-    def is_underground(self):
-        """True if the line is laid underground (its earth resistivity applies)"""
-        return self.fields['type']['value'] == 'Under Ground'
+    def has_own_earth_resistivity(self):
+        """True if the line may have its own earth resistivity. The earth
+        return follows the soil along the route, overhead or underground
+        alike (IEC 60909-3), so every line may, except bus trunking."""
+        return True
 
     def update_soil_resistivity_field(self):
-        """Show the earth resistivity only for underground lines"""
-        self.fields['soil_resistivity']['status_enable'] = self.is_underground()
+        """Show the earth resistivity where the line may have its own.
+        Also run after loading, as files store the shown state."""
+        self.fields['soil_resistivity']['status_enable'] = self.has_own_earth_resistivity()
 
     def soil_resistivity(self, project_rho):
         """Earth resistivity (Ohm.m) for the earth return of this line: its
-        own value if underground and set, else the project value"""
+        own value if set (not 0), else the project value. Files from
+        version 1.1 and earlier store a value on every *Line (Custom
+        Geometry)*, which that version always used."""
         own = self.fields['soil_resistivity']['value']
-        return own if self.is_underground() and own > 0 else project_rho
+        return own if self.has_own_earth_resistivity() and own > 0 else project_rho
 
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
@@ -648,14 +652,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['dfs'] = self.get_field_dict('str', 'Calculated DFs', '', 'Ca=1, Cg=1, Ci=1, Ch=1', status_inactivate=True)                                              
         self.fields['user_df'] = self.get_field_dict('float', 'Additional DF', '', 1, alter_structure=True)
         # Move the earth resistivity field (from Line) after the laying
-        # method, since whether it shows depends on the laying method
+        # method, with the other installation inputs
         self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
         self.calculate_parameters()
         self.assign_tootltips()
-        
-    def is_underground(self):
-        """True for reference methods D1 and D2 (cables in the ground)"""
-        return self.fields['laying_type']['value'] in self.laying_types[5:7]
 
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
@@ -1673,8 +1673,8 @@ Creates a bus trunking element with known parameters.
         self.calculate_parameters()
         self.assign_tootltips()
                 
-    def is_underground(self):
-        """Bus trunking is not laid in the ground"""
+    def has_own_earth_resistivity(self):
+        """Bus trunking runs inside a building: the project value applies"""
         return False
 
     def calculate_parameters(self):

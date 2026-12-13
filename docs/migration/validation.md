@@ -2712,3 +2712,19 @@ only; owner approved the values on 2026-12-13.
 | Baseline, service analysis and report text checks | 90 passed, 13 skipped |
 | `pixi run -e test test` | 970 passed, 13 skipped, 24 xfailed |
 | Not run | `npm run check`, `npm run e2e` (no frontend, backend method or schema change) |
+
+## 2026-12-14 — Line earth resistivity on every line but bus trunking (ADR 0038 amendment)
+
+Owner decision 2026-12-14. The *Earth resistivity* field shows and applies
+on every line except bus trunking; before it applied to underground lines
+only, which silently replaced the value that *Line (Custom Geometry)*
+files of version 1.1 store (and that version used) with the project value
+on overhead geometries.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_returnpath.py` resistivity tests rewritten (shown on every line but bus trunking; own value applies on a cable not in the ground; overhead custom line keeps its own value) | passed; `tests/engine` 688 passed, 24 xfailed |
+| `baseline-capture --out` (all 18 projects) against the stored baseline | No calculated value moved (the overhead custom lines of `sample` and `cov_radial_lv` store 100 Ω·m, the project value). Differences: `soil_resistivity.status_enable` in `model.json` (14 projects) and the new *Earth resistivity* row on each line in `report.txt` (33 rows "0 Ohm.m", 3 rows "100 Ohm.m") |
+| Baseline update | `model.json` patched (the listed `status_enable` flags only) and `report.txt` taken from the capture, keeping `-0.0 MW` in `edge__unusual_values` (sign noise); every project matches the capture; `baseline_reason` extended |
+| `pixi run -e test test` | 970 passed, 13 skipped, 24 xfailed |
+| Not run | Sphinx build of `docs/features.md` (Sphinx is in no pixi environment; one sentence changed); `npm run check`, `npm run e2e` (no frontend change; the inspector shows the field from its `status_enable` flag) |

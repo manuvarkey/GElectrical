@@ -291,26 +291,23 @@ def test_return_conductor_not_connected_gives_an_earth_return():
     assert _custom(6).return_path_section(F, RHO).kind == COUPLED
 
 
-# Earth resistivity of lines: own value for underground lines, else project value
+# Earth resistivity of lines: own value if set, else project value; bus
+# trunking always takes the project value
 
 UNDERGROUND_IEC = 'Reference method D2 - \nMulti-core cable\nin the ground'
 
 
-def test_line_earth_resistivity_shown_only_underground():
+def test_line_earth_resistivity_shown_on_every_line_but_bus_trunking():
     cable = new('element_line_cable')
     assert cable.fields['soil_resistivity']['value'] == 0
-    assert not cable.fields['soil_resistivity']['status_enable']
-    cable.set_text_field_value('laying_type', UNDERGROUND_IEC)
     assert cable.fields['soil_resistivity']['status_enable']
-    line = new('element_line', type='Over Head')
-    assert not line.fields['soil_resistivity']['status_enable']
-    line.set_text_field_value('type', 'Under Ground')
-    assert line.fields['soil_resistivity']['status_enable']
-    assert not new('element_line_bus').fields['soil_resistivity']['status_enable']
-    custom = new('element_line_custom')
-    assert not custom.fields['soil_resistivity']['status_enable']  # overhead geometry
-    custom.set_text_field_value('laying_type', custom.laying_types[6])
-    assert custom.fields['soil_resistivity']['status_enable']
+    assert new('element_line', type='Over Head').fields['soil_resistivity']['status_enable']
+    assert new('element_line', type='Under Ground').fields['soil_resistivity']['status_enable']
+    assert new('element_line_custom').fields['soil_resistivity']['status_enable']  # overhead geometry
+    bus = new('element_line_bus')
+    assert not bus.fields['soil_resistivity']['status_enable']
+    bus.fields['soil_resistivity']['value'] = 500
+    assert bus.soil_resistivity(100) == 100
 
 
 def test_line_earth_resistivity_overrides_project_value():
@@ -322,10 +319,10 @@ def test_line_earth_resistivity_overrides_project_value():
     x_own = cable.return_path_section(F, 100).z_cs.imag
     cable.set_text_field_value('soil_resistivity', 0)
     assert cable.return_path_section(F, 500).z_cs.imag == pytest.approx(x_own)
-    # Not underground: own value ignored
+    # Not underground: the own value applies too
     cable.set_text_field_value('soil_resistivity', 500)
     cable.set_text_field_value('laying_type', cable.laying_types[4])
-    assert cable.soil_resistivity(100) == 100
+    assert cable.soil_resistivity(100) == 500
 
 
 def test_custom_line_uses_project_resistivity_and_follows_changes():
@@ -336,8 +333,8 @@ def test_custom_line_uses_project_resistivity_and_follows_changes():
     changed['Earthing']['soil_resistivity']['value'] = 1000
     custom.project_settings_changed(changed)
     assert custom.fields['x0g_ohm_per_km']['value'] > x0_100
-    # Underground with its own value: the project value no longer applies
-    custom.set_text_field_value('laying_type', custom.laying_types[6])
+    # Overhead with its own value (as files of version 1.1 store it): the
+    # project value no longer applies
     custom.set_text_field_value('soil_resistivity', 100)
     x0_own = custom.fields['x0g_ohm_per_km']['value']
     custom.project_settings_changed(settings)

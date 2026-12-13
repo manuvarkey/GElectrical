@@ -30,7 +30,7 @@ def print_model_field_dict(program_state):
     print('}')
 
 # Earth resistivity of a line (overrides the project value when set)
-LINE_SOIL_RESISTIVITY = """Earth resistivity along this underground line.
+LINE_SOIL_RESISTIVITY = """Earth resistivity along the route of this line, for its earth return.
 0: project value"""
 
 
