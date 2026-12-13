@@ -153,12 +153,12 @@ def test_node_earths_from_networks():
     assert unbonded == {1}
 
 
-def test_per_node_earths_give_the_same_networks():
-    branches = [(0, 1, Section(EARTH, Z_CC))]
-    per_node = solve_zone([0, 1], branches, {0: 5, 1: 20}, {0: 3}, unbonded={0})
-    networks = solve_zone([0, 1], branches, earth=zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0}))
-    assert per_node == networks
-    assert per_node[1] == pytest.approx(3 + 20)
+def test_per_node_earths_give_one_network_each():
+    earth = zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0})
+    assert earth.networks == {'S:0': 3, 'E:0': 5, 'E:1': 20}
+    assert set(earth.body) == {(0, 'E:0'), (1, 'E:1')} and earth.neutral == ((0, 'S:0'),)
+    dz = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], earth).dz
+    assert dz[1] == pytest.approx(3 + 20)
 
 
 def test_two_boards_sharing_one_electrode():
@@ -172,8 +172,8 @@ def test_two_boards_sharing_one_electrode():
     apart = ZoneEarth(nodes, {'S': 1, 'A': 10, 'B': 10}, ((0, 'S'), (1, 'A'), (2, 'B')), ((0, 'S'),))
     shared = ZoneEarth(nodes, {'S': 1, 'X': 10}, ((0, 'S'), (1, 'X'), (2, 'X')), ((0, 'S'),))
     # Apart: RA of board 1 in series with RB, parallel to RA of board 2 (on the source by its PE)
-    assert solve_zone(nodes, branches, earth=apart)[1] == pytest.approx(10 + 1/(1/1 + 1/10))
-    assert solve_zone(nodes, branches, earth=shared)[1] == pytest.approx(0, abs=1e-9)
+    assert solve_zone(nodes, branches, apart).dz[1] == pytest.approx(10 + 1/(1/1 + 1/10))
+    assert solve_zone(nodes, branches, shared).dz[1] == pytest.approx(0, abs=1e-9)
 
 
 def test_changeover_switch_joins_the_terminal_of_its_position():

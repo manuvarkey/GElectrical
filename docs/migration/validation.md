@@ -2684,3 +2684,31 @@ all their earthing (owner decision, option B), E-19 included.
 | Check | Result |
 | --- | --- |
 | `pixi run -e test test` on `master` (9625348) | 960 passed, 13 skipped, 24 xfailed (7 min 8 s). Baseline identical; drawing rasters reported, not checked, as usual for the headless capture |
+
+## 2026-12-13 — Open switching devices keep the PE (ADR 0048, backlog C24)
+
+Branch `feat/c24-open-devices-pe`. Return path code cleanup (one input
+form for `solve_zone`, `ZoneSolution`, `return_impedances` on the shared
+layer build, `NetworkModel.element_links`, visible basis for an unsolved
+zone), open switching devices as return-only links, IT second fault on
+the earth network model. Intended result change in `cov_multisheet`
+only; owner approved the values on 2026-12-13.
+
+| Check | Result |
+| --- | --- |
+| `tests/engine/test_open_devices.py` (new) | 8 passed: open device as a bond between zones, unselected way of a changeover, line out of service joins nothing, RA equal with the device open or closed, supplied side keeps the electrode beyond the open device (loop equal to the closed case, different without the electrode), de-energised board receives the HV fault voltage (equal to the closed case), BOND joins return layers only, IT second fault counts a shared electrode once |
+| `tests/engine` | 680 passed before the new file; return path, earth network and earthing input tests moved to the new API with unchanged expected values |
+| Baseline capture, every project, against the stored baseline | Identical except `cov_multisheet`: RA at the Q14 outgoing terminal none → 9.188 Ω and at the W14 end none → 9.212 Ω; Uf 0 V shown at both (new rows); rule results identical. Earth-fault currents and one EPR differ in the 15th digit, within tolerance |
+| First capture, rejected | Solving every zone with an attached electrode added basis rows (correction 0) in `cov_advanced` and basis and Uf 0 V rows in `cov_earthing` (grid ideal neutral on the substation earth node, C20); the no-electrode shortcut now gives way only to electrodes beyond an open device |
+| `pixi run -e test python -m pytest tests/engine tests/services` | 927 passed, 13 skipped, 24 xfailed; 2 failed: `cov_multisheet` service analysis and report text against the stored baseline (the intended change above) |
+| `pixi run -e test test` (before the last test fix) | 966 passed, 4 failed: the three `cov_multisheet` baseline checks and the new transferred-voltage test, whose network had the grid's solid neutral on the fault node (rebuilt with an HV cable, now passes) |
+| Not run | `npm run check`, `npm run e2e` (no frontend, backend method or schema change) |
+
+### Baseline update (owner approval 2026-12-13)
+
+| Check | Result |
+| --- | --- |
+| `baseline-capture --reason "ADR 0048" tests/projects/cov_multisheet.gepro` | `node_results.json`, `results.json` (six modes), `topology.json` and `report.txt` kept; `model.json`, `curves.json`, `pf.json`, `sc.json` (last-digit noise only), drawings and `environment.json` restored; `baseline_reason` extended |
+| Baseline, service analysis and report text checks | 90 passed, 13 skipped |
+| `pixi run -e test test` | 970 passed, 13 skipped, 24 xfailed |
+| Not run | `npm run check`, `npm run e2e` (no frontend, backend method or schema change) |

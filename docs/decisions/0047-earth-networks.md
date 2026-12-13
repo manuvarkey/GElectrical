@@ -230,7 +230,8 @@ on every baseline project.
   missing from the supplied side, and a de-energised board on the same PE
   gets no fault voltage. Fixing it needs zones that follow the phase
   connections while the return layer runs through (architectural change,
-  owner 2026-12-11); not part of these phases yet.
+  owner 2026-12-11). Decided apart, in
+  [ADR 0048](0048-open-switching-devices-keep-the-pe.md).
 
 ## Alternatives considered
 
