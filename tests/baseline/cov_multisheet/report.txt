@@ -2366,6 +2366,9 @@ Analysis results
 | 8
 | Isc (L-G, min)
 | nan kA
+| 9
+| Uf
+| 0.0 V
 11 - Network Node
 | Sl.No.
 | Description
@@ -2956,6 +2959,9 @@ Analysis results
 | 8
 | Isc (L-G, min)
 | nan kA
+| 9
+| Uf
+| 0.0 V
 B1 - Bus Bar
 | Sl.No.
 | Description
