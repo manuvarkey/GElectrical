@@ -865,6 +865,9 @@ cross-sectional area
 | 26
 | D2
 | 0.6 m
+| 27
+| Earth resistivity
+| 100 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description

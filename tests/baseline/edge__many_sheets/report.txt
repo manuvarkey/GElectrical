@@ -453,6 +453,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -580,6 +583,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -707,6 +713,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -834,6 +843,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -961,6 +973,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 W6 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1088,6 +1103,9 @@ in a thermally insulated wall
 | 35
 | Additional DF
 | 1
+| 36
+| Earth resistivity
+| 0 Ohm.m
 X1 - Load 3ph
 | Sl.No.
 | Description

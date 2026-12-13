@@ -262,6 +262,16 @@ of 2026-12-08).
   (Custom Geometry)* used its own field before (default 100); overhead
   geometries now use the project value, and the element recalculates when
   the project settings change (`ProjectModel.refresh_element_settings`).
+- Amended 2026-12-14 (owner): the field is shown and used on every line
+  except bus trunking (`Line.has_own_earth_resistivity`). The earth return
+  follows the soil along the route, overhead or underground alike, so the
+  underground-only rule had no physical basis. It also broke files from
+  version 1.1: *Line (Custom Geometry)* stored its own value (default 100)
+  and used it for every geometry, while the rule above silently replaced it
+  with the project value on overhead geometries. Those files now compute
+  with their stored value again, as in version 1.1. No calculated value of
+  the baseline projects moved (their overhead custom lines store 100, the
+  project value); the field now shows in `model.json` and the report.
 - Not in step 1: EPR and earth-current results, E-14 to E-16.
 - Tests: `tests/engine/test_returnpath.py` (closed form of §2 and its three
   limits, TT with RA + RB, a two-electrode chain against a hand solution,
