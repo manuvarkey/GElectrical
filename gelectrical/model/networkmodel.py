@@ -577,6 +577,35 @@ class NetworkModel:
         """Keys of the elements in service (:meth:`element_in_service`)"""
         return {ekey for ekey in self.base_elements if self.element_in_service(ekey)}
 
+    def element_links(self, ekey):
+        """``[(u, w, closed)]``: the node pairs that a line or switching
+        device joins within a zone (transformers end a zone, so they have
+        none).
+
+        ``closed`` is False for a switching device left open and for the
+        way of a changeover switch that is not selected: their phases are
+        open, but the protective conductor runs through (backlog C24).
+        A line or source out of service joins nothing.
+
+        A changeover switch joins its common terminal to the terminal of
+        its position, as in its pandapower model; any other element with
+        three nodes joins the first to each of the others."""
+        element = self.base_elements[ekey]
+        gnodes = self.element_nodes(ekey)
+        skip = (*constants.TRAFO_ELEMENT_CODES, *constants.NON_ELEMENT_CODES, 'element_busbar')
+        if len(gnodes) < 2 or element.code in skip:
+            return []
+        if element.code == 'element_co_switch' and len(gnodes) == 3:
+            position = element.fields.get('position', {}).get('value')
+            selected, other = (gnodes[2], gnodes[1]) if position == 2 else (gnodes[1], gnodes[2])
+            return [(gnodes[0], selected, True), (gnodes[0], other, False)]
+        if element.code in constants.SWITCH_ELEMENT_CODES:
+            closed = self.element_in_service(ekey)
+            return [(gnodes[0], node, closed) for node in gnodes[1:]]
+        if not self.element_in_service(ekey):
+            return []
+        return [(gnodes[0], node, True) for node in gnodes[1:]]
+
     def busbar_electrode_entries(self, ekey):
         """``[R]`` of a busbar with a local electrode, else ``[]``"""
         fields = self.base_elements[ekey].fields

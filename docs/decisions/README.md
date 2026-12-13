@@ -59,6 +59,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0045](0045-shared-substation-earth-and-stress-voltages.md) | One substation earth RE shared by the HV and LV zones in the return path model; E-15 fault voltage from the model (no 0.5 factor); stress voltages U1, U2 (rule E-22) | Proposed; implemented 2026-12-11 (backlog E07, C18) |
 | [0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md) | Return conductors connected at the source or load end only (fault onto the conductor in the line check); E-22 on TT boards fed from TN; E-15 on each TN board, no fallback to RE; HV fault voltages paired with their own clearing time | Proposed; implemented 2026-12-11 |
 | [0047](0047-earth-networks.md) | Earth networks: project-level earths with R to remote earth; neutrals, bodies, busbars and conductor ends connect to them; earthing system worked out from the connections, declared system kept; distributed grids, earth links, mutual resistance; phased with an identical-baseline first phase | Proposed; phase 1 (internal model, identical results) implemented 2026-12-11 |
+| [0048](0048-open-switching-devices-keep-the-pe.md) | Open switching devices keep the protective conductor: return layers joined, phases open; de-energised boards attached to the supplied zone; IT second fault on the earth network model; return path code cleanup | Proposed; implemented 2026-12-13, baseline updated 2026-12-13 (owner approval) |
 
 ## Template
 

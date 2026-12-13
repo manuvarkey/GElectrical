@@ -9,7 +9,7 @@ from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
 from gelectrical.model.networkmodel import NetworkModel
-from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone
+from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone, zone_earth
 from gelectrical.elementmodel import registry
 
 F = 50
@@ -26,9 +26,10 @@ def coupled(scale=1):
 def chain(sections, electrodes, r_b):
     """Radial zone: source at node 0, fault at the last node"""
     n = len(sections)
-    result = solve_zone(range(n + 1), [(k, k + 1, sec) for k, sec in enumerate(sections)],
-                        {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b})
-    return result[n]
+    nodes = range(n + 1)
+    result = solve_zone(nodes, [(k, k + 1, sec) for k, sec in enumerate(sections)],
+                        zone_earth(nodes, {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b}))
+    return result.dz[n]
 
 
 def single_section(r):
@@ -99,19 +100,21 @@ def test_phase_sections_join_return_ends():
 
 def test_parallel_routes_equal_one_route_of_half_impedance():
     # Two identical routes 0-a-2 and 0-b-2 against one route of half impedance
-    meshed = solve_zone(['s', 'a', 'b', 'f'],
+    nodes = ['s', 'a', 'b', 'f']
+    meshed = solve_zone(nodes,
                         [('s', 'a', coupled()), ('a', 'f', coupled()), ('s', 'b', coupled()), ('b', 'f', coupled())],
-                        {'f': 10, 'a': 30, 'b': 30}, {'s': 1})
-    single = solve_zone(['s', 'm', 'f'], [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
-                        {'f': 10, 'm': 15}, {'s': 1})
+                        zone_earth(nodes, {'f': 10, 'a': 30, 'b': 30}, {'s': 1})).dz
+    nodes = ['s', 'm', 'f']
+    single = solve_zone(nodes, [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
+                        zone_earth(nodes, {'f': 10, 'm': 15}, {'s': 1})).dz
     assert meshed['f'] == pytest.approx(single['f'])
     assert meshed['a'] == pytest.approx(meshed['b'])
 
 
 def test_parallel_sources_equal_one_source():
     # Fault midway between two identical sources = one source feeding half impedance
-    both = solve_zone([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())], {1: 10}, {0: 4, 2: 4})
-    one = solve_zone([0, 1], [(0, 1, coupled(0.5))], {1: 10}, {0: 2})
+    both = solve_zone([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())], zone_earth([0, 1, 2], {1: 10}, {0: 4, 2: 4})).dz
+    one = solve_zone([0, 1], [(0, 1, coupled(0.5))], zone_earth([0, 1], {1: 10}, {0: 2})).dz
     assert both[1] == pytest.approx(one[1])
     assert both[0] == both[2] == 0
 
@@ -216,7 +219,7 @@ def test_mv_nodes_use_the_model():
 
 @pytest.mark.parametrize('r_e, r_b', [(1, 0.5), (10, 0), (0.2, 2)])
 def test_single_section_earth_current_matches_closed_form(r_e, r_b):
-    _dz, voltages = solve_zone([0, 1], [(0, 1, coupled())], {1: r_e}, {0: r_b}, split=True)
+    voltages = solve_zone([0, 1], [(0, 1, coupled())], zone_earth([0, 1], {1: r_e}, {0: r_b})).voltages
     r = r_e + r_b
     i_earth = (Z_SS - Z_CS)/(Z_SS + r)  # I - I_s for I = 1 (ADR 0038 §2)
     assert abs(voltages[1][1]) == pytest.approx(abs(i_earth)*r_e, rel=1e-9)
@@ -225,7 +228,7 @@ def test_single_section_earth_current_matches_closed_form(r_e, r_b):
 
 
 def test_earth_return_only_puts_the_whole_current_through_the_electrode():
-    _dz, voltages = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], {1: 5}, {0: 1}, split=True)
+    voltages = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], zone_earth([0, 1], {1: 5}, {0: 1})).voltages
     assert abs(voltages[1][1]) == pytest.approx(5)
     assert abs(voltages[1][0]) == pytest.approx(1)
 
@@ -369,10 +372,20 @@ def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss)))
 
 
-def test_thevenin_ignores_parts_without_earth():
+def test_return_impedances_ignore_parts_without_earth():
     sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
-    result = returnpath.thevenin_to_earth([0, 1, 2, 3], [(0, 1, sec), (2, 3, Section(ZERO))], {1: 5})
+    nodes = [0, 1, 2, 3]
+    result = returnpath.return_impedances(nodes, [(0, 1, sec), (2, 3, Section(ZERO))], zone_earth(nodes, {1: 5}, {}))
     assert result[0] == pytest.approx(abs(5 + sec.z_ss)) and result[1] == pytest.approx(5)
     assert result[2] is None and result[3] is None
     # An ideal earth is 0
-    assert returnpath.thevenin_to_earth([0, 1], [(0, 1, sec)], {0: 0})[0] == 0
+    assert returnpath.return_impedances([0, 1], [(0, 1, sec)], zone_earth([0, 1], {0: 0}, {}))[0] == 0
+
+
+def test_return_impedances_leave_out_an_unbonded_neutral():
+    # TT source 0 with RB 3 on its neutral only; board 1 with RA 20 at the
+    # end of a PE: RB is not on the exposed parts
+    sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
+    earth = zone_earth([0, 1], {1: 20}, {0: 3}, {0})
+    result = returnpath.return_impedances([0, 1], [(0, 1, sec)], earth)
+    assert result[1] == pytest.approx(20) and result[0] == pytest.approx(abs(20 + sec.z_ss))
