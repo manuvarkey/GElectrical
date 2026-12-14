@@ -1,9 +1,13 @@
 # 0047. Earth networks: explicit earthing connections, earthing system derived from them
 
-- Status: Proposed (owner asked for a draft on 2026-12-11). Phase 1
-  implemented 2026-12-11 on `claude/adr-0047-fee632` (owner chose phase 1
-  first; see [Phase 1 implementation](#phase-1-implementation)). Phases
-  2–4 not started. Owner acceptance of the ADR is pending.
+- Status: Accepted (owner, 2026-12-14; draft asked for on 2026-12-11).
+  Phase 1 implemented 2026-12-11 on `claude/adr-0047-fee632` (owner chose
+  phase 1 first; see [Phase 1 implementation](#phase-1-implementation)).
+  Phases 2–4 not started. Owner decisions of 2026-12-14 in
+  [Open questions](#open-questions-for-the-owner): the declared system
+  sets the disconnection times (section 4), presets per earthing system
+  (section 4a), C20 in this ADR, earthing calculations from the
+  `earthing` library (section 10).
 - Date: 2026-12-11
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -45,7 +49,7 @@ can't be entered at all:
 
 The overlay shows declared systems, not where things are actually earthed.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Earth network: a project-level object
 
@@ -111,11 +115,28 @@ For every node, the system follows from the connections:
 The **declared system** (source field, busbar override) stays. It is the
 designer's intent. A new rule warns where the declared and the worked-out
 system differ. That catches errors like an armour connected at both ends
-into a TT board, which today is silently treated as TT. The disconnection
-times and the rule choice use the worked-out system. Arrangements that
-fit no row get **Non-standard**. Only the checks that do not depend on the
-system type run for them (EPR, touch voltage on each network, conductor
-sizing).
+into a TT board, which today is silently treated as TT. The
+**disconnection times and the rule choice use the declared system**
+(owner, 2026-12-14); the worked-out system only raises the mismatch
+warning. Arrangements that fit no row are reported as **Non-standard** in
+the same warning; their checks still follow the declared system.
+
+### 4a. Presets from the declared system
+
+Selecting an earthing system (on a source, or as a busbar override) is
+one command (one undo entry) that adds or changes the earth networks and
+connections that system implies, for example:
+
+| Selected | Networks and connections set |
+| --- | --- |
+| TN-S, TN-C-S | Source neutral and LV protective conductors on one network; downstream busbars *None*; return conductors *Connected* at both ends; PEN on the lines declared TN-C |
+| TT | Source neutral on its own network; each TT busbar's exposed parts on a new local network (`RA <ref>`); the return conductor into the board *Open* at the board end |
+| IT | Source neutral *Isolated* (or *Impedance*); exposed parts on a network as for TT, or on the source's protective conductors where they are shared |
+
+The user may change any network or connection afterwards. Those changes
+stay until the user selects a system again, which applies the preset
+again (undoable). The exact preset table is settled and tested case by
+case in phase 2.
 
 ### 5. What becomes simpler
 
@@ -197,12 +218,37 @@ on every baseline project.
    `AttachedEarth` are retired.
 2. **Inputs and file version 2.** Network list, connection fields,
    migration, inspector, earth network overlay, MCP tools and skills.
+   Presets from the declared system (section 4a).
 3. **Worked-out system.** Derivation (section 4), declared/worked-out
-   rule, inside-substation from networks, earth links. Intended result
-   changes, each with before/after values.
-4. **Coupling and design.** Mutual resistances, and the interface for an
-   earthing design module (grid geometry → R, later step and touch
-   voltages).
+   warning, inside-substation from networks, earth links, C20 grid
+   neutral earthed at its own remote source (proposed placement; owner,
+   2026-12-14: C20 in this ADR). Intended result changes, each with
+   before/after values.
+4. **Coupling and design.** Mutual resistances (entered values), and the
+   earthing design module on the `earthing` library (section 10): grid
+   geometry → R, later step and touch voltages.
+
+### 10. Earthing calculations: the `earthing` library
+
+Earthing system calculations (electrode and grid resistance, mesh, step
+and touch voltages, permissible limits) use the owner's
+[`earthing`](https://github.com/manuvarkey/Earthing) library (owner,
+2026-12-14), not new code in GElectrical. Changes needed for GElectrical
+are made upstream; the owner allows that.
+
+- Licence GPL-3.0, compatible with GElectrical (GPL-3.0-or-later).
+  Pure Python, on PyPI (version 2.0.3 at the time of writing), depending
+  on NumPy and Matplotlib, both already in the environment. Taken through
+  `pixi add --pypi` like pandapower ([ADR 0015](0015-python-and-pandapower-versions.md));
+  AGENTS.md lists it then.
+- Covers IEEE 80, ENA EREC S34, ENA TS 41-24, IS 3043:2018 and IEEE 142
+  formulae, with a validation suite against their worked examples, and a
+  numerical boundary-discretisation solver (`Network`) validated against
+  IEEE 80 Annex B.
+- Likely upstream changes: import `matplotlib.pyplot` and the 3D toolkit
+  only in the plotting functions (today at import time, which loads a
+  plotting backend in the headless sidecar); stable results objects for
+  the solver. The sidecar spec must include the package.
 
 ## Risks
 
@@ -222,8 +268,8 @@ on every baseline project.
 - **Scope.** It touches persistence, element fields, the solver, the
   rules, results, reports, inspector, overlay, backend schemas and MCP
   tools: milestone-sized. Each phase ships on its own.
-- **Grid neutral (C20)** stays a special case until decided. The upstream
-  neutral is not an earth network of this project.
+- **Grid neutral (C20)** is part of this ADR (owner, 2026-12-14). The
+  upstream neutral is not an earth network of this project.
 - **Open switching devices (backlog C24).** An open device, or the
   unselected way of a changeover, cuts the return layer as well as the
   phases, although the PE is never switched. Electrodes beyond it are
@@ -250,15 +296,21 @@ on every baseline project.
 ## Open questions for the owner
 
 1. Phase 1 first, with the existing inputs, or straight to phase 2?
-   **Answered 2026-12-11: phase 1 first** (owner). Questions 2–5 stay open
-   for the later phases.
+   **Answered 2026-12-11: phase 1 first** (owner).
 2. Should the earth network list be per project only, or also offered as
-   a library for repeated sites?
+   a library for repeated sites? **Answered 2026-12-14: per project only,
+   no library for now** (owner).
 3. Worked-out system for the disconnection times from phase 3, or only a
-   warning until the owner accepts the derivation table?
+   warning until the owner accepts the derivation table? **Answered
+   2026-12-14: neither: the declared system always sets the disconnection
+   times; mismatches raise a warning; selecting a system applies its
+   network preset, which the user may then change** (owner; sections 4,
+   4a).
 4. Mutual resistance: entered values only, or also the ρ/(2π·d) estimate
-   from a distance?
+   from a distance? **Answered 2026-12-14: entered values only** (owner).
 5. C20 (grid neutral earth) together with this ADR, or separately?
+   **Answered 2026-12-14: in this ADR** (owner). Phase placement to be
+   settled with the owner's review of phases 2–4.
 
 ## Phase 1 implementation
 
@@ -316,11 +368,11 @@ two elements share a node pair.
   baseline identical
   ([validation log](../migration/validation.md)).
 
-## Consequences (if accepted)
+## Consequences
 
 - One general earthing model replaces the special cases of ADRs 0043,
   0045 and 0046 listed in section 5.
 - New file version with a migration; old field codes kept readable.
 - Rules E-15 and E-22 read networks instead of topology heuristics. A new
   declared/worked-out rule.
-- A base for an earthing design module.
+- A base for an earthing design module on the `earthing` library.

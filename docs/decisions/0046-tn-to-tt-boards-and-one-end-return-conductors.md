@@ -1,9 +1,8 @@
 # 0046. TT boards fed from TN, return conductors connected at one end, E-15 per TN board
 
-- Status: Proposed (owner asked for it on 2026-12-11); implemented
-  2026-12-11 on `claude/tn-tt-board-earthing-415fb2`, on top of
-  `feat/earthing-inputs` (ADR 0045); baseline updated 2026-12-11 (owner approval). Owner acceptance of
-  the ADR is pending.
+- Status: Accepted (owner, 2026-12-14); implemented 2026-12-11 on
+  `claude/tn-tt-board-earthing-415fb2`, on top of `feat/earthing-inputs`
+  (ADR 0045); baseline updated 2026-12-11 (owner approval).
 - Date: 2026-12-11
 - Related: [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
   [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),

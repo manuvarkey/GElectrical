@@ -1,6 +1,6 @@
 # 0048. Open switching devices keep the protective conductor in the earth model
 
-- Status: Proposed (owner asked for it on 2026-12-13, backlog C24).
+- Status: Accepted (owner, 2026-12-14; asked for on 2026-12-13, backlog C24).
   Phase 1 (code structure, identical results) and phase 2 (open devices,
   IT second fault on the earth model) implemented 2026-12-13 on
   `feat/c24-open-devices-pe`. Owner approved the values in
