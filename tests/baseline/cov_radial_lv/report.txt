@@ -949,6 +949,12 @@ W3 - Bus Trunking
 | 23
 | Icw PE (1s)
 | 0 kA
+| 24
+| Width W
+| 0 mm
+| 25
+| Height H
+| 0 mm
 W4 - Line
 | Sl.No.
 | Description

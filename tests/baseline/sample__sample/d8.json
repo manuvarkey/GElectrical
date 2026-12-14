@@ -173,9 +173,12 @@
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/parameters/tr_i2t",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_addnlpar",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_par",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/height_mm",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/i_cw_pe",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/symbol",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/width_mm",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/working_temp_degree",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/circuit_type",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/data/curve_l1",
@@ -872,7 +875,7 @@
   }
  ],
  "counts": {
-  "added": 208,
+  "added": 211,
   "changed": 132,
   "removed": 73
  },

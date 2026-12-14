@@ -52,8 +52,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/screen_material",
   "/pages/proj_drawing_page_0.json/1/elements/9/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/height_mm",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/i_cw_pe",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/soil_resistivity",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/width_mm",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/14/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/supply_type",
@@ -293,7 +296,7 @@
   }
  ],
  "counts": {
-  "added": 69,
+  "added": 72,
   "changed": 44,
   "removed": 5
  },

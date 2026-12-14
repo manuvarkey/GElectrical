@@ -2859,4 +2859,9 @@ projects with bus trunking (`sample__sample`, `cov_radial_lv`), which
 now hold the new fields *Width W*, *Height H* (0 mm) and *Return
 conductor*. Baseline capture: results identical within tolerance on all
 18 projects. Constructed before/after values in ADR 0047 section 2d.
-Baseline update for the stored model and report awaits owner approval.
+Baseline update for the stored model and report approved by the owner
+(2026-12-14): `model.json`, `undo.json`, `d8.json` and `report.txt` of
+`sample__sample` and `cov_radial_lv` replaced from a fresh capture; no
+result file changed. After the update: compare 18/18 identical within
+tolerance; `tests/test_baseline.py` and the report tests 68 passed,
+13 skipped.

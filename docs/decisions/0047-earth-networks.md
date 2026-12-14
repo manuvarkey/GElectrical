@@ -550,8 +550,7 @@ load). Owner review of 2026-12-14 applied (below).
 ### 2d: earth return of bus trunking
 
 Proposed and approved by the owner 2026-12-14; implemented the same day
-(*current*), see *Implementation* at the end of this section. The
-before/after values below await the owner's approval before merging.
+(*current*), see *Implementation* at the end of this section.
 Part of backlog C28.
 
 **Problem.** Bus trunking has no return conductor choice. Its fault loop
@@ -695,7 +694,8 @@ and H at 0 (today) and at 130 × 130 mm.
   projects. The two projects with bus trunking (`sample.gepro`,
   `cov_radial_lv.gepro`) store the three new fields and their reports
   list *Width W* and *Height H* (0 mm), so `model.json`, `d8.json`,
-  `undo.json` and `report.txt` change there.
+  `undo.json` and `report.txt` change there (baseline updated with the
+  owner's approval, 2026-12-14).
 
 Before/after, constructed case: 630 A Al trunking (R 0.084, X 0.023,
 Rpe 0.125, Xp-pe 0.10 Ω/km), 100 m, TN-S, RB 1 Ω, board with RA 10 Ω on
