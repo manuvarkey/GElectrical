@@ -2752,3 +2752,21 @@ by uid; file version 2 with `migrate_v1_to_v2`; backend
 | Baseline update | `model.json`, `report.txt`, `undo.json`, `d8.json` taken from the capture for every project; all other files kept; `baseline_reason` extended |
 | `compare.py` capture against the updated baseline | 18/18 projects identical within tolerance (drawing rasters not checked) |
 | `tests/test_baseline.py`, `tests/services/test_analysis_reports.py` (against the capture) | 68 passed, 13 skipped |
+
+## 2026-12-14 — Earth networks, phase 2b: presets, clipboard, warnings, MCP (ADR 0047)
+
+Branch `claude/lucid-brahmagupta-zumzlm`. Earthing system presets (one
+undo entry with the field change), networks with the resistance not given
+(left out of the analysis, warning), network records in clipboard text,
+two new rules check warnings, undo fix of `earthnetworks.set`, MCP
+`get_topology` networks and batch tool `edit_earth_networks`. No intended
+result change on stored projects.
+
+| Check | Result |
+| --- | --- |
+| `pytest tests` (baseline, engine, services, schematic) | 992 passed, 13 skipped, 24 xfailed; 4 failed in `test_properties.py` (service field change against the engine element: the service now applies the earthing preset). Test updated to apply the same preset on the engine side; rerun with the services touched: 104 passed |
+| Regression baseline (`tests/test_baseline.py`, within the run above) | Passed: no stored artefact moved |
+| New tests | Engine: presets per system, *Default*, grids, TT busbar `RA <ref>` without resistance (saved as null), a network without resistance left out (E-08 "RA given" fails, warning listed), earthed neutral without network. Services: list edit and undo, removed network clears and undo restores connections, presets with undo and label, value given with the system wins, new project default, paste into another project keeps the copied resistance. MCP: batch with `$ref`, change, delete, errors. Security: invalid network data in clipboard text refused |
+| `tests/services/mcp_tools.json` | Reviewed: `get_topology` and `batch` descriptions, `edit_earth_networks` in the batch tool list; tools/list 8962 characters (budget 9000) |
+| `--write-docs`, `--write-schemas` | No change |
+| Not run | `npm run check`, `npm run e2e` (no frontend change), `headless` on sample files (no result change expected; the baseline covers the stored projects) |

@@ -66,6 +66,7 @@ def _legacy_element(code, x=400, y=400):
     element = dm.elements[-1]
     if code in constants.LOADPROFILE_CODES:
         element.fields['load_profile']['selection_list'] = project.loadprofiles
+    element.legacy_project = project
     return element
 
 
@@ -108,6 +109,9 @@ def test_field_behaviour_matches_legacy_for_every_element_type(runtime, code):
             legacy.set_text_field_value(field_code, value)
             if legacy.fields[field_code].get('alter_structure'):
                 apply_alter_values(legacy.fields, field_code)
+            # A new earthing system applies its preset (ADR 0047 section 4a)
+            if field_code.startswith('earthing_system'):
+                legacy.legacy_project.apply_earthing_preset(legacy, field_code[len('earthing_system'):])
             assert _service_state(runtime, uid) == _state(legacy.fields), (field_code, value)
             steps += 1
     # Every element with an editable choice was exercised
