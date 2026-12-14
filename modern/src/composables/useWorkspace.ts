@@ -21,6 +21,7 @@ import type {
   RecentProject,
 } from "../services/types";
 import { chartFileName } from "../chartExport";
+import type { EarthingFocus } from "../earthing";
 import { useDialogs } from "./useDialogs";
 
 export interface RunningJob {
@@ -47,8 +48,10 @@ export interface ProjectDocument {
   aiChanges: AiChange[];
   /** Earthing systems (ADR 0037), loaded while the earthing view is on; null otherwise. */
   earthing: EarthingData | null;
-  /** Earth network overlay (ADR 0047 §7), loaded while the earth network view is on; null otherwise. */
+  /** Earth networks (ADR 0047 §7), loaded with the earthing systems; null otherwise. */
   earthNetworks: EarthNetworkOverlay | null;
+  /** Zone or earth network shown alone in the earthing overlay; null shows all zones. */
+  earthingFocus: EarthingFocus | null;
 }
 
 /** One MCP command as reported by its `changed` event. */
@@ -160,6 +163,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       aiChanges: [],
       earthing: null,
       earthNetworks: null,
+      earthingFocus: null,
     }) as ProjectDocument;
     documents.value = [...documents.value, doc];
     return doc;
@@ -187,15 +191,27 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
   }
 
-  /** Earthing view (ADR 0037): while on, each document's earthing data follows its revisions. */
+  /** Earthing view (ADR 0037, ADR 0047): while on, each document's earthing
+   *  systems and earth networks follow its revisions. */
   const earthingView = ref(false);
 
   async function loadEarthing(doc: ProjectDocument) {
     if (!earthingView.value) {
       doc.earthing = null;
+      doc.earthNetworks = null;
+      doc.earthingFocus = null;
       return;
     }
-    doc.earthing = await client.earthing(doc.id);
+    const [earthing, networks] = await Promise.all([client.earthing(doc.id), client.earthNetworkOverlay(doc.id)]);
+    doc.earthing = earthing;
+    doc.earthNetworks = networks;
+    // A zone or network shown alone may be gone after an edit
+    const focus = doc.earthingFocus;
+    if (
+      (focus?.kind === "zone" && !earthing.zones.some((zone) => zone.index === focus.index)) ||
+      (focus?.kind === "network" && !networks.networks.some((item) => item.uid === focus.uid))
+    )
+      doc.earthingFocus = null;
   }
 
   watch([earthingView, activeId], () => {
@@ -204,27 +220,12 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     if (earthingView.value && !doc.earthing) {
       void loadEarthing(doc).catch((error) => report(error, "Could not load the earthing systems"));
     }
-    if (!earthingView.value) for (const item of documents.value) item.earthing = null;
-  });
-
-  /** Earth network view (ADR 0047 §7): while on, each document's network overlay follows its revisions. */
-  const networkView = ref(false);
-
-  async function loadNetworks(doc: ProjectDocument) {
-    if (!networkView.value) {
-      doc.earthNetworks = null;
-      return;
-    }
-    doc.earthNetworks = await client.earthNetworkOverlay(doc.id);
-  }
-
-  watch([networkView, activeId], () => {
-    const doc = active.value;
-    if (!doc) return;
-    if (networkView.value && !doc.earthNetworks) {
-      void loadNetworks(doc).catch((error) => report(error, "Could not load the earth networks"));
-    }
-    if (!networkView.value) for (const item of documents.value) item.earthNetworks = null;
+    if (!earthingView.value)
+      for (const item of documents.value) {
+        item.earthing = null;
+        item.earthNetworks = null;
+        item.earthingFocus = null;
+      }
   });
 
   /** Reloads state, results and the active scene; other sheets reload when shown.
@@ -243,7 +244,6 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
     await loadResults(doc);
     await loadEarthing(doc);
-    await loadNetworks(doc);
     if (!scenes) {
       await loadScene(doc);
       return;
@@ -755,7 +755,6 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     refreshActive,
     refreshRecent,
     earthingView,
-    networkView,
     removeRecent: async (path: string) => {
       recent.value = await client.removeRecent(path);
     },

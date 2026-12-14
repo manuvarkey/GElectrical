@@ -80,36 +80,54 @@ test("earth network editor", async ({ page }) => {
   await expect(table).toHaveCount(0);
 });
 
-test("earth network overlay", async ({ page, request }) => {
+test("earthing overlay shows one zone or one earth network alone", async ({ page, request }) => {
   await startApp(page);
   await openProject(page, "tests/projects/cov_earthing.gepro");
   // A busbar set to TT gets an electrode of its own
   const session = await activeSession(request);
   const b1 = await page.locator('.sch-element[aria-label*="B1"]').first().getAttribute("data-id");
   await backend(request, "drawing.set_fields", { uids: [b1], values: { earthing_system: "TT" } }, session);
-  await ribbon(page, "View", "toggle-earth-networks");
-  const overlay = page.getByTestId("earth-network-overlay");
-  await expect(overlay).toBeVisible();
-  // The busbar is outlined in its network's colour, not filled
-  const bar = overlay.locator(".sch-network-bar");
-  await expect(bar).toHaveCount(1);
-  expect(await bar.evaluate((node) => getComputedStyle(node).fill)).toBe("none");
-  // T1 has its neutral, protective conductor and substation earth marked
-  for (const point of ["neutral", "pe", "body"]) {
-    await expect(overlay.locator(`.sch-network-badge[data-point="${point}"]`).first()).toBeAttached();
-  }
+  await ribbon(page, "View", "toggle-earthing");
+  const regions = page.getByTestId("earthing-overlay").locator(".sch-earth");
+  await expect(regions.first()).toBeAttached();
+  const all = await regions.count();
+  expect(all).toBeGreaterThan(1);
+  const panel = page.getByTestId("earthing-panel");
+
+  // A zone alone: one region; clicking it again shows all zones
+  const zone = panel.getByRole("list", { name: "Earthing zones" }).getByRole("button").filter({ hasText: "from T3" });
+  await zone.click();
+  await expect(regions).toHaveCount(1);
+  await zone.click();
+  await expect(regions).toHaveCount(all);
+
+  // A network alone: no zones, a badge on each member, its elements selected
+  const networks = panel.getByTestId("earth-network-list").getByRole("button");
+  await networks.filter({ hasText: "RA B1" }).click();
+  await expect(regions).toHaveCount(0);
+  const badges = page.getByTestId("earth-network-overlay").locator(".sch-network-badge");
+  await expect(badges).toHaveCount(1);
+  await expect(badges).toHaveAttribute("data-point", "busbar");
+  await expect(page.locator(".sch-element--selected").first()).toBeAttached();
   // Themed tooltip on a badge: the connection point and its network
-  await overlay.locator('.sch-network-badge[data-point="busbar"]').hover();
+  await badges.hover();
   await expect(page.getByRole("tooltip")).toContainText("Busbar earth");
   await expect(page.getByRole("tooltip")).toContainText("10 Ω");
-  const panel = page.getByTestId("earth-network-panel");
-  const first = panel.getByRole("button", { name: /^Select the \d+ elements on / }).first();
-  await first.click();
-  await expect(page.locator(".sch-element--selected").first()).toBeAttached();
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/earth-networks.png` });
+  // Escape shows all zones again
+  await page.keyboard.press("Escape");
+  await expect(regions).toHaveCount(all);
+  await expect(badges).toHaveCount(0);
+
+  // A transformer's network: neutral and substation earth badges (no protective conductor point)
+  await networks.filter({ hasText: "RE T1" }).click();
+  await expect(badges.filter({ hasText: "N" }).first()).toBeAttached();
+  const points = await badges.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-point")));
+  expect(new Set(points)).toEqual(new Set(["neutral", "body"]));
+  await panel.getByTestId("earthing-show-all").click();
+  await expect(regions).toHaveCount(all);
+
   await panel.getByRole("button", { name: "Edit earth networks…" }).click();
   await expect(page.getByTestId("network-table")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await ribbon(page, "View", "toggle-earth-networks");
-  await expect(overlay).toHaveCount(0);
 });

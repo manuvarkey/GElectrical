@@ -33,13 +33,18 @@ that hold a network uid (``core.fields``):
 Field                     Point                                       Kind
 ========================  ==========================================  =========
 ``neutral_network``       star point of a source winding              NEUTRAL
-``pe_network``            exposed parts and protective conductors     BODY
-                          at the winding's node
 ``body_network``          substation earth RE: a two-winding          BODY at
                           transformer's tank and HV exposed parts     the HV
                           (its HV earth); a generator frame           node
 ``earth_network``         exposed parts at a busbar                   BODY
 ========================  ==========================================  =========
+
+A source winding has two earth terminals, its neutral and its body (owner,
+2026-12-14). The protective conductors at the winding's node are earthed
+where the earthing system puts them (:func:`pe_network_of`): on the
+neutral's network in TN (the PE starts at the neutral), otherwise on the
+body network, with the LV exposed parts of the substation. A TT or IT
+installation further down has its own electrodes on its busbars.
 
 * :data:`BODY` joins the *return layer* at the node to the network.
 * :data:`NEUTRAL` joins the *phase side* of the source node to the
@@ -303,7 +308,8 @@ def v1_networks(code, values, ref, default_system, new_network):
                           (which becomes *Solid*); also for *Isolated*
     ====================  =========  ==========  =========
 
-    A grid also gets ``neutral_earthing`` where it changes.
+    A grid also gets ``neutral_earthing`` where it changes. The PE column
+    is not stored: :func:`pe_network_of` gives it from the system.
     """
     result = dict()
     if code == 'element_grid':
@@ -323,23 +329,17 @@ def v1_networks(code, values, ref, default_system, new_network):
         tail = ' ' + label if label else ''
         re_uid = new_network('RE %s%s' % (ref, tail), _resistance(values, 're_earth' + suffix, 're_ohm' + suffix))
         # An isolated neutral keeps RE in its (hidden) field, for when it is
-        # earthed later; the analysis ignores it while isolated
-        neutral, pe = re_uid, re_uid
+        # earthed later; the analysis ignores it while isolated. Where the
+        # protective conductors are earthed follows from the system
+        # (pe_network_of), as version 1 stored it.
+        neutral = re_uid
         if _value(values, 'neutral_earthing' + suffix, constants.NEUTRAL_SOLID) != constants.NEUTRAL_ISOLATED:
             linked = (_value(values, 'neutral_body' + suffix, constants.NEUTRAL_BODY_LINKED)
                       == constants.NEUTRAL_BODY_LINKED)
-            if linked:
-                neutral = re_uid
-            else:
+            if not linked:
                 neutral = new_network('RB %s%s' % (ref, tail),
                                       _resistance(values, 'rb_earth' + suffix, 'rb_ohm' + suffix))
-                system = _value(values, 'earthing_system' + suffix, constants.EARTHING_DEFAULT)
-                if system == constants.EARTHING_DEFAULT:
-                    system = default_system
-                if system in constants.EARTHING_TN_SYSTEMS:
-                    pe = neutral   # TN: the PE starts at the neutral
         result['neutral_network' + suffix] = neutral
-        result['pe_network' + suffix] = pe
         result['body_network' + suffix] = re_uid
     return result
 
@@ -398,10 +398,11 @@ def assign_networks(networks, element, default_system='TN-S'):
             for code in codes:
                 fields[code]['value'] = new[code]
             continue
-        for code, prefix in zip(codes, ('RB', 'RA', 'RE')):
+        # codes: neutral, body. A neutral on the body network (linked) keeps sharing the copy
+        for code, prefix in zip(codes, ('RB', 'RE')):
             uid = fields[code]['value']
             if uid:
-                fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[2]]['value'] else prefix, tail)
+                fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[1]]['value'] else prefix, tail)
 
 
 # Presets of the declared earthing system (ADR 0047 section 4a) ----------
@@ -416,8 +417,8 @@ def preset_values(networks, element, suffix, system, default_system='TN-S'):
     the user stay:
 
     * TN-S, TN-C, TN-C-S: the neutral is earthed (*Isolated* becomes
-      *Solid*) and the protective conductors at the source are on the
-      neutral's network (the PE starts at the neutral).
+      *Solid*); a neutral on no network goes onto the body network. The
+      protective conductors follow the neutral (:func:`pe_network_of`).
     * TT: the neutral is earthed. The networks stay: the neutral may share
       the substation earth (TT-a) or have its own (TT-b), IEC 60364-4-44
       442.
@@ -450,15 +451,13 @@ def preset_values(networks, element, suffix, system, default_system='TN-S'):
     elif neutral_earthing == constants.NEUTRAL_ISOLATED:
         values[code] = constants.NEUTRAL_SOLID
 
-    # Step 2: TN joins the protective conductors to the neutral's network
-    # (grids have no protective conductor network)
-    if system in constants.EARTHING_TN_SYSTEMS and 'pe_network' + suffix in fields:
-        neutral = _network_value(element, 'neutral_network' + suffix, networks)
-        pe = _network_value(element, 'pe_network' + suffix, networks)
-        if neutral and pe != neutral:
-            values['pe_network' + suffix] = neutral
-        elif pe and not neutral:
-            values['neutral_network' + suffix] = pe
+    # Step 2: an earthed neutral on no network goes onto the body network
+    # (linked), so TN has an earth for its protective conductors
+    if (system != 'IT' and 'body_network' + suffix in fields
+            and not _network_value(element, 'neutral_network' + suffix, networks)):
+        body = _network_value(element, 'body_network' + suffix, networks)
+        if body:
+            values['neutral_network' + suffix] = body
     return {code: value for code, value in values.items() if fields[code]['value'] != value}
 
 
@@ -479,6 +478,18 @@ def neutral_without_network(element, networks):
         if earthed and not _network_value(element, 'neutral_network' + suffix, networks):
             return True
     return False
+
+
+def pe_network_of(element, suffix, networks, default_system):
+    """Network the protective conductors at a source winding's node are
+    earthed on (a winding has no field for it): the neutral's network in TN
+    with an earthed neutral (the PE starts at the neutral), otherwise the
+    body network (the LV exposed parts of the substation, IEC 60364-4-44
+    442). None if that field names no listed network."""
+    isolated = element.fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
+    if not isolated and winding_system(element, suffix, default_system) in constants.EARTHING_TN_SYSTEMS:
+        return _network_value(element, 'neutral_network' + suffix, networks)
+    return _network_value(element, 'body_network' + suffix, networks)
 
 
 def build_earth_model(network, default_system='TN-S'):
@@ -511,7 +522,7 @@ def build_earth_model(network, default_system='TN-S'):
             continue
         isolated = fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
         neutral = None if isolated else _network_value(element, 'neutral_network' + suffix, listed)
-        pe = _network_value(element, 'pe_network' + suffix, listed)
+        pe = pe_network_of(element, suffix, listed, default_system)
         if neutral and listed_network(neutral, ekey):
             model.connect(neutral, NEUTRAL, gnode, ekey, suffix)
         if pe and listed_network(pe, ekey):

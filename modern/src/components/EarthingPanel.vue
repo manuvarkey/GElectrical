@@ -1,7 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Legend and zones of the earthing overlay (ADR 0037 §6). Shows the systems
-     the backend resolved (`drawing.earthing`); a zone row is one region (an
-     earthing zone split at its busbar overrides) and selects its elements.
+<!-- Legend, zones and earth networks of the earthing overlay (ADR 0037 §6,
+     ADR 0047 §7). Shows the systems the backend resolved (`drawing.earthing`)
+     and the earth networks (`earthnetworks.overlay`). A zone row is one
+     region (an earthing zone split at its busbar overrides); a row selects
+     its elements and shows that zone or network alone on the drawing, until
+     it is clicked again, *Show all* is pressed or Escape.
      Colours come from theme tokens; the hatch display gives every system its
      own pattern, so the overlay can be read without colour too. -->
 <template>
@@ -68,6 +71,15 @@
         </li>
       </ul>
       <p class="earth-panel__note">Default system (sources set to Default): {{ data.default }}</p>
+      <button
+        v-if="focus"
+        type="button"
+        class="earth-panel__all"
+        data-testid="earthing-show-all"
+        @click="emit('focus', null)"
+      >
+        Show all zones
+      </button>
       <h3 class="earth-panel__subtitle">Zones</h3>
       <ul class="earth-panel__zones" aria-label="Earthing zones">
         <li v-for="zone in data.zones" :key="zone.index">
@@ -75,7 +87,8 @@
             type="button"
             class="earth-panel__zone"
             :aria-label="zoneLabel(zone)"
-            @click="emit('select', zoneSelection(zone))"
+            :aria-pressed="focus?.kind === 'zone' && focus.index === zone.index"
+            @click="toggle({ kind: 'zone', index: zone.index }, zoneSelection(zone))"
           >
             <span class="earth-panel__badge" :style="{ borderColor: earthingStyle(zone.system)?.color }">
               {{ zone.system ?? "None" }}
@@ -86,6 +99,31 @@
           </button>
         </li>
       </ul>
+      <h3 class="earth-panel__subtitle">Earth networks</h3>
+      <p v-if="!networks?.networks.length" class="earth-panel__note">This project has no earth networks.</p>
+      <ul v-else class="earth-panel__zones" aria-label="Earth networks" data-testid="earth-network-list">
+        <li v-for="network in networks.networks" :key="network.uid">
+          <button
+            type="button"
+            class="earth-panel__zone earth-panel__network"
+            :aria-label="`Show ${network.name} alone and select its ${network.members.length} elements`"
+            :aria-pressed="focus?.kind === 'network' && focus.uid === network.uid"
+            @click="toggle({ kind: 'network', uid: network.uid }, network.members)"
+          >
+            <span class="earth-panel__zone-text">{{ network.name }}</span>
+            <span class="earth-panel__muted">
+              {{ network.r_earth ? `${network.r_earth} Ω` : "ideal" }} · {{ network.members.length }}
+            </span>
+          </button>
+        </li>
+      </ul>
+      <p v-if="focus?.kind === 'network'" class="earth-panel__note">
+        <b>N</b> neutral earth · <b>RE</b> substation earth · <b>E</b> busbar earth
+      </p>
+      <p v-else-if="hasOpenEnds" class="earth-panel__note">
+        <span class="earth-panel__open" aria-hidden="true">⊗</span> return conductor open at this end
+      </p>
+      <button type="button" class="earth-panel__all" @click="emit('edit')">Edit earth networks…</button>
       <template v-if="invalid.length">
         <h3 class="earth-panel__subtitle">Overrides not allowed</h3>
         <ul class="earth-panel__zones">
@@ -103,16 +141,46 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
-import { EARTHING_STYLES, earthingCounts, earthingDisplay, earthingStyle, type EarthingDisplay } from "../earthing";
-import type { EarthingData, EarthingZone } from "../services/types";
+import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
+import {
+  EARTHING_STYLES,
+  earthingCounts,
+  earthingDisplay,
+  earthingStyle,
+  type EarthingDisplay,
+  type EarthingFocus,
+} from "../earthing";
+import type { EarthingData, EarthingZone, EarthNetworkOverlay } from "../services/types";
 
 const props = defineProps<{
   data: EarthingData;
+  /** Earth networks of the project (ADR 0047). */
+  networks: EarthNetworkOverlay | null;
+  /** Zone or network shown alone; null shows all zones. */
+  focus: EarthingFocus | null;
   /** Element uids of the shown sheet (legend counts). */
   sheetIds: string[];
 }>();
-const emit = defineEmits<{ select: [uids: string[]] }>();
+const emit = defineEmits<{ select: [uids: string[]]; focus: [focus: EarthingFocus | null]; edit: [] }>();
+const hasOpenEnds = computed(() => Object.keys(props.networks?.open_ends ?? {}).length > 0);
+
+/** A row shows its zone or network alone and selects its elements; clicked again, all zones come back. */
+function toggle(item: EarthingFocus, uids: string[]) {
+  const same =
+    props.focus?.kind === item.kind &&
+    (item.kind === "zone"
+      ? props.focus.kind === "zone" && props.focus.index === item.index
+      : props.focus.kind === "network" && props.focus.uid === item.uid);
+  emit("focus", same ? null : item);
+  if (!same) emit("select", uids);
+}
+
+/** Escape shows all zones again (it also clears a selection or a tool elsewhere). */
+function escape(event: KeyboardEvent) {
+  if (event.key === "Escape" && props.focus) emit("focus", null);
+}
+onMounted(() => document.addEventListener("keydown", escape));
+onBeforeUnmount(() => document.removeEventListener("keydown", escape));
 
 const uid = `earth-legend-${useId()}`;
 const open = ref(true);
@@ -239,10 +307,40 @@ function zoneLabel(zone: EarthingZone): string {
   font: inherit;
   cursor: pointer;
 }
+.earth-panel__all {
+  width: 100%;
+  min-height: 24px;
+  margin-top: var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.earth-panel__all:hover {
+  background: var(--eui-hover);
+}
+.earth-panel__all:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+}
+.earth-panel__zone[aria-pressed="true"] {
+  background: var(--eui-accent-soft);
+}
+.earth-panel__network {
+  grid-template-columns: 1fr auto;
+}
+.earth-panel__muted {
+  color: var(--eui-icon);
+  white-space: nowrap;
+}
+.earth-panel__open {
+  color: var(--eui-schematic-warning);
+}
 .earth-panel__badge ~ .earth-panel__warn {
   grid-column: 2;
 }
-.earth-panel__zones .earth-panel__zone:not(:has(.earth-panel__badge)) {
+.earth-panel__zones .earth-panel__zone:not(:has(.earth-panel__badge)):not(.earth-panel__network) {
   display: block;
 }
 .earth-panel__zone-text {

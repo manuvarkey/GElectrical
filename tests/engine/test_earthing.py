@@ -54,8 +54,16 @@ def apply_v1(networks, element, default_system='TN-S'):
 
 
 def set_v1(net, element, **values):
-    """Change version 1 earthing inputs of an element already in ``net``"""
+    """Change version 1 earthing inputs of an element already in ``net``.
+    The networks made from its earlier inputs are replaced, as loading a
+    version 1 file makes them once (new network names would otherwise get
+    a number: ``add_network`` keeps names unique)"""
     element.v1_inputs = {**getattr(element, 'v1_inputs', {}), **values}
+    own = {element.fields[code]['value'] for code in earthnetworks.network_field_codes(element)}
+    others = {e.fields[code]['value'] for e in net.model.base_elements.values() if e is not element
+              for code in earthnetworks.network_field_codes(e)}
+    for uid in own - others:
+        net.networks.pop(uid, None)
     apply_v1(net.networks, element)
 
 

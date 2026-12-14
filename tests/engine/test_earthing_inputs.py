@@ -50,7 +50,9 @@ def test_source_neutral_fields_follow_the_selections():
     assert f['rn_ohm']['status_enable'] and f['xn_ohm']['status_enable']
     # An isolated neutral has no earth network
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
-    assert not f['neutral_network']['status_enable'] and f['pe_network']['status_enable']
+    assert not f['neutral_network']['status_enable'] and f['body_network']['status_enable']
+    # Two earth terminals: neutral and body; no protective conductor field
+    assert 'pe_network' not in f
     # A grid's neutral is on an earth network too
     grid = new('element_grid')
     assert grid.fields['neutral_network']['status_enable'] and 'rb_ohm' not in grid.fields
@@ -77,24 +79,22 @@ def _v1(values, code='element_transformer', system='TN-S'):
 
 
 def test_version_1_inputs_to_networks():
-    # Linked, RE ideal (the defaults): neutral, PE and body on one ideal RE
+    # Linked, RE ideal (the defaults): neutral and body on one ideal RE
     f, n = _v1({})
-    assert f['neutral_network'] == f['pe_network'] == f['body_network'] and n == {f['body_network']: ('RE T1', 0)}
+    assert f['neutral_network'] == f['body_network'] and n == {f['body_network']: ('RE T1', 0)}
+    assert 'pe_network' not in f
     # Linked, RE 2
     f, n = _v1({'re_earth': constants.EARTH_ELECTRODE, 're_ohm': 2})
-    assert n[f['neutral_network']] == ('RE T1', 2) and f['pe_network'] == f['body_network'] == f['neutral_network']
-    # Separate in TN: neutral and PE on RB; RE holds the body only
+    assert n[f['neutral_network']] == ('RE T1', 2) and f['body_network'] == f['neutral_network']
+    # Separate: the neutral on RB; RE holds the body
     values = {'re_earth': constants.EARTH_ELECTRODE, 're_ohm': 2, 'neutral_body': constants.NEUTRAL_BODY_SEPARATE,
               'rb_earth': constants.EARTH_ELECTRODE, 'rb_ohm': 5}
     f, n = _v1(values)
-    assert n[f['neutral_network']] == ('RB T1', 5) and f['pe_network'] == f['neutral_network']
+    assert n[f['neutral_network']] == ('RB T1', 5)
     assert n[f['body_network']] == ('RE T1', 2)
-    # Separate in TT: the PE on RE
-    f, n = _v1(dict(values, earthing_system='TT'))
-    assert n[f['neutral_network']] == ('RB T1', 5) and f['pe_network'] == f['body_network']
-    # Isolated: no RB; PE and body on RE
+    # Isolated: no RB; the neutral field holds RE
     f, n = _v1(dict(values, neutral_earthing=constants.NEUTRAL_ISOLATED))
-    assert len(n) == 1 and f['pe_network'] == f['body_network']
+    assert len(n) == 1 and f['neutral_network'] == f['body_network']
     # Three-winding transformer: one RE per winding; busbar electrode
     f, n = _v1({'re_earth_lv': constants.EARTH_ELECTRODE, 're_ohm_lv': 3}, 'element_transformer3w')
     assert n[f['body_network_mv']] == ('RE T1 MV', 0) and n[f['body_network_lv']] == ('RE T1 LV', 3)
@@ -109,7 +109,7 @@ def test_new_and_pasted_elements_get_their_own_networks():
     earthnetworks.assign_networks(networks, trafo)
     re_uid = trafo.fields['body_network']['value']
     assert networks[re_uid]['name'] == 'RE T1' and networks[re_uid]['r_earth'] == 0
-    assert trafo.fields['neutral_network']['value'] == trafo.fields['pe_network']['value'] == re_uid
+    assert trafo.fields['neutral_network']['value'] == re_uid
     # A copy gets a copy of the network (same R), shared as in the original
     networks[re_uid]['r_earth'] = 2
     copy_ = new('element_transformer', ref='T2')
@@ -119,7 +119,7 @@ def test_new_and_pasted_elements_get_their_own_networks():
     earthnetworks.assign_networks(networks, copy_)
     new_uid = copy_.fields['body_network']['value']
     assert new_uid != re_uid and networks[new_uid] == earthnetworks.network_record('RE T2', 2)
-    assert copy_.fields['neutral_network']['value'] == copy_.fields['pe_network']['value'] == new_uid
+    assert copy_.fields['neutral_network']['value'] == new_uid
     # An element inserted with a network chosen keeps it
     inserted = new('element_transformer', ref='T3')
     inserted.fields['body_network']['value'] = re_uid
@@ -273,7 +273,7 @@ def test_migration_to_version_2():
     assert [(n['name'], n['r_earth']) for n in networks.values()] == [
         ('RE T1', 2), ('RB T1', 5), ('RA B1', 10), ('RB G1', 3), ('RB G2', 0)]
     assert list(networks) == ['N1', 'N2', 'N3', 'N4', 'N5']
-    assert (_v(t, 'neutral_network'), _v(t, 'pe_network'), _v(t, 'body_network')) == ('N2', 'N2', 'N1')
+    assert (_v(t, 'neutral_network'), _v(t, 'body_network')) == ('N2', 'N1') and 'pe_network' not in t
     assert _v(b, 'earth_network') == 'N3'
     assert not {'neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm'} & set(t)
     assert not {'earth_electrode', 'r_electrode'} & set(b)
@@ -357,7 +357,7 @@ def test_migration_moves_source_busbar_electrodes():
         f = elements[trafo].fields
         assert f['neutral_earthing']['value'] == neutral
         re_uid = f['body_network']['value']
-        assert f['neutral_network']['value'] == f['pe_network']['value'] == re_uid   # Linked
+        assert f['neutral_network']['value'] == re_uid   # Linked
         assert model.earth_networks[re_uid] == earthnetworks.network_record('RE ' + trafo, value)
     # The busbar networks left the list
     assert not any(n['name'].startswith('RA B') for n in model.earth_networks.values())
@@ -572,16 +572,31 @@ def _placed(code, **values):
     return networks, element
 
 
-def test_tn_preset_puts_the_pe_on_the_neutral_network():
+def test_protective_conductors_follow_the_earthing_system():
+    """A winding has no PE field (owner, 2026-12-14): in TN the PE is on
+    the neutral's network, otherwise on the body network"""
     networks, trafo = _placed('element_transformer')
+    re_uid = trafo.fields['body_network']['value']
     rb = earthnetworks.add_network(networks, 'RB T1', 3)
     trafo.fields['neutral_network']['value'] = rb
-    values = earthnetworks.preset_values(networks, trafo, '', 'TN-S')
-    assert values == {'pe_network': rb}
-    # Already TN: nothing to change; TT keeps the networks (TT-a or TT-b)
-    trafo.fields['pe_network']['value'] = rb
+    for system, expected in (('TN-S', rb), ('TN-C', rb), ('TT', re_uid), ('IT', re_uid)):
+        trafo.fields['earthing_system']['value'] = system
+        assert earthnetworks.pe_network_of(trafo, '', networks, 'TN-S') == expected
+    trafo.fields['earthing_system']['value'] = 'TN-S'
+    trafo.fields['neutral_earthing']['value'] = constants.NEUTRAL_ISOLATED
+    assert earthnetworks.pe_network_of(trafo, '', networks, 'TN-S') == re_uid
+
+
+def test_tn_preset_puts_a_neutral_without_network_on_the_body():
+    networks, trafo = _placed('element_transformer')
+    re_uid = trafo.fields['body_network']['value']
+    rb = earthnetworks.add_network(networks, 'RB T1', 3)
+    trafo.fields['neutral_network']['value'] = rb
+    # A neutral on a network keeps it; TT keeps the networks (TT-a or TT-b)
     assert earthnetworks.preset_values(networks, trafo, '', 'TN-C') == {}
     assert earthnetworks.preset_values(networks, trafo, '', 'TT') == {}
+    trafo.fields['neutral_network']['value'] = constants.EARTH_NETWORK_NONE
+    assert earthnetworks.preset_values(networks, trafo, '', 'TN-S') == {'neutral_network': re_uid}
 
 
 @pytest.mark.parametrize('system, before, after', [

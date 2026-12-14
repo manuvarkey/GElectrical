@@ -221,7 +221,6 @@ export function useShell(client: BackendClient = useBackendClient()) {
     aiChanges: active.value?.aiChanges.length ?? 0,
     aiPanel: panels.value.showBottom && bottomTab.value === "ai",
     earthing: workspace.earthingView.value,
-    earthNetworks: workspace.networkView.value,
   }));
   const tabs = computed(() => ribbonTabs(ribbonState.value));
   // Header bar (as GEstimator): application menu, common actions, theme and help
@@ -457,9 +456,6 @@ export function useShell(client: BackendClient = useBackendClient()) {
         break;
       case "toggle-earthing":
         workspace.earthingView.value = !workspace.earthingView.value;
-        break;
-      case "toggle-earth-networks":
-        workspace.networkView.value = !workspace.networkView.value;
         break;
       case "zoom-in":
         schematic.value?.zoomStep(1);

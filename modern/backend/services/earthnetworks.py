@@ -88,9 +88,8 @@ def set_networks(ctx, networks):
 
 
 # Connection point of each network field, as shown on the overlay marks:
-# neutral earth, protective conductor earth, substation earth (body), busbar
-POINT_OF_FIELD = {'neutral_network': 'neutral', 'pe_network': 'pe', 'body_network': 'body',
-                  'earth_network': 'busbar'}
+# neutral earth, body earth (substation earth RE, generator frame), busbar
+POINT_OF_FIELD = {'neutral_network': 'neutral', 'body_network': 'body', 'earth_network': 'busbar'}
 OPEN_ENDS = {constants.RETURN_SOURCE_END: ('load',), constants.RETURN_LOAD_END: ('source',),
              constants.RETURN_NOT_CONNECTED: ('source', 'load')}
 
@@ -125,18 +124,16 @@ def _open_ends(networkmodel, ekey, element):
 
 @query('earthnetworks.overlay')
 def overlay(ctx):
-    """Earth network overlay of the project (ADR 0047 §7), from the inputs
-    only, without an analysis.
+    """Earth networks for the earthing overlay (ADR 0047 §7), from the
+    inputs only, without an analysis.
 
-    Returns ``networks`` (the list with members and a colour index),
+    Returns ``networks`` (the list with their members),
     ``marks`` (per element uid, the connection points and the network each
     is on) and ``open_ends`` (per line uid, the positions on the line's sheet
     of return conductor ends that are not connected)."""
     project = ctx.project
     networks = _listing(project)
-    colour = {item['uid']: index for index, item in enumerate(networks)}
-    for item in networks:
-        item['colour'] = colour[item['uid']]
+    listed = {item['uid'] for item in networks}
     # Step 1: connection marks of each element (fields that are in use only)
     marks = {}
     for drawing_model in project.drawing_models:
@@ -145,7 +142,7 @@ def overlay(ctx):
             for code in earthnetworks.network_field_codes(element):
                 field = element.fields[code]
                 network = field['value']
-                if not network or network not in colour or field.get('status_enable') is False:
+                if not network or network not in listed or field.get('status_enable') is False:
                     continue
                 # Three-winding transformers: '_mv'/'_lv' name the winding
                 base, winding = (code[:-3], code[-2:]) if code.endswith(('_mv', '_lv')) else (code, '')

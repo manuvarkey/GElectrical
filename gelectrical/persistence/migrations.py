@@ -299,12 +299,11 @@ def finish_v0_to_v1(project):
                 networks[rb_uid]['r_earth'] = 1/(1/share + 1/r_old) if r_old > 0 else share
                 fields['neutral_earthing']['value'] = constants.NEUTRAL_SOLID
             else:
-                # The winding's own RE becomes the electrode; neutral and
-                # protective conductors on it (*Linked*)
+                # The winding's own RE becomes the electrode; the neutral on
+                # it (*Linked*), so the protective conductors are too
                 re_uid = fields['body_network' + suffix]['value']
                 networks[re_uid]['r_earth'] = share
                 fields['neutral_network' + suffix]['value'] = re_uid
-                fields['pe_network' + suffix]['value'] = re_uid
             update_earthing_visibility(fields)
         for ekey in ekeys:
             fields = network.base_elements[ekey].fields

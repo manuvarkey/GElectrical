@@ -189,7 +189,11 @@ def positive_number(value):
 SIDE_CAPTIONS = {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}
 
 # Network fields of a source winding (+ suffix) and of a busbar
-WINDING_NETWORK_CODES = ('neutral_network', 'pe_network', 'body_network')
+# A winding's two earth terminals (owner, 2026-12-14): the neutral and the body.
+# Where its protective conductors are earthed follows from the earthing system
+# (``earthnetworks.pe_network_of``); the version 2 field ``pe_network`` is
+# no longer used.
+WINDING_NETWORK_CODES = ('neutral_network', 'body_network')
 BUSBAR_NETWORK_CODE = 'earth_network'
 
 def network_field(caption):
@@ -207,8 +211,6 @@ def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
 
     * ``neutral_earthing``: *Isolated*, *Solid* or *Impedance*.
     * ``neutral_network``: the earth network the neutral is on.
-    * ``pe_network``: the earth network of the exposed parts and protective
-      conductors at the winding's node.
     * ``body_network``: the substation earth RE: a transformer's tank and
       HV exposed parts (its HV earth), a generator's frame.
 
@@ -220,7 +222,6 @@ def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
     fields['neutral_earthing' + suffix] = get_field_dict('str', 'Neutral earthing' + side, '', constants.NEUTRAL_SOLID,
                                                          selection_list=list(values), status_inactivate=False)
     fields['neutral_network' + suffix] = network_field('Neutral earth' + side)
-    fields['pe_network' + suffix] = network_field('Protective conductor earth' + side)
     fields['body_network' + suffix] = network_field('Substation earth RE' + side)
     return fields
 

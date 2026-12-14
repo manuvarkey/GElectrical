@@ -67,21 +67,21 @@ right).
   `set_fields` in the same batch). Elements
   connect to a network by its uid: busbar `earth_network` (its exposed
   parts; empty = earthed only through the protective conductors; RA at LV,
-  RE above 1 kV); transformer and generator windings `neutral_network`,
-  `pe_network` (exposed parts and protective conductors at the winding's
-  node) and `body_network` (substation earth RE: tank and HV exposed parts,
+  RE above 1 kV); transformer and generator windings `neutral_network`
+  and `body_network` (substation earth RE: tank and HV exposed parts,
   for a two-winding transformer also the HV earth), suffix `_mv`/`_lv` on
   three-winding transformers. `neutral_earthing` is *Isolated*, *Solid* or,
   on two-winding transformers, *Impedance* (`rn_ohm`, `xn_ohm`). Neutral on
   the RE network = *linked* (arrangement a); on its own network RB =
-  separate (b); in TN the PE then starts at RB (`pe_network` = RB). Grids:
+  separate (b). The protective conductors at the winding follow the
+  system: on the neutral's network in TN, else on RE. Grids:
   `neutral_earthing` (*Isolated*, *Solid*) and `neutral_network` (RB; ideal
   for a neutral earthed at many points; counts in the grid's own zone only). A new
   element gets its own ideal RE; a copy gets copies of its networks (from
   another project too). Changing `earthing_system` with `set_fields`
   applies its preset in the same undo step: TN and TT earth an *Isolated*
-  neutral (*Solid*), IT isolates a *Solid* one, TN puts `pe_network` on the
-  neutral's network, a busbar set to `TT` gets its own electrode `RA <ref>`
+  neutral (*Solid*), IT isolates a *Solid* one, TN puts a neutral on no
+  network onto RE, a busbar set to `TT` gets its own electrode `RA <ref>`
   of 10 Ohm (enter the real RA); values given in the same `set_fields` win.
   Only that element changes (a new project default changes none). Two
   elements share an electrode by naming the same network. Enter each

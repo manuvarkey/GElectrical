@@ -47,8 +47,6 @@ export interface RibbonState {
   aiPanel?: boolean;
   /** The earthing systems overlay is shown (ADR 0037). */
   earthing?: boolean;
-  /** The earth network overlay is shown (ADR 0047). */
-  earthNetworks?: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
@@ -64,15 +62,8 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
         icon: "ground",
         pressed: !!state.earthing,
         disabled: offline,
-        tooltip: "Show the earthing system of every element (TN-S, TN-C, TN-C-S, TT, IT) and the earthing zones",
-      },
-      {
-        id: "toggle-earth-networks",
-        label: "Earth networks",
-        icon: "link",
-        pressed: !!state.earthNetworks,
-        disabled: offline,
-        tooltip: "Show which earth network each neutral, protective conductor, body and busbar is connected to",
+        tooltip:
+          "Show the earthing system of every element (TN-S, TN-C, TN-C-S, TT, IT), the earthing zones and the earth networks",
       },
     ],
   };

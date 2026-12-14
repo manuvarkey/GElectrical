@@ -396,8 +396,8 @@ rows change (validation log, 2026-12-14).
 - **Connection fields** (text fields holding a network uid, empty for
   none; their selection list is the project list, as for load profiles):
   each transformer and generator winding has `neutral_network`,
-  `pe_network` (exposed parts and protective conductors at its node) and
-  `body_network` (the substation earth RE: transformer tank and HV exposed
+  `pe_network` (exposed parts and protective conductors at its node; no
+  longer used since 2c, see below) and `body_network` (the substation earth RE: transformer tank and HV exposed
   parts, generator frame; suffix `_mv`/`_lv` on three-winding
   transformers). A busbar has `earth_network`. `neutral_body`, `re_earth`,
   `re_ohm`, `rb_earth`, `rb_ohm`, `earth_electrode` and `r_electrode` are
@@ -443,7 +443,7 @@ load). Owner review of 2026-12-14 applied (below).
 
   | Selected | Neutral earthing | Networks |
   | --- | --- | --- |
-  | TN-S, TN-C, TN-C-S (source) | *Isolated* becomes *Solid* | the winding's `pe_network` (its exposed parts and protective conductors) set to the neutral's network, so the PE starts at the neutral earth (or the neutral to the PE's, if only that is set) |
+  | TN-S, TN-C, TN-C-S (source) | *Isolated* becomes *Solid* | a neutral on no network goes onto the body network (the PE starts at the neutral; since 2c there is no `pe_network` to set) |
   | TT (source) | *Isolated* becomes *Solid* | unchanged: the neutral may share the substation earth RE (TT-a) or have its own (TT-b), IEC 60364-4-44 442 |
   | IT (source) | *Solid* becomes *Isolated*; *Impedance* stays | unchanged |
   | TT (busbar) | | own electrode `RA <ref>` of 10 Ω if the busbar has none |
@@ -494,29 +494,49 @@ load). Owner review of 2026-12-14 applied (below).
   ends* (the default), *at source end only*, *at load end only*, and the
   uncommon *Not connected* last.
 
-### 2c: earth network overlay
+### 2c: earth networks in the earthing overlay
 
-- **Query.** `earthnetworks.overlay` returns the networks (with members
-  and a colour index), the connection points in use per element and the
-  return conductor ends that are not connected, from the inputs only, like
+- **Query.** `earthnetworks.overlay` returns the networks with their
+  members, the connection points in use per element and the return
+  conductor ends that are not connected, from the inputs only, like
   `drawing.earthing`. A field that does not apply (the neutral earth of an
   isolated neutral) gives no mark.
 - **Open ends.** The source end of a line is the end towards the supply
   (`get_upstream_nodes`); a line with no path to a source gets no open-end
   mark, because its source end is not known.
-- **Drawing.** View → Overlays → *Earth networks*. Each connection point
-  gets a badge beside its element in its network's colour: **N** neutral
-  earth, **PE** protective conductor earth, **RE** substation earth,
-  **E** busbar earth (three-winding transformers add *MV*/*LV*). Busbars on
-  a network are outlined in its colour, and open return conductor ends get
-  a ring with a cross. Eight theme colours are reused after the eighth
-  network; the badge text and the hover title name the network.
-- **Panel.** Lists the networks with colour, resistance and member count;
-  a row selects the members, and a button opens the network editor. The
-  worst EPR per network is not shown yet: it needs an analysis (backlog
-  C29).
-- **Return conductor on all line types** (owner, 2026-12-14): not done in
-  2c; bus trunking has no data for an earth-return loop (backlog C28).
+- **One overlay** (owner, 2026-12-14). A first version had a separate
+  *Earth networks* overlay with a colour per network; the owner asked for
+  one simple view instead. The *Earthing* overlay loads the systems and
+  the networks together, and its panel lists the zones and then the
+  networks (resistance, member count) with a button to the network editor.
+  A row shows that zone or network alone and selects its elements:
+  - a zone hides the other zones;
+  - a network hides the zones and puts a badge, in the selection colour,
+    beside each member: **N** neutral earth, **RE** substation earth,
+    **E** busbar earth (three-winding transformers add *MV*/*LV*). The
+    themed tooltip names the network and its resistance.
+
+  Clicking the row again, *Show all zones* or Escape shows all zones.
+  Return conductor ends that are open get a ring with a cross, except
+  while a network is shown alone. One colour at a time avoids a clash
+  between system and network colours.
+- **Two earth terminals per winding** (owner, 2026-12-14). A transformer
+  or generator has a neutral terminal and a body (tank, frame) terminal,
+  not a protective conductor terminal. The field `pe_network` is removed:
+  where the protective conductors at a winding's node are earthed follows
+  from the earthing system (`earthnetworks.pe_network_of`): on the
+  neutral's network in TN with an earthed neutral (the PE starts at the
+  neutral), otherwise on the body network (the LV exposed parts of the
+  substation, IEC 60364-4-44 442). This is the rule the version 1
+  migration and the presets already stored, so migrated files and the
+  regression projects keep their results. A version 2 file saved with a
+  different `pe_network` (possible only with development builds; no
+  release wrote version 2) is read with the rule instead; the stored value
+  is ignored. A TT or IT installation further down has its own
+  electrodes on its busbars. The TN preset now puts a neutral on no
+  network onto the body network.
+- **Not done:** the worst EPR per network (backlog C29); the return
+  conductor choice on all line types (backlog C28).
 
 ## Consequences
 

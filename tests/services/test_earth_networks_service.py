@@ -49,7 +49,7 @@ def test_removed_network_clears_its_connections(runtime):
              if item['uid'] != body]
     runtime.call('earthnetworks.set', {'networks': items})
     fields = _fields(runtime, trafo['uid'])
-    assert fields['body_network'] == fields['neutral_network'] == fields['pe_network'] == ''
+    assert fields['body_network'] == fields['neutral_network'] == ''
     runtime.call('history.undo')
     assert _fields(runtime, trafo['uid'])['body_network'] == body
 
@@ -64,7 +64,7 @@ def test_earthing_system_presets_on_a_source(runtime):
     runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'IT'}})
     fields = _fields(runtime, uid)
     assert fields['neutral_earthing'] == 'Isolated'
-    assert fields['pe_network'] == start['pe_network']
+    assert fields['neutral_network'] == start['neutral_network']
     # TN-S: earthed again, PE on the neutral's network
     result = runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'TN-S'}})
     assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
@@ -139,12 +139,9 @@ def test_overlay_marks_connections_and_open_return_ends(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     trafo = _element(runtime, 'element_transformer')
     data = runtime.call('earthnetworks.overlay')
-    colours = [item['colour'] for item in data['networks']]
-    assert colours == list(range(len(colours)))
     fields = _fields(runtime, trafo['uid'])
     points = {mark['point']: mark['network'] for mark in data['marks'][trafo['uid']]}
-    assert points == {'neutral': fields['neutral_network'], 'pe': fields['pe_network'],
-                      'body': fields['body_network']}
+    assert points == {'neutral': fields['neutral_network'], 'body': fields['body_network']}
     assert data['open_ends'] == {}
     # A cable connected at its source end only: its load end is open
     sheet = first_sheet(runtime)

@@ -180,21 +180,10 @@
             <g :transform="node.transform"><SceneLayers :layers="node.layers" /></g>
           </g>
         </g>
-        <g v-if="networks" class="sch-networks" aria-hidden="true" data-testid="earth-network-overlay">
-          <!-- Earth networks (ADR 0047): a busbar is outlined in its
-               network's colour; each connection point gets a labelled badge
-               beside its element; open return conductor ends get a ring -->
-          <rect
-            v-for="bar in networkBusbars"
-            :key="`b${bar.id}`"
-            class="sch-network-bar"
-            :x="bar.box[0] - 3"
-            :y="bar.box[1] - 3"
-            :width="bar.box[2] + 6"
-            :height="bar.box[3] + 6"
-            rx="3"
-            :style="{ color: bar.color }"
-          />
+        <g v-if="earthing && networks" class="sch-networks" aria-hidden="true" data-testid="earth-network-overlay">
+          <!-- Earth networks (ADR 0047): with one network shown, a badge
+               beside each of its members names the connection point; open
+               return conductor ends get a ring otherwise -->
           <g
             v-for="badge in networkBadges"
             :key="badge.key"
@@ -203,7 +192,6 @@
             :data-network="badge.network"
             :data-tooltip-heading="badge.heading"
             :data-tooltip="badge.detail"
-            :style="{ color: badge.color }"
           >
             <rect :x="badge.x" :y="badge.y" :width="badge.width" height="10" rx="2" />
             <text :x="badge.x + badge.width / 2" :y="badge.y + 7.5">{{ badge.label }}</text>
@@ -308,8 +296,8 @@ import {
 } from "../schematic/tools";
 import type { Point, SceneElement } from "../schematic/types";
 import type { BackendScene, EarthingElement, EarthNetworkOverlay, FloatingScene } from "../services/types";
-import { networkColor, networkPointLabel, networkPointName } from "../earthNetworks";
-import { EARTHING_STYLES, earthingDisplay, earthingStyle, type EarthingStyle } from "../earthing";
+import { networkPointLabel, networkPointName } from "../earthNetworks";
+import { EARTHING_STYLES, earthingDisplay, earthingStyle, type EarthingFocus, type EarthingStyle } from "../earthing";
 import { viewSize } from "../viewState";
 
 const props = withDefaults(
@@ -322,10 +310,20 @@ const props = withDefaults(
     highlight?: boolean;
     /** Earthing system per element uid (ADR 0037); null hides the earthing overlay. */
     earthing?: Record<string, EarthingElement> | null;
-    /** Earth network overlay (ADR 0047); null hides it. */
+    /** Earth networks of the earthing overlay (ADR 0047). */
     networks?: EarthNetworkOverlay | null;
+    /** A zone or network shown alone in the earthing overlay; null shows all zones. */
+    earthingFocus?: EarthingFocus | null;
   }>(),
-  { floating: null, showGrid: true, initialView: null, highlight: false, earthing: null, networks: null },
+  {
+    floating: null,
+    showGrid: true,
+    initialView: null,
+    highlight: false,
+    earthing: null,
+    networks: null,
+    earthingFocus: null,
+  },
 );
 const selection = defineModel<string[]>("selection", { default: () => [] });
 const tool = defineModel<EditorTool>("tool", { default: () => ({ mode: "select" }) });
@@ -356,12 +354,14 @@ const EARTH_EDGE = 1.5;
 /** Earthing regions of the sheet, drawn under the symbols (ADR 0037): the boxes of their elements. */
 const earthingRegions = computed(() => {
   const earthing = props.earthing;
-  if (!earthing) return [];
+  const focus = props.earthingFocus;
+  // A network shown alone hides the zones; a zone shown alone hides the others
+  if (!earthing || focus?.kind === "network") return [];
   const regions = new Map<string, { key: string; style: EarthingStyle; boxes: [number, number, number, number][] }>();
   for (const element of props.scene.elements) {
     const entry = earthing[element.id];
     const style = earthingStyle(entry?.system);
-    if (!entry || !style) continue;
+    if (!entry || !style || (focus?.kind === "zone" && entry.region !== focus.index)) continue;
     const key = entry.region === null ? `s${style.slug}` : String(entry.region);
     let region = regions.get(key);
     if (!region) regions.set(key, (region = { key, style, boxes: [] }));
@@ -377,27 +377,20 @@ const earthingRegions = computed(() => {
     return { ...region, extent: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } };
   });
 });
-/** Earth network overlay (ADR 0047 §7): busbar outlines, connection badges and open return ends. */
-const networkInfo = computed(() => new Map((props.networks?.networks ?? []).map((item) => [item.uid, item])));
-const networkBusbars = computed(() => {
-  const overlay = props.networks;
-  if (!overlay) return [];
-  return props.scene.elements.flatMap((element) => {
-    const mark = overlay.marks[element.id]?.find((item) => item.point === "busbar");
-    const network = mark && networkInfo.value.get(mark.network);
-    return network ? [{ id: element.id, box: element.bbox, color: networkColor(network.colour) }] : [];
-  });
+/** Earth networks (ADR 0047 §7): badges of the network shown alone, and open return ends. */
+const shownNetwork = computed(() => {
+  const focus = props.earthingFocus;
+  return focus?.kind === "network" ? (props.networks?.networks.find((item) => item.uid === focus.uid) ?? null) : null;
 });
 const networkBadges = computed(() => {
   const overlay = props.networks;
-  if (!overlay) return [];
+  const network = shownNetwork.value;
+  if (!overlay || !network) return [];
   const badges = [];
   for (const element of props.scene.elements) {
-    const marks = overlay.marks[element.id] ?? [];
+    const marks = (overlay.marks[element.id] ?? []).filter((mark) => mark.network === network.uid);
     const [x, y, w] = element.bbox;
     for (const [index, mark] of marks.entries()) {
-      const network = networkInfo.value.get(mark.network);
-      if (!network) continue;
       const label = networkPointLabel(mark);
       badges.push({
         key: `${element.id}-${index}`,
@@ -406,7 +399,6 @@ const networkBadges = computed(() => {
         label,
         heading: networkPointName(mark),
         detail: `${network.name}, ${network.r_earth ? `${network.r_earth} Ω` : "ideal earth (0 Ω)"}`,
-        color: networkColor(network.colour),
         // Beside the element's right edge, one row per connection point
         x: x + Math.max(w, 0) + 3,
         y: y + index * 12,
@@ -418,7 +410,7 @@ const networkBadges = computed(() => {
 });
 const networkOpenEnds = computed(() => {
   const overlay = props.networks;
-  if (!overlay) return [];
+  if (!overlay || shownNetwork.value) return [];
   return props.scene.elements.flatMap((element) =>
     (overlay.open_ends[element.id] ?? []).map((at, index) => ({ key: `${element.id}-${index}`, at })),
   );
@@ -916,11 +908,8 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-host--highlight .sch-node--selected :deep(*) {
   color: var(--eui-schematic-warning);
 }
-.sch-network-bar {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  opacity: 0.9;
+.sch-network-badge {
+  color: var(--eui-schematic-selected);
 }
 .sch-network-badge rect {
   fill: var(--eui-schematic-background);

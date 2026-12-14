@@ -9,6 +9,9 @@ import type { EarthingData, EarthingSystem } from "./services/types";
 export type EarthingDisplay = "fill" | "hatch";
 export const earthingDisplay = ref<EarthingDisplay>("fill");
 
+/** What the earthing overlay shows alone: one zone (its index in `EarthingData.zones`) or one earth network. */
+export type EarthingFocus = { kind: "zone"; index: number } | { kind: "network"; uid: string };
+
 export interface EarthingStyle {
   system: EarthingSystem;
   /** CSS class suffix and pattern id part. */

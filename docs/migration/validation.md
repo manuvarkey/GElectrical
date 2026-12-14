@@ -2804,3 +2804,20 @@ return conductor list order.
   `earth_networks` key, and a "Neutral earth" report row per grid. No
   calculated value moved (power flow, short circuit, results, node results,
   rules identical). Baseline update awaits owner approval.
+
+### Two earth terminals per winding; one earthing overlay (owner, 2026-12-14)
+
+- `pe_network` removed from transformer and generator windings; the
+  protective conductors follow the system (`pe_network_of`: TN, neutral's
+  network; otherwise the body network). The earth network overlay merged
+  into the earthing overlay (a zone or network shown alone).
+- Engine tests: 708 passed, 24 xfailed. Service tests (report baseline
+  comparisons deselected): 240 passed, 13 skipped.
+- Frontend: format check, typecheck, build pass; modern unit tests 44
+  passed; `e2e/earthing.spec.ts` 3 passed; screenshots checked.
+- Baseline capture compared with the capture before this change: no
+  result file differs (power flow, short circuit, results, node results,
+  rules for all 18 projects). Stored files differ: model.json and d8.json
+  (the field and its selection list gone), undo.json, and report.txt (the
+  "Protective conductor earth" row gone, 6 projects). These add to the
+  stored-baseline update that awaits owner approval.
