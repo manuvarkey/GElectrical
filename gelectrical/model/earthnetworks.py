@@ -187,9 +187,18 @@ def next_uid(networks):
 
 
 def add_network(networks, name, r_earth=0.0):
-    """Add a network to the list ``networks`` (changed in place); returns its uid"""
+    """Add a network to the list ``networks`` (changed in place); returns its uid.
+
+    Used for new, pasted and preset networks. The name is made unique with a
+    number ('RA B? 2'): an element not yet numbered has a reference such as
+    'B?', so names taken from references can repeat."""
+    names = {record['name'] for record in networks.values()}
+    unique, count = name, 1
+    while unique in names:
+        count += 1
+        unique = '%s %d' % (name, count)
     uid = next_uid(networks)
-    networks[uid] = network_record(name, r_earth)
+    networks[uid] = network_record(unique, r_earth)
     return uid
 
 

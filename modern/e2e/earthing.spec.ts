@@ -4,7 +4,7 @@
 // and zones card with the fill/hatch switch, and the inspector row with the
 // origin; zones select their elements.
 import { expect, test } from "@playwright/test";
-import { openProject, ribbon, startApp, statusBar } from "./harness";
+import { activeSession, backend, openProject, ribbon, startApp, statusBar } from "./harness";
 
 test("earthing overlay, zones and origin", async ({ page }) => {
   await startApp(page);
@@ -80,16 +80,28 @@ test("earth network editor", async ({ page }) => {
   await expect(table).toHaveCount(0);
 });
 
-test("earth network overlay", async ({ page }) => {
+test("earth network overlay", async ({ page, request }) => {
   await startApp(page);
   await openProject(page, "tests/projects/cov_earthing.gepro");
+  // A busbar set to TT gets an electrode of its own
+  const session = await activeSession(request);
+  const b1 = await page.locator('.sch-element[aria-label*="B1"]').first().getAttribute("data-id");
+  await backend(request, "drawing.set_fields", { uids: [b1], values: { earthing_system: "TT" } }, session);
   await ribbon(page, "View", "toggle-earth-networks");
   const overlay = page.getByTestId("earth-network-overlay");
   await expect(overlay).toBeVisible();
+  // The busbar is outlined in its network's colour, not filled
+  const bar = overlay.locator(".sch-network-bar");
+  await expect(bar).toHaveCount(1);
+  expect(await bar.evaluate((node) => getComputedStyle(node).fill)).toBe("none");
   // T1 has its neutral, protective conductor and substation earth marked
   for (const point of ["neutral", "pe", "body"]) {
     await expect(overlay.locator(`.sch-network-badge[data-point="${point}"]`).first()).toBeAttached();
   }
+  // Themed tooltip on a badge: the connection point and its network
+  await overlay.locator('.sch-network-badge[data-point="busbar"]').hover();
+  await expect(page.getByRole("tooltip")).toContainText("Busbar earth");
+  await expect(page.getByRole("tooltip")).toContainText("10 Ω");
   const panel = page.getByTestId("earth-network-panel");
   const first = panel.getByRole("button", { name: /^Select the \d+ elements on / }).first();
   await first.click();

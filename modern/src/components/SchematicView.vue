@@ -201,14 +201,21 @@
             class="sch-network-badge"
             :data-point="badge.point"
             :data-network="badge.network"
+            :data-tooltip-heading="badge.heading"
+            :data-tooltip="badge.detail"
             :style="{ color: badge.color }"
           >
-            <title>{{ badge.title }}</title>
             <rect :x="badge.x" :y="badge.y" :width="badge.width" height="10" rx="2" />
             <text :x="badge.x + badge.width / 2" :y="badge.y + 7.5">{{ badge.label }}</text>
           </g>
-          <g v-for="end in networkOpenEnds" :key="end.key" class="sch-network-open" data-testid="open-return-end">
-            <title>Return conductor not connected at this end</title>
+          <g
+            v-for="end in networkOpenEnds"
+            :key="end.key"
+            class="sch-network-open"
+            data-testid="open-return-end"
+            data-tooltip-heading="Return conductor open"
+            data-tooltip="The return conductor (armour, sheath or protective conductor) is not connected at this end."
+          >
             <circle :cx="end.at[0]" :cy="end.at[1]" r="5" />
             <path :d="`M ${end.at[0] - 3} ${end.at[1] - 3} l 6 6 M ${end.at[0] + 3} ${end.at[1] - 3} l -6 6`" />
           </g>
@@ -397,7 +404,8 @@ const networkBadges = computed(() => {
         point: mark.point,
         network: mark.network,
         label,
-        title: `${networkPointName(mark)}: ${network.name}`,
+        heading: networkPointName(mark),
+        detail: `${network.name}, ${network.r_earth ? `${network.r_earth} Ω` : "ideal earth (0 Ω)"}`,
         color: networkColor(network.colour),
         // Beside the element's right edge, one row per connection point
         x: x + Math.max(w, 0) + 3,
@@ -908,7 +916,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-host--highlight .sch-node--selected :deep(*) {
   color: var(--eui-schematic-warning);
 }
-.sch-host--highlight .sch-network-bar {
+.sch-network-bar {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
@@ -927,10 +935,12 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .sch-network-open {
   fill: none;
+  /* The ring is hollow: hovering inside it still shows its tooltip */
+  pointer-events: all;
   stroke: var(--eui-schematic-warning);
   stroke-width: 1.5;
 }
-.sch-selection rect {
+.sch-host--highlight .sch-selection rect {
   stroke: var(--eui-schematic-warning);
 }
 .sch-junctions {

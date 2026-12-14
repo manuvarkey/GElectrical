@@ -630,3 +630,14 @@ def test_earthed_neutral_without_network_is_listed():
     assert result[er.NO_NETWORK]['fail'] == {k['T1']}
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     assert er.NO_NETWORK not in rules(net, net.build())
+
+
+def test_new_network_names_are_unique():
+    """Elements not yet numbered share a reference ('B?'): the networks made
+    for them get numbered names"""
+    from gelectrical.model import earthnetworks
+    networks = {}
+    first = earthnetworks.add_network(networks, 'RA B?', 10)
+    second = earthnetworks.add_network(networks, 'RA B?', 10)
+    third = earthnetworks.add_network(networks, 'RA B?', 10)
+    assert [networks[uid]['name'] for uid in (first, second, third)] == ['RA B?', 'RA B? 2', 'RA B? 3']
