@@ -2848,3 +2848,15 @@ styled as a filled designation block and an outlined network name.
 font size, an LV TT busbar gets RA). Frontend: format check, typecheck
 pass; modern unit tests 44 passed; `e2e/earthing.spec.ts` 3 passed;
 screenshot checked. No engine change; no result moved.
+
+### Bus trunking earth return (ADR 0047 2d, 2026-12-14)
+
+Engine tests for the split section, the return conductor choice, the
+earth return zero sequence, one-end metallic loop and resistivity
+changes (`tests/engine/test_returnpath.py`). Full suite: 1001 passed,
+13 skipped, 24 xfailed, 4 failed: the stored model and report of the two
+projects with bus trunking (`sample__sample`, `cov_radial_lv`), which
+now hold the new fields *Width W*, *Height H* (0 mm) and *Return
+conductor*. Baseline capture: results identical within tolerance on all
+18 projects. Constructed before/after values in ADR 0047 section 2d.
+Baseline update for the stored model and report awaits owner approval.
