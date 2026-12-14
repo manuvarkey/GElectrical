@@ -672,10 +672,12 @@ and H at 0 (today) and at 130 × 130 mm.
   return zero sequence (r0g, x0g) and `metallic_values` follow the return
   conductor choice; they are recalculated when the project settings
   change.
-- Library: columns `width_mm`, `height_mm`. Filled for the SCP Al rows
-  630–4000 A from the catalogue sheet the owner supplied (130 × 130 up to
-  1250 A, then 130 × 170, 130 × 220, 130 × 380, 130 × 440, 130 × 480);
-  5000 A, SCP Cu and Medium Rating stay 0 until confirmed.
+- Library: columns `width_mm`, `height_mm`, filled from the maker's
+  catalogue the owner supplied (Legrand busbar catalogue, pages 70 and
+  131–132): Medium Rating Al 160–315 A and Cu 250–400 A 75 × 196,
+  Al 400–1000 A and Cu 630–1000 A 135 × 196; SCP Al 630–4000 A and SCP Cu
+  800–5000 A 130 × 130 to 130 × 480 as published. SCP Al 5000 A and SCP Cu
+  6300 A have no published dimensions (transport-only versions) and stay 0.
 - Tooltips: *Xp-pe* is the phase to PE loop reactance (it read
   "inductance of the PE").
 - Regression baseline: results identical within tolerance on all 18
