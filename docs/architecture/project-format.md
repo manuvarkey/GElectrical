@@ -109,6 +109,10 @@ missing keys keep defaults. This is the de facto migration mechanism.
    `GELECTRICAL_FILE_REFERENCE_VER_2`), a migration function in
    `gelectrical/persistence/migrations.py` (as `migrate_v0_to_v1`, section 4.1),
    tests on all sample files and an ADR. Old versions stay loadable indefinitely.
+   The reference for migrations is the last release, v1.1 (2023-10-16,
+   `VER_0`; owner, 2026-12-14): files saved by a released version must
+   open. `VER_1` and later versions written only by development builds are
+   steps of the migration chain, not references of their own.
 4. Element `code`s are permanent. A renamed class keeps its `code`; a retired
    element keeps a loader that maps it to a replacement with documented semantics.
 5. Field codes and value semantics are permanent. A changed meaning requires a

@@ -194,6 +194,12 @@ connections. Old field codes stay readable by the migration (AGENTS.md
 rule 4). The first implementation phase must give **identical results**
 on every baseline project.
 
+**Reference: the last release, v1.1** (owner, 2026-12-14). Files saved by
+GElectrical v1.1 (2023-10-16, `GELECTRICAL_FILE_REFERENCE_VER_0`) are the
+files the migration must open, through `migrate_v0_to_v1` and then the new
+step. `VER_1` (ADR 0043) was never released; it is an intermediate step of
+the chain, not a compatibility reference of its own.
+
 | Today | Earth networks |
 | --- | --- |
 | Transformer RE (*Electrode*, R) | Network `RE <ref>` (R); HV earth and body on it |
