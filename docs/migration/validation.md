@@ -2770,3 +2770,20 @@ result change on stored projects.
 | `tests/services/mcp_tools.json` | Reviewed: `get_topology` and `batch` descriptions, `edit_earth_networks` in the batch tool list; tools/list 8962 characters (budget 9000) |
 | `--write-docs`, `--write-schemas` | No change |
 | Not run | `npm run check`, `npm run e2e` (no frontend change), `headless` on sample files (no result change expected; the baseline covers the stored projects) |
+
+### Owner review of phase 2b (2026-12-14)
+
+No "not given" resistance (added electrodes are 10 Ohm); a selected
+earthing system changes that element only; the grid neutral is on an earth
+network (`Electrode`/`rb_ohm` migrated); the earth network editor; cable
+return conductor list order.
+
+| Check | Result |
+| --- | --- |
+| `baseline-capture --out` (all 18 projects) against the stored baseline | No calculated value moved: `pf`, `sc`, `results.json`, `node_results.json`, `topology.json`, `curves.json`, `rules.json` identical on every project. Differences: `model.json` (grid `rb_ohm` removed, `neutral_network` added; grid networks `RB <ref>` in the network list, which renumbers the later uids), `d8.json`, `undo.json` (field paths), `report.txt` (a "Neutral earth: RB G1 (ideal)" row per grid, 10 projects). Drawing rasters reported, not checked, as usual |
+| `pytest tests/engine` | 706 passed, 24 xfailed |
+| Services and MCP tests touched (`test_earth_networks_service`, `test_mcp`, `test_properties`, `test_services`, earthing service tests) | All passed |
+| `npm run format:check`, `typecheck`, `build`; modern unit tests | Passed (44 tests) |
+| `e2e/earthing.spec.ts` (local config using the installed Chromium) | 2 passed, including the new earth network editor test |
+| Not run | EngineeringUI browser tests (their Chromium build is not installed here; EngineeringUI unchanged); the full `pytest tests` after these changes; baseline update (owner approval pending) |
+
