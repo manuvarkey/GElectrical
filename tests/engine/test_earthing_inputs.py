@@ -115,10 +115,16 @@ def test_new_and_pasted_elements_get_their_own_networks():
     copy_ = new('element_transformer', ref='T2')
     for code in earthnetworks.network_field_codes(copy_):
         copy_.fields[code]['value'] = trafo.fields[code]['value']
+    copy_.clipboard_networks = {}   # a paste
     earthnetworks.assign_networks(networks, copy_)
     new_uid = copy_.fields['body_network']['value']
     assert new_uid != re_uid and networks[new_uid] == earthnetworks.network_record('RE T2', 2)
     assert copy_.fields['neutral_network']['value'] == copy_.fields['pe_network']['value'] == new_uid
+    # An element inserted with a network chosen keeps it
+    inserted = new('element_transformer', ref='T3')
+    inserted.fields['body_network']['value'] = re_uid
+    earthnetworks.assign_networks(networks, inserted)
+    assert inserted.fields['body_network']['value'] == re_uid
 
 
 def test_neutral_impedance_goes_to_pandapower_only_when_selected():
