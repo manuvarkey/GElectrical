@@ -509,11 +509,14 @@ load). Owner review of 2026-12-14 applied (below).
   one simple view instead. The *Earthing* overlay loads the systems and
   the networks together, and its panel lists the zones and then the
   networks (resistance, member count) with a button to the network editor.
-  Each connection point has a badge beside its element naming the point
-  and its network ("N: RB T1"; **N** neutral earth, **RE** substation
-  earth, **E** busbar earth; three-winding transformers add *MV*/*LV*), so
-  the networks read without colour; the themed tooltip adds the
-  resistance. A row shows that item alone, without changing the selection:
+  Each connection point has a badge beside its element: its standard
+  designation on a filled block, then its network ("RB | RB T1"; **RB**
+  system earth at a source neutral, **RE** substation earth at a source
+  body or an HV busbar, **RA** installation earth at an LV busbar, by the
+  zone's source voltage; *E* when that voltage is unknown; three-winding
+  transformers add *MV*/*LV*), so the networks read without colour. The
+  backend gives the designation and the text size (the title block
+  caption size); the themed tooltip adds the resistance. A row shows that item alone, without changing the selection:
   - a zone hides the other zones, and the badges and the network list keep
     only the networks of that zone;
   - a network hides the zones and keeps only its badges, in the selection

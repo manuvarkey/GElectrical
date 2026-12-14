@@ -2838,3 +2838,13 @@ Rows no longer select; all earth network badges shown with the zones
 width. Frontend: format check, typecheck, build pass; modern unit tests 44
 passed; `e2e/earthing.spec.ts` 3 passed (checks the panel width does not
 change); screenshots checked. No engine change.
+
+### Earth network badges (owner, 2026-12-14)
+
+Badges use the standard designations RB/RE/RA (from the backend:
+neutral, body, busbar by zone voltage) at the title block caption size,
+styled as a filled designation block and an outlined network name.
+`tests/services/test_earth_networks_service.py` 8 passed (designations,
+font size, an LV TT busbar gets RA). Frontend: format check, typecheck
+pass; modern unit tests 44 passed; `e2e/earthing.spec.ts` 3 passed;
+screenshot checked. No engine change; no result moved.

@@ -123,7 +123,8 @@
         </li>
       </ul>
       <p class="earth-panel__note">
-        Badges: <b>N</b> neutral earth · <b>RE</b> substation earth · <b>E</b> busbar earth, then the network
+        Badges: <b>RB</b> system earth (neutral) · <b>RE</b> substation earth · <b>RA</b> installation earth, then the
+        network
       </p>
       <p v-if="hasOpenEnds && focus?.kind !== 'network'" class="earth-panel__note">
         <span class="earth-panel__open" aria-hidden="true">⊗</span> return conductor open at this end

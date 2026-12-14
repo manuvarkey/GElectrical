@@ -140,8 +140,18 @@ def test_overlay_marks_connections_and_open_return_ends(runtime):
     trafo = _element(runtime, 'element_transformer')
     data = runtime.call('earthnetworks.overlay')
     fields = _fields(runtime, trafo['uid'])
-    points = {mark['point']: mark['network'] for mark in data['marks'][trafo['uid']]}
-    assert points == {'neutral': fields['neutral_network'], 'body': fields['body_network']}
+    points = {mark['point']: (mark['designation'], mark['network']) for mark in data['marks'][trafo['uid']]}
+    assert points == {'neutral': ('RB', fields['neutral_network']), 'body': ('RE', fields['body_network'])}
+    assert data['font_size'] > 0
+    # An LV busbar's own electrode is RA (IEC 60364-4-44 442)
+    sheet_elements = runtime.call('drawing.sheet', {'sheet': first_sheet(runtime)})['elements']
+    busbar = next(e for e in sheet_elements if e['code'] == 'element_busbar'
+                  and runtime.call('earthnetworks.overlay')['marks'].get(e['uid']) is None)
+    runtime.call('drawing.set_fields', {'uids': [busbar['uid']], 'values': {'earthing_system': 'TT'}})
+    mark = runtime.call('earthnetworks.overlay')['marks'][busbar['uid']][0]
+    assert (mark['point'], mark['designation']) == ('busbar', 'RA')
+    runtime.call('history.undo')
+    data = runtime.call('earthnetworks.overlay')
     assert data['open_ends'] == {}
     # A cable connected at its source end only: its load end is open
     sheet = first_sheet(runtime)

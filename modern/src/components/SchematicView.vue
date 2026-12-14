@@ -195,8 +195,32 @@
             :data-tooltip-heading="badge.heading"
             :data-tooltip="badge.detail"
           >
-            <rect :x="badge.x" :y="badge.y" :width="badge.width" height="10" rx="2" />
-            <text :x="badge.x + badge.width / 2" :y="badge.y + 7.5">{{ badge.label }}</text>
+            <!-- Two-part tag: the designation on a filled block, then the network name -->
+            <rect
+              class="sch-network-badge__frame"
+              :x="badge.x"
+              :y="badge.y"
+              :width="badge.width"
+              :height="badge.height"
+              :rx="badge.height / 4"
+            />
+            <path class="sch-network-badge__tag" :d="badge.tagPath" />
+            <text
+              class="sch-network-badge__designation"
+              :x="badge.x + badge.tagWidth / 2"
+              :y="badge.y + badge.baseline"
+              :font-size="badge.fontSize"
+            >
+              {{ badge.designation }}
+            </text>
+            <text
+              class="sch-network-badge__name"
+              :x="badge.x + badge.tagWidth + badge.pad"
+              :y="badge.y + badge.baseline"
+              :font-size="badge.fontSize"
+            >
+              {{ badge.name }}
+            </text>
           </g>
           <g
             v-for="end in networkOpenEnds"
@@ -401,19 +425,40 @@ const networkBadges = computed(() => {
     for (const [index, mark] of marks.entries()) {
       const network = networkByUid.value.get(mark.network);
       if (!network) continue;
-      // The point and the network, so badges read without colour: "N: RB T1"
-      const label = `${networkPointLabel(mark)}: ${network.name}`;
+      // The standard designation and the network, so badges read without colour: "RB | RB T1".
+      // Text is the title block caption size; widths are estimated from it (no text measuring in SVG).
+      const designation = networkPointLabel(mark);
+      const fontSize = overlay.font_size;
+      const pad = fontSize * 0.45;
+      const height = fontSize * 1.5;
+      const charWidth = fontSize * 0.62;
+      const tagWidth = designation.length * charWidth + 2 * pad;
+      const width = tagWidth + network.name.length * charWidth * 0.92 + 2 * pad;
+      const bx = x + Math.max(w, 0) + 3;
+      const by = y + index * (height + 2);
+      const r = height / 4;
       badges.push({
         key: `${element.id}-${index}`,
         point: mark.point,
         network: mark.network,
-        label,
+        label: `${designation}: ${network.name}`,
+        designation,
+        name: network.name,
         heading: networkPointName(mark),
         detail: `${network.name}, ${network.r_earth ? `${network.r_earth} Ω` : "ideal earth (0 Ω)"}`,
         // Beside the element's right edge, one row per connection point
-        x: x + Math.max(w, 0) + 3,
-        y: y + index * 12,
-        width: 5 + 4.3 * label.length,
+        x: bx,
+        y: by,
+        width,
+        height,
+        tagWidth,
+        pad,
+        fontSize,
+        baseline: height / 2 + fontSize * 0.36,
+        // Filled left block with rounded outer corners and a square inner edge
+        tagPath:
+          `M${bx + tagWidth},${by} H${bx + r} A${r},${r} 0 0 0 ${bx},${by + r} ` +
+          `V${by + height - r} A${r},${r} 0 0 0 ${bx + r},${by + height} H${bx + tagWidth} Z`,
       });
     }
   }
@@ -926,16 +971,26 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-network-badge--shown {
   color: var(--eui-schematic-selected);
 }
-.sch-network-badge rect {
+.sch-network-badge__frame {
   fill: var(--eui-schematic-background);
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1;
+}
+.sch-network-badge__tag {
+  fill: currentColor;
 }
 .sch-network-badge text {
-  fill: currentColor;
-  font-size: 7px;
+  dominant-baseline: auto;
+  font-family: var(--eui-font-family, sans-serif);
+}
+.sch-network-badge__designation {
+  fill: var(--eui-schematic-background);
   font-weight: 700;
   text-anchor: middle;
+}
+.sch-network-badge__name {
+  fill: currentColor;
+  text-anchor: start;
 }
 .sch-network-open {
   fill: none;

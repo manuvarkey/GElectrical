@@ -96,7 +96,10 @@ test("earthing overlay shows one zone or one earth network alone", async ({ page
   const networks = panel.getByTestId("earth-network-list").getByRole("button");
   const badges = page.getByTestId("earth-network-overlay").locator(".sch-network-badge");
   // Everything: all zones and a badge per connection point, naming its network
-  await expect(badges.filter({ hasText: "E: RA B1" })).toHaveCount(1);
+  // The LV busbar earth carries the installation earth designation RA
+  const busbarBadge = badges.filter({ has: page.locator(".sch-network-badge__name", { hasText: "RA B1" }) });
+  await expect(busbarBadge).toHaveCount(1);
+  await expect(busbarBadge.locator(".sch-network-badge__designation")).toHaveText("RA");
   const allBadges = await badges.count();
   const allNetworks = await networks.count();
   const width = (await panel.boundingBox())!.width;

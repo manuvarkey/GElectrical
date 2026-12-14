@@ -4,25 +4,20 @@
 // (`earthnetworks.overlay`); nothing is worked out here.
 import type { EarthNetworkMark } from "./services/types";
 
-const POINT_LABELS: Record<EarthNetworkMark["point"], string> = {
-  neutral: "N",
-  body: "RE",
-  busbar: "E",
-};
-
 const POINT_NAMES: Record<EarthNetworkMark["point"], string> = {
-  neutral: "Neutral earth",
-  body: "Substation earth RE",
+  neutral: "System earth (neutral)",
+  body: "Substation earth (body)",
   busbar: "Busbar earth",
 };
 
-/** Short badge text: `N`, `RE`, `E`; a three-winding transformer adds the winding (`LV N`). */
+/** Badge designation from the backend: RB, RE or RA; "E" when the voltage is unknown. A three-winding transformer adds the winding (`LV RB`). */
 export function networkPointLabel(mark: EarthNetworkMark): string {
-  const label = POINT_LABELS[mark.point];
+  const label = mark.designation ?? "E";
   return mark.winding ? `${mark.winding.toUpperCase()} ${label}` : label;
 }
 
 export function networkPointName(mark: EarthNetworkMark): string {
   const name = POINT_NAMES[mark.point];
-  return mark.winding ? `${name} (${mark.winding.toUpperCase()} winding)` : name;
+  const designation = mark.designation ? ` ${mark.designation}` : "";
+  return mark.winding ? `${name}${designation} (${mark.winding.toUpperCase()} winding)` : `${name}${designation}`;
 }

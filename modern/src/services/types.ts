@@ -325,6 +325,8 @@ export interface EarthNetworkMark {
   point: "neutral" | "body" | "busbar";
   /** Winding of a three-winding transformer ("mv" or "lv"); "" otherwise. */
   winding: string;
+  /** Standard designation of the earth: RB system earth, RE substation earth, RA installation earth; null if the voltage is unknown. */
+  designation: string | null;
   network: string;
 }
 
@@ -336,6 +338,8 @@ export interface EarthNetworkOverlay {
   marks: Record<string, EarthNetworkMark[]>;
   /** Return conductor ends that are not connected, per line uid: positions on the line's sheet. */
   open_ends: Record<string, [number, number][]>;
+  /** Badge text size in drawing units: the title block caption size. */
+  font_size: number;
 }
 
 /** earthnetworks.set entry: no uid for a new network. */
