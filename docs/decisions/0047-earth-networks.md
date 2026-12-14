@@ -516,7 +516,9 @@ load). Owner review of 2026-12-14 applied (below).
   zone's source voltage; *E* when that voltage is unknown; three-winding
   transformers add *MV*/*LV*), so the networks read without colour. The
   backend gives the designation and the text size (the Graph Font
-  caption size); the themed tooltip adds the resistance. A row shows that item alone, without changing the selection:
+  program setting, whose typeface the badges also use); the themed
+  tooltip adds the resistance. A row shows that item alone, without
+  changing the selection:
   - a zone hides the other zones, and the badges and the network list keep
     only the networks of that zone;
   - a network hides the zones and keeps only its badges, in the selection
