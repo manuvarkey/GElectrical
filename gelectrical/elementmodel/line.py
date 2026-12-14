@@ -1666,6 +1666,17 @@ Creates a bus trunking element with known parameters.
                                                           alter_structure=True)
         self.fields['i_cw_pe'] = self.get_field_dict('float', 'Icw PE (1s)', 'kA', 0,
                                                           alter_structure=True)
+        # Outside dimensions (ADR 0047 section 2d): they set how strongly a
+        # current in the ground couples with the conductors. 0 = not known:
+        # the PE then counts as connected at both ends, without earth coupling.
+        self.fields['width_mm'] = self.get_field_dict('float', 'Width W', 'mm', 0,
+                                                      alter_structure=True)
+        self.fields['height_mm'] = self.get_field_dict('float', 'Height H', 'mm', 0,
+                                                       alter_structure=True)
+        # Return conductor (as on cables), offered once W and H are known
+        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
+                                                              selection_list=list(constants.RETURN_VALUES),
+                                                              alter_structure=True, status_enable=False)
         self.text_model = [[(4,1), "${ref}", True],
                            [(4,None), "${designation}", True],
                            [(4,None), "${int(length_km*1000)}m", True],
@@ -1677,8 +1688,69 @@ Creates a bus trunking element with known parameters.
         """Bus trunking runs inside a building: the project value applies"""
         return False
 
+    def has_dimensions(self):
+        """True when the outside width and height are known (ADR 0047 2d)"""
+        return self.fields['width_mm']['value'] > 0 and self.fields['height_mm']['value'] > 0
+
+    def return_distance_mm(self):
+        """Distance from the conductors to the return conductor for the earth
+        coupling: the radius of a circle with the trunking's perimeter,
+        (W + H)/pi. It only needs to be approximate (ln term)."""
+        return (self.fields['width_mm']['value'] + self.fields['height_mm']['value'])/math.pi
+
+    def return_bonding(self):
+        """``'both'``, ``'source'``, ``'load'`` or None (not connected), see
+        :meth:`Line.return_bonding`. Without the outside dimensions the PE
+        counts as connected at both ends (no earth coupling data)."""
+        if not self.has_dimensions():
+            return 'both'
+        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
+
+    def earth_return(self):
+        """True if the earth fault current returns through earth only: the PE
+        is not connected at both ends (ADR 0043, 0046)"""
+        return self.return_bonding() != 'both'
+
+    def _project_value(self, page, code, default):
+        settings = self.kwargs.get('project_settings') or {}
+        try:
+            return settings[page][code]['value']
+        except (KeyError, TypeError):
+            return default
+
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Return path section of the bus trunking (ADR 0047 section 2d).
+
+        * Without the outside dimensions: PHASE, as before (the loop between
+          the phase nodes, the return ends joined).
+        * PE not connected at both ends: EARTH.
+        * Otherwise COUPLED from the published phase and PE impedances, with
+          the earth coupling from the outside dimensions."""
+        from ..model.returnpath import EARTH, PHASE, Section, section_from_split
+        if not self.has_dimensions():
+            return Section(PHASE, self.loop_impedance(case))
+        if self.earth_return():
+            return Section(EARTH, self.loop_impedance(case))
+        # Step 1: resistances at the temperature of the case, as loop_impedance
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        r_1 = self.fields['r_ohm_per_km']['value']
+        x_1 = self.fields['x_ohm_per_km']['value']
+        # Step 2: the PE's own impedance; its reactance is the loop reactance less the phase's
+        z_ph = complex(r_1*k_t, x_1)
+        z_pe = complex(self.fields['r_pe_ohm_per_km']['value']*k_t, self.fields['x_p_pe_ohm_per_km']['value'] - x_1)
+        # Step 3: coupled section (bus trunking has no parallel runs)
+        return section_from_split(z_ph, z_pe, self.return_distance_mm(), self.fields['length_km']['value'],
+                                  f_hz, self.soil_resistivity(rho_ohm_m))
+
+    def project_settings_changed(self, project_settings):
+        """Recalculate: an earth return zero sequence uses the project earth
+        resistivity and frequency"""
+        Line.project_settings_changed(self, project_settings)
+        self.calculate_parameters()
+
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
+        self.fields['return_conductor']['status_enable'] = self.has_dimensions()
         r_1 = self.fields['r_ohm_per_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
         r_n_1 = self.fields['r_n_ohm_per_km']['value']
@@ -1687,8 +1759,22 @@ Creates a bus trunking element with known parameters.
         x_p_pe = self.fields['x_p_pe_ohm_per_km']['value']
         r_0n = r_1 + 3*r_n_1
         x_0n = x_1 + 3*x_n_1
+        # Zero sequence with the PE as return: the published loop is (2*Z1 + Z0)/3
         r_0 = r_1 + 3*r_pe
         x_0 = x_1 + 3*(x_p_pe - x_1)
+        # PE connected at one end only: its metallic values are kept for a
+        # fault onto it (ADR 0046); faults at the nodes return through earth
+        bonding = self.return_bonding()
+        self.metallic_values = (r_1, x_1, r_0, x_0) if bonding in ('source', 'load') else None
+        if bonding != 'both':
+            # Earth return zero sequence from the same split (ADR 0047 2d):
+            # the phase to earth loop is Z_cc = Z1 + Z_cs, so Z0 = 3*Z_cc - 2*Z1 = Z1 + 3*Z_cs
+            from ..model.returnpath import earth_coupling_per_km
+            f_hz = self._project_value('Simulation', 'grid_frequency', 50)
+            rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
+            z_cs = earth_coupling_per_km(f_hz, rho, self.return_distance_mm())
+            r_0 = r_1 + 3*z_cs.real
+            x_0 = x_1 + 3*z_cs.imag
         # Update fields
         self.fields['r0n_ohm_per_km']['value'] = round(r_0n, 3)
         self.fields['x0n_ohm_per_km']['value'] = round(x_0n, 3)

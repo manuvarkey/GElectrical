@@ -388,3 +388,81 @@ def test_return_impedances_leave_out_an_unbonded_neutral():
     earth = zone_earth([0, 1], {1: 20}, {0: 3}, {0})
     result = returnpath.return_impedances([0, 1], [(0, 1, sec)], earth)
     assert result[1] == pytest.approx(20) and result[0] == pytest.approx(abs(20 + sec.z_ss))
+
+
+# Bus trunking earth return (ADR 0047 section 2d)
+
+def _trunking(**values):
+    base = dict(r_ohm_per_km=0.084, x_ohm_per_km=0.023, r_pe_ohm_per_km=0.125, x_p_pe_ohm_per_km=0.1,
+                length_km=0.1)
+    return new('element_line_bus', **{**base, **values})
+
+
+def test_bus_trunking_without_dimensions_keeps_the_joined_return():
+    bus = _trunking()
+    assert not bus.fields['return_conductor']['status_enable']
+    assert bus.return_bonding() == 'both'
+    # The return conductor value is not used without the dimensions
+    bus.set_text_field_value('return_conductor', 'Not connected')
+    assert bus.return_bonding() == 'both'
+    assert bus.return_path_section(F, RHO).kind == PHASE
+
+
+def test_bus_trunking_section_keeps_the_published_loop():
+    bus = _trunking(width_mm=130, height_mm=130)
+    assert bus.fields['return_conductor']['status_enable']
+    for case in ('max', 'min'):
+        section = bus.return_path_section(F, RHO, case)
+        assert section.kind == COUPLED
+        assert section.z_loop == pytest.approx(bus.loop_impedance(case), rel=1e-9)
+    # Earth coupling from the outside dimensions: d = (W + H)/pi
+    section = bus.return_path_section(F, RHO)
+    d = 260/math.pi/1000
+    x_cs = 4*math.pi*F*1e-4*math.log(658.5*math.sqrt(RHO/F)/d)
+    assert section.z_cs == pytest.approx(complex(math.pi**2*F*1e-4, x_cs)*0.1, rel=1e-9)
+    # Phase and PE each keep their published impedance over the coupling
+    assert section.z_cc - section.z_cs == pytest.approx(complex(0.084, 0.023)*0.1)
+    assert section.z_ss - section.z_cs == pytest.approx(complex(0.125, 0.1 - 0.023)*0.1)
+
+
+def test_bus_trunking_pe_not_connected_gives_an_earth_return():
+    bus = _trunking(width_mm=130, height_mm=130, return_conductor='Not connected')
+    assert bus.return_bonding() is None and bus.earth_return()
+    assert bus.return_path_section(F, RHO).kind == EARTH
+    # Zero sequence with earth return: Z0 = Z1 + 3*Z_cs (project rho 100, 50 Hz)
+    z_cs = returnpath.earth_coupling_per_km(F, RHO, 260/math.pi)
+    assert bus.fields['r0g_ohm_per_km']['value'] == pytest.approx(0.084 + 3*z_cs.real, abs=1e-3)
+    assert bus.fields['x0g_ohm_per_km']['value'] == pytest.approx(0.023 + 3*z_cs.imag, abs=1e-3)
+    assert bus.metallic_values is None
+
+
+def test_bus_trunking_pe_at_one_end_keeps_its_metallic_loop():
+    bus = _trunking(width_mm=130, height_mm=130, return_conductor='Connected at source end only')
+    assert bus.return_bonding() == 'source'
+    assert bus.return_path_section(F, RHO).kind == EARTH
+    assert bus.metallic_values == pytest.approx((0.084, 0.023, 0.084 + 3*0.125, 0.023 + 3*(0.1 - 0.023)))
+    # The metallic loop is the published phase to PE loop
+    assert bus.metallic_loop_impedance('max') == pytest.approx(complex(0.084 + 0.125, 0.1)*0.1)
+
+
+def test_bus_trunking_earth_return_follows_the_project_resistivity():
+    bus = _trunking(width_mm=130, height_mm=130, return_conductor='Not connected')
+    x0 = bus.fields['x0g_ohm_per_km']['value']
+    changed = fields.new_project_settings()
+    changed['Earthing']['soil_resistivity']['value'] = 1000
+    bus.project_settings_changed(changed)
+    assert bus.fields['x0g_ohm_per_km']['value'] > x0
+
+
+def test_bus_trunking_with_pe_connected_shares_the_fault_with_the_ground():
+    # PHASE (no dimensions): the PE has no drop of its own, no earth current
+    joined = solve_zone([0, 1], [(0, 1, _trunking().return_path_section(F, RHO))],
+                        zone_earth([0, 1], {1: 10}, {0: 1}))
+    assert abs(joined.voltages[1][1]) == pytest.approx(0, abs=1e-12)
+    # COUPLED: the board earth rises by about the PE drop shared with RA + RB
+    bus = _trunking(width_mm=130, height_mm=130)
+    section = bus.return_path_section(F, RHO)
+    coupled_ = solve_zone([0, 1], [(0, 1, section)], zone_earth([0, 1], {1: 10}, {0: 1}))
+    i_earth = (section.z_ss - section.z_cs)/(section.z_ss + 11)
+    assert abs(coupled_.voltages[1][1]) == pytest.approx(abs(i_earth)*10, rel=1e-9)
+    assert coupled_.dz[1] == pytest.approx(0, abs=1e-3*abs(section.z_loop))

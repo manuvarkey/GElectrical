@@ -461,8 +461,15 @@ only the current of a fault onto themselves, back to the connected end""",
 'in_service': '',
 'r_n_ohm_per_km': 'Resistance of neutral conductor',
 'x_n_ohm_per_km': 'Inductance of neutral conductor',
-'r_pe_ohm_per_km': 'Resistance of ciruit protective earthing conductor',
-'x_p_pe_ohm_per_km': 'Inductance of ciruit protective earthing conductor',
+'r_pe_ohm_per_km': 'Resistance of the protective conductor (PE): enclosure, PE bar, or both in parallel',
+'x_p_pe_ohm_per_km': 'Reactance of the fault loop from a phase to the protective conductor (PE)',
+'width_mm': 'Outside width of the bus trunking. With the height, it gives the coupling with a current in the ground. 0: not known',
+'height_mm': 'Outside height of the bus trunking. With the width, it gives the coupling with a current in the ground. 0: not known',
+'return_conductor': """Protective conductor (PE). Shown once the width and height are known.
+<i>Connected at both ends</i>: carries the earth fault current back, shared with the ground
+<i>Not connected</i>: earth return only
+<i>Connected at source end only</i>: on the supply side earth
+<i>Connected at load end only</i>: on the earth of the receiving board""",
 'i_cw': 'Rated short-time withstand current (1s)',
 'i_pk': 'Rated peak withstand current',
 'i_cw_pe': 'Rated short-time withstand current (1s) of the protective circuit. 0: same as Icw.',

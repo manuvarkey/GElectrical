@@ -545,13 +545,14 @@ load). Owner review of 2026-12-14 applied (below).
   network onto the body network.
 - **Not done:** the worst EPR per network (backlog C29); the return
   conductor choice on all line types (backlog C28; for bus trunking see
-  [2d](#2d-earth-return-of-bus-trunking-proposed), proposed).
+  [2d](#2d-earth-return-of-bus-trunking)).
 
-### 2d: earth return of bus trunking (*proposed*)
+### 2d: earth return of bus trunking
 
-Proposed 2026-12-14; not implemented. Needs the owner's approval of this
-section and, before merging, of the before/after values listed at the
-end. Part of backlog C28.
+Proposed and approved by the owner 2026-12-14; implemented the same day
+(*current*), see *Implementation* at the end of this section. The
+before/after values below await the owner's approval before merging.
+Part of backlog C28.
 
 **Problem.** Bus trunking has no return conductor choice. Its fault loop
 is placed between the phase nodes and its two return ends are joined
@@ -571,7 +572,7 @@ IEC 61439-6; nothing that names a make, a material or a PE variant:
 | R, X | `r_ohm_per_km`, `x_ohm_per_km` | existing | Phase conductor |
 | Rpe | `r_pe_ohm_per_km` | existing | PE resistance, whatever it is made of: the enclosure, a separate bar, or both in parallel (the maker's published value) |
 | Xp-pe | `x_p_pe_ohm_per_km` | existing | Phase to PE loop reactance; the PE's own reactance is Xp-pe − X |
-| Earth resistivity | `soil_resistivity` | existing | The line's own value, else the project value |
+| Earth resistivity | project setting | existing | The project value (bus trunking runs inside a building and has no value of its own) |
 | **Width W** | `width_mm` | new, mm, default 0 | Outside width of the trunking |
 | **Height H** | `height_mm` | new, mm, default 0 | Outside height of the trunking |
 
@@ -661,6 +662,45 @@ baseline (expected identical) and a constructed case: 630 A Al trunking,
 ρ = 100 Ω·m; earth fault at the board for each return conductor choice:
 fault current, earth current, EPR and touch voltage at the board, with W
 and H at 0 (today) and at 130 × 130 mm.
+
+**Implementation** (*current*, 2026-12-14):
+
+- `returnpath.earth_coupling_per_km` and `section_from_split`;
+  `BusTrunking` gets `width_mm`, `height_mm` and `return_conductor` (shown
+  once W and H are above 0), `has_dimensions`, `return_distance_mm`,
+  `return_bonding`, `earth_return` and `return_path_section`. The earth
+  return zero sequence (r0g, x0g) and `metallic_values` follow the return
+  conductor choice; they are recalculated when the project settings
+  change.
+- Library: columns `width_mm`, `height_mm`. Filled for the SCP Al rows
+  630–4000 A from the catalogue sheet the owner supplied (130 × 130 up to
+  1250 A, then 130 × 170, 130 × 220, 130 × 380, 130 × 440, 130 × 480);
+  5000 A, SCP Cu and Medium Rating stay 0 until confirmed.
+- Tooltips: *Xp-pe* is the phase to PE loop reactance (it read
+  "inductance of the PE").
+- Regression baseline: results identical within tolerance on all 18
+  projects. The two projects with bus trunking (`sample.gepro`,
+  `cov_radial_lv.gepro`) store the three new fields and their reports
+  list *Width W* and *Height H* (0 mm), so `model.json`, `d8.json`,
+  `undo.json` and `report.txt` change there.
+
+Before/after, constructed case: 630 A Al trunking (R 0.084, X 0.023,
+Rpe 0.125, Xp-pe 0.10 Ω/km), 100 m, TN-S, RB 1 Ω, board with RA 10 Ω on
+its own network, ρ = 100 Ω·m, 50 Hz; source loop 0.0017 + j0.0102 Ω,
+c·U0 = 1.05 × 240 V; earth fault at the board, maximum case:
+
+| Case | Section | Fault loop, Ω | Fault current | Earth current | Board earth to remote earth | Source earth |
+| --- | --- | --- | --- | --- | --- | --- |
+| W, H = 0 (before, and still without dimensions) | PHASE | 0.0209 + j0.0100 | 8300 A | 0 A | 0 V | 0 V |
+| 130 × 130, connected at both ends | COUPLED | 0.0209 + j0.0100 | 8305 A | 11.1 A | 110.7 V | 11.1 V |
+| 130 × 130, connected at one end only (either) | EARTH | 11.013 + j0.061 | 22.8 A | 22.8 A | 228.4 V | 22.8 V |
+| 130 × 130, not connected | EARTH | 11.013 + j0.061 | 22.8 A | 22.8 A | 228.4 V | 22.8 V |
+
+Connected at both ends, the fault current does not move (+0.06 %); the
+board earth now rises by the share of the PE drop that the ground path
+takes, where before the PE had no drop in the return path solve.
+Earth return zero sequence for this product: r0g 0.232, x0g 1.781 Ω/km
+(PE as return: 0.459, 0.254).
 
 ## Consequences
 

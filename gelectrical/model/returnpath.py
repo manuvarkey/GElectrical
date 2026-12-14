@@ -170,6 +170,25 @@ def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, par
     return Section(COUPLED, z_cc*scale, z_ss*scale, z_cs*scale)
 
 
+def earth_coupling_per_km(f_hz, rho_ohm_m, d_mm):
+    """Mutual impedance per km between a conductor and a return conductor at
+    distance ``d_mm``, both with earth return: Re + j*omega*mu_0/(2*pi)*ln(De/d)"""
+    depth = earth_return_depth(rho_ohm_m, f_hz)
+    return complex(earth_resistance_per_km(f_hz), reactance_per_km(f_hz, depth, max(d_mm, 0.5)/1000))
+
+
+def section_from_split(z_ph_per_km, z_pe_per_km, d_mm, length_km, f_hz, rho_ohm_m):
+    """COUPLED section of a line whose data give the phase and the return
+    conductor impedances separately (bus trunking, ADR 0047 section 2d).
+
+    ``z_ph_per_km`` and ``z_pe_per_km`` are the published phase and PE
+    impedances: each is a conductor's own impedance less its coupling with
+    the other. Adding the earth coupling Z_cs to both keeps the metallic loop
+    Z_cc - 2*Z_cs + Z_ss = z_ph + z_pe, the published loop."""
+    z_cs = earth_coupling_per_km(f_hz, rho_ohm_m, d_mm)
+    return Section(COUPLED, (z_cs + z_ph_per_km)*length_km, (z_cs + z_pe_per_km)*length_km, z_cs*length_km)
+
+
 def line_section(element, f_hz, rho_ohm_m, case):
     """Return path section of a two-node element in its closed position:
     lines describe their own, everything else (switching devices) joins
