@@ -100,7 +100,7 @@ B1 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -134,7 +134,7 @@ B2 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -168,7 +168,7 @@ B3 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -202,7 +202,7 @@ B4 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -236,7 +236,7 @@ B5 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B6 - Bus Bar
 | Sl.No.
 | Description
@@ -270,7 +270,7 @@ B6 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 G1 - External Grid
 | Sl.No.
 | Description

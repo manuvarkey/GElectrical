@@ -2743,3 +2743,12 @@ by uid; file version 2 with `migrate_v1_to_v2`; backend
 | Earthing service tests (IT second fault, return path flow, MV earth potential, TN-TT board, earthing service) | 26 passed; expected values unchanged |
 | `pytest tests/engine tests/services tests/schematic` | 920 passed, 13 skipped, 24 xfailed; 11 failed: the report text of 10 projects against the stored baseline (earthing field rows, above) and the saved file version (test updated to version 2, passes) |
 | Not run | Baseline update (owner approval pending), `npm run check`, `npm run e2e` (no frontend change yet), schema regeneration (no DTO change) |
+
+### Baseline update (owner approval 2026-12-14)
+
+| Check | Result |
+| --- | --- |
+| `baseline-capture --out` (all 18 projects) after the report caption fix | Same artefacts differ as above; report rows read e.g. "Neutral earth: RE G4 (ideal)", busbar "Earth electrode: None" |
+| Baseline update | `model.json`, `report.txt`, `undo.json`, `d8.json` taken from the capture for every project; all other files kept; `baseline_reason` extended |
+| `compare.py` capture against the updated baseline | 18/18 projects identical within tolerance (drawing rasters not checked) |
+| `tests/test_baseline.py`, `tests/services/test_analysis_reports.py` (against the capture) | 68 passed, 13 skipped |

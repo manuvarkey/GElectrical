@@ -1,9 +1,8 @@
 {
  "added": [
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
@@ -12,17 +11,15 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/body_network",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/it_c_leak_uf",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_body",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_distributed",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/rb_earth",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/rb_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/re_earth",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/re_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_network",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/pe_network",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/z_imd_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/return_conductor",
@@ -106,7 +103,7 @@
   }
  ],
  "counts": {
-  "added": 42,
+  "added": 39,
   "changed": 12,
   "removed": 1
  },

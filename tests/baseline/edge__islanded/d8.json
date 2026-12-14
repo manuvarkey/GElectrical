@@ -8,17 +8,15 @@
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/rb_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earth_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/4/fields/earth_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/4/fields/r_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/supply_type",
@@ -59,7 +57,7 @@
   }
  ],
  "counts": {
-  "added": 25,
+  "added": 23,
   "changed": 6,
   "removed": 2
  },

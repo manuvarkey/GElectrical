@@ -114,7 +114,7 @@ B1 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 C4 - Shunt Capacitor
 | Sl.No.
 | Description

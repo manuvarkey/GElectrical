@@ -1,4 +1,36 @@
 {
+ "earth_networks": {
+  "N1": {
+   "basis": "Entered",
+   "name": "RE T1",
+   "notes": "",
+   "r_earth": 0.0
+  },
+  "N2": {
+   "basis": "Entered",
+   "name": "RE T2",
+   "notes": "",
+   "r_earth": 10.0
+  },
+  "N4": {
+   "basis": "Entered",
+   "name": "RE T3",
+   "notes": "",
+   "r_earth": 50.0
+  },
+  "N6": {
+   "basis": "Entered",
+   "name": "RE G4",
+   "notes": "",
+   "r_earth": 0.0
+  },
+  "N7": {
+   "basis": "Entered",
+   "name": "RE G5",
+   "notes": "",
+   "r_earth": 0.0
+  }
+ },
  "loadprofiles": {
   "load_prof_1": [
    "Flat",
@@ -1169,6 +1201,47 @@
      "assembly_parent": null,
      "code": "element_transformer",
      "fields": {
+      "body_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
       "dcurve": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -1836,25 +1909,6 @@
        "unit": "",
        "value": ""
       },
-      "neutral_body": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1891,6 +1945,47 @@
        "unit": "",
        "value": "Solid"
       },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
       "oltc": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1907,6 +2002,47 @@
        "unit": "",
        "value": false
       },
+      "pe_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Protective conductor earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
       "pfe_kw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1921,76 +2057,6 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "kW",
-       "value": 1
-      },
-      "rb_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral earth RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "re_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "re_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
        "value": 1
       },
       "ref": {
@@ -2420,7 +2486,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -2428,16 +2494,38 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -2506,22 +2594,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -2887,7 +2959,7 @@
             409.0216464703086,
             393.27131398624124,
             378.12748478995695,
-            363.56680405777445,
+            363.5668040577744,
             349.5668162979688,
             336.1059307199009,
             323.16338793668024,
@@ -2908,7 +2980,7 @@
             179.31301057950927,
             172.4081448842132,
             165.76916714716393,
-            159.38583873238213,
+            159.3858387323821,
             153.2483152664471,
             147.347131456497,
             141.67318649284854,
@@ -2954,7 +3026,7 @@
             157.37401793796488,
             162.1946046539157,
             167.16285269662478,
-            172.28328513946596,
+            172.28328513946593,
             177.56056360388854,
             182.99949250334035,
             188.6050234171859,
@@ -2965,7 +3037,7 @@
             219.3158948418726,
             226.0338480537449,
             232.95758158714582,
-            240.093398781708,
+            240.09339878170798,
             247.44779605718975,
             255.02746882779158,
             262.839317597634,
@@ -2996,7 +3068,7 @@
             13.124596658147636,
             14.258072816511064,
             15.495203756929403,
-            16.846519994625236,
+            16.846519994625247,
             18.323816206655714,
             19.94033916404948,
             21.711010426713173,
@@ -3017,7 +3089,7 @@
             87.62501775941134,
             97.57859763958622,
             109.02795193019772,
-            122.29338187692328,
+            122.2933818769233,
             137.7922595931837,
             156.0788771410192,
             177.9056915411532,
@@ -3063,7 +3135,7 @@
             1.0291137433501825,
             0.9544702705276916,
             0.8861948444604059,
-            0.8236151978791736,
+            0.823615197879174,
             0.7661475964046526,
             0.7132827265576931,
             0.6645742052564557,
@@ -3074,7 +3146,7 @@
             0.4710988465079545,
             0.44047409217459965,
             0.41202362315061297,
-            0.38557034911685395,
+            0.3855703491168541,
             0.3609544100972784,
             0.33803115689960933,
             0.3166694105615766,
@@ -4367,7 +4439,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -4375,16 +4447,38 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -4453,22 +4547,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -4921,7 +4999,7 @@
             136.7426176348716,
             131.47702420949463,
             126.41419474023418,
-            121.54632132804093,
+            121.54632132804092,
             116.86589673522931,
             112.36570280781058,
             108.03879934365031,
@@ -4932,7 +5010,7 @@
             88.77887398043657,
             85.36023637330814,
             82.07324138074415,
-            78.91281979683257,
+            78.91281979683255,
             75.8740976172581,
             72.95238852260962,
             70.14318665113515,
@@ -4950,13 +5028,13 @@
             43.786195526149385,
             42.10010594213688,
             40.478943170128815,
-            38.920207051796076,
+            38.92020705179607,
             37.42149370323732,
             35.98049180770757,
             34.594979051103884,
             33.262818694711164,
             31.98195627992212,
-            30.75041645984992,
+            30.750416459849916,
             29.566299952946842,
             28.427780613930924,
             27.333102617503567,
@@ -4967,7 +5045,7 @@
             23.2,
             18.08,
             18.24,
-            18.798716761832974,
+            18.79871676183297,
             19.37454780107565,
             19.968017352029335,
             20.57966570702661,
@@ -4991,7 +5069,7 @@
             35.42411297995841,
             36.509203204463226,
             37.627531263207715,
-            38.78011527763472,
+            38.780115277634714,
             39.9680045556736,
             41.19228054702621,
             42.45405782771426,
@@ -5005,7 +5083,7 @@
             54.04383643263178,
             55.699274880475556,
             57.40542172793521,
-            59.163830244354536,
+            59.16383024435453,
             60.97610127789407,
             62.84388471293705,
             64.76888097213758,
@@ -5030,7 +5108,7 @@
             3.704783903135275,
             4.017203783878171,
             4.356861503295989,
-            4.726289587285109,
+            4.726289587285111,
             5.128284157891961,
             5.565937378384166,
             6.042674775596758,
@@ -5041,7 +5119,7 @@
             9.161908103327846,
             9.97016958202475,
             10.855505213356599,
-            11.826345801942312,
+            11.826345801942317,
             12.892251026845017,
             14.06410080256391,
             15.3543272306721,
@@ -5059,13 +5137,13 @@
             48.789298819793096,
             54.51397596509884,
             61.146690938461546,
-            68.89612979659192,
+            68.89612979659196,
             78.03943857050973,
             88.95284577057657,
             102.16034268385395,
             118.41419856282623,
             138.8345699405386,
-            165.1658567770168,
+            165.1658567770169,
             200.28214961706226,
             249.2787010431077,
             322.1319717373249,
@@ -5076,7 +5154,7 @@
             100000.0,
             100000.0,
             225.0044052863429,
-            49.33138052067872,
+            49.33138052067899,
             26.96709680563259,
             18.20198831347628,
             13.53059257796239,
@@ -5100,7 +5178,7 @@
             1.4090213743433497,
             1.2997012290255556,
             1.2007456294492345,
-            1.1109035222292638,
+            1.1109035222292643,
             1.0291137433501834,
             0.9544702705276916,
             0.8861948444604046,
@@ -5114,7 +5192,7 @@
             0.5040945592110667,
             0.47109884650795486,
             0.4404740921745995,
-            0.4120236231506122,
+            0.41202362315061236,
             0.38557034911685445,
             0.36095441009727885,
             0.3380311568996089,
@@ -6928,7 +7006,7 @@
             52.10894366643041,
             53.705113637255245,
             55.35017653118503,
-            57.04563000697378,
+            57.045630006973774,
             58.79301759876207,
             60.593930121304226,
             62.450007118240016,
@@ -7037,7 +7115,7 @@
             1.6649893681636543,
             1.5301915474775638,
             1.4090213743433484,
-            1.2997012290255565,
+            1.2997012290255572,
             1.200745629449233,
             1.110903522229265,
             1.0291137433501825,
@@ -8872,6 +8950,47 @@
      "assembly_parent": null,
      "code": "element_transformer",
      "fields": {
+      "body_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
       "dcurve": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -9539,25 +9658,6 @@
        "unit": "",
        "value": ""
       },
-      "neutral_body": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -9594,6 +9694,47 @@
        "unit": "",
        "value": "Isolated"
       },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
       "oltc": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -9610,6 +9751,47 @@
        "unit": "",
        "value": false
       },
+      "pe_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Protective conductor earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
       "pfe_kw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -9625,76 +9807,6 @@
        "type": "float",
        "unit": "kW",
        "value": 1
-      },
-      "rb_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral earth RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "re_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Electrode"
-      },
-      "re_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10.0
       },
       "ref": {
        "alter_structure": false,
@@ -10123,7 +10235,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -10131,16 +10243,38 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -10209,22 +10343,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10.0
       },
       "ref": {
        "alter_structure": false,
@@ -10593,7 +10711,7 @@
             184.6688528547425,
             177.557747960873,
             170.72047274661628,
-            164.14648276148833,
+            164.1464827614883,
             157.82563959366504,
             151.74819523451623,
             145.9047770452191,
@@ -10604,7 +10722,7 @@
             119.894536899095,
             115.27771811828005,
             110.83868071271499,
-            106.57057879589537,
+            106.57057879589536,
             102.4668300981435,
             98.52110581542799,
             94.72732084907753,
@@ -10615,7 +10733,7 @@
             77.84041410359211,
             74.84298740647465,
             71.96098361541512,
-            69.18995810220775,
+            69.18995810220774,
             66.5256373894223,
             63.96391255984421,
             61.50083291969981,
@@ -10639,11 +10757,11 @@
             46.4388860321236,
             47.86137419149853,
             49.327435156693156,
-            50.83840362381343,
+            50.83840362381342,
             52.39565517257737,
             54.00060751863766,
             55.65472180426412,
-            57.35950392856199,
+            57.359503928561985,
             59.11650591843652,
             60.927327341552136,
             62.79361676257241,
@@ -10660,7 +10778,7 @@
             87.50897022956998,
             90.18949262419733,
             92.95212317629984,
-            95.79937697380873,
+            95.79937697380872,
             98.73384614532314,
             101.75820221997388,
             104.875198559573,
@@ -10702,7 +10820,7 @@
             8.423259997312627,
             9.161908103327862,
             9.97016958202475,
-            10.855505213356595,
+            10.855505213356599,
             11.826345801942326,
             12.89225102684501,
             14.06410080256394,
@@ -10713,7 +10831,7 @@
             22.01977791042554,
             24.166683388558372,
             26.560726052220215,
-            29.238418302234845,
+            29.23841830223486,
             32.24348906415786,
             35.62876048509959,
             39.458644087162675,
@@ -10724,7 +10842,7 @@
             68.89612979659205,
             78.03943857050967,
             88.95284577057669,
-            102.160342683854,
+            102.16034268385411,
             118.41419856282643,
             138.83456994053884,
             165.1658567770172,
@@ -10748,11 +10866,11 @@
             6.1602252689054255,
             5.319737307582093,
             4.646365385289605,
-            4.095686679430908,
+            4.09568667943091,
             3.637732127203506,
             3.2515494738887227,
             2.922048837566561,
-            2.638085956296531,
+            2.638085956296533,
             2.39125133700539,
             2.175079549016949,
             1.9845178807913961,
@@ -10769,7 +10887,7 @@
             0.823615197879174,
             0.7661475964046529,
             0.7132827265576934,
-            0.6645742052564552,
+            0.6645742052564555,
             0.619629159516533,
             0.5781004536860729,
             0.5396802373647603,
@@ -12595,6 +12713,47 @@
      "assembly_parent": null,
      "code": "element_transformer",
      "fields": {
+      "body_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N4"
+      },
       "dcurve": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -13262,25 +13421,6 @@
        "unit": "",
        "value": ""
       },
-      "neutral_body": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13317,6 +13457,47 @@
        "unit": "",
        "value": "Solid"
       },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N4"
+      },
       "oltc": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13333,6 +13514,47 @@
        "unit": "",
        "value": false
       },
+      "pe_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Protective conductor earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N4"
+      },
       "pfe_kw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13348,76 +13570,6 @@
        "type": "float",
        "unit": "kW",
        "value": 1
-      },
-      "rb_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral earth RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "re_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Electrode"
-      },
-      "re_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 50.0
       },
       "ref": {
        "alter_structure": false,
@@ -13846,7 +13998,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -13854,16 +14006,38 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -13932,22 +14106,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 50.0
       },
       "ref": {
        "alter_structure": false,
@@ -14767,7 +14925,7 @@
             136.7426176348716,
             131.47702420949463,
             126.41419474023418,
-            121.54632132804093,
+            121.54632132804092,
             116.86589673522931,
             112.36570280781058,
             108.03879934365031,
@@ -14778,7 +14936,7 @@
             88.77887398043657,
             85.36023637330814,
             82.07324138074415,
-            78.91281979683257,
+            78.91281979683255,
             75.8740976172581,
             72.95238852260962,
             70.14318665113515,
@@ -14796,13 +14954,13 @@
             43.786195526149385,
             42.10010594213688,
             40.478943170128815,
-            38.920207051796076,
+            38.92020705179607,
             37.42149370323732,
             35.98049180770757,
             34.594979051103884,
             33.262818694711164,
             31.98195627992212,
-            30.75041645984992,
+            30.750416459849916,
             29.566299952946842,
             28.427780613930924,
             27.333102617503567,
@@ -14813,7 +14971,7 @@
             23.2,
             18.08,
             18.24,
-            18.798716761832974,
+            18.79871676183297,
             19.37454780107565,
             19.968017352029335,
             20.57966570702661,
@@ -14837,7 +14995,7 @@
             35.42411297995841,
             36.509203204463226,
             37.627531263207715,
-            38.78011527763472,
+            38.780115277634714,
             39.9680045556736,
             41.19228054702621,
             42.45405782771426,
@@ -14851,7 +15009,7 @@
             54.04383643263178,
             55.699274880475556,
             57.40542172793521,
-            59.163830244354536,
+            59.16383024435453,
             60.97610127789407,
             62.84388471293705,
             64.76888097213758,
@@ -14876,7 +15034,7 @@
             3.704783903135275,
             4.017203783878171,
             4.356861503295989,
-            4.726289587285109,
+            4.726289587285111,
             5.128284157891961,
             5.565937378384166,
             6.042674775596758,
@@ -14887,7 +15045,7 @@
             9.161908103327846,
             9.97016958202475,
             10.855505213356599,
-            11.826345801942312,
+            11.826345801942317,
             12.892251026845017,
             14.06410080256391,
             15.3543272306721,
@@ -14905,13 +15063,13 @@
             48.789298819793096,
             54.51397596509884,
             61.146690938461546,
-            68.89612979659192,
+            68.89612979659196,
             78.03943857050973,
             88.95284577057657,
             102.16034268385395,
             118.41419856282623,
             138.8345699405386,
-            165.1658567770168,
+            165.1658567770169,
             200.28214961706226,
             249.2787010431077,
             322.1319717373249,
@@ -14922,7 +15080,7 @@
             100000.0,
             100000.0,
             225.0044052863429,
-            49.33138052067872,
+            49.33138052067899,
             26.96709680563259,
             18.20198831347628,
             13.53059257796239,
@@ -14946,7 +15104,7 @@
             1.4090213743433497,
             1.2997012290255556,
             1.2007456294492345,
-            1.1109035222292638,
+            1.1109035222292643,
             1.0291137433501834,
             0.9544702705276916,
             0.8861948444604046,
@@ -14960,7 +15118,7 @@
             0.5040945592110667,
             0.47109884650795486,
             0.4404740921745995,
-            0.4120236231506122,
+            0.41202362315061236,
             0.38557034911685445,
             0.36095441009727885,
             0.3380311568996089,
@@ -16703,7 +16861,7 @@
             136.7426176348716,
             131.47702420949463,
             126.41419474023418,
-            121.54632132804093,
+            121.54632132804092,
             116.86589673522931,
             112.36570280781058,
             108.03879934365031,
@@ -16714,7 +16872,7 @@
             88.77887398043657,
             85.36023637330814,
             82.07324138074415,
-            78.91281979683257,
+            78.91281979683255,
             75.8740976172581,
             72.95238852260962,
             70.14318665113515,
@@ -16732,13 +16890,13 @@
             43.786195526149385,
             42.10010594213688,
             40.478943170128815,
-            38.920207051796076,
+            38.92020705179607,
             37.42149370323732,
             35.98049180770757,
             34.594979051103884,
             33.262818694711164,
             31.98195627992212,
-            30.75041645984992,
+            30.750416459849916,
             29.566299952946842,
             28.427780613930924,
             27.333102617503567,
@@ -16749,7 +16907,7 @@
             23.2,
             18.08,
             18.24,
-            18.798716761832974,
+            18.79871676183297,
             19.37454780107565,
             19.968017352029335,
             20.57966570702661,
@@ -16773,7 +16931,7 @@
             35.42411297995841,
             36.509203204463226,
             37.627531263207715,
-            38.78011527763472,
+            38.780115277634714,
             39.9680045556736,
             41.19228054702621,
             42.45405782771426,
@@ -16787,7 +16945,7 @@
             54.04383643263178,
             55.699274880475556,
             57.40542172793521,
-            59.163830244354536,
+            59.16383024435453,
             60.97610127789407,
             62.84388471293705,
             64.76888097213758,
@@ -16812,7 +16970,7 @@
             3.704783903135275,
             4.017203783878171,
             4.356861503295989,
-            4.726289587285109,
+            4.726289587285111,
             5.128284157891961,
             5.565937378384166,
             6.042674775596758,
@@ -16823,7 +16981,7 @@
             9.161908103327846,
             9.97016958202475,
             10.855505213356599,
-            11.826345801942312,
+            11.826345801942317,
             12.892251026845017,
             14.06410080256391,
             15.3543272306721,
@@ -16841,13 +16999,13 @@
             48.789298819793096,
             54.51397596509884,
             61.146690938461546,
-            68.89612979659192,
+            68.89612979659196,
             78.03943857050973,
             88.95284577057657,
             102.16034268385395,
             118.41419856282623,
             138.8345699405386,
-            165.1658567770168,
+            165.1658567770169,
             200.28214961706226,
             249.2787010431077,
             322.1319717373249,
@@ -16858,7 +17016,7 @@
             100000.0,
             100000.0,
             225.0044052863429,
-            49.33138052067872,
+            49.33138052067899,
             26.96709680563259,
             18.20198831347628,
             13.53059257796239,
@@ -16882,7 +17040,7 @@
             1.4090213743433497,
             1.2997012290255556,
             1.2007456294492345,
-            1.1109035222292638,
+            1.1109035222292643,
             1.0291137433501834,
             0.9544702705276916,
             0.8861948444604046,
@@ -16896,7 +17054,7 @@
             0.5040945592110667,
             0.47109884650795486,
             0.4404740921745995,
-            0.4120236231506122,
+            0.41202362315061236,
             0.38557034911685445,
             0.36095441009727885,
             0.3380311568996089,
@@ -18337,6 +18495,47 @@
      "assembly_parent": null,
      "code": "element_generator",
      "fields": {
+      "body_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N6"
+      },
       "cos_phi": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -18455,25 +18654,6 @@
        "unit": "",
        "value": "GENERATOR"
       },
-      "neutral_body": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -18509,6 +18689,47 @@
        "unit": "",
        "value": "Solid"
       },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N6"
+      },
       "p_mw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -18525,40 +18746,46 @@
        "unit": "MW",
        "value": 0.8
       },
-      "rb_earth": {
+      "pe_network": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Neutral earth RB",
+       "caption": "Protective conductor earth",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
+       "value": "N6"
       },
       "rdss_ohm": {
        "alter_structure": false,
@@ -18575,41 +18802,6 @@
        "type": "float",
        "unit": "Ohm",
        "value": 0.0031
-      },
-      "re_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "re_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -18770,7 +18962,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -18778,16 +18970,38 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -18857,22 +19071,6 @@
        "unit": "",
        "value": 2
       },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
-      },
       "ref": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -18928,6 +19126,47 @@
      "assembly_parent": null,
      "code": "element_generator",
      "fields": {
+      "body_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N7"
+      },
       "cos_phi": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19046,25 +19285,6 @@
        "unit": "",
        "value": "GENERATOR"
       },
-      "neutral_body": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19100,6 +19320,47 @@
        "unit": "",
        "value": "Solid"
       },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N7"
+      },
       "p_mw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19116,40 +19377,46 @@
        "unit": "MW",
        "value": 0.8
       },
-      "rb_earth": {
+      "pe_network": {
        "alter_structure": false,
        "alter_values_dict": {},
-       "caption": "Neutral earth RB",
+       "caption": "Protective conductor earth",
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N6": [
+         "RE G4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE G5 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
+       "value": "N7"
       },
       "rdss_ohm": {
        "alter_structure": false,
@@ -19166,41 +19433,6 @@
        "type": "float",
        "unit": "Ohm",
        "value": 0.0031
-      },
-      "re_earth": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "re_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -19624,7 +19856,7 @@
             120.04047136189111,
             115.418033034214,
             110.97359247554579,
-            106.70029546663524,
+            106.70029546663523,
             102.59155172593024,
             98.64102474604071,
             94.8426220215726,
@@ -19656,7 +19888,7 @@
             34.166378271879466,
             32.85072218814312,
             31.585728510497894,
-            30.36944636483416,
+            30.369446364834157,
             29.2,
             29.0,
             22.599999999999998,
@@ -19687,14 +19919,14 @@
             47.03441407900965,
             48.475144097043405,
             49.960005694592034,
-            51.49035068378277,
+            51.490350683782765,
             53.0675722846428,
             54.69310639348124,
             56.36843289012336,
             58.095076985187426,
             59.87461060863048,
             61.70865384082696,
-            63.598876387483706,
+            63.5988763874837,
             65.54699909973316,
             67.55479554078973,
             69.62409360059449,
@@ -19733,7 +19965,7 @@
             7.747601878464701,
             8.423259997312638,
             9.161908103327834,
-            9.970169582024738,
+            9.97016958202474,
             10.855505213356587,
             11.826345801942312,
             12.892251026845026,
@@ -19765,7 +19997,7 @@
             322.13197173732436,
             441.38650051383553,
             671.0467083196728,
-            1292.998384432131,
+            1292.9983844321368,
             9031.357388316132,
             100000.0,
             100000.0,
@@ -19796,14 +20028,14 @@
             1.2007456294492336,
             1.1109035222292631,
             1.0291137433501816,
-            0.9544702705276906,
+            0.9544702705276911,
             0.8861948444604055,
             0.8236151978791743,
             0.7661475964046524,
             0.7132827265576925,
             0.6645742052564544,
             0.619629159516533,
-            0.5781004536860722,
+            0.5781004536860724,
             0.5396802373647598,
             0.5040945592110665,
             0.47109884650795414,

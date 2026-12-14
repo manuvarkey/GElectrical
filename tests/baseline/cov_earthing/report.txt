@@ -141,7 +141,7 @@ B1 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -175,7 +175,7 @@ B2 - Bus Bar
 | TN-C-S
 | 9
 | Earth electrode
-| No local electrode
+| None
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -209,7 +209,7 @@ B3 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -243,7 +243,7 @@ B4 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -277,7 +277,7 @@ B5 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 G1 - External Grid
 | Sl.No.
 | Description
@@ -487,11 +487,14 @@ G4 - Generator
 | Neutral earthing
 | Solid
 | 13
-| Neutral and body
-| Linked
+| Neutral earth
+| RE G4 (ideal)
 | 14
+| Protective conductor earth
+| RE G4 (ideal)
+| 15
 | Substation earth RE
-| Ideal
+| RE G4 (ideal)
 G5 - Generator
 | Sl.No.
 | Description
@@ -536,11 +539,14 @@ G5 - Generator
 | Neutral earthing
 | Solid
 | 13
-| Neutral and body
-| Linked
+| Neutral earth
+| RE G5 (ideal)
 | 14
+| Protective conductor earth
+| RE G5 (ideal)
+| 15
 | Substation earth RE
-| Ideal
+| RE G5 (ideal)
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -1030,11 +1036,14 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earthing
 | Solid
 | 29
-| Neutral and body
-| Linked
+| Neutral earth
+| RE T1 (ideal)
 | 30
+| Protective conductor earth
+| RE T1 (ideal)
+| 31
 | Substation earth RE
-| Ideal
+| RE T1 (ideal)
 T2 - Transformer
 | Sl.No.
 | Description
@@ -1149,11 +1158,11 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earthing
 | Isolated
 | 33
-| Substation earth RE
-| Electrode
+| Protective conductor earth
+| RE T2 (10 Ω)
 | 34
-| RE
-| 10.0 Ohm
+| Substation earth RE
+| RE T2 (10 Ω)
 T3 - Transformer
 | Sl.No.
 | Description
@@ -1256,14 +1265,14 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earthing
 | Solid
 | 29
-| Neutral and body
-| Linked
+| Neutral earth
+| RE T3 (50 Ω)
 | 30
-| Substation earth RE
-| Electrode
+| Protective conductor earth
+| RE T3 (50 Ω)
 | 31
-| RE
-| 50.0 Ohm
+| Substation earth RE
+| RE T3 (50 Ω)
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

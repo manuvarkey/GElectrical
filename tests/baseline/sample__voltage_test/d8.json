@@ -1,9 +1,8 @@
 {
  "added": [
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_electrode",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_electrode",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
@@ -153,7 +152,7 @@
   }
  ],
  "counts": {
-  "added": 74,
+  "added": 73,
   "changed": 15,
   "removed": 2
  },

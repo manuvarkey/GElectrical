@@ -1,4 +1,18 @@
 {
+ "earth_networks": {
+  "N1": {
+   "basis": "Entered",
+   "name": "RE T1 MV",
+   "notes": "",
+   "r_earth": 0.0
+  },
+  "N2": {
+   "basis": "Entered",
+   "name": "RE T1 LV",
+   "notes": "",
+   "r_earth": 0.0
+  }
+ },
  "loadprofiles": {
   "load_prof_1": [
    "Flat",
@@ -1236,6 +1250,64 @@
      "assembly_parent": null,
      "code": "element_transformer3w",
      "fields": {
+      "body_network_lv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE (LV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
+      "body_network_mv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Substation earth RE (MV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
       "earthing_system_lv": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1408,44 +1480,6 @@
        "unit": "",
        "value": ""
       },
-      "neutral_body_lv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body (LV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
-      "neutral_body_mv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral and body (MV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Linked",
-        "Separate"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Linked"
-      },
       "neutral_distributed": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1500,6 +1534,122 @@
        "unit": "",
        "value": "Solid"
       },
+      "neutral_network_lv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth (LV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
+      "neutral_network_mv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth (MV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
+      "pe_network_lv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Protective conductor earth (LV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N2"
+      },
+      "pe_network_mv": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Protective conductor earth (MV)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
+      },
       "pfe_kw": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -1515,146 +1665,6 @@
        "type": "float",
        "unit": "kW",
        "value": 30
-      },
-      "rb_earth_lv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral earth RB (LV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "rb_earth_mv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Neutral earth RB (MV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "rb_ohm_lv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB (LV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "rb_ohm_mv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB (MV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "re_earth_lv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE (LV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "re_earth_mv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Substation earth RE (MV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": [
-        "Ideal",
-        "Electrode"
-       ],
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "Ideal"
-      },
-      "re_ohm_lv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE (LV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
-      },
-      "re_ohm_mv": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RE (MV)",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -2233,7 +2243,7 @@
        "unit": "kA",
        "value": 25
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -2241,16 +2251,26 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -2319,22 +2339,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
       },
       "ref": {
        "alter_structure": false,
@@ -2439,7 +2443,7 @@
        "unit": "kA",
        "value": 25
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -2447,16 +2451,26 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RE T1 MV (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 LV (ideal)",
+         0.0
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -2525,22 +2539,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
       },
       "ref": {
        "alter_structure": false,

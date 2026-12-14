@@ -73,7 +73,7 @@ B1 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -107,7 +107,7 @@ B2 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -141,7 +141,7 @@ B3 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -175,7 +175,7 @@ B4 - Bus Bar
 | Inherit
 | 9
 | Earth electrode
-| No local electrode
+| None
 G1 - External Grid
 | Sl.No.
 | Description
@@ -333,11 +333,14 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earthing
 | Solid
 | 29
-| Neutral and body
-| Linked
+| Neutral earth
+| RE T1 (ideal)
 | 30
+| Protective conductor earth
+| RE T1 (ideal)
+| 31
 | Substation earth RE
-| Ideal
+| RE T1 (ideal)
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description

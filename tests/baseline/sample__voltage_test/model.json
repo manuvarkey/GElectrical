@@ -1,4 +1,5 @@
 {
+ "earth_networks": {},
  "loadprofiles": {
   "load_prof_1": [
    "Flat",
@@ -839,7 +840,7 @@
        "unit": "kA",
        "value": 16
       },
-      "earth_electrode": {
+      "earth_network": {
        "alter_structure": false,
        "alter_values_dict": {},
        "caption": "Earth electrode",
@@ -847,16 +848,18 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": [
-        "No local electrode",
-        "Local electrode"
-       ],
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ]
+       },
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "No local electrode"
+       "value": ""
       },
       "earthing_system": {
        "alter_structure": false,
@@ -925,22 +928,6 @@
        "type": "int",
        "unit": "",
        "value": 1
-      },
-      "r_electrode": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Electrode resistance RA/RE",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 10
       },
       "ref": {
        "alter_structure": false,
