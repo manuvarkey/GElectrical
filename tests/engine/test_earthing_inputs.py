@@ -538,3 +538,90 @@ def test_worst_fault_ignores_faults_that_raise_nothing():
     voltage, _limit, t_f = er._worst_fault({'own': 0.0, 'other': 100.0}, times, 5.0,
                                            standards.permissible_touch_voltage, offset=240.0, preferred='own')
     assert (voltage, t_f) == (340.0, 5.0)
+
+
+# Presets of the declared earthing system (ADR 0047 section 4a)
+
+def _placed(code, **values):
+    networks = {}
+    element = new(code, ref='T1', **values)
+    earthnetworks.assign_networks(networks, element)
+    return networks, element
+
+
+def test_tn_preset_puts_the_pe_on_the_neutral_network():
+    networks, trafo = _placed('element_transformer')
+    rb = earthnetworks.add_network(networks, 'RB T1', 3)
+    trafo.fields['neutral_network']['value'] = rb
+    values = earthnetworks.preset_values(networks, trafo, '', 'TN-S')
+    assert values == {'pe_network': rb}
+    # Already TN: nothing to change; TT keeps the networks (TT-a or TT-b)
+    trafo.fields['pe_network']['value'] = rb
+    assert earthnetworks.preset_values(networks, trafo, '', 'TN-C') == {}
+    assert earthnetworks.preset_values(networks, trafo, '', 'TT') == {}
+
+
+@pytest.mark.parametrize('system, before, after', [
+    ('IT', constants.NEUTRAL_SOLID, constants.NEUTRAL_ISOLATED),
+    ('IT', constants.NEUTRAL_IMPEDANCE, None),
+    ('TT', constants.NEUTRAL_ISOLATED, constants.NEUTRAL_SOLID),
+    ('TN-S', constants.NEUTRAL_ISOLATED, constants.NEUTRAL_SOLID),
+    ('TN-S', constants.NEUTRAL_IMPEDANCE, None)])
+def test_presets_set_the_neutral_earthing(system, before, after):
+    networks, trafo = _placed('element_transformer', neutral_earthing=before)
+    values = earthnetworks.preset_values(networks, trafo, '', system)
+    assert values.get('neutral_earthing') == after
+
+
+def test_default_preset_uses_the_project_default():
+    networks, trafo = _placed('element_transformer')
+    assert earthnetworks.preset_values(networks, trafo, '', 'Default', 'IT') == {
+        'neutral_earthing': constants.NEUTRAL_ISOLATED}
+
+
+def test_grid_presets_change_only_the_neutral():
+    networks = {}
+    grid = new('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE)
+    assert earthnetworks.preset_values(networks, grid, '', 'IT') == {'neutral_earthing': constants.NEUTRAL_ISOLATED}
+    assert earthnetworks.preset_values(networks, grid, '', 'TN-S') == {} and networks == {}
+
+
+def test_tt_busbar_preset_adds_an_electrode_without_a_resistance():
+    networks = {}
+    busbar = new('element_busbar', ref='B4')
+    values = earthnetworks.preset_values(networks, busbar, '', 'TT')
+    uid = values['earth_network']
+    assert networks[uid] == earthnetworks.network_record('RA B4', None)
+    busbar.fields['earth_network']['value'] = uid
+    assert earthnetworks.preset_values(networks, busbar, '', 'TT') == {}
+    assert earthnetworks.preset_values({}, new('element_busbar'), '', 'TN-C-S') == {}
+    assert earthnetworks.network_choices(networks)[uid][0] == 'RA B4 (resistance not given)'
+    # Saved and loaded as null, not as 0 (an ideal earth)
+    stored = earthnetworks.stored_networks(networks)
+    assert stored[0]['r_earth'] is None and earthnetworks.networks_from_storage(stored) == networks
+
+
+def test_network_without_resistance_is_left_out_with_a_warning():
+    from .test_earthing import project_settings, rccb, tt_net
+    from gelectrical.model import earthing as em
+    net, k = tt_net(rccb('Q1', 0.3))
+    net.build()
+    busbar = net.model.base_elements[k['B1']]
+    busbar.fields['earth_network']['value'] = earthnetworks.add_network(net.networks, 'RA B1', None)
+    earthing = em.EarthingModel(net.model, project_settings())
+    result = rules(net, earthing)
+    # No value is assumed: RA is not given, so E-08 cannot be checked
+    assert k['Q1'] in result[er.E08_NV]['fail']
+    assert result[er.NO_RESISTANCE]['fail'] == {k['B1']}
+    assert result[er.NO_RESISTANCE]['level'] == er.WARNING
+    assert er.NO_NETWORK not in result
+
+
+def test_earthed_neutral_without_network_is_listed():
+    net, k = radial()
+    trafo = net.model.base_elements[k['T1']]
+    trafo.fields['neutral_network']['value'] = ''
+    result = rules(net, net.build())
+    assert result[er.NO_NETWORK]['fail'] == {k['T1']}
+    trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
+    assert er.NO_NETWORK not in rules(net, net.build())

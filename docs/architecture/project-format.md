@@ -48,6 +48,12 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
 }
 ```
 
+`r_earth` is in Ohm: 0 is an ideal earth, `null` a resistance not given
+yet (left out of the analysis, with a rules check warning; ADR 0047 phase
+2b). Clipboard text carries the records of the networks the copied
+elements use under `earth_networks` (`{uid: {name, r_earth, basis,
+notes}}`), so a paste into another project keeps their resistances.
+
 Only `value` and `type` are stored per field (`misc.get_fields_trunc`). On load,
 `misc.update_fields_dict` copies values onto the current default definitions
 **only when the key exists and the type matches**; unknown keys are ignored and

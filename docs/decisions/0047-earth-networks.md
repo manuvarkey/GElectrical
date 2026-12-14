@@ -136,7 +136,7 @@ connections that system implies, for example:
 The user may change any network or connection afterwards. Those changes
 stay until the user selects a system again, which applies the preset
 again (undoable). The exact preset table is settled and tested case by
-case in phase 2.
+case in phase 2 (settled table: "Phase 2 implementation", 2b).
 
 ### 5. What becomes simpler
 
@@ -378,8 +378,8 @@ two elements share a node pair.
 
 Current (2026-12-14), in progress. Phase 2 is done in three steps:
 **2a** engine, file version 2 and migration (done, below); **2b** backend
-commands, presets (section 4a), MCP tools; **2c** inspector, network
-dialog, overlay.
+commands, presets (section 4a), MCP tools (done, below); **2c** inspector,
+network dialog, overlay.
 
 ### 2a: engine, file version 2, migration
 
@@ -424,10 +424,57 @@ rows change (validation log, 2026-12-14).
   `earthnetworks.set` (replace the list; connections to a removed network
   are cleared; one undo entry). Snapshots, undo and save carry the list.
 - **Report:** a network field prints the network's name and resistance.
-- **Open for 2b:** presets when the earthing system is selected (and when
-  the project default system changes), networks in clipboard text across
-  projects (a network unknown to the target becomes an ideal one), a
-  warning for an earthed neutral with no network, MCP tools.
+- **Open for 2b** (done, below): presets, networks in clipboard text,
+  warnings, MCP tools.
+
+### 2b: presets, clipboard, warnings, MCP
+
+No result change on the baseline projects (no preset runs on load, and no
+baseline project has a network without a resistance or an earthed neutral
+without a network).
+
+- **Resistance not given.** A network's `r_earth` may be null: the
+  resistance is not known yet. Such a network is left out of the analysis
+  (its connections are dropped, as if absent) and listed by the warning
+  "Earth electrode resistance not given". No value is assumed: an ideal RA
+  at a TT board would make the RCD check E-08 (RA x IΔn ≤ UL) pass with 0 Ω.
+- **Presets** (`earthnetworks.preset_values`, applied by
+  `ProjectModel.apply_earthing_preset` in the same command as the field
+  change). They run when `drawing.set_fields` changes an `earthing_system`
+  field, and for the sources on *Default* when `project.set_settings`
+  changes the default system. A value given in the same `set_fields` call
+  wins over the preset. The preset changes only what the system needs:
+
+  | Selected | Neutral earthing | Networks |
+  | --- | --- | --- |
+  | TN-S, TN-C, TN-C-S (source) | *Isolated* becomes *Solid* | `pe_network` set to the neutral's network (or the neutral to the PE's, if only that is set) |
+  | TT (source) | *Isolated* becomes *Solid* | unchanged: the neutral may share the substation earth RE (TT-a) or have its own (TT-b), IEC 60364-4-44 442 |
+  | IT (source) | *Solid* (grid: *Electrode*) becomes *Isolated*; *Impedance* stays | unchanged |
+  | TT (busbar) | | own electrode `RA <ref>`, resistance not given, if the busbar has none |
+  | TN-C-S, *Inherit* (busbar) | | unchanged (an extra electrode in TN is allowed) |
+  | *Default* | as the project default | as the project default |
+
+  The ADR 0047 section 4a items not in this table (return conductors of
+  the line into a TT board, PEN on TN-C lines, presets for a system given
+  at insert) are backlog C27. Clearing other electrodes was left out: it
+  would remove valid user data.
+- **Clipboard.** Copied text carries the records of the networks the
+  elements use (`earth_networks` in the payload, validated on paste).
+  Network uids are numbered per project, so a paste copies these records,
+  not the target's networks of the same uid. A uid found in neither gets a
+  network with the resistance not given (2a gave an ideal one).
+- **Warnings** (rules check, listed elements): "Earth electrode
+  resistance not given" and "Earthed neutral not connected to an earth
+  electrode" (a source winding with an earthed neutral and no
+  `neutral_network`).
+- **Undo fix.** `earthnetworks.set` cleared the connections to a removed
+  network outside the undo record; `ProjectModel.modify_earth_networks`
+  now clears and restores them.
+- **MCP.** `get_topology` lists the earth networks with their members; the
+  `batch` tool `edit_earth_networks` {set, delete} changes the list, and a
+  new network's `ref` may be given as "$ref" in a network field of a later
+  `set_fields`. No standalone tools: the tools list stays within its size
+  budget.
 
 ## Consequences
 

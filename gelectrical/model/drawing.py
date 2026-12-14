@@ -35,7 +35,7 @@ from ..elementmodel.template import Template, TitleBlock
 from ..elementmodel.elementassembly import ElementAssembly
 from ..elementmodel.reference import Reference
 from ..elementmodel.wire import Wire
-from .clipboard import encode_elements, decode_elements
+from .clipboard import encode_elements, decode_clipboard
 
 
 # Get logger object
@@ -130,15 +130,19 @@ class DrawingModel:
         """Clipboard text (JSON, D2) of the selected elements, or ``None``"""
         elements, assembly_dict = self.get_selected(assembly_info=True)
         if elements:
-            return encode_elements(elements, assembly_dict)
+            return encode_elements(elements, assembly_dict, getattr(self.parent, 'earth_networks', None))
         return None
 
     def elements_from_clipboard(self, text):
         """Validate clipboard ``text``; returns ``(elements, assembly_dict)``
         for :meth:`add_floating_model`. Raises ``ClipboardError``."""
         codes = set(self.element_models) | {'element_assembly', 'element_wire'}
-        models, assembly_dict = decode_elements(text, codes)
+        models, assembly_dict, networks = decode_clipboard(text, codes)
         elements = [self.new_element_from_model(model) for model in models]
+        # The copied network records go with the elements to the paste
+        # (ProjectModel.assign_element_networks)
+        for element in elements:
+            element.clipboard_networks = networks
         return elements, assembly_dict
 
     def set_model(self, model, copy_elements=True):
@@ -581,6 +585,7 @@ class DrawingModel:
                 # Insert elements inside elementgroup
                 for el_no, element in enumerate(self.floating_model.elements):
                     element_copy = self.get_element_copy(element)
+                    element_copy.clipboard_networks = getattr(element, 'clipboard_networks', None)
                     if element_copy.code in constants.LOADPROFILE_CODES:
                         element_copy.fields['load_profile']['selection_list'] = self.parent.loadprofiles
                     # Own earth networks: defaults for a new element, copies

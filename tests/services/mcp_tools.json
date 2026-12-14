@@ -83,7 +83,7 @@
  },
  {
   "name": "get_topology",
-  "description": "Electrical nodes (connected element ports) and unconnected ports of the project.",
+  "description": "Electrical nodes (connected element ports), unconnected ports and earth networks.",
   "inputSchema": {
    "type": "object",
    "additionalProperties": false
@@ -452,7 +452,7 @@
  },
  {
   "name": "batch",
-  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}.",
+  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, edit_earth_networks{set,delete}.",
   "inputSchema": {
    "type": "object",
    "additionalProperties": false,
@@ -468,6 +468,7 @@
          "edit_drawing",
          "apply_library_item",
          "edit_load_profiles",
+         "edit_earth_networks",
          "set_project_settings"
         ]
        },

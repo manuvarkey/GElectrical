@@ -374,6 +374,31 @@ def test_batch_shares_refs_and_undo(runtime, client):
     assert error['code'] == 'not_found'
 
 
+def test_batch_edits_earth_networks_with_refs(runtime, client):
+    """A new earth network named by a ref and connected in the same batch"""
+    result = client.call('batch', {'ops': [
+        {'tool': 'edit_drawing', 'arguments': {'ops': [
+            {'op': 'insert', 'code': 'element_busbar', 'x': 400, 'y': 96, 'ref': 'b'}]}},
+        {'tool': 'edit_earth_networks', 'arguments': {'set': [{'name': 'RA B9', 'r_earth': 20, 'ref': 'ra'}]}},
+        {'tool': 'edit_drawing', 'arguments': {'ops': [
+            {'op': 'set_fields', 'uids': ['$b'], 'values': {'earth_network': '$ra'}}]}}]})
+    created = result['data']['result'][1]['created']['ra']
+    topology = client.call('get_topology')['data']
+    network = next(n for n in topology['earth_networks'] if n['uid'] == created)
+    assert network['name'] == 'RA B9' and network['r_earth'] == 20 and len(network['members']) == 1
+    # Change the resistance, then delete: the busbar connection is cleared
+    client.call('batch', {'ops': [{'tool': 'edit_earth_networks',
+                                   'arguments': {'set': [{'uid': created, 'r_earth': None}]}}]})
+    assert client.call('get_topology')['data']['earth_networks'][0]['r_earth'] is None
+    client.call('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'delete': [created]}}]})
+    assert client.call('get_topology')['data']['earth_networks'] == []
+    error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'delete': ['N99']}}]})
+    assert error['code'] == 'not_found' and error['field'] == 'ops[0].arguments.delete'
+    error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks',
+                                            'arguments': {'set': [{'name': 'RA', 'r_earth': -1}]}}]})
+    assert error['code'] == 'invalid_arguments'
+
+
 def test_apply_library_item(runtime, client):
     runtime.call('project.open', {'path': SAMPLE})
     uid = first_uid(runtime, 'element_line_cable')

@@ -143,6 +143,7 @@ def set_settings(ctx, values=None, report=None):
                                                                    field_name='values.' + page)
             if new_fields[page][code].get('alter_structure'):
                 apply_alter_values(new_fields[page], code)
+    default_before = project.default_earthing_system()
     if report is None:
         project.update_project_fields(new_fields)
     else:
@@ -150,4 +151,8 @@ def set_settings(ctx, values=None, report=None):
         spec, include_graphs = parse_report_request(report)
         new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
         project.update_project_settings(new_fields, spec.stored())
+    # A new default earthing system applies its preset to the sources set
+    # to Default (ADR 0047 section 4a), in the same undo entry
+    if project.default_earthing_system() != default_before:
+        project.apply_default_earthing_presets()
     return settings(ctx)

@@ -450,8 +450,13 @@ def rotate(ctx, uid):
 
 
 def _set_fields_label(texts):
-    # One field: the legacy label; several: one entry for all of them
-    return texts[0] if len(texts) == 1 else 'Modify {} fields'.format(len(texts))
+    # One field: the legacy label; several: one entry for all of them. An
+    # earthing system preset is part of its field change, not a field.
+    fields = [text for text in texts if text != PRESET_LABEL] or texts
+    return fields[0] if len(fields) == 1 else 'Modify {} fields'.format(len(fields))
+
+
+PRESET_LABEL = 'Earthing system preset'  # undo text of ProjectModel.apply_earthing_preset
 
 
 @command('drawing.set_fields', label=_set_fields_label)
@@ -466,6 +471,9 @@ def set_fields(ctx, uids, values):
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     stack = ctx.session.stack
+    # Earthing systems before the change: a newly selected system applies
+    # its preset below (ADR 0047 section 4a)
+    systems_before = [_earthing_systems(element) for element in elements]
     if len(elements) == 1:
         element = elements[0]
         setter = get_undoable_set_field(stack, None, element)
@@ -481,7 +489,17 @@ def set_fields(ctx, uids, values):
         setter = get_undoable_set_field_multiple(stack, None, elements, multiselect_fields)
         for code, value in values.items():
             setter(code, validate_field_value(elements[0].fields, code, value))
+    for element, before in zip(elements, systems_before):
+        for suffix, system in _earthing_systems(element).items():
+            if system != before[suffix]:
+                ctx.project.apply_earthing_preset(element, suffix, keep=set(values))
     return {'uids': list(uids)}
+
+
+def _earthing_systems(element):
+    """``{suffix: value}`` of the earthing system fields of an element"""
+    return {suffix: element.fields['earthing_system' + suffix]['value'] for suffix in ('', '_mv', '_lv')
+            if 'earthing_system' + suffix in element.fields}
 
 
 # -- wires --------------------------------------------------------------------

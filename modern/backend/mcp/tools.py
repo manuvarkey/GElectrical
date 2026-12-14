@@ -31,6 +31,7 @@ import os
 
 from gelectrical.core import constants
 from gelectrical.core.database import load_database
+from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
 
 from .. import dto
 from ..document import stored_elements
@@ -377,7 +378,7 @@ def get_elements(owner, args):
     return {'elements': out}
 
 
-@tool('get_topology', 'Electrical nodes (connected element ports) and unconnected ports of the project.')
+@tool('get_topology', 'Electrical nodes (connected element ports), unconnected ports and earth networks.')
 def get_topology(owner, args):
     project = require_session(owner).project
     nodes = owner.call('drawing.connectivity')['nodes']
@@ -395,7 +396,8 @@ def get_topology(owner, args):
             unconnected.append(members[0])
         else:
             connected.append({'key': node['key'], 'members': members})
-    return {'nodes': connected, 'unconnected_ports': unconnected, 'refs': refs}
+    return {'nodes': connected, 'unconnected_ports': unconnected, 'refs': refs,
+            'earth_networks': owner.call('earthnetworks.get')}
 
 
 @tool('search_library',
@@ -614,6 +616,11 @@ def _drawing_op(owner, op, refs, field):
     label = args.pop('ref', None)
     require(name in DRAWING_OPS, 'Unknown op', field='op', allowed=sorted(DRAWING_OPS))
     refs.resolve_args(args, field)
+    # A network field may name an earth network created earlier ("$ref")
+    for key in ('values', 'fields'):
+        if isinstance(args.get(key), dict):
+            args[key] = {code: refs.resolve(value, '%s.%s.%s' % (field, key, code))
+                         if code in NETWORK_FIELD_CODES else value for code, value in args[key].items()}
     if name in DEFAULT_SHEET_OPS and 'sheet' not in args:
         args['sheet'] = owner.project.drawing_models[0].uid
     if name == 'insert' and 'at' in args:
@@ -666,6 +673,46 @@ def apply_load_profiles(owner, args, refs=None, prefix=''):
     profiles.update(updates)
     value = owner.call('loadprofiles.set', {'profiles': profiles})['value']
     return {'profiles': sorted(value)}
+
+
+def apply_earth_networks(owner, args, refs=None, prefix=''):
+    """Change the earth network list: ``set`` updates listed networks (by
+    uid) or adds new ones (no uid; ``ref`` labels them for "$ref" in network
+    fields), ``delete`` removes networks and clears their connections"""
+    refs = refs or Refs()
+    updates, deletes = args.get('set') or [], args.get('delete') or []
+    require(isinstance(updates, list) and all(isinstance(entry, dict) for entry in updates),
+            'Expected [{uid|ref, name, r_earth, notes}]', field='set')
+    require(isinstance(deletes, list) and all(isinstance(uid, str) for uid in deletes), 'Expected uids',
+            field='delete')
+    require(updates or deletes, 'Give set or delete', field='set')
+    networks = {item['uid']: {k: item[k] for k in ('uid', 'name', 'r_earth', 'basis', 'notes')}
+                for item in owner.call('earthnetworks.get')}
+    for uid in deletes:
+        if uid not in networks:
+            raise ToolError('not_found', 'Unknown earth network %s' % uid, field='delete', allowed=sorted(networks))
+        del networks[uid]
+    added = []
+    for number, entry in enumerate(updates):
+        field = 'set[%d]' % number
+        values = {k: entry[k] for k in ('name', 'r_earth', 'notes') if k in entry}
+        if 'uid' in entry:
+            if entry['uid'] not in networks:
+                raise ToolError('not_found', 'Unknown earth network %s' % entry['uid'], field=field + '.uid',
+                                allowed=sorted(networks), hint='Leave uid out to add a network.')
+            networks[entry['uid']].update(values)
+        else:
+            require('name' in values, 'A new earth network needs a name', field=field + '.name')
+            added.append((entry.get('ref'), field, dict({'r_earth': None, 'notes': ''}, **values)))
+    items = list(networks.values()) + [values for _ref, _field, values in added]
+    result = owner.call('earthnetworks.set', {'networks': items})['value']
+    new_uids = [item['uid'] for item in result if item['uid'] not in networks]
+    created = {}
+    for (label, field, _values), uid in zip(added, new_uids):
+        refs.add(label, uid, field + '.ref')
+        if label is not None:
+            created[label] = uid
+    return {'networks': result, 'created': created}
 
 
 def apply_project_settings(owner, args, refs=None, prefix=''):
@@ -736,12 +783,14 @@ BATCH_TOOLS = {
                                                                                 prefix + '.ops')},
     'apply_library_item': apply_library,
     'edit_load_profiles': apply_load_profiles,
+    'edit_earth_networks': apply_earth_networks,
     'set_project_settings': apply_project_settings,
 }
 
 
 @tool('batch', 'Several writes in one transaction and one undo step; refs are shared. '
-               'tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}.',
+               'tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, '
+               'edit_earth_networks{set,delete}.',
       {'ops': arr(obj({'tool': enum(*BATCH_TOOLS), 'arguments': ANY_OBJ}, ('tool', 'arguments')), 50)},
       ('ops',), write=True, transaction=True, destructive=True)
 def batch(owner, args):

@@ -1,0 +1,133 @@
+"""Earth networks through the services (ADR 0047 phase 2): the network
+list commands and the presets of the declared earthing system"""
+
+import os
+
+from conftest import ROOT, SAMPLE, first_sheet
+
+COV_EARTHING = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
+
+
+def _element(runtime, code):
+    sheet = first_sheet(runtime)
+    elements = runtime.call('drawing.sheet', {'sheet': sheet})['elements']
+    return next(e for e in elements if e['code'] == code)
+
+
+def _fields(runtime, uid):
+    return runtime.call('drawing.element', {'uid': uid})['fields']
+
+
+def _networks(runtime):
+    return {item['uid']: item for item in runtime.call('earthnetworks.get')}
+
+
+def test_network_list_edit_and_undo(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    trafo = _element(runtime, 'element_transformer')
+    before = _networks(runtime)
+    body = _fields(runtime, trafo['uid'])['body_network']
+    assert trafo['uid'] in before[body]['members']
+    items = [{k: v for k, v in item.items() if k != 'members'} for item in before.values()]
+    for item in items:
+        if item['uid'] == body:
+            item['r_earth'] = 2.5
+    items.append({'name': 'RA new', 'r_earth': None, 'basis': 'Entered', 'notes': ''})
+    runtime.call('earthnetworks.set', {'networks': items})
+    after = _networks(runtime)
+    assert after[body]['r_earth'] == 2.5
+    assert any(item['name'] == 'RA new' and item['r_earth'] is None for item in after.values())
+    runtime.call('history.undo')
+    assert _networks(runtime) == before
+
+
+def test_removed_network_clears_its_connections(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    trafo = _element(runtime, 'element_transformer')
+    body = _fields(runtime, trafo['uid'])['body_network']
+    items = [{k: v for k, v in item.items() if k != 'members'} for item in _networks(runtime).values()
+             if item['uid'] != body]
+    runtime.call('earthnetworks.set', {'networks': items})
+    fields = _fields(runtime, trafo['uid'])
+    assert fields['body_network'] == fields['neutral_network'] == fields['pe_network'] == ''
+    runtime.call('history.undo')
+    assert _fields(runtime, trafo['uid'])['body_network'] == body
+
+
+def test_earthing_system_presets_on_a_source(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    trafo = _element(runtime, 'element_transformer')
+    uid = trafo['uid']
+    start = _fields(runtime, uid)
+    assert start['neutral_earthing'] == 'Solid'
+    # IT: the neutral is no longer earthed; the networks stay
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'IT'}})
+    fields = _fields(runtime, uid)
+    assert fields['neutral_earthing'] == 'Isolated'
+    assert fields['pe_network'] == start['pe_network']
+    # TN-S: earthed again, PE on the neutral's network
+    result = runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'TN-S'}})
+    assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
+    assert result['label'].startswith("Modify 'earthing_system' field")
+    # The preset and the selection are one undo entry
+    runtime.call('history.undo')
+    fields = _fields(runtime, uid)
+    assert fields['earthing_system'] == 'IT' and fields['neutral_earthing'] == 'Isolated'
+
+
+def test_value_set_with_the_system_wins_over_the_preset(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    uid = _element(runtime, 'element_transformer')['uid']
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'IT',
+                                                                  'neutral_earthing': 'Solid'}})
+    assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
+
+
+def test_tt_busbar_gets_an_electrode_without_a_resistance(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    busbar = _element(runtime, 'element_busbar')
+    count = len(_networks(runtime))
+    runtime.call('drawing.set_fields', {'uids': [busbar['uid']], 'values': {'earthing_system': 'TT'}})
+    networks = _networks(runtime)
+    uid = _fields(runtime, busbar['uid'])['earth_network']
+    assert len(networks) == count + 1 and networks[uid]['r_earth'] is None
+    assert networks[uid]['name'].startswith('RA ')
+    assert networks[uid]['members'] == [busbar['uid']]
+    runtime.call('history.undo')
+    assert len(_networks(runtime)) == count and _fields(runtime, busbar['uid'])['earth_network'] == ''
+
+
+def test_new_default_system_applies_to_sources_on_default(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    uid = _element(runtime, 'element_transformer')['uid']
+    assert _fields(runtime, uid)['earthing_system'] == 'Default'
+    runtime.call('project.set_settings', {'values': {'Earthing': {'default_earthing_system': 'IT'}}})
+    assert _fields(runtime, uid)['neutral_earthing'] == 'Isolated'
+    runtime.call('history.undo')
+    assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
+
+
+def test_paste_into_another_project_copies_the_network_records(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    trafo = _element(runtime, 'element_transformer')
+    body = _fields(runtime, trafo['uid'])['body_network']
+    items = [{k: v for k, v in item.items() if k != 'members'} for item in _networks(runtime).values()]
+    for item in items:
+        if item['uid'] == body:
+            item['r_earth'] = 4.0
+    runtime.call('earthnetworks.set', {'networks': items})
+    text = runtime.call('drawing.copy', {'uids': [trafo['uid']]})['text']
+    # Another project with its own N1, N2, ...: same uids, other networks
+    runtime.call('project.open', {'path': COV_EARTHING})
+    target = _networks(runtime)
+    assert body in target and target[body]['r_earth'] != 4.0
+    result = runtime.call('drawing.paste', {'sheet': first_sheet(runtime), 'text': text, 'x': 4000, 'y': 4000})
+    uid = result['value']['uids'][0]
+    fields = _fields(runtime, uid)
+    networks = _networks(runtime)
+    assert fields['body_network'] not in target
+    assert networks[fields['body_network']]['r_earth'] == 4.0
+    assert networks[fields['body_network']]['members'] == [uid]
+    assert all(networks[uid_]['r_earth'] == target[uid_]['r_earth'] for uid_ in target)
+    runtime.call('history.undo')
+    assert _networks(runtime) == target

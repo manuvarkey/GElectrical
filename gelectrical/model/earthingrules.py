@@ -40,7 +40,7 @@ import logging
 from ..core import constants, standards
 from ..core.expressions import ExpressionError
 from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
-from .earthnetworks import linked
+from .earthnetworks import linked, missing_networks
 
 log = logging.getLogger(__name__)
 
@@ -74,11 +74,14 @@ E20 = 'Neutral earthing matches the earthing system (E-20)'
 E21 = 'Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)'
 E22 = 'Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)'
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
+NO_RESISTANCE = ('Earth electrode resistance not given: the electrode is left out of the earth fault '
+                 'calculations until it is entered')
+NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, NO_RETURN})
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, NO_RETURN, NO_RESISTANCE, NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
 # fails is written with the check ``False``: it only lists the elements its
@@ -180,6 +183,14 @@ NO_RETURN: ('False',
             (('element_busbar', *constants.LINE_ELEMENT_CODES, *constants.LOAD_ELEMENT_CODES),
              'g.no_earth_return', 'all'),
             ('constant', 0)),
+# Earth network inputs (ADR 0047): a network with no resistance yet (a
+# preset adds them), and an earthed source neutral on no network
+NO_RESISTANCE: ('False',
+                (('element_busbar', *SOURCE_CODES), 'g.networks_without_resistance', 'all'),
+                ('constant', 0)),
+NO_NETWORK: ('False',
+             (SOURCE_CODES, 'g.neutral_without_network', 'all'),
+             ('constant', 0)),
 }
 
 
@@ -375,6 +386,12 @@ def _second_fault_operating_a(data, ekey, view):
     return max(currents)
 
 
+def _missing_networks(data, ekey):
+    """:func:`earthnetworks.missing_networks` of an element"""
+    networks = getattr(data.network.project, 'earth_networks', None) or {}
+    return missing_networks(_element(data, ekey), networks)
+
+
 def _electrode_entries(data, ekey, view):
     """Number of electrode entries at the node of a busbar or source winding
     that has one itself (the largest over a transformer's windings), else
@@ -447,6 +464,8 @@ VIEW_VALUES = {
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,
     'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
+    'networks_without_resistance': lambda d, k, v: bool(_missing_networks(d, k)[0]),
+    'neutral_without_network': lambda d, k, v: _missing_networks(d, k)[1],
     # Minimum L-G current (kA) of a fault onto the line's return conductor
     # where it is connected at the source end only, else None (ADR 0046)
     'line_fault_ka': lambda d, k, v: d.earthing.line_faults[k][1] if k in d.earthing.line_faults else None,

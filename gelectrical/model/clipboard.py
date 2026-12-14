@@ -28,7 +28,13 @@ Payload (version 1)::
 
     {"format": "gelectrical-elements", "version": 1,
      "elements": [<element.get_model()>, ...],
-     "assemblies": {"<index of assembly>": [<index of child>, ...]}}
+     "assemblies": {"<index of assembly>": [<index of child>, ...]},
+     "earth_networks": {"<uid>": {"name", "r_earth", "basis", "notes"}}}
+
+``earth_networks`` (optional, ADR 0047) holds the records of the earth
+networks the elements are connected to. Network uids are numbered per
+project, so a paste into another project copies these records rather than
+the target project's networks of the same uid.
 
 Element models are the stored models of ``.gepro`` drawings. Pasted text is
 validated here; elements are then created through
@@ -49,14 +55,44 @@ class ClipboardError(ValueError):
     """Clipboard text is not a valid element payload"""
 
 
-def encode_elements(elements, assembly_dict=None):
+MAX_NAME = 100
+MAX_NOTES = 2000
+
+
+def encode_elements(elements, assembly_dict=None, earth_networks=None):
     """Clipboard text for ``elements`` (as returned by
-    ``DrawingModel.get_selected(assembly_info=True)``)"""
+    ``DrawingModel.get_selected(assembly_info=True)``), with the records of
+    the project's ``earth_networks`` they are connected to"""
+    from .earthnetworks import network_field_codes
     payload = {'format': CLIPBOARD_FORMAT,
                'version': CLIPBOARD_VERSION,
                'elements': [element.get_model() for element in elements],
                'assemblies': {str(key): list(value) for key, value in (assembly_dict or {}).items()}}
+    used = {element.fields[code]['value'] for element in elements for code in network_field_codes(element)}
+    networks = {uid: dict(record) for uid, record in (earth_networks or {}).items() if uid in used}
+    if networks:
+        payload['earth_networks'] = networks
     return json.dumps(payload)
+
+
+def _check_networks(networks):
+    """Validate the ``earth_networks`` of a payload; returns ``{uid: record}``"""
+    from .earthnetworks import network_record
+    if not isinstance(networks, dict) or len(networks) > MAX_ELEMENTS:
+        raise ClipboardError('Invalid earth network data')
+    results = {}
+    for uid, record in networks.items():
+        if not isinstance(record, dict) or len(uid) > MAX_NAME:
+            raise ClipboardError('Invalid earth network %r' % uid)
+        name, r_earth, notes = record.get('name'), record.get('r_earth'), record.get('notes', '')
+        if not isinstance(name, str) or not 0 < len(name) <= MAX_NAME:
+            raise ClipboardError('Earth network %r: invalid name' % uid)
+        if r_earth is not None and not (_is_number(r_earth) and r_earth >= 0 and r_earth != float('inf')):
+            raise ClipboardError('Earth network %r: invalid resistance' % uid)
+        if not isinstance(notes, str) or len(notes) > MAX_NOTES:
+            raise ClipboardError('Earth network %r: invalid notes' % uid)
+        results[uid] = network_record(name, r_earth, notes=notes)
+    return results
 
 
 def _is_number(value):
@@ -104,7 +140,14 @@ def _check_element(model, codes):
 
 
 def decode_elements(text, codes):
-    """Validate clipboard ``text``; returns ``(element_models, assembly_dict)``.
+    """Validate clipboard ``text``; returns ``(element_models, assembly_dict)``
+    (:func:`decode_clipboard` without the earth networks)"""
+    return decode_clipboard(text, codes)[:2]
+
+
+def decode_clipboard(text, codes):
+    """Validate clipboard ``text``; returns ``(element_models,
+    assembly_dict, earth_networks)``.
 
     ``codes``: element codes that may be pasted. Raises
     :class:`ClipboardError` for anything that is not a valid payload."""
@@ -143,4 +186,4 @@ def decode_elements(text, codes):
     for index, model in enumerate(models):
         if model['code'] == 'element_assembly':
             assembly_dict.setdefault(index, [])
-    return models, assembly_dict
+    return models, assembly_dict, _check_networks(payload.get('earth_networks', {}))

@@ -59,8 +59,12 @@ right).
   `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT`; IT sources:
   `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
 - Earth electrodes and neutral earthing (ADR 0043, 0047): electrodes are
-  *earth networks*, a project list (`earthnetworks.get` / `earthnetworks.set`:
-  name and resistance to remote earth `r_earth`, 0 = ideal earth). Elements
+  *earth networks*, a project list (listed by `get_topology`, edited with
+  the `batch` tool `edit_earth_networks` {set: [{uid|ref, name, r_earth,
+  notes}], delete: [uid]}; `r_earth` is the resistance to remote earth,
+  0 = ideal earth, null = not given yet: left out of the analysis with a
+  warning; a new network's `ref` is used as "$ref" in a network field of a
+  later `set_fields` in the same batch). Elements
   connect to a network by its uid: busbar `earth_network` (its exposed
   parts; empty = earthed only through the protective conductors; RA at LV,
   RE above 1 kV); transformer and generator windings `neutral_network`,
@@ -72,7 +76,14 @@ right).
   the RE network = *linked* (arrangement a); on its own network RB =
   separate (b); in TN the PE then starts at RB (`pe_network` = RB). Grids:
   `neutral_earthing` (*Isolated*, *Solid*, *Electrode* with `rb_ohm`). A new
-  element gets its own ideal RE; a copy gets copies of its networks. Two
+  element gets its own ideal RE; a copy gets copies of its networks (from
+  another project too). Changing `earthing_system` with `set_fields`
+  applies its preset in the same undo step: TN and TT earth an *Isolated*
+  neutral (*Solid*), IT isolates a *Solid* one, TN puts `pe_network` on the
+  neutral's network, a busbar set to `TT` gets its own electrode `RA <ref>`
+  with the resistance not given (enter it); values given in the same
+  `set_fields` win. A new project default does the same for sources on
+  *Default*. Two
   elements share an electrode by naming the same network. Enter each
   electrode once per node. Lines: IEC cable and custom cables `return_conductor` (*Connected at
   both ends*; *Not connected*: earth return; *Connected at source end only*

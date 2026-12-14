@@ -216,14 +216,25 @@ class ProjectModel:
 
     @undoable
     def modify_earth_networks(self, earth_networks):
-        """Replace the earth network list (ADR 0047)"""
+        """Replace the earth network list (ADR 0047). Element connections to
+        a network that is left out are cleared (set to none); undo restores
+        them with the list."""
         old = copy.deepcopy(self.earth_networks)
+        cleared = []
+        for element in self.all_elements():
+            for code in earthnetworks.network_field_codes(element):
+                uid = element.fields[code]['value']
+                if uid and uid not in earth_networks:
+                    cleared.append((element, code, uid))
+                    element.set_text_field_value(code, constants.EARTH_NETWORK_NONE)
         self.earth_networks = copy.deepcopy(earth_networks)
         self.refresh_earth_networks()
 
         yield "Update earth networks"
         # Undo action
         self.earth_networks = old
+        for element, code, uid in cleared:
+            element.set_text_field_value(code, uid)
         self.refresh_earth_networks()
 
     @undoable
@@ -235,6 +246,7 @@ class ProjectModel:
         codes = earthnetworks.network_field_codes(element)
         old_values = {code: element.fields[code]['value'] for code in codes}
         earthnetworks.assign_networks(self.earth_networks, element, self.default_earthing_system())
+        element.clipboard_networks = None  # used once, at the paste
         self.refresh_earth_networks()
 
         yield "Earth networks of a placed element"
@@ -243,6 +255,40 @@ class ProjectModel:
         for code, value in old_values.items():
             element.fields[code]['value'] = value
         self.refresh_earth_networks()
+
+    @undoable
+    def apply_earthing_preset(self, element, suffix='', keep=()):
+        """Apply the preset of the earthing system now set on a source
+        winding (field suffix ``suffix``) or busbar (ADR 0047 section 4a,
+        :func:`earthnetworks.preset_values`). Field codes in ``keep`` (set
+        by the user in the same command) are not changed."""
+        old_networks = copy.deepcopy(self.earth_networks)
+        system = element.fields['earthing_system' + suffix]['value']
+        values = earthnetworks.preset_values(self.earth_networks, element, suffix, system,
+                                             self.default_earthing_system())
+        values = {code: value for code, value in values.items() if code not in keep}
+        old_values = {code: element.fields[code]['value'] for code in values}
+        for code, value in values.items():
+            element.set_text_field_value(code, value)
+        self.refresh_earth_networks()
+
+        yield "Earthing system preset"
+        # Undo action
+        self.earth_networks = old_networks
+        for code, value in old_values.items():
+            element.set_text_field_value(code, value)
+        self.refresh_earth_networks()
+
+    def apply_default_earthing_presets(self):
+        """Presets for the source windings set to *Default*, after the
+        project default system changed (call inside the same transaction)"""
+        for element in self.all_elements():
+            if element.code not in constants.EARTHING_SOURCE_CODES:
+                continue
+            for suffix in ('', '_mv', '_lv'):
+                field = element.fields.get('earthing_system' + suffix)
+                if field and field['value'] == constants.EARTHING_DEFAULT:
+                    self.apply_earthing_preset(element, suffix)
 
     @undoable
     def modify_loadprofiles(self, loadprofiles):

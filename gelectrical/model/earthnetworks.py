@@ -22,7 +22,8 @@
 
 An *earth network* is one body of earth electrodes taken as one voltage: a
 substation grid, a rod at a board, a source's neutral electrode. It has
-one resistance to remote earth (0: an ideal earth).
+one resistance to remote earth (0: an ideal earth; None: not given yet,
+and then the network is left out of the analysis with a warning).
 
 Since file version 2 (phase 2) the networks are a project list,
 ``ProjectModel.earth_networks``: ``{uid: {'name', 'r_earth', 'basis',
@@ -172,8 +173,11 @@ def winding_system(element, suffix, default_system):
 # Project list ---------------------------------------------------------------
 
 def network_record(name, r_earth=0.0, basis=BASIS_ENTERED, notes=''):
-    """Stored data of one network of the project list"""
-    return {'name': str(name), 'r_earth': float(r_earth), 'basis': basis, 'notes': notes}
+    """Stored data of one network of the project list. ``r_earth`` None
+    means the resistance is not given yet (a preset adds such networks:
+    an assumed value could make a check pass wrongly)."""
+    return {'name': str(name), 'r_earth': None if r_earth is None else float(r_earth), 'basis': basis,
+            'notes': notes}
 
 
 def next_uid(networks):
@@ -202,7 +206,8 @@ def networks_from_storage(items):
     for item in items or []:
         item = dict(item)
         uid = str(item.pop('uid'))
-        networks[uid] = network_record(item.get('name', uid), item.get('r_earth') or 0.0,
+        r_earth = item.get('r_earth', 0.0)
+        networks[uid] = network_record(item.get('name', uid), None if r_earth is None else r_earth,
                                        item.get('basis', BASIS_ENTERED), item.get('notes', ''))
     return networks
 
@@ -213,7 +218,12 @@ def network_choices(networks):
     choices = {constants.EARTH_NETWORK_NONE: ['None', None]}
     for uid, record in networks.items():
         r = record['r_earth']
-        caption = '%s (%g Ω)' % (record['name'], r) if r else '%s (ideal)' % record['name']
+        if r is None:
+            caption = '%s (resistance not given)' % record['name']
+        elif r:
+            caption = '%s (%g Ω)' % (record['name'], r)
+        else:
+            caption = '%s (ideal)' % record['name']
         choices[uid] = [caption, r]
     return choices
 
@@ -323,17 +333,20 @@ def assign_networks(networks, element, default_system='TN-S'):
     * Networks the element refers to are copied, so a copied board or
       transformer has its own electrodes (with the same resistance), not a
       connection to those of the original. Points that shared a network
-      share the copy. A uid not in the list (pasted from another project)
-      becomes an ideal network.
+      share the copy. The resistance comes from the records copied with
+      the element (``element.clipboard_networks``, set by a paste: uids
+      differ between projects), else from the list. A network found in
+      neither gets no resistance (not given): no value is assumed.
     """
     ref = _ref(element, '')
     copies = dict()
+    copied = getattr(element, 'clipboard_networks', None) or {}
 
     def copy_of(uid, prefix, tail):
         if uid not in copies:
-            record = networks.get(uid)
+            record = copied.get(uid) or networks.get(uid)
             copies[uid] = add_network(networks, '%s %s%s' % (prefix, ref, tail),
-                                      record['r_earth'] if record else 0)
+                                      record['r_earth'] if record else None)
         return copies[uid]
 
     fields = element.fields
@@ -360,12 +373,92 @@ def assign_networks(networks, element, default_system='TN-S'):
                 fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[2]]['value'] else prefix, tail)
 
 
+# Presets of the declared earthing system (ADR 0047 section 4a) ----------
+
+def preset_values(networks, element, suffix, system, default_system='TN-S'):
+    """Field values that selecting earthing ``system`` on a source winding
+    (field suffix ``suffix``) or as a busbar override implies. Networks the
+    preset needs are added to ``networks`` in place. Returns ``{code:
+    value}`` of the fields to change (only those that differ).
+
+    The preset changes only what the system requires, so other choices of
+    the user stay:
+
+    * TN-S, TN-C, TN-C-S: the neutral is earthed (*Isolated* becomes
+      *Solid*) and the protective conductors at the source are on the
+      neutral's network (the PE starts at the neutral).
+    * TT: the neutral is earthed. The networks stay: the neutral may share
+      the substation earth (TT-a) or have its own (TT-b), IEC 60364-4-44
+      442.
+    * IT: the neutral is not earthed (*Solid* or a grid *Electrode* becomes
+      *Isolated*; *Impedance* stays).
+    * A busbar set to TT gets its own electrode ``RA <ref>`` if it has
+      none, with the resistance not given: the user enters RA, the value of
+      the RCD check (E-08).
+    * *Default* takes the project default; *Inherit* and a busbar TN-C-S
+      change nothing.
+    """
+    fields = element.fields
+    values = dict()
+    if system == constants.EARTHING_DEFAULT:
+        system = default_system
+    if element.code == 'element_busbar':
+        if system == 'TT' and not _network_value(element, BUSBAR_NETWORK_CODE, networks):
+            values[BUSBAR_NETWORK_CODE] = add_network(networks, 'RA %s' % _ref(element, ''), None)
+        return values
+    if system not in constants.EARTHING_SYSTEMS:
+        return values
+
+    # Step 1: neutral earthing
+    code = 'neutral_earthing' + suffix
+    neutral_earthing = fields.get(code, {}).get('value')
+    if system == 'IT':
+        if neutral_earthing in (constants.NEUTRAL_SOLID, constants.NEUTRAL_ELECTRODE):
+            values[code] = constants.NEUTRAL_ISOLATED
+    elif neutral_earthing == constants.NEUTRAL_ISOLATED:
+        values[code] = constants.NEUTRAL_SOLID
+
+    # Step 2: TN joins the protective conductors to the neutral's network
+    # (grids keep their own neutral inputs until C20)
+    if system in constants.EARTHING_TN_SYSTEMS and 'pe_network' + suffix in fields:
+        neutral = _network_value(element, 'neutral_network' + suffix, networks)
+        pe = _network_value(element, 'pe_network' + suffix, networks)
+        if neutral and pe != neutral:
+            values['pe_network' + suffix] = neutral
+        elif pe and not neutral:
+            values['neutral_network' + suffix] = pe
+    return {code: value for code, value in values.items() if fields[code]['value'] != value}
+
+
 # Earth model of the analysis ------------------------------------------------
 
 def _network_value(element, code, networks):
     """uid in a network field of an element, if it names a listed network"""
     uid = element.fields.get(code, {}).get('value')
     return uid if uid and uid in networks else None
+
+
+def missing_networks(element, networks):
+    """Problems with the networks of an element, for the warnings of the
+    rules check: ``(no_resistance, no_network)``.
+
+    * ``no_resistance``: names of the networks it is connected to whose
+      resistance is not given (left out of the analysis).
+    * ``no_network``: True for a source winding whose neutral is earthed
+      but on no network (the neutral then has no earth connection).
+    Grids keep their own neutral inputs and are not checked."""
+    fields = element.fields
+    names = []
+    for code in network_field_codes(element):
+        uid = _network_value(element, code, networks)
+        if uid and networks[uid]['r_earth'] is None and networks[uid]['name'] not in names:
+            names.append(networks[uid]['name'])
+    no_network = False
+    for suffix in winding_suffixes(element.code):
+        earthed = fields.get('neutral_earthing' + suffix, {}).get('value') != constants.NEUTRAL_ISOLATED
+        if earthed and not _network_value(element, 'neutral_network' + suffix, networks):
+            no_network = True
+    return names, no_network
 
 
 def build_earth_model(network, default_system='TN-S'):
@@ -378,7 +471,11 @@ def build_earth_model(network, default_system='TN-S'):
     listed = getattr(network.project, 'earth_networks', None) or {}
 
     def listed_network(uid, owner):
+        # A network whose resistance is not given is left out (rules check
+        # warning): no value is assumed for it
         record = listed[uid]
+        if record['r_earth'] is None:
+            return None
         return model.add_network(EarthNetwork(uid, record['name'], record['r_earth'], record.get('basis', BASIS_ENTERED),
                                               record.get('notes', ''), owner=owner))
 
@@ -386,8 +483,8 @@ def build_earth_model(network, default_system='TN-S'):
     for gnode, ekeys in network.busbars_by_node().items():
         for ekey in ekeys:
             uid = _network_value(elements[ekey], BUSBAR_NETWORK_CODE, listed)
-            if uid:
-                model.connect(listed_network(uid, ekey), BODY, gnode, ekey)
+            if uid and listed_network(uid, ekey):
+                model.connect(uid, BODY, gnode, ekey)
 
     # Step 2: source windings: neutral and protective conductors at the node
     for gnode, ekey, suffix in network.source_windings():
@@ -399,10 +496,10 @@ def build_earth_model(network, default_system='TN-S'):
         isolated = fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
         neutral = None if isolated else _network_value(element, 'neutral_network' + suffix, listed)
         pe = _network_value(element, 'pe_network' + suffix, listed)
-        if neutral:
-            model.connect(listed_network(neutral, ekey), NEUTRAL, gnode, ekey, suffix)
-        if pe:
-            model.connect(listed_network(pe, ekey), BODY, gnode, ekey, suffix)
+        if neutral and listed_network(neutral, ekey):
+            model.connect(neutral, NEUTRAL, gnode, ekey, suffix)
+        if pe and listed_network(pe, ekey):
+            model.connect(pe, BODY, gnode, ekey, suffix)
 
     # Step 3: the HV earth of two-winding transformers is on their body
     # network. Three-winding transformers have none at their HV node (C07).
@@ -410,8 +507,8 @@ def build_earth_model(network, default_system='TN-S'):
         gnodes = network.element_nodes(ekey)
         if element.code == 'element_transformer' and len(gnodes) == 2:
             body = _network_value(element, 'body_network', listed)
-            if body:
-                model.connect(listed_network(body, ekey), BODY, gnodes[0], ekey)
+            if body and listed_network(body, ekey):
+                model.connect(body, BODY, gnodes[0], ekey)
     return model
 
 
