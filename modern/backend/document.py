@@ -14,7 +14,7 @@ value and never share mutable objects with live elements.
 
 import copy
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional, Tuple
 
 from gelectrical import __version__
@@ -22,6 +22,7 @@ from gelectrical.core import constants
 from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
 from gelectrical.model.drawing import DrawingModel
+from gelectrical.model.earthnetworks import stored_networks
 
 
 class RecordingStack:
@@ -120,11 +121,13 @@ def apply_file_uids(project, pages):
 
 
 def refresh_derived(project):
-    """Derived references that the GTK views set on selection"""
+    """Derived references that the GTK views set on selection, and the
+    earth network choices of the network fields (ADR 0047)"""
     for drawing_model in project.drawing_models:
         for element in drawing_model.elements:
             if element.code in constants.LOADPROFILE_CODES:
                 element.fields['load_profile']['selection_list'] = project.loadprofiles
+    project.refresh_earth_networks()
 
 
 def storage_model(project):
@@ -176,6 +179,8 @@ class Snapshot:
     page_no: int = 0
     # Stored report definition (``proj_report``, ADR 0031), ``None`` if unset
     report: Optional[dict] = None
+    # Earth network list (``proj_earth_networks``, ADR 0047)
+    earth_networks: dict = field(default_factory=dict)
 
     def element_index(self):
         """uid -> (sheet index, element index, model)"""
@@ -198,7 +203,8 @@ class Snapshot:
             names.append(name)
         pages.append(('proj_loadprofiles.json', copy.deepcopy(self.loadprofiles)))
         settings = {'proj_drawing_names': names,
-                    'proj_fields': _plain(get_fields_dict_trunc(self.fields))}
+                    'proj_fields': _plain(get_fields_dict_trunc(self.fields)),
+                    'proj_earth_networks': stored_networks(self.earth_networks)}
         if self.report is not None:
             settings['proj_report'] = copy.deepcopy(self.report)
         return settings, pages
@@ -239,8 +245,11 @@ def capture(project, previous=None):
         report = previous.report
     else:
         report = copy.deepcopy(report)
+    earth_networks = _plain(project.earth_networks)
+    if previous is not None and previous.earth_networks == earth_networks:
+        earth_networks = previous.earth_networks
     return Snapshot(fields=fields, loadprofiles=loadprofiles, sheets=tuple(sheets), page_no=project.page_no,
-                    report=report)
+                    report=report, earth_networks=earth_networks)
 
 
 def _fields_equal(a, b):
@@ -256,7 +265,8 @@ REPORT_PAGE = 'Reports'
 def report_only(before, after):
     """Whether ``after`` differs from ``before`` only in report settings
     (the report definition and the ``Reports`` page fields, ADR 0031)"""
-    if before.sheets != after.sheets or before.loadprofiles != after.loadprofiles:
+    if (before.sheets != after.sheets or before.loadprofiles != after.loadprofiles
+            or before.earth_networks != after.earth_networks):
         return False
     pages = set(before.fields) | set(after.fields)
     for page in pages - {REPORT_PAGE}:
@@ -276,6 +286,7 @@ def restore(project, snapshot):
     project.fields = copy.deepcopy(snapshot.fields)
     project.loadprofiles = copy.deepcopy(snapshot.loadprofiles)
     project.report = copy.deepcopy(snapshot.report)
+    project.earth_networks = copy.deepcopy(snapshot.earth_networks)
     existing = {getattr(d, 'uid', None): d for d in project.drawing_models}
     drawing_models = []
     for sheet in snapshot.sheets:
@@ -337,7 +348,9 @@ def diff(before, after):
     """Changes between two snapshots as event entries
     ``[{"kind": ..., "uids": [...]}, ...]`` (empty list: no change)"""
     changes = []
-    if not _fields_equal(before.fields, after.fields) or before.report != after.report:
+    # The earth network list is project data (ADR 0047)
+    if (not _fields_equal(before.fields, after.fields) or before.report != after.report
+            or before.earth_networks != after.earth_networks):
         changes.append({'kind': 'project'})
     if before.loadprofiles != after.loadprofiles:
         changes.append({'kind': 'loadprofiles'})

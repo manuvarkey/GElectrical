@@ -7,7 +7,7 @@ import pytest
 
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import returnpath
+from gelectrical.model import earthnetworks, returnpath
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone, zone_earth
 from gelectrical.elementmodel import registry
@@ -165,20 +165,21 @@ class _Simple:
         self.fields = {k: {'value': v} for k, v in values.items()}
 
 
-def _busbar(r_electrode):
-    """Busbar with a local electrode (none for 0)"""
+def _busbar(networks, r_electrode):
+    """Busbar with a local electrode (none for 0), a network of ``networks``"""
     if not r_electrode:
-        return _Simple('element_busbar', earth_electrode='No local electrode', r_electrode=10)
-    return _Simple('element_busbar', earth_electrode='Local electrode', r_electrode=r_electrode)
+        return _Simple('element_busbar', earth_network='')
+    return _Simple('element_busbar', earth_network=earthnetworks.add_network(networks, 'RA', r_electrode))
 
 
 def _network(cables, r_grid_board=10, system='Default'):
     """Grid (solidly earthed) at gnode 1 -> cables (from, to, element) -> board B2 at gnode 2"""
 
     net = NetworkModel(type('Project', (), {'drawing_models': []})())
+    net.project.earth_networks = {}
     net.base_elements = {('0', 'g'): _Simple('element_grid', neutral_earthing='Solid', rb_ohm=1, in_service=True,
                                              earthing_system=system),
-                         ('0', 'b2'): _busbar(r_grid_board)}
+                         ('0', 'b2'): _busbar(net.project.earth_networks, r_grid_board)}
     net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}
     for i, (u, w, element) in enumerate(cables):
         key = ('0', 'w%d' % i)
@@ -358,7 +359,7 @@ def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     assert r_a[1] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
     # A second electrode at the source node, 40 Ohm: the board sees it
     # through the PE, so it counts less than in plain parallel
-    net.base_elements[('0', 'b3')] = _busbar(40)
+    net.base_elements[('0', 'b3')] = _busbar(net.project.earth_networks, 40)
     net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
     r_a = returnpath.electrode_resistances(net, F, RHO)
     assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))

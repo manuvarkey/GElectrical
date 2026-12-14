@@ -27,15 +27,58 @@ os.environ.setdefault('GELECTRICAL_USER_DATA_DIR', tempfile.mkdtemp(prefix='gele
 OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
 
 
+V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
+
+
+def _is_v1(code, key):
+    """True for a version 1 earthing input (the grid keeps its RB)"""
+    return key.replace('_mv', '').replace('_lv', '') in V1_CODES and not (code == 'element_grid' and key == 'rb_ohm')
+
+
 class Builder:
     def __init__(self, runtime):
         self.rt = runtime
         self.sheet = runtime.call('project.state')['sheets'][0]['uid']
 
     def insert(self, code, at, port=0, **fields):
+        # Version 1 earthing inputs (RE, RB, Linked / Separate, busbar
+        # electrode) become earth networks after the insert (ADR 0047)
+        v1 = {key: fields.pop(key) for key in list(fields) if _is_v1(code, key)}
         result = self.rt.call('drawing.insert', {'sheet': self.sheet, 'code': code, 'x': at[0], 'y': at[1],
                                                  'attachment_port': port, 'fields': fields})
-        return result['value']['uids'][0]
+        uid = result['value']['uids'][0]
+        if v1:
+            self.set_v1(uid, code, dict(fields, **v1))
+        return uid
+
+    def set_v1(self, uid, code, values, default_system='TN-S'):
+        """Give element ``uid`` the earth networks of version 1 inputs
+        (``earthnetworks.v1_networks``, as the file migration does)"""
+        from gelectrical.model import earthnetworks
+        listed = self.rt.call('earthnetworks.get')
+        networks = earthnetworks.networks_from_storage(listed)
+        added = []
+
+        def new_network(name, r):
+            added.append(earthnetworks.add_network(networks, name, r))
+            return added[-1]
+
+        ref = values.get('ref', '')
+        new_fields = earthnetworks.v1_networks(code, values, ref, default_system, new_network)
+        items = [dict(item, uid=key) if key not in added else {'name': item['name'], 'r_earth': item['r_earth']}
+                 for key, item in networks.items()]
+        listing = self.rt.call('earthnetworks.set', {'networks': items})['value']
+        # New networks are numbered in order after the listed ones
+        uids = dict(zip(added, [item['uid'] for item in listing[len(listing) - len(added):]]))
+        given = values
+        values = {key: uids.get(value, value) for key, value in new_fields.items()}
+        if code == 'element_busbar':
+            values.setdefault('earth_network', '')
+        # The neutral network of an isolated neutral is hidden (not editable)
+        values = {key: value for key, value in values.items()
+                  if not (key.startswith('neutral_network')
+                          and given.get(key.replace('neutral_network', 'neutral_earthing')) == 'Isolated')}
+        self.rt.call('drawing.set_fields', {'uids': [uid], 'values': values})
 
     def ports(self, uid):
         return [tuple(p) for p in self.rt.call('drawing.element', {'uid': uid})['ports']]

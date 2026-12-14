@@ -15,14 +15,15 @@ application, now by `gelectrical/persistence/gepro.py`):
 
 | Member | Content |
 | --- | --- |
-| `document.json` | `_file_version`, `_files` (ordered member list), `proj_drawing_names`, `proj_fields` |
+| `document.json` | `_file_version`, `_files` (ordered member list), `proj_drawing_names`, `proj_fields`, `proj_earth_networks` (version 2) |
 | `proj_drawing_page_<N>.json` | One per sheet, `N` from 0 |
 | `proj_loadprofiles.json` | Load profile dictionary |
 
-`_file_version` is `constants.PROJECT_FILE_VER = "GELECTRICAL_FILE_REFERENCE_VER_1"`
-(since 2026-12-10, [ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md)).
-`VER_0` files are still read and migrated on load (section 4.1); loading
-rejects other values. JSON is written with `indent=2`, without an
+`_file_version` is `constants.PROJECT_FILE_VER = "GELECTRICAL_FILE_REFERENCE_VER_2"`
+(since 2026-12-14, [ADR 0047](../decisions/0047-earth-networks.md) phase 2;
+`VER_1` since 2026-12-10, [ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md)).
+`VER_0` (release v1.1) and `VER_1` files are read and migrated on load
+(section 4.1); loading rejects other values. JSON is written with `indent=2`, without an
 explicit encoding argument to `json.dumps` (ASCII escapes are used).
 
 ## 2. Documents (current)
@@ -31,7 +32,7 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
 
 ```json
 {
-  "_file_version": "GELECTRICAL_FILE_REFERENCE_VER_1",
+  "_file_version": "GELECTRICAL_FILE_REFERENCE_VER_2",
   "_files": ["proj_drawing_page_0.json", "proj_drawing_page_1.json", "proj_loadprofiles.json"],
   "proj_drawing_names": ["proj_drawing_page_0.json", "proj_drawing_page_1.json"],
   "proj_fields": {
@@ -40,7 +41,10 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
     "Earthing": {"...": {}},
     "Reports": {"...": {}},
     "Rules Check": {"...": {}}
-  }
+  },
+  "proj_earth_networks": [
+    {"uid": "N1", "name": "RE T1", "r_earth": 1.0, "basis": "Entered", "notes": ""}
+  ]
 }
 ```
 
@@ -126,9 +130,13 @@ missing keys keep defaults. This is the de facto migration mechanism.
 | --- | --- | --- | --- |
 | `VER_0` | `VER_1` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earthing inputs ([ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md) section 7): busbar `r_grid` becomes `earth_electrode`/`r_electrode`; grid `r_b` becomes `neutral_earthing`/`rb_ohm`; sources get `neutral_earthing`, `neutral_body`, `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; a busbar electrode at a source node moves to the source (RE, or grid RB); cables get `return_conductor`; custom line `cpe` values *Neutral (PEN)* / *None (earth return)* and `bonding` dropped |
 
-The migration runs in two steps: `migrate_v0_to_v1` rewrites the stored
-element fields before loading, and `finish_v0_to_v1` moves source busbar
-electrodes once the network nodes are known. Saving writes `VER_1`.
+| `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network`, `pe_network`, `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them (TN *Separate*: PE on RB). A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` (not the grid's) and `earth_electrode`, `r_electrode` are removed |
+
+The chain runs on load: `migrate_v0_to_v1` rewrites the stored element
+fields of a `VER_0` file, `migrate_v1_to_v2` turns the earthing inputs of
+`VER_0` and `VER_1` files into networks, and `finish_v0_to_v1` then moves
+source busbar electrodes of a `VER_0` file (the source's RE network takes
+the resistance) once the network nodes are known. Saving writes `VER_2`.
 
 ## 5. Additive keys (current since M4)
 

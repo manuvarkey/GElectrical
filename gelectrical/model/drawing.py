@@ -428,7 +428,10 @@ class DrawingModel:
             element = model((x, y), project_settings=self.parent.fields)
             if select:
                 element.set_selection(True)
-            self.insert_element_at_index(element)
+            with group(self, 'Add element'):
+                if hasattr(self.parent, 'assign_element_networks'):
+                    self.parent.assign_element_networks(element)
+                self.insert_element_at_index(element)
             
     def deselect_all(self):
         for element in self.elements:
@@ -580,6 +583,10 @@ class DrawingModel:
                     element_copy = self.get_element_copy(element)
                     if element_copy.code in constants.LOADPROFILE_CODES:
                         element_copy.fields['load_profile']['selection_list'] = self.parent.loadprofiles
+                    # Own earth networks: defaults for a new element, copies
+                    # for a pasted one (ADR 0047)
+                    if hasattr(self.parent, 'assign_element_networks'):
+                        self.parent.assign_element_networks(element_copy)
                     self.insert_element_at_index(element_copy)
                     elements_copy.append(element_copy)
                 # Update gid_assembly for elements

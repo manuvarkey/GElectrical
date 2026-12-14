@@ -2728,3 +2728,18 @@ on overhead geometries.
 | Baseline update | `model.json` patched (the listed `status_enable` flags only) and `report.txt` taken from the capture, keeping `-0.0 MW` in `edge__unusual_values` (sign noise); every project matches the capture; `baseline_reason` extended |
 | `pixi run -e test test` | 970 passed, 13 skipped, 24 xfailed |
 | Not run | Sphinx build of `docs/features.md` (Sphinx is in no pixi environment; one sentence changed); `npm run check`, `npm run e2e` (no frontend change; the inspector shows the field from its `status_enable` flag) |
+
+## 2026-12-14 — Earth networks, phase 2a: project list and file version 2 (ADR 0047)
+
+Branch `claude/lucid-brahmagupta-zumzlm`. Earth networks become a project
+list (`proj_earth_networks`); source windings and busbars connect to them
+by uid; file version 2 with `migrate_v1_to_v2`; backend
+`earthnetworks.get` / `earthnetworks.set`. No intended result change.
+
+| Check | Result |
+| --- | --- |
+| `baseline-capture --out` (all 18 projects) against the stored baseline | No calculated value moved: `pf`, `sc`, `results.json`, `node_results.json`, `topology.json`, `curves.json` identical on every project. Differences: `model.json` (removed `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm`, `earth_electrode`, `r_electrode`; new `neutral_network`, `pe_network`, `body_network`, `earth_network`; new `earth_networks` list), `d8.json` (added-field counts), `undo.json` (difference counts and paths), `report.txt` (earthing field rows). Drawing rasters reported, not checked, as usual |
+| Earthing engine tests (`test_earthing*`, `test_earth_networks`, `test_open_devices`, `test_returnpath`) | 148 passed; expected values unchanged (inputs given through the version 1 mapping) |
+| Earthing service tests (IT second fault, return path flow, MV earth potential, TN-TT board, earthing service) | 26 passed; expected values unchanged |
+| `pytest tests/engine tests/services tests/schematic` | 920 passed, 13 skipped, 24 xfailed; 11 failed: the report text of 10 projects against the stored baseline (earthing field rows, above) and the saved file version (test updated to version 2, passes) |
+| Not run | Baseline update (owner approval pending), `npm run check`, `npm run e2e` (no frontend change yet), schema regeneration (no DTO change) |

@@ -9,15 +9,49 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthing as em
 from gelectrical.model import earthingrules as er
+from gelectrical.model import earthnetworks
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel import registry
+
+# Version 1 earthing inputs (ADR 0043). Tests give them to ``new`` and
+# ``set_v1``; they become earth networks (ADR 0047) by the mapping of the
+# file migration (``earthnetworks.v1_networks``).
+V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
+
+
+def _is_v1(code):
+    return code.replace('_mv', '').replace('_lv', '') in V1_CODES
 
 
 def new(code, **values):
     element = registry.ELEMENT_MODELS[code](project_settings=fields.new_project_settings())
+    element.v1_inputs = {}
     for key, value in values.items():
-        element.set_text_field_value(key, value)
+        if _is_v1(key) and not (code == 'element_grid' and key == 'rb_ohm'):
+            element.v1_inputs[key] = value
+        else:
+            element.set_text_field_value(key, value)
     return element
+
+
+def apply_v1(networks, element, default_system='TN-S'):
+    """Set the network fields of ``element`` from its version 1 inputs
+    (``element.v1_inputs``, defaults for the rest), adding networks to
+    ``networks``"""
+    values = {code: field['value'] for code, field in element.fields.items()}
+    values.update(getattr(element, 'v1_inputs', {}))
+    ref = element.fields['ref']['value']
+    new_fields = earthnetworks.v1_networks(element.code, values, ref, default_system,
+                                           lambda name, r: earthnetworks.add_network(networks, name, r))
+    for code in earthnetworks.network_field_codes(element):
+        element.fields[code]['value'] = new_fields.get(code, constants.EARTH_NETWORK_NONE)
+    earthnetworks.refresh_network_fields([element], networks)
+
+
+def set_v1(net, element, **values):
+    """Change version 1 earthing inputs of an element already in ``net``"""
+    element.v1_inputs = {**getattr(element, 'v1_inputs', {}), **values}
+    apply_v1(net.networks, element)
 
 
 def project_settings(**values):
@@ -36,6 +70,7 @@ class Net:
 
     def __init__(self):
         self.model = NetworkModel(type('Project', (), {'drawing_models': []})())
+        self.networks = self.model.project.earth_networks = {}
         self.model.graph = nx.Graph()
         self.model.gnode_element_mapping_inverted = {}
         self.model.base_elements = {}
@@ -48,6 +83,8 @@ class Net:
         m = self.model
         m.base_elements[ekey] = element
         m.gnode_element_mapping_inverted[ekey] = list(gnodes)
+        if element.code != 'element_busbar' or getattr(element, 'v1_inputs', None):
+            apply_v1(self.networks, element)
         m.global_nodes |= set(gnodes)
         ref = element.fields['ref']['value']
         if element.code == 'element_busbar':
@@ -75,9 +112,8 @@ class Net:
         for ekey, element in m.base_elements.items():
             if element.code == 'element_busbar':
                 value = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
-                element.fields['earth_electrode']['value'] = (constants.ELECTRODE_LOCAL if value
-                                                              else constants.ELECTRODE_NONE)
-                element.fields['r_electrode']['value'] = value or 10
+                set_v1(self, element, earth_electrode=constants.ELECTRODE_LOCAL if value else constants.ELECTRODE_NONE,
+                       r_electrode=value or 10)
         return em.EarthingModel(m, project_settings(**settings))
 
 
@@ -275,8 +311,7 @@ def test_tt_substation_board_is_on_the_substation_earth():
     # parts on RE together with the neutral, so RA there includes RE
     net, k = radial(trafo_system='TT', device=rccb('Q1', 0.3))
     t1 = net.model.base_elements[k['T1']]
-    t1.fields['re_earth']['value'] = constants.EARTH_ELECTRODE
-    t1.fields['re_ohm']['value'] = 4
+    set_v1(net, t1, re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
     earthing = net.build(r_grid={2: 200})
     assert earthing.node_ra[2] == pytest.approx(1/(1/4 + 1/200))
 

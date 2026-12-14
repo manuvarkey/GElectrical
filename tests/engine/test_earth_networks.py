@@ -10,7 +10,7 @@ from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, node_
 
 from gelectrical.model import earthingrules as er
 
-from .test_earthing import Net, new, radial
+from .test_earthing import V1_CODES, Net, new, radial, set_v1
 
 Z_CC = complex(0.06, 0.04)
 
@@ -19,11 +19,17 @@ def _with_re(r_e=2, **values):
     """Radial network with T1's substation earth RE an electrode of ``r_e``"""
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    trafo.set_text_field_value('re_earth', constants.EARTH_ELECTRODE)
-    trafo.set_text_field_value('re_ohm', r_e)
     for key, value in values.items():
-        trafo.set_text_field_value(key, value)
+        if key not in V1_CODES:
+            trafo.set_text_field_value(key, value)
+    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, re_ohm=r_e,
+           **{key: value for key, value in values.items() if key in V1_CODES})
     return net, k
+
+
+def _uid(model, name):
+    """uid of the network called ``name`` that has connections"""
+    return next(uid for uid, network in model.networks.items() if network.name == name and model.members(uid))
 
 
 # Building the networks
@@ -32,15 +38,15 @@ def test_networks_of_a_radial_network():
     net, k = _with_re()
     net.build(r_grid={2: 10})
     model = net.model.earth_model()
-    g1, t1, b1 = k['G1'], k['T1'], k['B1']
+    g1 = k['G1']
+    re_t1, ra_b1 = _uid(model, 'RE T1'), _uid(model, 'RA B1')
     assert model.networks[f'RB:{g1}'].r_earth == 0     # grid *Solid*: ideal earth
-    assert model.networks[f'RE:{t1}'].r_earth == 2
-    assert model.networks[f'RA:{b1}'].r_earth == 10
-    assert model.networks[f'RE:{t1}'].name == 'RE T1'
+    assert model.networks[re_t1].r_earth == 2
+    assert model.networks[ra_b1].r_earth == 10
     # The grid's connections count in its own zone only
     assert all(c.local for c in model.members(f'RB:{g1}'))
     # RE holds the HV earth, the LV neutral and the LV exposed parts (Linked)
-    assert {(c.kind, c.gnode) for c in model.members(f'RE:{t1}')} == {(BODY, 1), (NEUTRAL, 2), (BODY, 2)}
+    assert {(c.kind, c.gnode) for c in model.members(re_t1)} == {(BODY, 1), (NEUTRAL, 2), (BODY, 2)}
 
 
 def test_three_winding_transformer_has_one_network_per_winding():
@@ -49,7 +55,8 @@ def test_three_winding_transformer_has_one_network_per_winding():
     t3 = net.add(new('element_transformer3w', ref='T3'), 1, 2, 3)
     net.build()
     model = net.model.earth_model()
-    nodes = {uid: {c.gnode for c in model.members(uid)} for uid in model.networks if str(t3) in uid}
+    nodes = {uid: {c.gnode for c in model.members(uid)} for uid in model.networks
+             if any(c.ekey == t3 for c in model.members(uid))}
     # No RE at the HV node (C07); the MV and LV windings are apart
     assert all(1 not in gnodes for gnodes in nodes.values())
     assert {frozenset(g) for g in nodes.values()} >= {frozenset({2}), frozenset({3})}

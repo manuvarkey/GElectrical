@@ -52,11 +52,13 @@ PROCESS_TIMEOUT = 300 # 5 minutes
 # Timeout of auto hiding message
 MESSAGE_TIMEOUT = 10
 # String used for checking file version. Version 1 changed the earthing
-# inputs (ADR 0043); version 0 files are migrated on load
-# (persistence/migrations.py).
+# inputs (ADR 0043), version 2 made the earth networks a project list that
+# elements connect to (ADR 0047). Older files are migrated on load
+# (persistence/migrations.py). Version 0 is the last release (v1.1).
 PROJECT_FILE_VER_0 = 'GELECTRICAL_FILE_REFERENCE_VER_0'
-PROJECT_FILE_VER = 'GELECTRICAL_FILE_REFERENCE_VER_1'
-PROJECT_FILE_VERSIONS = (PROJECT_FILE_VER_0, PROJECT_FILE_VER)
+PROJECT_FILE_VER_1 = 'GELECTRICAL_FILE_REFERENCE_VER_1'
+PROJECT_FILE_VER = 'GELECTRICAL_FILE_REFERENCE_VER_2'
+PROJECT_FILE_VERSIONS = (PROJECT_FILE_VER_0, PROJECT_FILE_VER_1, PROJECT_FILE_VER)
 # Default settings
 PAGE_WIDTH = 420  # for A3
 PAGE_HEIGHT = 297  # for A3
@@ -144,6 +146,7 @@ NEUTRAL_SOURCE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_IMPEDANCE)
 # Generators and three-winding transformers: pandapower has no neutral
 # impedance for them, so they offer no *Impedance* choice
 NEUTRAL_SIMPLE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
+# Version 1 inputs, read by the migration to version 2 only (ADR 0047)
 NEUTRAL_BODY_LINKED = 'Linked'      # neutral earthed through RE
 NEUTRAL_BODY_SEPARATE = 'Separate'  # neutral has its own electrode RB
 NEUTRAL_BODY_VALUES = (NEUTRAL_BODY_LINKED, NEUTRAL_BODY_SEPARATE)
@@ -153,6 +156,9 @@ EARTH_VALUES = (EARTH_IDEAL, EARTH_ELECTRODE)
 ELECTRODE_NONE = 'No local electrode'
 ELECTRODE_LOCAL = 'Local electrode'
 ELECTRODE_VALUES = (ELECTRODE_NONE, ELECTRODE_LOCAL)
+# Earth network connection of an element (ADR 0047): the uid of a network
+# of the project list, or this value for no connection
+EARTH_NETWORK_NONE = ''
 # Metallic return conductor of a line (PE, armour, screens)
 RETURN_CONNECTED = 'Connected at both ends'
 RETURN_NOT_CONNECTED = 'Not connected'

@@ -18,27 +18,32 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Migration of older ``.gepro`` files (project format section 4.3).
+"""Migration of older ``.gepro`` files (project format section 4.1).
 
-Version 1 changed the earthing inputs (ADR 0043). The migration from
-version 0 runs in two steps, both called by ``ProjectModel.set_model``:
+Version 0 is the last release (v1.1), the reference for migrations (owner,
+2026-12-14). Version 1 changed the earthing inputs (ADR 0043); version 2
+made the earth electrodes a project list of earth networks that elements
+connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
 
-1. :func:`migrate_v0_to_v1` rewrites the stored element fields before the
-   elements are loaded. It needs no connectivity.
-2. :func:`finish_v0_to_v1` runs on the loaded project. It moves a busbar
-   electrode that sits at a source node to the source, which needs the
-   network nodes.
+1. :func:`migrate_v0_to_v1` (version 0 only) rewrites the stored element
+   fields. It needs no connectivity.
+2. :func:`migrate_v1_to_v2` (versions 0 and 1) turns the version 1 earthing
+   inputs into networks and connections, on the stored data.
+3. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
+   moves a busbar electrode that sits at a source node to the source,
+   which needs the network nodes.
 
-The table in ADR 0043 section 7 lists every mapping. Together they keep
-the results of old files, except where ADR 0043 changes them on purpose.
-No element handles old values by itself.
+ADR 0043 section 7 and ADR 0047 section 8 list every mapping. Together
+they keep the results of old files, except where ADR 0043 changes them on
+purpose. No element handles old values by itself.
 """
 
 import copy
 import logging
 
 from ..core import constants
-from ..core.fields import update_earthing_visibility
+from ..core.fields import BUSBAR_NETWORK_CODE, update_earthing_visibility
+from ..model import earthnetworks
 
 log = logging.getLogger(__name__)
 
@@ -155,16 +160,68 @@ def _migrate_custom_line(fields):
     _set(fields, 'return_conductor', connected)
 
 
+# Version 1 earthing inputs replaced by network fields in version 2. The
+# grid keeps its RB (``rb_ohm``) until C20.
+V1_WINDING_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm')
+V1_BUSBAR_CODES = ('earth_electrode', 'r_electrode')
+
+
+def migrate_v1_to_v2(document, pages):
+    """Step 2: version 1 ``pages`` with the network fields of version 2.
+    Returns ``(networks, pages)``: the project's network list (``{uid:
+    record}``) and new pages; the arguments are not changed.
+
+    Each element's version 1 inputs give its networks by
+    :func:`earthnetworks.v1_networks` (one RE per source winding, an RB for
+    a *Separate* neutral, one network per busbar electrode), so the earth
+    model is that of phase 1. Network uids are numbered in page and
+    element order, so a file migrates to the same list every time."""
+    default_system = (document.get('proj_fields', {}).get('Earthing', {})
+                      .get('default_earthing_system', {}).get('value', 'TN-S'))
+    pages = copy.deepcopy(pages)
+    networks = dict()
+
+    def new_network(name, r):
+        return earthnetworks.add_network(networks, name, r)
+
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            code = element.get('code')
+            if not isinstance(fields, dict):
+                continue
+            if code == 'element_busbar':
+                old = V1_BUSBAR_CODES
+            elif earthnetworks.winding_suffixes(code):
+                old = tuple(c + s for c in V1_WINDING_CODES for s in earthnetworks.winding_suffixes(code))
+            else:
+                continue
+            values = {key: field.get('value') for key, field in fields.items() if isinstance(field, dict)}
+            ref = str(values.get('ref') or '').strip()
+            new = earthnetworks.v1_networks(code, values, ref, default_system, new_network)
+            for key in old:
+                fields.pop(key, None)
+            if code == 'element_busbar':
+                new.setdefault(BUSBAR_NETWORK_CODE, constants.EARTH_NETWORK_NONE)
+            for key, uid in new.items():
+                _set(fields, key, uid)
+    return networks, pages
+
+
 def finish_v0_to_v1(project):
-    """Step 2: move each busbar electrode at a source node to the source
+    """Step 3: move each busbar electrode at a source node to the source
     windings there (ADR 0043 section 7).
 
     In version 0 the busbar ``r_grid`` at a source node earthed the source
-    neutral. It becomes RE (*Linked*) of a transformer or generator, or RB
-    of a grid in parallel with its old ``r_b``. With several windings at one
-    node each gets n times the value, so that together they keep the old
-    resistance (rule E-19 then asks for one combined entry). Only in-service
-    windings take it; otherwise the electrode stays on the busbar."""
+    neutral. It becomes the substation earth RE of a transformer or
+    generator (the neutral linked to it), or RB of a grid in parallel with
+    its old ``r_b``. With several windings at one node each gets n times
+    the value, so that together they keep the old resistance (rule E-19
+    then asks for one combined entry). Only in-service windings take it;
+    otherwise the electrode stays on the busbar. The busbar's network
+    leaves the list."""
     from ..model.networkmodel import NetworkModel  # avoids an import cycle
 
     # Step 1: nodes of the loaded project
@@ -175,20 +232,25 @@ def finish_v0_to_v1(project):
     graph = network.graph_with_status
     if graph is None:
         return
+    networks = project.earth_networks
     in_service = {data.get('key') for _u, _v, data in graph.edges(data=True)}
     windings = {}
     for gnode, ekey, suffix in network.source_windings():
         if ekey in in_service:
             windings.setdefault(gnode, []).append((ekey, suffix))
 
+    def busbar_network(ekey):
+        uid = network.base_elements[ekey].fields[BUSBAR_NETWORK_CODE]['value']
+        return uid if uid in networks and networks[uid]['r_earth'] > 0 else None
+
     # Step 2: for each source node with busbar electrodes, move them
     for gnode, ekeys in network.busbars_by_node().items():
         if gnode not in windings:
             continue
-        values = [value for ekey in ekeys for value in network.busbar_electrode_entries(ekey)]
-        if not values:
+        uids = [busbar_network(ekey) for ekey in ekeys if busbar_network(ekey)]
+        if not uids:
             continue
-        r = 1/sum(1/value for value in values)
+        r = 1/sum(1/networks[uid]['r_earth'] for uid in uids)
         share = r*len(windings[gnode])
         for ekey, suffix in windings[gnode]:
             fields = network.base_elements[ekey].fields
@@ -199,14 +261,17 @@ def finish_v0_to_v1(project):
                     fields['rb_ohm']['value'] = share
                 fields['neutral_earthing']['value'] = constants.NEUTRAL_ELECTRODE
             else:
-                fields['neutral_body' + suffix]['value'] = constants.NEUTRAL_BODY_LINKED
-                fields['re_earth' + suffix]['value'] = constants.EARTH_ELECTRODE
-                fields['re_ohm' + suffix]['value'] = share
+                # The winding's own RE becomes the electrode; neutral and
+                # protective conductors on it (*Linked*)
+                re_uid = fields['body_network' + suffix]['value']
+                networks[re_uid]['r_earth'] = share
+                fields['neutral_network' + suffix]['value'] = re_uid
+                fields['pe_network' + suffix]['value'] = re_uid
             update_earthing_visibility(fields)
         for ekey in ekeys:
             fields = network.base_elements[ekey].fields
-            fields['earth_electrode']['value'] = constants.ELECTRODE_NONE
-            update_earthing_visibility(fields)
+            networks.pop(fields[BUSBAR_NETWORK_CODE]['value'], None)
+            fields[BUSBAR_NETWORK_CODE]['value'] = constants.EARTH_NETWORK_NONE
             network.base_elements[ekey].extents_stale = True
             network.base_elements[ekey].update_symbol()
         log.info('finish_v0_to_v1 - busbar electrode at node %s moved to its sources', gnode)

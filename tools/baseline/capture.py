@@ -212,6 +212,7 @@ def canonical_model(session):
                        'elements': [element_state(e, gid_index) for e in drawing_model.elements]})
     return {'project_fields': {page: fields_state(fields) for page, fields in project.fields.items()},
             'loadprofiles': canon(project.loadprofiles),
+            'earth_networks': canon(getattr(project, 'earth_networks', {})),
             'sheets': sheets}
 
 

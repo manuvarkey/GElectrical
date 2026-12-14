@@ -58,18 +58,23 @@ right).
   *Default* = project setting `default_earthing_system`); busbar
   `earthing_system` *Inherit*, `TN-C-S` (PEN split) or `TT`; IT sources:
   `imd_provided`, `z_imd_ohm`, `it_c_leak_uf`.
-- Earth electrodes and neutral earthing (ADR 0043): busbar `earth_electrode`
-  (*No local electrode*, *Local electrode* with `r_electrode`: RA at LV, RE
-  above 1 kV); grid `neutral_earthing` (*Isolated*, *Solid*, *Electrode*
-  with `rb_ohm`); transformer and generator `neutral_earthing` (*Isolated*,
-  *Solid*, two-winding transformers also *Impedance* with `rn_ohm`,
-  `xn_ohm`), `neutral_body` (*Linked*: neutral on the substation earth RE;
-  *Separate*: own RB), `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm` (suffix
-  `_mv`/`_lv` on three-winding transformers). RE is the substation earth:
-  it earths the exposed parts at the source and, for a two-winding
-  transformer, the HV node too. *Separate* in TT or IT keeps the neutral
-  earth RB apart from the exposed parts. Enter each electrode once per
-  node. Lines: IEC cable and custom cables `return_conductor` (*Connected at
+- Earth electrodes and neutral earthing (ADR 0043, 0047): electrodes are
+  *earth networks*, a project list (`earthnetworks.get` / `earthnetworks.set`:
+  name and resistance to remote earth `r_earth`, 0 = ideal earth). Elements
+  connect to a network by its uid: busbar `earth_network` (its exposed
+  parts; empty = earthed only through the protective conductors; RA at LV,
+  RE above 1 kV); transformer and generator windings `neutral_network`,
+  `pe_network` (exposed parts and protective conductors at the winding's
+  node) and `body_network` (substation earth RE: tank and HV exposed parts,
+  for a two-winding transformer also the HV earth), suffix `_mv`/`_lv` on
+  three-winding transformers. `neutral_earthing` is *Isolated*, *Solid* or,
+  on two-winding transformers, *Impedance* (`rn_ohm`, `xn_ohm`). Neutral on
+  the RE network = *linked* (arrangement a); on its own network RB =
+  separate (b); in TN the PE then starts at RB (`pe_network` = RB). Grids:
+  `neutral_earthing` (*Isolated*, *Solid*, *Electrode* with `rb_ohm`). A new
+  element gets its own ideal RE; a copy gets copies of its networks. Two
+  elements share an electrode by naming the same network. Enter each
+  electrode once per node. Lines: IEC cable and custom cables `return_conductor` (*Connected at
   both ends*; *Not connected*: earth return; *Connected at source end only*
   or *load end only*: earth return for faults at the nodes, and a fault onto
   the conductor returns to its connected end). For a TT board fed from a TN

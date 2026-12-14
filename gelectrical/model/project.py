@@ -34,6 +34,7 @@ from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
 from .earthing import EarthingModel
+from . import earthnetworks
 from ..persistence import migrations
 
 # Get logger object
@@ -85,6 +86,8 @@ class ProjectModel:
         self.drawing_models = []
         self.fields = default_project_fields(program_settings)  # Own copy of the defaults (D4)
         self.loadprofiles = constants.default_load_profile()  # Own copy (D4)
+        # Earth networks (ADR 0047): {uid: record}, see model/earthnetworks.py
+        self.earth_networks = dict()
         # Stored report definition (optional ``proj_report`` key, ADR 0031):
         # kept as stored, validated by gelectrical.reports.document
         self.report = None
@@ -199,6 +202,48 @@ class ProjectModel:
                 self.update_results(update_node_elements=False)  # Update element voltages. Do not overwrite node results.
         return selected_elements
         
+    def default_earthing_system(self):
+        """Project default earthing system (*Earthing* settings page)"""
+        return self.fields.get('Earthing', {}).get('default_earthing_system', {}).get('value', 'TN-S')
+
+    def all_elements(self):
+        """Elements of every sheet"""
+        return [element for drawing_model in self.drawing_models for element in drawing_model.elements]
+
+    def refresh_earth_networks(self):
+        """Selection lists of the network fields from the network list"""
+        earthnetworks.refresh_network_fields(self.all_elements(), self.earth_networks)
+
+    @undoable
+    def modify_earth_networks(self, earth_networks):
+        """Replace the earth network list (ADR 0047)"""
+        old = copy.deepcopy(self.earth_networks)
+        self.earth_networks = copy.deepcopy(earth_networks)
+        self.refresh_earth_networks()
+
+        yield "Update earth networks"
+        # Undo action
+        self.earth_networks = old
+        self.refresh_earth_networks()
+
+    @undoable
+    def assign_element_networks(self, element):
+        """Give an element placed in the project its own earth networks
+        (:func:`earthnetworks.assign_networks`): defaults for a new element,
+        copies for a pasted one"""
+        old_networks = copy.deepcopy(self.earth_networks)
+        codes = earthnetworks.network_field_codes(element)
+        old_values = {code: element.fields[code]['value'] for code in codes}
+        earthnetworks.assign_networks(self.earth_networks, element, self.default_earthing_system())
+        self.refresh_earth_networks()
+
+        yield "Earth networks of a placed element"
+        # Undo action
+        self.earth_networks = old_networks
+        for code, value in old_values.items():
+            element.fields[code]['value'] = value
+        self.refresh_earth_networks()
+
     @undoable
     def modify_loadprofiles(self, loadprofiles):
         loadprofiles_old = copy.deepcopy(self.loadprofiles)
@@ -298,6 +343,7 @@ class ProjectModel:
         blank_model = DrawingModel(self).get_model()
         self.drawing_models[0].set_model(blank_model)
         self.report = None
+        self.earth_networks = dict()
         self.clear_status()
         self.clear_results()
         log.info('ProjectModel - clear_all - cleared all models')
@@ -841,7 +887,8 @@ class ProjectModel:
             drawing_names.append(page_name)
         proj_pages.append(('proj_loadprofiles.json', self.loadprofiles))
         proj_settings = {'proj_drawing_names'  : drawing_names,
-                         'proj_fields'         : get_fields_dict_trunc(self.fields)}
+                         'proj_fields'         : get_fields_dict_trunc(self.fields),
+                         'proj_earth_networks' : earthnetworks.stored_networks(self.earth_networks)}
         # Additive optional key (ADR 0031): only written when set
         if self.report is not None:
             proj_settings['proj_report'] = copy.deepcopy(self.report)
@@ -858,10 +905,17 @@ class ProjectModel:
             self.report = copy.deepcopy(document.get('proj_report'))
             self.notify('fields_changed', fields=self.fields)
             self.loadprofiles = pages['proj_loadprofiles.json']
-            # Version 0 files: element fields of version 1 (ADR 0043)
-            version_0 = document.get('_file_version') == constants.PROJECT_FILE_VER_0
+            # Older files: element fields and networks of the current
+            # version (ADR 0043, 0047). Step 1 works on the stored data.
+            version = document.get('_file_version')
+            version_0 = version == constants.PROJECT_FILE_VER_0
             if version_0:
                 pages = migrations.migrate_v0_to_v1(document, pages)
+            if version in (constants.PROJECT_FILE_VER_0, constants.PROJECT_FILE_VER_1):
+                networks, pages = migrations.migrate_v1_to_v2(document, pages)
+            else:
+                networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
+            self.earth_networks = networks
             slno = 0
             for page_name, page in pages.items():
                 if page_name.startswith('proj_drawing_page_'):
@@ -869,8 +923,10 @@ class ProjectModel:
                         self.append_page()
                     self.drawing_models[slno].set_model(page)
                     slno += 1
+            # Step 2 needs the network nodes
             if version_0:
                 migrations.finish_v0_to_v1(self)
+            self.refresh_earth_networks()
         else:
             return False
         # Switch to first page

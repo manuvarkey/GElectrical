@@ -40,6 +40,7 @@ import logging
 from ..core import constants, standards
 from ..core.expressions import ExpressionError
 from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
+from .earthnetworks import linked
 
 log = logging.getLogger(__name__)
 
@@ -561,8 +562,7 @@ def _linked_tn_sources(earthing):
     for anchor, element, _hv_node, suffix in _hv_fed_windings(earthing):
         if anchor.system not in constants.EARTHING_TN_SYSTEMS:
             continue
-        body = element.fields.get('neutral_body' + suffix, {}).get('value', constants.NEUTRAL_BODY_LINKED)
-        if body == constants.NEUTRAL_BODY_LINKED:
+        if linked(element, suffix):
             results.append(anchor)
     return results
 
@@ -804,14 +804,12 @@ def stress_checks(earthing):
         else:
             t_f = earthing.max_disc_time
         fields = element.fields
-        isolated = fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
-        linked = (not isolated and fields.get('neutral_body' + suffix, {}).get('value', constants.NEUTRAL_BODY_LINKED)
-                  == constants.NEUTRAL_BODY_LINKED)
+        on_re = linked(element, suffix)
         u0 = earthing.node_voltage(anchor.node)*1000/math.sqrt(3)
         it = anchor.system == 'IT'
         u_system = math.sqrt(3)*u0 if it else u0
-        u_1 = u_system if linked else epr + u_system
-        u_2 = epr + u_system if linked and anchor.system in ('TT', 'IT') else u_system
+        u_1 = u_system if on_re else epr + u_system
+        u_2 = epr + u_system if on_re and anchor.system in ('TT', 'IT') else u_system
         neutral = fields.get('neutral_distributed', {}).get('value', False)
         u0_limit = math.sqrt(3)*u0 if it and not neutral else u0
         checks.append((anchor.ekey, u_1, u_2, standards.permissible_stress_voltage(t_f, u0_limit), t_f))

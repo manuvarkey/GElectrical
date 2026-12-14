@@ -60,6 +60,10 @@ def fields_to_table(fields, insert_image=True, insert_graph=True, graph_font=Non
                 table['Description'].append(clean(field['caption']))
                 if field['type'] == 'float':
                     value = str(round(field['value'], field['decimal']))
+                elif (field['type'] == 'str' and isinstance(field['selection_list'], dict)
+                      and field['value'] in field['selection_list']):
+                    # A choice from a project list (earth network): its caption
+                    value = clean(field['selection_list'][field['value']][0])
                 else:
                     value = clean(field['value'])
                 value = with_unit(value, field['unit'])
@@ -144,6 +148,9 @@ def params_to_table(fields_list, titles):
                 table['UNIT'].append(field['unit'])
                 if field['type'] == 'float':
                     value = str(round(field['value'], field['decimal']))
+                elif (field['type'] == 'str' and isinstance(field['selection_list'], dict)
+                      and field['value'] in field['selection_list']):
+                    value = field['selection_list'][field['value']][0]
                 else:
                     value = field['value']
                 table[caption].append(value)

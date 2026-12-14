@@ -606,14 +606,6 @@ class NetworkModel:
             return []
         return [(gnodes[0], node, True) for node in gnodes[1:]]
 
-    def busbar_electrode_entries(self, ekey):
-        """``[R]`` of a busbar with a local electrode, else ``[]``"""
-        fields = self.base_elements[ekey].fields
-        if 'earth_electrode' not in fields or fields['earth_electrode']['value'] != constants.ELECTRODE_LOCAL:
-            return []
-        value = fields['r_electrode']['value'] or 0
-        return [value] if value > 0 else []
-
     def source_windings(self):
         """``[(gnode, ekey, suffix)]``: each source winding that feeds a node
         and has neutral earthing inputs: grids and generators at their node,
@@ -632,9 +624,10 @@ class NetworkModel:
         return results
 
     def earth_model(self, default_system='TN-S'):
-        """Earth networks and the earthing connections to them, built from
-        the element inputs (:func:`earthnetworks.build_earth_model`, ADR
-        0047). ``default_system`` replaces *Default* on the sources."""
+        """Earth networks and the earthing connections to them, from the
+        project's network list and the element fields
+        (:func:`earthnetworks.build_earth_model`, ADR 0047).
+        ``default_system`` replaces *Default* on grids."""
         from .earthnetworks import build_earth_model
         return build_earth_model(self, default_system)
 

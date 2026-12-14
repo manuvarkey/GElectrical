@@ -43,14 +43,10 @@ def source_neutral_tooltips(suffix='', impedance=False):
 <i>Impedance</i>: through RN and XN"""
     return {
         'neutral_earthing' + suffix: neutral,
-        'neutral_body' + suffix: """<i>Linked</i>: neutral earthed through the substation earth RE
-<i>Separate</i>: neutral on its own electrode RB""",
-        're_earth' + suffix: """Substation earth: HV side earth and source body.
-<i>Ideal</i>: zero resistance""",
-        're_ohm' + suffix: 'Resistance of the substation earth electrode.',
-        'rb_earth' + suffix: """Neutral earth, separate from RE.
-<i>Ideal</i>: zero resistance""",
-        'rb_ohm' + suffix: 'Resistance of the neutral earth electrode.',
+        'neutral_network' + suffix: 'Earth network the neutral is connected to.',
+        'pe_network' + suffix: 'Earth network of the exposed parts and protective conductors at this winding.',
+        'body_network' + suffix: """Substation earth RE: earth network of the transformer tank and HV exposed parts, or of the generator frame.
+Neutral on the same network: linked to RE.""",
     }
 
 tooltips = {
@@ -131,9 +127,8 @@ tooltips = {
 'n_btm': 'Number of connection points at bottom',
 'width': 'Width of each bay',
 'DF': 'Diversity factor of the bus, for <b>Power flow with diversity</b> only.',
-'earth_electrode': """<i>No local electrode</i>: earthed only through the return conductors
-<i>Local electrode</i>: electrode at this busbar""",
-'r_electrode': 'RA on LV busbars, RE above 1 kV.',
+'earth_network': """Earth network of the exposed parts at this busbar (RA on LV busbars, RE above 1 kV).
+<i>None</i>: earthed only through the protective conductors""",
 'earthing_system': """Earthing system at this busbar.
 <i>Inherit</i>: from upstream
 <i>TN-C-S</i>: PEN split point

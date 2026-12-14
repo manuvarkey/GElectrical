@@ -374,6 +374,61 @@ two elements share a node pair.
   baseline identical
   ([validation log](../migration/validation.md)).
 
+## Phase 2 implementation
+
+Current (2026-12-14), in progress. Phase 2 is done in three steps:
+**2a** engine, file version 2 and migration (done, below); **2b** backend
+commands, presets (section 4a), MCP tools; **2c** inspector, network
+dialog, overlay.
+
+### 2a: engine, file version 2, migration
+
+No intended result change: every calculated value of the baseline
+projects is unchanged (power flow, short circuit, results, node results,
+topology, curves). Stored fields, the undo records and the report field
+rows change (validation log, 2026-12-14).
+
+- **Project list.** `ProjectModel.earth_networks`: `{uid: {name, r_earth,
+  basis, notes}}`, stored in `document.json` as `proj_earth_networks` (a
+  list in order; the section 1 key name `earth_networks` takes the `proj_`
+  prefix of the other project keys). Uids are `N1`, `N2`, ...: one above
+  the highest in use, so a file migrates to the same list every time.
+- **Connection fields** (text fields holding a network uid, empty for
+  none; their selection list is the project list, as for load profiles):
+  each transformer and generator winding has `neutral_network`,
+  `pe_network` (exposed parts and protective conductors at its node) and
+  `body_network` (the substation earth RE: transformer tank and HV exposed
+  parts, generator frame; suffix `_mv`/`_lv` on three-winding
+  transformers). A busbar has `earth_network`. `neutral_body`, `re_earth`,
+  `re_ohm`, `rb_earth`, `rb_ohm`, `earth_electrode` and `r_electrode` are
+  removed (read by the migration only). *Linked* is now "neutral and body
+  on the same network".
+- **Body of generators and three-winding transformers** counts only where
+  it is also the PE network, as in phase 1 (their separate body earth is
+  E07 and C07). A two-winding transformer's body network is its HV earth.
+- **Grids** keep `neutral_earthing` and `rb_ohm` until C20 (phase 3).
+- **Return conductors** keep `return_conductor`: its four values already
+  are the per-end choice of section 2 (both ends, none, source end, load
+  end), so a second encoding would add a migration and no information.
+- **Migration** `migrate_v1_to_v2` (files of versions 0 and 1) applies the
+  section 8 table with the 2026-12-11 correction through
+  `earthnetworks.v1_networks`; `finish_v0_to_v1` moves version 0 source
+  busbar electrodes onto the source's RE network.
+- **New and pasted elements** (`ProjectModel.assign_element_networks`,
+  called by the drawing in the insert transaction): a new source winding
+  gets the version 1 defaults (one ideal RE that the neutral and the PE are
+  on); a copy gets copies of its networks (same resistance), shared as in
+  the original, so copying a board does not join it to the original's
+  electrode. Networks no element uses stay in the list until removed.
+- **Backend:** `earthnetworks.get` (list with the connected elements) and
+  `earthnetworks.set` (replace the list; connections to a removed network
+  are cleared; one undo entry). Snapshots, undo and save carry the list.
+- **Report:** a network field prints the network's name and resistance.
+- **Open for 2b:** presets when the earthing system is selected (and when
+  the project default system changes), networks in clipboard text across
+  projects (a network unknown to the target becomes an ideal one), a
+  warning for an earthed neutral with no network, MCP tools.
+
 ## Consequences
 
 - One general earthing model replaces the special cases of ADRs 0043,

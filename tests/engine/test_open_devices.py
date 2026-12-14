@@ -7,7 +7,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import returnpath
 from gelectrical.model.returnpath import BOND, EARTH, PHASE, Section, ZoneEarth, solve_zone
 
-from .test_earthing import Net, new, radial
+from .test_earthing import Net, new, radial, set_v1
 
 F = 50
 RHO = 100
@@ -20,8 +20,7 @@ def _network(q2_closed, board_electrode=10):
     - Q2 - W2 - B2 (6), with an electrode at B2; Q2 open or closed"""
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    trafo.set_text_field_value('re_earth', constants.EARTH_ELECTRODE)
-    trafo.set_text_field_value('re_ohm', 2)
+    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
     k['B3'] = net.add(new('element_busbar', ref='B3'), 4)
     k['Q2'] = net.add(new('element_circuitbreaker', ref='Q2', closed=q2_closed), 4, 5)
     k['W2'] = net.add(new('element_line_cable', ref='W2'), 5, 6)
