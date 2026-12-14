@@ -3,7 +3,10 @@
 - Status: Accepted (owner, 2026-12-14; draft asked for on 2026-12-11).
   Phase 1 implemented 2026-12-11 on `claude/adr-0047-fee632` (owner chose
   phase 1 first; see [Phase 1 implementation](#phase-1-implementation)).
-  Phases 2–4 not started. Owner decisions of 2026-12-14 in
+  Phase 2 implemented 2026-12-14 (2a–2c, and 2d: earth return of bus
+  trunking; see [Phase 2 implementation](#phase-2-implementation)).
+  Phases 3 and 4 not started; before phase 3, test coverage (backlog Q06,
+  owner 2026-12-14). Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
   (section 4a), C20 in this ADR, earthing calculations from the
@@ -225,11 +228,17 @@ the chain, not a compatibility reference of its own.
 2. **Inputs and file version 2.** Network list, connection fields,
    migration, inspector, earth network overlay, MCP tools and skills.
    Presets from the declared system (section 4a).
+   Before phase 3 (owner, 2026-12-14): test coverage for the cases the
+   phase 1 and 2 reviews found missing (backlog Q06): parallel elements
+   between the same two nodes, a source out of service with earthing
+   inputs, an open switch or changeover with an electrode or board beyond
+   it, a changeover in position 2.
 3. **Worked-out system.** Derivation (section 4), declared/worked-out
    warning, inside-substation from networks, earth links, C20 grid
-   neutral earthed at its own remote source (proposed placement; owner,
-   2026-12-14: C20 in this ADR). Intended result changes, each with
-   before/after values.
+   neutral earthed at its own remote source (owner, 2026-12-14: C20 in
+   phase 3, with the other intended result changes). Intended result
+   changes, each with before/after values. Backlog C23 (parallel elements
+   in the other topology queries) follows phase 3.
 4. **Coupling and design.** Mutual resistances (entered values), and the
    earthing design module on the `earthing` library (section 10): grid
    geometry → R, later step and touch voltages.
@@ -315,8 +324,19 @@ are made upstream; the owner allows that.
 4. Mutual resistance: entered values only, or also the ρ/(2π·d) estimate
    from a distance? **Answered 2026-12-14: entered values only** (owner).
 5. C20 (grid neutral earth) together with this ADR, or separately?
-   **Answered 2026-12-14: in this ADR** (owner). Phase placement to be
-   settled with the owner's review of phases 2–4.
+   **Answered 2026-12-14: in this ADR, phase 3**, with the other intended
+   result changes (owner).
+6. Return conductor choice on the generic line (backlog C28)? **Answered
+   2026-12-14** (owner): the bus trunking split of section 2d. Phase
+   conductor z = Z1, return conductor z = (Z0n − Z1)/3. One new input,
+   the distance from the phases to the return conductor (mm), default 0,
+   which keeps today's PHASE section. Not connected or one end only: an
+   EARTH section from Z0g. The choice is shown only when the distance is
+   above 0 and Re(Z0n − Z1) is above 0. Parallel lines divide the
+   impedances. Not implemented yet.
+7. Report text of the line earth resistivity (backlog C26)? **Answered
+   2026-12-14** (owner): print the value used, and mark it as the project
+   value when the line's own input is 0. Not implemented yet.
 
 ## Phase 1 implementation
 
