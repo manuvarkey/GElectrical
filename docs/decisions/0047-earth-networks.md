@@ -544,7 +544,123 @@ load). Owner review of 2026-12-14 applied (below).
   electrodes on its busbars. The TN preset now puts a neutral on no
   network onto the body network.
 - **Not done:** the worst EPR per network (backlog C29); the return
-  conductor choice on all line types (backlog C28).
+  conductor choice on all line types (backlog C28; for bus trunking see
+  [2d](#2d-earth-return-of-bus-trunking-proposed), proposed).
+
+### 2d: earth return of bus trunking (*proposed*)
+
+Proposed 2026-12-14; not implemented. Needs the owner's approval of this
+section and, before merging, of the before/after values listed at the
+end. Part of backlog C28.
+
+**Problem.** Bus trunking has no return conductor choice. Its fault loop
+is placed between the phase nodes and its two return ends are joined
+without impedance (`Line.return_path_section`, section type PHASE). So no
+part of an earth fault current returns through the ground, the protective
+conductor (PE) has no voltage drop of its own in the return path solve,
+and "Not connected" or "Connected at one end only" cannot be modelled.
+The coupled model the other lines use (`returnpath.section_from_loop`)
+needs the phase conductor size and the distance from the phase to the
+return conductor; bus trunking data has neither.
+
+**Inputs.** Generic data, as makers publish it for bus trunking to
+IEC 61439-6; nothing that names a make, a material or a PE variant:
+
+| Field | Code | Status | Purpose |
+| --- | --- | --- | --- |
+| R, X | `r_ohm_per_km`, `x_ohm_per_km` | existing | Phase conductor |
+| Rpe | `r_pe_ohm_per_km` | existing | PE resistance, whatever it is made of: the enclosure, a separate bar, or both in parallel (the maker's published value) |
+| Xp-pe | `x_p_pe_ohm_per_km` | existing | Phase to PE loop reactance; the PE's own reactance is Xp-pe − X |
+| Earth resistivity | `soil_resistivity` | existing | The line's own value, else the project value |
+| **Width W** | `width_mm` | new, mm, default 0 | Outside width of the trunking |
+| **Height H** | `height_mm` | new, mm, default 0 | Outside height of the trunking |
+
+W and H give the size of the trunking, which fixes how strongly a current
+in the ground couples with its conductors. No material field and no PE
+variant field are needed: the enclosure material and an extra PE bar are
+already in the published Rpe and Xp-pe. A PE variant is a different
+library row or different values, not a different model. No zero-sequence
+fields are added, as no other line type has them.
+
+**Model.** Per km, Carson's equations with an earth return (ADR 0038),
+split so that the metallic loop stays exactly the published loop:
+
+- distance from the conductors to the return conductor: the radius of a
+  circle with the trunking's perimeter, d = (W + H)/π;
+- conductor to return coupling: z_cs = Re + jω·2·10⁻⁴·ln(De/d), with
+  Re and De from `earth_resistance_per_km` and `earth_return_depth` (the
+  same as for cables and overhead lines);
+- phase: z_cc = z_cs + (R + jX);
+- PE: z_ss = z_cs + (Rpe + j(Xp-pe − X));
+- check: z_cc − 2·z_cs + z_ss = (R + Rpe) + j·Xp-pe, the published loop.
+
+Resistances are taken at the temperature the fault loop already uses for
+the case (maximum or minimum current); Re does not change with
+temperature. The split needs no conductor sizes because the catalogue
+gives the phase and PE impedances separately. d only needs to be
+approximate: a 20 % error in d changes the reactance of z_cs by about
+0.011 Ω/km, under 2 % of it.
+
+Example, 50 Hz, ρ = 100 Ω·m (Re = 0.049 Ω/km, De = 931 m), Ω/km:
+
+| Product (published values) | W × H, mm | d, mm | z_cs | z_cc | z_ss | Loop |
+| --- | --- | --- | --- | --- | --- | --- |
+| 630 A Al, PE = enclosure (R 0.084, X 0.023, Rpe 0.125, Xp-pe 0.10) | 130 × 130 | 82.8 | 0.049 + j0.586 | 0.133 + j0.609 | 0.174 + j0.663 | 0.209 + j0.100 |
+| Same, extra Cu PE bar (Rpe 0.036) | 130 × 130 | 82.8 | 0.049 + j0.586 | 0.133 + j0.609 | 0.085 + j0.663 | 0.120 + j0.100 |
+| 160 A Al (R 0.665, X 0.26, Rpe 0.341, Xp-pe 0.48) | 75 × 196 | 86.3 | 0.049 + j0.584 | 0.714 + j0.844 | 0.390 + j0.804 | 1.006 + j0.480 |
+
+**Return conductor choice.** With W and H both above 0, bus trunking gets
+the existing `return_conductor` field of the other lines: *Connected at
+both ends* (default), *Connected at source end only*, *Connected at load
+end only*, *Not connected*. The return path section is then COUPLED, or
+EARTH when not connected at both ends, as for cables (ADR 0046 for one
+end only). With W or H at 0 the field is not shown and the trunking keeps
+today's model (PHASE, connected at both ends): no guessed dimensions.
+When the PE is not connected at both ends, the zero sequence for
+pandapower is the earth return one, Z0 = 3·z_cc − 2·Z1 per km, from the
+same split (the loop identity Z_loop = (2·Z1 + Z0)/3); the metallic values
+are kept for a fault onto a PE connected at one end (`metallic_values`,
+ADR 0046).
+
+**Library.** `line_busbar.csv` gets two columns, `width_mm` and
+`height_mm`. Rows are filled only from published data the owner confirms;
+other rows stay 0 and keep today's model. Rows for other PE versions
+(an extra Cu or Al bar) may be added as data, with their own Rpe and
+Icw PE.
+
+**Old files and results.** The new fields default to 0, so old files
+load unchanged and keep today's results. That includes the regression
+projects with bus trunking (`sample_files/sample.gepro`,
+`tests/projects/cov_radial_lv.gepro`); the baseline is expected to stay
+identical. No file version change: new fields with a default that keeps
+the old behaviour (compatibility policy). Results move only for trunking
+with W and H set:
+
+- *Connected at both ends*, no electrodes on the way: the fault loop and
+  the fault currents do not move (the split keeps the loop).
+- With earth networks at both ends: part of the earth fault current
+  returns through the ground, so the earth potential rise and touch
+  voltages at the boards, and the earth current, change; the PE now has
+  its own voltage drop in the return path solve.
+- Not connected, or one end only: newly possible; the fault returns
+  through the earth networks.
+
+**Limits** (to be listed in the report assumptions):
+
+- Fixed published impedances: a steel enclosure's impedance changes with
+  the fault current (saturation); not modelled.
+- Current through supports, hangers and building steel to earth is not
+  modelled; the trunking is taken as insulated from earth along its
+  length.
+- One PE reactance per product: some catalogues publish one value for all
+  PE versions.
+
+**Before/after values for approval, before merging:** the regression
+baseline (expected identical) and a constructed case: 630 A Al trunking,
+100 m, TN-S, RB 1 Ω, a board with RA 10 Ω on its own earth network,
+ρ = 100 Ω·m; earth fault at the board for each return conductor choice:
+fault current, earth current, EPR and touch voltage at the board, with W
+and H at 0 (today) and at 130 × 130 mm.
 
 ## Consequences
 
