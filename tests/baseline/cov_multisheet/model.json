@@ -2,11 +2,17 @@
  "earth_networks": {
   "N1": {
    "basis": "Entered",
+   "name": "RB G1",
+   "notes": "",
+   "r_earth": 0.0
+  },
+  "N2": {
+   "basis": "Entered",
    "name": "RE T1",
    "notes": "",
    "r_earth": 10.0
   },
-  "N3": {
+  "N4": {
    "basis": "Entered",
    "name": "RA B3",
    "notes": "",
@@ -963,8 +969,7 @@
        "selection_image_list": null,
        "selection_list": [
         "Isolated",
-        "Solid",
-        "Electrode"
+        "Solid"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -972,6 +977,40 @@
        "type": "str",
        "unit": "",
        "value": "Solid"
+      },
+      "neutral_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "None",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RA B3 (100 Ω)",
+         100.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "N1"
       },
       "r0x0_max": {
        "alter_structure": false,
@@ -1004,22 +1043,6 @@
        "type": "float",
        "unit": "",
        "value": 0
-      },
-      "rb_ohm": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "RB",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": null,
-       "status_enable": false,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "float",
-       "unit": "Ohm",
-       "value": 1
       },
       "ref": {
        "alter_structure": false,
@@ -1880,6 +1903,7 @@
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
+       "project_list": "earth_networks",
        "selection_image_list": null,
        "selection_list": {
         "": [
@@ -1887,10 +1911,14 @@
          null
         ],
         "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
          "RE T1 (10 Ω)",
          10.0
         ],
-        "N3": [
+        "N4": [
          "RA B3 (100 Ω)",
          100.0
         ]
@@ -1900,7 +1928,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "N1"
+       "value": "N2"
       },
       "dcurve": {
        "alter_structure": true,
@@ -2608,6 +2636,7 @@
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
+       "project_list": "earth_networks",
        "selection_image_list": null,
        "selection_list": {
         "": [
@@ -2615,10 +2644,14 @@
          null
         ],
         "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
          "RE T1 (10 Ω)",
          10.0
         ],
-        "N3": [
+        "N4": [
          "RA B3 (100 Ω)",
          100.0
         ]
@@ -2628,7 +2661,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "N1"
+       "value": "N2"
       },
       "oltc": {
        "alter_structure": false,
@@ -2645,35 +2678,6 @@
        "type": "bool",
        "unit": "",
        "value": false
-      },
-      "pe_network": {
-       "alter_structure": false,
-       "alter_values_dict": {},
-       "caption": "Protective conductor earth",
-       "click_to_edit_message": null,
-       "decimal": 6,
-       "max_chars": null,
-       "selection_image_list": null,
-       "selection_list": {
-        "": [
-         "None",
-         null
-        ],
-        "N1": [
-         "RE T1 (10 Ω)",
-         10.0
-        ],
-        "N3": [
-         "RA B3 (100 Ω)",
-         100.0
-        ]
-       },
-       "status_enable": true,
-       "status_floating": false,
-       "status_inactivate": false,
-       "type": "str",
-       "unit": "",
-       "value": "N1"
       },
       "pfe_kw": {
        "alter_structure": false,
@@ -3125,6 +3129,7 @@
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
+       "project_list": "earth_networks",
        "selection_image_list": null,
        "selection_list": {
         "": [
@@ -3132,10 +3137,14 @@
          null
         ],
         "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
          "RE T1 (10 Ω)",
          10.0
         ],
-        "N3": [
+        "N4": [
          "RA B3 (100 Ω)",
          100.0
         ]
@@ -4805,9 +4814,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -6629,9 +6638,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -8405,6 +8414,7 @@
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
+       "project_list": "earth_networks",
        "selection_image_list": null,
        "selection_list": {
         "": [
@@ -8412,10 +8422,14 @@
          null
         ],
         "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
          "RE T1 (10 Ω)",
          10.0
         ],
-        "N3": [
+        "N4": [
          "RA B3 (100 Ω)",
          100.0
         ]
@@ -10085,9 +10099,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -12050,9 +12064,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -13421,9 +13435,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -15120,9 +15134,9 @@
        "selection_image_list": null,
        "selection_list": [
         "Connected at both ends",
-        "Not connected",
         "Connected at source end only",
-        "Connected at load end only"
+        "Connected at load end only",
+        "Not connected"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -15385,6 +15399,7 @@
        "click_to_edit_message": null,
        "decimal": 6,
        "max_chars": null,
+       "project_list": "earth_networks",
        "selection_image_list": null,
        "selection_list": {
         "": [
@@ -15392,10 +15407,14 @@
          null
         ],
         "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
          "RE T1 (10 Ω)",
          10.0
         ],
-        "N3": [
+        "N4": [
          "RA B3 (100 Ω)",
          100.0
         ]
@@ -15405,7 +15424,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "N3"
+       "value": "N4"
       },
       "earthing_system": {
        "alter_structure": false,

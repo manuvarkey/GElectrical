@@ -192,6 +192,9 @@ G1 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G1 (ideal)
 K8 - Changeover switch
 | Sl.No.
 | Description

@@ -333,6 +333,9 @@ G1 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G1 (ideal)
 G2 - External Grid
 | Sl.No.
 | Description
@@ -388,6 +391,9 @@ G2 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G2 (ideal)
 G3 - External Grid
 | Sl.No.
 | Description
@@ -443,6 +449,9 @@ G3 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G3 (ideal)
 G4 - Generator
 | Sl.No.
 | Description
@@ -490,9 +499,6 @@ G4 - Generator
 | Neutral earth
 | RE G4 (ideal)
 | 14
-| Protective conductor earth
-| RE G4 (ideal)
-| 15
 | Substation earth RE
 | RE G4 (ideal)
 G5 - Generator
@@ -542,9 +548,6 @@ G5 - Generator
 | Neutral earth
 | RE G5 (ideal)
 | 14
-| Protective conductor earth
-| RE G5 (ideal)
-| 15
 | Substation earth RE
 | RE G5 (ideal)
 Q1 - Circuit Breaker
@@ -1039,9 +1042,6 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earth
 | RE T1 (ideal)
 | 30
-| Protective conductor earth
-| RE T1 (ideal)
-| 31
 | Substation earth RE
 | RE T1 (ideal)
 T2 - Transformer
@@ -1158,9 +1158,6 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earthing
 | Isolated
 | 33
-| Protective conductor earth
-| RE T2 (10 Ω)
-| 34
 | Substation earth RE
 | RE T2 (10 Ω)
 T3 - Transformer
@@ -1268,9 +1265,6 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earth
 | RE T3 (50 Ω)
 | 30
-| Protective conductor earth
-| RE T3 (50 Ω)
-| 31
 | Substation earth RE
 | RE T3 (50 Ω)
 W1 - LV Cable (IEC)

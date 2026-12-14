@@ -135,6 +135,9 @@ G1 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G1 (ideal)
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -287,9 +290,6 @@ Inrush current @ 0.01 s : 25 xIn
 | Neutral earth
 | RE T1 (ideal)
 | 30
-| Protective conductor earth
-| RE T1 (ideal)
-| 31
 | Substation earth RE
 | RE T1 (ideal)
 W1 - LV Cable (IEC)

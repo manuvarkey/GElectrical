@@ -136,6 +136,9 @@ G1 - External Grid
 | 16
 | Neutral earthing
 | Solid
+| 17
+| Neutral earth
+| RB G1 (ideal)
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

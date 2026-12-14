@@ -2821,3 +2821,12 @@ return conductor list order.
   (the field and its selection list gone), undo.json, and report.txt (the
   "Protective conductor earth" row gone, 6 projects). These add to the
   stored-baseline update that awaits owner approval.
+
+### Baseline update (owner approval 2026-12-14)
+
+Stored files only (model.json, report.txt, undo.json, d8.json of every
+project), from a capture with the current engine: the grid's neutral
+earth network (owner review of phase 2b) and the removed protective
+conductor earth field (above). No calculated value moved. After the
+update: `tests/test_baseline.py` and the report text tests 68 passed, 13
+skipped; `compare.py` 18/18 projects identical within tolerance.
