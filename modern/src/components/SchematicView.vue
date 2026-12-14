@@ -426,7 +426,7 @@ const networkBadges = computed(() => {
       const network = networkByUid.value.get(mark.network);
       if (!network) continue;
       // The standard designation and the network, so badges read without colour: "RB | RB T1".
-      // Text is the title block caption size; widths are estimated from it (no text measuring in SVG).
+      // Text is the Graph Font setting's size; widths are estimated from it (no text measuring in SVG).
       const designation = networkPointLabel(mark);
       const fontSize = overlay.font_size;
       const pad = fontSize * 0.45;
@@ -979,7 +979,10 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-network-badge__tag {
   fill: currentColor;
 }
-/* Text inherits the drawing font (osifont) from .sch-svg, like the element captions */
+/* Text uses the Graph Font program setting (the size comes from the backend) */
+.sch-network-badge text {
+  font-family: var(--eui-chart-font-family, monospace);
+}
 .sch-network-badge__designation {
   fill: var(--eui-schematic-background);
   font-weight: 700;

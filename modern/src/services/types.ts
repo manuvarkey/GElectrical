@@ -338,7 +338,7 @@ export interface EarthNetworkOverlay {
   marks: Record<string, EarthNetworkMark[]>;
   /** Return conductor ends that are not connected, per line uid: positions on the line's sheet. */
   open_ends: Record<string, [number, number][]>;
-  /** Badge text size in drawing units: the title block caption size. */
+  /** Badge text size in drawing units: the Graph Font program setting. */
   font_size: number;
 }
 
