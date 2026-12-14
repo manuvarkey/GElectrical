@@ -181,13 +181,15 @@
           </g>
         </g>
         <g v-if="earthing && networks" class="sch-networks" aria-hidden="true" data-testid="earth-network-overlay">
-          <!-- Earth networks (ADR 0047): with one network shown, a badge
-               beside each of its members names the connection point; open
-               return conductor ends get a ring otherwise -->
+          <!-- Earth networks (ADR 0047): a badge beside each connection
+               point names the point and its network (all of them, those of
+               the zone shown alone, or the network shown alone); open return
+               conductor ends get a ring unless a network is shown alone -->
           <g
             v-for="badge in networkBadges"
             :key="badge.key"
             class="sch-network-badge"
+            :class="{ 'sch-network-badge--shown': shownNetwork }"
             :data-point="badge.point"
             :data-network="badge.network"
             :data-tooltip-heading="badge.heading"
@@ -314,6 +316,8 @@ const props = withDefaults(
     networks?: EarthNetworkOverlay | null;
     /** A zone or network shown alone in the earthing overlay; null shows all zones. */
     earthingFocus?: EarthingFocus | null;
+    /** Elements of the zone shown alone (their earth network badges stay); null otherwise. */
+    earthingScope?: Set<string> | null;
   }>(),
   {
     floating: null,
@@ -323,6 +327,7 @@ const props = withDefaults(
     earthing: null,
     networks: null,
     earthingFocus: null,
+    earthingScope: null,
   },
 );
 const selection = defineModel<string[]>("selection", { default: () => [] });
@@ -377,21 +382,27 @@ const earthingRegions = computed(() => {
     return { ...region, extent: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } };
   });
 });
-/** Earth networks (ADR 0047 §7): badges of the network shown alone, and open return ends. */
+/** Earth networks (ADR 0047 §7): connection badges and open return ends. */
 const shownNetwork = computed(() => {
   const focus = props.earthingFocus;
   return focus?.kind === "network" ? (props.networks?.networks.find((item) => item.uid === focus.uid) ?? null) : null;
 });
+const networkByUid = computed(() => new Map((props.networks?.networks ?? []).map((item) => [item.uid, item])));
 const networkBadges = computed(() => {
   const overlay = props.networks;
-  const network = shownNetwork.value;
-  if (!overlay || !network) return [];
+  if (!overlay) return [];
+  const only = shownNetwork.value;
+  const scope = props.earthingScope;
   const badges = [];
   for (const element of props.scene.elements) {
-    const marks = (overlay.marks[element.id] ?? []).filter((mark) => mark.network === network.uid);
+    if (scope && !scope.has(element.id)) continue;
+    const marks = (overlay.marks[element.id] ?? []).filter((mark) => !only || mark.network === only.uid);
     const [x, y, w] = element.bbox;
     for (const [index, mark] of marks.entries()) {
-      const label = networkPointLabel(mark);
+      const network = networkByUid.value.get(mark.network);
+      if (!network) continue;
+      // The point and the network, so badges read without colour: "N: RB T1"
+      const label = `${networkPointLabel(mark)}: ${network.name}`;
       badges.push({
         key: `${element.id}-${index}`,
         point: mark.point,
@@ -402,7 +413,7 @@ const networkBadges = computed(() => {
         // Beside the element's right edge, one row per connection point
         x: x + Math.max(w, 0) + 3,
         y: y + index * 12,
-        width: 4 + 5 * label.length,
+        width: 5 + 4.3 * label.length,
       });
     }
   }
@@ -909,6 +920,10 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   color: var(--eui-schematic-warning);
 }
 .sch-network-badge {
+  color: var(--eui-schematic-normal);
+}
+/* One network shown alone: its badges stand out */
+.sch-network-badge--shown {
   color: var(--eui-schematic-selected);
 }
 .sch-network-badge rect {

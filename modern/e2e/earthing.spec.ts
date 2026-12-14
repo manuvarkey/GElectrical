@@ -4,7 +4,7 @@
 // and zones card with the fill/hatch switch, and the inspector row with the
 // origin; zones select their elements.
 import { expect, test } from "@playwright/test";
-import { activeSession, backend, openProject, ribbon, startApp, statusBar } from "./harness";
+import { activeSession, backend, openProject, ribbon, startApp } from "./harness";
 
 test("earthing overlay, zones and origin", async ({ page }) => {
   await startApp(page);
@@ -30,9 +30,9 @@ test("earthing overlay, zones and origin", async ({ page }) => {
   await expect(panel.getByRole("button", { name: "Hatch" })).toHaveAttribute("aria-pressed", "true");
   await panel.getByRole("button", { name: "Colour fill" }).click();
 
-  // A zone selects its sources and elements; the inspector names the origin
+  // A zone shows alone without selecting; the inspector names the origin
   await zones.filter({ hasText: "from T3" }).click();
-  await expect(statusBar(page)).toContainText("selected");
+  await expect(zones.filter({ hasText: "from T3" })).toHaveAttribute("aria-pressed", "true");
   const tt = page.locator('.sch-element[aria-label*="X5"]');
   await tt.dispatchEvent("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
   await tt.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
@@ -93,35 +93,44 @@ test("earthing overlay shows one zone or one earth network alone", async ({ page
   const all = await regions.count();
   expect(all).toBeGreaterThan(1);
   const panel = page.getByTestId("earthing-panel");
+  const networks = panel.getByTestId("earth-network-list").getByRole("button");
+  const badges = page.getByTestId("earth-network-overlay").locator(".sch-network-badge");
+  // Everything: all zones and a badge per connection point, naming its network
+  await expect(badges.filter({ hasText: "E: RA B1" })).toHaveCount(1);
+  const allBadges = await badges.count();
+  const allNetworks = await networks.count();
+  const width = (await panel.boundingBox())!.width;
 
-  // A zone alone: one region; clicking it again shows all zones
+  // A zone alone: one region, its networks only; the selection does not change
   const zone = panel.getByRole("list", { name: "Earthing zones" }).getByRole("button").filter({ hasText: "from T3" });
   await zone.click();
   await expect(regions).toHaveCount(1);
+  expect(await networks.count()).toBeLessThan(allNetworks);
+  await expect(networks.filter({ hasText: "RE T3" })).toHaveCount(1);
+  expect(await badges.count()).toBeLessThan(allBadges);
+  await expect(page.locator(".sch-element--selected")).toHaveCount(0);
+  // The panel keeps its width
+  expect((await panel.boundingBox())!.width).toBe(width);
   await zone.click();
   await expect(regions).toHaveCount(all);
 
-  // A network alone: no zones, a badge on each member, its elements selected
-  const networks = panel.getByTestId("earth-network-list").getByRole("button");
+  // A network alone: no zones, only its badges
   await networks.filter({ hasText: "RA B1" }).click();
   await expect(regions).toHaveCount(0);
-  const badges = page.getByTestId("earth-network-overlay").locator(".sch-network-badge");
   await expect(badges).toHaveCount(1);
   await expect(badges).toHaveAttribute("data-point", "busbar");
-  await expect(page.locator(".sch-element--selected").first()).toBeAttached();
   // Themed tooltip on a badge: the connection point and its network
   await badges.hover();
   await expect(page.getByRole("tooltip")).toContainText("Busbar earth");
   await expect(page.getByRole("tooltip")).toContainText("10 Ω");
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/earth-networks.png` });
-  // Escape shows all zones again
+  // Escape shows everything again
   await page.keyboard.press("Escape");
   await expect(regions).toHaveCount(all);
-  await expect(badges).toHaveCount(0);
+  await expect(badges).toHaveCount(allBadges);
 
   // A transformer's network: neutral and substation earth badges (no protective conductor point)
   await networks.filter({ hasText: "RE T1" }).click();
-  await expect(badges.filter({ hasText: "N" }).first()).toBeAttached();
   const points = await badges.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-point")));
   expect(new Set(points)).toEqual(new Set(["neutral", "body"]));
   await panel.getByTestId("earthing-show-all").click();

@@ -509,17 +509,20 @@ load). Owner review of 2026-12-14 applied (below).
   one simple view instead. The *Earthing* overlay loads the systems and
   the networks together, and its panel lists the zones and then the
   networks (resistance, member count) with a button to the network editor.
-  A row shows that zone or network alone and selects its elements:
-  - a zone hides the other zones;
-  - a network hides the zones and puts a badge, in the selection colour,
-    beside each member: **N** neutral earth, **RE** substation earth,
-    **E** busbar earth (three-winding transformers add *MV*/*LV*). The
-    themed tooltip names the network and its resistance.
+  Each connection point has a badge beside its element naming the point
+  and its network ("N: RB T1"; **N** neutral earth, **RE** substation
+  earth, **E** busbar earth; three-winding transformers add *MV*/*LV*), so
+  the networks read without colour; the themed tooltip adds the
+  resistance. A row shows that item alone, without changing the selection:
+  - a zone hides the other zones, and the badges and the network list keep
+    only the networks of that zone;
+  - a network hides the zones and keeps only its badges, in the selection
+    colour.
 
-  Clicking the row again, *Show all zones* or Escape shows all zones.
-  Return conductor ends that are open get a ring with a cross, except
-  while a network is shown alone. One colour at a time avoids a clash
-  between system and network colours.
+  Clicking the row again, *Show all* (panel header) or Escape shows
+  everything. Return conductor ends that are open get a ring with a cross,
+  except while a network is shown alone. The panel has a fixed width and
+  room for its scroll bar, so it does not move when a row is clicked.
 - **Two earth terminals per winding** (owner, 2026-12-14). A transformer
   or generator has a neutral terminal and a body (tank, frame) terminal,
   not a protective conductor terminal. The field `pe_network` is removed:

@@ -2,15 +2,27 @@
 <!-- Legend, zones and earth networks of the earthing overlay (ADR 0037 §6,
      ADR 0047 §7). Shows the systems the backend resolved (`drawing.earthing`)
      and the earth networks (`earthnetworks.overlay`). A zone row is one
-     region (an earthing zone split at its busbar overrides); a row selects
-     its elements and shows that zone or network alone on the drawing, until
-     it is clicked again, *Show all* is pressed or Escape.
+     region (an earthing zone split at its busbar overrides). A zone row
+     shows that zone alone, with only its earth networks; a network row shows
+     that network alone. Clicking the row again, *Show all* or Escape shows
+     everything again. Rows do not change the selection.
      Colours come from theme tokens; the hatch display gives every system its
      own pattern, so the overlay can be read without colour too. -->
 <template>
   <section class="earth-panel" aria-label="Earthing systems" data-testid="earthing-panel" @pointerdown.stop>
     <header class="earth-panel__head">
       <h2 class="earth-panel__title">Earthing systems</h2>
+      <!-- In the header and always laid out, so nothing moves when a row is clicked -->
+      <button
+        type="button"
+        class="earth-panel__show"
+        :class="{ 'earth-panel__all--hidden': !focus }"
+        :disabled="!focus"
+        data-testid="earthing-show-all"
+        @click="emit('focus', null)"
+      >
+        Show all
+      </button>
       <button
         type="button"
         class="earth-panel__toggle"
@@ -71,15 +83,6 @@
         </li>
       </ul>
       <p class="earth-panel__note">Default system (sources set to Default): {{ data.default }}</p>
-      <button
-        v-if="focus"
-        type="button"
-        class="earth-panel__all"
-        data-testid="earthing-show-all"
-        @click="emit('focus', null)"
-      >
-        Show all zones
-      </button>
       <h3 class="earth-panel__subtitle">Zones</h3>
       <ul class="earth-panel__zones" aria-label="Earthing zones">
         <li v-for="zone in data.zones" :key="zone.index">
@@ -88,7 +91,7 @@
             class="earth-panel__zone"
             :aria-label="zoneLabel(zone)"
             :aria-pressed="focus?.kind === 'zone' && focus.index === zone.index"
-            @click="toggle({ kind: 'zone', index: zone.index }, zoneSelection(zone))"
+            @click="toggle({ kind: 'zone', index: zone.index })"
           >
             <span class="earth-panel__badge" :style="{ borderColor: earthingStyle(zone.system)?.color }">
               {{ zone.system ?? "None" }}
@@ -100,15 +103,17 @@
         </li>
       </ul>
       <h3 class="earth-panel__subtitle">Earth networks</h3>
-      <p v-if="!networks?.networks.length" class="earth-panel__note">This project has no earth networks.</p>
+      <p v-if="!shownNetworks.length" class="earth-panel__note">
+        {{ networks?.networks.length ? "No earth network in this zone." : "This project has no earth networks." }}
+      </p>
       <ul v-else class="earth-panel__zones" aria-label="Earth networks" data-testid="earth-network-list">
-        <li v-for="network in networks.networks" :key="network.uid">
+        <li v-for="network in shownNetworks" :key="network.uid">
           <button
             type="button"
             class="earth-panel__zone earth-panel__network"
-            :aria-label="`Show ${network.name} alone and select its ${network.members.length} elements`"
+            :aria-label="`Show ${network.name} alone, ${network.members.length} elements`"
             :aria-pressed="focus?.kind === 'network' && focus.uid === network.uid"
-            @click="toggle({ kind: 'network', uid: network.uid }, network.members)"
+            @click="toggle({ kind: 'network', uid: network.uid })"
           >
             <span class="earth-panel__zone-text">{{ network.name }}</span>
             <span class="earth-panel__muted">
@@ -117,10 +122,10 @@
           </button>
         </li>
       </ul>
-      <p v-if="focus?.kind === 'network'" class="earth-panel__note">
-        <b>N</b> neutral earth · <b>RE</b> substation earth · <b>E</b> busbar earth
+      <p class="earth-panel__note">
+        Badges: <b>N</b> neutral earth · <b>RE</b> substation earth · <b>E</b> busbar earth, then the network
       </p>
-      <p v-else-if="hasOpenEnds" class="earth-panel__note">
+      <p v-if="hasOpenEnds && focus?.kind !== 'network'" class="earth-panel__note">
         <span class="earth-panel__open" aria-hidden="true">⊗</span> return conductor open at this end
       </p>
       <button type="button" class="earth-panel__all" @click="emit('edit')">Edit earth networks…</button>
@@ -147,6 +152,7 @@ import {
   earthingCounts,
   earthingDisplay,
   earthingStyle,
+  focusZoneElements,
   type EarthingDisplay,
   type EarthingFocus,
 } from "../earthing";
@@ -164,15 +170,21 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [uids: string[]]; focus: [focus: EarthingFocus | null]; edit: [] }>();
 const hasOpenEnds = computed(() => Object.keys(props.networks?.open_ends ?? {}).length > 0);
 
-/** A row shows its zone or network alone and selects its elements; clicked again, all zones come back. */
-function toggle(item: EarthingFocus, uids: string[]) {
+/** Networks listed: all of them, or those with a member in the zone shown alone. */
+const shownNetworks = computed(() => {
+  const all = props.networks?.networks ?? [];
+  const scope = focusZoneElements(props.data, props.focus);
+  return scope ? all.filter((network) => network.members.some((uid) => scope.has(uid))) : all;
+});
+
+/** A row shows its zone or network alone; clicked again, everything comes back. */
+function toggle(item: EarthingFocus) {
   const same =
     props.focus?.kind === item.kind &&
     (item.kind === "zone"
       ? props.focus.kind === "zone" && props.focus.index === item.index
       : props.focus.kind === "network" && props.focus.uid === item.uid);
   emit("focus", same ? null : item);
-  if (!same) emit("select", uids);
 }
 
 /** Escape shows all zones again (it also clears a selection or a tool elsewhere). */
@@ -198,11 +210,6 @@ function zoneText(zone: EarthingZone): string {
   return `from ${zone.source_refs.join(", ")}`;
 }
 
-/** A zone selects its sources and elements, an override region its elements (the busbar included). */
-function zoneSelection(zone: EarthingZone): string[] {
-  return zone.override ? zone.elements : [...new Set([...zone.sources, ...zone.elements])];
-}
-
 function zoneLabel(zone: EarthingZone): string {
   const warnings = zone.conflict
     ? ", sources have different earthing systems"
@@ -215,7 +222,8 @@ function zoneLabel(zone: EarthingZone): string {
 
 <style scoped>
 .earth-panel {
-  width: 260px;
+  box-sizing: border-box;
+  width: 300px;
   padding: var(--eui-space-2) var(--eui-space-3);
   background: var(--eui-raised);
   color: inherit;
@@ -230,6 +238,7 @@ function zoneLabel(zone: EarthingZone): string {
   justify-content: space-between;
 }
 .earth-panel__title {
+  flex: 1;
   margin: 0;
   font-size: var(--eui-font-size);
   font-weight: 600;
@@ -317,6 +326,26 @@ function zoneLabel(zone: EarthingZone): string {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+.earth-panel__show {
+  min-height: 24px;
+  margin-right: var(--eui-space-1);
+  padding: 0 var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.earth-panel__show:hover {
+  background: var(--eui-hover);
+}
+.earth-panel__show:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+}
+.earth-panel__all--hidden {
+  visibility: hidden;
 }
 .earth-panel__all:hover {
   background: var(--eui-hover);

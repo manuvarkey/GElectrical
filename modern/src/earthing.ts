@@ -3,7 +3,7 @@
 // each system for the schematic overlay and its legend. The systems come
 // from the backend (`drawing.earthing`); nothing is resolved here.
 import { ref } from "vue";
-import type { EarthingData, EarthingSystem } from "./services/types";
+import type { EarthingData, EarthingSystem, EarthingZone } from "./services/types";
 
 /** Overlay display: transparent colour fill (default) or hatch; switched in the legend. */
 export type EarthingDisplay = "fill" | "hatch";
@@ -11,6 +11,18 @@ export const earthingDisplay = ref<EarthingDisplay>("fill");
 
 /** What the earthing overlay shows alone: one zone (its index in `EarthingData.zones`) or one earth network. */
 export type EarthingFocus = { kind: "zone"; index: number } | { kind: "network"; uid: string };
+
+/** Elements of a zone: an override region its elements (the busbar included), a zone also its sources. */
+export function zoneElements(zone: EarthingZone): string[] {
+  return zone.override ? zone.elements : [...new Set([...zone.sources, ...zone.elements])];
+}
+
+/** Elements of the zone shown alone, or null when no zone is shown alone. */
+export function focusZoneElements(data: EarthingData | null, focus: EarthingFocus | null): Set<string> | null {
+  if (!data || focus?.kind !== "zone") return null;
+  const zone = data.zones.find((item) => item.index === focus.index);
+  return zone ? new Set(zoneElements(zone)) : null;
+}
 
 export interface EarthingStyle {
   system: EarthingSystem;

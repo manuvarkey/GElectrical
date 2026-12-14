@@ -2830,3 +2830,11 @@ earth network (owner review of phase 2b) and the removed protective
 conductor earth field (above). No calculated value moved. After the
 update: `tests/test_baseline.py` and the report text tests 68 passed, 13
 skipped; `compare.py` 18/18 projects identical within tolerance.
+
+### Earthing overlay review (owner, 2026-12-14)
+
+Rows no longer select; all earth network badges shown with the zones
+(point and network name), filtered by a zone shown alone; fixed panel
+width. Frontend: format check, typecheck, build pass; modern unit tests 44
+passed; `e2e/earthing.spec.ts` 3 passed (checks the panel width does not
+change); screenshots checked. No engine change.

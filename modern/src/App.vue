@@ -98,6 +98,7 @@
           :earthing="doc.earthing?.elements ?? null"
           :networks="doc.earthNetworks"
           :earthing-focus="doc.earthingFocus"
+          :earthing-scope="focusZoneElements(doc.earthing, doc.earthingFocus)"
           @update:selection="workspace.select"
           @update:tool="editor.setTool"
           @pointer="shell.pointer.value = $event"
@@ -322,6 +323,7 @@ import PathDialog from "./components/PathDialog.vue";
 import RecentDialog from "./components/RecentDialog.vue";
 import SchematicView from "./components/SchematicView.vue";
 import EarthingPanel from "./components/EarthingPanel.vue";
+import { focusZoneElements } from "./earthing";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
@@ -462,6 +464,8 @@ function onDatabase(uids: string[]) {
   gap: var(--eui-space-2);
   max-height: calc(100% - 2 * var(--eui-space-3));
   overflow: auto;
+  /* Room for the scroll bar from the start, so the panel never changes width */
+  scrollbar-gutter: stable;
 }
 .drawing {
   position: relative;
