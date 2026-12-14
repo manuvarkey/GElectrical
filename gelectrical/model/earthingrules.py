@@ -21,8 +21,8 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-22 of the electrical rules check (ADR 0037 to 0039,
-0043, 0045).
+"""Earthing rules E-01 to E-23 of the electrical rules check (ADR 0037 to 0039,
+0043, 0045, 0047).
 
 The rules are ordinary expression rules of ``rulescheck`` (see
 :data:`earthing_rules`). The expressions only compare values; the values
@@ -73,13 +73,18 @@ E19 = 'One earth electrode entry per node (E-19)'
 E20 = 'Neutral earthing matches the earthing system (E-20)'
 E21 = 'Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)'
 E22 = 'Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)'
+E23_TN = ('Declared TT, but the protective conductors join the exposed parts here to the source neutral,'
+          ' which makes it TN (E-23)')
+E23_TT = ('Declared TN, but the exposed parts here reach the source neutral only through the ground,'
+          ' which makes it TT (E-23)')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, NO_RETURN, NO_NETWORK})
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, NO_RETURN,
+                           NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
 # fails is written with the check ``False``: it only lists the elements its
@@ -173,6 +178,15 @@ E20: ('arg1',
 E21: ('arg1',
       (constants.LINE_ELEMENT_CODES, 'g.pen_feeds_tn_c is not None', 'all'),
       ('self', 'g.pen_feeds_tn_c')),
+# E-23: the declared system against the system the earth connections give
+# (ADR 0047 section 4). The declared system still sets the disconnection
+# times; these warnings only list the busbars where the two differ.
+E23_TN: ('False',
+         (['element_busbar'], "g.worked_out_mismatch == 'TN'", 'all'),
+         ('constant', 0)),
+E23_TT: ('False',
+         (['element_busbar'], "g.worked_out_mismatch == 'TT'", 'all'),
+         ('constant', 0)),
 # A node whose return conductors reach no electrode and no source has no
 # earth return path: its L-G current is 0 (ADR 0043 decision 6). The
 # busbars, lines and loads at such nodes are listed, so that the failed
@@ -276,6 +290,18 @@ class RuleData:
             if old is None or max(u_1, u_2) - limit > max(old[0], old[1]) - old[2]:
                 results[ekey] = (u_1, u_2, limit)
         return results
+
+    @functools.cached_property
+    def source_nodes(self):
+        return {node for node, _ekey, _suffix in self.source_windings}
+
+    @functools.cached_property
+    def worked_out(self):
+        """``{gnode: 'TN' | 'TT'}`` from the earth connections (E-23)"""
+        from .returnpath import worked_out_systems
+        earthing = self.earthing
+        return worked_out_systems(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
+                                  earthing.default_system)
 
     @functools.cached_property
     def second_fault_elements(self):
@@ -418,6 +444,24 @@ def _neutral_matches_system(data, ekey, view):
     return all(results) if results else None
 
 
+def _worked_out_mismatch(data, ekey, view):
+    """E-23: for a busbar at an LV node, the system the earth connections
+    give ('TN' or 'TT') where it differs from the declared TN or TT system;
+    else None. IT is left out (E-20 checks its neutral earthing)."""
+    node = data.earthing.element_node(ekey)
+    declared = data.earthing.node_system.get(node)
+    voltage = data.earthing.node_voltage(node)
+    if declared is None or declared == 'IT' or voltage is None or voltage > LV_LIMIT_KV:
+        return None
+    # A source terminal node is the substation itself: its LV exposed parts
+    # may share the neutral's earth in every system (IEC 60364-4-44 442)
+    if node in data.source_nodes:
+        return None
+    worked = data.worked_out.get(node)
+    family = 'TT' if declared == 'TT' else 'TN'
+    return worked if worked is not None and worked != family else None
+
+
 def _pen_feeds_tn_c(data, ekey, view):
     """E-21: for a line with a PEN conductor (IEC LT cable with CPE
     *Neutral*, OH line with CPE *Neutral (PEN)*), True if the system at
@@ -457,6 +501,7 @@ VIEW_VALUES = {
     'electrode_entries': _electrode_entries,
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,
+    'worked_out_mismatch': _worked_out_mismatch,
     'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
     'neutral_without_network': lambda d, k, v: _neutral_without_network(d, k),
     # Minimum L-G current (kA) of a fault onto the line's return conductor

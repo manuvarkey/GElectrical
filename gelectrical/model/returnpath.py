@@ -1171,3 +1171,57 @@ def _solidly_earthed(earth, source_nodes):
         neutral.append((node, uid))
         body.append((node, uid))
     return replace(earth, networks=networks, neutral=tuple(neutral), body=tuple(body))
+
+
+# Earthing system worked out from the connections (ADR 0047 section 4)
+
+WORKED_TN = 'TN'
+WORKED_TT = 'TT'
+
+
+def worked_out_systems(network, f_hz, rho_ohm_m, default_system='TN-S'):
+    """``{gnode: 'TN' | 'TT'}``: the earthing system that the earth
+    connections give at each node fed by an earthed source neutral.
+
+    * TN: the exposed parts at the node are joined to a source neutral by
+      protective conductors (lines and switching devices with a metallic
+      return, open devices included, ADR 0048), or are on the same earth
+      network as it. Where there is both such a path and a separate
+      electrode, the metallic path decides.
+    * TT: the exposed parts reach earth only through earth networks that no
+      source neutral of the zone is on: through the ground.
+
+    Nodes whose zone has no earthed source neutral (IT, or no source) and
+    nodes whose exposed parts reach no earth at all are left out: rules
+    E-20 and "No earth fault current here" cover them."""
+    model = analysis_earth_model(network, default_system)
+    zones = earth_zones(network, set(network.global_nodes))
+    results = {}
+    for zone in zones:
+        # Step 1: the earthed source neutrals of the zone, by network
+        neutrals = {('net', c.network) for c in model.connections
+                    if c.kind == NEUTRAL and c.ekey in zone.sources.get(c.gnode, ())}
+        if not neutrals:
+            continue
+        # Step 2: the return layer of the zone joined by metallic returns,
+        # with each node's exposed parts joined to the networks they are on
+        branches = _zone_sections(network, zone, f_hz, rho_ohm_m, 'max')
+        groups = metallic_groups(zone.nodes, branches)
+        nodes = set(zone.nodes)
+        for c in model.connections:
+            if c.kind == BODY and c.gnode in nodes:
+                groups.union(c.gnode, ('net', c.network))
+        tn = {groups.find(key) for key in neutrals if key in groups.parent}
+        # Step 3: TN where the node's part holds a source neutral's network,
+        # TT where it holds only other networks
+        earthed = {}
+        for key in list(groups.parent):
+            if isinstance(key, tuple):
+                earthed[groups.find(key)] = True
+        for node in zone.nodes:
+            root = groups.find(node)
+            if root in tn:
+                results[node] = WORKED_TN
+            elif earthed.get(root):
+                results[node] = WORKED_TT
+    return results

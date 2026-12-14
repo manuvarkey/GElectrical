@@ -359,6 +359,63 @@ def test_e13_not_for_fixed_equipment_or_above_32a():
     assert er.E13 not in rules(net, net.build())
 
 
+# E-23: declared system against the earth connections (ADR 0047 phase 3)
+
+def sub_board(system, cpe, vn_kv=0.415):
+    """TN-S transformer T1 - B1 (gnode 2) - W1 (PE as given) - B2 (gnode 3,
+    declared ``system``, own electrode RA 10 ohm)"""
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(new('element_transformer', ref='T1', earthing_system='TN-S'), 1, 2)
+    b1 = net.add(new('element_busbar', ref='B1'), 2)
+    net.add(new('element_line_cable', ref='W1', cpe=cpe), 2, 3)
+    b2 = net.add(new('element_busbar', ref='B2', earthing_system=system), 3)
+    earthing = net.build(r_grid={3: 10})
+    earthing._node_voltage = lambda gnode: 11 if gnode == 1 else vn_kv
+    return rules(net, earthing), b1, b2
+
+
+PE_CORE = 'As an additional core\nin cable/ conduit'
+
+
+@pytest.mark.parametrize('system, cpe, rule', [
+    ('TT', PE_CORE, er.E23_TN),       # declared TT, PE joins B2 to the neutral
+    ('Default', 'None', er.E23_TT),   # declared TN, B2 reaches the neutral only through the ground
+])
+def test_e23_declared_system_differs_from_the_earth_connections(system, cpe, rule):
+    result, b1, b2 = sub_board(system, cpe)
+    assert result[rule]['fail'] == {b2}
+    assert result[rule]['level'] == er.WARNING
+    other = er.E23_TT if rule == er.E23_TN else er.E23_TN
+    assert other not in result
+
+
+@pytest.mark.parametrize('system, cpe', [('Default', PE_CORE), ('TT', 'None')])
+def test_e23_silent_when_the_declared_system_matches(system, cpe):
+    result, _b1, _b2 = sub_board(system, cpe)
+    assert er.E23_TN not in result and er.E23_TT not in result
+
+
+@pytest.mark.parametrize('r_b', [0.0, 100.0])
+def test_e23_does_not_depend_on_the_source_earth_resistance(r_b):
+    # TN or TT is a matter of which conductors join the exposed parts to
+    # the neutral, not of how well the neutral is earthed
+    net = Net()
+    net.add(new('element_grid', ref='G1', earthing_system='TN-S',
+                neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=r_b), 1)
+    net.add(new('element_busbar', ref='B1'), 1)
+    net.add(new('element_line_cable', ref='W1', cpe='None'), 1, 2)
+    b2 = net.add(new('element_busbar', ref='B2'), 2)
+    earthing = net.build(r_grid={2: 10})
+    earthing._node_voltage = lambda gnode: 0.415
+    assert rules(net, earthing)[er.E23_TT]['fail'] == {b2}
+
+
+def test_e23_not_for_mv_nodes():
+    result, _b1, _b2 = sub_board('TT', PE_CORE, vn_kv=11)
+    assert er.E23_TN not in result
+
+
 # Disconnection time limits (ADR 0037 section 3)
 
 @pytest.mark.parametrize('system, vn_kv, i_n, supply, limit', [
