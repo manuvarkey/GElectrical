@@ -655,6 +655,17 @@ with W and H set:
   length.
 - One PE reactance per product: some catalogues publish one value for all
   PE versions.
+- Zero sequence phase to PE: the model uses Z0 = Z1 + 3·Z_PE, which gives
+  the maker's published fault loop exactly. The same catalogue's
+  zero-sequence table does not follow any one rule: fitted as
+  R0 = R20 + 3·k·RPE, k runs from 1.34 (SCP Al 630 A) down to 0.68
+  (SCP Cu 2500 A), and the reactance factor from 0.91 to 3.16. A magnetic
+  steel factor such as the 1.1 used for steel wire armour (IEE Guidance
+  Note 6, 6.3; ERA report on armoured cables with external CPCs) cannot
+  explain this, as it would be above 1 and the same for every rating, and
+  would count steel twice: the published RPE and XPE are measured values
+  that already include it. The zero-sequence table is not used (owner
+  check, 2026-12-14).
 
 **Before/after values for approval, before merging:** the regression
 baseline (expected identical) and a constructed case: 630 A Al trunking,
