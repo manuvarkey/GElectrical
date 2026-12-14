@@ -490,9 +490,9 @@ load). Owner review of 2026-12-14 applied (below).
   new network's `ref` may be given as "$ref" in a network field of a later
   `insert` or `set_fields`. No standalone tools: the tools list stays
   within its size budget.
-- **Cable return conductor list** (owner, 2026-12-14): *Not connected* is
-  listed before *Connected at both ends*; the default stays *Connected at
-  both ends*.
+- **Cable return conductor list** (owner, 2026-12-14): *Connected at both
+  ends* (the default), *at source end only*, *at load end only*, and the
+  uncommon *Not connected* last.
 
 ## Consequences
 

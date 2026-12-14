@@ -170,7 +170,8 @@ RETURN_NOT_CONNECTED = 'Not connected'
 # the nodes, only for a fault from a phase onto the conductor itself.
 RETURN_SOURCE_END = 'Connected at source end only'
 RETURN_LOAD_END = 'Connected at load end only'
-RETURN_VALUES = (RETURN_NOT_CONNECTED, RETURN_CONNECTED, RETURN_SOURCE_END, RETURN_LOAD_END)  # list order; default is connected
+# List order: the default first, the uncommon *Not connected* last (owner, 2026-12-14)
+RETURN_VALUES = (RETURN_CONNECTED, RETURN_SOURCE_END, RETURN_LOAD_END, RETURN_NOT_CONNECTED)
 RETURN_BONDING = {RETURN_CONNECTED: 'both', RETURN_SOURCE_END: 'source', RETURN_LOAD_END: 'load'}
 # CPE of an overhead line with a neutral
 OH_CPE_PEN = 'Neutral (PEN)'

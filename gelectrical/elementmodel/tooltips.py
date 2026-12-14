@@ -45,8 +45,7 @@ def source_neutral_tooltips(suffix='', impedance=False):
         'neutral_earthing' + suffix: neutral,
         'neutral_network' + suffix: 'Earth network the neutral is connected to.',
         'pe_network' + suffix: 'Earth network of the exposed parts and protective conductors at this winding.',
-        'body_network' + suffix: """Substation earth RE: earth network of the transformer tank and HV exposed parts, or of the generator frame.
-Neutral on the same network: linked to RE.""",
+        'body_network' + suffix: 'Substation earth RE: earth network of the transformer tank and HV exposed parts, or of the generator frame.',
     }
 
 tooltips = {
