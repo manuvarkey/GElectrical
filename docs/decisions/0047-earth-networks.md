@@ -5,8 +5,11 @@
   phase 1 first; see [Phase 1 implementation](#phase-1-implementation)).
   Phase 2 implemented 2026-12-14 (2a–2c, and 2d: earth return of bus
   trunking; see [Phase 2 implementation](#phase-2-implementation)).
-  Phases 3 and 4 not started; before phase 3, test coverage (backlog Q06,
-  owner 2026-12-14). Owner decisions of 2026-12-14 in
+  Phase 3 in progress (see [Phase 3 implementation](#phase-3-implementation)):
+  3a worked-out system and rule E-23 done 2026-12-14; C20 settled by rule
+  E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
+  inside-substation from networks and 3c earth links open. Phase 4 not
+  started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
   (section 4a), C20 in this ADR, earthing calculations from the
@@ -235,8 +238,8 @@ the chain, not a compatibility reference of its own.
    it, a changeover in position 2.
 3. **Worked-out system.** Derivation (section 4), declared/worked-out
    warning, inside-substation from networks, earth links, C20 grid
-   neutral earthed at its own remote source (owner, 2026-12-14: C20 in
-   phase 3, with the other intended result changes). Intended result
+   neutral (owner, 2026-12-14: C20 in phase 3; settled by the drawing and
+   rule E-24, see [Phase 3 implementation](#phase-3-implementation)). Intended result
    changes, each with before/after values. Backlog C23 (parallel elements
    in the other topology queries) follows phase 3.
 4. **Coupling and design.** Mutual resistances (entered values), and the
@@ -284,7 +287,8 @@ are made upstream; the owner allows that.
   rules, results, reports, inspector, overlay, backend schemas and MCP
   tools: milestone-sized. Each phase ships on its own.
 - **Grid neutral (C20)** is part of this ADR (owner, 2026-12-14). The
-  upstream neutral is not an earth network of this project.
+  upstream neutral is not an earth network of this project: its earth is
+  at the far end of the supply line, which the user draws (rule E-24).
 - **Open switching devices (backlog C24).** An open device, or the
   unselected way of a changeover, cuts the return layer as well as the
   phases, although the PE is never switched. Electrodes beyond it are
@@ -325,7 +329,10 @@ are made upstream; the owner allows that.
    from a distance? **Answered 2026-12-14: entered values only** (owner).
 5. C20 (grid neutral earth) together with this ADR, or separately?
    **Answered 2026-12-14: in this ADR, phase 3**, with the other intended
-   result changes (owner).
+   result changes (owner). Revised the same day (owner): no remote grid
+   neutral model and no extra input. Drawing the supply cable or overhead
+   line between the grid and the transformer already models it; rule E-24
+   warns where it is not drawn.
 6. Return conductor choice on the generic line (backlog C28)? **Answered
    2026-12-14** (owner): the bus trunking split of section 2d. Phase
    conductor z = Z1, return conductor z = (Z0n − Z1)/3. One new input,
@@ -734,6 +741,71 @@ board earth now rises by the share of the PE drop that the ground path
 takes, where before the PE had no drop in the return path solve.
 Earth return zero sequence for this product: r0g 0.232, x0g 1.781 Ω/km
 (PE as return: 0.459, 0.254).
+
+## Phase 3 implementation
+
+### 3a: worked-out system and rule E-23 (2026-12-14)
+
+- `returnpath.worked_out_systems` gives TN or TT for each node of a zone
+  with an earthed source neutral. The zone's return layer is joined by
+  every metallic section (COUPLED, PHASE, ZERO, BOND: open devices keep
+  the PE, ADR 0048), and each node's exposed parts are joined to the
+  networks they are on. A node whose part holds a source neutral's
+  network is TN; one whose part holds only other networks is TT; a
+  metallic path decides over an extra electrode (section 4).
+- Rule E-23 (warning) lists the busbars at LV nodes where the declared
+  family differs: *Declared TT, but the protective conductors join the
+  exposed parts here to the source neutral* (E23_TN), *Declared TN, but
+  the exposed parts here reach the source neutral only through the
+  ground* (E23_TT). Left out: IT (E-20 checks its neutral earthing), nodes
+  above LV, and source terminal nodes, whose LV exposed parts may share
+  the neutral's earth in any system (IEC 60364-4-44 442; a TT transformer
+  board with *Linked* earths is not a mismatch). TN-C against TN-S is left
+  to E-21. *Non-standard* arrangements (section 4) are not reported yet.
+- The earth resistance of the source neutral does not change the result:
+  TN or TT depends only on which conductors join the exposed parts to the
+  neutral (test with RB 0 and 100 Ω).
+- Before/after: no calculated value moves. E-23 fires on none of the
+  baseline or sample projects (none declares a system that its
+  connections contradict); stored files unchanged.
+
+### C20: supply grid drawn inside the substation, rule E-24 (2026-12-14)
+
+A grid drawn at a transformer's HV terminal puts its neutral earth (RB)
+on the same node as the substation. In TN the exposed parts are on RB
+too, so an HV earth fault there returns to the neutral without crossing
+the ground: RE carries nothing, EPR is 0, and E-14, E-15 and E-22 pass
+trivially. The physical model is the supply cable or overhead line
+between the grid and the transformer: the grid's RB is then at its far
+end, and the fault current splits between the line's screen or earth
+wire and RE → ground → RB. No extra input is needed (owner, 2026-12-14),
+since that split is the data of the line.
+
+Check of the line path (G1 with RB 10 Ω, 11 kV, T1 with RE 1 Ω, earth
+fault at the T1 HV terminal, 2 km):
+
+| Supply drawn as | Fault current | Current through RE | EPR at T1 |
+| --- | --- | --- | --- |
+| Grid at the T1 HV terminal | 26.9 kA | 0 | 0 V |
+| Overhead line, earth return | 0.56 kA | 0.56 kA | 562 V |
+| Cable, single cores with screens, trefoil | 3.79 kA | 0.16 kA | 161 V |
+| Generic line (no return conductor data) | 13.5 kA | 0 | 0 V |
+
+The generic line counts as a metallic return without earth coupling
+(PHASE) until backlog C28, so it behaves like the grid drawn at the
+terminal.
+
+Rule E-24 (warning, `returnpath.grids_inside_substations`) lists the
+transformers whose HV terminal (above LV) reaches the earthed neutral of
+a supply grid only through sections without earth coupling (switching
+devices and PHASE lines). An isolated grid neutral, and a grid reached
+through a line with earth coupling (COUPLED or EARTH), do not fire.
+
+Before/after: no calculated value moves; the rules output gains the E-24
+warning on the projects that draw the grid at the transformer:
+cov_earth_topology (T1, T2, T3, T5, T6), cov_earthing (T1, T2, T3),
+cov_multisheet (T1), cov_radial_lv (T1), edge/unusual_values (T1).
+Every other stored file is unchanged.
 
 ## Consequences
 

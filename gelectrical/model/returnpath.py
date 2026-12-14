@@ -1225,3 +1225,67 @@ def worked_out_systems(network, f_hz, rho_ohm_m, default_system='TN-S'):
             elif earthed.get(root):
                 results[node] = WORKED_TT
     return results
+
+
+# Supply grid drawn inside a substation (ADR 0047 section 10, C20)
+
+TRANSFORMER_CODES = ('element_transformer', 'element_transformer3w')
+
+
+def grids_inside_substations(network, f_hz, rho_ohm_m, default_system='TN-S'):
+    """``{transformer ekey: [grid ekey]}``: the transformers whose HV
+    terminal reaches the earthed neutral of a supply grid without any
+    earth coupling.
+
+    That happens when the grid is drawn at the HV terminal, or joined to it
+    only by switching devices and lines without earth return data (PHASE).
+    The grid's neutral then counts as earthed inside the substation: an HV
+    earth fault there returns to it without crossing the ground, so the
+    substation's earth potential rise comes out as 0. A real supply line
+    (an overhead line or a cable with screen data) puts the grid's neutral
+    earth at its far end, and the fault current shares the ground with it."""
+    model = analysis_earth_model(network, default_system)
+    in_service = network.in_service_keys()
+    zones = earth_zones(network, set(network.global_nodes))
+    zone_of = {node: zone for zone in zones for node in zone.nodes}
+
+    # Step 1: the grids with an earthed neutral, by node
+    grids = {}
+    for c in model.connections:
+        element = network.base_elements.get(c.ekey)
+        if c.kind == NEUTRAL and element is not None and element.code == 'element_grid':
+            grids.setdefault(c.gnode, set()).add(c.ekey)
+    if not grids:
+        return {}
+
+    # Step 2: per zone, the nodes joined without earth coupling: closed and
+    # open switching devices, and lines whose return has no earth coupling
+    uncoupled = {}
+    for zone in zones:
+        if not any(node in grids for node in zone.nodes):
+            continue
+        groups = _UnionFind()
+        for node in zone.nodes:
+            groups.find(node)
+        for u, w, sec in _zone_sections(network, zone, f_hz, rho_ohm_m, 'max'):
+            if sec.kind in (PHASE, ZERO, BOND):
+                groups.union(u, w)
+        uncoupled[id(zone)] = groups
+
+    # Step 3: transformer HV terminals in the same uncoupled part as a grid
+    results = {}
+    for ekey in sorted(network.base_elements):
+        element = network.base_elements[ekey]
+        nodes = network.element_nodes(ekey)
+        if element.code not in TRANSFORMER_CODES or ekey not in in_service or not nodes:
+            continue
+        hv = nodes[0]
+        zone = zone_of.get(hv)
+        groups = uncoupled.get(id(zone)) if zone is not None else None
+        if groups is None:
+            continue
+        found = sorted({grid for node, keys in grids.items() if node in groups.parent
+                        and groups.find(node) == groups.find(hv) for grid in keys})
+        if found:
+            results[ekey] = found
+    return results

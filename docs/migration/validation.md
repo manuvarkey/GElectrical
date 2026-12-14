@@ -2878,3 +2878,27 @@ analysis completes in all six capture modes; drawing checked. First
 capture added to `tests/baseline/cov_earth_topology`; no existing
 baseline file changed. Baseline tests for the project set, element codes,
 analysis modes and the new project: 5 passed.
+
+## 2026-12-14 — Earth networks, phase 3a and C20 (ADR 0047)
+
+Worked-out TN/TT system and rule E-23 (declared and worked-out system
+differ), and rule E-24 (supply grid drawn at a transformer HV terminal,
+C20). Both are warnings; no calculated value moves.
+
+- Unit tests (`tests/engine/test_earthing.py`): E-23 TN and TT mismatch,
+  silent when the declared system matches, not above LV, independent of
+  the source neutral's earth resistance (RB 0 and 100 Ω); E-24 for a grid
+  at the HV terminal and through a generic line, silent for an overhead
+  line with earth return, an isolated grid neutral and an LV/LV
+  transformer. 10 passed.
+- Full suite with E-23 only: 1019 passed, 14 skipped, 24 xfailed.
+- E-23 over all sample and test projects: fires on none.
+- Line path for C20 checked on constructed projects (values in ADR 0047,
+  Phase 3 implementation): EPR at the transformer 0 V with the grid at the
+  terminal, 562 V through an earth-return overhead line, 161 V through a
+  screened cable.
+- Baseline capture: 14/19 projects identical; the other 5
+  (`cov_earth_topology`, `cov_earthing`, `cov_multisheet`,
+  `cov_radial_lv`, `edge__unusual_values`) differ only by the added E-24
+  warning in `rules.json`. Stored baseline not updated: awaits owner
+  approval.

@@ -416,6 +416,47 @@ def test_e23_not_for_mv_nodes():
     assert er.E23_TN not in result
 
 
+# E-24: supply grid drawn inside the substation (C20)
+
+OH_EARTH_RETURN = 'OH Line - \n3 phase with earth return\nTriangular arrangement'
+
+
+def grid_supply(line=None, neutral_earthing=None, vn_kv=11):
+    """G1 (gnode 1) - [line] - T1 HV - T1 - B1 (0.415 kV)"""
+    net = Net()
+    grid = {} if neutral_earthing is None else {'neutral_earthing': neutral_earthing}
+    net.add(new('element_grid', ref='G1', **grid), 1)
+    hv = 1
+    if line is not None:
+        net.add(line, 1, 5)
+        hv = 5
+    t1 = net.add(new('element_transformer', ref='T1'), hv, 2)
+    net.add(new('element_busbar', ref='B1'), 2)
+    earthing = net.build()
+    earthing._node_voltage = lambda gnode: 0.415 if gnode == 2 else vn_kv
+    return rules(net, earthing), t1
+
+
+def test_e24_grid_at_the_transformer_hv_terminal():
+    result, t1 = grid_supply()
+    assert result[er.E24]['fail'] == {t1}
+    assert result[er.E24]['level'] == er.WARNING
+
+
+def test_e24_line_without_earth_return_data_counts_as_drawn_at_the_terminal():
+    result, t1 = grid_supply(new('element_line', ref='WH', length_km=2))
+    assert result[er.E24]['fail'] == {t1}
+
+
+def test_e24_silent_with_a_supply_line_or_an_isolated_grid_neutral():
+    result, _t1 = grid_supply(new('element_line_custom', ref='WH', laying_type=OH_EARTH_RETURN, length_km=2))
+    assert er.E24 not in result
+    result, _t1 = grid_supply(neutral_earthing=constants.NEUTRAL_ISOLATED)
+    assert er.E24 not in result
+    result, _t1 = grid_supply(vn_kv=0.415)   # an LV/LV transformer
+    assert er.E24 not in result
+
+
 # Disconnection time limits (ADR 0037 section 3)
 
 @pytest.mark.parametrize('system, vn_kv, i_n, supply, limit', [

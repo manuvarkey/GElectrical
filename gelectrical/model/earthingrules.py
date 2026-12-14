@@ -21,7 +21,7 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-23 of the electrical rules check (ADR 0037 to 0039,
+"""Earthing rules E-01 to E-24 of the electrical rules check (ADR 0037 to 0039,
 0043, 0045, 0047).
 
 The rules are ordinary expression rules of ``rulescheck`` (see
@@ -77,13 +77,16 @@ E23_TN = ('Declared TT, but the protective conductors join the exposed parts her
           ' which makes it TN (E-23)')
 E23_TT = ('Declared TN, but the exposed parts here reach the source neutral only through the ground,'
           ' which makes it TT (E-23)')
+E24 = ('Supply grid at the transformer HV terminal with no cable or overhead line data between them:'
+       ' the grid neutral counts as earthed inside the substation, so the earth potential rise here is'
+       ' too low. Draw the supply cable or line (E-24)')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, NO_RETURN,
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, NO_RETURN,
                            NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
@@ -187,6 +190,12 @@ E23_TN: ('False',
 E23_TT: ('False',
          (['element_busbar'], "g.worked_out_mismatch == 'TT'", 'all'),
          ('constant', 0)),
+# E-24: a supply grid drawn at a transformer's HV terminal, or joined to it
+# without earth coupling, puts the utility neutral earth inside the
+# substation (C20). The transformers are listed; the analysis is unchanged.
+E24: ('False',
+      (['element_transformer', 'element_transformer3w'], 'g.grid_inside_substation', 'all'),
+      ('constant', 0)),
 # A node whose return conductors reach no electrode and no source has no
 # earth return path: its L-G current is 0 (ADR 0043 decision 6). The
 # busbars, lines and loads at such nodes are listed, so that the failed
@@ -302,6 +311,14 @@ class RuleData:
         earthing = self.earthing
         return worked_out_systems(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
                                   earthing.default_system)
+
+    @functools.cached_property
+    def grids_inside(self):
+        """``{transformer ekey: [grid ekey]}`` (E-24)"""
+        from .returnpath import grids_inside_substations
+        earthing = self.earthing
+        return grids_inside_substations(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
+                                        earthing.default_system)
 
     @functools.cached_property
     def second_fault_elements(self):
@@ -444,6 +461,16 @@ def _neutral_matches_system(data, ekey, view):
     return all(results) if results else None
 
 
+def _grid_inside_substation(data, ekey, view):
+    """E-24: True for a transformer whose HV terminal (above LV) reaches a
+    supply grid's earthed neutral without earth coupling"""
+    if ekey not in data.grids_inside:
+        return False
+    nodes = data.network.element_nodes(ekey)
+    voltage = data.earthing.node_voltage(nodes[0])
+    return voltage is not None and voltage > LV_LIMIT_KV
+
+
 def _worked_out_mismatch(data, ekey, view):
     """E-23: for a busbar at an LV node, the system the earth connections
     give ('TN' or 'TT') where it differs from the declared TN or TT system;
@@ -502,6 +529,7 @@ VIEW_VALUES = {
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,
     'worked_out_mismatch': _worked_out_mismatch,
+    'grid_inside_substation': _grid_inside_substation,
     'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
     'neutral_without_network': lambda d, k, v: _neutral_without_network(d, k),
     # Minimum L-G current (kA) of a fault onto the line's return conductor
