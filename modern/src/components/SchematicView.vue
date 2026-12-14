@@ -979,10 +979,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-network-badge__tag {
   fill: currentColor;
 }
-/* Graph Font typeface; the size (element text size) comes from the backend */
-.sch-network-badge text {
-  font-family: var(--eui-chart-font-family, monospace);
-}
+/* Text inherits the drawing font from .sch-svg, like the element text; the size comes from the backend */
 .sch-network-badge__designation {
   fill: var(--eui-schematic-background);
   font-weight: 700;

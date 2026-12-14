@@ -515,8 +515,8 @@ load). Owner review of 2026-12-14 applied (below).
   body or an HV busbar, **RA** installation earth at an LV busbar, by the
   zone's source voltage; *E* when that voltage is unknown; three-winding
   transformers add *MV*/*LV*), so the networks read without colour. The
-  backend gives the designation and the text size (the Graph Font
-  program setting, whose typeface the badges also use); the themed
+  backend gives the designation and the text size; the badges use the
+  drawing font at the element text size (Drawing Font setting); the themed
   tooltip adds the resistance. A row shows that item alone, without
   changing the selection:
   - a zone hides the other zones, and the badges and the network list keep
