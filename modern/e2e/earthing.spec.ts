@@ -79,3 +79,25 @@ test("earth network editor", async ({ page }) => {
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(table).toHaveCount(0);
 });
+
+test("earth network overlay", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earthing.gepro");
+  await ribbon(page, "View", "toggle-earth-networks");
+  const overlay = page.getByTestId("earth-network-overlay");
+  await expect(overlay).toBeVisible();
+  // T1 has its neutral, protective conductor and substation earth marked
+  for (const point of ["neutral", "pe", "body"]) {
+    await expect(overlay.locator(`.sch-network-badge[data-point="${point}"]`).first()).toBeAttached();
+  }
+  const panel = page.getByTestId("earth-network-panel");
+  const first = panel.getByRole("button", { name: /^Select the \d+ elements on / }).first();
+  await first.click();
+  await expect(page.locator(".sch-element--selected").first()).toBeAttached();
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/earth-networks.png` });
+  await panel.getByRole("button", { name: "Edit earth networks…" }).click();
+  await expect(page.getByTestId("network-table")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await ribbon(page, "View", "toggle-earth-networks");
+  await expect(overlay).toHaveCount(0);
+});

@@ -96,6 +96,7 @@
           :floating="editor.floating.value"
           :initial-view="editor.viewFor(viewKey)"
           :earthing="doc.earthing?.elements ?? null"
+          :networks="doc.earthNetworks"
           @update:selection="workspace.select"
           @update:tool="editor.setTool"
           @pointer="shell.pointer.value = $event"
@@ -110,12 +111,20 @@
         <p v-else class="drawing__placeholder">
           {{ workspace.connected.value ? "Loading…" : workspace.backendError.value || "Connecting to the backend…" }}
         </p>
-        <EarthingPanel
-          v-if="doc && doc.earthing && workspace.activeScene.value"
-          :data="doc.earthing"
-          :sheet-ids="workspace.activeScene.value.elements.map((element) => element.id)"
-          @select="workspace.select"
-        />
+        <div v-if="doc && workspace.activeScene.value && (doc.earthing || doc.earthNetworks)" class="drawing__panels">
+          <EarthingPanel
+            v-if="doc.earthing"
+            :data="doc.earthing"
+            :sheet-ids="workspace.activeScene.value.elements.map((element) => element.id)"
+            @select="workspace.select"
+          />
+          <EarthNetworkPanel
+            v-if="doc.earthNetworks"
+            :data="doc.earthNetworks"
+            @select="workspace.select"
+            @edit="shell.command('earth-networks')"
+          />
+        </div>
       </div>
       <template #right>
         <InspectorPanel
@@ -315,6 +324,7 @@ import PathDialog from "./components/PathDialog.vue";
 import RecentDialog from "./components/RecentDialog.vue";
 import SchematicView from "./components/SchematicView.vue";
 import EarthingPanel from "./components/EarthingPanel.vue";
+import EarthNetworkPanel from "./components/EarthNetworkPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
@@ -444,6 +454,17 @@ function onDatabase(uids: string[]) {
   height: 100%;
   background: var(--eui-frame);
   color: var(--eui-text);
+}
+.drawing__panels {
+  position: absolute;
+  top: var(--eui-space-3);
+  right: var(--eui-space-3);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-2);
+  max-height: calc(100% - 2 * var(--eui-space-3));
+  overflow: auto;
 }
 .drawing {
   position: relative;

@@ -131,3 +131,35 @@ def test_paste_into_another_project_copies_the_network_records(runtime):
     assert all(networks[uid_]['r_earth'] == target[uid_]['r_earth'] for uid_ in target)
     runtime.call('history.undo')
     assert _networks(runtime) == target
+
+
+def test_overlay_marks_connections_and_open_return_ends(runtime):
+    """earthnetworks.overlay (ADR 0047 §7): a mark per connection point in
+    use, and the return conductor ends that are not connected"""
+    runtime.call('project.open', {'path': SAMPLE})
+    trafo = _element(runtime, 'element_transformer')
+    data = runtime.call('earthnetworks.overlay')
+    colours = [item['colour'] for item in data['networks']]
+    assert colours == list(range(len(colours)))
+    fields = _fields(runtime, trafo['uid'])
+    points = {mark['point']: mark['network'] for mark in data['marks'][trafo['uid']]}
+    assert points == {'neutral': fields['neutral_network'], 'pe': fields['pe_network'],
+                      'body': fields['body_network']}
+    assert data['open_ends'] == {}
+    # A cable connected at its source end only: its load end is open
+    sheet = first_sheet(runtime)
+    elements = runtime.call('drawing.sheet', {'sheet': sheet})['elements']
+    cable = next(e for e in elements if e['code'] == 'element_line_cable'
+                 and _fields(runtime, e['uid']).get('return_conductor') is not None)
+    runtime.call('drawing.set_fields', {'uids': [cable['uid']],
+                                        'values': {'return_conductor': 'Connected at source end only'}})
+    ends = runtime.call('earthnetworks.overlay')['open_ends'][cable['uid']]
+    assert len(ends) == 1
+    assert ends[0] in [list(port) for port in cable['ports']]
+    runtime.call('drawing.set_fields', {'uids': [cable['uid']], 'values': {'return_conductor': 'Not connected'}})
+    ends = runtime.call('earthnetworks.overlay')['open_ends'][cable['uid']]
+    assert sorted(ends) == sorted(list(port) for port in cable['ports'])
+    # An isolated neutral has no neutral mark
+    runtime.call('drawing.set_fields', {'uids': [trafo['uid']], 'values': {'earthing_system': 'IT'}})
+    points = {mark['point'] for mark in runtime.call('earthnetworks.overlay')['marks'][trafo['uid']]}
+    assert 'neutral' not in points

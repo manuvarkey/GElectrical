@@ -15,6 +15,7 @@ import type {
   BackendEvent,
   BackendScene,
   EarthingData,
+  EarthNetworkOverlay,
   JobStarted,
   ProjectState,
   RecentProject,
@@ -46,6 +47,8 @@ export interface ProjectDocument {
   aiChanges: AiChange[];
   /** Earthing systems (ADR 0037), loaded while the earthing view is on; null otherwise. */
   earthing: EarthingData | null;
+  /** Earth network overlay (ADR 0047 §7), loaded while the earth network view is on; null otherwise. */
+  earthNetworks: EarthNetworkOverlay | null;
 }
 
 /** One MCP command as reported by its `changed` event. */
@@ -156,6 +159,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       job: null,
       aiChanges: [],
       earthing: null,
+      earthNetworks: null,
     }) as ProjectDocument;
     documents.value = [...documents.value, doc];
     return doc;
@@ -203,6 +207,26 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     if (!earthingView.value) for (const item of documents.value) item.earthing = null;
   });
 
+  /** Earth network view (ADR 0047 §7): while on, each document's network overlay follows its revisions. */
+  const networkView = ref(false);
+
+  async function loadNetworks(doc: ProjectDocument) {
+    if (!networkView.value) {
+      doc.earthNetworks = null;
+      return;
+    }
+    doc.earthNetworks = await client.earthNetworkOverlay(doc.id);
+  }
+
+  watch([networkView, activeId], () => {
+    const doc = active.value;
+    if (!doc) return;
+    if (networkView.value && !doc.earthNetworks) {
+      void loadNetworks(doc).catch((error) => report(error, "Could not load the earth networks"));
+    }
+    if (!networkView.value) for (const item of documents.value) item.earthNetworks = null;
+  });
+
   /** Reloads state, results and the active scene; other sheets reload when shown.
    *  The shown scene is replaced only when the new one has arrived, so the
    *  editor stays mounted (view, focus) across edits. */
@@ -219,6 +243,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
     await loadResults(doc);
     await loadEarthing(doc);
+    await loadNetworks(doc);
     if (!scenes) {
       await loadScene(doc);
       return;
@@ -730,6 +755,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     refreshActive,
     refreshRecent,
     earthingView,
+    networkView,
     removeRecent: async (path: string) => {
       recent.value = await client.removeRecent(path);
     },

@@ -12,7 +12,9 @@ A new network has no ``uid``; the project gives it one."""
 import math
 import numbers
 
+from gelectrical.core import constants
 from gelectrical.model import earthnetworks
+from gelectrical.model.networkmodel import NetworkModel
 
 from ..protocol import json_safe, invalid
 from ..registry import query, command
@@ -83,3 +85,82 @@ def set_networks(ctx, networks):
     that is left out are cleared (set to none)."""
     ctx.project.modify_earth_networks(validate_networks(networks, ctx.project.earth_networks))
     return _listing(ctx.project)
+
+
+# Connection point of each network field, as shown on the overlay marks:
+# neutral earth, protective conductor earth, substation earth (body), busbar
+POINT_OF_FIELD = {'neutral_network': 'neutral', 'pe_network': 'pe', 'body_network': 'body',
+                  'earth_network': 'busbar'}
+OPEN_ENDS = {constants.RETURN_SOURCE_END: ('load',), constants.RETURN_LOAD_END: ('source',),
+             constants.RETURN_NOT_CONNECTED: ('source', 'load')}
+
+
+def _open_ends(networkmodel, ekey, element):
+    """Positions ``[[x, y], ...]`` of the return conductor ends of a line that
+    are not connected (ADR 0046), on the line's own sheet. The source end is
+    the end towards the supply; a line that is not supplied gets no marks,
+    since its source end is not known."""
+    field = element.fields.get('return_conductor')
+    if not field or field.get('status_enable') is False or field['value'] not in OPEN_ENDS:
+        return []
+    gnodes = networkmodel.element_nodes(ekey)
+    if len(gnodes) != 2:
+        return []
+    try:
+        upstream = networkmodel.get_upstream_nodes(ekey) & set(gnodes)
+    except Exception:   # no path to a source: the source end is not known
+        return []
+    if len(upstream) != 1:
+        return []
+    source_index = gnodes.index(upstream.pop())
+    # Step 1: global position of each end, in the same order as the nodes
+    positions = []
+    for _p0, ports in element.get_nodes(str(ekey)):
+        port = ports[0]
+        positions.append(list(port) if len(port) == 2 else None)
+    # Step 2: the ends that are not connected
+    ends = {'source': source_index, 'load': 1 - source_index}
+    return [positions[ends[end]] for end in OPEN_ENDS[field['value']] if positions[ends[end]] is not None]
+
+
+@query('earthnetworks.overlay')
+def overlay(ctx):
+    """Earth network overlay of the project (ADR 0047 §7), from the inputs
+    only, without an analysis.
+
+    Returns ``networks`` (the list with members and a colour index),
+    ``marks`` (per element uid, the connection points and the network each
+    is on) and ``open_ends`` (per line uid, the positions on the line's sheet
+    of return conductor ends that are not connected)."""
+    project = ctx.project
+    networks = _listing(project)
+    colour = {item['uid']: index for index, item in enumerate(networks)}
+    for item in networks:
+        item['colour'] = colour[item['uid']]
+    # Step 1: connection marks of each element (fields that are in use only)
+    marks = {}
+    for drawing_model in project.drawing_models:
+        for element in drawing_model.elements:
+            uid = getattr(element, 'uid', None)
+            for code in earthnetworks.network_field_codes(element):
+                field = element.fields[code]
+                network = field['value']
+                if not network or network not in colour or field.get('status_enable') is False:
+                    continue
+                # Three-winding transformers: '_mv'/'_lv' name the winding
+                base, winding = (code[:-3], code[-2:]) if code.endswith(('_mv', '_lv')) else (code, '')
+                marks.setdefault(uid, []).append({'point': POINT_OF_FIELD[base], 'winding': winding,
+                                                  'network': network})
+    # Step 2: open return conductor ends of the lines
+    networkmodel = NetworkModel(project)
+    networkmodel.setup_base_elements()
+    networkmodel.setup_global_nodes()
+    networkmodel.build_graph_model()
+    open_ends = {}
+    for ekey, element in sorted(networkmodel.base_elements.items()):
+        if element.code not in constants.LINE_ELEMENT_CODES:
+            continue
+        positions = _open_ends(networkmodel, ekey, element)
+        if positions:
+            open_ends[getattr(element, 'uid', None)] = positions
+    return json_safe({'networks': networks, 'marks': marks, 'open_ends': open_ends})

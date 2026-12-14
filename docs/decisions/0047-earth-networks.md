@@ -379,7 +379,7 @@ two elements share a node pair.
 Current (2026-12-14), in progress. Phase 2 is done in three steps:
 **2a** engine, file version 2 and migration (done, below); **2b** backend
 commands, presets (section 4a), MCP tools, network editor (done, below);
-**2c** earth network overlay.
+**2c** earth network overlay (done, below).
 
 ### 2a: engine, file version 2, migration
 
@@ -493,6 +493,30 @@ load). Owner review of 2026-12-14 applied (below).
 - **Cable return conductor list** (owner, 2026-12-14): *Connected at both
   ends* (the default), *at source end only*, *at load end only*, and the
   uncommon *Not connected* last.
+
+### 2c: earth network overlay
+
+- **Query.** `earthnetworks.overlay` returns the networks (with members
+  and a colour index), the connection points in use per element and the
+  return conductor ends that are not connected, from the inputs only, like
+  `drawing.earthing`. A field that does not apply (the neutral earth of an
+  isolated neutral) gives no mark.
+- **Open ends.** The source end of a line is the end towards the supply
+  (`get_upstream_nodes`); a line with no path to a source gets no open-end
+  mark, because its source end is not known.
+- **Drawing.** View → Overlays → *Earth networks*. Each connection point
+  gets a badge beside its element in its network's colour: **N** neutral
+  earth, **PE** protective conductor earth, **RE** substation earth,
+  **E** busbar earth (three-winding transformers add *MV*/*LV*). Busbars on
+  a network are outlined in its colour, and open return conductor ends get
+  a ring with a cross. Eight theme colours are reused after the eighth
+  network; the badge text and the hover title name the network.
+- **Panel.** Lists the networks with colour, resistance and member count;
+  a row selects the members, and a button opens the network editor. The
+  worst EPR per network is not shown yet: it needs an analysis (backlog
+  C29).
+- **Return conductor on all line types** (owner, 2026-12-14): not done in
+  2c; bus trunking has no data for an earth-return loop (backlog C28).
 
 ## Consequences
 

@@ -147,13 +147,7 @@ function zoneLabel(zone: EarthingZone): string {
 
 <style scoped>
 .earth-panel {
-  position: absolute;
-  top: var(--eui-space-3);
-  right: var(--eui-space-3);
-  z-index: 2;
   width: 260px;
-  max-height: calc(100% - 2 * var(--eui-space-3));
-  overflow: auto;
   padding: var(--eui-space-2) var(--eui-space-3);
   background: var(--eui-raised);
   color: inherit;

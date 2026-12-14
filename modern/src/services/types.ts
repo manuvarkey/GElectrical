@@ -319,6 +319,25 @@ export interface EarthNetwork {
   members: string[];
 }
 
+/** Connection point of an element on an earth network (ADR 0047 §7). */
+export interface EarthNetworkMark {
+  /** neutral: neutral earth; pe: protective conductor earth; body: substation earth; busbar: busbar earth. */
+  point: "neutral" | "pe" | "body" | "busbar";
+  /** Winding of a three-winding transformer ("mv" or "lv"); "" otherwise. */
+  winding: string;
+  network: string;
+}
+
+/** earthnetworks.overlay: the earth network overlay, from the inputs only. */
+export interface EarthNetworkOverlay {
+  /** Networks with their members; `colour` indexes the overlay palette. */
+  networks: (EarthNetwork & { colour: number })[];
+  /** Connection points in use, per element uid. */
+  marks: Record<string, EarthNetworkMark[]>;
+  /** Return conductor ends that are not connected, per line uid: positions on the line's sheet. */
+  open_ends: Record<string, [number, number][]>;
+}
+
 /** earthnetworks.set entry: no uid for a new network. */
 export interface EarthNetworkInput {
   uid?: string;
