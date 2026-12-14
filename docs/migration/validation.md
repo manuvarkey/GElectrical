@@ -2842,7 +2842,7 @@ change); screenshots checked. No engine change.
 ### Earth network badges (owner, 2026-12-14)
 
 Badges use the standard designations RB/RE/RA (from the backend:
-neutral, body, busbar by zone voltage) at the title block caption size,
+neutral, body, busbar by zone voltage) at the title block caption size in the drawing font (osifont),
 styled as a filled designation block and an outlined network name.
 `tests/services/test_earth_networks_service.py` 8 passed (designations,
 font size, an LV TT busbar gets RA). Frontend: format check, typecheck

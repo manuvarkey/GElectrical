@@ -979,10 +979,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .sch-network-badge__tag {
   fill: currentColor;
 }
-.sch-network-badge text {
-  dominant-baseline: auto;
-  font-family: var(--eui-font-family, sans-serif);
-}
+/* Text inherits the drawing font (osifont) from .sch-svg, like the element captions */
 .sch-network-badge__designation {
   fill: var(--eui-schematic-background);
   font-weight: 700;
