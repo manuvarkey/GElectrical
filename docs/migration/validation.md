@@ -2787,3 +2787,20 @@ return conductor list order.
 | `e2e/earthing.spec.ts` (local config using the installed Chromium) | 2 passed, including the new earth network editor test |
 | Not run | EngineeringUI browser tests (their Chromium build is not installed here; EngineeringUI unchanged); the full `pytest tests` after these changes; baseline update (owner approval pending) |
 
+
+## 2026-12-14 — Earth networks, phase 2c: overlay (ADR 0047)
+
+- Service: `tests/services/test_earth_networks_service.py` 8 passed (new
+  `test_overlay_marks_connections_and_open_return_ends`).
+- Frontend: format check, typecheck and build pass; modern unit tests 44
+  passed. EngineeringUI browser tests not run (the browser build they need
+  is not installed here). `e2e/earthing.spec.ts` 3 passed, including the new
+  overlay test; screenshots checked (badges, colours, panel).
+- Full `pytest tests`: 970 passed, 27 failed, 13 skipped, 24 xfailed. All
+  27 failures are stored-baseline comparisons (`test_baseline.py`, 17;
+  report text, 10). They come from the grid neutral earth change of the
+  owner review of phase 2b, not from 2c: `rb_ohm` replaced by
+  `neutral_network` (model.json, d8.json, undo.json), the project's
+  `earth_networks` key, and a "Neutral earth" report row per grid. No
+  calculated value moved (power flow, short circuit, results, node results,
+  rules identical). Baseline update awaits owner approval.
