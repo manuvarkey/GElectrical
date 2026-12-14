@@ -378,8 +378,8 @@ two elements share a node pair.
 
 Current (2026-12-14), in progress. Phase 2 is done in three steps:
 **2a** engine, file version 2 and migration (done, below); **2b** backend
-commands, presets (section 4a), MCP tools (done, below); **2c** inspector,
-network dialog, overlay.
+commands, presets (section 4a), MCP tools, network editor (done, below);
+**2c** earth network overlay.
 
 ### 2a: engine, file version 2, migration
 
@@ -427,54 +427,72 @@ rows change (validation log, 2026-12-14).
 - **Open for 2b** (done, below): presets, networks in clipboard text,
   warnings, MCP tools.
 
-### 2b: presets, clipboard, warnings, MCP
+### 2b: presets, clipboard, warnings, MCP, editor
 
-No result change on the baseline projects (no preset runs on load, and no
-baseline project has a network without a resistance or an earthed neutral
-without a network).
+No calculated value changes on the baseline projects (no preset runs on
+load). Owner review of 2026-12-14 applied (below).
 
-- **Resistance not given.** A network's `r_earth` may be null: the
-  resistance is not known yet. Such a network is left out of the analysis
-  (its connections are dropped, as if absent) and listed by the warning
-  "Earth electrode resistance not given". No value is assumed: an ideal RA
-  at a TT board would make the RCD check E-08 (RA x IΔn ≤ UL) pass with 0 Ω.
 - **Presets** (`earthnetworks.preset_values`, applied by
   `ProjectModel.apply_earthing_preset` in the same command as the field
-  change). They run when `drawing.set_fields` changes an `earthing_system`
-  field, and for the sources on *Default* when `project.set_settings`
-  changes the default system. A value given in the same `set_fields` call
-  wins over the preset. The preset changes only what the system needs:
+  change, one undo entry). They run when `drawing.set_fields` changes an
+  `earthing_system` field. A selection changes **only the element it is
+  made on** (owner, 2026-12-14): its own fields, plus a new electrode of
+  its own. A new project default changes no element; the rules check
+  reports what no longer fits. A value given in the same `set_fields`
+  call wins over the preset.
 
   | Selected | Neutral earthing | Networks |
   | --- | --- | --- |
-  | TN-S, TN-C, TN-C-S (source) | *Isolated* becomes *Solid* | `pe_network` set to the neutral's network (or the neutral to the PE's, if only that is set) |
+  | TN-S, TN-C, TN-C-S (source) | *Isolated* becomes *Solid* | the winding's `pe_network` (its exposed parts and protective conductors) set to the neutral's network, so the PE starts at the neutral earth (or the neutral to the PE's, if only that is set) |
   | TT (source) | *Isolated* becomes *Solid* | unchanged: the neutral may share the substation earth RE (TT-a) or have its own (TT-b), IEC 60364-4-44 442 |
-  | IT (source) | *Solid* (grid: *Electrode*) becomes *Isolated*; *Impedance* stays | unchanged |
-  | TT (busbar) | | own electrode `RA <ref>`, resistance not given, if the busbar has none |
+  | IT (source) | *Solid* becomes *Isolated*; *Impedance* stays | unchanged |
+  | TT (busbar) | | own electrode `RA <ref>` of 10 Ω if the busbar has none |
   | TN-C-S, *Inherit* (busbar) | | unchanged (an extra electrode in TN is allowed) |
   | *Default* | as the project default | as the project default |
 
-  The ADR 0047 section 4a items not in this table (return conductors of
-  the line into a TT board, PEN on TN-C lines, presets for a system given
-  at insert) are backlog C27. Clearing other electrodes was left out: it
-  would remove valid user data.
+  Left out (backlog C27): return conductors of the line into a TT board,
+  PEN on TN-C lines, presets for a system given at insert.
+- **Default electrode resistance.** An electrode the program adds (the TT
+  busbar preset, a pasted network found in no list, a new network in the
+  editor or through MCP without a value) is 10 Ω
+  (`constants.EARTH_ELECTRODE_DEFAULT_OHM`), for the user to correct
+  (owner, 2026-12-14: no "not given" state, so the calculations have no
+  special case). Every network has a resistance; 0 is an ideal earth.
+- **Grid neutral on a network** (owner, 2026-12-14). The grid's
+  *Electrode* option and its `rb_ohm` field are replaced by
+  `neutral_network`, as for transformers: `neutral_earthing` is *Isolated*
+  or *Solid*. The migration (`v1_networks`, and `migrate_v2_grids` for
+  version 2 files saved before this change) gives each grid a network
+  `RB <ref>`: ideal for *Solid* and *Isolated*, RB for *Electrode* (which
+  becomes *Solid*). Until C20 (phase 3) the grid's connection still counts
+  in its own zone only and on a network of its own: the listed network
+  gives the resistance, and the grid is not joined to other elements that
+  name the same network. Results are unchanged.
 - **Clipboard.** Copied text carries the records of the networks the
   elements use (`earth_networks` in the payload, validated on paste).
   Network uids are numbered per project, so a paste copies these records,
-  not the target's networks of the same uid. A uid found in neither gets a
-  network with the resistance not given (2a gave an ideal one).
-- **Warnings** (rules check, listed elements): "Earth electrode
-  resistance not given" and "Earthed neutral not connected to an earth
-  electrode" (a source winding with an earthed neutral and no
-  `neutral_network`).
+  not the target's networks of the same uid. Only a paste copies
+  networks: an element inserted with a network already chosen keeps it.
+- **Warning** (rules check, listed elements): "Earthed neutral not
+  connected to an earth electrode" (a source with an earthed neutral and
+  no `neutral_network`).
 - **Undo fix.** `earthnetworks.set` cleared the connections to a removed
   network outside the undo record; `ProjectModel.modify_earth_networks`
   now clears and restores them.
+- **Editor.** *Settings › Earth networks* and an edit button beside every
+  earth field of the inspector open the earth network editor (name,
+  resistance, notes, number of connected elements; Apply is one undo
+  entry), as the load profile editor does for load profiles. The field
+  schema marks these fields with `project_list: "earth_networks"`, so the
+  interface keeps no list of field codes.
 - **MCP.** `get_topology` lists the earth networks with their members; the
   `batch` tool `edit_earth_networks` {set, delete} changes the list, and a
   new network's `ref` may be given as "$ref" in a network field of a later
-  `set_fields`. No standalone tools: the tools list stays within its size
-  budget.
+  `insert` or `set_fields`. No standalone tools: the tools list stays
+  within its size budget.
+- **Cable return conductor list** (owner, 2026-12-14): *Not connected* is
+  listed before *Connected at both ends*; the default stays *Connected at
+  both ends*.
 
 ## Consequences
 

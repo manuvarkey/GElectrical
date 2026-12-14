@@ -30,9 +30,11 @@ OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
 V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
 
 
-def _is_v1(code, key):
-    """True for a version 1 earthing input (the grid keeps its RB)"""
-    return key.replace('_mv', '').replace('_lv', '') in V1_CODES and not (code == 'element_grid' and key == 'rb_ohm')
+def _is_v1(code, key, value=None):
+    """True for a version 1 earthing input (a grid *Electrode* with RB too)"""
+    if code == 'element_grid' and key == 'neutral_earthing':
+        return value == 'Electrode'
+    return key.replace('_mv', '').replace('_lv', '') in V1_CODES
 
 
 class Builder:
@@ -43,7 +45,7 @@ class Builder:
     def insert(self, code, at, port=0, **fields):
         # Version 1 earthing inputs (RE, RB, Linked / Separate, busbar
         # electrode) become earth networks after the insert (ADR 0047)
-        v1 = {key: fields.pop(key) for key in list(fields) if _is_v1(code, key)}
+        v1 = {key: fields.pop(key) for key in list(fields) if _is_v1(code, key, fields[key])}
         result = self.rt.call('drawing.insert', {'sheet': self.sheet, 'code': code, 'x': at[0], 'y': at[1],
                                                  'attachment_port': port, 'fields': fields})
         uid = result['value']['uids'][0]

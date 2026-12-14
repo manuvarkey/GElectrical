@@ -8,12 +8,16 @@ the reference port position, field values that differ from the defaults).
 """
 
 
+from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
+
+
 def reference_script(runtime, path):
     runtime.call('session.create', {'session': 'reference'})
     try:
         runtime.call('project.open', {'path': path}, session='reference')
         settings = runtime.call('project.settings', session='reference')['pages']
         profiles = runtime.call('loadprofiles.get', session='reference')
+        networks = runtime.call('earthnetworks.get', session='reference')
         sheets = runtime.call('drawing.sheets', session='reference')
         assert len(sheets) == 1, 'single-sheet reference projects only'
         sheet = runtime.call('drawing.sheet', {'sheet': sheets[0]['uid'], 'detail': True}, session='reference')
@@ -34,6 +38,9 @@ def reference_script(runtime, path):
                 continue
             # Load profiles are chosen with set_fields (the list belongs to the project)
             (graphs if state['type'] in ('graph', 'data') else fields)[field_code] = value
+            # Earth networks are created first; fields name them by ref
+            if field_code in NETWORK_FIELD_CODES and value:
+                fields[field_code] = '$net_' + value
         op = {'op': 'insert', 'code': code, 'x': element['ports'][0][0], 'y': element['ports'][0][1],
               'orientation': element['orientation'], 'fields': fields, 'ref': 'e%d' % index}
         ops.append(op)
@@ -45,4 +52,6 @@ def reference_script(runtime, path):
                                     for f in settings[page]['fields'])}
                       for page, values in project_values.items()}
     return {'settings': {page: values for page, values in project_values.items() if values},
-            'profiles': profiles, 'ops': ops, 'count': len(sheet['elements'])}
+            'profiles': profiles, 'ops': ops, 'count': len(sheet['elements']),
+            'networks': [{'name': n['name'], 'r_earth': n['r_earth'], 'notes': n['notes'], 'ref': 'net_' + n['uid']}
+                         for n in networks]}

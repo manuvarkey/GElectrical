@@ -32,11 +32,11 @@ def test_network_list_edit_and_undo(runtime):
     for item in items:
         if item['uid'] == body:
             item['r_earth'] = 2.5
-    items.append({'name': 'RA new', 'r_earth': None, 'basis': 'Entered', 'notes': ''})
+    items.append({'name': 'RA new', 'r_earth': 7.5, 'basis': 'Entered', 'notes': ''})
     runtime.call('earthnetworks.set', {'networks': items})
     after = _networks(runtime)
     assert after[body]['r_earth'] == 2.5
-    assert any(item['name'] == 'RA new' and item['r_earth'] is None for item in after.values())
+    assert any(item['name'] == 'RA new' and item['r_earth'] == 7.5 for item in after.values())
     runtime.call('history.undo')
     assert _networks(runtime) == before
 
@@ -83,28 +83,28 @@ def test_value_set_with_the_system_wins_over_the_preset(runtime):
     assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
 
 
-def test_tt_busbar_gets_an_electrode_without_a_resistance(runtime):
+def test_tt_busbar_gets_an_electrode_of_10_ohm(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     busbar = _element(runtime, 'element_busbar')
     count = len(_networks(runtime))
     runtime.call('drawing.set_fields', {'uids': [busbar['uid']], 'values': {'earthing_system': 'TT'}})
     networks = _networks(runtime)
     uid = _fields(runtime, busbar['uid'])['earth_network']
-    assert len(networks) == count + 1 and networks[uid]['r_earth'] is None
+    assert len(networks) == count + 1 and networks[uid]['r_earth'] == 10
     assert networks[uid]['name'].startswith('RA ')
     assert networks[uid]['members'] == [busbar['uid']]
     runtime.call('history.undo')
     assert len(_networks(runtime)) == count and _fields(runtime, busbar['uid'])['earth_network'] == ''
 
 
-def test_new_default_system_applies_to_sources_on_default(runtime):
+def test_new_default_system_changes_no_element(runtime):
+    """Selecting a system changes only the element it is selected on: a new
+    project default leaves the sources on Default as they are"""
     runtime.call('project.open', {'path': SAMPLE})
     uid = _element(runtime, 'element_transformer')['uid']
-    assert _fields(runtime, uid)['earthing_system'] == 'Default'
+    before = _fields(runtime, uid)
     runtime.call('project.set_settings', {'values': {'Earthing': {'default_earthing_system': 'IT'}}})
-    assert _fields(runtime, uid)['neutral_earthing'] == 'Isolated'
-    runtime.call('history.undo')
-    assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
+    assert _fields(runtime, uid) == before
 
 
 def test_paste_into_another_project_copies_the_network_records(runtime):

@@ -15,6 +15,7 @@ import copy
 from gelectrical.core import constants
 from gelectrical.core.fields import apply_alter_values
 from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
+from gelectrical.model import earthnetworks
 from gelectrical.model.clipboard import ClipboardError
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel.element import ElementGroup
@@ -296,6 +297,8 @@ def _new_element(drawing_model, code, fields):
     if code not in drawing_model.element_models or code in constants.DISPLAY_ELEMENT_CODES:
         raise not_found('Unknown element type %r' % code, field='code')
     element = drawing_model.element_models[code](project_settings=drawing_model.parent.fields)
+    # Network fields may name the project's earth networks at insert
+    earthnetworks.refresh_network_fields([element], drawing_model.parent.earth_networks)
     if fields is not None:
         _apply_insert_fields(element, fields)
     return element
@@ -368,6 +371,8 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
     attachment_port = require_int(attachment_port, 'attachment_port', minimum=0)
     count = len(stored_elements(drawing_model))
     element = drawing_model.set_floating_model_from_code(code)
+    # Network fields may name the project's earth networks at insert
+    earthnetworks.refresh_network_fields([element], ctx.project.earth_networks)
     try:
         if fields is not None:
             _apply_insert_fields(element, fields)

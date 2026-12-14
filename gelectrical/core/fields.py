@@ -193,10 +193,14 @@ WINDING_NETWORK_CODES = ('neutral_network', 'pe_network', 'body_network')
 BUSBAR_NETWORK_CODE = 'earth_network'
 
 def network_field(caption):
-    """A connection to an earth network of the project list (none by default)"""
-    return get_field_dict('str', caption, '', constants.EARTH_NETWORK_NONE,
-                          selection_list={constants.EARTH_NETWORK_NONE: ['None', None]},
-                          status_inactivate=False)
+    """A connection to an earth network of the project list (none by default).
+    ``project_list`` tells the user interface which project list the
+    choices come from, so it can offer to edit that list."""
+    field = get_field_dict('str', caption, '', constants.EARTH_NETWORK_NONE,
+                           selection_list={constants.EARTH_NETWORK_NONE: ['None', None]},
+                           status_inactivate=False)
+    field['project_list'] = 'earth_networks'
+    return field
 
 def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
     """Neutral earthing of one source winding (transformer, generator).
@@ -221,14 +225,13 @@ def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
     return fields
 
 def grid_neutral_fields():
-    """Neutral earthing of an external grid: *Isolated*, *Solid* (ideal
-    earth, for example a utility neutral earthed at many points) or
-    *Electrode* with RB"""
+    """Neutral earthing of an external grid: *Isolated* or *Solid*, and the
+    earth network the neutral is on (``neutral_network``: an ideal network
+    for a utility neutral earthed at many points, or its RB)"""
     return {'neutral_earthing': get_field_dict('str', 'Neutral earthing', '', constants.NEUTRAL_SOLID,
                                                selection_list=list(constants.NEUTRAL_GRID_VALUES),
                                                status_inactivate=False),
-            'rb_ohm': get_field_dict('float', 'RB', 'Ohm', 1, validation_func=positive_number,
-                                     status_inactivate=False, status_enable=False)}
+            'neutral_network': network_field('Neutral earth')}
 
 def busbar_network_fields():
     """Earth electrode of a busbar: the earth network its exposed parts are
@@ -245,12 +248,7 @@ def update_earthing_visibility(fields):
         if code not in fields:
             continue
         neutral = fields[code]['value']
-        # Grid: only RB, for an earth electrode
-        if 'neutral_network' + suffix not in fields:
-            if 'rb_ohm' in fields:
-                fields['rb_ohm']['status_enable'] = neutral == constants.NEUTRAL_ELECTRODE
-            continue
-        # Source winding: neutral impedance and the neutral's network
+        # Neutral impedance (two-winding transformers) and the neutral's network
         for impedance_code in ('rn_ohm' + suffix, 'xn_ohm' + suffix):
             if impedance_code in fields:
                 fields[impedance_code]['status_enable'] = neutral == constants.NEUTRAL_IMPEDANCE

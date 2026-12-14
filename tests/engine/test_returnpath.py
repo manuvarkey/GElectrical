@@ -177,8 +177,9 @@ def _network(cables, r_grid_board=10, system='Default'):
 
     net = NetworkModel(type('Project', (), {'drawing_models': []})())
     net.project.earth_networks = {}
-    net.base_elements = {('0', 'g'): _Simple('element_grid', neutral_earthing='Solid', rb_ohm=1, in_service=True,
-                                             earthing_system=system),
+    rb = earthnetworks.add_network(net.project.earth_networks, 'RB', 0)   # solidly earthed: ideal
+    net.base_elements = {('0', 'g'): _Simple('element_grid', neutral_earthing='Solid', neutral_network=rb,
+                                             in_service=True, earthing_system=system),
                          ('0', 'b2'): _busbar(net.project.earth_networks, r_grid_board)}
     net.gnode_element_mapping_inverted = {('0', 'g'): [1], ('0', 'b2'): [2]}
     for i, (u, w, element) in enumerate(cables):

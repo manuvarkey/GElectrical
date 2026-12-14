@@ -14,6 +14,7 @@ import type {
   Coordination,
   CurveField,
   EarthingData,
+  EarthNetwork,
   ElementCatalog,
   ElementDetail,
   FloatingScene,
@@ -147,6 +148,7 @@ export class BackendClient {
     this.request<{ values: Record<string, string> }>("library.item", { uid, category, item }, session);
   loadProfiles = (session: string) => this.request<LoadProfiles>("loadprofiles.get", {}, session);
   profileLibrary = (session: string) => this.request<LibraryProfile[]>("loadprofiles.library", {}, session);
+  earthNetworks = (session: string) => this.request<EarthNetwork[]>("earthnetworks.get", {}, session);
   coordination = (session: string, uids: string[]) =>
     this.request<Coordination>("protection.coordination", { uids }, session);
   curveField = (session: string, uid: string, curve: string) =>

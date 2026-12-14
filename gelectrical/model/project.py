@@ -279,17 +279,6 @@ class ProjectModel:
             element.set_text_field_value(code, value)
         self.refresh_earth_networks()
 
-    def apply_default_earthing_presets(self):
-        """Presets for the source windings set to *Default*, after the
-        project default system changed (call inside the same transaction)"""
-        for element in self.all_elements():
-            if element.code not in constants.EARTHING_SOURCE_CODES:
-                continue
-            for suffix in ('', '_mv', '_lv'):
-                field = element.fields.get('earthing_system' + suffix)
-                if field and field['value'] == constants.EARTHING_DEFAULT:
-                    self.apply_earthing_preset(element, suffix)
-
     @undoable
     def modify_loadprofiles(self, loadprofiles):
         loadprofiles_old = copy.deepcopy(self.loadprofiles)
@@ -961,6 +950,7 @@ class ProjectModel:
                 networks, pages = migrations.migrate_v1_to_v2(document, pages)
             else:
                 networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
+                pages = migrations.migrate_v2_grids(document, pages, networks)
             self.earth_networks = networks
             slno = 0
             for page_name, page in pages.items():

@@ -160,10 +160,18 @@ def _migrate_custom_line(fields):
     _set(fields, 'return_conductor', connected)
 
 
-# Version 1 earthing inputs replaced by network fields in version 2. The
-# grid keeps its RB (``rb_ohm``) until C20.
+# Version 1 earthing inputs replaced by network fields in version 2
 V1_WINDING_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm')
 V1_BUSBAR_CODES = ('earth_electrode', 'r_electrode')
+V1_GRID_CODES = ('rb_ohm',)
+
+
+def _grid_needs_network(fields):
+    """True for grid fields still in the version 1 form (``rb_ohm`` or
+    *Electrode*, no ``neutral_network``). Files saved as version 2 before
+    the grid moved to a network (development builds of 2026-12-14) have
+    them too, so the conversion is also run on those."""
+    return 'neutral_network' not in fields
 
 
 def migrate_v1_to_v2(document, pages):
@@ -194,6 +202,10 @@ def migrate_v1_to_v2(document, pages):
                 continue
             if code == 'element_busbar':
                 old = V1_BUSBAR_CODES
+            elif code == 'element_grid':
+                if not _grid_needs_network(fields):
+                    continue
+                old = V1_GRID_CODES
             elif earthnetworks.winding_suffixes(code):
                 old = tuple(c + s for c in V1_WINDING_CODES for s in earthnetworks.winding_suffixes(code))
             else:
@@ -208,6 +220,30 @@ def migrate_v1_to_v2(document, pages):
             for key, uid in new.items():
                 _set(fields, key, uid)
     return networks, pages
+
+
+def migrate_v2_grids(document, pages, networks):
+    """Grids of a version 2 file saved before the grid neutral moved to a
+    network (see :func:`_grid_needs_network`): converted as in
+    :func:`migrate_v1_to_v2`, adding to ``networks`` (changed in place).
+    Returns the new pages; nothing changes for current files."""
+    pages = copy.deepcopy(pages)
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            if element.get('code') != 'element_grid' or not isinstance(fields, dict) \
+                    or not _grid_needs_network(fields):
+                continue
+            values = {key: field.get('value') for key, field in fields.items() if isinstance(field, dict)}
+            new = earthnetworks.v1_networks('element_grid', values, str(values.get('ref') or '').strip(), 'TN-S',
+                                            lambda name, r: earthnetworks.add_network(networks, name, r))
+            for key in V1_GRID_CODES:
+                fields.pop(key, None)
+            for key, value in new.items():
+                _set(fields, key, value)
+    return pages
 
 
 def finish_v0_to_v1(project):
@@ -255,11 +291,13 @@ def finish_v0_to_v1(project):
         for ekey, suffix in windings[gnode]:
             fields = network.base_elements[ekey].fields
             if network.base_elements[ekey].code == 'element_grid':
-                if fields['neutral_earthing']['value'] == constants.NEUTRAL_ELECTRODE:
-                    fields['rb_ohm']['value'] = 1/(1/share + 1/fields['rb_ohm']['value'])
-                else:
-                    fields['rb_ohm']['value'] = share
-                fields['neutral_earthing']['value'] = constants.NEUTRAL_ELECTRODE
+                # The grid's RB network: in parallel with an RB it had
+                # (version 0 *Electrode*), else the electrode replaces the
+                # ideal earth; an isolated neutral becomes earthed
+                rb_uid = fields['neutral_network']['value']
+                r_old = networks[rb_uid]['r_earth']
+                networks[rb_uid]['r_earth'] = 1/(1/share + 1/r_old) if r_old > 0 else share
+                fields['neutral_earthing']['value'] = constants.NEUTRAL_SOLID
             else:
                 # The winding's own RE becomes the electrode; neutral and
                 # protective conductors on it (*Linked*)

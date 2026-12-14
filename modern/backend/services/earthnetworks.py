@@ -6,9 +6,7 @@ that element fields connect to. One command replaces the list, as for load
 profiles, and is one undo entry.
 
 Network format: ``{"uid", "name", "r_earth", "basis", "notes"}``.
-``r_earth`` is the resistance to remote earth in Ohm; 0 is an ideal earth
-and null a resistance not given yet (the network is then left out of the
-analysis, with a warning).
+``r_earth`` is the resistance to remote earth in Ohm; 0 is an ideal earth.
 A new network has no ``uid``; the project gives it one."""
 
 import math
@@ -62,10 +60,9 @@ def validate_networks(items, current):
         if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
             raise invalid('Name must be text of 1 to %d characters' % MAX_NAME, field=path + '.name')
         r_earth = item.get('r_earth', 0)
-        if r_earth is not None and (isinstance(r_earth, bool) or not isinstance(r_earth, numbers.Real)
-                                    or not math.isfinite(r_earth) or r_earth < 0):
-            raise invalid('Resistance must be a number of 0 or more (0: ideal earth), or null if not given',
-                          field=path + '.r_earth')
+        if (isinstance(r_earth, bool) or not isinstance(r_earth, numbers.Real) or not math.isfinite(r_earth)
+                or r_earth < 0):
+            raise invalid('Resistance must be a number of 0 or more (0: ideal earth)', field=path + '.r_earth')
         notes = item.get('notes', '')
         if not isinstance(notes, str) or len(notes) > MAX_NOTES:
             raise invalid('Notes must be text of at most %d characters' % MAX_NOTES, field=path + '.notes')

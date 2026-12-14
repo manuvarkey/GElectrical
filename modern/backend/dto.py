@@ -65,6 +65,7 @@ def field_schema(code, field):
         'click_to_edit_message': plain_text(field.get('click_to_edit_message')),
         'tooltip': plain_text(field.get('tooltip', '') or ''),
         'graph_options': _graph_options(field),
+        'project_list': field.get('project_list'),
     })
 
 
@@ -72,7 +73,7 @@ def _selection_list(selection_list):
     if selection_list is None:
         return None
     if isinstance(selection_list, dict):
-        # Load profiles: uid -> [title, graph]
+        # Load profiles: uid -> [title, graph]; earth networks: uid -> [caption, R]
         return [{'value': key, 'caption': value[0] if isinstance(value, (list, tuple)) and value else str(key)}
                 for key, value in selection_list.items()]
     return list(selection_list)

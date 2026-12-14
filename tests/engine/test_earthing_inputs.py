@@ -51,18 +51,21 @@ def test_source_neutral_fields_follow_the_selections():
     # An isolated neutral has no earth network
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     assert not f['neutral_network']['status_enable'] and f['pe_network']['status_enable']
+    # A grid's neutral is on an earth network too
     grid = new('element_grid')
-    assert not grid.fields['rb_ohm']['status_enable']
-    grid.set_text_field_value('neutral_earthing', constants.NEUTRAL_ELECTRODE)
-    assert grid.fields['rb_ohm']['status_enable']
+    assert grid.fields['neutral_network']['status_enable'] and 'rb_ohm' not in grid.fields
+    assert grid.fields['neutral_earthing']['selection_list'] == [constants.NEUTRAL_ISOLATED, constants.NEUTRAL_SOLID]
+    grid.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
+    assert not grid.fields['neutral_network']['status_enable']
     assert 'Impedance' not in new('element_generator').fields['neutral_earthing']['selection_list']
 
 
-def test_electrode_resistance_must_be_positive():
-    validate = new('element_grid').fields['rb_ohm']['validation_func']
-    assert validate('2*5') == 10
-    with pytest.raises(ValueError):
-        validate(0)
+def test_new_grid_gets_an_ideal_neutral_earth():
+    networks = {}
+    grid = new('element_grid', ref='G1')
+    earthnetworks.assign_networks(networks, grid)
+    uid = grid.fields['neutral_network']['value']
+    assert networks[uid] == earthnetworks.network_record('RB G1', 0)
 
 
 def _v1(values, code='element_transformer', system='TN-S'):
@@ -258,15 +261,29 @@ def test_migration_to_version_2():
                      re_earth=constants.EARTH_ELECTRODE, re_ohm=2, rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
     busbar = _element('element_busbar', ref='B1', earth_electrode=constants.ELECTRODE_LOCAL, r_electrode=10)
     grid = _element('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=3)
-    networks, pages = migrations.migrate_v1_to_v2(document, _page(trafo, busbar, grid))
-    t, b, g = (e['fields'] for e in pages['proj_drawing_page_0.json'][1]['elements'])
-    assert [(n['name'], n['r_earth']) for n in networks.values()] == [('RE T1', 2), ('RB T1', 5), ('RA B1', 10)]
-    assert list(networks) == ['N1', 'N2', 'N3']
+    solid = _element('element_grid', ref='G2', neutral_earthing=constants.NEUTRAL_SOLID, rb_ohm=1)
+    networks, pages = migrations.migrate_v1_to_v2(document, _page(trafo, busbar, grid, solid))
+    t, b, g, s = (e['fields'] for e in pages['proj_drawing_page_0.json'][1]['elements'])
+    assert [(n['name'], n['r_earth']) for n in networks.values()] == [
+        ('RE T1', 2), ('RB T1', 5), ('RA B1', 10), ('RB G1', 3), ('RB G2', 0)]
+    assert list(networks) == ['N1', 'N2', 'N3', 'N4', 'N5']
     assert (_v(t, 'neutral_network'), _v(t, 'pe_network'), _v(t, 'body_network')) == ('N2', 'N2', 'N1')
     assert _v(b, 'earth_network') == 'N3'
     assert not {'neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm'} & set(t)
     assert not {'earth_electrode', 'r_electrode'} & set(b)
-    assert _v(g, 'rb_ohm') == 3   # the grid keeps RB (C20)
+    # Grid *Electrode* with RB: *Solid* on a network of RB; *Solid*: ideal
+    assert _v(g, 'neutral_earthing') == constants.NEUTRAL_SOLID and _v(g, 'neutral_network') == 'N4'
+    assert _v(s, 'neutral_network') == 'N5' and 'rb_ohm' not in g and 'rb_ohm' not in s
+
+
+def test_version_2_grids_saved_before_the_grid_network():
+    grid = _element('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=3)
+    networks = {'N1': earthnetworks.network_record('RE T1', 1)}
+    pages = migrations.migrate_v2_grids({}, _page(grid), networks)
+    g = pages['proj_drawing_page_0.json'][1]['elements'][0]['fields']
+    assert _v(g, 'neutral_network') == 'N2' and networks['N2'] == earthnetworks.network_record('RB G1', 3)
+    # Current files are left alone
+    assert migrations.migrate_v2_grids({}, pages, networks) == pages and len(networks) == 2
 
 
 def _v(fields_, code):
@@ -581,40 +598,22 @@ def test_default_preset_uses_the_project_default():
 
 def test_grid_presets_change_only_the_neutral():
     networks = {}
-    grid = new('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE)
+    grid = new('element_grid', ref='G1')
     assert earthnetworks.preset_values(networks, grid, '', 'IT') == {'neutral_earthing': constants.NEUTRAL_ISOLATED}
     assert earthnetworks.preset_values(networks, grid, '', 'TN-S') == {} and networks == {}
 
 
-def test_tt_busbar_preset_adds_an_electrode_without_a_resistance():
+def test_tt_busbar_preset_adds_an_electrode_of_the_default_resistance():
     networks = {}
     busbar = new('element_busbar', ref='B4')
     values = earthnetworks.preset_values(networks, busbar, '', 'TT')
     uid = values['earth_network']
-    assert networks[uid] == earthnetworks.network_record('RA B4', None)
+    assert networks[uid] == earthnetworks.network_record('RA B4', constants.EARTH_ELECTRODE_DEFAULT_OHM) \
+        and constants.EARTH_ELECTRODE_DEFAULT_OHM == 10
     busbar.fields['earth_network']['value'] = uid
     assert earthnetworks.preset_values(networks, busbar, '', 'TT') == {}
     assert earthnetworks.preset_values({}, new('element_busbar'), '', 'TN-C-S') == {}
-    assert earthnetworks.network_choices(networks)[uid][0] == 'RA B4 (resistance not given)'
-    # Saved and loaded as null, not as 0 (an ideal earth)
-    stored = earthnetworks.stored_networks(networks)
-    assert stored[0]['r_earth'] is None and earthnetworks.networks_from_storage(stored) == networks
-
-
-def test_network_without_resistance_is_left_out_with_a_warning():
-    from .test_earthing import project_settings, rccb, tt_net
-    from gelectrical.model import earthing as em
-    net, k = tt_net(rccb('Q1', 0.3))
-    net.build()
-    busbar = net.model.base_elements[k['B1']]
-    busbar.fields['earth_network']['value'] = earthnetworks.add_network(net.networks, 'RA B1', None)
-    earthing = em.EarthingModel(net.model, project_settings())
-    result = rules(net, earthing)
-    # No value is assumed: RA is not given, so E-08 cannot be checked
-    assert k['Q1'] in result[er.E08_NV]['fail']
-    assert result[er.NO_RESISTANCE]['fail'] == {k['B1']}
-    assert result[er.NO_RESISTANCE]['level'] == er.WARNING
-    assert er.NO_NETWORK not in result
+    assert earthnetworks.network_choices(networks)[uid][0] == 'RA B4 (10 Ω)'
 
 
 def test_earthed_neutral_without_network_is_listed():

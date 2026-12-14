@@ -16,6 +16,8 @@ import type {
   ElementDetail,
   LibraryProfile,
   LoadProfiles,
+  EarthNetwork,
+  EarthNetworkInput,
   ProgramSettings,
   ProjectSettings,
   ReportSettings,
@@ -23,7 +25,7 @@ import type {
 import type { GraphView } from "../charts";
 
 /** Buttons of graph and data fields in the inspector. */
-export type FieldActionId = "load" | "parameters" | "profiles";
+export type FieldActionId = "load" | "parameters" | "profiles" | "networks";
 import type { CurveRequest } from "../components/CurveFieldDialog.vue";
 import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
@@ -293,6 +295,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
   function fieldAction(element: ElementDetail, code: string, action: FieldActionId) {
     if (action === "load") void loadCurveFile({ uid: element.uid, code });
     else if (action === "profiles") void openLoadProfiles(String(element.fields[code] ?? ""));
+    else if (action === "networks") void openEarthNetworks(String(element.fields[code] ?? ""));
     else editField(element, code);
   }
 
@@ -350,6 +353,39 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
       },
     );
     if (result) profileEditor.value = null;
+  }
+
+  // -- earth networks (ADR 0047) ---------------------------------------------------------------
+
+  const networkEditor = shallowRef<EarthNetwork[] | null>(null);
+  /** Network the editor shows first (an earth field's value), or "" for none. */
+  const networkStart = ref("");
+  const networkError = ref("");
+
+  async function openEarthNetworks(start = "") {
+    const doc = active.value;
+    if (!doc) return;
+    networkError.value = "";
+    networkStart.value = start;
+    try {
+      networkEditor.value = await client.earthNetworks(doc.id);
+    } catch (error) {
+      report(error, "Earth networks unavailable");
+    }
+  }
+
+  async function applyEarthNetworks(next: EarthNetworkInput[]) {
+    networkError.value = "";
+    const result = await editor.run(
+      "earthnetworks.set",
+      { networks: next },
+      "Could not change the earth networks",
+      (error) => {
+        networkError.value = error.message;
+        return true;
+      },
+    );
+    if (result) networkEditor.value = null;
   }
 
   // -- protection coordination (D03-D06) -------------------------------------------------------
@@ -492,6 +528,11 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     openLoadProfiles,
     profileStart,
     applyLoadProfiles,
+    networkEditor,
+    networkStart,
+    networkError,
+    openEarthNetworks,
+    applyEarthNetworks,
     coordination,
     coordinationErrors,
     parameterErrors,

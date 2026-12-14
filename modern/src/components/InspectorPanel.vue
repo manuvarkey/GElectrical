@@ -298,7 +298,7 @@ const emit = defineEmits<{
  * file (editable curves only), edit the parameters (curves with parameters)
  * and display the graph in a larger window. Load profiles (graph fields):
  * open the load profile editor on the field's profile; the inline preview
- * shows the graph.
+ * shows the graph. Earth network fields: open the earth network editor.
  */
 const fieldActions = computed<Record<string, EuiFieldAction[]>>(() => {
   const element = props.element;
@@ -341,6 +341,15 @@ const fieldActions = computed<Record<string, EuiFieldAction[]>>(() => {
           tooltip: "Open the load profile editor on this profile",
         },
       ];
+    else if (field.project_list === "earth_networks")
+      out[field.code] = [
+        {
+          id: "networks",
+          label: "Edit earth networks",
+          icon: "edit",
+          tooltip: "Add earth networks or change their resistance",
+        },
+      ];
   }
   return out;
 });
@@ -352,7 +361,8 @@ function onFieldAction(code: string, id: string) {
     const field = element.field_schema.find((f) => f.code === code);
     const graph = field && fieldGraph(field, element.fields[code], props.profiles);
     if (graph) emit("graph", graph);
-  } else if (id === "load" || id === "parameters" || id === "profiles") emit("field-action", element.uid, code, id);
+  } else if (id === "load" || id === "parameters" || id === "profiles" || id === "networks")
+    emit("field-action", element.uid, code, id);
 }
 
 /** Spoken form of a time-series summary. */

@@ -334,7 +334,8 @@ def test_edit_drawing_is_one_transaction(runtime, client, events):
     # The desktop is told, tagged as an AI change with its label
     changed = [e for e in events if e['event'] == 'changed'][-1]
     assert changed['source'] == 'mcp' and changed['label'] == 'AI: Edit drawing (5 operations)'
-    assert set(created.values()) <= set(changed['changes'][0]['uids'])
+    drawing_change = next(change for change in changed['changes'] if 'uids' in change)
+    assert set(created.values()) <= set(drawing_change['uids'])
 
     # One undo entry removes the whole call
     history = client.call('history', {'action': 'undo'})
@@ -388,8 +389,8 @@ def test_batch_edits_earth_networks_with_refs(runtime, client):
     assert network['name'] == 'RA B9' and network['r_earth'] == 20 and len(network['members']) == 1
     # Change the resistance, then delete: the busbar connection is cleared
     client.call('batch', {'ops': [{'tool': 'edit_earth_networks',
-                                   'arguments': {'set': [{'uid': created, 'r_earth': None}]}}]})
-    assert client.call('get_topology')['data']['earth_networks'][0]['r_earth'] is None
+                                   'arguments': {'set': [{'uid': created, 'r_earth': 5}]}}]})
+    assert client.call('get_topology')['data']['earth_networks'][0]['r_earth'] == 5
     client.call('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'delete': [created]}}]})
     assert client.call('get_topology')['data']['earth_networks'] == []
     error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'delete': ['N99']}}]})
@@ -459,6 +460,7 @@ def test_assistant_builds_voltage_test_and_reproduces_baseline(runtime, client):
     built = client.call('batch', {'if_revision': 0, 'ops': [
         {'tool': 'set_project_settings', 'arguments': {'values': script['settings']}},
         {'tool': 'edit_load_profiles', 'arguments': {'set': script['profiles']}},
+        {'tool': 'edit_earth_networks', 'arguments': {'set': script['networks']}},
         {'tool': 'edit_drawing', 'arguments': {'ops': script['ops']}}]})
     assert built['revision'] == 1
     assert client.call('get_state')['data']['project']['sheets'][0]['elements'] == script['count']

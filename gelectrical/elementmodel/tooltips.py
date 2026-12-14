@@ -150,9 +150,9 @@ tooltips = {
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
 'in_service': '',
 'neutral_earthing': """<i>Isolated</i>: IT
-<i>Solid</i>: ideal earth, for example a neutral earthed at many points
-<i>Electrode</i>: earthed through RB""",
-'rb_ohm': 'Resistance of the neutral earth electrode.',
+<i>Solid</i>: earthed through its neutral earth network""",
+'neutral_network': """Earth network the grid neutral is on (RB).
+An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'earthing_system': """Earthing system of the supplied installation.
 <i>Default</i>: project setting
 <i>TN-C-S</i>: utility PEN (for example PME) split at the origin""",

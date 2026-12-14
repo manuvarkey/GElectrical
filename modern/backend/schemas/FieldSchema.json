@@ -74,6 +74,18 @@
         }
       ]
     },
+    "project_list": {
+      "anyOf": [
+        {
+          "enum": [
+            "earth_networks"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "selection_images": {
       "anyOf": [
         {

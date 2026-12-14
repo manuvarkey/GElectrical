@@ -48,9 +48,7 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
 }
 ```
 
-`r_earth` is in Ohm: 0 is an ideal earth, `null` a resistance not given
-yet (left out of the analysis, with a rules check warning; ADR 0047 phase
-2b). Clipboard text carries the records of the networks the copied
+`r_earth` is in Ohm: 0 is an ideal earth. Clipboard text carries the records of the networks the copied
 elements use under `earth_networks` (`{uid: {name, r_earth, basis,
 notes}}`), so a paste into another project keeps their resistances.
 
@@ -136,7 +134,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
 | --- | --- | --- | --- |
 | `VER_0` | `VER_1` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earthing inputs ([ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md) section 7): busbar `r_grid` becomes `earth_electrode`/`r_electrode`; grid `r_b` becomes `neutral_earthing`/`rb_ohm`; sources get `neutral_earthing`, `neutral_body`, `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; a busbar electrode at a source node moves to the source (RE, or grid RB); cables get `return_conductor`; custom line `cpe` values *Neutral (PEN)* / *None (earth return)* and `bonding` dropped |
 
-| `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network`, `pe_network`, `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them (TN *Separate*: PE on RB). A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` (not the grid's) and `earth_electrode`, `r_electrode` are removed |
+| `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network`, `pe_network`, `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them (TN *Separate*: PE on RB). A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. A grid gets a network `RB <ref>` named by `neutral_network` (ideal; RB for *Electrode*, which becomes *Solid*; also run on version 2 files whose grids still have `rb_ohm`). `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` and `earth_electrode`, `r_electrode` are removed |
 
 The chain runs on load: `migrate_v0_to_v1` rewrites the stored element
 fields of a `VER_0` file, `migrate_v1_to_v2` turns the earthing inputs of

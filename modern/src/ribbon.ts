@@ -311,6 +311,13 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               disabled: offline,
               tooltip: "Daily load profiles used by time series analysis",
             },
+            {
+              id: "earth-networks",
+              label: "Earth networks",
+              icon: "ground",
+              disabled: offline,
+              tooltip: "Earth electrodes of the project and their resistance to remote earth",
+            },
           ],
         },
         {

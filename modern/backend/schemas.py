@@ -46,6 +46,7 @@ FIELD_SCHEMA = _obj({
     'floating': BOOL, 'alter_structure': BOOL, 'click_to_edit_message': _nullable(STR), 'tooltip': STR,
     'graph_options': _nullable(_obj({'x_limits': {'type': 'array'}, 'y_limits': {'type': 'array'},
                                      'x_label': STR, 'y_label': STR})),
+    'project_list': _nullable({'enum': ['earth_networks']}),
 }, required=('code', 'type', 'caption', 'enabled', 'editable'))
 
 ELEMENT_TYPE = _obj({

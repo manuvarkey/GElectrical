@@ -162,6 +162,8 @@ export interface EarthingData {
 /** Field schema as the backend sends it (graph limits and labels of graph and data fields). */
 export interface FieldSchema extends EuiFieldSchema {
   graph_options?: GraphOptions | null;
+  /** The choices are a project list the user can edit (earth networks, ADR 0047). */
+  project_list?: "earth_networks" | null;
 }
 
 export interface GraphOptions {
@@ -305,6 +307,25 @@ export interface ReportPreview {
 
 /** Load profiles: `{key: [title, graphs]}`. */
 export type LoadProfiles = Record<string, [string, GraphModel[]]>;
+
+/** earthnetworks.get entry (ADR 0047): an earth network and the elements on it. */
+export interface EarthNetwork {
+  uid: string;
+  name: string;
+  /** Resistance to remote earth (ohm); 0 is an ideal earth. */
+  r_earth: number;
+  basis: string;
+  notes: string;
+  members: string[];
+}
+
+/** earthnetworks.set entry: no uid for a new network. */
+export interface EarthNetworkInput {
+  uid?: string;
+  name: string;
+  r_earth: number;
+  notes: string;
+}
 
 /** loadprofiles.library entry. */
 export interface LibraryProfile {

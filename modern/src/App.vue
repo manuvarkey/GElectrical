@@ -236,6 +236,14 @@
       @close="properties.profileEditor.value = null"
       @apply="properties.applyLoadProfiles"
     />
+    <EarthNetworkDialog
+      v-if="properties.networkEditor.value"
+      :networks="properties.networkEditor.value"
+      :start="properties.networkStart.value"
+      :error="properties.networkError.value"
+      @close="properties.networkEditor.value = null"
+      @apply="properties.applyEarthNetworks"
+    />
     <CoordinationDialog
       v-if="properties.coordination.value"
       :data="properties.coordination.value"
@@ -323,6 +331,7 @@ import { choosePath, isDesktop } from "./services/native";
 const CoordinationDialog = defineAsyncComponent(() => import("./components/CoordinationDialog.vue"));
 const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFieldDialog.vue"));
 const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
+const EarthNetworkDialog = defineAsyncComponent(() => import("./components/EarthNetworkDialog.vue"));
 const GraphDialog = defineAsyncComponent(() => import("./components/GraphDialog.vue"));
 const ReportDialog = defineAsyncComponent(() => import("./components/ReportDialog.vue"));
 

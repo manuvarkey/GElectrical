@@ -539,6 +539,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "load-profiles":
         void properties.openLoadProfiles();
         break;
+      case "earth-networks":
+        void properties.openEarthNetworks();
+        break;
       case "coordination":
         void properties.openCoordination();
         break;

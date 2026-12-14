@@ -87,7 +87,7 @@ def _check_networks(networks):
         name, r_earth, notes = record.get('name'), record.get('r_earth'), record.get('notes', '')
         if not isinstance(name, str) or not 0 < len(name) <= MAX_NAME:
             raise ClipboardError('Earth network %r: invalid name' % uid)
-        if r_earth is not None and not (_is_number(r_earth) and r_earth >= 0 and r_earth != float('inf')):
+        if not (_is_number(r_earth) and r_earth >= 0 and r_earth != float('inf')):
             raise ClipboardError('Earth network %r: invalid resistance' % uid)
         if not isinstance(notes, str) or len(notes) > MAX_NOTES:
             raise ClipboardError('Earth network %r: invalid notes' % uid)

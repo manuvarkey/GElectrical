@@ -140,8 +140,8 @@ EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transform
 NEUTRAL_ISOLATED = 'Isolated'
 NEUTRAL_SOLID = 'Solid'
 NEUTRAL_IMPEDANCE = 'Impedance'
-NEUTRAL_ELECTRODE = 'Electrode'  # Grid only: neutral earthed through RB
-NEUTRAL_GRID_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_ELECTRODE)
+NEUTRAL_ELECTRODE = 'Electrode'  # Grid, file versions 0 to 2 only (migration): neutral earthed through RB
+NEUTRAL_GRID_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
 NEUTRAL_SOURCE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_IMPEDANCE)
 # Generators and three-winding transformers: pandapower has no neutral
 # impedance for them, so they offer no *Impedance* choice
@@ -159,6 +159,9 @@ ELECTRODE_VALUES = (ELECTRODE_NONE, ELECTRODE_LOCAL)
 # Earth network connection of an element (ADR 0047): the uid of a network
 # of the project list, or this value for no connection
 EARTH_NETWORK_NONE = ''
+# Resistance of an earth electrode the program adds (a preset's RA, a pasted
+# network unknown to the project); owner decision 2026-12-14, the user edits it
+EARTH_ELECTRODE_DEFAULT_OHM = 10.0
 # Metallic return conductor of a line (PE, armour, screens)
 RETURN_CONNECTED = 'Connected at both ends'
 RETURN_NOT_CONNECTED = 'Not connected'
@@ -167,7 +170,7 @@ RETURN_NOT_CONNECTED = 'Not connected'
 # the nodes, only for a fault from a phase onto the conductor itself.
 RETURN_SOURCE_END = 'Connected at source end only'
 RETURN_LOAD_END = 'Connected at load end only'
-RETURN_VALUES = (RETURN_CONNECTED, RETURN_NOT_CONNECTED, RETURN_SOURCE_END, RETURN_LOAD_END)
+RETURN_VALUES = (RETURN_NOT_CONNECTED, RETURN_CONNECTED, RETURN_SOURCE_END, RETURN_LOAD_END)  # list order; default is connected
 RETURN_BONDING = {RETURN_CONNECTED: 'both', RETURN_SOURCE_END: 'source', RETURN_LOAD_END: 'load'}
 # CPE of an overhead line with a neutral
 OH_CPE_PEN = 'Neutral (PEN)'

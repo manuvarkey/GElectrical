@@ -703,7 +703,8 @@ def apply_earth_networks(owner, args, refs=None, prefix=''):
             networks[entry['uid']].update(values)
         else:
             require('name' in values, 'A new earth network needs a name', field=field + '.name')
-            added.append((entry.get('ref'), field, dict({'r_earth': None, 'notes': ''}, **values)))
+            added.append((entry.get('ref'), field,
+                          dict({'r_earth': constants.EARTH_ELECTRODE_DEFAULT_OHM, 'notes': ''}, **values)))
     items = list(networks.values()) + [values for _ref, _field, values in added]
     result = owner.call('earthnetworks.set', {'networks': items})['value']
     new_uids = [item['uid'] for item in result if item['uid'] not in networks]

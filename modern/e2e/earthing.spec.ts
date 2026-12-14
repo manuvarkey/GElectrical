@@ -48,3 +48,34 @@ test("earthing overlay, zones and origin", async ({ page }) => {
   await expect(page.getByTestId("earthing-overlay")).toHaveCount(0);
   await expect(panel).toHaveCount(0);
 });
+
+// Earth networks (ADR 0047): the editor from the ribbon and from an earth
+// field of the inspector; Apply is one undo step
+test("earth network editor", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earthing.gepro");
+  await ribbon(page, "Settings", "earth-networks");
+  const table = page.getByTestId("network-table");
+  await expect(table.getByTestId("network-name").first()).toBeVisible();
+  const rows = await table.getByTestId("network-name").count();
+  await page.getByTestId("network-add").click();
+  await expect(table.getByTestId("network-name")).toHaveCount(rows + 1);
+  await table.getByTestId("network-name").last().fill("RA test");
+  await expect(table.getByTestId("network-r").last()).toHaveValue("10");
+  await table.getByTestId("network-r").last().fill("25");
+  await page.getByTestId("networks-apply").click();
+  await expect(table).toHaveCount(0);
+
+  // The new network is offered in an earth field; its edit button opens the editor
+  const t1 = page.locator('.sch-element[aria-label*="T1"]').first();
+  await t1.dispatchEvent("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  await t1.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  const inspector = page.getByTestId("element-properties");
+  const edit = inspector.getByRole("button", { name: /^Edit earth networks – Substation earth RE/ });
+  await edit.click();
+  await expect(table.getByTestId("network-name")).toHaveCount(rows + 1);
+  await expect(table.getByTestId("network-name").last()).toHaveValue("RA test");
+  await expect(table.getByTestId("network-r").last()).toHaveValue("25");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(table).toHaveCount(0);
+});

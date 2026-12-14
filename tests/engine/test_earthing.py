@@ -19,15 +19,18 @@ from gelectrical.elementmodel import registry
 V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
 
 
-def _is_v1(code):
-    return code.replace('_mv', '').replace('_lv', '') in V1_CODES
+def _is_v1(code, key, value):
+    # A grid *Electrode* with RB is a version 1 input too
+    if code == 'element_grid' and key == 'neutral_earthing':
+        return value == constants.NEUTRAL_ELECTRODE
+    return key.replace('_mv', '').replace('_lv', '') in V1_CODES
 
 
 def new(code, **values):
     element = registry.ELEMENT_MODELS[code](project_settings=fields.new_project_settings())
     element.v1_inputs = {}
     for key, value in values.items():
-        if _is_v1(key) and not (code == 'element_grid' and key == 'rb_ohm'):
+        if _is_v1(code, key, value):
             element.v1_inputs[key] = value
         else:
             element.set_text_field_value(key, value)
@@ -45,6 +48,8 @@ def apply_v1(networks, element, default_system='TN-S'):
                                            lambda name, r: earthnetworks.add_network(networks, name, r))
     for code in earthnetworks.network_field_codes(element):
         element.fields[code]['value'] = new_fields.get(code, constants.EARTH_NETWORK_NONE)
+    if 'neutral_earthing' in new_fields:   # a grid Electrode becomes Solid
+        element.set_text_field_value('neutral_earthing', new_fields['neutral_earthing'])
     earthnetworks.refresh_network_fields([element], networks)
 
 
