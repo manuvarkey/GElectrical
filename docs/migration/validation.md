@@ -2865,3 +2865,16 @@ Baseline update for the stored model and report approved by the owner
 result file changed. After the update: compare 18/18 identical within
 tolerance; `tests/test_baseline.py` and the report tests 68 passed,
 13 skipped.
+
+### Coverage project `cov_earth_topology` (backlog Q06, 2026-12-14)
+
+New project built through the services
+(`tools/baseline/build_earth_topology_project.py`): T1 and T2 between the
+same two nodes, W1 and W2 between the same two nodes (checked on the
+network model), generator G5 out of service with RE and RB electrodes, a
+normally open switch S1 to board B4 (RA 20 Ω), changeover K1 in position 2
+(second supply G4/T6) to board B7 (RA 10 Ω). Diagnostics clean; the
+analysis completes in all six capture modes; drawing checked. First
+capture added to `tests/baseline/cov_earth_topology`; no existing
+baseline file changed. Baseline tests for the project set, element codes,
+analysis modes and the new project: 5 passed.

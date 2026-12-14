@@ -207,8 +207,15 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 All 32 registered element codes appear in at least one project
 (`element_display_node` through analysis). `element_async_motor`
 (`generator.Motor`) is defined but not registered, so it cannot be loaded and
-is not covered. Projects: 3 samples, 8 coverage projects (`cov_*`), 6 edge
-projects (`edge/*`).
+is not covered. Projects: 3 samples, 10 coverage projects (`cov_*`), 6 edge
+projects (`edge/*`). `cov_earthing` (ADR 0037) and `cov_earth_topology`
+(backlog Q06, ADR 0047) are built through the services by
+`tools/baseline/build_earthing_project.py` and
+`tools/baseline/build_earth_topology_project.py`. `cov_earth_topology`
+covers two transformers and two cables between the same two nodes, a
+generator out of service with its own earthing inputs, a normally open
+switch to a board with an electrode, and a changeover in position 2 with a
+board with an electrode beyond it.
 
 Analysis outcomes recorded in the baseline (legacy behaviour, not harness
 errors):
