@@ -170,7 +170,7 @@ def overlay(ctx):
     designation RB, RE or RA, None if not known, and the network each is
     on), ``open_ends`` (per line uid, the positions on the line's sheet of
     return conductor ends that are not connected) and ``font_size``, the
-    size of the Graph Font program setting (drawing units), for the badges."""
+    size of the element text (Drawing Font setting, drawing units), for the badges."""
     project = ctx.project
     networks = _listing(project)
     listed = {item['uid'] for item in networks}
@@ -204,6 +204,7 @@ def overlay(ctx):
         positions = _open_ends(networkmodel, ekey, element)
         if positions:
             open_ends[getattr(element, 'uid', None)] = positions
-    # Badge text follows the Graph Font setting; points to drawing units so it zooms with the drawing
-    font_size = style.GRAPH_FONT_SIZE*POINTS_TO_UNITS
+    # Badge text is the size of the element text (Drawing Font setting); points to
+    # drawing units as the element labels do, so it zooms with the drawing
+    font_size = style.SCHEM_FONT_SIZE*POINTS_TO_UNITS
     return json_safe({'networks': networks, 'marks': marks, 'open_ends': open_ends, 'font_size': font_size})
