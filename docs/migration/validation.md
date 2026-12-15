@@ -2944,3 +2944,9 @@ value moves until a link is entered.
   pinned Playwright browser is not installed here). The EngineeringUI
   browser tests could not start for the same reason (package unchanged).
 - Constructed before/after values in ADR 0047, 3c.
+- Full Python suite after 3c: 1031 passed, 14 skipped, 24 xfailed. Full
+  e2e suite: 30 passed, 3 failed, none in the changed views: the label box
+  check on `sample.gepro` and `cov_earthing.gepro` (likely the
+  preinstalled Chromium's text measurement; a run of the earlier code was
+  not possible here) and the help link (the documentation host is not
+  reachable from this environment).
