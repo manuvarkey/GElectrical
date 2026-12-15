@@ -16,6 +16,8 @@ import type {
   ElementDetail,
   LibraryProfile,
   LoadProfiles,
+  EarthLink,
+  EarthLinkInput,
   EarthNetwork,
   EarthNetworkInput,
   ProgramSettings,
@@ -358,6 +360,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
   // -- earth networks (ADR 0047) ---------------------------------------------------------------
 
   const networkEditor = shallowRef<EarthNetwork[] | null>(null);
+  /** Earth links between the networks (phase 3c), loaded with the networks. */
+  const networkLinks = shallowRef<EarthLink[]>([]);
   /** Network the editor shows first (an earth field's value), or "" for none. */
   const networkStart = ref("");
   const networkError = ref("");
@@ -368,17 +372,19 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     networkError.value = "";
     networkStart.value = start;
     try {
-      networkEditor.value = await client.earthNetworks(doc.id);
+      const [networks, links] = await Promise.all([client.earthNetworks(doc.id), client.earthLinks(doc.id)]);
+      networkLinks.value = links;
+      networkEditor.value = networks;
     } catch (error) {
       report(error, "Earth networks unavailable");
     }
   }
 
-  async function applyEarthNetworks(next: EarthNetworkInput[]) {
+  async function applyEarthNetworks(next: EarthNetworkInput[], links: EarthLinkInput[]) {
     networkError.value = "";
     const result = await editor.run(
       "earthnetworks.set",
-      { networks: next },
+      { networks: next, links },
       "Could not change the earth networks",
       (error) => {
         networkError.value = error.message;
@@ -529,6 +535,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     profileStart,
     applyLoadProfiles,
     networkEditor,
+    networkLinks,
     networkStart,
     networkError,
     openEarthNetworks,

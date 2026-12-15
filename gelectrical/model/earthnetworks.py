@@ -61,6 +61,13 @@ the connection counts in the grid's own zone only until C20 (phase 3), as
 before: the network gives the resistance RB, and the grid is not joined to
 other elements on the same network.
 
+*Earth links* (phase 3c, section 6) join two networks through an
+impedance: buried bonding conductors that belong to no line, such as the
+rungs between the parts of a large plant grid. They are a second project
+list, ``ProjectModel.earth_links``: ``{uid: {'name', 'a', 'b', 'r_ohm',
+'x_ohm', 'notes'}}``, with ``a`` and ``b`` network uids. Without links
+every network is independent, as before.
+
 Protective conductors (PE, PEN, armour, screens) are not part of an earth
 network: they stay conductors with impedance in the return layer. A
 network is only where the return layer meets the soil.
@@ -114,11 +121,22 @@ class EarthConnection:
     local: bool = False  # counts in the zone of its node only (grid, C20)
 
 
+@dataclass(frozen=True)
+class EarthLink:
+    """A conductor between two earth networks (phase 3c)"""
+    uid: str             # permanent id: 'L1', 'L2', ...
+    a: str               # uid of one network
+    b: str               # uid of the other network
+    z: complex           # impedance (Ohm), never 0
+
+
 @dataclass
 class EarthModel:
-    """Earth networks of a project and the connections to them"""
+    """Earth networks of a project, the connections to them and the links
+    between them"""
     networks: dict = field(default_factory=dict)   # {uid: EarthNetwork}
     connections: list = field(default_factory=list)
+    links: list = field(default_factory=list)      # [EarthLink]
 
     def add_network(self, network):
         """Add ``network`` (once per uid) and return its uid"""
@@ -162,7 +180,35 @@ class EarthModel:
         2026-12-11). Networks left without a connection carry no current."""
         connections = [c for c in self.connections if c.ekey in in_service]
         used = {c.network for c in connections}
-        return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections)
+        # A network without a connection still counts when a link joins it
+        # to one that has (a rung between two grids)
+        changed = True
+        while changed:
+            changed = False
+            for link in self.links:
+                ends = {link.a, link.b}
+                if ends & used and not ends <= used and ends <= set(self.networks):
+                    used |= ends
+                    changed = True
+        links = [link for link in self.links if link.a in used and link.b in used]
+        return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections, links)
+
+    def link_groups(self):
+        """``{uid: root}`` of the networks joined by links, ideal networks
+        left out: an ideal network is the 0 V reference itself, so no
+        voltage passes through it"""
+        parent = {uid: uid for uid in self.networks}
+
+        def find(uid):
+            while parent[uid] != uid:
+                parent[uid] = parent[parent[uid]]
+                uid = parent[uid]
+            return uid
+        for link in self.links:
+            if link.a in parent and link.b in parent and not (self.networks[link.a].ideal
+                                                                or self.networks[link.b].ideal):
+                parent[find(link.a)] = find(link.b)
+        return {uid: find(uid) for uid in parent}
 
 
 def _ref(element, ekey):
@@ -221,6 +267,43 @@ def networks_from_storage(items):
         networks[uid] = network_record(item.get('name', uid), item.get('r_earth') or 0.0,
                                        item.get('basis', BASIS_ENTERED), item.get('notes', ''))
     return networks
+
+
+def link_record(a, b, r_ohm, x_ohm=0.0, name='', notes=''):
+    """Stored record of an earth link (phase 3c)"""
+    return {'name': name, 'a': a, 'b': b, 'r_ohm': float(r_ohm), 'x_ohm': float(x_ohm), 'notes': notes}
+
+
+def next_link_uid(links):
+    """A new link uid for ``links`` (``{uid: record}``): ``L<k>``, one above
+    the highest number in use"""
+    numbers = [int(uid[1:]) for uid in links if uid[:1] == 'L' and uid[1:].isdigit()]
+    return 'L%d' % (max(numbers, default=0) + 1)
+
+
+def stored_links(links):
+    """The link list as stored in ``document.json`` (``proj_earth_links``)"""
+    return [dict(uid=uid, **record) for uid, record in links.items()]
+
+
+def links_from_storage(items, networks):
+    """``{uid: record}`` from :func:`stored_links` data. A link whose
+    networks are not both listed, or that joins a network to itself, or
+    that has no impedance, is left out with a log message."""
+    links = dict()
+    for item in items or []:
+        try:
+            uid = str(item['uid'])
+            a, b = str(item['a']), str(item['b'])
+            r, x = float(item.get('r_ohm') or 0), float(item.get('x_ohm') or 0)
+        except (KeyError, TypeError, ValueError):
+            log.warning('earthnetworks - links_from_storage - link %r not read', item)
+            continue
+        if a == b or a not in networks or b not in networks or (r == 0 and x == 0) or r < 0:
+            log.warning('earthnetworks - links_from_storage - link %s left out', uid)
+            continue
+        links[uid] = link_record(a, b, r, x, str(item.get('name', '')), str(item.get('notes', '')))
+    return links
 
 
 def network_choices(networks):
@@ -500,6 +583,7 @@ def build_earth_model(network, default_system='TN-S'):
     model = EarthModel()
     elements = network.base_elements
     listed = getattr(network.project, 'earth_networks', None) or {}
+    listed_links = getattr(network.project, 'earth_links', None) or {}
 
     def listed_network(uid, owner):
         record = listed[uid]
@@ -536,6 +620,14 @@ def build_earth_model(network, default_system='TN-S'):
             body = _network_value(element, 'body_network', listed)
             if body and listed_network(body, ekey):
                 model.connect(body, BODY, gnodes[0], ekey)
+
+    # Step 4: links between listed networks (a network that only a link
+    # reaches is added too)
+    for uid, record in sorted(listed_links.items()):
+        if record['a'] in listed and record['b'] in listed:
+            listed_network(record['a'], None)
+            listed_network(record['b'], None)
+            model.links.append(EarthLink(uid, record['a'], record['b'], complex(record['r_ohm'], record['x_ohm'])))
     return model
 
 

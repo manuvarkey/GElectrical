@@ -466,3 +466,75 @@ def test_bus_trunking_with_pe_connected_shares_the_fault_with_the_ground():
     i_earth = (section.z_ss - section.z_cs)/(section.z_ss + 11)
     assert abs(coupled_.voltages[1][1]) == pytest.approx(abs(i_earth)*10, rel=1e-9)
     assert coupled_.dz[1] == pytest.approx(0, abs=1e-3*abs(section.z_loop))
+
+
+# Earth links between networks (ADR 0047 phase 3c)
+
+def _with_links(earth, *links):
+    """``earth`` (a ZoneEarth) with earth links ``(uid, uid, Z)``; a network
+    named only by a link is added with its resistance (``(uid, R)`` given
+    as a fourth item)"""
+    from dataclasses import replace
+    networks = dict(earth.networks)
+    for link in links:
+        if len(link) == 4:
+            networks[link[1]] = link[3]
+    return replace(earth, networks=networks, links=tuple(link[:3] for link in links))
+
+
+def test_earth_link_puts_two_electrodes_in_parallel_through_its_impedance():
+    # TT: source 0 with RB 5 apart; board 1 (no PE) with RA 10. A second
+    # electrode of 20 Ohm joined to RA by a link of 2 Ohm: RA becomes
+    # 10 || (2 + 20)
+    earth = zone_earth([0, 1], {1: 10}, {0: 5}, {0})
+    linked = _with_links(earth, ('E:1', 'X', 2, 20))
+    sec = Section(EARTH, Z_CC)
+    assert returnpath.return_impedances([0, 1], [(0, 1, sec)], linked)[1] == pytest.approx(1/(1/10 + 1/22))
+    # The fault loop: RA || (link + 20) in series with RB
+    result = solve_zone([0, 1], [(0, 1, sec)], linked)
+    assert result.dz[1] == pytest.approx(5 + 1/(1/10 + 1/22))
+    # Without the link: RA + RB
+    assert solve_zone([0, 1], [(0, 1, sec)], earth).dz[1] == pytest.approx(15)
+
+
+def test_earth_link_to_an_ideal_network_and_with_reactance():
+    earth = zone_earth([0, 1], {1: 10}, {0: 5}, {0})
+    sec = Section(EARTH, Z_CC)
+    # A link to an ideal earth (0 V reference): RA || Z_link
+    z = complex(1, 0.5)
+    result = solve_zone([0, 1], [(0, 1, sec)], _with_links(earth, ('E:1', 'G', z, 0)))
+    assert result.dz[1] == pytest.approx(5 + 1/(1/10 + 1/z))
+
+
+def test_earth_link_from_a_board_electrode_to_the_source_neutral_earth():
+    # TT source 0 with RB 5 apart; board 1 (no PE) with RA 50. A buried
+    # conductor of 1 Ohm from RA to RB: the fault current at the board
+    # returns through it in parallel with RA + RB through the ground
+    earth = zone_earth([0, 1], {1: 50}, {0: 5}, {0})
+    result = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], _with_links(earth, ('E:1', 'S:0', 1)))
+    assert result.dz[1] == pytest.approx(1/(1/1 + 1/(50 + 5)))
+
+
+def test_project_earth_links_join_zones_and_networks():
+    # The project list reaches the earth model; a link to a network with no
+    # connection keeps that network in the analysis view
+    net = _network([(1, 2, new('element_line_cable', cpe='None'))], system='TT')
+    networks = net.project.earth_networks
+    ra = net.base_elements[('0', 'b2')].fields['earth_network']['value']
+    rung = earthnetworks.add_network(networks, 'Rung', 20)
+    net.project.earth_links = {'L1': earthnetworks.link_record(ra, rung, 2, 0)}
+    model = returnpath.analysis_earth_model(net)
+    assert rung in model.networks and [(l.a, l.b, l.z) for l in model.links] == [(ra, rung, 2)]
+    r_a = returnpath.electrode_resistances(net, F, RHO)
+    assert r_a[2] == pytest.approx(1/(1/10 + 1/22))
+
+
+def test_links_from_storage_drop_invalid_entries():
+    networks = {'N1': {}, 'N2': {}}
+    items = [{'uid': 'L1', 'a': 'N1', 'b': 'N2', 'r_ohm': 1, 'x_ohm': 0.2},
+             {'uid': 'L2', 'a': 'N1', 'b': 'N1', 'r_ohm': 1},     # to itself
+             {'uid': 'L3', 'a': 'N1', 'b': 'N9', 'r_ohm': 1},     # unknown network
+             {'uid': 'L4', 'a': 'N1', 'b': 'N2', 'r_ohm': 0},     # no impedance
+             {'uid': 'L5', 'a': 'N1'}]                            # incomplete
+    links = earthnetworks.links_from_storage(items, networks)
+    assert list(links) == ['L1'] and links['L1']['x_ohm'] == 0.2

@@ -8,7 +8,7 @@
   Phase 3 in progress (see [Phase 3 implementation](#phase-3-implementation)):
   3a worked-out system and rule E-23 done 2026-12-14; C20 settled by rule
   E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
-  inside-substation from networks done 2026-12-15; 3c earth links open. Phase 4 not
+  inside-substation from networks and 3c earth links done 2026-12-15. Phase 4 not
   started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
@@ -829,6 +829,56 @@ line, 2 km, grid RB 1 Ω; T1 TN-S *Linked*, RE 1 Ω; board B2 fed by a
 | --- | --- | --- | --- |
 | Own electrode RA 10 Ω | B2 and T1: Uf 1720 V, limit 76 V | unchanged | 1721 V |
 | On RE | B2 and T1: Uf 1853 V, limit 76 V | no entry (inside the substation) | 1853 V |
+
+### 3c: earth links (2026-12-15)
+
+Owner approval 2026-12-15. A project list `earth_links` (`{uid: {name, a,
+b, r_ohm, x_ohm, notes}}`, uids `L1`, `L2`, ...), stored as the additive
+key `proj_earth_links` (no file version change; written only when there
+is a link). R and X are entered; conductor data (material, size, length)
+may follow later.
+
+- **Model:** `EarthModel.links`. A link is a branch between the two
+  network nodes of the return path model (`ZoneEarth.links`), in the
+  fault solve, RA (`return_impedances`), the parts with no earth return
+  and the floating-part tie. A network that only a link reaches (a rung
+  between two grids) stays in the analysis.
+- **Zones:** zones whose networks are joined by links are solved with
+  each other's return layer attached, as for a shared network
+  (`zone_groups`, `EarthModel.link_groups`). A link to an ideal network
+  joins no zones: the ideal network is the 0 V reference.
+- **Worked-out system (E-23):** a link is a conductor, so it joins its
+  networks metallically. A TT board whose electrode is linked to the
+  source neutral's network works out as TN.
+- **No impedance:** refused ("use one network"), since one network is the
+  model of two electrodes joined without impedance (section 6).
+- **Links to a grid's neutral network** have no effect: the grid's
+  neutral earth counts in its own zone only (C20, rule E-24).
+- **Editing:** a second table in the earth networks dialog;
+  `earthnetworks.set` takes `links` with the networks (one command, one
+  undo entry), `earthnetworks.links` lists them; MCP `get_topology`
+  returns `earth_links` and the `batch` tool `edit_earth_networks` takes
+  `links {set, delete}`. Removing a network removes its links.
+
+Before/after: no value moves until a link is entered (no project has
+one). Constructed cases (the 3b project: 11 kV earth-return overhead
+line, grid RB 1 Ω, T1 TN-S *Linked* RE 1 Ω, B2 fed by a 95 mm² cable,
+30 m, RA 10 Ω), link RA B2 to RE T1 of 0.5 + j0.1 Ω:
+
+| Case | Value | Without link | With link |
+| --- | --- | --- | --- |
+| B2 TN (cable with PE) | E-15 Uf at B2 | 1719.5 V | 1719.4 V |
+| | EPR for a fault at B2 | 74.9 V | 73.4 V |
+| | Earth fault current at B2 | 11.72 kA | 11.77 kA |
+| B2 TT (cable without PE) | RA at B2 | 10 Ω | 1.31 Ω |
+| | RA at B1 and T1 HV | 1.0 Ω | 0.91 Ω |
+| | E-22 U2 at B2 (limit 1440 V) | 2093 V, failed | 322 V, passed |
+| | E-23 | none | Declared TT, but works out as TN |
+
+With a PE the link is in parallel with it and changes little. Without
+one, the link brings B2's enclosures up with RE in an HV fault, so the
+stress voltage across the board's insulation falls, and the board is no
+longer TT: E-23 says so.
 
 ## Consequences
 

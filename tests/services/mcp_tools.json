@@ -452,7 +452,7 @@
  },
  {
   "name": "batch",
-  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, edit_earth_networks{set,delete}.",
+  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, edit_earth_networks{set,delete,links{set,delete}}.",
   "inputSchema": {
    "type": "object",
    "additionalProperties": false,

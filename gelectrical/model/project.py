@@ -88,6 +88,8 @@ class ProjectModel:
         self.loadprofiles = constants.default_load_profile()  # Own copy (D4)
         # Earth networks (ADR 0047): {uid: record}, see model/earthnetworks.py
         self.earth_networks = dict()
+        # Earth links between networks (ADR 0047 phase 3c): {uid: record}
+        self.earth_links = dict()
         # Stored report definition (optional ``proj_report`` key, ADR 0031):
         # kept as stored, validated by gelectrical.reports.document
         self.report = None
@@ -215,11 +217,14 @@ class ProjectModel:
         earthnetworks.refresh_network_fields(self.all_elements(), self.earth_networks)
 
     @undoable
-    def modify_earth_networks(self, earth_networks):
-        """Replace the earth network list (ADR 0047). Element connections to
-        a network that is left out are cleared (set to none); undo restores
-        them with the list."""
+    def modify_earth_networks(self, earth_networks, earth_links=None):
+        """Replace the earth network list (ADR 0047) and, if given, the
+        earth link list (phase 3c). Element connections to a network that is
+        left out are cleared (set to none) and links to it are removed; undo
+        restores them with the list."""
         old = copy.deepcopy(self.earth_networks)
+        old_links = copy.deepcopy(self.earth_links)
+        links = copy.deepcopy(self.earth_links if earth_links is None else earth_links)
         cleared = []
         for element in self.all_elements():
             for code in earthnetworks.network_field_codes(element):
@@ -228,11 +233,14 @@ class ProjectModel:
                     cleared.append((element, code, uid))
                     element.set_text_field_value(code, constants.EARTH_NETWORK_NONE)
         self.earth_networks = copy.deepcopy(earth_networks)
+        self.earth_links = {uid: record for uid, record in links.items()
+                            if record['a'] in earth_networks and record['b'] in earth_networks}
         self.refresh_earth_networks()
 
         yield "Update earth networks"
         # Undo action
         self.earth_networks = old
+        self.earth_links = old_links
         for element, code, uid in cleared:
             element.set_text_field_value(code, uid)
         self.refresh_earth_networks()
@@ -379,6 +387,7 @@ class ProjectModel:
         self.drawing_models[0].set_model(blank_model)
         self.report = None
         self.earth_networks = dict()
+        self.earth_links = dict()
         self.clear_status()
         self.clear_results()
         log.info('ProjectModel - clear_all - cleared all models')
@@ -924,7 +933,9 @@ class ProjectModel:
         proj_settings = {'proj_drawing_names'  : drawing_names,
                          'proj_fields'         : get_fields_dict_trunc(self.fields),
                          'proj_earth_networks' : earthnetworks.stored_networks(self.earth_networks)}
-        # Additive optional key (ADR 0031): only written when set
+        # Additive optional keys (ADR 0031): only written when set
+        if self.earth_links:
+            proj_settings['proj_earth_links'] = earthnetworks.stored_links(self.earth_links)
         if self.report is not None:
             proj_settings['proj_report'] = copy.deepcopy(self.report)
         return [proj_settings, proj_pages]
@@ -952,6 +963,7 @@ class ProjectModel:
                 networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
                 pages = migrations.migrate_v2_grids(document, pages, networks)
             self.earth_networks = networks
+            self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
             slno = 0
             for page_name, page in pages.items():
                 if page_name.startswith('proj_drawing_page_'):

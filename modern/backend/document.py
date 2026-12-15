@@ -22,7 +22,7 @@ from gelectrical.core import constants
 from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
 from gelectrical.model.drawing import DrawingModel
-from gelectrical.model.earthnetworks import stored_networks
+from gelectrical.model.earthnetworks import stored_links, stored_networks
 
 
 class RecordingStack:
@@ -181,6 +181,8 @@ class Snapshot:
     report: Optional[dict] = None
     # Earth network list (``proj_earth_networks``, ADR 0047)
     earth_networks: dict = field(default_factory=dict)
+    # Earth links between networks (``proj_earth_links``, ADR 0047 phase 3c)
+    earth_links: dict = field(default_factory=dict)
 
     def element_index(self):
         """uid -> (sheet index, element index, model)"""
@@ -205,6 +207,8 @@ class Snapshot:
         settings = {'proj_drawing_names': names,
                     'proj_fields': _plain(get_fields_dict_trunc(self.fields)),
                     'proj_earth_networks': stored_networks(self.earth_networks)}
+        if self.earth_links:
+            settings['proj_earth_links'] = stored_links(self.earth_links)
         if self.report is not None:
             settings['proj_report'] = copy.deepcopy(self.report)
         return settings, pages
@@ -248,8 +252,11 @@ def capture(project, previous=None):
     earth_networks = _plain(project.earth_networks)
     if previous is not None and previous.earth_networks == earth_networks:
         earth_networks = previous.earth_networks
+    earth_links = _plain(getattr(project, 'earth_links', {}))
+    if previous is not None and previous.earth_links == earth_links:
+        earth_links = previous.earth_links
     return Snapshot(fields=fields, loadprofiles=loadprofiles, sheets=tuple(sheets), page_no=project.page_no,
-                    report=report, earth_networks=earth_networks)
+                    report=report, earth_networks=earth_networks, earth_links=earth_links)
 
 
 def _fields_equal(a, b):
@@ -266,7 +273,7 @@ def report_only(before, after):
     """Whether ``after`` differs from ``before`` only in report settings
     (the report definition and the ``Reports`` page fields, ADR 0031)"""
     if (before.sheets != after.sheets or before.loadprofiles != after.loadprofiles
-            or before.earth_networks != after.earth_networks):
+            or before.earth_networks != after.earth_networks or before.earth_links != after.earth_links):
         return False
     pages = set(before.fields) | set(after.fields)
     for page in pages - {REPORT_PAGE}:
@@ -287,6 +294,7 @@ def restore(project, snapshot):
     project.loadprofiles = copy.deepcopy(snapshot.loadprofiles)
     project.report = copy.deepcopy(snapshot.report)
     project.earth_networks = copy.deepcopy(snapshot.earth_networks)
+    project.earth_links = copy.deepcopy(snapshot.earth_links)
     existing = {getattr(d, 'uid', None): d for d in project.drawing_models}
     drawing_models = []
     for sheet in snapshot.sheets:
@@ -350,7 +358,7 @@ def diff(before, after):
     changes = []
     # The earth network list is project data (ADR 0047)
     if (not _fields_equal(before.fields, after.fields) or before.report != after.report
-            or before.earth_networks != after.earth_networks):
+            or before.earth_networks != after.earth_networks or before.earth_links != after.earth_links):
         changes.append({'kind': 'project'})
     if before.loadprofiles != after.loadprofiles:
         changes.append({'kind': 'loadprofiles'})

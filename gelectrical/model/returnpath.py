@@ -300,6 +300,8 @@ class ZoneEarth:
     that serves both sides of a transformer, ADR 0045). They carry earth
     current only: their phase conductors carry none for a fault here.
     ``body`` may hold attached nodes too; ``neutral`` holds zone nodes only.
+    ``links`` are conductors between two of the ``networks`` (earth links,
+    ADR 0047 section 6): branches of the return path model.
 
     Node names are gnodes; network names are their uids."""
     nodes: frozenset = frozenset()     # nodes of the zone being solved
@@ -309,6 +311,7 @@ class ZoneEarth:
     attached: frozenset = frozenset()  # nodes of attached zones
     branches: tuple = ()               # (a, b, Z): return conductors of attached zones
     joins: tuple = ()                  # (a, b): attached nodes joined without impedance
+    links: tuple = ()                  # (uid, uid, Z): earth links between networks (phase 3c)
 
     def key(self, node):
         """Return-layer key of a node: the zone's return node, or an attached node"""
@@ -520,6 +523,8 @@ def _earth_floating_parts(nodes, branches, sources, layers, ground, shunts, eart
             parts.union(layers.find(('r', u)), layers.find(('r', w)))
     for a, b, _z in earth.branches:
         parts.union(layers.find(earth.key(a)), layers.find(earth.key(b)))
+    for a, b, _z in earth.links:
+        parts.union(layers.find(_network_key(a)), layers.find(_network_key(b)))
     earthed = {parts.find(rep) for rep in ground | set(shunts)}
     hops = _hops(nodes, branches, sources)
     for node in sorted(nodes, key=lambda n: (hops.get(n, math.inf), str(n))):
@@ -549,6 +554,8 @@ def no_return_nodes(nodes, branches, earth):
             parts.union(layers.find(('r', u)), layers.find(('r', w)))
     for a, b, _z in earth.branches:
         parts.union(layers.find(earth.key(a)), layers.find(earth.key(b)))
+    for a, b, _z in earth.links:
+        parts.union(layers.find(_network_key(a)), layers.find(_network_key(b)))
     earthed = {parts.find(layers.find(_network_key(uid))) for uid in earth.networks}
     return {node for node in nodes if parts.find(layers.find(('r', node))) not in earthed}
 
@@ -573,6 +580,10 @@ def _solve_actual(nodes, branches, layers, ground, shunts, earth):
                 equations.add_branch(pu, pw, sec.z_cc)
         for a, b, z in earth.branches:
             ra, rb = layers.find(earth.key(a)), layers.find(earth.key(b))
+            if ra != rb:
+                equations.add_branch(ra, rb, z)
+        for a, b, z in earth.links:
+            ra, rb = layers.find(_network_key(a)), layers.find(_network_key(b))
             if ra != rb:
                 equations.add_branch(ra, rb, z)
     except np.linalg.LinAlgError:  # a section matrix cannot be inverted
@@ -735,8 +746,10 @@ def zone_groups(model, zones):
 
     An ideal network (0 Ohm) joins nothing: it is the 0 V reference, so
     no voltage passes through it. Grid connections count in their own zone
-    only (the upstream neutral is earthed at its own source, C20)."""
+    only (the upstream neutral is earthed at its own source, C20). Networks
+    joined by earth links count as one here (:meth:`EarthModel.link_groups`)."""
     zone_of = {node: i for i, zone in enumerate(zones) for node in zone.nodes}
+    linked_root = model.link_groups()
     groups = _UnionFind()
     for i in range(len(zones)):
         groups.find(i)
@@ -749,10 +762,11 @@ def zone_groups(model, zones):
         if c.kind != BODY or c.local or model.networks[c.network].ideal or c.gnode not in zone_of:
             continue
         i = zone_of[c.gnode]
-        if c.network in first:
-            groups.union(first[c.network], i)
+        root = linked_root.get(c.network, c.network)
+        if root in first:
+            groups.union(first[root], i)
         else:
-            first[c.network] = i
+            first[root] = i
     result = {}
     for i in range(len(zones)):
         result.setdefault(groups.find(i), []).append(i)
@@ -776,8 +790,18 @@ def zone_earth_of(network, model, zones, index, groups, f_hz, rho_ohm_m, case):
     keep, branches, joins, attached_body = attached
     body = body + attached_body
     uids = {uid for _node, uid in body + neutral}
+    # Networks reached through earth links, also those without a connection
+    # here (phase 3c)
+    changed = True
+    while changed:
+        changed = False
+        for link in model.links:
+            if (link.a in uids) != (link.b in uids):
+                uids |= {link.a, link.b}
+                changed = True
+    links = tuple((link.a, link.b, link.z) for link in model.links if link.a in uids and link.b in uids)
     return ZoneEarth(zone_nodes, {uid: model.resistance(uid) for uid in sorted(uids)}, tuple(body), tuple(neutral),
-                     keep, branches, joins)
+                     keep, branches, joins, links)
 
 
 def _attached_layers(network, model, zones, members, zone, zone_body, f_hz, rho_ohm_m, case):
@@ -832,6 +856,9 @@ def _attached_layers(network, model, zones, members, zone, zone_body, f_hz, rho_
     for node, uid in body + list(zone_body):
         if not model.networks[uid].ideal:
             parts.union(node, _network_key(uid))
+    for link in model.links:
+        if not (model.networks[link.a].ideal or model.networks[link.b].ideal):
+            parts.union(_network_key(link.a), _network_key(link.b))
     roots = {parts.find(node) for node in zone_nodes if node in parts.parent}
     keep = frozenset(node for node in member_nodes if node in parts.parent and parts.find(node) in roots)
     if not keep:
@@ -1076,6 +1103,7 @@ def return_impedances(nodes, branches, earth):
     conductors = [(layers.find(('r', u)), layers.find(('r', w)), sec.z_ss)
                   for u, w, sec in branches if sec.kind == COUPLED]
     conductors += [(layers.find(earth.key(a)), layers.find(earth.key(b)), z) for a, b, z in earth.branches]
+    conductors += [(layers.find(_network_key(a)), layers.find(_network_key(b)), z) for a, b, z in earth.links]
     keys = [('r', node) for node in nodes] + [earth.key(node) for node in earth.attached]
     keys += [_network_key(uid) for uid in earth.networks]
     reps = sorted({layers.find(key) for key in keys}, key=str)
@@ -1211,6 +1239,9 @@ def worked_out_systems(network, f_hz, rho_ohm_m, default_system='TN-S'):
         for c in model.connections:
             if c.kind == BODY and c.gnode in nodes:
                 groups.union(c.gnode, ('net', c.network))
+        # An earth link is a conductor too: it joins its networks metallically
+        for link in model.links:
+            groups.union(('net', link.a), ('net', link.b))
         tn = {groups.find(key) for key in neutrals if key in groups.parent}
         # Step 3: TN where the node's part holds a source neutral's network,
         # TT where it holds only other networks

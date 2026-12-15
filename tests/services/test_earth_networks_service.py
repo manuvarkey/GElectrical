@@ -54,6 +54,53 @@ def test_removed_network_clears_its_connections(runtime):
     assert _fields(runtime, trafo['uid'])['body_network'] == body
 
 
+def _plain(runtime):
+    return [{k: v for k, v in item.items() if k != 'members'} for item in runtime.call('earthnetworks.get')]
+
+
+def test_earth_links_edit_undo_save_and_load(runtime, tmp_path):
+    """Earth links (ADR 0047 phase 3c): set with the networks in one
+    command, undone with them, kept in the file, and dropped with a removed
+    network"""
+    runtime.call('project.open', {'path': COV_EARTHING})
+    networks = _plain(runtime)
+    a, b = networks[0]['uid'], networks[1]['uid']
+    assert runtime.call('earthnetworks.links') == []
+    runtime.call('earthnetworks.set', {'networks': networks,
+                                       'links': [{'a': a, 'b': b, 'r_ohm': 0.5, 'x_ohm': 0.2, 'name': 'Rung'}]})
+    links = runtime.call('earthnetworks.links')
+    assert links == [{'uid': 'L1', 'name': 'Rung', 'a': a, 'b': b, 'r_ohm': 0.5, 'x_ohm': 0.2, 'notes': ''}]
+    # Networks sent without links keep the links
+    runtime.call('earthnetworks.set', {'networks': networks})
+    assert runtime.call('earthnetworks.links') == links
+    path = str(tmp_path / 'links.gepro')
+    runtime.call('project.save_as', {'path': path})
+    runtime.call('project.open', {'path': path})
+    assert runtime.call('earthnetworks.links') == links
+    # Removing a network removes its links; undo brings both back
+    runtime.call('earthnetworks.set', {'networks': [n for n in _plain(runtime) if n['uid'] != b]})
+    assert runtime.call('earthnetworks.links') == []
+    runtime.call('history.undo')
+    assert runtime.call('earthnetworks.links') == links
+    runtime.call('history.undo')
+    runtime.call('history.undo')
+
+
+def test_earth_link_validation(runtime):
+    import pytest
+    runtime.call('project.open', {'path': COV_EARTHING})
+    networks = _plain(runtime)
+    a, b = networks[0]['uid'], networks[1]['uid']
+    for link, field in [({'a': a, 'b': a, 'r_ohm': 1}, 'links[0].b'),
+                        ({'a': a, 'b': 'N999', 'r_ohm': 1}, 'links[0].b'),
+                        ({'a': a, 'b': b, 'r_ohm': 0, 'x_ohm': 0}, 'links[0].r_ohm'),
+                        ({'a': a, 'b': b, 'r_ohm': -1}, 'links[0].r_ohm')]:
+        with pytest.raises(Exception) as error:
+            runtime.call('earthnetworks.set', {'networks': networks, 'links': [link]})
+        assert error.value.field == field
+    assert runtime.call('earthnetworks.links') == []
+
+
 def test_earthing_system_presets_on_a_source(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     trafo = _element(runtime, 'element_transformer')

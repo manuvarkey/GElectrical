@@ -64,7 +64,11 @@ right).
   notes}], delete: [uid]}; `r_earth` is the resistance to remote earth in
   Ohm, 0 = ideal earth, 10 if a new network gives none; a new network's
   `ref` is used as "$ref" in a network field of a later `insert` or
-  `set_fields` in the same batch). Elements
+  `set_fields` in the same batch; `links` {set: [{uid?, a, b, r_ohm,
+  x_ohm, name, notes}], delete: [uid]} adds or changes *earth links*,
+  buried conductors between two networks that belong to no line, with an
+  impedance in Ohm, never 0: for no impedance use one network; listed by
+  `get_topology` as `earth_links`). Elements
   connect to a network by its uid: busbar `earth_network` (its exposed
   parts; empty = earthed only through the protective conductors; RA at LV,
   RE above 1 kV); transformer and generator windings `neutral_network`

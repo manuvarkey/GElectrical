@@ -7,7 +7,12 @@ profiles, and is one undo entry.
 
 Network format: ``{"uid", "name", "r_earth", "basis", "notes"}``.
 ``r_earth`` is the resistance to remote earth in Ohm; 0 is an ideal earth.
-A new network has no ``uid``; the project gives it one."""
+A new network has no ``uid``; the project gives it one.
+
+Earth links (phase 3c) join two networks through an impedance: ``{"uid",
+"name", "a", "b", "r_ohm", "x_ohm", "notes"}``, with ``a`` and ``b``
+network uids. They are sent with the networks, so one command changes
+both."""
 
 import math
 import numbers
@@ -23,6 +28,7 @@ from ..protocol import json_safe, invalid
 from ..registry import query, command
 
 MAX_NETWORKS = 1000
+MAX_LINKS = 1000
 MAX_NAME = 100
 MAX_NOTES = 2000
 
@@ -82,12 +88,67 @@ def validate_networks(items, current):
     return networks
 
 
+def _number(item, key, path, message):
+    value = item.get(key, 0)
+    if isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value) or value < 0:
+        raise invalid(message, field=path + '.' + key)
+    return float(value)
+
+
+def validate_links(items, networks, current):
+    """``{uid: record}`` of the earth links sent by the client. ``networks``
+    is the new network list: each link must join two different networks of
+    it. Links keep their uid if it is listed in ``current``; new ones get
+    one."""
+    if not isinstance(items, list) or len(items) > MAX_LINKS:
+        raise invalid('Expected a list of at most %d earth links' % MAX_LINKS, field='links')
+    links = {}
+    for index, item in enumerate(items):
+        path = 'links[%d]' % index
+        if not isinstance(item, dict):
+            raise invalid('Expected an object', field=path)
+        for key in ('a', 'b'):
+            if item.get(key) not in networks:
+                raise invalid('Choose an earth network of the list', field=path + '.' + key)
+        if item['a'] == item['b']:
+            raise invalid('A link joins two different earth networks', field=path + '.b')
+        r_ohm = _number(item, 'r_ohm', path, 'Resistance must be a number of 0 or more')
+        x_ohm = _number(item, 'x_ohm', path, 'Reactance must be a number of 0 or more')
+        if not r_ohm and not x_ohm:
+            raise invalid('A link needs an impedance. To join two networks without one, use one network',
+                          field=path + '.r_ohm')
+        name, notes = item.get('name', ''), item.get('notes', '')
+        if not isinstance(name, str) or len(name) > MAX_NAME:
+            raise invalid('Name must be text of at most %d characters' % MAX_NAME, field=path + '.name')
+        if not isinstance(notes, str) or len(notes) > MAX_NOTES:
+            raise invalid('Notes must be text of at most %d characters' % MAX_NOTES, field=path + '.notes')
+        uid = item.get('uid')
+        if uid is not None:
+            if uid not in current or uid in links:
+                raise invalid('Unknown or repeated earth link %r' % uid, field=path + '.uid')
+        else:
+            uid = earthnetworks.next_link_uid({**current, **links})
+        links[uid] = earthnetworks.link_record(item['a'], item['b'], r_ohm, x_ohm, name.strip(), notes)
+    return links
+
+
+@query('earthnetworks.links')
+def get_links(ctx):
+    """Earth links between the networks of the project (conductors that
+    belong to no line)"""
+    return json_safe(earthnetworks.stored_links(ctx.project.earth_links))
+
+
 @command('earthnetworks.set', label='Update earth networks')
-def set_networks(ctx, networks):
-    """Replace the earth network list. Element connections to a network
-    that is left out are cleared (set to none)."""
-    ctx.project.modify_earth_networks(validate_networks(networks, ctx.project.earth_networks))
-    return _listing(ctx.project)
+def set_networks(ctx, networks, links=None):
+    """Replace the earth network list and, if given, the earth link list.
+    Element connections to a network that is left out are cleared (set to
+    none), and so are links to it."""
+    project = ctx.project
+    listed = validate_networks(networks, project.earth_networks)
+    earth_links = None if links is None else validate_links(links, listed, project.earth_links)
+    project.modify_earth_networks(listed, earth_links)
+    return _listing(project)
 
 
 # Connection point of each network field, as shown on the overlay marks:

@@ -2921,3 +2921,26 @@ node by switching devices only.
 - New service test `test_no_e15_on_a_tn_board_on_the_substation_earth`
   fails on the old code and passes; `tests/services/test_tn_tt_board.py`
   9 passed.
+
+## 2026-12-15 — Earth networks, phase 3c: earth links (ADR 0047)
+
+Earth links between networks: project list, additive file key
+`proj_earth_links`, return path branches, service, MCP and dialog. No
+value moves until a link is entered.
+
+- Engine tests: 5 new in `tests/engine/test_returnpath.py` (link in
+  parallel with an electrode, to an ideal network with reactance, from a
+  board electrode to the source neutral earth, project links reaching the
+  earth model and RA, invalid stored links dropped); engine suite 732
+  passed, 24 xfailed.
+- Service tests: links set with the networks, kept when networks are sent
+  alone, saved and loaded, removed with their network and restored by
+  undo; validation (same network, unknown network, no impedance,
+  negative). MCP: links added with new networks by ref, changed and
+  deleted. `tests/services/mcp_tools.json` updated for the `batch`
+  description only (reviewed).
+- Frontend: typecheck, app unit tests (44) and build pass; e2e
+  `earthing.spec.ts` (3) passed with the preinstalled Chromium (the
+  pinned Playwright browser is not installed here). The EngineeringUI
+  browser tests could not start for the same reason (package unchanged).
+- Constructed before/after values in ADR 0047, 3c.

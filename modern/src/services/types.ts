@@ -350,6 +350,32 @@ export interface EarthNetworkInput {
   notes: string;
 }
 
+/** earthnetworks.links entry (ADR 0047 phase 3c): a conductor between two earth networks. */
+export interface EarthLink {
+  uid: string;
+  name: string;
+  /** uid of one network. */
+  a: string;
+  /** uid of the other network. */
+  b: string;
+  /** Resistance (ohm). */
+  r_ohm: number;
+  /** Reactance (ohm). */
+  x_ohm: number;
+  notes: string;
+}
+
+/** earthnetworks.set link entry: no uid for a new link. */
+export interface EarthLinkInput {
+  uid?: string;
+  name: string;
+  a: string;
+  b: string;
+  r_ohm: number;
+  x_ohm: number;
+  notes: string;
+}
+
 /** loadprofiles.library entry. */
 export interface LibraryProfile {
   category: string;

@@ -397,7 +397,7 @@ def get_topology(owner, args):
         else:
             connected.append({'key': node['key'], 'members': members})
     return {'nodes': connected, 'unconnected_ports': unconnected, 'refs': refs,
-            'earth_networks': owner.call('earthnetworks.get')}
+            'earth_networks': owner.call('earthnetworks.get'), 'earth_links': owner.call('earthnetworks.links')}
 
 
 @tool('search_library',
@@ -678,8 +678,14 @@ def apply_load_profiles(owner, args, refs=None, prefix=''):
 def apply_earth_networks(owner, args, refs=None, prefix=''):
     """Change the earth network list: ``set`` updates listed networks (by
     uid) or adds new ones (no uid; ``ref`` labels them for "$ref" in network
-    fields), ``delete`` removes networks and clears their connections"""
+    fields), ``delete`` removes networks and clears their connections.
+    ``links`` {set, delete} changes the earth links between networks
+    (``a`` and ``b`` may be "$ref" of a network added here)."""
     refs = refs or Refs()
+    links = args.get('links')
+    require(links is None or isinstance(links, dict), 'Expected {set, delete}', field='links')
+    if not args.get('set') and not args.get('delete') and links:
+        return {'links': _apply_earth_links(owner, links, refs)}
     updates, deletes = args.get('set') or [], args.get('delete') or []
     require(isinstance(updates, list) and all(isinstance(entry, dict) for entry in updates),
             'Expected [{uid|ref, name, r_earth, notes}]', field='set')
@@ -713,7 +719,44 @@ def apply_earth_networks(owner, args, refs=None, prefix=''):
         refs.add(label, uid, field + '.ref')
         if label is not None:
             created[label] = uid
+    if links:
+        return {'networks': result, 'created': created, 'links': _apply_earth_links(owner, links, refs)}
     return {'networks': result, 'created': created}
+
+
+def _apply_earth_links(owner, args, refs):
+    """Change the earth links: ``set`` updates listed links (by uid) or adds
+    new ones, ``delete`` removes links (by uid)"""
+    updates, deletes = args.get('set') or [], args.get('delete') or []
+    require(isinstance(updates, list) and all(isinstance(entry, dict) for entry in updates),
+            'Expected [{uid?, a, b, r_ohm, x_ohm, name, notes}]', field='links.set')
+    require(isinstance(deletes, list) and all(isinstance(uid, str) for uid in deletes), 'Expected uids',
+            field='links.delete')
+    require(updates or deletes, 'Give set or delete', field='links.set')
+    links = {item['uid']: dict(item) for item in owner.call('earthnetworks.links')}
+    for uid in deletes:
+        if uid not in links:
+            raise ToolError('not_found', 'Unknown earth link %s' % uid, field='links.delete', allowed=sorted(links))
+        del links[uid]
+    added = []
+    for number, entry in enumerate(updates):
+        field = 'links.set[%d]' % number
+        values = {k: entry[k] for k in ('name', 'a', 'b', 'r_ohm', 'x_ohm', 'notes') if k in entry}
+        for key in ('a', 'b'):
+            if key in values:
+                values[key] = refs.resolve(values[key], '%s.%s' % (field, key))
+        if 'uid' in entry:
+            if entry['uid'] not in links:
+                raise ToolError('not_found', 'Unknown earth link %s' % entry['uid'], field=field + '.uid',
+                                allowed=sorted(links), hint='Leave uid out to add a link.')
+            links[entry['uid']].update(values)
+        else:
+            require('a' in values and 'b' in values, 'A new earth link needs networks a and b', field=field)
+            added.append(values)
+    networks = owner.call('earthnetworks.get')
+    items = [{k: item[k] for k in ('uid', 'name', 'r_earth', 'basis', 'notes')} for item in networks]
+    owner.call('earthnetworks.set', {'networks': items, 'links': list(links.values()) + added})
+    return owner.call('earthnetworks.links')
 
 
 def apply_project_settings(owner, args, refs=None, prefix=''):
@@ -791,7 +834,7 @@ BATCH_TOOLS = {
 
 @tool('batch', 'Several writes in one transaction and one undo step; refs are shared. '
                'tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, '
-               'edit_earth_networks{set,delete}.',
+               'edit_earth_networks{set,delete,links{set,delete}}.',
       {'ops': arr(obj({'tool': enum(*BATCH_TOOLS), 'arguments': ANY_OBJ}, ('tool', 'arguments')), 50)},
       ('ops',), write=True, transaction=True, destructive=True)
 def batch(owner, args):

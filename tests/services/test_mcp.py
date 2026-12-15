@@ -400,6 +400,26 @@ def test_batch_edits_earth_networks_with_refs(runtime, client):
     assert error['code'] == 'invalid_arguments'
 
 
+def test_batch_edits_earth_links(runtime, client):
+    """Two new networks and an earth link between them in one op; the link
+    is changed, then deleted"""
+    result = client.call('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {
+        'set': [{'name': 'Grid A', 'r_earth': 2, 'ref': 'a'}, {'name': 'Grid B', 'r_earth': 3, 'ref': 'b'}],
+        'links': {'set': [{'a': '$a', 'b': '$b', 'r_ohm': 0.4, 'x_ohm': 0.1, 'name': 'Rung'}]}}}]})
+    created = result['data']['result'][0]['created']
+    links = client.call('get_topology')['data']['earth_links']
+    assert links == [{'uid': 'L1', 'name': 'Rung', 'a': created['a'], 'b': created['b'], 'r_ohm': 0.4,
+                      'x_ohm': 0.1, 'notes': ''}]
+    client.call('batch', {'ops': [{'tool': 'edit_earth_networks',
+                                   'arguments': {'links': {'set': [{'uid': 'L1', 'r_ohm': 1}]}}}]})
+    assert client.call('get_topology')['data']['earth_links'][0]['r_ohm'] == 1
+    error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {
+        'links': {'set': [{'a': created['a'], 'b': created['a'], 'r_ohm': 1}]}}}]})
+    assert error['code'] == 'invalid_arguments'
+    client.call('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'links': {'delete': ['L1']}}}]})
+    assert client.call('get_topology')['data']['earth_links'] == []
+
+
 def test_apply_library_item(runtime, client):
     runtime.call('project.open', {'path': SAMPLE})
     uid = first_uid(runtime, 'element_line_cable')

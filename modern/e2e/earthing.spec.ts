@@ -76,6 +76,22 @@ test("earth network editor", async ({ page }) => {
   await expect(table.getByTestId("network-name")).toHaveCount(rows + 1);
   await expect(table.getByTestId("network-name").last()).toHaveValue("RA test");
   await expect(table.getByTestId("network-r").last()).toHaveValue("25");
+
+  // Earth link between the first two networks (ADR 0047 phase 3c)
+  const links = page.getByTestId("link-table");
+  await expect(links.getByTestId("link-name")).toHaveCount(0);
+  await page.getByTestId("link-add").click();
+  await links.getByTestId("link-name").fill("Rung");
+  await links.getByTestId("link-r").fill("0");
+  await expect(page.getByTestId("networks-apply")).toBeDisabled();
+  await links.getByTestId("link-r").fill("0.5");
+  await links.getByTestId("link-x").fill("0.2");
+  await page.getByTestId("networks-apply").click();
+  await expect(table).toHaveCount(0);
+  await ribbon(page, "Settings", "earth-networks");
+  await expect(links.getByTestId("link-name")).toHaveValue("Rung");
+  await expect(links.getByTestId("link-r")).toHaveValue("0.5");
+  await expect(links.getByTestId("link-x")).toHaveValue("0.2");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(table).toHaveCount(0);
 });
