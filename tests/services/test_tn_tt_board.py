@@ -30,10 +30,11 @@ U0 = 415/math.sqrt(3)
 LINE_RULE = 'Automatic disconnection time of line < X s'
 
 
-def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, system='TN-S'):
+def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, system='TN-S', board_on_re=False):
     """Build the network. ``tn_board`` adds a TN sub-board B5 on a second
-    feeder of B3. ``pen_split`` feeds W2 from B6, a TN-C-S board at the end
-    of the PEN cable W0 (T1 then TN-C)."""
+    feeder of B3; ``board_on_re`` puts its exposed parts on T1's substation
+    earth RE in place of its own electrode. ``pen_split`` feeds W2 from B6,
+    a TN-C-S board at the end of the PEN cable W0 (T1 then TN-C)."""
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -71,13 +72,18 @@ def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, 
         b.chain(b.bottom(b3, 0), feeder)
         # Step 3: a TN sub-board B5 on the second feeder
         if tn_board:
-            b.chain(b.bottom(b3, 1), [
+            _end, sub = b.chain(b.bottom(b3, 1), [
                 mcb('Q3', 32, poles='TPN'),
                 cable('W3', 10, cpe='As an additional core\nin cable/ conduit', cpe_cross_section=10),
                 ('element_busbar', dict(ref='B5', n_btm=1, earth_electrode='Local electrode', r_electrode=20)),
                 mcb('Q4', 16),
                 ('element_load', dict(ref='X2', sn_kva=5)),
             ])
+            if board_on_re:
+                listed = runtime.call('earthnetworks.get')
+                re_uid = next(item['uid'] for item in listed
+                              if item['name'].startswith('RE T1') and item['r_earth'] == RE)
+                runtime.call('drawing.set_fields', {'uids': [sub[2]], 'values': {'earth_network': re_uid}})
         sim = {'run_powerflow': True, 'run_sc_sym': True, 'run_sc_gf': True}
         runtime.call('project.set_settings', {'values': {'Simulation': sim}})
         path = str(tmp_path / 'tntt.gepro')
@@ -231,6 +237,17 @@ def test_e15_on_each_tn_board(tmp_path):
     expected = 'Passed' if u_f <= limit else 'Failed'
     assert _status(messages, earthingrules.E15, 'B5') == expected
     assert _status(messages, earthingrules.E15, 'B4') is None
+
+
+def test_no_e15_on_a_tn_board_on_the_substation_earth(tmp_path):
+    """B5 is fed by a cable but its exposed parts are on RE (ADR 0047
+    phase 3): it is inside the substation earth, rises with it and is
+    covered by E-14, so E-15 has no entry for it or for T1"""
+    from gelectrical.model import earthingrules
+    network, refs, gnode, res, messages = _run(_project(tmp_path, tn_board=True, board_on_re=True))
+    assert earthingrules.tn_board_checks(network.earthing) == []
+    assert _status(messages, earthingrules.E15, 'B5') is None
+    assert _status(messages, earthingrules.E15, 'T1') is None
 
 
 def test_tt_board_neutral_after_a_pen_split(tmp_path):

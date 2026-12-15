@@ -40,7 +40,7 @@ import logging
 from ..core import constants, standards
 from ..core.expressions import ExpressionError
 from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
-from .earthnetworks import linked, neutral_without_network
+from .earthnetworks import BODY, linked, neutral_without_network
 
 log = logging.getLogger(__name__)
 
@@ -705,8 +705,8 @@ def tn_board_checks(earthing):
     fault: the PEN and the LV electrodes in parallel with RE lower it, and
     it falls along the PEN away from the substation.
 
-    Every TN busbar of the zone outside the substation (reached from the
-    transformer through a line) is checked against the permissible touch
+    Every TN busbar of the zone outside the substation (see
+    :func:`_substation_nodes`) is checked against the permissible touch
     voltage UTp for the time its fault lasts. The transformer gets the
     worst of all TN nodes outside the substation, busbar or not. Busbars
     of other systems (a TT board keeps its enclosures on its own
@@ -718,11 +718,12 @@ def tn_board_checks(earthing):
     times = _hv_fault_times(earthing)
     results = []
     hv_node_of = {anchor.ekey: hv_node for anchor, _e, hv_node, _s in _hv_fed_windings(earthing)}
+    model = net.earth_model(earthing.default_system).in_service_view(net.in_service_keys())
     for anchor in _linked_tn_sources(earthing):
         if anchor.node not in earthing.node_zone:
             continue
         zone = earthing.zones[earthing.node_zone[anchor.node]]
-        substation = _switched_nodes(net, anchor.node)
+        substation = _substation_nodes(net, model, anchor)
         worst = None
         for node in sorted(zone['nodes'], key=str):
             if node in substation or earthing.node_system.get(node) not in constants.EARTHING_TN_SYSTEMS:
@@ -818,6 +819,31 @@ def board_stress_checks(earthing):
         if worst is not None:
             results.append((ekey, *worst))
     return results
+
+
+def _substation_nodes(network, model, anchor):
+    """Nodes inside the substation of a source winding (ADR 0047 phase 3):
+    the nodes whose exposed parts are on the substation earth RE (the
+    winding's body network), and the nodes joined to these or to the
+    winding's own node by switching devices only.
+
+    Equipment there stands on RE, so an HV earth fault raises it together
+    with the ground around it (E-14 covers it). A board fed by a line is
+    inside when its exposed parts are on RE (one network: the user's choice
+    that it lies within the substation earth grid, section 6); a board with
+    its own electrode, or with none, is outside."""
+    element = network.base_elements[anchor.ekey]
+    suffix = _winding_suffix(network, anchor)
+    substation_earth = element.fields.get('body_network' + suffix, {}).get('value')
+    seeds = {anchor.node}
+    if substation_earth:
+        seeds |= {c.gnode for c in model.connections
+                  if c.kind == BODY and c.network == substation_earth and not c.local}
+    nodes = set()
+    for seed in seeds:
+        if seed not in nodes:
+            nodes |= _switched_nodes(network, seed)
+    return nodes
 
 
 def _switched_nodes(network, gnode):

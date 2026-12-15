@@ -8,7 +8,7 @@
   Phase 3 in progress (see [Phase 3 implementation](#phase-3-implementation)):
   3a worked-out system and rule E-23 done 2026-12-14; C20 settled by rule
   E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
-  inside-substation from networks and 3c earth links open. Phase 4 not
+  inside-substation from networks done 2026-12-15; 3c earth links open. Phase 4 not
   started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
@@ -806,6 +806,29 @@ warning on the projects that draw the grid at the transformer:
 cov_earth_topology (T1, T2, T3, T5, T6), cov_earthing (T1, T2, T3),
 cov_multisheet (T1), cov_radial_lv (T1), edge/unusual_values (T1).
 Every other stored file is unchanged.
+
+### 3b: inside the substation from the earth networks (2026-12-15)
+
+Rule E-15 (Uf on TN boards from an HV earth fault) checks the TN boards
+outside the substation; equipment inside stands on RE and is covered by
+E-14. ADR 0046 found "inside" from the topology only: the nodes joined to
+the transformer's LV node by switching devices (no line). Now
+(`earthingrules._substation_nodes`) a node is inside when its exposed
+parts are on the substation earth RE (the winding's body network), or it
+is joined to such a node, or to the winding's node, by switching devices
+only. A board fed by a line is inside when the user puts its exposed
+parts on RE: one network means one equipotential earth grid (section 6).
+A board with its own electrode, or with none, stays outside.
+
+Before/after: E-15 identical on every sample and test project (none puts
+a line-fed board on RE). Constructed case: 11 kV earth-return overhead
+line, 2 km, grid RB 1 Ω; T1 TN-S *Linked*, RE 1 Ω; board B2 fed by a
+95 mm² cable, 30 m:
+
+| B2 exposed parts | E-15 before | E-15 after | E-14 at T1 |
+| --- | --- | --- | --- |
+| Own electrode RA 10 Ω | B2 and T1: Uf 1720 V, limit 76 V | unchanged | 1721 V |
+| On RE | B2 and T1: Uf 1853 V, limit 76 V | no entry (inside the substation) | 1853 V |
 
 ## Consequences
 

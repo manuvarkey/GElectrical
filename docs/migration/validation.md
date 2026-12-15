@@ -2905,3 +2905,19 @@ C20). Both are warnings; no calculated value moves.
   from a fresh capture (603 lines added, none removed). After the update:
   compare 19/19 identical within tolerance; `tests/test_baseline.py` and
   the services baseline tests 66 passed.
+
+## 2026-12-15 — Earth networks, phase 3b: inside the substation (ADR 0047)
+
+E-15 decides "inside the substation" from the earth networks: exposed
+parts on the substation earth RE, or joined to it or to the transformer
+node by switching devices only.
+
+- E-15 values (`tn_board_checks`) on all sample and test projects before
+  and after: identical.
+- Constructed case (values in ADR 0047, 3b): a board fed by a cable with
+  its exposed parts on RE loses its E-15 entry (Uf 1853 V before); E-14
+  at the transformer (1853 V) covers it. With its own electrode,
+  unchanged.
+- New service test `test_no_e15_on_a_tn_board_on_the_substation_earth`
+  fails on the old code and passes; `tests/services/test_tn_tt_board.py`
+  9 passed.
