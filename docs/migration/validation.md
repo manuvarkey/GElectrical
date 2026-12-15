@@ -2900,5 +2900,8 @@ C20). Both are warnings; no calculated value moves.
 - Baseline capture: 14/19 projects identical; the other 5
   (`cov_earth_topology`, `cov_earthing`, `cov_multisheet`,
   `cov_radial_lv`, `edge__unusual_values`) differ only by the added E-24
-  warning in `rules.json`. Stored baseline not updated: awaits owner
-  approval.
+  warning in `rules.json`. Baseline update approved by the owner
+  (2026-12-15): only the `rules.json` files of those 5 projects replaced
+  from a fresh capture (603 lines added, none removed). After the update:
+  compare 19/19 identical within tolerance; `tests/test_baseline.py` and
+  the services baseline tests 66 passed.

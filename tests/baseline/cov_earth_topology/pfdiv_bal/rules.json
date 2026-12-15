@@ -895,6 +895,39 @@
   ],
   [
    {
+    "message": "Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line (E-24)\nElements: T5, T3, T2, T1, T6",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       26
+      ],
+      [
+       0,
+       16
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       34
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "TN-S zone fed by a single source at a time (E-03)\nElements: T1, T2",
     "type": "warning"
    },
