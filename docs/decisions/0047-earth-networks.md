@@ -8,7 +8,8 @@
   Phase 3 in progress (see [Phase 3 implementation](#phase-3-implementation)):
   3a worked-out system and rule E-23 done 2026-12-14; C20 settled by rule
   E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
-  inside-substation from networks and 3c earth links done 2026-12-15. Phase 4 not
+  inside-substation from networks, 3c earth links and 2e (generic line
+  return conductor, backlog C28) done 2026-12-15. Phase 4 not
   started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
@@ -340,10 +341,11 @@ are made upstream; the owner allows that.
    which keeps today's PHASE section. Not connected or one end only: an
    EARTH section from Z0g. The choice is shown only when the distance is
    above 0 and Re(Z0n − Z1) is above 0. Parallel lines divide the
-   impedances. Not implemented yet.
+   impedances. Implemented 2026-12-15, see
+   [2e](#2e-return-conductor-of-the-generic-line).
 7. Report text of the line earth resistivity (backlog C26)? **Answered
    2026-12-14** (owner): print the value used, and mark it as the project
-   value when the line's own input is 0. Not implemented yet.
+   value when the line's own input is 0. Implemented 2026-12-15.
 
 ## Phase 1 implementation
 
@@ -741,6 +743,68 @@ board earth now rises by the share of the PE drop that the ground path
 takes, where before the PE had no drop in the return path solve.
 Earth return zero sequence for this product: r0g 0.232, x0g 1.781 Ω/km
 (PE as return: 0.459, 0.254).
+
+### 2e: return conductor of the generic line
+
+Owner decision 2026-12-14 (open question 6), implemented 2026-12-15
+(*current*). Backlog C28.
+
+**Problem.** The generic line (`element_line`) has no return conductor
+data. It counts as a metallic return without earth coupling (PHASE), so
+no earth fault current returns through the ground along it, and a supply
+drawn as a generic line behaves like the grid at the transformer
+terminal (rule E-24).
+
+**Model.** The split of section 2d, with the impedances the line already
+has:
+
+- phase conductor z = Z1, return conductor z = (Z0n − Z1)/3, so their sum
+  is the neutral return loop (2·Z1 + Z0n)/3;
+- the earth coupling Z_cs at a new input, the distance from the phases to
+  the return conductor (`return_distance_mm`, mm, default 0);
+- parallel lines divide all three impedances (the coupling between the
+  circuits is ignored, as for cables);
+- resistances at the temperature of the case, as `loop_impedance`.
+
+| Return conductor data | Return conductor | Section | Earth fault zero sequence given to pandapower |
+| --- | --- | --- | --- |
+| Distance 0, or Re(Z0n − Z1) ≤ 0 | (not shown) | PHASE from Z0g, as before | Z0g, as before |
+| Distance > 0 and Re(Z0n − Z1) > 0 | Connected at both ends | COUPLED from the split | Z0n |
+| | Not connected | EARTH from Z0g | Z0g |
+| | At one end only | EARTH from Z0g; the metallic loop (R1, X1, R0n, X0n) kept for a fault onto the conductor (ADR 0046) | Z0g |
+
+The return conductor choice is shown only when the data allow the split
+(second row). Connected at both ends, pandapower gets Z0n for the earth
+fault: the reference solve of the return path model takes each section's
+metallic loop as pandapower's loop, and corrects it for the earth
+coupling. Bus trunking does the same by writing its PE loop into Z0g; the
+generic line keeps Z0g as entered, as its earth return value.
+
+**Implementation.** `Line.add_return_conductor_fields` (generic line
+only; the other line types do not get the fields), `has_return_data`,
+`return_split_per_km`, `return_path_section`, `return_bonding`,
+`earth_return`; `calculate_parameters` shows the choice and sets
+`metallic_values`; `get_power_model` picks Z0n or Z0g for the earth
+fault. R and R0n alter the field structure, as they decide whether the
+choice is shown. Tooltips for both fields.
+
+**Before/after.** No value moves on the baseline projects: every generic
+line there has distance 0. The one generic line in the baseline
+(`cov_radial_lv`) stores the two new fields, so `model.json`, `d8.json`,
+`undo.json` and `report.txt` (row *Return conductor distance 0 mm*) change
+there (baseline update needs owner approval). Constructed case, the C20
+project with the supply drawn as a 2 km generic line (11 kV, grid RB
+10 Ω, T1 RE 1 Ω; R 0.16, X 0.10, R0n 1.0, X0n 0.5, R0g 0.31, X0g 2.2 Ω/km),
+earth fault at the T1 HV terminal:
+
+| Generic line | Fault current | Current through RE | EPR at T1 | E-24 |
+| --- | --- | --- | --- | --- |
+| Distance 0 (before, and still without the distance) | 3.64 kA | 0 | 0 V | warning |
+| 30 mm, connected at both ends | 6.17 kA | 0.33 kA | 325 V | none |
+| 30 mm, not connected | 0.60 kA | 0.60 kA | 602 V | none |
+
+Connected at both ends, the fault current is that of the metallic loop
+from Z0n (with distance 0 the line keeps using Z0g, as before).
 
 ## Phase 3 implementation
 

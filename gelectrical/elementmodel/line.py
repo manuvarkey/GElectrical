@@ -130,9 +130,27 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
                                                               alter_structure=True)
         self.update_soil_resistivity_field()
+        if self.code == Line.code:
+            self.add_return_conductor_fields()
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
+
+    def add_return_conductor_fields(self):
+        """Return conductor inputs of the generic line (ADR 0047 section 2e,
+        backlog C28). Only this class has them: the other line types give
+        their return conductor from their own data."""
+        # Distance from the phases to the return conductor. 0 = not known:
+        # the line then counts as a metallic return without earth coupling.
+        self.fields['return_distance_mm'] = self.get_field_dict('float', 'Return conductor distance', 'mm', 0,
+                                                                alter_structure=True)
+        # Offered once the distance is known and Z0n gives a return conductor
+        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
+                                                              selection_list=list(constants.RETURN_VALUES),
+                                                              alter_structure=True, status_enable=False)
+        # R1 and R0n decide whether the choice is shown
+        self.fields['r_ohm_per_km']['alter_structure'] = True
+        self.fields['r0n_ohm_per_km']['alter_structure'] = True
 
     def has_own_earth_resistivity(self):
         """True if the line may have its own earth resistivity. The earth
@@ -247,13 +265,20 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                                         'parallel': self.fields['parallel']['value'],
                                         'in_service': self.fields['in_service']['value'],}),)
         elif mode == constants.POWER_MODEL_GROUNDFAULT:
+            # A generic line with its return conductor connected at both ends
+            # (ADR 0047 2e): the metallic loop Z0n is pandapower's loop, which
+            # the return path model then corrects for the earth coupling.
+            # Otherwise Z0g (earth return, or no return conductor data).
+            metallic = self.has_return_data() and self.return_bonding() == 'both'
+            r_0 = r['r0n'] if metallic else r['r0g']
+            x_0 = self.fields['x0n_ohm_per_km' if metallic else 'x0g_ohm_per_km']['value']
             power_model = (('line', (p0,p1), {'name': self.fields['ref']['value'],
                                         'length_km': self.fields['length_km']['value'],
                                         'r_ohm_per_km': r['r'],
                                         'x_ohm_per_km': self.fields['x_ohm_per_km']['value'],
                                         'c_nf_per_km': self.fields['c_nf_per_km']['value'],
-                                        'r0_ohm_per_km': r['r0g'],
-                                        'x0_ohm_per_km': self.fields['x0g_ohm_per_km']['value'],
+                                        'r0_ohm_per_km': r_0,
+                                        'x0_ohm_per_km': x_0,
                                         'c0_nf_per_km': self.fields['c0g_nf_per_km']['value'],
                                         'g_us_per_km': self.fields['g_us_per_km']['value'],
                                         'temperature_degree_celsius': self.fields['working_temp_degree']['value'],
@@ -287,21 +312,64 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
         return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
-        """Return path section of the line (ADR 0038).
+    def return_split_per_km(self, case='max'):
+        """Phase and return conductor impedances per km of one circuit
+        (ADR 0047 section 2e): phase z = Z1, return z = (Z0n - Z1)/3, so
+        that their sum is the neutral return loop (2*Z1 + Z0n)/3.
+        Resistances at the temperature of the case, as loop_impedance."""
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        r = self.sc_resistances()
+        x_1 = self.fields['x_ohm_per_km']['value']
+        x_0n = self.fields['x0n_ohm_per_km']['value']
+        z_ph = complex(r['r']*k_t, x_1)
+        z_ret = complex((r['r0n'] - r['r'])/3*k_t, (x_0n - x_1)/3)
+        return z_ph, z_ret
 
-        This line type has no return conductor data, so it is taken as a
-        metallic return without earth coupling: its fault loop sits between
-        the phase nodes and the return ends are joined (PHASE)."""
-        from ..model.returnpath import PHASE, Section
-        return Section(PHASE, self.loop_impedance(case))
+    def has_return_data(self):
+        """True when the generic line gives its return conductor: the
+        distance to it is known and Z0n has a return conductor resistance
+        above 0 (Re(Z0n - Z1) > 0). Other line types have their own data."""
+        if 'return_distance_mm' not in self.fields:
+            return False
+        r_1 = self.fields['r_ohm_per_km']['value']
+        r_0n = self.fields['r0n_ohm_per_km']['value']
+        return self.fields['return_distance_mm']['value'] > 0 and r_0n - r_1 > 0
+
+    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+        """Return path section of the generic line (ADR 0038, ADR 0047
+        section 2e).
+
+        * Without return conductor data (distance 0): a metallic return
+          without earth coupling: the fault loop sits between the phase
+          nodes and the return ends are joined (PHASE).
+        * Return conductor not connected at both ends: EARTH, from Z0g.
+        * Otherwise COUPLED, from the split of Z1 and Z0n and the earth
+          coupling at the return conductor distance."""
+        from ..model.returnpath import EARTH, PHASE, Section, section_from_split
+        if not self.has_return_data():
+            return Section(PHASE, self.loop_impedance(case))
+        if self.return_bonding() != 'both':
+            return Section(EARTH, self.loop_impedance(case))
+        # Parallel circuits divide every impedance of the section
+        z_ph, z_ret = self.return_split_per_km(case)
+        n = max(self.fields['parallel']['value'], 1)
+        section = section_from_split(z_ph, z_ret, self.fields['return_distance_mm']['value'],
+                                     self.fields['length_km']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
+        return Section(section.kind, section.z_cc/n, section.z_ss/n, section.z_cs/n)
 
     def return_bonding(self):
         """Where the metallic return conductor is connected (ADR 0046):
         ``'both'``, ``'source'`` or ``'load'`` (one end only), or None when
-        there is no metallic return. This line type has no return conductor
-        data and counts as connected at both ends."""
-        return 'both'
+        there is no metallic return. Without return conductor data the
+        generic line counts as connected at both ends."""
+        if not self.has_return_data():
+            return 'both'
+        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
+
+    def earth_return(self):
+        """True if the earth fault current returns through earth only: the
+        return conductor is not connected at both ends (ADR 0043, 0046)"""
+        return self.return_bonding() != 'both'
 
     def metallic_loop_impedance(self, case='max'):
         """Fault loop (Ohm) from a phase to the line's own return conductor
@@ -336,6 +404,15 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.calculate_parameters()
 
     def calculate_parameters(self):
+        if 'return_distance_mm' in self.fields:
+            self.fields['return_conductor']['status_enable'] = self.has_return_data()
+            # Return conductor connected at one end only: its metallic loop
+            # (neutral return, Z0n) is kept for a fault onto it (ADR 0046)
+            if self.return_bonding() in ('source', 'load'):
+                self.metallic_values = (self.fields['r_ohm_per_km']['value'], self.fields['x_ohm_per_km']['value'],
+                                        self.fields['r0n_ohm_per_km']['value'], self.fields['x0n_ohm_per_km']['value'])
+            else:
+                self.metallic_values = None
         self.calculate_damage_curve()
 
     def insulation_final_temp(self, insulation, cross_section):

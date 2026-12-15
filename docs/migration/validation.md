@@ -2959,6 +2959,29 @@ the project value marked "(project value)" where the input is 0
 calculations unchanged.
 
 - Unit test `test_report_prints_the_earth_resistivity_used` passed.
-- Baseline capture: only `report.txt` differs, on 12 projects, in 50 rows,
+- Baseline capture: only `report.txt` differs, on 11 projects, in 50 rows,
   each `0 Ohm.m` → `100 Ohm.m (project value)`; every other stored file
   identical. Baseline update awaits owner approval.
+
+## 2026-12-15 — Return conductor of the generic line (backlog C28, ADR 0047 2e)
+
+The generic line gets the return conductor distance and choice; with a
+distance above 0 and R0n above R its return path is the split of Z1 and
+Z0n with earth coupling, or an earth return from Z0g.
+
+- New tests: 6 in `tests/engine/test_returnpath.py` (split, hidden choice,
+  not connected, one end, ground sharing, other line types unchanged) and
+  `test_e24_silent_with_a_generic_line_with_return_conductor_data`; passed.
+- Full suite `pixi run -e test test`: 1016 passed, 14 skipped, 24 xfailed,
+  22 failed, all in `tests/test_baseline.py` (the pending C26 and C28
+  stored-file changes below). `test-services`: 245 passed, 11 failed, all
+  `test_report_text_equals_baseline` (same cause).
+- Baseline capture/compare: 8/19 identical. No result value differs. The
+  differences: C26 report rows (11 projects, 50 rows); in `cov_radial_lv`
+  the generic line's two new fields in `model.json`, the `alter_structure`
+  flag on R and R0n, `undo.json` difference counts +4, `d8.json` +2 added
+  entries, report row *Return conductor distance 0 mm*. Baseline update
+  awaits owner approval.
+- Constructed case (ADR 0047 2e table): distance 0 unchanged (3.64 kA,
+  EPR 0 V, E-24 warning); 30 mm connected 6.17 kA, IE 0.33 kA, EPR 325 V;
+  not connected 0.60 kA, EPR 602 V; E-24 silent in both.

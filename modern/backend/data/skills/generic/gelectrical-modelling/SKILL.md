@@ -95,7 +95,11 @@ right).
   the conductor returns to its connected end). For a TT board fed from a TN
   board, connect the armour at the source end only and insulate it from the
   TT enclosure, or at the load end only with an RCD at the cable's source
-  end. Custom overhead lines with a
+  end. Bus trunking offers `return_conductor` once `width_mm` and
+  `height_mm` are set. The generic line (`element_line`) offers it once
+  `return_distance_mm` (phases to return conductor) is above 0 and R0n is
+  above R: its return conductor loop is Z0n, the earth return Z0g; with
+  distance 0 it has no earth coupling. Custom overhead lines with a
   neutral `cpe` (*Neutral (PEN)* or *None (earth return)*). A node whose
   return conductors reach no electrode and no source has no earth return
   path: its L-G current is 0. A zone fed only by isolated neutrals (IT

@@ -321,6 +321,12 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'parallel': '',
 'dcurve': '',
 'in_service': '',
+'return_distance_mm': 'Distance from the phase conductors to the return conductor, for the coupling with a current in the ground. The return conductor loop is taken from R0n and X0n. 0: not known, no earth return',
+'return_conductor': """Return conductor, with the loop from R0n and X0n. Shown once its distance is known and R0n is above R.
+<i>Connected at both ends</i>: carries the earth fault current back, shared with the ground
+<i>Not connected</i>: earth return only, with R0g and X0g
+<i>Connected at source end only</i>: on the supply side earth
+<i>Connected at load end only</i>: on the earth of the receiving board""",
 },
 'element_line_cable': {
 'soil_resistivity': LINE_SOIL_RESISTIVITY,
