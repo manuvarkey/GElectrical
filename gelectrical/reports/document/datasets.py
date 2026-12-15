@@ -93,7 +93,8 @@ class ElementData:
                 self.captions[key] = model.fields['ref']['value'] + ' - ' + model.name
                 refs[key] = model.fields['ref']['value']
                 if export_elements:
-                    self.tables[key] = fields_to_table(model.fields, insert_graph=bool(graphs), graph_font=graphs)
+                    self.tables[key] = fields_to_table(model.report_fields(), insert_graph=bool(graphs),
+                                                       graph_font=graphs)
             if model.code in constants.LINE_ELEMENT_CODES:
                 self.lines.append(model)
             if model.code in constants.LOAD_ELEMENT_CODES:

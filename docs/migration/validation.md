@@ -2950,3 +2950,15 @@ value moves until a link is entered.
   preinstalled Chromium's text measurement; a run of the earlier code was
   not possible here) and the help link (the documentation host is not
   reachable from this environment).
+
+## 2026-12-15 — Report text of the line earth resistivity (backlog C26)
+
+The report prints the earth resistivity a line uses: its own value, or
+the project value marked "(project value)" where the input is 0
+(`ElementModel.report_fields`, overridden by `Line`). Input fields and
+calculations unchanged.
+
+- Unit test `test_report_prints_the_earth_resistivity_used` passed.
+- Baseline capture: only `report.txt` differs, on 12 projects, in 50 rows,
+  each `0 Ohm.m` → `100 Ohm.m (project value)`; every other stored file
+  identical. Baseline update awaits owner approval.

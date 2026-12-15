@@ -72,6 +72,12 @@ class ElementModel:
         # Ports and symbol not updated since a field edit (stored models keep their ports)
         self.symbol_stale = False
     
+    def report_fields(self):
+        """Fields as the report prints them. The element's own fields; an
+        element may return a copy with values shown as they are used (for
+        example a project value that applies where the input is 0)."""
+        return self.fields
+
     def set_text_field_value(self, code, value):
         if code in self.fields:
             self.fields[code]['value'] = value

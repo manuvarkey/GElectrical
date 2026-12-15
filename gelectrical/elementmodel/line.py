@@ -140,6 +140,22 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         alike (IEC 60909-3), so every line may, except bus trunking."""
         return True
 
+    def report_fields(self):
+        """Fields for the report, with the earth resistivity that is used
+        (backlog C26): the input 0 means the project value, which is
+        printed and marked as such"""
+        field = self.fields.get('soil_resistivity')
+        if not field or not field['status_enable'] or field['value'] > 0:
+            return self.fields
+        settings = self.kwargs.get('project_settings') or {}
+        try:
+            rho = settings['Earthing']['soil_resistivity']['value']
+        except (KeyError, TypeError):
+            return self.fields
+        fields = dict(self.fields)
+        fields['soil_resistivity'] = dict(field, type='str', value='%g' % rho, unit='Ohm.m (project value)')
+        return fields
+
     def update_soil_resistivity_field(self):
         """Show the earth resistivity where the line may have its own.
         Also run after loading, as files store the shown state."""

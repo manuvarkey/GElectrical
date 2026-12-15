@@ -327,6 +327,20 @@ def test_line_earth_resistivity_overrides_project_value():
     assert cable.soil_resistivity(100) == 500
 
 
+def test_report_prints_the_earth_resistivity_used():
+    # Backlog C26: the input 0 prints the project value, marked as such
+    cable = new('element_line_cable')
+    rho = cable.kwargs['project_settings']['Earthing']['soil_resistivity']['value']
+    field = cable.report_fields()['soil_resistivity']
+    assert field['value'] == '%g' % rho and field['unit'] == 'Ohm.m (project value)'
+    assert cable.fields['soil_resistivity']['value'] == 0   # the input is unchanged
+    cable.set_text_field_value('soil_resistivity', 500)
+    assert cable.report_fields()['soil_resistivity']['value'] == 500
+    # Bus trunking does not show the field
+    bus = new('element_line_bus')
+    assert bus.report_fields()['soil_resistivity'] is bus.fields['soil_resistivity']
+
+
 def test_custom_line_uses_project_resistivity_and_follows_changes():
     settings = fields.new_project_settings()
     custom = registry.ELEMENT_MODELS['element_line_custom'](project_settings=settings)
