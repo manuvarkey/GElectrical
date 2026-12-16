@@ -3021,3 +3021,21 @@ from the catalogue geometry in `source/line.ods`).
 - Constructed case with the library 3x240 A2XFY 11 kV, 2 km: D = 0
   6.35 kA, EPR 0 V, E-24 warning; armour connected 6.52 kA, IE 0.33 kA,
   EPR 326 V; not connected 0.60 kA, EPR 603 V; E-24 silent in both.
+
+## 2026-12-16 — Baseline update: C26, C28, C23 (owner approved)
+
+Stored-file changes only; no result value moves. Replaced only the files
+`tools/baseline/compare.py` flagged, from a capture of the current code:
+
+- C26: `report.txt` of 11 projects, 50 rows `0 Ohm.m` → `100 Ohm.m (project
+  value)`.
+- C28: `cov_radial_lv` `model.json`, `d8.json`, `undo.json` and
+  `report.txt` (row *Return conductor distance D 0 mm*): the generic
+  line's new fields.
+- C23: `cov_earth_topology` `topology.json` (two parallel edges, both
+  parallel elements in the searches).
+- Removed `tests/projects/cov_earth_topology.gepro.bak`, committed by
+  mistake with Q06.
+
+After the update: compare 19/19 identical; `tests/test_baseline.py` and
+`tests/services/test_analysis_reports.py` 71 passed, 14 skipped.

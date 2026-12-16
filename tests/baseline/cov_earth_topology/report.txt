@@ -1571,7 +1571,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W10 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1701,7 +1701,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1831,7 +1831,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1961,7 +1961,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2091,7 +2091,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2221,7 +2221,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W6 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2351,7 +2351,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W8 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2481,7 +2481,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W9 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2611,7 +2611,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 X1 - Load 3ph
 | Sl.No.
 | Description

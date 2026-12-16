@@ -8303,8 +8303,24 @@
        "unit": "kA",
        "value": 10
       },
-      "r0g_ohm_per_km": {
+      "r0e_ohm_per_km": {
        "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "R0 earth return (calculated)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": true,
+       "type": "float",
+       "unit": "Ohm/km",
+       "value": 0.0
+      },
+      "r0g_ohm_per_km": {
+       "alter_structure": true,
        "alter_values_dict": {},
        "caption": "R0g",
        "click_to_edit_message": null,
@@ -8336,7 +8352,7 @@
        "value": 0.1
       },
       "r_ohm_per_km": {
-       "alter_structure": false,
+       "alter_structure": true,
        "alter_values_dict": {},
        "caption": "R",
        "click_to_edit_message": null,
@@ -8366,6 +8382,43 @@
        "type": "str",
        "unit": "",
        "value": "W4"
+      },
+      "return_conductor": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Connected at both ends",
+        "Connected at source end only",
+        "Connected at load end only",
+        "Not connected"
+       ],
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Connected at both ends"
+      },
+      "return_distance_mm": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Return conductor distance D",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "mm",
+       "value": 0
       },
       "soil_resistivity": {
        "alter_structure": true,
@@ -8439,6 +8492,22 @@
        "type": "float",
        "unit": "degC",
        "value": 70
+      },
+      "x0e_ohm_per_km": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "X0 earth return (calculated)",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": true,
+       "type": "float",
+       "unit": "Ohm/km",
+       "value": 0.0
       },
       "x0g_ohm_per_km": {
        "alter_structure": false,

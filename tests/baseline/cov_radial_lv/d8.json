@@ -58,7 +58,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/width_mm",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/r0e_ohm_per_km",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/return_conductor",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/return_distance_mm",
   "/pages/proj_drawing_page_0.json/1/elements/14/fields/soil_resistivity",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/x0e_ohm_per_km",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/vn_kv",
   "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_type",
@@ -296,7 +300,7 @@
   }
  ],
  "counts": {
-  "added": 72,
+  "added": 76,
   "changed": 44,
   "removed": 5
  },

@@ -582,7 +582,7 @@ in the ground
 | 1
 | 40
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -725,7 +725,7 @@ in the ground
 | 1
 | 40
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 Bill of Quantities
 Lines
 | Sl.No.

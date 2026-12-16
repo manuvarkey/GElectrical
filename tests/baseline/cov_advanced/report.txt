@@ -769,7 +769,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -899,7 +899,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 W7 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1029,7 +1029,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 0 Ohm.m
+| 100 Ohm.m (project value)
 X1 - Load 3ph
 | Sl.No.
 | Description
