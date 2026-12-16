@@ -2985,3 +2985,22 @@ Z0n with earth coupling, or an earth return from Z0g.
 - Constructed case (ADR 0047 2e table): distance 0 unchanged (3.64 kA,
   EPR 0 V, E-24 warning); 30 mm connected 6.17 kA, IE 0.33 kA, EPR 325 V;
   not connected 0.60 kA, EPR 602 V; E-24 silent in both.
+
+## 2026-12-16 — Parallel elements in the network graph (backlog C23)
+
+`NetworkModel.graph` is a multigraph with one edge per element (ADR 0047
+section C23).
+
+- pandapower check: two lines (and two transformers) between the same
+  buses against one with `parallel=2`: bus voltages, unbalanced load flow
+  voltages, 3-phase and 1-phase short-circuit currents identical.
+- New tests (4) in `tests/engine/test_earthing.py`; each fails on the old
+  graph and passes now. `test_parallel_transformers_both_count` now
+  expects both transformers on the graph.
+- Full suite: 1021 passed, 14 skipped, 24 xfailed; 22 failed in
+  `tests/test_baseline.py` and 11 `test_report_text_equals_baseline`, all
+  the pending C26/C28 stored-file changes.
+- Baseline capture against the C28 capture: 18/19 identical; only
+  `cov_earth_topology` `topology.json` differs (+2 edges, both parallel
+  elements in the upstream and downstream searches). `rules.json` and all
+  results identical. Baseline update awaits owner approval.

@@ -41,6 +41,7 @@ from ..core import constants, standards
 from ..core.expressions import ExpressionError
 from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
 from .earthnetworks import BODY, linked, neutral_without_network
+from .networkmodel import edge_elements
 
 log = logging.getLogger(__name__)
 
@@ -759,9 +760,11 @@ def _neutral_node(network, graph, zone_nodes, board, source):
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return None
     for here, upstream in zip(path, path[1:]):
-        element = network.base_elements.get(graph[here][upstream].get('key'))
-        if element is not None and element.code in constants.LINE_ELEMENT_CODES and element.has_pen():
-            return here
+        # Any of the elements in parallel between the two nodes may carry the PEN
+        for data in edge_elements(graph, here, upstream):
+            element = network.base_elements.get(data.get('key'))
+            if element is not None and element.code in constants.LINE_ELEMENT_CODES and element.has_pen():
+                return here
     return source
 
 
@@ -855,10 +858,14 @@ def _switched_nodes(network, gnode):
         node = stack.pop()
         if node not in graph:
             continue
-        for other, data in graph[node].items():
-            if other not in nodes and data.get('code') not in constants.LINE_ELEMENT_CODES \
-                    and data.get('code') not in constants.TRAFO_ELEMENT_CODES \
-                    and len(network.element_nodes(data.get('key'))) == 2:
+        for other in graph[node]:
+            if other in nodes:
+                continue
+            # Any switching device among the elements in parallel joins the nodes
+            if any(data.get('code') not in constants.LINE_ELEMENT_CODES
+                   and data.get('code') not in constants.TRAFO_ELEMENT_CODES
+                   and len(network.element_nodes(data.get('key'))) == 2
+                   for data in edge_elements(graph, node, other)):
                 nodes.add(other)
                 stack.append(other)
     return nodes

@@ -10,7 +10,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import earthing as em
 from gelectrical.model import earthingrules as er
 from gelectrical.model import earthnetworks
-from gelectrical.model.networkmodel import NetworkModel
+from gelectrical.model.networkmodel import NetworkModel, add_element_edge
 from gelectrical.elementmodel import registry
 
 # Version 1 earthing inputs (ADR 0043). Tests give them to ``new`` and
@@ -84,7 +84,7 @@ class Net:
     def __init__(self):
         self.model = NetworkModel(type('Project', (), {'drawing_models': []})())
         self.networks = self.model.project.earth_networks = {}
-        self.model.graph = nx.Graph()
+        self.model.graph = nx.MultiGraph()
         self.model.gnode_element_mapping_inverted = {}
         self.model.base_elements = {}
         self.next_term = 1000
@@ -103,18 +103,18 @@ class Net:
         if element.code == 'element_busbar':
             m.graph.add_node(gnodes[0])
         elif len(gnodes) == 1 and element.code in constants.SUPPLY_ELEMENT_CODES:
-            m.graph.add_edge(self.next_term, gnodes[0], key=ekey, code=element.code, ref=ref)
+            add_element_edge(m.graph, self.next_term, gnodes[0], ekey, element.code, ref)
             m.graph_source_nodes.add(self.next_term)
             self.next_term += 1
         elif len(gnodes) == 1:
-            m.graph.add_edge(gnodes[0], self.next_term, key=ekey, code=element.code, ref=ref)
+            add_element_edge(m.graph, gnodes[0], self.next_term, ekey, element.code, ref)
             m.graph_sink_nodes.add(self.next_term)
             self.next_term += 1
         elif len(gnodes) == 2:
-            m.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=element.code, ref=ref)
+            add_element_edge(m.graph, gnodes[0], gnodes[1], ekey, element.code, ref)
         else:
-            m.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=element.code, ref=ref)
-            m.graph.add_edge(gnodes[0], gnodes[2], key=ekey, code=element.code, ref=ref)
+            add_element_edge(m.graph, gnodes[0], gnodes[1], ekey, element.code, ref)
+            add_element_edge(m.graph, gnodes[0], gnodes[2], ekey, element.code, ref)
         return ekey
 
     def build(self, r_grid=None, **settings):
@@ -612,3 +612,66 @@ def test_old_files_load_with_defaults():
     assert settings['Rules Check']['max_disc_time']['value'] == 3
     assert 'default_earthing_system' not in settings['Rules Check']
     assert settings['Earthing']['default_earthing_system']['value'] == 'TN-S'
+
+
+# Elements in parallel between the same two nodes (backlog C23): the network
+# graph keeps an edge for each, as the pandapower model keeps each element
+
+def _parallel_feeders(w1=None, bypass=None):
+    """G1 (1) - CB (1-2) - W1 and W2 in parallel (2-3) - X1 load (3); an
+    optional switch SW across CB. ``w1``, ``bypass``: extra field values.
+    The graph is built by ``NetworkModel.build_graph_model``."""
+    net = Net()
+    k = {'G1': net.add(new('element_grid', ref='G1'), 1),
+         'CB': net.add(new('element_circuitbreaker', ref='CB'), 1, 2)}
+    if bypass is not None:
+        k['SW'] = net.add(new('element_switch', ref='SW', **bypass), 1, 2)
+    k['W1'] = net.add(new('element_line_cable', ref='W1', **(w1 or {})), 2, 3)
+    k['W2'] = net.add(new('element_line_cable', ref='W2'), 2, 3)
+    k['X1'] = net.add(new('element_load', ref='X1'), 3)
+    net.model.build_graph_model()
+    return net.model, k
+
+
+def test_parallel_lines_are_both_found():
+    model, k = _parallel_feeders()
+    assert set(model.get_downstream_element(k['CB'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.get_upstream_elements(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.get_upstream_element(k['W1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.get_upstream_element(k['W2'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    # Each line is fed at node 2 (its far end, node 3, is where it is checked)
+    assert model.get_upstream_nodes(k['W1']) & {2, 3} == model.get_upstream_nodes(k['W2']) & {2, 3} == {2}
+
+
+def test_one_of_two_parallel_lines_out_of_service():
+    model, k = _parallel_feeders(w1={'in_service': False})
+    # W2 still feeds the load; only W1 leaves the in-service graph
+    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W2']}
+    assert set(model.get_upstream_element(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES, ignore_disabled=False)) \
+        == {k['W1'], k['W2']}
+
+
+def test_open_bypass_switch_keeps_the_breaker_in_service():
+    # An open switch across the breaker must not cut the path through it
+    model, k = _parallel_feeders(bypass={'closed': False})
+    assert set(model.get_upstream_element(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.get_downstream_element(k['CB'], constants.LOAD_ELEMENT_CODES)) == {k['X1']}
+    # Closed, the bypass switch is a second way from the grid to the lines
+    model, k = _parallel_feeders(bypass={'closed': True})
+    assert set(model.get_upstream_element(k['W1'], constants.SWITCH_ELEMENT_CODES)) == {k['CB'], k['SW']}
+
+
+def test_zones_cut_only_the_transformer_of_a_parallel_pair():
+    # A transformer and a line between the same nodes: cutting the
+    # transformer leaves the line's edge, whatever the drawing order
+    for order in (('T1', 'W1'), ('W1', 'T1')):
+        net = Net()
+        net.add(new('element_grid', ref='G1'), 1)
+        for ref in order:
+            code = 'element_transformer' if ref == 'T1' else 'element_line_cable'
+            net.add(new(code, ref=ref), 1, 2)
+        net.model.build_graph_model()
+        zone = next(nodes for nodes in net.model.zones() if 1 in nodes)
+        assert 2 in zone

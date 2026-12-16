@@ -671,9 +671,8 @@ def earth_zones(network, zone_nodes):
     runs through (ADR 0048).
 
     This reads the element list (:meth:`NetworkModel.element_links`), not
-    the network graph: the graph keeps one edge per node pair, so a second
-    transformer or line between the same two nodes would be lost (its
-    neutral earth, its return conductor)."""
+    the network graph, as the graph keeps open switching devices out while
+    their protective conductor runs through."""
     in_service = network.in_service_keys()
 
     # Step 1: source windings in service

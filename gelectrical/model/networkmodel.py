@@ -46,6 +46,21 @@ class Tag(object):
         return Raw('<%s%s>%s</%s>' % (self.name, attr.rstrip(), contents, self.name))
 
 
+def add_element_edge(graph, u, v, ekey, code, ref):
+    """Add the edge of element ``ekey`` between ``u`` and ``v`` to a network
+    multigraph (:meth:`NetworkModel.build_graph_model`): the edge key and
+    the ``key`` data are both the element key"""
+    # add_edges_from, as add_edge takes ``key`` as the edge key argument
+    graph.add_edges_from([(u, v, ekey, {'key': ekey, 'code': code, 'ref': ref})])
+
+
+def edge_elements(graph, u, v):
+    """Edge data of every element between nodes ``u`` and ``v`` of a
+    network multigraph ([] if none), in key order"""
+    edges = graph.get_edge_data(u, v) or {}
+    return [edges[k] for k in sorted(edges)]
+
+
 class NetworkModel:
     """Class for modelling a Network"""
 
@@ -216,17 +231,21 @@ class NetworkModel:
         return self.node_elements
 
     def build_graph_model(self):
-        """Build graph model for network"""
+        """Build the network graph: one edge per element and node pair, keyed
+        by the element key (backlog C23). It is a multigraph, so elements
+        drawn in parallel between the same two nodes each keep their edge,
+        as they each are in the pandapower model. Edge data: ``key`` (the
+        element key), ``code`` and ``ref``."""
         import networkx as nx  # lazy: keeps networkx off the backend start path
-        self.graph = nx.Graph()
+        self.graph = nx.MultiGraph()
         self.graph_source_nodes = set()
         self.graph_source_nodes_with_status = set()
         self.graph_sink_nodes = set()
 
         disabled_sources = []
-        disabled_sources_edges = []
-        disabled_lines = []
-        disabled_switches = []
+        # Edges (u, v, element key) of lines and sources out of service and
+        # of open switching devices: only that element's edge is removed
+        disabled_edges = []
         if self.global_nodes:
             term_node_count = max(self.global_nodes) + 1
         else:
@@ -240,34 +259,32 @@ class NetworkModel:
                     ref = ''
                 gnodes = self.gnode_element_mapping_inverted[ekey]
                 if code in constants.LINE_ELEMENT_CODES and element.fields['in_service']['value'] == False:
-                    disabled_lines.append(gnodes)
+                    disabled_edges.append((gnodes[0], gnodes[1], ekey))
                 if code in constants.SWITCH_ELEMENT_CODES and element.fields['closed']['value'] == False:
-                    disabled_switches.append(gnodes)
+                    disabled_edges.append((gnodes[0], gnodes[1], ekey))
                 # Single port elements
                 if len(gnodes) == 1:
                     if code in constants.SUPPLY_ELEMENT_CODES:
-                        self.graph.add_edge(term_node_count, gnodes[0], key=ekey, code=code, ref=ref)
+                        add_element_edge(self.graph, term_node_count, gnodes[0], ekey, code, ref)
                         self.graph_source_nodes.add(term_node_count)
                         if element.fields['in_service']['value'] == False:
                             disabled_sources.append(term_node_count)
-                            disabled_sources_edges.append((term_node_count, gnodes[0]))
+                            disabled_edges.append((term_node_count, gnodes[0], ekey))
                         term_node_count += 1
                     else:
-                        self.graph.add_edge(gnodes[0], term_node_count, key=ekey, code=code, ref=ref)
+                        add_element_edge(self.graph, gnodes[0], term_node_count, ekey, code, ref)
                         self.graph_sink_nodes.add(term_node_count)
                         term_node_count += 1
                 # Two port elements:
                 elif len(gnodes) == 2:
-                    self.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=code, ref=ref)
+                    add_element_edge(self.graph, gnodes[0], gnodes[1], ekey, code, ref)
                 # Three port elements:
                 elif len(gnodes) == 3:
-                    self.graph.add_edge(gnodes[0], gnodes[1], key=ekey, code=code, ref=ref)
-                    self.graph.add_edge(gnodes[0], gnodes[2], key=ekey, code=code, ref=ref)
+                    add_element_edge(self.graph, gnodes[0], gnodes[1], ekey, code, ref)
+                    add_element_edge(self.graph, gnodes[0], gnodes[2], ekey, code, ref)
         # Update self.graph_with_status
         self.graph_with_status = self.graph.copy()
-        self.graph_with_status.remove_edges_from(disabled_lines)
-        self.graph_with_status.remove_edges_from(disabled_switches)
-        self.graph_with_status.remove_edges_from(disabled_sources_edges)
+        self.graph_with_status.remove_edges_from(disabled_edges)
         self.graph_source_nodes_with_status = copy.copy(self.graph_source_nodes)
         self.graph_source_nodes_with_status -= set(disabled_sources)
 
@@ -352,10 +369,10 @@ class NetworkModel:
         # Search in a path from g0 to all sources
         for source in graph_source_nodes:
             try:
-                simple_paths = nx.all_simple_paths(graph, gnodes[0], source)
-                for path in map(nx.utils.pairwise, simple_paths):  # For all elements in path
-                    for e_pair in path:
-                        ekey_check = graph.edges[e_pair[0], e_pair[1]]['key']
+                # Edge paths: each parallel element is a path of its own
+                for path in nx.all_simple_edge_paths(graph, gnodes[0], source):  # For all elements in path
+                    for u, v, ekey_check in path:
+                        e_pair = (u, v)
                         element_check = self.base_elements[ekey_check]
                         # Case 1 - 1 node load elements; break as cannot be upstream
                         if set(e_pair) & self.graph_sink_nodes:
@@ -411,14 +428,13 @@ class NetworkModel:
                 start_gnodes = [gnode for gnode in gnodes if gnode not in upstream_nodes]
             for start_gnode in start_gnodes:
                 try:
-                    simple_paths = nx.all_simple_paths(graph, start_gnode, self.graph_sink_nodes)
-                    for path in map(nx.utils.pairwise, simple_paths):
-                        path_it1, path_it2 =  itertools.tee(path, 2)
-                        path_nodes = set(itertools.chain(*path_it1))
+                    # Edge paths: each parallel element is a path of its own
+                    for path in nx.all_simple_edge_paths(graph, start_gnode, self.graph_sink_nodes):
+                        path_nodes = set(itertools.chain(*((u, v) for u, v, _k in path)))
                         # If path shares nodes with upstream skip path
                         if not(path_nodes & upstream_nodes):
-                            for e_pair in path_it2:
-                                ekey_check = graph.edges[e_pair[0], e_pair[1]]['key']
+                            for u, v, ekey_check in path:
+                                e_pair = (u, v)
                                 element_check = self.base_elements[ekey_check]
                                 # Case 1 - 1 node source elements; break as cannot be downstream
                                 if set(e_pair) & graph_source_nodes:
@@ -516,12 +532,12 @@ class NetworkModel:
         own_nodes = set(gnodes)
         for source in sources:
             try:
-                paths = list(nx.all_simple_paths(graph, gnodes[0], source))
+                # Edge paths: each parallel element is a path of its own
+                paths = list(nx.all_simple_edge_paths(graph, gnodes[0], source))
             except nx.NodeNotFound:
                 continue
             for path in paths:
-                for u, v in zip(path, path[1:]):
-                    key = graph.edges[u, v]['key']
+                for u, v, key in path:
                     element = self.base_elements[key]
                     # Loads and stop elements end the path
                     if {u, v} & self.graph_sink_nodes or element.code in stop_codes:
@@ -563,8 +579,8 @@ class NetworkModel:
         switching device left open, as in :meth:`build_graph_model`; True
         for everything else (transformers have no such input).
 
-        Read per element: the network graph keeps one edge per node pair,
-        so a second element between the same two nodes is not on it."""
+        Read per element, so that it also serves views built from the
+        element list (the earth model)."""
         element = self.base_elements[ekey]
         fields = element.fields
         if element.code in (*constants.LINE_ELEMENT_CODES, *constants.SUPPLY_ELEMENT_CODES):
@@ -642,7 +658,8 @@ class NetworkModel:
             return None
         graph = graph.copy()
         graph.add_nodes_from(self.global_nodes)
-        graph.remove_edges_from([(u, v) for u, v, data in graph.edges(data=True)
+        # Cut only the edges of those elements: a parallel element keeps its own
+        graph.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(keys=True, data=True)
                                  if data.get('code') in cut_codes])
         return graph
 

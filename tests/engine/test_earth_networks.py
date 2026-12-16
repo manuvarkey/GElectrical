@@ -88,7 +88,7 @@ def test_zones_not_joined(r_e, values):
 
 def _parallel_transformers(r_e=2):
     """Grid - T1 and T2 (TN-S, Linked, RE ``r_e``) between gnodes 1 and 2 - B1.
-    The network graph keeps only one of the two transformers."""
+    Both transformers are on the network graph (backlog C23)."""
     net = Net()
     k = {'G1': net.add(new('element_grid', ref='G1'), 1)}
     for ref in ('T1', 'T2'):
@@ -101,7 +101,8 @@ def _parallel_transformers(r_e=2):
 
 def test_parallel_transformers_both_count():
     net, k = _parallel_transformers()
-    assert len([1 for _u, _v, d in net.model.graph.edges(data=True) if d['code'] == 'element_transformer']) == 1
+    # Both transformers are on the network graph (backlog C23)
+    assert len([1 for _u, _v, d in net.model.graph.edges(data=True) if d['code'] == 'element_transformer']) == 2
     model = returnpath.analysis_earth_model(net.model)
     zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
     lv = next(i for i, zone in enumerate(zones) if 2 in zone.nodes)

@@ -242,7 +242,8 @@ the chain, not a compatibility reference of its own.
    neutral (owner, 2026-12-14: C20 in phase 3; settled by the drawing and
    rule E-24, see [Phase 3 implementation](#phase-3-implementation)). Intended result
    changes, each with before/after values. Backlog C23 (parallel elements
-   in the other topology queries) follows phase 3.
+   in the other topology queries) follows phase 3: done 2026-12-16, see
+   [C23](#c23-parallel-elements-in-the-network-graph-2026-12-16).
 4. **Coupling and design.** Mutual resistances (entered values), and the
    earthing design module on the `earthing` library (section 10): grid
    geometry → R, later step and touch voltages.
@@ -943,6 +944,38 @@ With a PE the link is in parallel with it and changes little. Without
 one, the link brings B2's enclosures up with RE in an HV fault, so the
 stress voltage across the board's insulation falls, and the board is no
 longer TT: E-23 says so.
+
+### C23: parallel elements in the network graph (2026-12-16)
+
+Owner decision 2026-12-16: a multigraph rather than a rule warning, as
+the more general model. pandapower keeps each element between the same
+two buses (checked: two lines or two transformers give the same load
+flow, unbalanced load flow and short-circuit results as one element with
+*parallel* = 2), so only the graph queries lost the second element.
+
+- `NetworkModel.graph` is an `nx.MultiGraph` with one edge per element
+  and node pair, keyed by the element key (`add_element_edge`,
+  `edge_elements`).
+- The in-service graph removes only the edge of the line or source out of
+  service or the open switching device; before, it removed the node pair,
+  so an open bypass switch across a breaker cut everything downstream and
+  the protection checks there were skipped.
+- The upstream and downstream element searches walk edge paths
+  (`nx.all_simple_edge_paths`), so each element in parallel is found.
+- `zone_graph` cuts only the transformer edges; the PEN search of rule
+  E-22 (`_neutral_node`) and the switched-node search of the substation
+  (`_switched_nodes`) look at every element between two nodes. The v1
+  file migration reads the in-service windings from the graph edges, so
+  a transformer drawn in parallel with another now counts there too.
+
+Before/after: on the baseline projects only `cov_earth_topology` has
+elements in parallel (T1/T2, W1/W2). Its `topology.json` lists the two
+extra edges and names both elements in the upstream and downstream
+searches; no rule result and no calculated value moves. Constructed
+cases (tests in `tests/engine/test_earthing.py`): parallel cables both
+found, one of two parallel cables out of service, an open bypass switch
+across a breaker, a transformer and a line on the same nodes in either
+drawing order. All four fail on the old graph.
 
 ## Consequences
 
