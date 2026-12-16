@@ -10,8 +10,9 @@
   E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
   inside-substation from networks and 3c earth links done 2026-12-15; 2e
   (generic line return conductor, backlog C28) and C23 (parallel
-  elements) done 2026-12-16. Phase 4 not
-  started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
+  elements) done 2026-12-16. Phase 4 dropped (owner, 2026-12-16):
+  earthing calculations move to a separate future module (backlog E08);
+  this ADR is complete once the current module is stabilised. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
   (section 4a), C20 in this ADR, earthing calculations from the
@@ -176,12 +177,13 @@ stand for buried bonding conductors that are not part of any line. Merging
 electrodes into one network is always the user's choice; there is no
 automatic impedance threshold.
 
-**Mutual resistance** (phase 4): electrodes within each other's area of
-influence are not independent. A TT rod 5 m from a substation grid sits in
-its voltage rise. Optional entries `R_ij` between networks (entered, or
-estimated as ρ/(2π·d) from the distance d and the soil resistivity) add an
-earth-side coupling. Without them every network is independent. That is
-today's assumption, and the ADR records it as a stated limit.
+**Mutual resistance** (stated limit; phase 4 dropped, owner 2026-12-16):
+electrodes within each other's area of influence are not independent. A
+TT rod 5 m from a substation grid sits in its voltage rise. Every network
+is taken as independent: its earth resistance is to remote earth, with no
+earth-side coupling to the others. Coupling through the soil belongs to
+the future earthing calculation module (backlog E08), which works out
+electrodes together from their geometry.
 
 ### 7. Overlay and inspector
 
@@ -245,11 +247,14 @@ the chain, not a compatibility reference of its own.
    changes, each with before/after values. Backlog C23 (parallel elements
    in the other topology queries) follows phase 3: done 2026-12-16, see
    [C23](#c23-parallel-elements-in-the-network-graph-2026-12-16).
-4. **Coupling and design.** Mutual resistances (entered values), and the
-   earthing design module on the `earthing` library (section 10): grid
-   geometry → R, later step and touch voltages.
+4. **Coupling and design.** Dropped (owner, 2026-12-16). Mutual
+   resistances and the earthing design on the `earthing` library
+   (section 10) become a separate future module, backlog E08.
 
 ### 10. Earthing calculations: the `earthing` library
+
+*Proposed, deferred* (owner, 2026-12-16): not part of this ADR's
+implementation; carried as backlog E08 with its own ADR when started.
 
 Earthing system calculations (electrode and grid resistance, mesh, step
 and touch voltages, permissible limits) use the owner's
@@ -276,9 +281,9 @@ are made upstream; the owner allows that.
 - **Results of old files.** Mitigated by phase 1: same inputs, new model,
   identical baseline before anything else moves.
 - **False precision.** Independent networks look exact but ignore
-  coupling through the soil. The overlay and report must say so until
-  phase 4. Mutual resistances need soil data that users often do not
-  have.
+  coupling through the soil. The overlay and report must say so (a
+  stated limit; coupling is left to the future module, backlog E08).
+  Mutual resistances need soil data that users often do not have.
 - **Ambiguous arrangements.** The derivation must be written down and
   tested case by case. *Non-standard* must not silently drop checks that
   the declared system would have run. The declared/worked-out rule

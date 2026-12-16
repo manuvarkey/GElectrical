@@ -3,7 +3,7 @@
 Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
 · [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
 
-*Current* as of 2026-12-14. This page lists pending work, each item sized for a
+*Current* as of 2026-12-16. This page lists pending work, each item sized for a
 separate implementation pass (its own branch, and an ADR where noted). An
 item here does not authorize implementation: start one when the owner asks
 for it. Engineering result changes follow
@@ -20,13 +20,13 @@ coverage project), E05, E06, E07 (except its *Also open* items), Q01, Q02,
 C01, C02, C05, C10, C14, C15, C18, C24.
 
 1. [ADR 0047](decisions/0047-earth-networks.md) earth networks (accepted
-   2026-12-14), phases 3–4 (3a and C20 done 2026-12-14); earthing
-   calculations on the owner's `earthing` library.
-2. C23 parallel elements in the other topology queries; C25 neutral of
-   changeovers and four-pole devices.
-3. C07 three-winding transformer zero sequence (also E07 *Also open*).
-4. Q06 review of the test projects, before the next large calculation
-   change.
+   2026-12-14): phases 1–3, C20, C23 and C28 done; phase 4 dropped
+   (owner, 2026-12-16). Next: finalise and stabilise the earthing module
+   (owner, 2026-12-16).
+2. C25 neutral of changeovers and four-pole devices.
+3. E08 earthing calculation module on the owner's `earthing` library
+   (future work, after the module is stable).
+4. C07 three-winding transformer zero sequence (also E07 *Also open*).
 5. C03 Selectivity.
 6. R01–R04 Manual, release notes and distribution, once the application has
    stabilised (owner, 2026-12-01).
@@ -211,6 +211,31 @@ In priority order:
   three-winding transformer is not placed at its HV node (with C07).
 - **Results:** new rules entries.
 - **Size:** small to medium.
+
+### E08 Earthing calculation module (future work)
+
+- **Owner:** 2026-12-16; replaces phase 4 of
+  [ADR 0047](decisions/0047-earth-networks.md) (mutual resistances and the
+  earthing design module), which is dropped. Start after the current
+  earthing module is stabilised; needs its own ADR.
+- **Scope:** a custom earthing system calculation module on the owner's
+  [`earthing`](https://github.com/manuvarkey/Earthing) library (ADR 0047
+  section 10) that works out the parameters the current model uses: the
+  earth resistance of each earth network, and the coupling between
+  networks through the soil (mutual resistance), so they no longer have to
+  be entered as single values.
+  - Interface to add earth electrodes to a network: rod, pipe, plate,
+    strip, grid (mesh) and combinations, with their dimensions, depth and
+    location; or a measured earth resistance instead of geometry.
+  - Soil: resistivity (and surface layer for the touch and step limits).
+  - Results: R of each network (with its basis: calculated, measured or
+    entered), mutual resistances between networks, later mesh, step and
+    touch voltages of a grid with the analysed earth current IE.
+- **Prerequisites:** upstream change in `earthing` to import Matplotlib
+  only in its plotting functions (today at import, which would load a
+  plotting backend in the headless sidecar); the package through
+  `pixi add --pypi` and in the sidecar spec.
+- **Size:** large (engine, solver integration, UI, ADR).
 
 ### E05 IT second fault
 
