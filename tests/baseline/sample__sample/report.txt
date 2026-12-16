@@ -576,7 +576,7 @@ G1 - External Grid
 | Solid
 | 17
 | Neutral earth
-| RB G1 (ideal)
+| RB G1 (0.5 Ω)
 M1 - Motor 3ph
 | Sl.No.
 | Description
@@ -771,10 +771,10 @@ Inrush current @ 0.01 s : 25 xIn
 | Solid
 | 29
 | Neutral earth
-| RE T1 (ideal)
+| RE T1 (1 Ω)
 | 30
 | Substation earth RE
-| RE T1 (ideal)
+| RE T1 (1 Ω)
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -889,7 +889,7 @@ W2 - LV Cable (IEC)
 | 2
 | 5
 | Spacing between parallel circuits
-| 0 m
+| 0.05 m
 | 6
 | Length
 | 0.3 km
@@ -1035,7 +1035,7 @@ W3 - LV Cable (IEC)
 | 2
 | 5
 | Spacing between parallel circuits
-| 0 m
+| 0.1 m
 | 6
 | Length
 | 0.3 km
@@ -1181,7 +1181,7 @@ W4 - LV Cable (IEC)
 | 2
 | 5
 | Spacing between parallel circuits
-| 0 m
+| 0.05 m
 | 6
 | Length
 | 0.05 km
@@ -1763,8 +1763,8 @@ Nodes
 | 9.72
 | 3.71
 | 15.58
-| 5.36
-| 2.94
+| 2.99
+| 2.05
 | 2
 | 11.000
 | 0.00
@@ -1779,8 +1779,8 @@ Nodes
 | 9.72
 | 3.71
 | 15.58
-| 5.36
-| 2.94
+| 2.99
+| 2.05
 | 4
 | 0.415
 | 2.58
@@ -1961,10 +1961,19 @@ Analysis results
 | Return path model
 | 9
 | Isc (L-G, max)
-| 5.36 kA
+| 2.99 kA
 | 10
 | Isc (L-G, min)
-| 2.94 kA
+| 2.05 kA
+| 11
+| UE
+| 2990.0 V
+| 12
+| IE
+| 2.99 kA
+| 13
+| UE (other faults, max)
+| 2990.0 V
 10 - Network Node
 | Sl.No.
 | Description
@@ -1993,11 +2002,17 @@ Analysis results
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
+| 11
+| Uf
+| 2990.0 V
 11 - Network Node
 | Sl.No.
 | Description
@@ -2026,11 +2041,17 @@ Analysis results
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
+| 11
+| Uf
+| 2990.0 V
 12 - Network Node
 | Sl.No.
 | Description
@@ -2059,11 +2080,17 @@ Analysis results
 | Isc (pk, max)
 | 7.87 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.41 kA
+| 11
+| Uf
+| 2990.0 V
 12 - Network Node
 | Sl.No.
 | Description
@@ -2092,11 +2119,17 @@ Analysis results
 | Isc (pk, max)
 | 7.87 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.41 kA
+| 11
+| Uf
+| 2990.0 V
 13 - Network Node
 | Sl.No.
 | Description
@@ -2125,11 +2158,17 @@ Analysis results
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
+| 11
+| Uf
+| 2990.0 V
 14 - Network Node
 | Sl.No.
 | Description
@@ -2158,11 +2197,17 @@ Analysis results
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
+| 11
+| Uf
+| 2990.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -2199,6 +2244,15 @@ Analysis results
 | 10
 | Isc (L-G, min)
 | 5.24 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 0.0 kA
+| 13
+| UE (other faults, max)
+| 1495.0 V
 3 - Network Node
 | Sl.No.
 | Description
@@ -2231,10 +2285,10 @@ Analysis results
 | Return path model
 | 9
 | Isc (L-G, max)
-| 5.36 kA
+| 2.99 kA
 | 10
 | Isc (L-G, min)
-| 2.94 kA
+| 2.05 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -2263,11 +2317,17 @@ Analysis results
 | Isc (pk, max)
 | 7.77 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.41 kA
+| 11
+| Uf
+| 2990.0 V
 5 - Network Node
 | Sl.No.
 | Description
@@ -2296,11 +2356,17 @@ Analysis results
 | Isc (pk, max)
 | 6.84 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.73 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.35 kA
+| 11
+| Uf
+| 2990.0 V
 6 - Network Node
 | Sl.No.
 | Description
@@ -2329,11 +2395,26 @@ Analysis results
 | Isc (pk, max)
 | 43.44 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 20.02 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 16.42 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 0.0 kA
+| 13
+| UE (other faults, max)
+| 0.0 V
+| 14
+| Uf
+| 2990.0 V
 7 - Network Node
 | Sl.No.
 | Description
@@ -2362,11 +2443,17 @@ Analysis results
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
+| 11
+| Uf
+| 2990.0 V
 8 - Network Node
 | Sl.No.
 | Description
@@ -2395,11 +2482,17 @@ Analysis results
 | Isc (pk, max)
 | 7.87 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.41 kA
+| 11
+| Uf
+| 2990.0 V
 9 - Network Node
 | Sl.No.
 | Description
@@ -2428,11 +2521,17 @@ Analysis results
 | Isc (pk, max)
 | 7.87 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.41 kA
+| 11
+| Uf
+| 2990.0 V
 A1-B1 - Bus Bar
 | Sl.No.
 | Description
@@ -2461,14 +2560,23 @@ A1-B1 - Bus Bar
 | Isc (pk, max)
 | 38.94 kA
 | 8
+| L-G return path
+| Return path model
+| 9
 | Isc (L-G, max)
 | 17.01 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 13.64 kA
-| 10
+| 11
+| Uf
+| 2990.0 V
+| 12
 | Earthing system
 | TN-S (from T1)
+| 13
+| UTp
+| 76.0 V
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2623,6 +2731,21 @@ Pc: [0.0167 | μ: 0.0277 | 0.0383]
 | Earthing system
 | TN-S
 | 11
+| Uf
+| 2990.0 V
+| 12
+| UTp
+| 76.0 V
+| 13
+| U1
+| 240.0 V
+| 14
+| U2
+| 240.0 V
+| 15
+| U1, U2 permissible
+| 1440.0 V
+| 16
 | L-G fault current share on HV side
 | 0.577
 W1 - Line (Custom Geometry)

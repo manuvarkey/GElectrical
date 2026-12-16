@@ -77,6 +77,27 @@
   ],
   [
    {
+    "message": "Earth potential rise of the earth grid within the permissible touch voltage (E-14)\nElements: G1, T1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Line protection by upstream breaker\nElements: W1, W3, W2",
     "type": "warning"
    },
@@ -95,6 +116,31 @@
       [
        0,
        6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: B4, B3, T1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       9
+      ],
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       4
       ]
      ]
     ]
@@ -231,6 +277,24 @@
    ]
   ],
   [
+   "One earth electrode entry per node (E-19)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: G1, T1",
    [
     [
@@ -279,21 +343,16 @@
      ]
     ]
    ]
-  ]
- ],
- "Electrical Rules Check - Warnings": [
+  ],
   [
-   {
-    "message": "Spacing between parallel circuits not given: their coupling through the earth they share is left out, so the earth fault current may be too high and the earth potential rise wrong (E-25)\nElements: W2",
-    "type": "warning"
-   },
+   "Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)\nElements: T1",
    [
     [
      "element",
      [
       [
        0,
-       6
+       4
       ]
      ]
     ]

@@ -840,10 +840,10 @@ W1 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -858,7 +858,7 @@ W1 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -887,39 +887,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W12 - LV Cable (IEC)
@@ -970,10 +981,10 @@ W12 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -988,7 +999,7 @@ W12 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -1017,39 +1028,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W13 - LV Cable (IEC)
@@ -1100,10 +1122,10 @@ W13 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1118,7 +1140,7 @@ W13 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -1147,39 +1169,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W14 - LV Cable (IEC)
@@ -1230,10 +1263,10 @@ W14 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1248,7 +1281,7 @@ W14 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -1277,39 +1310,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
@@ -1360,10 +1404,10 @@ W2 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1378,7 +1422,7 @@ W2 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -1407,39 +1451,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W21 - LV Cable (IEC)
@@ -1490,10 +1545,10 @@ W21 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -1508,7 +1563,7 @@ W21 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -1537,39 +1592,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph
@@ -2166,24 +2232,24 @@ Nodes
 | 3.41
 | 2.19
 | 4.96
-| 1.93
-| 1.17
+| 1.55
+| 0.93
 | 6
 | 0.415
 | 0.50
 | 2.66
 | 1.65
 | 3.84
-| 1.44
-| 0.86
+| 1.15
+| 0.68
 | 7
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 1.93
-| 1.17
+| 1.55
+| 0.93
 | 8
 | 0.415
 | nan
@@ -2214,16 +2280,16 @@ Nodes
 | 4.16
 | 2.76
 | 6.12
-| 2.48
-| 1.53
+| 2.01
+| 1.22
 | 12
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 2.48
-| 1.53
+| 2.01
+| 1.22
 | 13
 | 0.415
 | 0.00
@@ -2238,32 +2304,32 @@ Nodes
 | 3.41
 | 2.19
 | 4.96
-| 1.93
-| 1.17
+| 1.55
+| 0.93
 | 15
 | 0.415
 | 0.13
 | 4.65
 | 3.17
 | 6.93
-| 2.88
-| 1.80
+| 2.36
+| 1.45
 | 16
 | 0.415
 | 0.36
 | 3.41
 | 2.19
 | 4.96
-| 1.93
-| 1.17
+| 1.55
+| 0.93
 | 17
 | 0.415
 | 0.16
 | 4.16
 | 2.76
 | 6.12
-| 2.48
-| 1.53
+| 2.01
+| 1.22
 Load Profiles
 Day shift
 [img]
@@ -2411,10 +2477,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.48 kA
+| 2.01 kA
 | 9
 | Isc (L-G, min)
-| 1.53 kA
+| 1.22 kA
 | 10
 | Uf
 | 0.0 V
@@ -2445,10 +2511,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.48 kA
+| 2.01 kA
 | 9
 | Isc (L-G, min)
-| 1.53 kA
+| 1.22 kA
 | 10
 | Uf
 | 0.0 V
@@ -2491,7 +2557,7 @@ Analysis results
 | 0.0 kA
 | 12
 | UE (other faults, max)
-| 10.0 V
+| 13.0 V
 | 13
 | Uf
 | 0.0 V
@@ -2522,10 +2588,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -2556,10 +2622,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -2590,10 +2656,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.88 kA
+| 2.36 kA
 | 9
 | Isc (L-G, min)
-| 1.8 kA
+| 1.45 kA
 | 10
 | Uf
 | 0.0 V
@@ -2624,10 +2690,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.88 kA
+| 2.36 kA
 | 9
 | Isc (L-G, min)
-| 1.8 kA
+| 1.45 kA
 | 10
 | Uf
 | 0.0 V
@@ -2658,10 +2724,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -2692,19 +2758,19 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.48 kA
+| 2.01 kA
 | 9
 | Isc (L-G, min)
-| 1.53 kA
+| 1.22 kA
 | 10
 | UE
-| 101.0 V
+| 128.0 V
 | 11
 | IE
 | 0.001 kA
 | 12
 | UE (other faults, max)
-| 101.0 V
+| 128.0 V
 | 13
 | Uf
 | 0.0 V
@@ -2843,10 +2909,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -2877,10 +2943,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.44 kA
+| 1.15 kA
 | 9
 | Isc (L-G, min)
-| 0.86 kA
+| 0.68 kA
 | 10
 | Uf
 | 0.0 V
@@ -2911,10 +2977,10 @@ Analysis results
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -3016,7 +3082,7 @@ B1 - Bus Bar
 | 0.0 kA
 | 12
 | UE (other faults, max)
-| 10.0 V
+| 13.0 V
 | 13
 | Uf
 | 0.0 V
@@ -3050,10 +3116,10 @@ B2 - Bus Bar
 | Return path model
 | 8
 | Isc (L-G, max)
-| 1.93 kA
+| 1.55 kA
 | 9
 | Isc (L-G, min)
-| 1.17 kA
+| 0.93 kA
 | 10
 | Uf
 | 0.0 V
@@ -3090,19 +3156,19 @@ B3 - Bus Bar
 | Return path model
 | 8
 | Isc (L-G, max)
-| 2.48 kA
+| 2.01 kA
 | 9
 | Isc (L-G, min)
-| 1.53 kA
+| 1.22 kA
 | 10
 | UE
-| 101.0 V
+| 128.0 V
 | 11
 | IE
 | 0.001 kA
 | 12
 | UE (other faults, max)
-| 101.0 V
+| 128.0 V
 | 13
 | Uf
 | 0.0 V

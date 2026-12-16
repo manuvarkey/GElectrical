@@ -229,13 +229,13 @@
      "max_i_ka": 0.073,
      "name": "W1",
      "parallel": 1,
-     "r0_ohm_per_km": 2.963,
+     "r0_ohm_per_km": 4.213,
      "r_ohm_per_km": 0.741,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 3):1|(0, 4):0]",
      "type": "cs",
-     "x0_ohm_per_km": 0.4,
+     "x0_ohm_per_km": 0.442,
      "x_ohm_per_km": 0.1
     },
     "1": {
@@ -253,13 +253,13 @@
      "max_i_ka": 0.073,
      "name": "W2",
      "parallel": 1,
-     "r0_ohm_per_km": 2.963,
+     "r0_ohm_per_km": 4.213,
      "r_ohm_per_km": 0.741,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 6):1|(0, 7):0]",
      "type": "cs",
-     "x0_ohm_per_km": 0.4,
+     "x0_ohm_per_km": 0.442,
      "x_ohm_per_km": 0.1
     },
     "2": {
@@ -277,13 +277,13 @@
      "max_i_ka": 0.073,
      "name": "W7",
      "parallel": 1,
-     "r0_ohm_per_km": 2.963,
+     "r0_ohm_per_km": 4.213,
      "r_ohm_per_km": 0.741,
      "std_type": null,
      "temperature_degree_celsius": 70.0,
      "to_bus": "N[(0, 17):1|(0, 18):0]",
      "type": "cs",
-     "x0_ohm_per_km": 0.4,
+     "x0_ohm_per_km": 0.442,
      "x_ohm_per_km": 0.1
     }
    },

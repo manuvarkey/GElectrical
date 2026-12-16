@@ -359,35 +359,6 @@
  "Electrical Rules Check - Warnings": [
   [
    {
-    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W3, W4, W2, W1",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X3, X4",
     "type": "warning"
    },

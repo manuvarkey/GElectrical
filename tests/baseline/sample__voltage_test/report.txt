@@ -234,39 +234,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 4.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
@@ -317,10 +328,10 @@ W2 - LV Cable (IEC)
 | 0.68 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.68 Ohm/km
+| 0.722 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -335,7 +346,7 @@ W2 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -364,39 +375,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
@@ -494,39 +516,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 4.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W4 - LV Cable (IEC)
@@ -577,10 +610,10 @@ W4 - LV Cable (IEC)
 | 0.68 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.68 Ohm/km
+| 0.722 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -595,7 +628,7 @@ W4 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -624,39 +657,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W5 - LV Cable (IEC)
@@ -707,10 +751,10 @@ W5 - LV Cable (IEC)
 | 0.32 Ohm/km
 | 14
 | R0g
-| 9.428 Ohm/km
+| 16.967 Ohm/km
 | 15
 | X0g
-| 0.32 Ohm/km
+| 0.74 Ohm/km
 | 16
 | Ti
 | 90 degC
@@ -725,7 +769,7 @@ W5 - LV Cable (IEC)
 | 1.513 kA
 | 20
 | Isc cpe (1s)
-| 1.513 kA
+| 1.909 kA
 | 21
 | DF
 | 1
@@ -754,42 +798,52 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| Cable armour
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| Armour material
+| Steel
+| 30
+| Armour nominal
+cross-sectional area
+| 41.0 sq.mm.
+| 31
+| Isc armour (1s)
+| 1.909 kA
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method D1 -
 Multi-core cable in ducts
 in the ground
-| 30
+| 33
 | Laying arrangement
 | Ducts touching
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ground temperature
 | 20 degC
-| 34
+| 37
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 35
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 36
+| 39
 | Additional DF
 | 1
-| 37
+| 40
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph
@@ -1179,16 +1233,16 @@ Nodes
 | 3.01
 | 1.87
 | 4.35
-| 1.59
-| 0.96
+| 1.26
+| 0.75
 | 2
 | 0.415
 | 1.14
 | 1.34
 | 0.64
 | 1.94
-| 0.68
-| 0.32
+| 0.45
+| 0.21
 | 3
 | 0.415
 | 1.61
@@ -1211,8 +1265,8 @@ Nodes
 | 3.01
 | 1.87
 | 4.35
-| 1.59
-| 0.96
+| 1.26
+| 0.75
 | 6
 | 0.415
 | 0.00
@@ -1318,10 +1372,10 @@ Analysis results
 | 4.35 kA
 | 13
 | Isc (L-G, max)
-| 1.59 kA
+| 1.26 kA
 | 14
 | Isc (L-G, min)
-| 0.96 kA
+| 0.75 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -1364,10 +1418,10 @@ Analysis results
 | 1.94 kA
 | 13
 | Isc (L-G, max)
-| 0.68 kA
+| 0.45 kA
 | 14
 | Isc (L-G, min)
-| 0.32 kA
+| 0.21 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -1502,10 +1556,10 @@ Analysis results
 | 4.35 kA
 | 13
 | Isc (L-G, max)
-| 1.59 kA
+| 1.26 kA
 | 14
 | Isc (L-G, min)
-| 0.96 kA
+| 0.75 kA
 6 - Network Node
 | Sl.No.
 | Description

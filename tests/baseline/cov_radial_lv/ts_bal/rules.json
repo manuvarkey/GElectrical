@@ -408,6 +408,20 @@
    ]
   ],
   [
+   "Earth potential rise of the earth grid within the permissible touch voltage (E-14)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Line loading % < 100%\nElements: W6, W1, W2, W4, W3, W5",
    [
     [
@@ -520,6 +534,20 @@
    ]
   ],
   [
+   "One earth electrode entry per node (E-19)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: T1, G1",
    [
     [
@@ -556,6 +584,20 @@
    ]
   ],
   [
+   "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Three phase load connected to three phase line\nElements: X3, M4, X2, X1",
    [
     [
@@ -583,6 +625,20 @@
   ],
   [
    "Transformer loading % < 100%\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)\nElements: T1",
    [
     [
      "element",
@@ -631,31 +687,6 @@
   ]
  ],
  "Electrical Rules Check - Warnings": [
-  [
-   {
-    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W6, W1, W5",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
   [
    {
     "message": "No earth fault current here: the earthing conductors reach no earth electrode or earthed source\nElements: W2, X2",

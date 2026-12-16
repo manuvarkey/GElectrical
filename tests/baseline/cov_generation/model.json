@@ -3156,7 +3156,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -3167,12 +3167,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 16.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -3186,7 +3186,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -3206,7 +3206,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -3227,7 +3227,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 2.871
+       "value": 1.837
       },
       "dcurve": {
        "alter_structure": true,
@@ -3762,7 +3762,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.545
+       "value": 5.041
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -3979,7 +3979,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.4
+       "value": 0.442
       },
       "x0n_ohm_per_km": {
        "alter_structure": false,
@@ -5162,7 +5162,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -5173,12 +5173,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 16.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -5192,7 +5192,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -5212,7 +5212,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -5233,7 +5233,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 2.871
+       "value": 1.837
       },
       "dcurve": {
        "alter_structure": true,
@@ -5768,7 +5768,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.545
+       "value": 5.041
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -5985,7 +5985,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.4
+       "value": 0.442
       },
       "x0n_ohm_per_km": {
        "alter_structure": false,
@@ -7168,7 +7168,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -7179,12 +7179,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 16.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -7198,7 +7198,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -7218,7 +7218,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -7239,7 +7239,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 2.871
+       "value": 1.837
       },
       "dcurve": {
        "alter_structure": true,
@@ -7774,7 +7774,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.545
+       "value": 5.041
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -7991,7 +7991,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.4
+       "value": 0.442
       },
       "x0n_ohm_per_km": {
        "alter_structure": false,
@@ -9194,7 +9194,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -9205,12 +9205,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 16.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -9224,7 +9224,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -9244,7 +9244,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -9265,7 +9265,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 2.871
+       "value": 1.837
       },
       "dcurve": {
        "alter_structure": true,
@@ -9800,7 +9800,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 3.545
+       "value": 5.041
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -10017,7 +10017,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.4
+       "value": 0.442
       },
       "x0n_ohm_per_km": {
        "alter_structure": false,

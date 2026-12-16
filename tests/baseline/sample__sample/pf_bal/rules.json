@@ -140,6 +140,27 @@
   ],
   [
    {
+    "message": "Earth potential rise of the earth grid within the permissible touch voltage (E-14)\nElements: G1, T1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Line loss % < X %\nElements: W3",
     "type": "warning"
    },
@@ -205,6 +226,27 @@
       [
        1,
        4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: A1-B1, T1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       0
       ]
      ]
     ]
@@ -490,6 +532,24 @@
    ]
   ],
   [
+   "One earth electrode entry per node (E-19)\nElements: G1, T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: G1, T1",
    [
     [
@@ -572,6 +632,20 @@
    ]
   ],
   [
+   "Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Voltage drop  < X %\nElements: X1, X2, M1",
    [
     [
@@ -588,33 +662,6 @@
       [
        1,
        4
-      ]
-     ]
-    ]
-   ]
-  ]
- ],
- "Electrical Rules Check - Warnings": [
-  [
-   {
-    "message": "Spacing between parallel circuits not given: their coupling through the earth they share is left out, so the earth fault current may be too high and the earth potential rise wrong (E-25)\nElements: W4, W3, W2",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       13
-      ],
-      [
-       0,
-       10
-      ],
-      [
-       0,
-       6
       ]
      ]
     ]

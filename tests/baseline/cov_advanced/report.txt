@@ -688,10 +688,10 @@ W1 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -706,7 +706,7 @@ W1 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -735,39 +735,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
@@ -818,10 +829,10 @@ W2 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -836,7 +847,7 @@ W2 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -865,39 +876,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W7 - LV Cable (IEC)
@@ -948,10 +970,10 @@ W7 - LV Cable (IEC)
 | 0.4 Ohm/km
 | 14
 | R0g
-| 3.545 Ohm/km
+| 5.041 Ohm/km
 | 15
 | X0g
-| 0.4 Ohm/km
+| 0.442 Ohm/km
 | 16
 | Ti
 | 70 degC
@@ -966,7 +988,7 @@ W7 - LV Cable (IEC)
 | 2.871 kA
 | 20
 | Isc cpe (1s)
-| 2.871 kA
+| 1.837 kA
 | 21
 | DF
 | 1
@@ -995,39 +1017,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 16.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph
@@ -1589,8 +1622,8 @@ Nodes
 | 9.07
 | 5.44
 | 13.20
-| 5.13
-| 3.07
+| 4.12
+| 2.45
 | 3
 | 0.415
 | 0.00
@@ -1605,8 +1638,8 @@ Nodes
 | 11.86
 | 7.06
 | 17.63
-| 7.24
-| 4.35
+| 5.93
+| 3.55
 | 5
 | 0.415
 | 0.00
@@ -1653,8 +1686,8 @@ Nodes
 | 9.07
 | 5.44
 | 13.20
-| 5.13
-| 3.07
+| 4.12
+| 2.45
 | 11
 | 0.415
 | 0.00
@@ -1802,10 +1835,10 @@ Analysis results
 | 13.2 kA
 | 7
 | Isc (L-G, max)
-| 5.13 kA
+| 4.12 kA
 | 8
 | Isc (L-G, min)
-| 3.07 kA
+| 2.45 kA
 11 - Network Node
 | Sl.No.
 | Description
@@ -1970,10 +2003,10 @@ Analysis results
 | 13.2 kA
 | 7
 | Isc (L-G, max)
-| 5.13 kA
+| 4.12 kA
 | 8
 | Isc (L-G, min)
-| 3.07 kA
+| 2.45 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -2026,10 +2059,10 @@ Analysis results
 | 17.63 kA
 | 7
 | Isc (L-G, max)
-| 7.24 kA
+| 5.93 kA
 | 8
 | Isc (L-G, min)
-| 4.35 kA
+| 3.55 kA
 5 - Network Node
 | Sl.No.
 | Description

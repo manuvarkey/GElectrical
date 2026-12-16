@@ -1,160 +1,37 @@
 {
- "added": [
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_distributed",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/neutral_network",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/z_imd_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earth_network",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/12/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/15/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/17/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/17/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/17/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/18/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/19/fields/circuit_type",
-  "/pages/proj_drawing_page_0.json/1/elements/22/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/22/fields/vn_kv",
-  "/pages/proj_drawing_page_0.json/1/elements/24/fields/supply_type",
-  "/proj_fields/Earthing",
-  "/proj_fields/Information/drawing_field_logo"
- ],
- "changed": [
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0n_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 0.886,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r_ohm_per_km/value",
-   "stored": 0.899
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0g_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0n_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 0.886,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_ohm_per_km/value",
-   "stored": 0.899
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r0g_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r0n_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 0.886,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/r_ohm_per_km/value",
-   "stored": 0.899
-  },
-  {
-   "loaded": 8.183561576040054,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_l/0/1",
-   "stored": 5.564985113664821
-  },
-  {
-   "loaded": 8.183561576040054,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_l/1/1",
-   "stored": 5.564985113664821
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_l/2/1",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_l/3/1",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_u/0/1",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/data/curve_u/1/1",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/0/xval/0",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/0/xval/1",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 8.183561576040054,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/1/xval/0",
-   "stored": 5.564985113664821
-  },
-  {
-   "loaded": 8.183561576040054,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/1/xval/1",
-   "stored": 5.564985113664821
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/1/xval/2",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 57.284931032280376,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/dcurve/value/graph_model/1/1/xval/3",
-   "stored": 38.95489579565375
-  },
-  {
-   "loaded": 5.88235294117647,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/22/fields/sn_kva/value",
-   "stored": 4.25
-  }
- ],
+ "added": [],
+ "changed": [],
  "counts": {
-  "added": 36,
-  "changed": 22,
-  "removed": 1
+  "added": 0,
+  "changed": 0,
+  "removed": 26
  },
  "removed": [
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_grid"
+  "/pages/proj_drawing_page_0.json/1/elements/0/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/1/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/2/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/3/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/4/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/5/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/6/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/7/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/8/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/9/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/10/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/11/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/12/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/13/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/14/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/15/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/16/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/17/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/18/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/19/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/20/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/21/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/22/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/23/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/24/uid",
+  "/pages/proj_drawing_page_0.json/1/uid"
  ]
 }

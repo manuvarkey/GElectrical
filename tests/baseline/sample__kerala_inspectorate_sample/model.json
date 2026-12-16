@@ -4,13 +4,13 @@
    "basis": "Entered",
    "name": "RB G1",
    "notes": "",
-   "r_earth": 0.0
+   "r_earth": 0.5
   },
   "N2": {
    "basis": "Entered",
    "name": "RE T1",
    "notes": "",
-   "r_earth": 0.0
+   "r_earth": 1.0
   }
  },
  "loadprofiles": {
@@ -1021,12 +1021,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -2178,12 +2178,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -2327,12 +2327,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -3056,12 +3056,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -3545,12 +3545,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -3821,7 +3821,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "m",
-       "value": 0
+       "value": 0.12
       },
       "conductor_cross_section": {
        "alter_structure": true,
@@ -4835,12 +4835,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,
@@ -6133,12 +6133,12 @@
          null
         ],
         "N1": [
-         "RB G1 (ideal)",
-         0.0
+         "RB G1 (0.5 Ω)",
+         0.5
         ],
         "N2": [
-         "RE T1 (ideal)",
-         0.0
+         "RE T1 (1 Ω)",
+         1.0
         ]
        },
        "status_enable": true,

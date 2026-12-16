@@ -1,168 +1,25 @@
 {
- "added": [
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earth_network",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/imd_provided",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/it_c_leak_uf",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_distributed",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_network",
-  "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/dfs",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_cpe",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_inst",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_line",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/perc_3rd_harm",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/symbol",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/dfs",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_cpe",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_inst",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_line",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/perc_3rd_harm",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/symbol",
-  "/pages/proj_drawing_page_0.json/1/elements/3/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/dfs",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_cpe",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_inst",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_line",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/perc_3rd_harm",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/symbol",
-  "/pages/proj_drawing_page_0.json/1/elements/5/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_line",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/perc_3rd_harm",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/symbol",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_spacing_m",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/dfs",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_cpe",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_inst",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_line",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_par",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/perc_3rd_harm",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/return_conductor",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/soil_resistivity",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/symbol",
-  "/pages/proj_drawing_page_0.json/1/elements/7/fields/working_temp_degree",
-  "/pages/proj_drawing_page_0.json/1/elements/8/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/9/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/10/fields/supply_type",
-  "/pages/proj_drawing_page_0.json/1/elements/11/fields/supply_type",
-  "/proj_fields/Earthing",
-  "/proj_fields/Information/drawing_field_logo",
-  "/proj_fields/Reports",
-  "/proj_fields/Simulation/show_impedances",
-  "/proj_fields/Simulation/sub_head_power_flow",
-  "/proj_fields/Simulation/sub_head_sc",
-  "/proj_fields/Simulation/sub_head_sim_param"
- ],
- "changed": [
-  {
-   "loaded": 22.157,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0g_ohm_per_km/value",
-   "stored": 22.467
-  },
-  {
-   "loaded": 22.157,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0n_ohm_per_km/value",
-   "stored": 22.467
-  },
-  {
-   "loaded": 5.539,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_ohm_per_km/value",
-   "stored": 5.617
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0g_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r0n_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 0.886,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/r_ohm_per_km/value",
-   "stored": 0.899
-  },
-  {
-   "loaded": 22.157,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0g_ohm_per_km/value",
-   "stored": 22.467
-  },
-  {
-   "loaded": 22.157,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r0n_ohm_per_km/value",
-   "stored": 22.467
-  },
-  {
-   "loaded": 5.539,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/r_ohm_per_km/value",
-   "stored": 5.617
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0g_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 3.545,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r0n_ohm_per_km/value",
-   "stored": 3.595
-  },
-  {
-   "loaded": 0.886,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_ohm_per_km/value",
-   "stored": 0.899
-  },
-  {
-   "loaded": 9.428,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0g_ohm_per_km/value",
-   "stored": 9.61
-  },
-  {
-   "loaded": 9.428,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0n_ohm_per_km/value",
-   "stored": 9.61
-  },
-  {
-   "loaded": 2.357,
-   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r_ohm_per_km/value",
-   "stored": 2.403
-  }
- ],
+ "added": [],
+ "changed": [],
  "counts": {
-  "added": 78,
-  "changed": 15,
-  "removed": 2
+  "added": 0,
+  "changed": 0,
+  "removed": 14
  },
  "removed": [
-  "/pages/proj_drawing_page_0.json/1/elements/0/fields/r_grid",
-  "/proj_fields/Simulation/export_graphs"
+  "/pages/proj_drawing_page_0.json/1/elements/0/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/1/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/2/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/3/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/4/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/5/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/6/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/7/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/8/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/9/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/10/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/11/uid",
+  "/pages/proj_drawing_page_0.json/1/elements/12/uid",
+  "/pages/proj_drawing_page_0.json/1/uid"
  ]
 }

@@ -11429,7 +11429,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -11440,12 +11440,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 6.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -11459,7 +11459,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -11479,7 +11479,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -20641,7 +20641,7 @@
        "status_inactivate": false,
        "type": "str",
        "unit": "",
-       "value": "Neutral"
+       "value": "As an additional core\nin cable/ conduit"
       },
       "cpe_cross_section": {
        "alter_structure": true,
@@ -20652,12 +20652,12 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": null,
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
        "unit": "sq.mm.",
-       "value": 0
+       "value": 4.0
       },
       "cpe_insulation": {
        "alter_structure": true,
@@ -20671,7 +20671,7 @@
         "PVC",
         "XLPE/EPR"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",
@@ -20691,7 +20691,7 @@
         "Aluminium",
         "Steel"
        ],
-       "status_enable": false,
+       "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
        "type": "str",

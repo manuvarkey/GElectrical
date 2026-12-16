@@ -1752,39 +1752,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 6.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 W5 - LV Cable (IEC)
@@ -2136,39 +2147,50 @@ of line current
 |
 | 27
 | CPE Conductor
-| Neutral
+| As an additional core
+in cable/ conduit
 | 28
 | Return conductor
 | Connected at both ends
+| 29
+| CPE material
+| Copper
+| 30
+| CPE insulation
+| PVC
+| 31
+| CPE nominal
+cross-sectional area
+| 4.0 sq.mm.
 |
 | Installation
 |
-| 29
+| 32
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 33
 | Laying arrangement
 | Bunched
-| 31
+| 34
 | # of cables in group
 | 1
-| 32
+| 35
 | # of layers
 | 1
-| 33
+| 36
 | Ambient temperature
 | 30 degC
-| 34
+| 37
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 38
 | Additional DF
 | 1
-| 36
+| 39
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph

@@ -362,7 +362,8 @@ keep their values (`core.fields.update_earthing_visibility`).
     *Ideal* and *Linked*; the migration keeps *Linked*, RE *Ideal* for a
     version 0 transformer without a busbar electrode. RE *Ideal* now also
     earths the HV node ideally. The sample and test projects are reviewed
-    once the analysis has stabilised (backlog R06).
+    once the analysis has stabilised (backlog R06; done 2026-12-16,
+    [ADR 0050](0050-new-cable-defaults-and-project-earthing-data.md)).
 
 **Before and after** (all 18 baseline projects against the last approved
 baseline; every other result unchanged within the baseline tolerances):

@@ -949,27 +949,6 @@
  "Electrical Rules Check - Warnings": [
   [
    {
-    "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W7, W4",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       32
-      ],
-      [
-       0,
-       16
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "No earth fault current here: the earthing conductors reach no earth electrode or earthed source\nElements: W5, X4, W6, X5",
     "type": "warning"
    },

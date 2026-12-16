@@ -3121,3 +3121,29 @@ report and rules files), from a capture of 24c1ed4. After the update:
 compare 19/19 identical; `tests/test_baseline.py`,
 `tests/services/test_analysis_baseline.py` and
 `tests/services/test_analysis_reports.py` 94 passed, 14 skipped.
+
+## 2026-12-16 — R06: new cable defaults and project earthing data (owner approved)
+
+[ADR 0050](../decisions/0050-new-cable-defaults-and-project-earthing-data.md).
+New IEC cables are armoured XLPE, method D2, armour (steel wire 77 mm²)
+as protective conductor; checked on a new element: ground temperature and
+soil resistivity enabled, armour fields enabled, rating 107 A at 25 mm².
+Nine projects corrected through the services (values in the ADR).
+
+- `pytest tests/engine`: 757 passed, 24 xfailed.
+- Full suite before the baseline update: 1027 passed, 29 failed (25
+  baseline and report comparisons of the nine projects, chart fixtures,
+  the MCP rebuild of voltage_test against the old baseline, the session
+  test and the TN/TT board test), 14 skipped, 24 xfailed. The last two
+  fixed in the tests (stored uids; builder cables keep PVC and A1); the
+  affected service tests then 33 passed.
+- Before/after values: ADR 0050 Results. No disconnection-time result
+  changed. E-14 and E-15 now fail in the two samples and `cov_advanced`
+  W2 fails the protective conductor heating check; the owner kept both.
+- Baseline: 182 files in the nine projects replaced from a capture of
+  aae8280; compare 19/19 identical. Chart fixtures regenerated (three
+  coordination fixtures, one value each).
+- After the update: full suite (`pixi run -e test test`) 1056 passed,
+  14 skipped, 24 xfailed. The existing IEC TR 60909-4 test
+  (`tests/services/test_iec60909_4.py`) checked against the owner's copy
+  of Table 4a: all nine expected values agree.
