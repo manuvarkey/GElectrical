@@ -450,7 +450,7 @@ def test_e24_line_without_earth_return_data_counts_as_drawn_at_the_terminal():
 
 def test_e24_silent_with_a_generic_line_with_return_conductor_data():
     # The return conductor distance gives the line its earth coupling (C28)
-    line = new('element_line', ref='WH', length_km=2, r_ohm_per_km=0.16, r0n_ohm_per_km=1.0,
+    line = new('element_line', ref='WH', length_km=2, r_ohm_per_km=0.16, r0g_ohm_per_km=1.0,
                return_distance_mm=30)
     result, _t1 = grid_supply(line)
     assert er.E24 not in result

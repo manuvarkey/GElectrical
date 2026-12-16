@@ -8,8 +8,9 @@
   Phase 3 in progress (see [Phase 3 implementation](#phase-3-implementation)):
   3a worked-out system and rule E-23 done 2026-12-14; C20 settled by rule
   E-24 instead of a remote grid neutral (owner, 2026-12-14); 3b
-  inside-substation from networks, 3c earth links and 2e (generic line
-  return conductor, backlog C28) done 2026-12-15. Phase 4 not
+  inside-substation from networks and 3c earth links done 2026-12-15; 2e
+  (generic line return conductor, backlog C28) and C23 (parallel
+  elements) done 2026-12-16. Phase 4 not
   started. Test coverage before phase 3 (backlog Q06) done 2026-12-14. Owner decisions of 2026-12-14 in
   [Open questions](#open-questions-for-the-owner): the declared system
   sets the disconnection times (section 4), presets per earthing system
@@ -342,7 +343,10 @@ are made upstream; the owner allows that.
    which keeps today's PHASE section. Not connected or one end only: an
    EARTH section from Z0g. The choice is shown only when the distance is
    above 0 and Re(Z0n − Z1) is above 0. Parallel lines divide the
-   impedances. Implemented 2026-12-15, see
+   impedances. Revised 2026-12-16 (owner): Z0g, the zero sequence with
+   the return conductor alone, takes the place of Z0n, which stays for
+   the load flow; the earth return is worked out from the distance.
+   Implemented, see
    [2e](#2e-return-conductor-of-the-generic-line).
 7. Report text of the line earth resistivity (backlog C26)? **Answered
    2026-12-14** (owner): print the value used, and mark it as the project
@@ -747,7 +751,8 @@ Earth return zero sequence for this product: r0g 0.232, x0g 1.781 Ω/km
 
 ### 2e: return conductor of the generic line
 
-Owner decision 2026-12-14 (open question 6), implemented 2026-12-15
+Owner decision 2026-12-14 (open question 6), revised 2026-12-16 (owner):
+Z0g, not Z0n, is the return conductor's loop. Implemented 2026-12-16
 (*current*). Backlog C28.
 
 **Problem.** The generic line (`element_line`) has no return conductor
@@ -756,56 +761,70 @@ no earth fault current returns through the ground along it, and a supply
 drawn as a generic line behaves like the grid at the transformer
 terminal (rule E-24).
 
-**Model.** The split of section 2d, with the impedances the line already
-has:
+**Convention.** As on the other line types:
 
-- phase conductor z = Z1, return conductor z = (Z0n − Z1)/3, so their sum
-  is the neutral return loop (2·Z1 + Z0n)/3;
-- the earth coupling Z_cs at a new input, the distance from the phases to
-  the return conductor (`return_distance_mm`, mm, default 0);
-- parallel lines divide all three impedances (the coupling between the
-  circuits is ignored, as for cables);
-- resistances at the temperature of the case, as `loop_impedance`.
+- Z0n (R0n, X0n): neutral return, for the load flow only. Never used for
+  earth faults.
+- Z0g (R0g, X0g): the zero sequence with the return conductor alone
+  (armour, screens or PE in the cable), no earth path. The earth path is
+  added from a new input, the distance D from the phases to the return
+  conductor (`return_distance_mm`, mm, default 0 = not known). Where Z0g
+  already includes the earth path, D stays 0, or the ground would be
+  counted twice.
 
-| Return conductor data | Return conductor | Section | Earth fault zero sequence given to pandapower |
-| --- | --- | --- | --- |
-| Distance 0, or Re(Z0n − Z1) ≤ 0 | (not shown) | PHASE from Z0g, as before | Z0g, as before |
-| Distance > 0 and Re(Z0n − Z1) > 0 | Connected at both ends | COUPLED from the split | Z0n |
-| | Not connected | EARTH from Z0g | Z0g |
-| | At one end only | EARTH from Z0g; the metallic loop (R1, X1, R0n, X0n) kept for a fault onto the conductor (ADR 0046) | Z0g |
+**Model.**
 
-The return conductor choice is shown only when the data allow the split
-(second row). Connected at both ends, pandapower gets Z0n for the earth
-fault: the reference solve of the return path model takes each section's
-metallic loop as pandapower's loop, and corrects it for the earth
-coupling. Bus trunking does the same by writing its PE loop into Z0g; the
-generic line keeps Z0g as entered, as its earth return value.
+| Return conductor | Section | Earth fault zero sequence given to pandapower |
+| --- | --- | --- |
+| D = 0, or R0g ≤ R (choice not shown) | PHASE from Z0g, as before | Z0g, as before |
+| Connected at both ends | COUPLED: return conductor z = (Z0g − Z1)/3 and the earth path in parallel, coupled through Z_cs at D; the return path model solves the two together | Z0g (the reference the return path model corrects) |
+| Not connected, load end only | EARTH | Earth return Z0 = Z1 + 3·Z_cs(D), worked out; the entered Z0g is kept |
+| Source end only | EARTH; a fault onto the conductor uses the loop from Z0g (ADR 0046) | Earth return, as above |
+
+- Z1 + 3·Z_cs(D) is the earth return zero sequence of a three-phase line
+  (Carson, IEC 60909-2) with D in place of the phase spacing; D enters a
+  logarithm, so an approximate value is enough. Bus trunking (2d) uses the
+  same expression. It follows the project frequency and the line's earth
+  resistivity, and is shown read only (*R0/X0 earth return
+  (calculated)*) where it is used.
+- *Load end only* behaves as *Not connected* for every earth fault: no
+  calculation looks at a fault onto the conductor at that end. *Source
+  end only* adds the fault onto the conductor at the load end (ADR 0046).
+- Parallel lines divide all three impedances of the section; resistances
+  at the temperature of the case, as `loop_impedance`.
+
+**Library.** `line.csv` gets the column `return_distance_mm`: the mean
+radius of the armour of the 54 armoured 11/22/33 kV cables (A2XFY,
+IS 7098-2), (overall diameter − 2 × outer sheath − strip)/2 from the
+catalogue geometry already in `source/line.ods` (Havells cable catalogue
+2016, as ADR 0035 M9): 29.2 to 49.6 mm. Their R0g already is the armour
+return (R1 + 3 × 1.1 × R_armour). Other rows: 0.
 
 **Implementation.** `Line.add_return_conductor_fields` (generic line
-only; the other line types do not get the fields), `has_return_data`,
+only), `has_return_data`, `earth_fault_z0`, `earth_return_z0_per_km`,
 `return_split_per_km`, `return_path_section`, `return_bonding`,
-`earth_return`; `calculate_parameters` shows the choice and sets
-`metallic_values`; `get_power_model` picks Z0n or Z0g for the earth
-fault. R and R0n alter the field structure, as they decide whether the
-choice is shown. Tooltips for both fields.
+`earth_return`, `update_return_fields`, `project_settings_changed`;
+`loop_impedance` and the earth fault power model use `earth_fault_z0`.
+`_project_value` moves from `BusTrunking` to `Line`. Tooltips for the new
+fields, and R0n/R0g tooltips state the convention.
 
 **Before/after.** No value moves on the baseline projects: every generic
-line there has distance 0. The one generic line in the baseline
-(`cov_radial_lv`) stores the two new fields, so `model.json`, `d8.json`,
-`undo.json` and `report.txt` (row *Return conductor distance 0 mm*) change
-there (baseline update needs owner approval). Constructed case, the C20
-project with the supply drawn as a 2 km generic line (11 kV, grid RB
-10 Ω, T1 RE 1 Ω; R 0.16, X 0.10, R0n 1.0, X0n 0.5, R0g 0.31, X0g 2.2 Ω/km),
-earth fault at the T1 HV terminal:
+line there has D = 0 and *Connected at both ends*. The generic line in
+`cov_radial_lv` stores the new fields, so `model.json`, `d8.json`,
+`undo.json` and `report.txt` change there (baseline update needs owner
+approval). Constructed case, the C20 project with the supply drawn as a
+2 km generic line from the library (3x240 A2XFY, 11 kV, in ground:
+R 0.162, X 0.10, R0g 1.0216, X0g 0.30 Ω/km, D 37.26 mm; grid RB 10 Ω,
+T1 RE 1 Ω), earth fault at the T1 HV terminal:
 
-| Generic line | Fault current | Current through RE | EPR at T1 | E-24 |
+| Armour | Fault current | Current through RE | EPR at T1 | E-24 |
 | --- | --- | --- | --- | --- |
-| Distance 0 (before, and still without the distance) | 3.64 kA | 0 | 0 V | warning |
-| 30 mm, connected at both ends | 6.17 kA | 0.33 kA | 325 V | none |
-| 30 mm, not connected | 0.60 kA | 0.60 kA | 602 V | none |
+| D = 0 (before) | 6.35 kA | 0 | 0 V | warning |
+| Connected at both ends | 6.52 kA | 0.33 kA | 326 V | none |
+| Not connected | 0.60 kA | 0.60 kA | 603 V | none |
 
-Connected at both ends, the fault current is that of the metallic loop
-from Z0n (with distance 0 the line keeps using Z0g, as before).
+With the armour connected, the earth path in parallel lowers the loop a
+little and takes 5 % of the fault current.
 
 ## Phase 3 implementation
 

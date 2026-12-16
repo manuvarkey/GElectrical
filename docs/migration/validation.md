@@ -3004,3 +3004,20 @@ section C23).
   `cov_earth_topology` `topology.json` differs (+2 edges, both parallel
   elements in the upstream and downstream searches). `rules.json` and all
   results identical. Baseline update awaits owner approval.
+
+## 2026-12-16 — Generic line return conductor revised (backlog C28, ADR 0047 2e)
+
+Owner review: Z0g (the zero sequence with the return conductor alone) is
+the return conductor's loop, Z0n stays for the load flow. With the
+conductor not connected at both ends the earth return Z1 + 3·Z_cs(D) is
+worked out (as bus trunking) and shown read only; the earth fault power
+model gets Z0g or that earth return. Library `line.csv`:
+`return_distance_mm` for the 54 armoured MV cables (armour mean radius
+from the catalogue geometry in `source/line.ods`).
+
+- Tests in `tests/engine/test_returnpath.py` rewritten for Z0g (8 generic
+  line tests, incl. the earth return, its resistivity dependence, Z0n on
+  the load flow) and the E-24 test; passed.
+- Constructed case with the library 3x240 A2XFY 11 kV, 2 km: D = 0
+  6.35 kA, EPR 0 V, E-24 warning; armour connected 6.52 kA, IE 0.33 kA,
+  EPR 326 V; not connected 0.60 kA, EPR 603 V; E-24 silent in both.

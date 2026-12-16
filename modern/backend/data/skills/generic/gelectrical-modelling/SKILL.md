@@ -97,9 +97,11 @@ right).
   TT enclosure, or at the load end only with an RCD at the cable's source
   end. Bus trunking offers `return_conductor` once `width_mm` and
   `height_mm` are set. The generic line (`element_line`) offers it once
-  `return_distance_mm` (phases to return conductor) is above 0 and R0n is
-  above R: its return conductor loop is Z0n, the earth return Z0g; with
-  distance 0 it has no earth coupling. Custom overhead lines with a
+  `return_distance_mm` (D, phases to return conductor) is above 0 and R0g
+  is above R. Its R0g/X0g are the loop with the return conductor alone
+  (R0n/X0n: neutral, load flow only); D adds the earth path, and with the
+  conductor not connected at both ends the earth return is worked out
+  from D. With D = 0 it has no earth coupling. Custom overhead lines with a
   neutral `cpe` (*Neutral (PEN)* or *None (earth return)*). A node whose
   return conductors reach no electrode and no source has no earth return
   path: its L-G current is 0. A zone fed only by isolated neutrals (IT

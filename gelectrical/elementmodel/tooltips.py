@@ -304,11 +304,11 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'x_ohm_per_km': 'Inductance of the line',
 'c_nf_per_km': 'Capacitance of the line',
 'g_us_per_km': 'Dielectric conductance of the line',
-'r0n_ohm_per_km': 'Zero sequence resistance of the line for neutral',
-'x0n_ohm_per_km': 'Zero sequence inductance of the line for neutral',
+'r0n_ohm_per_km': 'Zero sequence resistance with return through the neutral (load flow)',
+'x0n_ohm_per_km': 'Zero sequence reactance with return through the neutral (load flow)',
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
-'r0g_ohm_per_km': 'Zero sequence resistance of the line for protective earth return',
-'x0g_ohm_per_km': 'Zero sequence inductance of the line for protective earth return',
+'r0g_ohm_per_km': 'Zero sequence resistance with return through the armour, screens or PE alone (no earth path)',
+'x0g_ohm_per_km': 'Zero sequence reactance with return through the armour, screens or PE alone (no earth path)',
 'c0g_nf_per_km': 'Zero sequence capacitance (earth return). 0: C used for the IT first fault.',
 'working_temp_degree': 'Line working temperature',
 'endtemp_degree': 'Short-Circuit end temperature of the line',
@@ -321,12 +321,14 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'parallel': '',
 'dcurve': '',
 'in_service': '',
-'return_distance_mm': 'Distance from the phase conductors to the return conductor, for the coupling with a current in the ground. The return conductor loop is taken from R0n and X0n. 0: not known, no earth return',
-'return_conductor': """Return conductor, with the loop from R0n and X0n. Shown once its distance is known and R0n is above R.
-<i>Connected at both ends</i>: carries the earth fault current back, shared with the ground
-<i>Not connected</i>: earth return only, with R0g and X0g
-<i>Connected at source end only</i>: on the supply side earth
-<i>Connected at load end only</i>: on the earth of the receiving board""",
+'return_distance_mm': 'Distance D from the phase conductors to the return conductor (armour, screens or PE), for the earth path in parallel with it. 0: not known, no earth path',
+'return_conductor': """Return conductor, with R0g and X0g as its loop. Shown once D is known and R0g is above R.
+<i>Connected at both ends</i>: shares the earth fault current with the ground
+<i>Not connected</i>: earth return only, worked out from D
+<i>Connected at source end only</i>: earth return for faults at the nodes; a fault onto it returns through it
+<i>Connected at load end only</i>: earth return, on the earth of the receiving board""",
+'r0e_ohm_per_km': 'Zero sequence resistance with earth return, worked out from D and the earth resistivity',
+'x0e_ohm_per_km': 'Zero sequence reactance with earth return, worked out from D and the earth resistivity',
 },
 'element_line_cable': {
 'soil_resistivity': LINE_SOIL_RESISTIVITY,

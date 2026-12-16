@@ -485,8 +485,9 @@ def test_bus_trunking_with_pe_connected_shares_the_fault_with_the_ground():
 # Generic line return conductor (ADR 0047 section 2e, backlog C28)
 
 def _line(**values):
-    base = dict(r_ohm_per_km=0.2, x_ohm_per_km=0.08, r0n_ohm_per_km=0.8, x0n_ohm_per_km=0.3,
-                r0g_ohm_per_km=0.5, x0g_ohm_per_km=1.5, length_km=0.5, parallel=2)
+    # Z0g: loop with the return conductor alone; Z0n: neutral (load flow only)
+    base = dict(r_ohm_per_km=0.2, x_ohm_per_km=0.08, r0n_ohm_per_km=0.5, x0n_ohm_per_km=1.5,
+                r0g_ohm_per_km=0.8, x0g_ohm_per_km=0.3, length_km=0.5, parallel=2)
     return new('element_line', **{**base, **values})
 
 
@@ -496,66 +497,94 @@ def _ground_fault_z0(line):
     return complex(data['r0_ohm_per_km'], data['x0_ohm_per_km'])
 
 
+def _power_flow_z0(line):
+    data = line.get_power_model('L', constants.POWER_MODEL_POWERFLOW)[0][2]
+    return complex(data['r0_ohm_per_km'], data['x0_ohm_per_km'])
+
+
 def test_generic_line_without_distance_keeps_the_joined_return():
     line = _line()
     assert not line.fields['return_conductor']['status_enable']
     line.set_text_field_value('return_conductor', 'Not connected')
     assert line.return_bonding() == 'both' and not line.earth_return()
     assert line.return_path_section(F, RHO).kind == PHASE
-    assert _ground_fault_z0(line) == complex(0.5, 1.5)
+    assert _ground_fault_z0(line) == complex(0.8, 0.3)
+    assert not line.fields['r0e_ohm_per_km']['status_enable']
     # The other line types do not get the generic line's inputs
     assert 'return_distance_mm' not in new('element_line_cable').fields
     assert 'return_distance_mm' not in _trunking().fields
 
 
 def test_generic_line_without_a_return_conductor_resistance_keeps_the_joined_return():
-    # Distance known, but R0n is not above R: no return conductor to split
-    line = _line(return_distance_mm=100, r0n_ohm_per_km=0.2)
+    # D known, but R0g is not above R: no return conductor to split
+    line = _line(return_distance_mm=100, r0g_ohm_per_km=0.2)
     assert not line.fields['return_conductor']['status_enable']
     assert line.return_path_section(F, RHO).kind == PHASE
 
 
-def test_generic_line_section_splits_z1_and_z0n():
+def test_generic_line_section_splits_z1_and_z0g():
     line = _line(return_distance_mm=100)
     assert line.fields['return_conductor']['status_enable']
     for case in ('max', 'min'):
         section = line.return_path_section(F, RHO, case)
         assert section.kind == COUPLED
-        # Loop with the return conductor: (2*Z1 + Z0n)/3, length 0.5 km, 2 circuits
+        # Loop with the return conductor: (2*Z1 + Z0g)/3, length 0.5 km, 2 circuits
         k_t = 1 if case == 'max' else 1 + 0.004*(line.fields['endtemp_degree']['value'] - 20)
         z_loop = complex((2*0.2 + 0.8)/3*k_t, (2*0.08 + 0.3)/3)*0.5/2
         assert section.z_loop == pytest.approx(z_loop, rel=1e-9)
     section = line.return_path_section(F, RHO)
-    # Phase z = Z1, return z = (Z0n - Z1)/3, each over the earth coupling at 100 mm
+    # Phase z = Z1, return z = (Z0g - Z1)/3, each over the earth coupling at D = 100 mm
     z_cs = returnpath.earth_coupling_per_km(F, RHO, 100)
     assert section.z_cs == pytest.approx(z_cs*0.5/2, rel=1e-9)
     assert section.z_cc - section.z_cs == pytest.approx(complex(0.2, 0.08)*0.5/2)
     assert section.z_ss - section.z_cs == pytest.approx(complex(0.6/3, 0.22/3)*0.5/2)
-    # pandapower's earth fault loop is the same metallic loop, which the
-    # return path model corrects
+    # pandapower gets Z0g (the reference the return path model corrects);
+    # the load flow keeps Z0n
     assert _ground_fault_z0(line) == complex(0.8, 0.3)
+    assert _power_flow_z0(line) == complex(0.5, 1.5)
 
 
-def test_generic_line_return_not_connected_gives_an_earth_return_from_z0g():
+def test_generic_line_return_not_connected_returns_through_earth_from_d():
     line = _line(return_distance_mm=100, return_conductor='Not connected')
     assert line.return_bonding() is None and line.earth_return()
+    # Earth return Z0 = Z1 + 3*Z_cs(D), project rho 100 and 50 Hz
+    z_0 = complex(0.2, 0.08) + 3*returnpath.earth_coupling_per_km(F, RHO, 100)
+    assert _ground_fault_z0(line) == pytest.approx(z_0, rel=1e-12)
     section = line.return_path_section(F, RHO)
     assert section.kind == EARTH
-    assert section.z_loop == pytest.approx(complex((2*0.2 + 0.5)/3, (2*0.08 + 1.5)/3)*0.5/2)
-    assert _ground_fault_z0(line) == complex(0.5, 1.5)
+    assert section.z_loop == pytest.approx((2*complex(0.2, 0.08) + z_0)/3*0.5/2, rel=1e-12)
+    # Shown, read only; the entered R0g, X0g are kept
+    assert line.fields['r0e_ohm_per_km']['status_enable']
+    assert line.fields['r0e_ohm_per_km']['value'] == pytest.approx(z_0.real, abs=1e-4)
+    assert line.fields['x0e_ohm_per_km']['value'] == pytest.approx(z_0.imag, abs=1e-4)
+    assert line.fields['r0g_ohm_per_km']['value'] == 0.8
+    assert _power_flow_z0(line) == complex(0.5, 1.5)
     assert line.metallic_values is None
 
 
+def test_generic_line_earth_return_follows_the_project_resistivity():
+    line = _line(return_distance_mm=100, return_conductor='Not connected')
+    x0 = line.fields['x0e_ohm_per_km']['value']
+    changed = fields.new_project_settings()
+    changed['Earthing']['soil_resistivity']['value'] = 1000
+    line.project_settings_changed(changed)
+    assert line.fields['x0e_ohm_per_km']['value'] > x0
+    assert _ground_fault_z0(line).imag == pytest.approx(line.fields['x0e_ohm_per_km']['value'], abs=1e-4)
+
+
 def test_generic_line_return_at_one_end_keeps_its_metallic_loop():
-    line = _line(return_distance_mm=100, return_conductor='Connected at load end only')
-    assert line.return_bonding() == 'load'
+    line = _line(return_distance_mm=100, return_conductor='Connected at source end only')
+    assert line.return_bonding() == 'source'
     assert line.return_path_section(F, RHO).kind == EARTH
-    assert _ground_fault_z0(line) == complex(0.5, 1.5)
+    z_0 = complex(0.2, 0.08) + 3*returnpath.earth_coupling_per_km(F, RHO, 100)
+    assert _ground_fault_z0(line) == pytest.approx(z_0, rel=1e-12)
+    # A fault onto the conductor returns through it: the loop from Z0g
     assert line.metallic_values == pytest.approx((0.2, 0.08, 0.8, 0.3))
     assert line.metallic_loop_impedance('max') == pytest.approx(complex(1.2/3, 0.46/3)*0.5/2)
     # Back to both ends: the metallic loop is the line's own loop again
     line.set_text_field_value('return_conductor', 'Connected at both ends')
     assert line.metallic_values is None
+    assert _ground_fault_z0(line) == complex(0.8, 0.3)
 
 
 def test_generic_line_with_return_connected_shares_the_fault_with_the_ground():
