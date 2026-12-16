@@ -3147,3 +3147,25 @@ Nine projects corrected through the services (values in the ADR).
   14 skipped, 24 xfailed. The existing IEC TR 60909-4 test
   (`tests/services/test_iec60909_4.py`) checked against the owner's copy
   of Table 4a: all nine expected values agree.
+
+## 2026-12-16 — Validation cases from published examples (V1, V2)
+
+Built through the services like `tests/services/test_iec60909_4.py`;
+expected values read from the owner's copies of the standards. Built
+projects only: no baseline file changes.
+
+- V1, IEC TR 60909-4 clause 4 (33/6 kV, two 15 MVA transformers, motors
+  M1 5 MW and M2 3 x 1 MW), `tests/services/test_iec60909_4_mv_motors.py`:
+  I"k without motors 14.78 kA, passes (0.2 %). With motors 19.12 kA
+  against 19.55 kA: the motors enter as current sources of k*In without
+  the voltage factor c (backlog C34); strict xfail. pandapower's motor
+  element gives 19.554 kA and ip 48.91 kA (standard 49.02 kA, which adds
+  the partial peak currents).
+- V2, IEC 60909-3 Annex B.2 (132 kV, stations A, B, C, 40 and 100 km
+  lines), `tests/services/test_iec60909_3_annex_b.py`: I"k1 in station B
+  15.80 kA, passes (0.2 %). Station B's EPR (0.972 kV) not reproducible:
+  tower earth chain and earth wire data (backlog C33).
+- Not used: IEC TR 60909-4 clause 6 test network (power station units;
+  not relevant for distribution, owner); IEEE Std 80 Annex B (grid
+  design; with E08).
+- `pytest` of the two new files: 2 passed, 1 xfailed.
