@@ -8,6 +8,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_network",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_geom",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/head_par",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/return_conductor",
@@ -53,6 +54,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -66,6 +68,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/head_inst",
@@ -220,7 +223,7 @@
   }
  ],
  "counts": {
-  "added": 86,
+  "added": 89,
   "changed": 26,
   "removed": 10
  },

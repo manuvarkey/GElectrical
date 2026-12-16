@@ -439,117 +439,120 @@ W2 - LV Cable (IEC)
 | # Parallel Lines
 | 4
 | 5
+| Spacing between parallel circuits
+| 0 m
+| 6
 | Length
 | 2.5 km
-| 6
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | True
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 0.886 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 3.545 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 3.545 Ohm/km
-| 15
+| 16
 | X0g
 | 0.4 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.073 kA
-| 19
+| 20
 | Isc phase (1s)
 | 2.871 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 2.871 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
-| 28
+| 29
 | Return conductor
 | Connected at both ends
 |
 | Installation
 |
-| 29
+| 30
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 31
 | Laying arrangement
 | Bunched
-| 31
+| 32
 | # of cables in group
 | 1
-| 32
+| 33
 | # of layers
 | 1
-| 33
+| 34
 | Ambient temperature
 | 30 degC
-| 34
+| 35
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 36
 | Additional DF
 | 1
-| 36
+| 37
 | Earth resistivity
 | 100 Ohm.m (project value)
 W3 - LV Cable (IEC)

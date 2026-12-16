@@ -461,6 +461,23 @@
   ],
   [
    {
+    "message": "Spacing between parallel circuits not given: their coupling through the earth they share is left out, so the earth fault current may be too high and the earth potential rise wrong (E-25)\nElements: W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line (E-24)\nElements: T1",
     "type": "warning"
    },

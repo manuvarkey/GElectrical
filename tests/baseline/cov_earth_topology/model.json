@@ -4950,6 +4950,22 @@
        "unit": "nF/km",
        "value": 0
       },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
+       "value": 0
+      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -6028,6 +6044,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "nF/km",
+       "value": 0
+      },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
        "value": 0
       },
       "conductor_cross_section": {
@@ -8192,6 +8224,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "nF/km",
+       "value": 0
+      },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
        "value": 0
       },
       "conductor_cross_section": {
@@ -12804,6 +12852,22 @@
        "unit": "nF/km",
        "value": 0
       },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
+       "value": 0
+      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -14836,6 +14900,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "nF/km",
+       "value": 0
+      },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
        "value": 0
       },
       "conductor_cross_section": {
@@ -18314,6 +18394,22 @@
        "unit": "nF/km",
        "value": 0
       },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
+       "value": 0
+      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -20178,6 +20274,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "nF/km",
+       "value": 0
+      },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
        "value": 0
       },
       "conductor_cross_section": {
@@ -23343,6 +23455,22 @@
        "unit": "nF/km",
        "value": 0
       },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
+       "value": 0
+      },
       "conductor_cross_section": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -25371,6 +25499,22 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "nF/km",
+       "value": 0
+      },
+      "circuit_spacing_m": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "Spacing between parallel circuits",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "m",
        "value": 0
       },
       "conductor_cross_section": {

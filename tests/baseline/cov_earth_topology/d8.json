@@ -1,8 +1,18 @@
 {
- "added": [],
+ "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/13/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/20/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/23/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/29/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/32/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/37/fields/circuit_spacing_m",
+  "/pages/proj_drawing_page_0.json/1/elements/40/fields/circuit_spacing_m"
+ ],
  "changed": [],
  "counts": {
-  "added": 0,
+  "added": 9,
   "changed": 0,
   "removed": 43
  },

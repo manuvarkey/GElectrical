@@ -3110,5 +3110,14 @@ loops (50 lines fewer). The nodal equations keep a fixed order.
   (`circuit_spacing_m` in model, d8 and undo files), report rows
   (*Spacing between parallel circuits 0 m* on parallel lines) and the
   E-25 warning (sample W2-W4, kerala W2, edge/unusual_values W2); no
-  result value differs. Baseline not updated: pending owner approval.
+  result value differs.
 - Inspector field and tooltip checked in the light and dark themes.
+
+## 2026-12-16 — Baseline update: C30 (owner approved)
+
+Stored-file changes only; no result value moves. Replaced the 66 files
+`tools/baseline/compare.py` flagged in 15 projects (model, d8, undo,
+report and rules files), from a capture of 24c1ed4. After the update:
+compare 19/19 identical; `tests/test_baseline.py`,
+`tests/services/test_analysis_baseline.py` and
+`tests/services/test_analysis_reports.py` 94 passed, 14 skipped.

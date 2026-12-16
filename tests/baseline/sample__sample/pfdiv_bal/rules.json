@@ -593,5 +593,32 @@
     ]
    ]
   ]
+ ],
+ "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Spacing between parallel circuits not given: their coupling through the earth they share is left out, so the earth fault current may be too high and the earth potential rise wrong (E-25)\nElements: W4, W3, W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ]
  ]
 }

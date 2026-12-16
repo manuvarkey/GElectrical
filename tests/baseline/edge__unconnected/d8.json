@@ -11,9 +11,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/supply_type",
@@ -53,7 +55,7 @@
   }
  ],
  "counts": {
-  "added": 19,
+  "added": 21,
   "changed": 6,
   "removed": 1
  },

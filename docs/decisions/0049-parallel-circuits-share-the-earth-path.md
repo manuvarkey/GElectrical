@@ -2,7 +2,8 @@
 
 - Status: Accepted (owner, 2026-12-16: spacing as a line input, 0 = not
   given with a warning). Implemented 2026-12-16 (backlog C30). Baseline
-  update pending owner approval of the values in [Results](#results).
+  updated with the owner's approval of the values in [Results](#results),
+  2026-12-16.
 - Date: 2026-12-16
 - Related: [ADR 0038](0038-earth-fault-return-path-and-epr.md),
   [ADR 0047](0047-earth-networks.md) section 2e,

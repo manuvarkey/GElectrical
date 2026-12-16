@@ -12,10 +12,12 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/supply_type",
@@ -24,6 +26,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_type",
+  "/pages/proj_drawing_page_0.json/1/elements/17/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/17/fields/return_conductor",
   "/pages/proj_drawing_page_0.json/1/elements/17/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/supply_type",
@@ -147,7 +150,7 @@
   }
  ],
  "counts": {
-  "added": 33,
+  "added": 36,
   "changed": 22,
   "removed": 1
  },

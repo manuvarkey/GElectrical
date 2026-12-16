@@ -41,6 +41,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/neutral_network",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/z_imd_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_geom",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/head_par",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/return_conductor",
@@ -73,6 +74,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_inst",
@@ -83,6 +85,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/soil_resistivity",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/working_temp_degree",
+  "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/head_inst",
@@ -94,6 +97,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/symbol",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/working_temp_degree",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
+  "/pages/proj_drawing_page_0.json/1/elements/13/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/dfs",
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/head_cpe",
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/head_inst",
@@ -171,6 +175,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/parameters/tol_trf_m",
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/parameters/tol_trf_p",
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/parameters/tr_i2t",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_addnlpar",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/head_par",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/height_mm",
@@ -875,7 +880,7 @@
   }
  ],
  "counts": {
-  "added": 211,
+  "added": 216,
   "changed": 132,
   "removed": 73
  },

@@ -457,130 +457,133 @@ W2 - LV Cable (IEC)
 | # Parallel Lines
 | 2
 | 5
+| Spacing between parallel circuits
+| 0 m
+| 6
 | Length
 | 0.01 km
-| 6
+| 7
 | Conductor material
 | Aluminium
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | True
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 0.118 Ohm/km
-| 10
+| 11
 | X
 | 0.071 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 0.825 Ohm/km
-| 13
+| 14
 | X0n
 | 0.349 Ohm/km
-| 14
+| 15
 | R0g
 | 4.41 Ohm/km
-| 15
+| 16
 | X0g
 | 0.758 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.282 kA
-| 19
+| 20
 | Isc phase (1s)
 | 22.826 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 6.65 kA
-| 21
+| 22
 | DF
 | 0.76
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 300.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 0.5 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Return conductor
 | Connected at both ends
-| 29
+| 30
 | Armour material
 | Steel
-| 30
+| 31
 | Armour nominal
 cross-sectional area
 | 130.0 sq.mm.
-| 31
+| 32
 | Isc armour (1s)
 | 6.65 kA
 |
 | Installation
 |
-| 32
+| 33
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 33
+| 34
 | Laying arrangement
 | Spaced one cable dia
-| 34
+| 35
 | # of cables in group
 | 2
-| 35
+| 36
 | # of layers
 | 1
-| 36
+| 37
 | Ground temperature
 | 25 degC
-| 37
+| 38
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 38
+| 39
 | Calculated DFs
 | Ca=0.95, Cg=0.8, Ci=1, Ch=1
-| 39
+| 40
 | Additional DF
 | 1
-| 40
+| 41
 | Earth resistivity
 | 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
