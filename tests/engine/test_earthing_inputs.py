@@ -471,6 +471,8 @@ def test_zone_fed_by_isolated_neutrals_has_no_earth_fault_current():
 def test_e21_iec_cable_with_pen():
     net, k = radial(trafo_system='TN-S')
     cable = net.model.base_elements[k['W1']]
+    assert not cable.has_pen()  # a new cable has its own PE core (R06)
+    cable.set_text_field_value('cpe', 'Neutral')
     assert cable.has_pen()  # CPE Neutral is a PEN
     assert k['W1'] in rules(net, net.build())[er.E21]['fail']
     cable.set_text_field_value('cpe', cable.cpe_list[2])  # PE as an additional core

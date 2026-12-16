@@ -812,7 +812,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['type_of_cable'] = self.get_field_dict('str', 'Type', '', '3ph', selection_list=['1ph','3ph'],
                                                            alter_structure=True)
         self.fields['head_cpe'] = self.get_field_dict('heading', 'CPE sizing', '', '')
-        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[1], 
+        # A new cable has a protective conductor core of its own, as the
+        # default TN-S system needs (R06; files keep their stored choice)
+        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[2],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True,)
         # Return conductor (ADR 0043): a CPE connected at both ends carries
@@ -835,8 +837,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                 selection_list=self.cpe_insulation,
                                                                 alter_structure=True,
                                                                 status_enable=False)
+        # Same size as the default phase conductor; 0 would be an open conductor
         self.fields['cpe_cross_section'] = self.get_field_dict('float', 'CPE nominal\ncross-sectional area', 'sq.mm.', 
-                                                               0, alter_structure=True,
+                                                               25, alter_structure=True,
                                                                status_enable=False)
         self.fields['armour_sc_current_rating'] = self.get_field_dict('float', 'Isc armour (1s)', 'kA', 0, status_inactivate=True, status_enable=False)
         self.fields['ext_cpe_sc_current_rating'] = self.get_field_dict('float', 'Isc cpe ext (1s)', 'kA', 0, status_inactivate=True, status_enable=False)
