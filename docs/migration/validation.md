@@ -3207,3 +3207,13 @@ panel shows it under the network's row. Display only: no result changes.
 - `npm run check`: passed. e2e `earthing.spec.ts`: 4 passed (new test of
   the row text before and after an edit). Panel checked in the light and
   dark themes (screenshots).
+
+## 2026-12-16 — Baseline update for C34 (owner approval)
+
+- 61 files of sample, cov_advanced, cov_radial_lv and
+  cov_static_generation replaced from the C34 capture; compare 19/19
+  identical. Values as in the C34 entry above and ADR 0051 Results.
+- Chart fixtures regenerated: four coordination fixtures, fault current
+  markers only.
+- Full suite (`pixi run -e test test`): 1061 passed, 14 skipped,
+  24 xfailed.

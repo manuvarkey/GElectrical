@@ -1,7 +1,7 @@
 # 0051. Motors as impedances in the short circuit
 
-- Status: Proposed (2026-12-16); implemented on the branch, baseline update
-  pending owner approval of the values in [Results](#results).
+- Status: Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline
+  updated 2026-12-16 with the values in [Results](#results) (owner approval).
 - Date: 2026-12-16
 - Related: backlog C34,
   [validation log](../migration/validation.md) (V1),

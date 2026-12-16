@@ -406,26 +406,22 @@
      "type": "wye"
     }
    },
-   "sgen": {
+   "motor": {
     "0": {
      "__element": "0,15",
      "bus": "N[(0, 14):1|(0, 15):0]",
-     "controllable": false,
-     "current_source": true,
-     "curve_style": "NaN",
-     "id_q_capability_characteristic": "NaN",
+     "cos_phi": 0.8,
+     "cos_phi_n": 0.8,
+     "efficiency_n_percent": 85.0,
+     "efficiency_percent": 85.0,
      "in_service": true,
-     "k": 7.0,
-     "max_q_mvar": "NaN",
-     "min_q_mvar": "NaN",
+     "loading_percent": 100.0,
+     "lrc_pu": 7.0,
      "name": "M4",
-     "p_mw": -0.006470588235294118,
-     "q_mvar": -0.004852941176470587,
-     "reactive_capability_curve": false,
+     "pn_mech_mw": 0.0055,
      "rx": 0.42,
      "scaling": 1.0,
-     "sn_mva": 0.008088235294117646,
-     "type": "motor"
+     "vn_kv": 0.415
     }
    },
    "switch": {
@@ -954,26 +950,22 @@
      "type": "wye"
     }
    },
-   "sgen": {
+   "motor": {
     "0": {
      "__element": "0,15",
      "bus": "N[(0, 14):1|(0, 15):0]",
-     "controllable": false,
-     "current_source": true,
-     "curve_style": "NaN",
-     "id_q_capability_characteristic": "NaN",
+     "cos_phi": 0.8,
+     "cos_phi_n": 0.8,
+     "efficiency_n_percent": 85.0,
+     "efficiency_percent": 85.0,
      "in_service": true,
-     "k": 7.0,
-     "max_q_mvar": "NaN",
-     "min_q_mvar": "NaN",
+     "loading_percent": 100.0,
+     "lrc_pu": 7.0,
      "name": "M4",
-     "p_mw": -0.006470588235294118,
-     "q_mvar": -0.004852941176470587,
-     "reactive_capability_curve": false,
+     "pn_mech_mw": 0.0055,
      "rx": 0.42,
      "scaling": 1.0,
-     "sn_mva": 0.008088235294117646,
-     "type": "motor"
+     "vn_kv": 0.415
     }
    },
    "switch": {

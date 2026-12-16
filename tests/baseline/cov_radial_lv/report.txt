@@ -1819,7 +1819,7 @@ Nodes
 | 0.00
 | 13.12
 | 7.87
-| 32.40
+| 32.41
 | 13.12
 | 7.87
 | 2
@@ -1827,7 +1827,7 @@ Nodes
 | 0.00
 | 13.12
 | 7.87
-| 32.40
+| 32.41
 | 13.12
 | 7.87
 | 3
@@ -1835,15 +1835,15 @@ Nodes
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 4
 | 0.415
 | 0.37
-| 5.43
+| 5.40
 | 3.45
-| 7.85
+| 7.82
 | 2.47
 | 1.48
 | 5
@@ -1851,15 +1851,15 @@ Nodes
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 6
 | 0.415
 | 1.85
-| 1.71
+| 1.70
 | 0.93
-| 2.50
+| 2.49
 | 0.00
 | 0.00
 | 7
@@ -1867,47 +1867,47 @@ Nodes
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 8
 | 0.415
 | 0.07
-| 11.94
+| 11.93
 | 10.06
-| 22.91
-| 7.71
+| 22.90
+| 7.73
 | 6.61
 | 9
 | 0.415
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 10
 | 0.415
 | 0.03
 | 11.28
 | 9.40
-| 21.15
-| 11.67
+| 21.19
+| 11.73
 | 9.85
 | 11
 | 0.415
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 12
 | 0.415
 | 0.08
-| 4.71
+| 4.69
 | 2.95
-| 6.81
+| 6.78
 | 2.08
 | 1.24
 | 13
@@ -1915,15 +1915,15 @@ Nodes
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 | 14
 | 0.415
 | 0.01
-| 9.45
+| 9.42
 | 6.75
-| 14.28
+| 14.24
 | 5.46
 | 3.44
 | 15
@@ -1931,8 +1931,8 @@ Nodes
 | 0.00
 | 14.50
 | 12.41
-| 30.63
-| 15.15
+| 30.67
+| 15.21
 | 13.11
 Load Profiles
 Flat
@@ -2011,7 +2011,7 @@ Analysis results
 | 7.87 kA
 | 6
 | Isc (pk, max)
-| 32.4 kA
+| 32.41 kA
 | 7
 | L-G return path
 | Return path model
@@ -2042,13 +2042,13 @@ Analysis results
 | 9.4 kA
 | 6
 | Isc (pk, max)
-| 21.15 kA
+| 21.19 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 11.67 kA
+| 11.73 kA
 | 9
 | Isc (L-G, min)
 | 9.85 kA
@@ -2076,13 +2076,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2104,13 +2104,13 @@ Analysis results
 | 0.08 %
 | 4
 | Isc (sym, max)
-| 4.71 kA
+| 4.69 kA
 | 5
 | Isc (sym, min)
 | 2.95 kA
 | 6
 | Isc (pk, max)
-| 6.81 kA
+| 6.78 kA
 | 7
 | L-G return path
 | Return path model
@@ -2144,13 +2144,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2172,13 +2172,13 @@ Analysis results
 | 0.01 %
 | 4
 | Isc (sym, max)
-| 9.45 kA
+| 9.42 kA
 | 5
 | Isc (sym, min)
 | 6.75 kA
 | 6
 | Isc (pk, max)
-| 14.28 kA
+| 14.24 kA
 | 7
 | L-G return path
 | Return path model
@@ -2212,13 +2212,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2255,7 +2255,7 @@ Analysis results
 | 7.87 kA
 | 6
 | Isc (pk, max)
-| 32.4 kA
+| 32.41 kA
 | 7
 | L-G return path
 | Return path model
@@ -2295,13 +2295,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2323,13 +2323,13 @@ Analysis results
 | 0.37 %
 | 4
 | Isc (sym, max)
-| 5.43 kA
+| 5.4 kA
 | 5
 | Isc (sym, min)
 | 3.45 kA
 | 6
 | Isc (pk, max)
-| 7.85 kA
+| 7.82 kA
 | 7
 | L-G return path
 | Return path model
@@ -2363,13 +2363,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2391,13 +2391,13 @@ Analysis results
 | 1.85 %
 | 4
 | Isc (sym, max)
-| 1.71 kA
+| 1.7 kA
 | 5
 | Isc (sym, min)
 | 0.93 kA
 | 6
 | Isc (pk, max)
-| 2.5 kA
+| 2.49 kA
 | 7
 | L-G return path
 | No earth return path
@@ -2428,13 +2428,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2456,19 +2456,19 @@ Analysis results
 | 0.07 %
 | 4
 | Isc (sym, max)
-| 11.94 kA
+| 11.93 kA
 | 5
 | Isc (sym, min)
 | 10.06 kA
 | 6
 | Isc (pk, max)
-| 22.91 kA
+| 22.9 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 7.71 kA
+| 7.73 kA
 | 9
 | Isc (L-G, min)
 | 6.61 kA
@@ -2496,13 +2496,13 @@ Analysis results
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA
@@ -2530,13 +2530,13 @@ B1 - Bus Bar
 | 12.41 kA
 | 6
 | Isc (pk, max)
-| 30.63 kA
+| 30.67 kA
 | 7
 | L-G return path
 | Return path model
 | 8
 | Isc (L-G, max)
-| 15.15 kA
+| 15.21 kA
 | 9
 | Isc (L-G, min)
 | 13.11 kA

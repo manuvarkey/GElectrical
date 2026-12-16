@@ -62,7 +62,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0048](0048-open-switching-devices-keep-the-pe.md) | Open switching devices keep the protective conductor: return layers joined, phases open; de-energised boards attached to the supplied zone; IT second fault on the earth network model; return path code cleanup | Accepted (owner, 2026-12-14); implemented 2026-12-13, baseline updated 2026-12-13 (owner approval) |
 | [0049](0049-parallel-circuits-share-the-earth-path.md) | Parallel circuits share the earth path: coupling between circuits from a new spacing input; earth return lines get it in Z0; rule E-25 lists parallel lines without spacing | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 | [0050](0050-new-cable-defaults-and-project-earthing-data.md) | New cable defaults (armoured XLPE, method D2, armour as protective conductor) and the earthing data of the sample and test projects (RE, RB, spacing, protective cores) | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
-| [0051](0051-motors-as-impedances-in-the-short-circuit.md) | Motors as impedances in the short circuit (IEC 60909-0 3.8): pandapower motor element in place of a current source | Proposed (2026-12-16); baseline update pending owner approval |
+| [0051](0051-motors-as-impedances-in-the-short-circuit.md) | Motors as impedances in the short circuit (IEC 60909-0 3.8): pandapower motor element in place of a current source | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 
 ## Template
 

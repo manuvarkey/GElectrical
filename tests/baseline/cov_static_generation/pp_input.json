@@ -227,6 +227,24 @@
      "type": "wye"
     }
    },
+   "motor": {
+    "0": {
+     "__element": "0,12",
+     "bus": "N[(0, 11):1|(0, 12):0]",
+     "cos_phi": 0.8,
+     "cos_phi_n": 0.8,
+     "efficiency_n_percent": 85.0,
+     "efficiency_percent": 85.0,
+     "in_service": true,
+     "loading_percent": 100.0,
+     "lrc_pu": 7.0,
+     "name": "M3",
+     "pn_mech_mw": 0.003,
+     "rx": 0.42,
+     "scaling": 1.0,
+     "vn_kv": 0.415
+    }
+   },
    "sgen": {
     "0": {
      "__element": "0,2",
@@ -243,30 +261,9 @@
      "p_mw": 0.015,
      "q_mvar": 0.002,
      "reactive_capability_curve": false,
-     "rx": "NaN",
      "scaling": 1.0,
      "sn_mva": 0.015132745950421555,
      "type": "wye"
-    },
-    "1": {
-     "__element": "0,12",
-     "bus": "N[(0, 11):1|(0, 12):0]",
-     "controllable": false,
-     "current_source": true,
-     "curve_style": "NaN",
-     "id_q_capability_characteristic": "NaN",
-     "in_service": true,
-     "k": 7.0,
-     "max_q_mvar": "NaN",
-     "min_q_mvar": "NaN",
-     "name": "M3",
-     "p_mw": -0.003529411764705882,
-     "q_mvar": -0.0026470588235294108,
-     "reactive_capability_curve": false,
-     "rx": 0.42,
-     "scaling": 1.0,
-     "sn_mva": 0.004411764705882352,
-     "type": "motor"
     }
    },
    "switch": {
@@ -534,6 +531,24 @@
      "type": "wye"
     }
    },
+   "motor": {
+    "0": {
+     "__element": "0,12",
+     "bus": "N[(0, 11):1|(0, 12):0]",
+     "cos_phi": 0.8,
+     "cos_phi_n": 0.8,
+     "efficiency_n_percent": 85.0,
+     "efficiency_percent": 85.0,
+     "in_service": true,
+     "loading_percent": 100.0,
+     "lrc_pu": 7.0,
+     "name": "M3",
+     "pn_mech_mw": 0.003,
+     "rx": 0.42,
+     "scaling": 1.0,
+     "vn_kv": 0.415
+    }
+   },
    "sgen": {
     "0": {
      "__element": "0,2",
@@ -550,30 +565,9 @@
      "p_mw": 0.015,
      "q_mvar": 0.002,
      "reactive_capability_curve": false,
-     "rx": "NaN",
      "scaling": 1.0,
      "sn_mva": 0.015132745950421555,
      "type": "wye"
-    },
-    "1": {
-     "__element": "0,12",
-     "bus": "N[(0, 11):1|(0, 12):0]",
-     "controllable": false,
-     "current_source": true,
-     "curve_style": "NaN",
-     "id_q_capability_characteristic": "NaN",
-     "in_service": true,
-     "k": 7.0,
-     "max_q_mvar": "NaN",
-     "min_q_mvar": "NaN",
-     "name": "M3",
-     "p_mw": -0.003529411764705882,
-     "q_mvar": -0.0026470588235294108,
-     "reactive_capability_curve": false,
-     "rx": 0.42,
-     "scaling": 1.0,
-     "sn_mva": 0.004411764705882352,
-     "type": "motor"
     }
    },
    "switch": {

@@ -78,7 +78,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "epr_v": {
    "alter_structure": false,
@@ -94,7 +94,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "i_e_ka": {
    "alter_structure": false,
@@ -110,7 +110,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.989947689026343
+   "value": 2.990194500095636
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -126,7 +126,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.98994768902635
+   "value": 2.990194500095643
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -158,7 +158,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 9.724221926070523
+   "value": 9.724436185093223
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -190,7 +190,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.577336465341935
+   "value": 15.579319810684066
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -368,7 +368,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1.764182488183673e-12
+   "value": 1.7697225620109987e-12
   },
   "epr_v": {
    "alter_structure": false,
@@ -416,7 +416,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 20.023035780338432
+   "value": 20.09234924595035
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -448,7 +448,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 19.64030338017301
+   "value": 19.64172403363416
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -480,7 +480,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 43.44187442124081
+   "value": 43.48894012666998
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -512,7 +512,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -674,7 +674,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.98994768902635
+   "value": 2.990194500095643
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -706,7 +706,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 9.724221926070523
+   "value": 9.724436185093223
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -738,7 +738,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.577336465341935
+   "value": 15.579319810684066
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -916,7 +916,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.013730106844598
+   "value": 17.0671584349804
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -948,7 +948,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.939176005334478
+   "value": 18.941930159582725
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -980,7 +980,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.98974043348668
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1012,7 +1012,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -1174,7 +1174,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8518679245719969
+   "value": 0.8519110003065294
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1206,7 +1206,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.3457107578506475
+   "value": 5.32318536092936
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1238,7 +1238,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.768195685466281
+   "value": 7.735853675814143
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1270,7 +1270,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.9476890263395
+   "value": 2990.194500095632
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -1432,7 +1432,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.7329285458537524
+   "value": 0.7329598440838081
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1464,7 +1464,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.718997200881471
+   "value": 4.698453607357985
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1496,7 +1496,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 6.843404957972167
+   "value": 6.81405461390384
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1528,7 +1528,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026339
+   "value": 2990.1945000956316
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -1690,7 +1690,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.013730106844598
+   "value": 17.0671584349804
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1722,7 +1722,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.939176005334478
+   "value": 18.941930159582725
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1754,7 +1754,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.98974043348668
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1786,7 +1786,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -1948,7 +1948,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.013730106844598
+   "value": 17.0671584349804
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1980,7 +1980,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.939176005334478
+   "value": 18.941930159582725
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2012,7 +2012,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.98974043348668
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2044,7 +2044,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -2206,7 +2206,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.013730106844598
+   "value": 17.0671584349804
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2238,7 +2238,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.939176005334478
+   "value": 18.941930159582725
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2270,7 +2270,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.98974043348668
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2302,7 +2302,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -2464,7 +2464,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.013730106844598
+   "value": 17.0671584349804
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2496,7 +2496,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.939176005334478
+   "value": 18.941930159582725
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2528,7 +2528,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.94280890921575
+   "value": 38.98974043348668
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2560,7 +2560,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.947689026343
+   "value": 2990.1945000956357
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -2722,7 +2722,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1494.973844513175
+   "value": 1495.0972500478215
   },
   "epr_v": {
    "alter_structure": false,
@@ -2770,7 +2770,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.745916432444343
+   "value": 15.746851609440961
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2802,7 +2802,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.246873743431824
+   "value": 26.247090964076133
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2834,7 +2834,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 57.8218984348463
+   "value": 57.823976550875095
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3012,7 +3012,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8518679245719964
+   "value": 0.8535400940243087
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -3044,7 +3044,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.415715078662728
+   "value": 5.401913782021392
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -3076,7 +3076,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.867196745383443
+   "value": 7.8713343833249505
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3108,7 +3108,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.9476890263436
+   "value": 2990.194500095636
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -3270,7 +3270,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8518679245719964
+   "value": 0.8535400940243087
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -3302,7 +3302,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.415715078662728
+   "value": 5.401913782021392
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -3334,7 +3334,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.867196745383443
+   "value": 7.8713343833249505
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3366,7 +3366,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.9476890263436
+   "value": 2990.194500095636
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -3528,7 +3528,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8518679245719964
+   "value": 0.8535400940243087
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -3560,7 +3560,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.415715078662728
+   "value": 5.401913782021392
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -3592,7 +3592,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.867196745383443
+   "value": 7.8713343833249505
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3624,7 +3624,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 2989.9476890263436
+   "value": 2990.194500095636
   },
   "unbalance_perc": {
    "alter_structure": false,
