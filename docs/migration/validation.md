@@ -3039,3 +3039,42 @@ Stored-file changes only; no result value moves. Replaced only the files
 
 After the update: compare 19/19 identical; `tests/test_baseline.py` and
 `tests/services/test_analysis_reports.py` 71 passed, 14 skipped.
+
+## 2026-12-16 — Network searches with parallel elements: run time (C23 follow-up)
+
+Stabilisation review of the earthing module. The C23 searches walked
+edge paths, whose number doubles at each pair of parallel elements in
+series. Constructed chain of parallel cable pairs: 14 pairs, one
+upstream search 1.6 s (old simple graph: 1 ms). The searches now walk
+node paths and look at every element between two nodes: 1 ms at 14
+pairs; `test_parallel_pairs_in_series_do_not_multiply_the_paths` (20
+pairs, both cables of each pair found) runs in milliseconds.
+
+- Analysis run time, this code against 29290e2 (before C23): sample
+  2.78 / 3.24 s, kerala 1.14 / 1.31 s, cov_earth_topology 1.56 /
+  1.65 s, cov_earthing 1.57 / 1.58 s, cov_radial_lv 1.43 / 1.41 s,
+  many_sheets 1.27 / 1.26 s; earthing rules at most 0.04 s.
+- Baseline capture and compare: 19/19 identical; `pixi run -e test test`
+  1045 passed, 14 skipped, 24 xfailed.
+
+## 2026-12-16 — Earthing module stabilisation review
+
+- Return path solver checked against an independent two-layer solve
+  (scratch scripts, not in the repository). One source per zone: exact.
+  Several sources: the correction is worked out with ideal sources, error
+  0.00-0.8 % on realistic cases, 2.7 % on an extreme one (backlog C31).
+  Lines with *parallel* > 1 divide the shared earth path by the number
+  of circuits: under 1 % on short LV feeders, up to 14 % on the loop and
+  13 % on the EPR for 2 km MV circuits (backlog C30). No result changed.
+- Frontend: `npm run check` passed (EngineeringUI browser tests need the
+  pinned Chromium headless shell, run against a local link to the
+  installed one: 272 passed); `npm run build` and `npm run
+  build-storybook` passed. `npm run e2e` with this container's Chromium:
+  30 passed, 3 failed. *Help and about* needs gelectrical.readthedocs.io,
+  blocked by this container's network. `labels.spec.ts` (two tests) finds
+  labels up to 0.65 drawing units past their boxes; no schematic, scene or
+  font code changed since b860cd4, when it passed with the pinned
+  Chromium, so this is the browser build here (not proven on the pinned
+  one in this container).
+- Earth networks dialog and the generic line inspector (return
+  conductor fields) checked in the light and dark themes.

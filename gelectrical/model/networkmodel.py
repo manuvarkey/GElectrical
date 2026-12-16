@@ -61,6 +61,23 @@ def edge_elements(graph, u, v):
     return [edges[k] for k in sorted(edges)]
 
 
+def node_graph(graph):
+    """Simple graph with the nodes and node pairs of a network multigraph,
+    cached on it. Path searches run on it: on the multigraph every
+    combination of parallel elements would be a path of its own, which
+    grows as 2**n with n parallel pairs in series. The searches then look
+    at all the elements of each node pair together (:func:`edge_elements`)."""
+    import networkx as nx  # lazy: keeps networkx off the backend start path
+    # Keyed by the graph object and its size: a copy shares the attribute
+    # dictionary entry, and the graphs are not edited once built
+    key = (id(graph), graph.number_of_nodes(), graph.number_of_edges())
+    cached = graph.graph.get('node_graph')
+    if cached is None or cached[0] != key:
+        cached = (key, nx.Graph(graph))
+        graph.graph['node_graph'] = cached
+    return cached[1]
+
+
 class NetworkModel:
     """Class for modelling a Network"""
 
@@ -316,7 +333,7 @@ class NetworkModel:
             graph = self.graph
         # Search in a path from gnode1 to gnode2
         try:
-            simple_paths = nx.all_simple_paths(graph, gnode1, gnode2)
+            simple_paths = nx.all_simple_paths(node_graph(graph), gnode1, gnode2)
             result = set(itertools.chain(*simple_paths))
             return result
         except nx.NodeNotFound:
@@ -339,7 +356,7 @@ class NetworkModel:
         search_set = [source_node] if source_node else graph_source_nodes
         for source in search_set:
             try:
-                simple_paths = nx.all_simple_paths(graph, g0, source)
+                simple_paths = nx.all_simple_paths(node_graph(graph), g0, source)
                 paths_comb = set(itertools.chain(*simple_paths))
             except nx.NodeNotFound:
                 continue
@@ -366,30 +383,40 @@ class NetworkModel:
         # If source node, return null
         if element.code in constants.SUPPLY_ELEMENT_CODES:
             return results
-        # Search in a path from g0 to all sources
+        # Search in a path from g0 to all sources. Node paths; at each node
+        # pair every element in parallel is looked at (see _first_matches)
         for source in graph_source_nodes:
             try:
-                # Edge paths: each parallel element is a path of its own
-                for path in nx.all_simple_edge_paths(graph, gnodes[0], source):  # For all elements in path
-                    for u, v, ekey_check in path:
+                for path in nx.all_simple_paths(node_graph(graph), gnodes[0], source):
+                    for u, v in zip(path, path[1:]):
                         e_pair = (u, v)
-                        element_check = self.base_elements[ekey_check]
                         # Case 1 - 1 node load elements; break as cannot be upstream
                         if set(e_pair) & self.graph_sink_nodes:
                             break
                         # Case 2 - 1 node supply elements; no need to check if current element
-                        elif set(e_pair) & graph_source_nodes:
-                            if (codes is None) or (element_check.code in codes):
-                                results[ekey_check] = element_check
-                                break
-                        # Case 3 - 2+ node elements; check if same as current element
-                        elif not set(e_pair).issubset(set(gnodes)):
-                            if (codes is None) or (element_check.code in codes):
-                                results[ekey_check] = element_check
+                        # Case 3 - 2+ node elements; skip the element's own node pair
+                        elif set(e_pair) & graph_source_nodes or not set(e_pair).issubset(set(gnodes)):
+                            if self._first_matches(graph, u, v, codes, results):
                                 break
             except nx.NodeNotFound:
                 continue
         return results
+
+    def _first_matches(self, graph, u, v, codes, results):
+        """Add the elements of ``codes`` (all if None) between ``u`` and
+        ``v`` to ``results``. Returns True if the search stops here: every
+        element of the pair matched. Where one in parallel does not match
+        (a closed bypass switch across a breaker), a route continues past
+        it, so the search goes on. This gives the same result as following
+        each parallel element as a path of its own."""
+        data = edge_elements(graph, u, v)
+        matched = 0
+        for item in data:
+            element = self.base_elements[item['key']]
+            if codes is None or element.code in codes:
+                results[item['key']] = element
+                matched += 1
+        return matched == len(data)
 
     def get_downstream_element(self, ekey, codes=None, ignore_disabled=True):
         import networkx as nx  # lazy: keeps networkx off the backend start path
@@ -428,27 +455,19 @@ class NetworkModel:
                 start_gnodes = [gnode for gnode in gnodes if gnode not in upstream_nodes]
             for start_gnode in start_gnodes:
                 try:
-                    # Edge paths: each parallel element is a path of its own
-                    for path in nx.all_simple_edge_paths(graph, start_gnode, self.graph_sink_nodes):
-                        path_nodes = set(itertools.chain(*((u, v) for u, v, _k in path)))
+                    # Node paths; every element in parallel is looked at
+                    for path in nx.all_simple_paths(node_graph(graph), start_gnode, self.graph_sink_nodes):
                         # If path shares nodes with upstream skip path
-                        if not(path_nodes & upstream_nodes):
-                            for u, v, ekey_check in path:
+                        if not(set(path) & upstream_nodes):
+                            for u, v in zip(path, path[1:]):
                                 e_pair = (u, v)
-                                element_check = self.base_elements[ekey_check]
                                 # Case 1 - 1 node source elements; break as cannot be downstream
                                 if set(e_pair) & graph_source_nodes:
                                     break
                                 # Case 2 - 1 node load elements; no need to check if current element
-                                elif set(e_pair) & self.graph_sink_nodes:
-                                    if (codes is None) or (element_check.code in codes):
-                                        results[ekey_check] = element_check
-                                        break
-                                # Case 3 - 2+ node elements; check if same as current element
-                                elif not set(e_pair).issubset(set(gnodes)):
-                                    # Add element and break path if <codes not specified> or <code matches>
-                                    if (codes is None) or (element_check.code in codes):
-                                        results[ekey_check] = element_check
+                                # Case 3 - 2+ node elements; skip the element's own node pair
+                                elif set(e_pair) & self.graph_sink_nodes or not set(e_pair).issubset(set(gnodes)):
+                                    if self._first_matches(graph, u, v, codes, results):
                                         break
                 except nx.NodeNotFound:
                     continue
@@ -467,7 +486,7 @@ class NetworkModel:
         upstream_nodes = set()
         for source in graph_source_nodes:
             try:
-                simple_paths = nx.all_simple_paths(graph, gnode, source)
+                simple_paths = nx.all_simple_paths(node_graph(graph), gnode, source)
                 paths_comb = set(itertools.chain(*simple_paths))
             except nx.NodeNotFound:
                 continue
@@ -532,19 +551,28 @@ class NetworkModel:
         own_nodes = set(gnodes)
         for source in sources:
             try:
-                # Edge paths: each parallel element is a path of its own
-                paths = list(nx.all_simple_edge_paths(graph, gnodes[0], source))
+                paths = list(nx.all_simple_paths(node_graph(graph), gnodes[0], source))
             except nx.NodeNotFound:
                 continue
             for path in paths:
-                for u, v, key in path:
-                    element = self.base_elements[key]
-                    # Loads and stop elements end the path
-                    if {u, v} & self.graph_sink_nodes or element.code in stop_codes:
+                for u, v in zip(path, path[1:]):
+                    # Loads end the path
+                    if {u, v} & self.graph_sink_nodes:
                         break
-                    # Skip the edges of the element itself
-                    if key != ekey and not {u, v}.issubset(own_nodes) and element.code in codes:
-                        results[key] = element
+                    # Each element in parallel: stop elements end their route,
+                    # the path goes on while one of them is not a stop element
+                    goes_on = False
+                    for item in edge_elements(graph, u, v):
+                        key = item['key']
+                        element = self.base_elements[key]
+                        if element.code in stop_codes:
+                            continue
+                        goes_on = True
+                        # Skip the edges of the element itself
+                        if key != ekey and not {u, v}.issubset(own_nodes) and element.code in codes:
+                            results[key] = element
+                    if not goes_on:
+                        break
         return results
 
     def get_check_nodes(self, ekey):

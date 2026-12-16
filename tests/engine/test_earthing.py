@@ -675,3 +675,24 @@ def test_zones_cut_only_the_transformer_of_a_parallel_pair():
         net.model.build_graph_model()
         zone = next(nodes for nodes in net.model.zones() if 1 in nodes)
         assert 2 in zone
+
+
+def test_parallel_pairs_in_series_do_not_multiply_the_paths():
+    # 20 stages of two cables in parallel: 2**20 element combinations. The
+    # searches walk node paths and look at the parallel elements together.
+    import time
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    for i in range(20):
+        net.add(new('element_circuitbreaker', ref='Q%d' % i), 2*i + 1, 2*i + 2)
+        net.add(new('element_line_cable', ref='Wa%d' % i), 2*i + 2, 2*i + 3)
+        net.add(new('element_line_cable', ref='Wb%d' % i), 2*i + 2, 2*i + 3)
+    load = net.add(new('element_load', ref='X1'), 41)
+    model = net.model
+    model.build_graph_model()
+    start = time.perf_counter()
+    lines = model.get_upstream_elements(load, constants.LINE_ELEMENT_CODES)
+    nearest = model.get_upstream_element(load, constants.LINE_ELEMENT_CODES)
+    assert len(lines) == 40
+    assert {model.base_elements[k].fields['ref']['value'] for k in nearest} == {'Wa19', 'Wb19'}
+    assert time.perf_counter() - start < 2

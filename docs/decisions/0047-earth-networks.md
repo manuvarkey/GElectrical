@@ -984,8 +984,14 @@ flow, unbalanced load flow and short-circuit results as one element with
   service or the open switching device; before, it removed the node pair,
   so an open bypass switch across a breaker cut everything downstream and
   the protection checks there were skipped.
-- The upstream and downstream element searches walk edge paths
-  (`nx.all_simple_edge_paths`), so each element in parallel is found.
+- The upstream and downstream element searches walk node paths on a
+  simple-graph view of the multigraph (`node_graph`, cached per graph)
+  and look at every element between each pair of nodes on the path, so
+  each element in parallel is found. Walking edge paths instead
+  (`nx.all_simple_edge_paths`) multiplies the paths by two at each pair
+  of parallel elements: with 14 such pairs in series one search took
+  1.6 s instead of 1 ms (found in the stabilisation review; a regression
+  test with 20 pairs in series runs in milliseconds).
 - `zone_graph` cuts only the transformer edges; the PEN search of rule
   E-22 (`_neutral_node`) and the switched-node search of the substation
   (`_switched_nodes`) look at every element between two nodes. The v1
