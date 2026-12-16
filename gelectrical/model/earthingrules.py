@@ -21,7 +21,7 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-24 of the electrical rules check (ADR 0037 to 0039,
+"""Earthing rules E-01 to E-25 of the electrical rules check (ADR 0037 to 0039,
 0043, 0045, 0047).
 
 The rules are ordinary expression rules of ``rulescheck`` (see
@@ -83,13 +83,15 @@ E23_TT = ('Declared TN, but the exposed parts here reach the source neutral only
 E24 = ('Supply grid at the transformer HV terminal with no cable or overhead line data between them:'
        ' the grid neutral counts as earthed inside the substation, so the earth potential rise here is'
        ' too low. Draw the supply cable or line (E-24)')
+E25 = ('Spacing between parallel circuits not given: their coupling through the earth they share is left out,'
+       ' so the earth fault current may be too high and the earth potential rise wrong (E-25)')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, NO_RETURN,
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, NO_RETURN,
                            NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
@@ -198,6 +200,12 @@ E23_TT: ('False',
 # substation (C20). The transformers are listed; the analysis is unchanged.
 E24: ('False',
       (['element_transformer', 'element_transformer3w'], 'g.grid_inside_substation', 'all'),
+      ('constant', 0)),
+# E-25: a line with circuits in parallel and an earth path, without the
+# spacing between the circuits (backlog C30). The lines are listed; their
+# coupling through the earth is left out.
+E25: ('False',
+      (constants.LINE_ELEMENT_CODES, 'g.circuit_spacing_missing', 'all'),
       ('constant', 0)),
 # A node whose return conductors reach no electrode and no source has no
 # earth return path: its L-G current is 0 (ADR 0043 decision 6). The
@@ -474,6 +482,13 @@ def _grid_inside_substation(data, ekey, view):
     return voltage is not None and voltage > LV_LIMIT_KV
 
 
+def _circuit_spacing_missing(data, ekey, view):
+    """E-25: True for an in-service line with circuits in parallel and an
+    earth path, whose spacing between circuits is not given"""
+    element = _element(data, ekey)
+    return bool(element.fields['in_service']['value'] and element.circuit_spacing_missing())
+
+
 def _worked_out_mismatch(data, ekey, view):
     """E-23: for a busbar at an LV node, the system the earth connections
     give ('TN' or 'TT') where it differs from the declared TN or TT system;
@@ -533,6 +548,7 @@ VIEW_VALUES = {
     'pen_feeds_tn_c': _pen_feeds_tn_c,
     'worked_out_mismatch': _worked_out_mismatch,
     'grid_inside_substation': _grid_inside_substation,
+    'circuit_spacing_missing': _circuit_spacing_missing,
     'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
     'neutral_without_network': lambda d, k, v: _neutral_without_network(d, k),
     # Minimum L-G current (kA) of a fault onto the line's return conductor

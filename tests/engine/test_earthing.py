@@ -468,6 +468,31 @@ def test_e24_silent_with_a_supply_line_or_an_isolated_grid_neutral():
     assert er.E24 not in result
 
 
+def test_e25_parallel_circuits_without_spacing():
+    # Two circuits with an earth path and no spacing between them (C30)
+    line = new('element_line_custom', ref='WH', laying_type=OH_EARTH_RETURN, length_km=2, parallel=2)
+    result, _t1 = grid_supply(line)
+    assert result[er.E25]['fail'] == {line_key(result, er.E25)}
+    assert result[er.E25]['level'] == er.WARNING
+    line.set_text_field_value('circuit_spacing_m', 3)
+    result, _t1 = grid_supply(line)
+    assert er.E25 not in result
+
+
+def test_e25_silent_for_one_circuit_or_no_earth_path():
+    result, _t1 = grid_supply(new('element_line_custom', ref='WH', laying_type=OH_EARTH_RETURN, length_km=2))
+    assert er.E25 not in result
+    # A generic line without return conductor data has no earth path
+    result, _t1 = grid_supply(new('element_line', ref='WH', length_km=2, parallel=2))
+    assert er.E25 not in result
+
+
+def line_key(result, caption):
+    """The one element listed by a rule"""
+    (key,) = result[caption]['fail']
+    return key
+
+
 # Disconnection time limits (ADR 0037 section 3)
 
 @pytest.mark.parametrize('system, vn_kv, i_n, supply, limit', [

@@ -3078,3 +3078,37 @@ pairs, both cables of each pair found) runs in milliseconds.
   one in this container).
 - Earth networks dialog and the generic line inspector (return
   conductor fields) checked in the light and dark themes.
+
+## 2026-12-16 — networkx in the earthing code (refactor, no result change)
+
+`returnpath.py`, `earthnetworks.py` and rule E-15's substation search use
+`networkx.utils.UnionFind`, connected components and multi-source
+shortest paths in place of their own union-find, search and link-closure
+loops (50 lines fewer). The nodal equations keep a fixed order.
+
+- Baseline capture and compare (worktree at 46edeb6): 19/19 identical.
+- `pytest tests` at 46edeb6: 1045 passed, 14 skipped, 24 xfailed.
+
+## 2026-12-16 — Parallel circuits share the earth path (C30, ADR 0049)
+
+- New tests: mutual impedance at the geometric mean distance; two
+  circuits against the four conductors joined in parallel (exact);
+  coupled sections of the IEC cable, the custom cable and the generic
+  line keep the metallic loop and gain (n-1)/n*Z_m; earth return lines
+  gain 3*(n-1)*Z_m in Z0 and (n-1)/n*Z_m*L in the loop; field shown only
+  for parallel circuits; rule E-25. `pytest tests/engine`: 757 passed.
+- Constructed cases (ADR 0049 Results): screened 11 kV cable 2 x 2 km,
+  Ik1 max 6.9836 -> 6.9823 kA, EPR 152.8 -> 151.6 V; LV 3 x 0.3 km with a
+  1 Ohm electrode, EPR 150.5 -> 147.3 V; overhead 2 x 5 km earth return,
+  Ik1 max 1.6472 -> 1.4353 kA, min 1.1153 -> 0.9920 kA, EPR 1647 ->
+  1435 V.
+- Stored projects: spacing 0 everywhere, no value moves. With 0.1 m
+  entered on their parallel lines (sample W2-W4, kerala W2,
+  edge/unusual_values W2) still no value moves: those zones have no
+  electrode, so no current returns through the earth.
+- Baseline compare: 15 projects differ in stored fields only
+  (`circuit_spacing_m` in model, d8 and undo files), report rows
+  (*Spacing between parallel circuits 0 m* on parallel lines) and the
+  E-25 warning (sample W2-W4, kerala W2, edge/unusual_values W2); no
+  result value differs. Baseline not updated: pending owner approval.
+- Inspector field and tooltip checked in the light and dark themes.

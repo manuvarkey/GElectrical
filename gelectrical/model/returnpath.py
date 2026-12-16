@@ -159,7 +159,8 @@ def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, par
     follow from the phase resistance and the phase to return distance, and
     Z_ss is chosen so that Z_cc - 2*Z_cs + Z_ss = Z_m. That way the model
     gives pandapower's loop back when there are no electrodes. Parallel
-    circuits divide the impedances (the coupling between them is ignored)."""
+    circuits divide the impedances; the line adds the coupling between
+    them through the earth (:func:`with_parallel_mutual`)."""
     r_e = earth_resistance_per_km(f_hz)
     depth = earth_return_depth(rho_ohm_m, f_hz)
     r_c = max(math.sqrt(max(s_ph_mm2, 0)/math.pi), 0.5)/1000
@@ -176,6 +177,35 @@ def earth_coupling_per_km(f_hz, rho_ohm_m, d_mm):
     distance ``d_mm``, both with earth return: Re + j*omega*mu_0/(2*pi)*ln(De/d)"""
     depth = earth_return_depth(rho_ohm_m, f_hz)
     return complex(earth_resistance_per_km(f_hz), reactance_per_km(f_hz, depth, max(d_mm, 0.5)/1000))
+
+
+def parallel_mutual_per_km(f_hz, rho_ohm_m, parallel, spacing_m):
+    """Earth coupling Z_m (Ohm/km) between the circuits of a line with
+    ``parallel`` circuits side by side in a row, ``spacing_m`` apart
+    (backlog C30). 0 for one circuit or when the spacing is not given.
+
+    The circuits share one earth path, so each is coupled to the others
+    through the earth: Z_m = Re + j*omega*mu_0/(2*pi)*ln(De/d) (Carson,
+    IEC 60909-3), with d the geometric mean distance between the circuits
+    (s for two, 1.26*s for three in a row). Within the distance between
+    circuits the phase and the return conductor of a circuit are at about
+    the same place, so one Z_m serves all four mutual terms."""
+    if parallel <= 1 or spacing_m <= 0:
+        return 0j
+    gaps = [j - i for i in range(parallel) for j in range(i + 1, parallel)]
+    gmd = spacing_m*math.exp(sum(math.log(g) for g in gaps)/len(gaps))
+    return earth_coupling_per_km(f_hz, rho_ohm_m, gmd*1000)
+
+
+def with_parallel_mutual(section, z_mutual, parallel):
+    """``section`` (n circuits together) with the coupling between the
+    circuits added: (n-1)/n * Z_m to Z_cc, Z_cs and Z_ss, ``z_mutual`` the
+    Z_m of the whole length (Ohm). The metallic loop
+    Z_cc - 2*Z_cs + Z_ss does not change; only the shared earth path does."""
+    if not z_mutual or parallel <= 1 or section.kind != COUPLED:
+        return section
+    z = z_mutual*(parallel - 1)/parallel
+    return Section(COUPLED, section.z_cc + z, section.z_ss + z, section.z_cs + z)
 
 
 def section_from_split(z_ph_per_km, z_pe_per_km, d_mm, length_km, f_hz, rho_ohm_m):

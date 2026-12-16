@@ -33,6 +33,9 @@ def print_model_field_dict(program_state):
 LINE_SOIL_RESISTIVITY = """Earth resistivity along the route of this line, for its earth return.
 0: project value"""
 
+LINE_CIRCUIT_SPACING = """Distance between neighbouring parallel circuits laid side by side, for their coupling through the earth they share.
+0: not given (the coupling is left out)"""
+
 
 # Neutral earthing of a source winding (suffix '', '_mv' or '_lv')
 def source_neutral_tooltips(suffix='', impedance=False):
@@ -294,6 +297,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_line': {
+'circuit_spacing_m': LINE_CIRCUIT_SPACING,
 'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
@@ -331,6 +335,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'x0e_ohm_per_km': 'Zero sequence reactance with earth return, worked out from D and the earth resistivity',
 },
 'element_line_cable': {
+'circuit_spacing_m': LINE_CIRCUIT_SPACING,
 'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',
@@ -391,6 +396,7 @@ returns through that board's electrode""",
 'ext_cpe_sc_current_rating': 'Short-Circuit current rating of external ciruit protective earthing conductor',
 },
 'element_line_custom': {
+'circuit_spacing_m': LINE_CIRCUIT_SPACING,
 'soil_resistivity': LINE_SOIL_RESISTIVITY,
 'ref': '',
 'name': '',

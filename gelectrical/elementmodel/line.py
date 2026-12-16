@@ -78,6 +78,11 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
                                                             selection_list=['Over Head','Under Ground']),
                        'parallel':      self.get_field_dict('int', '# Parallel Lines', '', 1,
                                                             alter_structure=True),
+                       # Spacing of the parallel circuits, for their coupling
+                       # through the earth (backlog C30). 0 = not given: the
+                       # coupling is left out and rule E-25 warns.
+                       'circuit_spacing_m': self.get_field_dict('float', 'Spacing between parallel circuits', 'm',
+                                                                0, alter_structure=True),
                        'length_km':     self.get_field_dict('float', 'Length', 'km', 0.1),
                        'conductor_material': self.get_field_dict('str', 'Conductor material', '', 
                                                                 self.conductor_materials[0], 
@@ -130,6 +135,7 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
                                                               alter_structure=True)
         self.update_soil_resistivity_field()
+        self.update_circuit_spacing_field()
         if self.code == Line.code:
             self.add_return_conductor_fields()
         if calculate:
@@ -188,6 +194,45 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         """Show the earth resistivity where the line may have its own.
         Also run after loading, as files store the shown state."""
         self.fields['soil_resistivity']['status_enable'] = self.has_own_earth_resistivity()
+
+    def update_circuit_spacing_field(self):
+        """Show the spacing between circuits on a line with more than one
+        circuit (not on bus trunking, which has no parallel runs)"""
+        self.fields['circuit_spacing_m']['status_enable'] = (self.fields['parallel']['status_enable']
+                                                             and self.fields['parallel']['value'] > 1)
+
+    def parallel_circuits(self):
+        """Number of circuits in parallel (at least 1)"""
+        return max(self.fields['parallel']['value'], 1)
+
+    def earth_coupled(self):
+        """True if the line's fault loop has an earth path (a return
+        conductor coupled with the earth, or an earth return). A generic line
+        without return conductor data has none."""
+        if self.code == Line.code:
+            return self.has_return_data()
+        return True
+
+    def circuit_spacing_missing(self):
+        """Rule E-25: True for a line with circuits in parallel and an earth
+        path whose spacing between circuits is not given"""
+        return (self.fields['circuit_spacing_m']['status_enable'] and self.earth_coupled()
+                and self.fields['circuit_spacing_m']['value'] <= 0)
+
+    def parallel_mutual_per_km(self, f_hz, rho_ohm_m):
+        """Earth coupling Z_m (Ohm/km) between the parallel circuits, 0 when
+        there is one circuit or the spacing is not given (backlog C30).
+        ``rho_ohm_m`` is the project value; the line's own replaces it."""
+        from ..model.returnpath import parallel_mutual_per_km
+        spacing = self.fields['circuit_spacing_m']['value'] if self.fields['circuit_spacing_m']['status_enable'] else 0
+        return parallel_mutual_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.parallel_circuits(), spacing)
+
+    def with_parallel_mutual(self, section, f_hz, rho_ohm_m):
+        """``section`` of all the circuits with their coupling through the
+        earth added (backlog C30)"""
+        from ..model.returnpath import with_parallel_mutual
+        z_mutual = self.parallel_mutual_per_km(f_hz, rho_ohm_m)*self.fields['length_km']['value']
+        return with_parallel_mutual(section, z_mutual, self.parallel_circuits())
 
     def soil_resistivity(self, project_rho):
         """Earth resistivity (Ohm.m) for the earth return of this line: its
@@ -331,12 +376,23 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         models: R0g, X0g as entered or worked out by the line type. A generic
         line whose return conductor is not connected at both ends returns
         through earth: its earth return Z0 = Z1 + 3*Z_cs at the distance D,
-        as for bus trunking (ADR 0047 2d, 2e)."""
+        as for bus trunking (ADR 0047 2d, 2e). With circuits in parallel, an
+        earth return includes their coupling through the earth (C30)."""
         r = self.sc_resistances()
         if self.has_return_data() and self.return_bonding() != 'both':
             z_0 = self.earth_return_z0_per_km()
-            return z_0.real, z_0.imag
-        return r['r0g'], self.fields['x0g_ohm_per_km']['value']
+        else:
+            z_0 = complex(r['r0g'], self.fields['x0g_ohm_per_km']['value'])
+        # Earth return with circuits in parallel: pandapower divides Z0 by
+        # the number of circuits n, but they share one earth path. The
+        # coupling between them adds 3*(n-1)*Z_m to the Z0 of each circuit,
+        # so that the n circuits give Z0/n + 3*(n-1)/n*Z_m (backlog C30).
+        if self.earth_return() and self.earth_coupled():
+            n = self.parallel_circuits()
+            f_hz = self._project_value('Simulation', 'grid_frequency', 50)
+            rho = self._project_value('Earthing', 'soil_resistivity', 100)
+            z_0 += 3*(n - 1)*self.parallel_mutual_per_km(f_hz, rho)
+        return z_0.real, z_0.imag
 
     def earth_return_z0_per_km(self):
         """Earth return zero sequence (Ohm/km, 20 degC) of the generic line
@@ -390,12 +446,14 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
             return Section(PHASE, self.loop_impedance(case))
         if self.return_bonding() != 'both':
             return Section(EARTH, self.loop_impedance(case))
-        # Parallel circuits divide every impedance of the section
+        # Parallel circuits divide every impedance of the section, and are
+        # coupled to each other through the earth they share (C30)
         z_ph, z_ret = self.return_split_per_km(case)
-        n = max(self.fields['parallel']['value'], 1)
+        n = self.parallel_circuits()
         section = section_from_split(z_ph, z_ret, self.fields['return_distance_mm']['value'],
                                      self.fields['length_km']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
-        return Section(section.kind, section.z_cc/n, section.z_ss/n, section.z_cs/n)
+        section = Section(section.kind, section.z_cc/n, section.z_ss/n, section.z_cs/n)
+        return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
     def return_bonding(self):
         """Where the metallic return conductor is connected (ADR 0046):
@@ -437,6 +495,8 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         ElementModel.set_text_field_value(self, code, value)
         if code == 'type':
             self.update_soil_resistivity_field()
+        if code == 'parallel':
+            self.update_circuit_spacing_field()
         if not self.model_loading:
             self.calculate_parameters()
 
@@ -444,6 +504,7 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.calculate_parameters()
 
     def calculate_parameters(self):
+        self.update_circuit_spacing_field()
         if 'return_distance_mm' in self.fields:
             self.update_return_fields()
         self.calculate_damage_curve()
@@ -952,8 +1013,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
         else:  # Armour (3), armour with external CPE (5)
             d_cs = r_bundle + 2
-        return section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
-                                 self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
+        section = section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
+                                    self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
+        # Step 3: coupling between parallel circuits through the earth (C30)
+        return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
     def has_pen(self):
         """True when the neutral core is the protective conductor (CPE
@@ -979,6 +1042,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
+        self.update_circuit_spacing_field()
         Sph = self.fields['conductor_cross_section']['value']
         L = self.fields['length_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
@@ -1503,10 +1567,12 @@ Use this element for overhead lines where parameters of the line are not known b
 
         # Step 3: coupled section from the loop per km of one circuit
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
-        return section_from_loop(z_m*max(self.fields['parallel']['value'], 1)/max(self.fields['length_km']['value'], 1e-9),
-                                 self.sc_resistances()['r']*k_t, self.fields['conductor_cross_section']['value'], d_cs,
-                                 self.fields['length_km']['value'], self.fields['parallel']['value'],
-                                 f_hz, self.soil_resistivity(rho_ohm_m))
+        section = section_from_loop(z_m*max(self.fields['parallel']['value'], 1)/max(self.fields['length_km']['value'], 1e-9),
+                                    self.sc_resistances()['r']*k_t, self.fields['conductor_cross_section']['value'],
+                                    d_cs, self.fields['length_km']['value'], self.fields['parallel']['value'],
+                                    f_hz, self.soil_resistivity(rho_ohm_m))
+        # Step 4: coupling between parallel circuits through the earth (C30)
+        return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
     def earth_return(self):
         """True if the earth fault current returns through earth only
@@ -1568,6 +1634,7 @@ Use this element for overhead lines where parameters of the line are not known b
             
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
+        self.update_circuit_spacing_field()
         # Get field values
         f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
         Sph = self.fields['conductor_cross_section']['value']
@@ -1894,6 +1961,7 @@ Creates a bus trunking element with known parameters.
 
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
+        self.update_circuit_spacing_field()
         self.fields['return_conductor']['status_enable'] = self.has_dimensions()
         r_1 = self.fields['r_ohm_per_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']

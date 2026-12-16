@@ -665,3 +665,87 @@ def test_links_from_storage_drop_invalid_entries():
              {'uid': 'L5', 'a': 'N1'}]                            # incomplete
     links = earthnetworks.links_from_storage(items, networks)
     assert list(links) == ['L1'] and links['L1']['x_ohm'] == 0.2
+
+
+# Parallel circuits share the earth path (backlog C30)
+
+def _grouped(z_circuits, groups):
+    """Impedance matrix of conductors connected in parallel at both ends:
+    ``groups`` lists the conductor indices of each group"""
+    a = np.zeros((len(z_circuits), len(groups)))
+    for k, members in enumerate(groups):
+        a[members, k] = 1
+    return np.linalg.inv(a.T @ np.linalg.inv(z_circuits) @ a)
+
+
+def test_parallel_mutual_uses_the_mean_distance_between_circuits():
+    assert returnpath.parallel_mutual_per_km(F, RHO, 1, 0.3) == 0
+    assert returnpath.parallel_mutual_per_km(F, RHO, 2, 0) == 0
+    assert returnpath.parallel_mutual_per_km(F, RHO, 2, 0.3) == returnpath.earth_coupling_per_km(F, RHO, 300)
+    # Three in a row: distances s, s and 2s, geometric mean 2**(1/3)*s
+    assert returnpath.parallel_mutual_per_km(F, RHO, 3, 0.3) == pytest.approx(
+        returnpath.earth_coupling_per_km(F, RHO, 300*2**(1/3)), rel=1e-12)
+
+
+def test_two_coupled_circuits_match_the_conductors_joined_in_parallel():
+    # Two identical circuits (phase, return) coupled through the earth at
+    # spacing s: joining the phases and the returns gives Z/2 + Z_m/2
+    z = np.array([[Z_CC, Z_CS], [Z_CS, Z_SS]])
+    z_m = returnpath.earth_coupling_per_km(F, RHO, 300)*0.03
+    full = np.block([[z, np.full((2, 2), z_m)], [np.full((2, 2), z_m), z]])
+    exact = _grouped(full, [[0, 2], [1, 3]])
+    section = returnpath.with_parallel_mutual(Section(COUPLED, Z_CC/2, Z_SS/2, Z_CS/2), z_m, 2)
+    assert np.array([[section.z_cc, section.z_cs], [section.z_cs, section.z_ss]]) == pytest.approx(exact, rel=1e-12)
+
+
+@pytest.mark.parametrize('make', [
+    lambda **v: new('element_line_cable', conductor_cross_section=16, length_km=0.5,
+                    cpe='As an additional core\nin cable/ conduit', cpe_cross_section=16, **v),
+    lambda **v: _custom(7, **v),
+    lambda **v: _line(return_distance_mm=30, **v),
+])
+def test_spacing_changes_the_earth_path_but_not_the_metallic_loop(make):
+    alone = make(parallel=3)
+    spaced = make(parallel=3, circuit_spacing_m=0.2)
+    assert spaced.fields['circuit_spacing_m']['status_enable']
+    assert alone.circuit_spacing_missing() and not spaced.circuit_spacing_missing()
+    z_m = returnpath.earth_coupling_per_km(F, RHO, 200*2**(1/3))*spaced.fields['length_km']['value']
+    for case in ('max', 'min'):
+        a, b = alone.return_path_section(F, RHO, case), spaced.return_path_section(F, RHO, case)
+        assert b.kind == COUPLED
+        assert b.z_loop == pytest.approx(a.z_loop, rel=1e-12)
+        assert b.z_loop == pytest.approx(spaced.loop_impedance(case), rel=1e-9)
+        assert b.z_cs - a.z_cs == pytest.approx(z_m*2/3, rel=1e-9)
+    # pandapower's metallic loop is unchanged
+    assert _ground_fault_z0(spaced) == _ground_fault_z0(alone)
+
+
+@pytest.mark.parametrize('make', [
+    lambda **v: new('element_line_cable', conductor_cross_section=16, length_km=0.5, cpe='None', **v),
+    lambda **v: _custom(7, return_conductor='Not connected', **v),
+    lambda **v: _line(return_distance_mm=30, return_conductor='Not connected', **v),
+])
+def test_earth_return_of_parallel_circuits_adds_their_coupling(make):
+    alone = make(parallel=2)
+    spaced = make(parallel=2, circuit_spacing_m=0.2)
+    assert spaced.earth_return()
+    z_m = returnpath.earth_coupling_per_km(F, RHO, 200)
+    # Each circuit's Z0 for pandapower gains 3*(n-1)*Z_m
+    assert _ground_fault_z0(spaced) - _ground_fault_z0(alone) == pytest.approx(3*z_m, rel=1e-6, abs=2e-3)
+    # The loop of both circuits gains (n-1)/n*Z_m, and the section follows it
+    length = spaced.fields['length_km']['value']
+    assert spaced.loop_impedance() - alone.loop_impedance() == pytest.approx(z_m/2*length, rel=1e-6, abs=1e-3)
+    section = spaced.return_path_section(F, RHO)
+    assert section.kind == EARTH and section.z_cc == pytest.approx(spaced.loop_impedance(), rel=1e-12)
+
+
+def test_spacing_shown_only_for_parallel_circuits():
+    line = new('element_line_cable')
+    assert not line.fields['circuit_spacing_m']['status_enable']
+    line.set_text_field_value('parallel', 2)
+    assert line.fields['circuit_spacing_m']['status_enable']
+    assert not new('element_line_bus').fields['circuit_spacing_m']['status_enable']
+    # Without the field shown, the spacing is not used
+    line.set_text_field_value('circuit_spacing_m', 0.2)
+    line.set_text_field_value('parallel', 1)
+    assert line.parallel_mutual_per_km(F, RHO) == 0

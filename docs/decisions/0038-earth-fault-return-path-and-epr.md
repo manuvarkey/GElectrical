@@ -235,7 +235,8 @@ of 2026-12-08).
   2.42·(r_ph + 1 mm) + 2 mm; external CPE beside the cable). Maximum case
   at 20 °C, minimum at the end temperature (factor 1 + 0.004·(T − 20), as
   pandapower). CPE *None*: no metallic return. Parallel circuits divide the
-  section impedances (mutual coupling between them neglected).
+  section impedances (mutual coupling between them neglected; added in
+  [ADR 0049](0049-parallel-circuits-share-the-earth-path.md) from a spacing input).
 - Other lines until steps 2-3: *Line (Custom Geometry)* earth-return
   geometries and *Ground return* have no metallic return; its neutral and
   armour returns, library lines and bus trunking are a metallic return
