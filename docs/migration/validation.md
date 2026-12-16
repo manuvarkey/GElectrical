@@ -3217,3 +3217,16 @@ panel shows it under the network's row. Display only: no result changes.
   markers only.
 - Full suite (`pixi run -e test test`): 1061 passed, 14 skipped,
   24 xfailed.
+
+## 2026-12-16 — RCD at the source end for TT boards fed from TN (C22, ADR 0052)
+
+- (a) checked on the ADR 0046 test case with each return conductor
+  option: only *Connected at both ends* joins B4 to the TN protective
+  conductor, and E-23 already lists it. No new rule.
+- (b) new warning E-26. `tests/services/test_tn_tt_board.py`: 12 passed
+  (three new tests: warning with an MCB at Q1 for the three options that
+  keep B4 TT, pass with a 300 mA RCBO, not listed where E-23 applies).
+- Capture against `tests/baseline`: 19/19 identical (no project has a TT
+  board fed from TN).
+- Full suite (`pixi run -e test test`): 1064 passed, 14 skipped,
+  24 xfailed.

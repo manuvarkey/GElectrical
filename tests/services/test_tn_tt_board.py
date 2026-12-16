@@ -9,7 +9,8 @@ own 10 Ohm electrode. Checked here:
   end), and the line disconnection check that follows from it;
 * E-22 on the TT board: its neutral rises with RE in an HV earth fault;
 * E-15 on each TN board outside the substation, and no E-15 when there
-  is none.
+  is none;
+* E-26: an RCD at the source end of the TT board's incoming cable.
 """
 
 import math
@@ -21,7 +22,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
-from build_earthing_project import Builder, cable, mcb  # noqa: E402
+from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
 
 TREFOIL = 'UG cable - \n1 core with screen\nTrefoil'
 RE = 1.0
@@ -30,11 +31,13 @@ U0 = 415/math.sqrt(3)
 LINE_RULE = 'Automatic disconnection time of line < X s'
 
 
-def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, system='TN-S', board_on_re=False):
+def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, system='TN-S', board_on_re=False,
+             source_rcd=False):
     """Build the network. ``tn_board`` adds a TN sub-board B5 on a second
     feeder of B3; ``board_on_re`` puts its exposed parts on T1's substation
     earth RE in place of its own electrode. ``pen_split`` feeds W2 from B6,
-    a TN-C-S board at the end of the PEN cable W0 (T1 then TN-C)."""
+    a TN-C-S board at the end of the PEN cable W0 (T1 then TN-C).
+    ``source_rcd`` makes Q1, at the source end of W2, a 300 mA RCBO."""
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -58,7 +61,7 @@ def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, 
         ])
         b3 = uids[-1]
         # Step 2: the TT sub-board B4, through the TN-C-S board B6 if asked
-        feeder = [mcb('Q1', 63, poles='TPN')]
+        feeder = [rcd('Q1', 'RCBO', 0.3, 63, poles='TPN') if source_rcd else mcb('Q1', 63, poles='TPN')]
         if pen_split:
             feeder += [cable('W0', 25, cpe='Neutral'),
                        ('element_busbar', dict(ref='B6', n_btm=1, earthing_system='TN-C-S',
@@ -278,3 +281,29 @@ def test_tt_board_joined_to_tn_by_the_armour(tmp_path):
     assert u_2 == pytest.approx(abs(difference) + U0, rel=1e-9)
     assert earthing.transferred[gnode('B4')] > 1000
     assert _status(messages, earthingrules.E22, 'B4') == 'Passed'
+
+
+def test_tt_board_without_an_rcd_at_the_cable_source_end(runs):
+    """E-26: with an MCB at Q1, a fault in B4 before its own RCD returns
+    through RA (about 21 A) and is not cleared. Listed for every armour
+    connection that keeps B4 apart from the TN protective conductor"""
+    from gelectrical.model import earthingrules
+    for armour in runs:
+        messages = runs[armour][-1]
+        assert _status(messages, earthingrules.E26, 'B4') == 'Warnings'
+
+
+def test_tt_board_with_an_rcd_at_the_cable_source_end(tmp_path):
+    """E-26 passes with an RCBO at Q1"""
+    from gelectrical.model import earthingrules
+    _network, _refs, _gnode, _res, messages = _run(_project(tmp_path, source_rcd=True))
+    assert _status(messages, earthingrules.E26, 'B4') == 'Passed'
+
+
+def test_no_e26_on_a_tt_board_joined_to_tn(tmp_path):
+    """Armour connected at both ends makes B4 TN in fact: E-23 lists it,
+    E-26 does not apply"""
+    from gelectrical.model import earthingrules
+    _network, _refs, _gnode, _res, messages = _run(_project(tmp_path, armour='Connected at both ends'))
+    assert _status(messages, earthingrules.E23_TN, 'B4') == 'Warnings'
+    assert _status(messages, earthingrules.E26, 'B4') is None

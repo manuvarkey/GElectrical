@@ -63,6 +63,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0049](0049-parallel-circuits-share-the-earth-path.md) | Parallel circuits share the earth path: coupling between circuits from a new spacing input; earth return lines get it in Z0; rule E-25 lists parallel lines without spacing | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 | [0050](0050-new-cable-defaults-and-project-earthing-data.md) | New cable defaults (armoured XLPE, method D2, armour as protective conductor) and the earthing data of the sample and test projects (RE, RB, spacing, protective cores) | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 | [0051](0051-motors-as-impedances-in-the-short-circuit.md) | Motors as impedances in the short circuit (IEC 60909-0 3.8): pandapower motor element in place of a current source | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
+| [0052](0052-rcd-at-the-source-end-for-tt-boards-fed-from-tn.md) | RCD at the source end for TT boards fed from TN: warning E-26; the protective conductor joining the TT board is already listed by E-23 | Accepted (scope: owner, 2026-12-16); implemented 2026-12-16, no baseline change |
 
 ## Template
 

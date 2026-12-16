@@ -85,14 +85,16 @@ E24 = ('Supply grid at the transformer HV terminal with no cable or overhead lin
        ' too low. Draw the supply cable or line (E-24)')
 E25 = ('Spacing between parallel circuits not given: their coupling through the earth they share is left out,'
        ' so the earth fault current may be too high and the earth potential rise wrong (E-25)')
+E26 = ('TT board fed from a TN system: RCD at the source end of its incoming cable, unless the board is'
+       ' class II up to its own RCD, which the data does not show (E-26)')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, NO_RETURN,
-                           NO_NETWORK})
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, E26,
+                           NO_RETURN, NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
 # fails is written with the check ``False``: it only lists the elements its
@@ -207,6 +209,15 @@ E24: ('False',
 E25: ('False',
       (constants.LINE_ELEMENT_CODES, 'g.circuit_spacing_missing', 'all'),
       ('constant', 0)),
+# E-26: a TT board fed from a TN board through a line (backlog C22). A
+# fault in the board before its own RCD returns through RA and the earth,
+# too little current for an overcurrent device, so the line needs an RCD at
+# its source end unless that part is class II (IEC 60364-4-41 411.5; not in
+# the data, so a warning). A board whose line joins it to the TN protective
+# conductor is not TT at all: E-23 lists it instead.
+E26: ('arg1',
+      (['element_busbar'], 'g.tn_fed_tt_board is not None', 'all'),
+      ('self', 'g.tn_fed_tt_board')),
 # A node whose return conductors reach no electrode and no source has no
 # earth return path: its L-G current is 0 (ADR 0043 decision 6). The
 # busbars, lines and loads at such nodes are listed, so that the failed
@@ -507,6 +518,27 @@ def _worked_out_mismatch(data, ekey, view):
     return worked if worked is not None and worked != family else None
 
 
+def _tn_fed_tt_board(data, ekey, view):
+    """E-26: for a busbar set to TT below a TN system and fed through a
+    line, True if every incoming line has an RCD on its source side; None
+    where the rule does not apply"""
+    # Step 1: a TT override below a TN system, whose earth connections
+    # really make it TT (else E-23 lists it)
+    override = data.earthing.overrides.get(ekey)
+    if not override or override['system'] != 'TT' or not str(override['parent']).startswith('TN'):
+        return None
+    if _worked_out_mismatch(data, ekey, view) == 'TN':
+        return None
+    # Step 2: the nearest line on each path to the source. Without one the
+    # TN and TT parts meet at the board itself: nothing to check here.
+    lines = data.network.get_upstream_element(ekey, constants.LINE_ELEMENT_CODES)
+    if not lines:
+        return None
+    # Step 3: an RCD between each line and the source covers the line and
+    # the board up to its own RCD
+    return all(data.earthing.upstream_rcds(line) for line in lines)
+
+
 def _pen_feeds_tn_c(data, ekey, view):
     """E-21: for a line with a PEN conductor (IEC LT cable with CPE
     *Neutral*, OH line with CPE *Neutral (PEN)*), True if the system at
@@ -547,6 +579,7 @@ VIEW_VALUES = {
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,
     'worked_out_mismatch': _worked_out_mismatch,
+    'tn_fed_tt_board': _tn_fed_tt_board,
     'grid_inside_substation': _grid_inside_substation,
     'circuit_spacing_missing': _circuit_spacing_missing,
     'no_earth_return': lambda d, k, v: bool(set(d.network.element_nodes(k)) & d.earthing.no_return_nodes),
