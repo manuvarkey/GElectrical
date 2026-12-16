@@ -812,10 +812,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['type_of_cable'] = self.get_field_dict('str', 'Type', '', '3ph', selection_list=['1ph','3ph'],
                                                            alter_structure=True)
         self.fields['head_cpe'] = self.get_field_dict('heading', 'CPE sizing', '', '')
-        # A new cable returns the earth fault current through its armour, a
-        # protective conductor separate from the neutral, as the default TN-S
-        # system needs (R06; files keep their stored choice)
-        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[3],
+        # The default of a new cable is armour, set at the end of __init__
+        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[1],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True,)
         # Return conductor (ADR 0043): a CPE connected at both ends carries
@@ -871,6 +869,17 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Move the earth resistivity field (from Line) after the laying
         # method, with the other installation inputs
         self.fields['soil_resistivity'] = self.fields.pop('soil_resistivity')
+        # A new cable is an armoured XLPE multi-core cable laid in the ground
+        # (method D2), with the armour as its protective conductor (R06).
+        # These go through set_text_field_value so the dependent lists and
+        # enabled fields follow, as when a user picks them; files keep their
+        # stored values, as loading sets every field the same way.
+        # (model_loading holds back the recalculation until all are set)
+        self.model_loading = True
+        self.set_text_field_value('insulation_material', self.insulation_materials[1])
+        self.set_text_field_value('laying_type', self.laying_types[6])
+        self.set_text_field_value('cpe', self.cpe_list[3])
+        self.model_loading = False
         self.calculate_parameters()
         self.assign_tootltips()
 

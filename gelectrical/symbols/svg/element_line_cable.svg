@@ -3,7 +3,9 @@
 <!-- do not edit by hand. SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 84 81" width="84" height="81" font-family="osifont, sans-serif" data-code="element_line_cable">
   <path d="M 16 0 L 16 64" fill="none" stroke="#000000" stroke-width="1.418" stroke-linecap="round"/>
-  <path d="M 12 32 A 4 4 0 0 1 4 32 A 4 4 0 0 1 12 32 Z" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
+  <path d="M 4 26 L 4 38" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
+  <path d="M 8 28 L 8 36" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
+  <path d="M 12 30 L 12 34" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
   <path d="M 10 40 L 22 36" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
   <path d="M 22 34 L 22 40" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
   <path d="M 10 48 L 22 44" fill="none" stroke="#000000" stroke-width="0.709" stroke-linecap="round"/>
