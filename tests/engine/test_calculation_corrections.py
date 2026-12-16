@@ -33,9 +33,13 @@ def test_motor_3ph_short_circuit_model_uses_input_power():
     motor = new('element_async_motor_3ph')
     set_values(motor, p_kw=10, efficiency=80, cos_phi=0.8)
     ((table, _, model),) = motor.get_power_model('0', constants.POWER_MODEL_LINEFAULT)
-    assert table == 'sgen'
-    assert -model['p_mw'] == pytest.approx(0.0125)
-    assert model['sn_mva'] == pytest.approx(0.0125/0.8)
+    # IEC 60909-0 3.8 impedance model (C34, ADR 0051): pandapower takes the
+    # rated apparent power as P_mech/(efficiency*cos_phi), from the input power
+    assert table == 'motor'
+    assert model['pn_mech_mw'] == pytest.approx(0.010)
+    assert (model['efficiency_n_percent'], model['cos_phi_n']) == (80, 0.8)
+    s_rated = model['pn_mech_mw']/(model['efficiency_n_percent']/100*model['cos_phi_n'])
+    assert s_rated == pytest.approx(0.0125/0.8)
 
 
 def test_motor_1ph_rated_current_line_neutral():

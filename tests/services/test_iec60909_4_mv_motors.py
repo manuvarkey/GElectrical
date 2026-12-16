@@ -23,6 +23,7 @@ from build_earthing_project import Builder  # noqa: E402
 # 4.2: I"k at F (kA) from the transformers alone and with the motors
 IK_WITHOUT_MOTORS = 14.78
 IK_WITH_MOTORS = 19.55
+IP_WITH_MOTORS = 49.02
 
 
 def cable(ref):
@@ -103,7 +104,11 @@ def test_initial_current_without_motors(results):
     assert results[False]['ikss_ka_3ph_max']['value'] == pytest.approx(IK_WITHOUT_MOTORS, rel=0.002)
 
 
-@pytest.mark.xfail(strict=True, reason='Motors enter the short circuit as current sources of k*In, '
-                   'without the voltage factor c: 19.12 kA instead of 19.55 kA (backlog C34)')
 def test_initial_current_with_motors(results):
     assert results[True]['ikss_ka_3ph_max']['value'] == pytest.approx(IK_WITH_MOTORS, rel=0.002)
+
+
+def test_peak_current_with_motors(results):
+    # 4.2 adds the partial peak currents (49.02 kA); the whole-network
+    # method of pandapower gives 48.91 kA, 0.2 % lower
+    assert results[True]['ipss_ka_3ph_max']['value'] == pytest.approx(IP_WITH_MOTORS, rel=0.003)

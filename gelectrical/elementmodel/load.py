@@ -382,19 +382,26 @@ Creates a generic three phase motor element.
         if mode == constants.POWER_MODEL_POWERFLOW:
             power_model = Load.get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW)
         elif mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
+            # IEC 60909-0 3.8: the motor is the impedance
+            # Z_M = 1/(ILR/IrM)*UrM^2/SrM (R_M/X_M given) behind the network
+            # voltage c*Un/sqrt(3), so its current carries the voltage factor
+            # c. pandapower's motor element is that model, with
+            # SrM = PrM/(eta*cos phi) from the rated values (backlog C34,
+            # ADR 0051; a static generator of type motor is a current source
+            # of k*In without c).
             p0 = code + ':0'
-            p_mw = motor_input_kw(self.fields)/1000
+            efficiency = self.fields['efficiency']['value']
+            efficiency = efficiency if efficiency > 0 else 100  # unknown: as motor_input_kw
             pf = self.fields['cos_phi']['value']
-            q_mvar = p_mw/pf*(1-pf**2)**0.5
-            sn_mva = p_mw/pf
-            power_model = (('sgen', (p0,), {'name': self.fields['ref']['value'],
-                                        'p_mw': -p_mw,
-                                        'q_mvar': -q_mvar,
-                                        'type': 'motor',
-                                        'k': self.fields['k']['value'],
-                                        'rx': self.fields['rx']['value'],
-                                        'sn_mva': sn_mva,
-                                        'in_service': self.fields['in_service']['value']}),)
+            power_model = (('motor', (p0,), {'name': self.fields['ref']['value'],
+                                             'pn_mech_mw': self.fields['p_kw']['value']/1000,
+                                             'cos_phi': pf, 'cos_phi_n': pf,
+                                             'efficiency_percent': efficiency,
+                                             'efficiency_n_percent': efficiency,
+                                             'lrc_pu': self.fields['k']['value'],
+                                             'rx': self.fields['rx']['value'],
+                                             'vn_kv': self.fields['vn_kv']['value'],
+                                             'in_service': self.fields['in_service']['value']}),)
         return power_model
 
 

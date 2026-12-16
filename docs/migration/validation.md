@@ -3169,3 +3169,25 @@ projects only: no baseline file changes.
   not relevant for distribution, owner); IEEE Std 80 Annex B (grid
   design; with E08).
 - `pytest` of the two new files: 2 passed, 1 xfailed.
+
+## 2026-12-16 — Motors as impedances in the short circuit (C34, ADR 0051)
+
+Three-phase motors enter the short circuit as pandapower's motor element
+(IEC 60909-0 3.8 impedance, with the voltage factor c) in place of a
+current source of k*In. Baseline not yet updated: waits for owner approval.
+
+- V1 (`tests/services/test_iec60909_4_mv_motors.py`): I"k with motors
+  19.554 kA against 19.55 kA, and ip 48.91 kA against 49.02 kA (0.2 %);
+  3 passed, xfail removed.
+- Capture against `tests/baseline`: only the four projects with motors
+  differ. Ik3 max falls and Ik1 max rises by under 0.6 %: sample
+  4.7190 -> 4.6985 kA and 20.0230 -> 20.0923 kA (EPR 2989.95 -> 2990.19 V),
+  cov_advanced 9.0684 -> 9.0477 and 20.8677 -> 20.9060 kA, cov_radial_lv
+  1.7124 -> 1.7038 and 11.6746 -> 11.7344 kA, cov_static_generation
+  7.5920 -> 7.5812 and 27.8241 -> 27.8528 kA. No rules check result
+  changed. Chart fixtures: fault current markers of four coordination
+  fixtures move by the same amounts.
+- Full suite (`pixi run -e test test`): 1047 passed, 13 failed, 14
+  skipped, 24 xfailed. The failures are the baseline, report and chart
+  fixture comparisons of the four projects, and the engine test of the
+  old motor model (updated to the new model; its file then 39 passed).

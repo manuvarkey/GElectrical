@@ -197,6 +197,13 @@ class PandaPowerModel:
                         power_model, bus=node, **model)
                     self.power_elements[e_code] = (elementcode, element)
                     self.power_elements_inverted[elementcode, element] = e_code
+                elif elementcode == 'motor':
+                    # Asynchronous motor in the short-circuit models (C34)
+                    node = get_node(local_nodes[0])
+                    element = pp.create_motor(
+                        power_model, bus=node, **model)
+                    self.power_elements[e_code] = (elementcode, element)
+                    self.power_elements_inverted[elementcode, element] = e_code
                 elif elementcode == 'asymmetric_sgen':
                     node = get_node(local_nodes[0])
                     element = pp.create_asymmetric_sgen(
