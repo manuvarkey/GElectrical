@@ -25,6 +25,7 @@ sys.modules.setdefault('gi', None)
 os.environ.setdefault('GELECTRICAL_USER_DATA_DIR', tempfile.mkdtemp(prefix='gelectrical_build_'))
 
 OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
+A1 = 'Reference method A1 - \nInsulated conductors in conduit \nin a thermally insulated wall'
 
 
 V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
@@ -109,7 +110,12 @@ def rcd(ref, subtype, i0, i_n=40, **extra):
 
 
 def cable(ref, area, **extra):
-    return ('element_line_cable', dict(ref=ref, conductor_cross_section=area, length_km=0.03, **extra))
+    # Final circuits in conduit (PVC, method A1), set here because a new
+    # cable is an armoured XLPE cable in the ground (R06)
+    values = dict(ref=ref, conductor_cross_section=area, length_km=0.03, insulation_material='PVC',
+                  laying_type=A1)
+    values.update(extra)
+    return ('element_line_cable', values)
 
 
 def source_column(b, x, grid_ref, trafo_ref, bus_ref, trafo_fields, bus_fields):

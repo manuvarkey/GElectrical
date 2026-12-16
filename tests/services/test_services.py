@@ -225,8 +225,10 @@ def test_sessions_are_isolated(runtime):
     second = runtime.call('project.settings', session='second')
     assert second['pages']['Information']['values']['project_name'] != 'Only main'
     assert runtime.call('history.state', session='second')['undo_count'] == 0
-    uid = runtime.call('drawing.sheet', {'sheet': first_sheet(runtime)})['elements'][0]['uid']
-    # Identifiers belong to their session's document
+    # An element drawn in one session is not in the other's document (the
+    # file's own elements keep their stored uids in both sessions)
+    uid = runtime.call('drawing.insert', {'sheet': first_sheet(runtime), 'code': 'element_load',
+                                          'x': 100, 'y': 100})['value']['uids'][0]
     other = runtime.call('drawing.sheet', {'sheet': first_sheet(runtime, 'second')}, session='second')
     assert uid not in [e['uid'] for e in other['elements']]
     sessions = runtime.call('session.list')
