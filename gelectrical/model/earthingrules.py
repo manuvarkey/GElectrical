@@ -37,6 +37,8 @@ per-circuit time limit. E-16 is not a rule check.
 import functools
 import logging
 
+import networkx as nx
+
 from ..core import constants, standards
 from ..core.expressions import ExpressionError
 from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
@@ -853,22 +855,16 @@ def _switched_nodes(network, gnode):
     """Nodes joined to ``gnode`` through switching devices only (no line):
     the LV board of the substation, at the potential of RE"""
     graph = network.graph_with_status
-    nodes, stack = {gnode}, [gnode]
-    while graph is not None and stack:
-        node = stack.pop()
-        if node not in graph:
-            continue
-        for other in graph[node]:
-            if other in nodes:
-                continue
-            # Any switching device among the elements in parallel joins the nodes
-            if any(data.get('code') not in constants.LINE_ELEMENT_CODES
-                   and data.get('code') not in constants.TRAFO_ELEMENT_CODES
-                   and len(network.element_nodes(data.get('key'))) == 2
-                   for data in edge_elements(graph, node, other)):
-                nodes.add(other)
-                stack.append(other)
-    return nodes
+    if graph is None or gnode not in graph:
+        return {gnode}
+    # The edges of the switching devices (two-node elements other than
+    # lines and transformers); one of several elements in parallel is enough
+    switched = nx.Graph((u, w) for u, w, data in graph.edges(data=True)
+                        if data.get('code') not in constants.LINE_ELEMENT_CODES
+                        and data.get('code') not in constants.TRAFO_ELEMENT_CODES
+                        and len(network.element_nodes(data.get('key'))) == 2)
+    switched.add_node(gnode)
+    return set(nx.node_connected_component(switched, gnode))
 
 
 def _hv_fed_windings(earthing):

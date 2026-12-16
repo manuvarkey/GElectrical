@@ -81,6 +81,9 @@ keep the results of phase 1.
 import logging
 from dataclasses import dataclass, field
 
+import networkx as nx
+from networkx.utils import UnionFind
+
 from ..core import constants
 from ..core.fields import BUSBAR_NETWORK_CODE, WINDING_NETWORK_CODES
 
@@ -179,36 +182,33 @@ class EarthModel:
         connections are dropped, as its line sections are (owner decision,
         2026-12-11). Networks left without a connection carry no current."""
         connections = [c for c in self.connections if c.ekey in in_service]
-        used = {c.network for c in connections}
         # A network without a connection still counts when a link joins it
         # to one that has (a rung between two grids)
-        changed = True
-        while changed:
-            changed = False
-            for link in self.links:
-                ends = {link.a, link.b}
-                if ends & used and not ends <= used and ends <= set(self.networks):
-                    used |= ends
-                    changed = True
+        used = self.linked_networks({c.network for c in connections})
         links = [link for link in self.links if link.a in used and link.b in used]
         return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections, links)
+
+    def linked_networks(self, uids):
+        """``uids`` and every network joined to one of them, directly or in
+        a chain, by earth links between networks of the model"""
+        graph = nx.Graph((link.a, link.b) for link in self.links
+                         if link.a in self.networks and link.b in self.networks)
+        reached = set(uids)
+        for part in nx.connected_components(graph):
+            if part & reached:
+                reached |= part
+        return reached
 
     def link_groups(self):
         """``{uid: root}`` of the networks joined by links, ideal networks
         left out: an ideal network is the 0 V reference itself, so no
         voltage passes through it"""
-        parent = {uid: uid for uid in self.networks}
-
-        def find(uid):
-            while parent[uid] != uid:
-                parent[uid] = parent[parent[uid]]
-                uid = parent[uid]
-            return uid
+        groups = UnionFind(self.networks)
         for link in self.links:
-            if link.a in parent and link.b in parent and not (self.networks[link.a].ideal
-                                                                or self.networks[link.b].ideal):
-                parent[find(link.a)] = find(link.b)
-        return {uid: find(uid) for uid in parent}
+            if link.a in self.networks and link.b in self.networks and not (self.networks[link.a].ideal
+                                                                              or self.networks[link.b].ideal):
+                groups.union(link.a, link.b)
+        return {uid: groups[uid] for uid in self.networks}
 
 
 def _ref(element, ekey):
