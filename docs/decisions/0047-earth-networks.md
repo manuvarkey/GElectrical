@@ -811,8 +811,8 @@ fields, and R0n/R0g tooltips state the convention.
 **Before/after.** No value moves on the baseline projects: every generic
 line there has D = 0 and *Connected at both ends*. The generic line in
 `cov_radial_lv` stores the new fields, so `model.json`, `d8.json`,
-`undo.json` and `report.txt` change there (baseline update needs owner
-approval). Constructed case, the C20 project with the supply drawn as a
+`undo.json` and `report.txt` change there (baseline updated with the
+owner's approval, 2026-12-16). Constructed case, the C20 project with the supply drawn as a
 2 km generic line from the library (3x240 A2XFY, 11 kV, in ground:
 R 0.162, X 0.10, R0g 1.0216, X0g 0.30 Ω/km, D 37.26 mm; grid RB 10 Ω,
 T1 RE 1 Ω), earth fault at the T1 HV terminal:
@@ -990,7 +990,8 @@ flow, unbalanced load flow and short-circuit results as one element with
 Before/after: on the baseline projects only `cov_earth_topology` has
 elements in parallel (T1/T2, W1/W2). Its `topology.json` lists the two
 extra edges and names both elements in the upstream and downstream
-searches; no rule result and no calculated value moves. Constructed
+searches; no rule result and no calculated value moves (baseline
+updated with the owner's approval, 2026-12-16). Constructed
 cases (tests in `tests/engine/test_earthing.py`): parallel cables both
 found, one of two parallel cables out of service, an open bypass switch
 across a breaker, a transformer and a line on the same nodes in either
