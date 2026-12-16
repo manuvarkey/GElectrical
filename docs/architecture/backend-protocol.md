@@ -237,7 +237,7 @@ Generated from the service registry
 | `drawing.ungroup` | command | `uid`, `preview?`, `if_revision?` | Remove an assembly; its children stay |
 | `earthnetworks.get` | query | - | Earth networks of the project, each with the elements connected to it |
 | `earthnetworks.links` | query | - | Earth links between the networks of the project (conductors that belong to no line) |
-| `earthnetworks.overlay` | query | - | Earth networks for the earthing overlay (ADR 0047 §7), from the inputs only, without an analysis. |
+| `earthnetworks.overlay` | query | - | Earth networks for the earthing overlay (ADR 0047 §7), from the inputs, with the worst earth potential rise of the last analysis. |
 | `earthnetworks.set` | command | `networks`, `links?`, `preview?`, `if_revision?` | Replace the earth network list and, if given, the earth link list. Element connections to a network that is left out are cleared (set to none), and so are links to it. |
 | `export.chart_pdf` | session | `path`, `svg` | Write a graph view to a vector PDF (job). ``svg`` is the SVG document of the graph as drawn by the desktop app (light theme, full range); its size is the page size |
 | `export.drawing_pdf` | session | `path`, `with_results?` | Export all sheets to a vector PDF (job) |

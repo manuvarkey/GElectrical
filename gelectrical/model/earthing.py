@@ -552,6 +552,33 @@ class EarthingModel:
                                                                tooltip=TOOLTIP_UE_RECEIVED)
         return results
 
+    def network_potentials(self):
+        """``{network uid: V}``: the worst earth potential rise (EPR) of each
+        earth network, for the earthing overlay (ADR 0047 section 7, C29).
+
+        A network takes the highest EPR, for a fault at the node or at
+        other nodes, of the nodes that it is connected to. Networks that no
+        node with an EPR result reaches (joined only by earth links, IT
+        nodes, no analysis) get no value."""
+        if not self.earth_potentials:
+            return {}
+        model = returnpath.analysis_earth_model(self.network, self.default_system)
+        results = {}
+        for gnode, result in self.earth_potentials.items():
+            # Step 1: the node's EPR is the voltage of the networks of its
+            # exposed parts. Only where it has none (a source neutral earthed
+            # alone) is it the voltage of the neutral's network.
+            connections = model.at_node(gnode, returnpath.BODY) or model.at_node(gnode, returnpath.NEUTRAL)
+            epr = max(result['epr_v'] or 0.0, result['epr_received_v'] or 0.0)
+            # Step 2: keep the highest value of each listed network. A grid's
+            # neutral earth is on a copy of its network (C20): it counts for
+            # the listed network it stands for.
+            for connection in connections:
+                network = model.networks.get(connection.network)
+                uid = network.copy_of if network is not None and network.copy_of else connection.network
+                results[uid] = max(results.get(uid, 0.0), epr)
+        return results
+
     @staticmethod
     def run_transferred_voltages(powermodel):
         """Voltage that HV earth faults pass on to the LV return conductors

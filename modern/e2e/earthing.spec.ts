@@ -4,7 +4,7 @@
 // and zones card with the fill/hatch switch, and the inspector row with the
 // origin; zones select their elements.
 import { expect, test } from "@playwright/test";
-import { activeSession, backend, openProject, ribbon, startApp } from "./harness";
+import { activeSession, backend, openProject, ribbon, runAnalysis, startApp } from "./harness";
 
 test("earthing overlay, zones and origin", async ({ page }) => {
   await startApp(page);
@@ -158,4 +158,27 @@ test("earthing overlay shows one zone or one earth network alone", async ({ page
   await panel.getByRole("button", { name: "Edit earth networks…" }).click();
   await expect(page.getByTestId("network-table")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
+});
+
+// Worst earth potential rise per earth network (ADR 0047 §7, C29): shown
+// after an analysis, and marked out of date after an edit
+test("earth network rows show the worst earth potential rise", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  await ribbon(page, "View", "toggle-earthing");
+  const list = page.getByTestId("earth-network-list");
+  await expect(list).toBeVisible();
+  await expect(list.getByTestId("earth-network-epr")).toHaveCount(0);
+
+  await runAnalysis(page, { exportFolder: false });
+  const epr = list.getByRole("button").filter({ hasText: "RE T1" }).getByTestId("earth-network-epr");
+  await expect(epr).toHaveText("UE max 2990 V", { timeout: 60_000 });
+  if (process.env.C29_SHOTS) await page.screenshot({ path: `${process.env.C29_SHOTS}/light.png` });
+
+  // An edit leaves the value but marks it out of date
+  const t1 = page.locator('.sch-element[aria-label*="T1"]').first();
+  await t1.dispatchEvent("pointerdown", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  await t1.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+  await page.keyboard.press("Delete");
+  await expect(epr).toHaveText("UE max 2990 V (out of date)");
 });

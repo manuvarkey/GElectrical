@@ -330,7 +330,15 @@ export interface EarthNetworkMark {
   network: string;
 }
 
-/** earthnetworks.overlay: the earth network overlay, from the inputs only. */
+/** Worst earth potential rise of each earth network, from the last completed analysis. */
+export interface EarthNetworkEpr {
+  /** Worst earth potential rise (V) per network uid; networks without a value are left out. */
+  values: Record<string, number>;
+  /** True when the project changed after the analysis. */
+  stale: boolean;
+}
+
+/** earthnetworks.overlay: the earth network overlay, from the inputs, plus the worst earth potential rise of the last analysis. */
 export interface EarthNetworkOverlay {
   /** Networks with their members. */
   networks: EarthNetwork[];
@@ -340,6 +348,8 @@ export interface EarthNetworkOverlay {
   open_ends: Record<string, [number, number][]>;
   /** Badge text size in drawing units: the element text size (Drawing Font setting). */
   font_size: number;
+  /** Worst earth potential rise per network; null without a completed analysis. */
+  epr: EarthNetworkEpr | null;
 }
 
 /** earthnetworks.set entry: no uid for a new network. */

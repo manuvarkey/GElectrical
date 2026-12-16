@@ -582,8 +582,15 @@ load). Owner review of 2026-12-14 applied (below).
   is ignored. A TT or IT installation further down has its own
   electrodes on its busbars. The TN preset now puts a neutral on no
   network onto the body network.
-- **Not done:** the worst EPR per network (backlog C29); the return
-  conductor choice on all line types (backlog C28; for bus trunking see
+- **Worst EPR per network** (C29, 2026-12-16): `earthnetworks.overlay`
+  also returns `epr`, the highest earth potential rise of each network
+  from the last completed analysis, marked `stale` after an edit. A
+  network takes the highest UE (fault at the node or at other nodes) of
+  the nodes that its exposed parts are on, or that its neutral alone is
+  on; a grid's copy of its network (C20) counts for the listed network.
+  Networks reached only through earth links, or only at IT nodes, get no
+  value. The panel shows it as *UE max* under the network's row.
+- **Not done:** the return conductor choice on all line types (backlog C28; for bus trunking see
   [2d](#2d-earth-return-of-bus-trunking)).
 
 ### 2d: earth return of bus trunking

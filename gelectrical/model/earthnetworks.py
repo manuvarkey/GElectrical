@@ -106,6 +106,7 @@ class EarthNetwork:
     basis: str = BASIS_ENTERED
     notes: str = ''
     owner: str = None    # element whose inputs created the network (phase 1)
+    copy_of: str = None  # listed network this one stands for (a grid's own copy, C20)
 
     @property
     def ideal(self):
@@ -642,7 +643,7 @@ def _grid_connections(model, element, ekey, gnode, default_system, listed):
     if not uid:
         return   # earthed neutral on no network: rules check warning
     r_b = listed[uid]['r_earth']
-    uid = model.add_network(EarthNetwork(f'RB:{ekey}', f'RB {_ref(element, ekey)}', r_b, owner=ekey))
+    uid = model.add_network(EarthNetwork(f'RB:{ekey}', f'RB {_ref(element, ekey)}', r_b, owner=ekey, copy_of=uid))
     model.connect(uid, NEUTRAL, gnode, ekey, local=True)
     if winding_system(element, '', default_system) in constants.EARTHING_TN_SYSTEMS:
         model.connect(uid, BODY, gnode, ekey, local=True)

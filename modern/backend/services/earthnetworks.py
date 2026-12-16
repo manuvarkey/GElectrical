@@ -224,14 +224,18 @@ def _open_ends(networkmodel, ekey, element):
 @query('earthnetworks.overlay')
 def overlay(ctx):
     """Earth networks for the earthing overlay (ADR 0047 §7), from the
-    inputs only, without an analysis.
+    inputs, with the worst earth potential rise of the last analysis.
 
     Returns ``networks`` (the list with their members),
     ``marks`` (per element uid, the connection points, their standard
     designation RB, RE or RA, None if not known, and the network each is
     on), ``open_ends`` (per line uid, the positions on the line's sheet of
-    return conductor ends that are not connected) and ``font_size``, the
-    size of the element text (Drawing Font setting, drawing units), for the badges."""
+    return conductor ends that are not connected), ``font_size``, the
+    size of the element text (Drawing Font setting, drawing units), for the
+    badges, and ``epr`` (C29): the worst earth potential rise (V) of each
+    network from the last completed analysis, ``{"values": {uid: V},
+    "stale": bool}``, or None without one. Stale values were worked out
+    before the last change to the project."""
     project = ctx.project
     networks = _listing(project)
     listed = {item['uid'] for item in networks}
@@ -268,4 +272,12 @@ def overlay(ctx):
     # Badge text is the size of the element text (Drawing Font setting); points to
     # drawing units as the element labels do, so it zooms with the drawing
     font_size = style.SCHEM_FONT_SIZE*POINTS_TO_UNITS
-    return json_safe({'networks': networks, 'marks': marks, 'open_ends': open_ends, 'font_size': font_size})
+    # Step 4: worst earth potential rise of each network, from the last
+    # completed analysis (it needs the short circuit results)
+    state = ctx.session.analysis
+    epr = None
+    if state is not None and state.result is not None and state.result.completed:
+        epr = {'values': {uid: value for uid, value in state.network_epr.items() if uid in listed},
+               'stale': state.revision != ctx.session.revision}
+    return json_safe({'networks': networks, 'marks': marks, 'open_ends': open_ends, 'font_size': font_size,
+                      'epr': epr})

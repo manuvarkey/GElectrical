@@ -57,6 +57,7 @@ class AnalysisState:
         self.rules = None
         self.node_keys = {}         # global node number -> node key
         self.node_members = {}      # global node number -> uids of the elements at the node
+        self.network_epr = {}       # earth network uid -> worst earth potential rise (V), C29
         self.export = None          # analysis export folder and files (F06)
         self.duration_s = None
 
@@ -109,6 +110,9 @@ def _collect(state, project, key_to_uid):
                 if gnode in powermodel.node_results:
                     nodes.append(dict(identity, gnode=gnode,
                                       results=dto.result_fields(powermodel.node_results[gnode])))
+            # Worst earth potential rise of each earth network, for the overlay
+            if networkmodel.earthing is not None:
+                state.network_epr = networkmodel.earthing.network_potentials()
     state.nodes = nodes
     state.diagnostics = state.messages(state.result.diagnostics, key_to_uid)
 

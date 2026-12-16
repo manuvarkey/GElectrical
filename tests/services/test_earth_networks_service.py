@@ -3,7 +3,7 @@ list commands and the presets of the declared earthing system"""
 
 import os
 
-from conftest import ROOT, SAMPLE, first_sheet
+from conftest import ROOT, SAMPLE, first_sheet, wait_job
 
 COV_EARTHING = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
 
@@ -217,3 +217,32 @@ def test_overlay_marks_connections_and_open_return_ends(runtime):
     runtime.call('drawing.set_fields', {'uids': [trafo['uid']], 'values': {'earthing_system': 'IT'}})
     points = {mark['point'] for mark in runtime.call('earthnetworks.overlay')['marks'][trafo['uid']]}
     assert 'neutral' not in points
+
+
+def test_overlay_worst_earth_potential_rise_per_network(runtime):
+    """earthnetworks.overlay (ADR 0047 §7, C29): the worst earth potential
+    rise of each network comes from the last analysis, is the highest UE of
+    the nodes the network is on, and is marked stale after an edit"""
+    runtime.call('project.open', {'path': SAMPLE})
+    assert runtime.call('earthnetworks.overlay')['epr'] is None
+    job = wait_job(runtime, runtime.call('analysis.start', {})['job'])
+    assert job['status'] == 'finished'
+    epr = runtime.call('earthnetworks.overlay')['epr']
+    assert epr['stale'] is False
+    # The substation earth RE of the transformer: the highest UE of the nodes on it
+    trafo = _element(runtime, 'element_transformer')
+    body = _fields(runtime, trafo['uid'])['body_network']
+    nodes = runtime.call('analysis.results')['nodes']
+    on_network = [node for node in nodes if any(uid == trafo['uid'] for uid, _port in node['members'])]
+    values = [field['value'] for node in on_network for field in node['results']
+              if field['code'] in ('epr_v', 'epr_received_v')]
+    assert values and epr['values'][body] == max(values) > 0
+    # A grid's neutral earth counts for the network named in its field,
+    # although the analysis keeps it on a copy of its own (C20)
+    grid = _element(runtime, 'element_grid')
+    assert epr['values'][_fields(runtime, grid['uid'])['neutral_network']] > 0
+    # Only listed networks have values, and an edit makes them stale
+    assert set(epr['values']) <= set(_networks(runtime))
+    runtime.call('drawing.set_fields', {'uids': [trafo['uid']], 'values': {'ref': 'TX-renamed'}})
+    epr = runtime.call('earthnetworks.overlay')['epr']
+    assert epr['stale'] is True and epr['values'][body] > 0

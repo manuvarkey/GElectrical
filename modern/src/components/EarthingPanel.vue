@@ -119,6 +119,15 @@
             <span class="earth-panel__muted">
               {{ network.r_earth ? `${network.r_earth} Ω` : "ideal" }} · {{ network.members.length }}
             </span>
+            <span
+              v-if="eprOf(network.uid) !== null"
+              class="earth-panel__epr"
+              :class="{ 'earth-panel__epr--stale': networks?.epr?.stale }"
+              :title="eprTitle"
+              data-testid="earth-network-epr"
+            >
+              UE max {{ eprOf(network.uid) }} V{{ networks?.epr?.stale ? " (out of date)" : "" }}
+            </span>
           </button>
         </li>
       </ul>
@@ -177,6 +186,17 @@ const shownNetworks = computed(() => {
   const scope = focusZoneElements(props.data, props.focus);
   return scope ? all.filter((network) => network.members.some((uid) => scope.has(uid))) : all;
 });
+
+/** Worst earth potential rise of a network from the last analysis (V, rounded), or null without one. */
+function eprOf(network: string): number | null {
+  const value = props.networks?.epr?.values[network];
+  return value === undefined ? null : Math.round(value);
+}
+const eprTitle = computed(() =>
+  props.networks?.epr?.stale
+    ? "Highest earth potential rise of this network for an earth fault, from the last analysis; the project has changed since."
+    : "Highest earth potential rise of this network for an earth fault, from the last analysis.",
+);
 
 /** A row shows its zone or network alone; clicked again, everything comes back. */
 function toggle(item: EarthingFocus) {
@@ -363,6 +383,15 @@ function zoneLabel(zone: EarthingZone): string {
 .earth-panel__muted {
   color: var(--eui-icon);
   white-space: nowrap;
+}
+/* Worst earth potential rise: a second line of the network row */
+.earth-panel__epr {
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+}
+.earth-panel__epr--stale {
+  color: var(--eui-icon);
+  font-style: italic;
 }
 .earth-panel__open {
   color: var(--eui-schematic-warning);

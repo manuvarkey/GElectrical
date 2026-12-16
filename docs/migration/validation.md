@@ -3191,3 +3191,19 @@ current source of k*In. Baseline not yet updated: waits for owner approval.
   skipped, 24 xfailed. The failures are the baseline, report and chart
   fixture comparisons of the four projects, and the engine test of the
   old motor model (updated to the new model; its file then 39 passed).
+
+## 2026-12-16 — Worst earth potential rise per earth network (C29)
+
+`earthnetworks.overlay` returns the highest UE of each earth network from
+the last completed analysis, marked stale after an edit; the earthing
+panel shows it under the network's row. Display only: no result changes.
+
+- sample: RE T1 2990 V (the UE of the transformer's node), RB G1 1495 V
+  (the grid's neutral earth, kept on a copy of its network in the
+  analysis, C20).
+- `tests/services/test_earth_networks_service.py`: 11 passed (new test of
+  the values, the grid copy and the stale flag). Earth, schema, protocol
+  and MCP tests: 234 passed.
+- `npm run check`: passed. e2e `earthing.spec.ts`: 4 passed (new test of
+  the row text before and after an edit). Panel checked in the light and
+  dark themes (screenshots).
