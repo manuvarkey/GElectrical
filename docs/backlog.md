@@ -3,7 +3,7 @@
 Navigation: [documentation index](README.md) · [roadmap](roadmap.md)
 · [decisions](decisions/README.md) · [calculations audit](audits/2026-12-06-calculations-audit.md)
 
-*Current* as of 2026-12-16. This page lists pending work, each item sized for a
+*Current* as of 2026-12-17. This page lists pending work, each item sized for a
 separate implementation pass (its own branch, and an ADR where noted). An
 item here does not authorize implementation: start one when the owner asks
 for it. Engineering result changes follow
@@ -15,19 +15,31 @@ evidence in the [validation log](migration/validation.md).
 
 ## Suggested order
 
-Done and merged to `master`: S01–S06, B01, E01, E02, E03, E05, E06, E07 (except its *Also open* items), Q01, Q02,
-C01, C02, C05, C10, C14, C15, C18, C24.
+Done and merged to `master`: S01–S06, B01, E01–E07 (E07 except its *Also open* items), Q01, Q02,
+C01, C02, C05, C10, C14, C15, C18, C20, C22–C24, C25 (option A), C26, C28–C30, C34.
 
-1. [ADR 0047](decisions/0047-earth-networks.md) earth networks (accepted
-   2026-12-14): phases 1–3, C20, C23 and C28 done; phase 4 dropped
-   (owner, 2026-12-16). Next: finalise and stabilise the earthing module
-   (owner, 2026-12-16).
-2. C25 neutral of changeovers and four-pole devices.
+The earthing module is wrapped up (2026-12-17): ADR 0047 phases 1–3 done,
+phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
+(regression baseline §7.3). Earthing items still open, none started:
+
+| Item | What | Priority |
+| --- | --- | --- |
+| E07 *Also open* | Separate body earth RE of a generator; RE of a three-winding transformer at its HV node (with C07) | Normal |
+| E08 | Earthing calculation module on the owner's `earthing` library | Future work |
+| C07 | Three-winding transformer zero sequence | Normal |
+| C17 | Neutral impedance of generators and three-winding transformers | Normal |
+| C19 | Earth faults in isolated and impedance-earthed systems (C0 in pandapower) | Normal, ADR needed |
+| C21 | HV share of an LV earth fault through two transformer stages | Normal |
+| C25 option B | Separate neutral as a layer of the return path model | Low |
+| C31 | Own loop impedance per source in multi-source zones | Low |
+| C33 | Overhead earth wire earthed at every tower | Low |
+
+1. C07 three-winding transformer zero sequence (also E07 *Also open*).
+2. C19 isolated and impedance-earthed systems.
 3. E08 earthing calculation module on the owner's `earthing` library
-   (future work, after the module is stable).
-4. C07 three-winding transformer zero sequence (also E07 *Also open*).
-5. C03 Selectivity.
-6. R01–R04 Manual, release notes and distribution, once the application has
+   (future work, now that the module is stable).
+4. C03 Selectivity.
+5. R01–R04 Manual, release notes and distribution, once the application has
    stabilised (owner, 2026-12-01).
 
 ## S. Earthing code structure (owner, 2026-12-10)
@@ -167,6 +179,18 @@ In priority order:
 
 ### E04 MV cable screen data
 
+- **Status:** done 2026-12-17. (1) IS 7098-2 three-core cables (A2XFY,
+  11/22/33 kV): the steel armour stays the return conductor (owner: the
+  copper tape screens of Indian standard cables are negligible); the
+  Havells catalogue 2018 publishes no screen data either. Their R0g and D
+  are from C28 (ADR 0047 section 2e). (2) Single-core cables with a copper
+  wire screen (pandapower types NA2XS2Y RM/25 and N2XS(FL)2Y RM/35): R0g
+  was R1 (an ideal return); now R0g = R1 + Rs, the three screens in
+  parallel, Rs per IEC 60228 class 2 copper (25 sq.mm 0.727, 35 sq.mm
+  0.524 Ohm/km at 20 °C) (owner, 2026-12-17). D stays 0 (no published
+  screen diameter): a metallic return without earth coupling. (3) E-16 is
+  not a separate rule: E-23 (ADR 0047 phase 3a) works out the system from
+  the cable data and lists both cases of ADR 0038 section 5.
 - **ADR:** 0038, implementation step 3.
 - **Scope:** screen material, cross-section and mean diameter, armour
   material and cross-section for the MV cables of `line.csv`, from the

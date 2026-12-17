@@ -148,6 +148,8 @@ New fields only; existing field codes keep their meaning.
 - **E-16** (consistency): the earthing system label against the cable
   data, for example a TN zone whose cables have no metallic return (CPE
   *None*), or a TT zone with a PE back to the source. Warning.
+  *Update 2026-12-17:* not a separate rule; E-23 (ADR 0047 phase 3a)
+  covers both cases from the earth connections (backlog E04).
 
 ## Alternatives considered
 
@@ -187,7 +189,10 @@ New fields only; existing field codes keep their meaning.
 2. MV: custom geometry return paths and formations, bonding, the ladder,
    EPR results, E-14 and E-15.
 3. Library: Havells screen and armour columns for the MV cables.
-4. E-16.
+   *Done 2026-12-17 (backlog E04):* armour return for the IS 7098-2
+   cables (screens negligible, owner), screen resistance for the
+   single-core screened cables.
+4. E-16. *Covered by E-23 (2026-12-17).*
 
 ## Verification
 

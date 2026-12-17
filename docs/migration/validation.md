@@ -3287,3 +3287,28 @@ panel shows it under the network's row. Display only: no result changes.
   24 xfailed, 3 failed: the baseline tests of `cov_advanced` and
   `cov_earth_topology` (engine and service), with the differences above
   only.
+
+## 2026-12-17 — MV cable return conductor data (E04) and earthing wrap-up
+
+- IS 7098-2 three-core cables (A2XFY 11/22/33 kV): no change. The steel
+  armour stays the return conductor (owner: copper tape screens of Indian
+  standard cables are negligible). The Havells industrial cable catalogue
+  2018 (Tables 31 to 38, 6.35/11 to 19/33 kV) gives the screen only as "helically wrapped
+  copper tape, overlap as per IS 7098-2", with no size or resistance.
+- Single-core screened cables in `line.csv` (16 pandapower types,
+  NA2XS2Y RM/25 6/10 and 12/20 kV, N2XS(FL)2Y RM/35 64/110 kV): R0g was
+  R1, an ideal return. Now R0g = R1 + Rs (three screens in parallel),
+  Rs per IEC 60228 class 2 copper at 20 °C: 25 sq.mm 0.727, 35 sq.mm
+  0.524 Ohm/km. Example NA2XS2Y 1x240 RM/25 12/20 kV, fault loop per km:
+  R 0.122 -> 0.364 Ohm at 20 °C, 0.190 -> 0.568 Ohm at the final
+  temperature; X 0.187 Ohm unchanged. D stays 0 (no published screen
+  diameter). No baseline project uses these cables: no baseline value
+  moves.
+- E-16 is covered by E-23; no new rule.
+- New tests in `tests/engine/test_returnpath.py` (library return
+  conductor of both cable groups): 2 passed.
+- Full suite (`pixi run -e test test`): 1090 passed, 16 skipped,
+  24 xfailed.
+- `source/line.ods` is not updated: it no longer has the R0n/R0g and D
+  columns of `line.csv` (as since C28), so `line.csv` is the source for
+  these columns.

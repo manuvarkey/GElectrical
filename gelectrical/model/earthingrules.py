@@ -31,7 +31,8 @@ the rule expressions read as ``g`` (for example ``g.system``, ``g.r_a``).
 
 E-07 and E-09 (disconnection times in TN and TT) are the expression rules
 *Automatic disconnection time of line/load* in ``rulescheck``, with the
-per-circuit time limit. E-16 is not a rule check.
+per-circuit time limit. E-16 (system label against the cable data) is
+E-23, worked out from the earth connections (ADR 0047).
 """
 
 import functools

@@ -749,3 +749,34 @@ def test_spacing_shown_only_for_parallel_circuits():
     line.set_text_field_value('circuit_spacing_m', 0.2)
     line.set_text_field_value('parallel', 1)
     assert line.parallel_mutual_per_km(F, RHO) == 0
+
+
+# E04: return conductor of the library MV cables (generic line, line.csv)
+
+def _line_library():
+    import csv
+    from gelectrical.core.paths import abs_path
+    with open(abs_path('database', 'line.csv'), encoding='utf-8') as f:
+        return {r['designation']: r for r in csv.DictReader(f, delimiter=';')}
+
+
+def test_library_single_core_screen_is_the_return_conductor():
+    # Single-core cables with a copper wire screen (RM/25, RM/35): the three
+    # screens in parallel return the earth fault current, so
+    # R0g = R1 + 3*(Rs/3) = R1 + Rs, Rs per IEC 60228 class 2 copper at 20 degC
+    screen = {'25': 0.727, '35': 0.524}
+    rows = {name: row for name, row in _line_library().items() if ' RM/' in name}
+    assert len(rows) == 16
+    for name, row in rows.items():
+        r_s = screen[name.split(' RM/')[1].split(' ')[0]]
+        assert float(row['r0g_ohm_per_km']) == pytest.approx(float(row['r_ohm_per_km']) + r_s, abs=1e-4), name
+
+
+def test_library_indian_mv_cables_return_through_the_armour():
+    # IS 7098-2 three-core cables: the steel armour is the return conductor
+    # (the copper tape screens are negligible), at its mean radius D
+    rows = {name: row for name, row in _line_library().items() if 'A2XFY' in name}
+    assert len(rows) == 18
+    for name, row in rows.items():
+        assert float(row['r0g_ohm_per_km']) > float(row['r_ohm_per_km']), name
+        assert float(row['return_distance_mm']) > 0, name
