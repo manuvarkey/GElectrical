@@ -821,6 +821,27 @@
  "Electrical Rules Check - Warnings": [
   [
    {
+    "message": "Changeover or open switch between two TN sources that each bond their neutral to PE: neutral switched (four-pole). Otherwise the neutral joins both bonds, neutral current flows in the protective conductors and the earth fault current near the sources may be higher than calculated (E-27)\nElements: K1, S1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       33
+      ],
+      [
+       0,
+       28
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Line with a PEN conductor feeds a TN-C or TN-C-S system (E-21)\nElements: W5, W1, W4, W6, W3, W8, W10, W2, W9",
     "type": "warning"
    },

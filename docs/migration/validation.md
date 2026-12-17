@@ -3279,8 +3279,10 @@ panel shows it under the network's row. Display only: no result changes.
   rules.json (6 analysis modes) gains one warning, E-27 on K1 and S1
   (three-pole, between T5 and T6 / T3, all TN-S with their own N-PE bond).
   `model.json` of `cov_advanced` and `cov_earth_topology` stores the new
-  pole list of the changeover. Baseline not updated: waits for owner
-  approval.
+  pole list of the changeover. Baseline updated with owner approval
+  (2026-12-17): only those 8 files (model.json of both projects, the 6
+  rules.json of `cov_earth_topology`); the affected baseline tests then
+  pass (6 passed).
 - Full suite (`pixi run -e test test`): 1085 passed, 16 skipped,
   24 xfailed, 3 failed: the baseline tests of `cov_advanced` and
   `cov_earth_topology` (engine and service), with the differences above

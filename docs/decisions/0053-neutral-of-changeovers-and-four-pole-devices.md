@@ -110,4 +110,5 @@ installation fault instead of modelling it. Option B stays in the backlog
 3. No calculated value changes. In the baseline, `cov_earth_topology`
    gains the E-27 warning on K1 (changeover between T5 and T6) and S1
    (open tie between T5 and T3), and the changeover of `cov_advanced` and
-   `cov_earth_topology` stores the new pole list in `model.json`.
+   `cov_earth_topology` stores the new pole list in `model.json`. Baseline
+   updated with owner approval (2026-12-17).

@@ -21319,7 +21319,14 @@
        "decimal": 6,
        "max_chars": null,
        "selection_image_list": null,
-       "selection_list": null,
+       "selection_list": [
+        "SP",
+        "SPN",
+        "DP",
+        "TP",
+        "TPN",
+        "FP"
+       ],
        "status_enable": true,
        "status_floating": false,
        "status_inactivate": false,
