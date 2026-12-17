@@ -207,11 +207,12 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 All 32 registered element codes appear in at least one project
 (`element_display_node` through analysis). `element_async_motor`
 (`generator.Motor`) is defined but not registered, so it cannot be loaded and
-is not covered. Projects: 3 samples, 10 coverage projects (`cov_*`), 6 edge
-projects (`edge/*`). `cov_earthing` (ADR 0037) and `cov_earth_topology`
-(backlog Q06, ADR 0047) are built through the services by
-`tools/baseline/build_earthing_project.py` and
-`tools/baseline/build_earth_topology_project.py`. `cov_earth_topology`
+is not covered. Projects: 3 samples, 11 coverage projects (`cov_*`), 6 edge
+projects (`edge/*`). `cov_earthing` (ADR 0037), `cov_earth_topology`
+(backlog Q06, ADR 0047) and `cov_earth_cases` (Q06, E03) are built through
+the services by `tools/baseline/build_earthing_project.py`,
+`tools/baseline/build_earth_topology_project.py` and
+`tools/baseline/build_earth_cases_project.py`. `cov_earth_topology`
 covers two transformers and two cables between the same two nodes, a
 generator out of service with its own earthing inputs, a normally open
 switch to a board with an electrode, and a changeover in position 2 with a
@@ -231,6 +232,33 @@ errors):
 | `cov_generation`, `cov_static_generation`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
 
 Every analysis mode completes in at least one project.
+
+#### Earthing coverage review (Q06, 2026-12-17) — current
+
+Each project's earthing scope:
+
+| Project | Earthing cases |
+| --- | --- |
+| `sample`, `kerala_inspectorate_sample` | 11 kV grid with RB, overhead line, Dyn transformer TN-S *Linked* with RE, armoured cables, parallel cables with spacing; E-14, E-15 |
+| `voltage_test` | LV only, armour as the protective conductor |
+| `cov_earthing` | TN-C with a TN-C-S override (E-01, E-04, E-05), IT with IMD and leakage capacitance (E-11, E-12, E-17), TT with and without RCD (E-08, E-10), two TN-S generators in parallel (E-03) |
+| `cov_earth_topology` | parallel transformers and cables between the same nodes, generator out of service with earthing inputs, open switch and changeover to boards with electrodes |
+| `cov_earth_cases` | MV chain of two substations joined by cable screens (E03); TT boards fed from TN with the armour at the source end, load end and both ends (E-22 on boards, E-23, E-26 pass and warning); a TN board reaching the source only through the ground (E-23); an earth link between two networks |
+| `cov_multisheet`, `cov_radial_lv` | E-15 on TN boards outside the substation, PEN overhead line (E-21) |
+| other `cov_*`, `edge/*` | earthing defaults only (Default system, solid neutral) |
+
+Earthing rules and inputs that no project exercises (targeted tests cover
+some of them; listed so that a later project can add them):
+
+- Rules never listed: E-06 (RCD in TN-C), E-08 and E-11 *not verifiable*
+  (RA or IT data missing), E-18 (IT exposed parts earthed in groups, both
+  entries), *Earthed neutral not connected to an earth electrode*.
+- Rules that only pass: E-01, E-02, E-08, E-11, E-12, E-17, E-20.
+- Inputs never used: a grid with a declared system other than *Default* or
+  an isolated neutral; generators set to TT or IT, or with an isolated
+  neutral; transformer neutral impedance (RN, XN); three-winding
+  transformer earthing beyond defaults; *Not connected* return conductor
+  on a line in a project (tests only).
 
 ### 7.4 Known gaps
 

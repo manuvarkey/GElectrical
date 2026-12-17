@@ -3230,3 +3230,21 @@ panel shows it under the network's row. Display only: no result changes.
   board fed from TN).
 - Full suite (`pixi run -e test test`): 1064 passed, 14 skipped,
   24 xfailed.
+
+## 2026-12-17 — Earthing coverage review and `cov_earth_cases` (Q06, E03)
+
+- Review: rules and earthing inputs listed per project from the stored
+  rules results and the loaded projects; findings in regression baseline
+  §7.3.
+- New project `tests/projects/cov_earth_cases.gepro`, built by
+  `tools/baseline/build_earth_cases_project.py`: E-23 (both kinds), E-26
+  (pass and warning), E-22 failing on TT boards, E-15 on the second
+  substation and an earth link, now in the baseline. Values checked against
+  the targeted tests: the TT boards with one-end armour get the far node
+  current of the earth path (24 A without the link, 44 A with the two
+  electrodes linked); armour at both ends makes B8 TN (E-23) and E-22
+  passes there, as in `test_tn_tt_board.py`.
+- Baseline: new project captured twice, identical; 17 files added under
+  `tests/baseline/cov_earth_cases`. No existing file changes.
+- Full suite (`pixi run -e test test`): 1071 passed, 15 skipped,
+  24 xfailed.
