@@ -3265,3 +3265,23 @@ panel shows it under the network's row. Display only: no result changes.
   `tests/baseline/cov_earth_faults`. No existing file changes.
 - Full suite (`pixi run -e test test`): 1078 passed, 16 skipped,
   24 xfailed.
+
+## 2026-12-17 — Neutral joined by three-pole devices, E-27 (C25 option A, ADR 0053)
+
+- New warning rule E-27 on changeovers and open switching devices between
+  two parts each fed by a TN source with an earthed neutral, in TN-S or
+  TN-C-S: passes with SPN, DP, TPN or FP poles, warns otherwise. New
+  changeover switches default to TPN (stored files keep their value).
+- Engine tests (`tests/engine/test_earthing.py`): changeover TPN, FP and
+  default pass, TP warns; open coupler TPN passes, TP warns; no check with
+  a TT generator, an isolated generator neutral, or in TN-C.
+- Baseline compare: no calculated value moves. `cov_earth_topology`
+  rules.json (6 analysis modes) gains one warning, E-27 on K1 and S1
+  (three-pole, between T5 and T6 / T3, all TN-S with their own N-PE bond).
+  `model.json` of `cov_advanced` and `cov_earth_topology` stores the new
+  pole list of the changeover. Baseline not updated: waits for owner
+  approval.
+- Full suite (`pixi run -e test test`): 1085 passed, 16 skipped,
+  24 xfailed, 3 failed: the baseline tests of `cov_advanced` and
+  `cov_earth_topology` (engine and service), with the differences above
+  only.

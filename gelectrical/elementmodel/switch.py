@@ -949,7 +949,10 @@ Adds a changeover switch element used for on-load switching of sources/ loads.
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'K?'),
                        'name':     self.get_field_dict('str', 'Name', '', ''),
                        'type':    self.get_field_dict('str', 'Type', '', 'AC-23a'),
-                       'poles':   self.get_field_dict('str', 'Poles', '', 'TP'),
+                       # Four-pole by default: a three-pole changeover joins the neutrals
+                       # of both sources, which is wrong where each has its own N-PE bond (E-27)
+                       'poles':   self.get_field_dict('str', 'Poles', '', 'TPN',
+                                                      selection_list=['SP', 'SPN', 'DP', 'TP', 'TPN', 'FP']),
                        'Un':      self.get_field_dict('float', 'Un', 'kV', 0.415),
                        'In':      self.get_field_dict('float', 'In', 'A', 63),
                        'model':  self.get_field_dict('str', 'Model', '', 'Model 1',

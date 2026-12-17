@@ -64,7 +64,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0050](0050-new-cable-defaults-and-project-earthing-data.md) | New cable defaults (armoured XLPE, method D2, armour as protective conductor) and the earthing data of the sample and test projects (RE, RB, spacing, protective cores) | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 | [0051](0051-motors-as-impedances-in-the-short-circuit.md) | Motors as impedances in the short circuit (IEC 60909-0 3.8): pandapower motor element in place of a current source | Accepted (owner, 2026-12-16); implemented 2026-12-16, baseline updated 2026-12-16 (owner approval) |
 | [0052](0052-rcd-at-the-source-end-for-tt-boards-fed-from-tn.md) | RCD at the source end for TT boards fed from TN: warning E-26; the protective conductor joining the TT board is already listed by E-23 | Accepted (scope: owner, 2026-12-16); implemented 2026-12-16, no baseline change |
-| [0053](0053-neutral-of-changeovers-and-four-pole-devices.md) | Neutral of changeovers and four-pole devices: warning rule, neutral layer in the return path model, or both | Proposed (2026-12-17); waits for the owner's choice |
+| [0053](0053-neutral-of-changeovers-and-four-pole-devices.md) | Neutral of changeovers and four-pole devices: warning rule E-27 and four-pole changeovers by default; neutral layer left in the backlog | Accepted (2026-12-17) |
 
 ## Template
 

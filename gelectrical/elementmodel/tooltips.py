@@ -114,7 +114,7 @@ tooltips = {
 'ref': '',
 'name': '',
 'type': '',
-'poles': '',
+'poles': 'Poles switched. TPN and FP also switch the neutral, needed where both sources earth their own neutral',
 'Un': 'Rated voltage (L-L)',
 'In': 'Rated current',
 'model': '',

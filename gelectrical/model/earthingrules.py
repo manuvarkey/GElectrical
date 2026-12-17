@@ -21,8 +21,8 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-25 of the electrical rules check (ADR 0037 to 0039,
-0043, 0045, 0047).
+"""Earthing rules E-01 to E-27 of the electrical rules check (ADR 0037 to 0039,
+0043, 0045, 0047, 0052, 0053).
 
 The rules are ordinary expression rules of ``rulescheck`` (see
 :data:`earthing_rules`). The expressions only compare values; the values
@@ -87,13 +87,16 @@ E25 = ('Spacing between parallel circuits not given: their coupling through the 
        ' so the earth fault current may be too high and the earth potential rise wrong (E-25)')
 E26 = ('TT board fed from a TN system: RCD at the source end of its incoming cable, unless the board is'
        ' class II up to its own RCD, which the data does not show (E-26)')
+E27 = ('Changeover or open switch between two TN sources that each bond their neutral to PE: neutral'
+       ' switched (four-pole). Otherwise the neutral joins both bonds, neutral current flows in the protective'
+       ' conductors and the earth fault current near the sources may be higher than calculated (E-27)')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, E26,
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, E26, E27,
                            NO_RETURN, NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
@@ -113,6 +116,9 @@ E03: ('arg1 == 1',
 E12: ('arg1',
       (SOURCE_CODES, 'g.it_imd is not None', 'all'),
       ('self', 'g.it_imd')),
+E27: ('arg1 in %r' % (PEN_SWITCHING_POLES,),
+      ((*constants.SWITCH_ELEMENT_CODES, 'element_co_switch'), 'g.joins_bonded_sources', 'all'),
+      ('self', 'e.f.poles')),
 # TN-C
 E04: ('arg1[0]*arg1[1] >= arg1[2]',
       (constants.LINE_ELEMENT_CODES,
@@ -297,6 +303,11 @@ class RuleData:
             for ekey in ekeys:
                 results[ekey] = max(results.get(ekey, 0), len(ekeys))
         return results
+
+    @functools.cached_property
+    def bonded_source_ties(self):
+        """Keys of the devices that rule E-27 checks (:func:`bonded_source_ties`)"""
+        return bonded_source_ties(self.network, self.earthing)
 
     @functools.cached_property
     def epr(self):
@@ -565,6 +576,7 @@ VIEW_VALUES = {
     'zone_conflict': lambda d, k, v: d.zone_conflict.get(k),
     'it_imd': lambda d, k, v: d.it_imd.get(k),
     'parallel_sources': lambda d, k, v: d.parallel_sources.get(k),
+    'joins_bonded_sources': lambda d, k, v: k in d.bonded_source_ties,
     'it_checked': lambda d, k, v: k in d.earthing.it_results,
     'it_u_touch_v': _it_u_touch_v,
     'epr_e14': lambda d, k, v: d.epr[E14].get(k),
@@ -624,6 +636,53 @@ def parallel_source_groups(network, earthing):
             part = frozenset(nx.node_connected_component(graph, anchor.node))
             groups.setdefault(part, set()).add(anchor.ekey)
     return [sorted(ekeys) for _, ekeys in sorted(groups.items(), key=lambda item: min(item[0]))]
+
+
+def bonded_source_ties(network, earthing):
+    """Devices whose open way lies between two parts of a TN-S or TN-C-S
+    zone that are each fed by their own TN source with an earthed neutral
+    (E-27, ADR 0053): a changeover switch, or a switching device left open
+    (a bus coupler).
+
+    Each such source bonds its neutral to PE. If the device does not switch
+    the neutral, the neutral runs through it and joins the two bonds, so
+    neutral current also flows in the protective conductors. The return path
+    model does not carry a separate neutral (backlog C25), so it cannot show
+    the effect; the rule asks for a four-pole device instead. TN-C is left
+    out: there the neutral is the PEN, which must not be switched (E-05)."""
+    import networkx as nx  # lazy: keeps networkx off the backend start path
+    # Step 1: the parts that are fed together, joined by closed links only
+    # (transformers end a zone and have no links)
+    links = {ekey: network.element_links(ekey) for ekey in network.base_elements}
+    graph = nx.Graph()
+    graph.add_nodes_from(network.global_nodes)
+    graph.add_edges_from((u, w) for ekey_links in links.values() for u, w, closed in ekey_links if closed)
+    part_of = {node: index for index, part in enumerate(nx.connected_components(graph)) for node in part}
+
+    # Step 2: the parts with an in-service TN source whose neutral is earthed
+    # (the system the source itself declares: the zone may hold both sources)
+    declared = {(anchor.node, anchor.ekey): anchor.system for zone in earthing.zones for anchor in zone['anchors']}
+    bonded_parts = set()
+    for node, ekey, suffix in network.source_windings():
+        element = network.base_elements[ekey]
+        if not network.element_in_service(ekey) or node not in part_of:
+            continue
+        neutral = element.fields.get('neutral_earthing' + suffix, {}).get('value')
+        if declared.get((node, ekey)) in constants.EARTHING_TN_SYSTEMS and neutral != constants.NEUTRAL_ISOLATED:
+            bonded_parts.add(part_of[node])
+
+    # Step 3: devices with an open way between two such parts, in a zone
+    # where the neutral and PE are separate conductors
+    results = set()
+    for ekey, ekey_links in links.items():
+        for u, w, closed in ekey_links:
+            if closed or part_of.get(u) == part_of.get(w):
+                continue
+            systems = {earthing.node_system.get(u), earthing.node_system.get(w)}
+            if part_of.get(u) in bonded_parts and part_of.get(w) in bonded_parts \
+                    and systems <= {'TN-S', 'TN-C-S'}:
+                results.add(ekey)
+    return results
 
 
 def electrode_entries(network):

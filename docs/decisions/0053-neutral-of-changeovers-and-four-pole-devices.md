@@ -1,6 +1,6 @@
 # 0053. Neutral of changeovers and four-pole devices
 
-- Status: Proposed (2026-12-17); waits for the owner's choice of option.
+- Status: Accepted (2026-12-17, owner: option A, four-pole changeovers by default)
 - Date: 2026-12-17
 - Related: backlog C25,
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -9,15 +9,17 @@
 ## Context
 
 The return path model solves each zone on two layers: the phase layer and
-the return layer (PE, PEN, armour, screens). The neutral conductor is not
-modelled. That is exact while the neutral is joined to the protective
+the return layer (PE, PEN, armour, screens). A separate neutral conductor
+(TN-S, and TN-C-S below the PEN split) is not modelled. In TN-C there is
+nothing to add: the PEN is the return layer, and open devices keep it
+joined (ADR 0048). That is exact while the neutral is joined to the protective
 conductor at one point only (one N-PE bond per system): it then carries no
 earth-fault current.
 
 A three-pole changeover, or a three-pole bus coupler, does not switch the
 neutral. It joins the neutrals of both sources whichever way it is set.
-When each source has its own N-PE bond (two TN-S sources, each bonded at
-its star point), the system has two bonds. An earth fault then returns to
+When each source has its own N-PE bond (two TN sources, each bonded at
+its star point) and the device is in a part with a separate neutral, the system has two bonds. An earth fault then returns to
 the active source along two paths in parallel:
 
 - the PE from the fault to the active source's bond (modelled today);
@@ -85,4 +87,27 @@ the calculated currents right for installations that keep both bonds.
 
 ## Decision
 
-Waiting for the owner.
+Option A (owner, 2026-12-17). Joining two N-PE bonds through an unswitched
+neutral is not good practice (IEC 60364-4-44 444.4.7 asks multiple-source
+TN systems to bond at one point only), so the warning points at the
+installation fault instead of modelling it. Option B stays in the backlog
+(C25) at low priority.
+
+1. **Rule E-27 (warning).** It checks each changeover switch, and each
+   switch, breaker, fuse or contactor left open, whose open way lies
+   between two parts each fed by an in-service source that declares a TN
+   system and has an earthed neutral (not *Isolated*). Parts are the nodes
+   joined by closed links; transformers end them. The device must be in
+   TN-S or TN-C-S at both sides. It passes when its *Poles* switch the
+   neutral (SPN, DP, TPN, FP) and warns otherwise. TN-C is left out: the
+   PEN must not be switched (E-05). A TT or isolated source has no bond
+   of its own, so the rule does not apply. Closed parallel TN-S sources
+   stay with E-03.
+2. **Four-pole changeovers by default.** A new changeover switch has
+   *Poles* TPN, with the pole list of the breakers to choose from. Stored
+   files keep their value, so old projects still load as drawn (TP stays
+   TP) and E-27 lists them where it applies.
+3. No calculated value changes. In the baseline, `cov_earth_topology`
+   gains the E-27 warning on K1 (changeover between T5 and T6) and S1
+   (open tie between T5 and T3), and the changeover of `cov_advanced` and
+   `cov_earth_topology` stores the new pole list in `model.json`.

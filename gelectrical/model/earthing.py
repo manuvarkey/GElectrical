@@ -36,7 +36,7 @@ This module works on a built :class:`NetworkModel` and imports no GUI code.
 * Which nodes and inputs do the IT second-fault checks use, and how long
   does an earth fault last (for the earth potential rise checks)?
 
-The earthing rules (E-01 to E-21) that use these answers are in
+The earthing rules (E-01 to E-27) that use these answers are in
 :mod:`earthingrules`.
 """
 

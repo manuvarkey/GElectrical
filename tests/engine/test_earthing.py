@@ -259,6 +259,58 @@ def test_e03_change_over_switch_separates_sources():
     assert {t1, g2} <= result[er.E03]['pass']
 
 
+def _changeover(poles=None, generator_system='TN-S', coupler=False, neutral='Solid'):
+    """T1 (gnode 2) and generator G2 (gnode 3) feed B1 (gnode 4) through a
+    changeover switch K1, or through two breakers with a coupler Q3 left
+    open between gnodes 2 and 3 when ``coupler`` is set"""
+    net = Net()
+    keys = {}
+    net.add(new('element_grid', ref='G1'), 1)
+    keys['T1'] = net.add(new('element_transformer', ref='T1', earthing_system='TN-S'), 1, 2)
+    keys['G2'] = net.add(new('element_generator', ref='G2', earthing_system=generator_system,
+                             neutral_earthing=neutral), 3)
+    if coupler:
+        keys['Q3'] = net.add(mcb('Q3', 63, closed=False, **({'poles': poles} if poles else {})), 2, 3)
+    else:
+        co = new('element_co_switch', ref='K1')
+        if poles:
+            co.set_text_field_value('poles', poles)
+        keys['K1'] = net.add(co, 4, 2, 3)
+    return net, keys
+
+
+def test_changeover_is_four_pole_by_default():
+    assert new('element_co_switch').fields['poles']['value'] == 'TPN'
+
+
+@pytest.mark.parametrize('poles, ok', [(None, True), ('TPN', True), ('FP', True), ('TP', False)])
+def test_e27_changeover_between_bonded_sources(poles, ok):
+    net, k = _changeover(poles)
+    result = rules(net, net.build())[er.E27]
+    assert result['level'] == er.WARNING
+    assert (k['K1'] in result['pass']) == ok
+    assert (k['K1'] in result['fail']) == (not ok)
+
+
+@pytest.mark.parametrize('poles, ok', [('TPN', True), ('TP', False)])
+def test_e27_open_bus_coupler_between_bonded_sources(poles, ok):
+    net, k = _changeover(poles, coupler=True)
+    result = rules(net, net.build())[er.E27]
+    assert (k['Q3'] in result['pass']) == ok
+    assert (k['Q3'] in result['fail']) == (not ok)
+
+
+@pytest.mark.parametrize('system, neutral', [('TT', 'Solid'), ('TN-C', 'Solid'), ('TN-S', 'Isolated')])
+def test_e27_not_applied_without_two_separate_bonds(system, neutral):
+    # A TT or isolated generator has no N-PE bond of its own; in TN-C the
+    # neutral is the PEN, which E-05 keeps unswitched
+    net, k = _changeover('TP', generator_system=system, neutral=neutral)
+    if system == 'TN-C':
+        net.model.base_elements[k['T1']].set_text_field_value('earthing_system', 'TN-C')
+    result = rules(net, net.build()).get(er.E27, {'pass': set(), 'fail': set()})
+    assert k['K1'] not in result['pass'] | result['fail']
+
+
 def test_e12_imd():
     net, k = radial(trafo_system='IT')
     result = rules(net, net.build())
