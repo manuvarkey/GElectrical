@@ -207,12 +207,14 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 All 32 registered element codes appear in at least one project
 (`element_display_node` through analysis). `element_async_motor`
 (`generator.Motor`) is defined but not registered, so it cannot be loaded and
-is not covered. Projects: 3 samples, 11 coverage projects (`cov_*`), 6 edge
+is not covered. Projects: 3 samples, 12 coverage projects (`cov_*`), 6 edge
 projects (`edge/*`). `cov_earthing` (ADR 0037), `cov_earth_topology`
-(backlog Q06, ADR 0047) and `cov_earth_cases` (Q06, E03) are built through
-the services by `tools/baseline/build_earthing_project.py`,
-`tools/baseline/build_earth_topology_project.py` and
-`tools/baseline/build_earth_cases_project.py`. `cov_earth_topology`
+(backlog Q06, ADR 0047), `cov_earth_cases` (Q06, E03) and
+`cov_earth_faults` (Q06) are built through the services by
+`tools/baseline/build_earthing_project.py`,
+`tools/baseline/build_earth_topology_project.py`,
+`tools/baseline/build_earth_cases_project.py` and
+`tools/baseline/build_earth_faults_project.py`. `cov_earth_topology`
 covers two transformers and two cables between the same two nodes, a
 generator out of service with its own earthing inputs, a normally open
 switch to a board with an electrode, and a changeover in position 2 with a
@@ -244,19 +246,16 @@ Each project's earthing scope:
 | `cov_earthing` | TN-C with a TN-C-S override (E-01, E-04, E-05), IT with IMD and leakage capacitance (E-11, E-12, E-17), TT with and without RCD (E-08, E-10), two TN-S generators in parallel (E-03) |
 | `cov_earth_topology` | parallel transformers and cables between the same nodes, generator out of service with earthing inputs, open switch and changeover to boards with electrodes |
 | `cov_earth_cases` | MV chain of two substations joined by cable screens (E03); TT boards fed from TN with the armour at the source end, load end and both ends (E-22 on boards, E-23, E-26 pass and warning); a TN board reaching the source only through the ground (E-23); an earth link between two networks |
+| `cov_earth_faults` | the failing and not-verifiable earthing rules, one supply each: RCD in TN-C (E-06), TN-C-S below TN-S (E-01), TT RA x IΔn above UL and RA unknown (E-08), IT without IMD (E-12) with exposed parts in groups, with and without RA (E-18, E-11 not verifiable), IT with large leakage (E-11) and a final circuit too long for the second fault (E-17), TN-S and TT generators on one busbar (E-02), TN-S transformer with an isolated neutral (E-20), generator neutral on no earth network |
 | `cov_multisheet`, `cov_radial_lv` | E-15 on TN boards outside the substation, PEN overhead line (E-21) |
 | other `cov_*`, `edge/*` | earthing defaults only (Default system, solid neutral) |
 
-Earthing rules and inputs that no project exercises (targeted tests cover
-some of them; listed so that a later project can add them):
+Every earthing rule is now listed by at least one project, failing (or
+warning) as well as passing where it can do both. Earthing inputs that no
+project uses (targeted tests cover some of them):
 
-- Rules never listed: E-06 (RCD in TN-C), E-08 and E-11 *not verifiable*
-  (RA or IT data missing), E-18 (IT exposed parts earthed in groups, both
-  entries), *Earthed neutral not connected to an earth electrode*.
-- Rules that only pass: E-01, E-02, E-08, E-11, E-12, E-17, E-20.
-- Inputs never used: a grid with a declared system other than *Default* or
-  an isolated neutral; generators set to TT or IT, or with an isolated
-  neutral; transformer neutral impedance (RN, XN); three-winding
+- A grid with a declared system other than *Default* or
+  an isolated neutral; generators set to IT or with an isolated neutral; transformer neutral impedance (RN, XN); three-winding
   transformer earthing beyond defaults; *Not connected* return conductor
   on a line in a project (tests only).
 

@@ -3248,3 +3248,20 @@ panel shows it under the network's row. Display only: no result changes.
   `tests/baseline/cov_earth_cases`. No existing file changes.
 - Full suite (`pixi run -e test test`): 1071 passed, 15 skipped,
   24 xfailed.
+
+## 2026-12-17 — Failing earthing rules project `cov_earth_faults` (Q06)
+
+- New project `tests/projects/cov_earth_faults.gepro`, built by
+  `tools/baseline/build_earth_faults_project.py`, one supply per case. The
+  rules check lists, as intended: E-06 failed (Q1), E-01 failed (B3), E-08
+  failed (Q5, 200 Ohm x 0.3 A = 60 V) and not verifiable (Q8), E-12
+  warning (T7), E-18 failed (W5, X5) and not verifiable (W6, X6), E-11
+  not verifiable (B7, B8, B9: no capacitance or IMD) and failed (B10,
+  50 uF leakage), E-17 failed (W7, X7: 2.5 sq.mm, 300 m, 32 A MCB), E-02
+  failed (G21, G22), E-20 failed (T12), neutral on no network (G23).
+  Side effects of the TN-C case: E-04 (4 sq.mm PEN) and E-05 (four-pole
+  RCBO) fail on the same circuit.
+- Baseline: captured twice, identical; files added under
+  `tests/baseline/cov_earth_faults`. No existing file changes.
+- Full suite (`pixi run -e test test`): 1078 passed, 16 skipped,
+  24 xfailed.

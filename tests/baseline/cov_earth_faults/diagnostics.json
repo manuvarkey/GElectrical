@@ -1,0 +1,146 @@
+{
+ "Electrical Model": [
+  [
+   "Disconnected Nodes \nNodes: 39, 22, 23",
+   [
+    [
+     "node",
+     [
+      39,
+      22,
+      23
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected Nodes \nNodes: 41, 27, 28",
+   [
+    [
+     "node",
+     [
+      41,
+      27,
+      28
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: G21, G22",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       50
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: G23",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       60
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: Q15",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       51
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: Q17",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       62
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: W10",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       63
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: W8",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: X10",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       64
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Disconnected element \nElements: X8",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       53
+      ]
+     ]
+    ]
+   ]
+  ]
+ ]
+}
