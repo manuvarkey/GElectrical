@@ -1,5 +1,34 @@
 {   "type"          : "protection",
     "parameters"    : {},
-    "data"          : {"curve_u": [],"curve_l": []},
+    "data"          : {"curve_u": [], "curve_l": []},
+    "let_through"   : {
+        "version": 1,
+        "source": "IEC 60269-1 Table 6, gG fuse minimum pre-arcing I²t at 0.01 s (the maker gives no I²t)",
+        "limiting": true,
+        "icw": null,
+        "ii_min": null,
+        "charts": [
+            {"in_a": [16], "un_kv": null, "i2t_prearc": 300},
+            {"in_a": [20], "un_kv": null, "i2t_prearc": 500},
+            {"in_a": [25], "un_kv": null, "i2t_prearc": 1000},
+            {"in_a": [32], "un_kv": null, "i2t_prearc": 1800},
+            {"in_a": [40], "un_kv": null, "i2t_prearc": 3000},
+            {"in_a": [50], "un_kv": null, "i2t_prearc": 5000},
+            {"in_a": [63], "un_kv": null, "i2t_prearc": 9000},
+            {"in_a": [80], "un_kv": null, "i2t_prearc": 16000},
+            {"in_a": [100], "un_kv": null, "i2t_prearc": 27000},
+            {"in_a": [125], "un_kv": null, "i2t_prearc": 46000},
+            {"in_a": [160], "un_kv": null, "i2t_prearc": 86000},
+            {"in_a": [200], "un_kv": null, "i2t_prearc": 140000},
+            {"in_a": [250], "un_kv": null, "i2t_prearc": 250000},
+            {"in_a": [315], "un_kv": null, "i2t_prearc": 400000},
+            {"in_a": [400], "un_kv": null, "i2t_prearc": 760000},
+            {"in_a": [500], "un_kv": null, "i2t_prearc": 1300000},
+            {"in_a": [630], "un_kv": null, "i2t_prearc": 2250000},
+            {"in_a": [800], "un_kv": null, "i2t_prearc": 3800000},
+            {"in_a": [1000], "un_kv": null, "i2t_prearc": 7840000},
+            {"in_a": [1250], "un_kv": null, "i2t_prearc": 13700000}
+        ]
+    },
     "graph_model"   : []
 }

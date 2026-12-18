@@ -429,6 +429,36 @@ def test_curve_field_and_curve_file(runtime, tmp_path):
                     {'uid': uid, 'curve': 'pcurve_l', 'path': str(broken)}).code == 'FILE_ERROR'
 
 
+def test_curve_field_shows_the_let_through_data(runtime, tmp_path):
+    # ADR 0059: a curve file with a let_through block; the dialog gets its
+    # facts and the graphs of the charts for the breaker's rating
+    runtime.call('project.open', {'path': MULTISHEET})
+    breakers = elements_of(runtime, ('element_circuitbreaker',))
+    uid = breakers[0]['uid']
+    assert runtime.call('protection.curve_field', {'uid': uid, 'curve': 'pcurve_l'})['let_through'] is None
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'custom': True}})
+    rating = runtime.call('drawing.element', {'uid': uid})['fields']['In']
+    data = dict(breakers[0]['fields']['pcurve_l'])
+    data['let_through'] = {'version': 1, 'source': 'Test catalogue, page 1', 'limiting': True, 'icw': None,
+                           'ii_min': None,
+                           'charts': [{'in_a': [rating], 'un_kv': [0.38, 0.415],
+                                       'i2t': [[1, 1e4], [10, 1e5]], 'ipk': [[1, 1.2], [10, 6.0]]},
+                                      {'in_a': [rating + 1], 'un_kv': 0.415, 'i2t': [[1, 2e4]]}]}
+    path = tmp_path / 'lt.json'
+    path.write_text(json.dumps(data), encoding='utf-8')
+    runtime.call('protection.load_curve_file', {'uid': uid, 'curve': 'pcurve_l', 'path': str(path)})
+    view = runtime.call('protection.curve_field', {'uid': uid, 'curve': 'pcurve_l'})['let_through']
+    rows = {row['label']: row['value'] for row in view['rows']}
+    assert rows['Source'] == 'Test catalogue, page 1' and rows['Current limiting'] == 'Yes'
+    assert rows['Ii min'] == 'From the trip curve' and rows['Icw'] == '-'
+    # Only the chart for the breaker's rating is drawn, in A and A2s
+    energy = view['graphs']['energy']['items']
+    assert len(energy) == 1 and energy[0]['model']['title'].startswith('I²t 380-415 V')
+    assert energy[0]['model']['xval'] == [1000, 10000] and energy[0]['model']['yval'] == [1e4, 1e5]
+    assert view['graphs']['peak']['items'][0]['model']['yval'] == [1200, 6000]
+    assert view['graphs']['energy']['axes']['y']['unit'] == 'A²s'
+
+
 # -- A10-A12: settings ------------------------------------------------------------------------
 
 def test_project_settings_pages_and_one_entry(runtime):

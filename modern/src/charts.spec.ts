@@ -90,6 +90,58 @@ describe("coordination curve list", () => {
     ]);
   });
 
+  it("draws a let-through graph with its own axes, device curves and level lines", () => {
+    const energy = {
+      title: "Let-through energy",
+      x_limits: [100, 200000],
+      y_limits: [100, 1e10],
+      x_label: "PROSPECTIVE CURRENT IN AMPERES",
+      y_label: "I2t IN A2S",
+      axes: { x: { label: "Prospective current", unit: "A" }, y: { label: "Let-through I²t", unit: "A²s" } },
+      items: [
+        {
+          role: "let-through",
+          uid: "a",
+          curve: "pcurve_l",
+          model: { mode: 0, title: "I²t Q2", xval: [1000, 10000], yval: [1e4, 1e5] },
+        },
+        {
+          role: "withstand",
+          uid: "b",
+          curve: null,
+          model: { ...model("k²S² phase W2 = 82,700 A²s"), yval: [82656, 82656] },
+        },
+        {
+          role: "pre-arcing",
+          uid: "c",
+          curve: null,
+          model: { ...model("Pre-arcing I²t F1 = 9,000 A²s"), yval: [9000, 9000] },
+        },
+      ],
+    } as unknown as CoordinationGraph;
+    const data = coordinationData(energy);
+    expect([data.x.label, data.y.label, data.y.unit, data.y.range]).toEqual([
+      "Prospective current",
+      "Let-through I²t",
+      "A²s",
+      [100, 1e10],
+    ]);
+    expect(data.series.map((s) => [s.label, s.role, s.points])).toEqual([
+      [
+        "I²t Q2",
+        "curve",
+        [
+          [1000, 1e4],
+          [10000, 1e5],
+        ],
+      ],
+    ]);
+    expect(data.markers.map((m) => [m.role, m.axis, m.value])).toEqual([
+      ["limit", "y", 82656],
+      ["limit", "y", 9000],
+    ]);
+  });
+
   it("leaves hidden curves out of the plot", () => {
     const all = coordinationData(graph);
     expect([all.bands.length, all.series.length, all.markers.length]).toEqual([1, 1, 3]);

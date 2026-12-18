@@ -18,6 +18,21 @@
 			["point", "1000*f.Isc", 0.001]
 		]
 	},
+	"let_through": {
+	  "version": 1,
+	  "source": "Schneider Electric ComPacT NSX catalogue, current and energy limiting curves, page H-22, 400/440 V AC (read from the vector chart, about 3 % on peak, 5 % on I²t); NSX250 curve used for ratings that also fit the NSX100/160 (safe side)",
+	  "limiting": true,
+	  "icw": null,
+	  "ii_min": null,
+	  "charts": [
+	   {
+	    "in_a": [160],
+	    "un_kv": [0.4, 0.44],
+	    "i2t": [[5, 290000.0], [6, 342000.0], [8, 435000.0], [10, 502000.0], [15, 616000.0], [20, 675000.0], [25, 695000.0], [30, 706000.0], [36, 719000.0], [40, 726000.0], [50, 742000.0], [70, 764000.0], [100, 784000.0], [150, 794000.0], [200, 814000.0]],
+	    "ipk": [[5, 7.09], [6, 7.98], [8, 9.4], [10, 10.5], [15, 12.8], [20, 14.5], [25, 15.9], [30, 17.1], [36, 18.3], [40, 19.1], [50, 20.8], [70, 23.4], [100, 26.5], [150, 30.4], [200, 31.7]]
+	   }
+	  ]
+	},
 	"graph_model": []
 }
 

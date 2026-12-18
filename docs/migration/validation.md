@@ -3435,3 +3435,36 @@ panel shows it under the network's row. Display only: no result changes.
   Playwright expects another Chromium build in this environment (not
   caused by this change). Not run: `npm run build-storybook`, `npm run e2e`,
   sidecar build, Windows capture.
+
+## 2026-12-18 — Let-through views and library data (ADR 0059, follow-up)
+
+- UI: the coordination view has *Let-through I²t* and *Cut-off peak*
+  graphs; the curve field dialog of a line protection curve shows the
+  short-circuit data and the same graphs. Engine: `coordination.let_through_items`
+  and `let_through_view`; service: `protection.curve_field` returns
+  `let_through`.
+- Library data: Schneider NSX TM-D, NSXm TM-D and Micrologic curve files
+  (catalogue pages H-21 and H-22, read from the vector charts:
+  `tools/standards/let_through_schneider.py`); L&T and Schneider gG fuses
+  16-1250 A, the IEC 60269-1 Table 6 minimum pre-arcing I²t, checked
+  against the copy of the standard (`tools/standards/let_through_gg_fuses.py`;
+  Schneider gG rows now use `fuse_schneider/params_gG.json`). No usable
+  data in the L&T DSINE MCCB and L&T fuse catalogues; the EN 60898-1
+  energy class limits are not in the IS/IEC 60898-1:2002 copy and the web
+  sources are not reachable from this environment, so those files stay
+  placeholders.
+- Stored projects keep the curve data stored when a device was picked, so
+  the library data moves no baseline value. Full suite (`pixi run -e test
+  test`): 1170 passed, 16 skipped, 24 xfailed, 34 failed: the same 34
+  baseline comparisons as the entry above, nothing new.
+- `npm run check`: format, boundaries, licences, tools, typecheck passed;
+  the EngineeringUI browser tests did not start (Playwright expects
+  another Chromium build here, as before), so the app's unit tests
+  (46 passed) and the build (passed) were run on their own.
+  `npm run build-storybook` passed.
+- `npm run e2e` (local Chromium): 32 passed, 3 failed. *help and about*
+  needs gelectrical.readthedocs.io (blocked here); the two *labels stay
+  inside their element boxes* cases fail by 0.56-0.82 drawing units with
+  this Chromium build, and fail the same way on the previous commit, so
+  not caused by this change. The new *let-through data* test passed.
+- Baseline still not updated: pending owner approval.

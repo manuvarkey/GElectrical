@@ -30,7 +30,9 @@ def project():
 def test_sheet_dataset(project):
     elements = list(project.drawing_models[0].elements)
     dataset = coordination.project_dataset(project, elements)
-    assert set(dataset) == {'line', 'ground'}
+    # The time-current graphs, and the let-through graphs (ADR 0059) of the
+    # cables and breakers of the sheet
+    assert set(dataset) == {'line', 'ground', 'energy', 'peak'}
     line = dataset['line']
     assert line['x_limits'] == constants.GRAPH_PROT_CURRENT_LIMITS
     assert dataset['ground']['x_limits'] == constants.GRAPH_PROT_CURRENT_LIMITS_G

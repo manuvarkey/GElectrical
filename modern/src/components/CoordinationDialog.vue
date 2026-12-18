@@ -25,7 +25,7 @@
       <template #start>
         <div class="coordination__main">
           <div class="coordination__modes">
-            <span class="coordination__radios" role="radiogroup" aria-label="Protection">
+            <span class="coordination__radios" role="radiogroup" aria-label="Graph">
               <label v-for="mode in modes" :key="mode.id" class="eui-check">
                 <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
               </label>
@@ -201,7 +201,8 @@ const emit = defineEmits<{
 const exportPdf = useChartExport();
 
 const uid = useId();
-const graphId = ref<"line" | "ground">("line");
+type GraphId = "line" | "ground" | "energy" | "peak";
+const graphId = ref<GraphId>("line");
 const tabIndex = ref(0);
 const tabOptions = computed(() => (props.data?.tabs ?? []).map((item, index) => ({ value: index, label: item.title })));
 
@@ -210,6 +211,8 @@ const modes = computed(() => {
   return [
     ...(graphs.line ? [{ id: "line" as const, label: "Line protection" }] : []),
     ...(graphs.ground ? [{ id: "ground" as const, label: "Ground protection" }] : []),
+    ...(graphs.energy ? [{ id: "energy" as const, label: "Let-through I²t" }] : []),
+    ...(graphs.peak ? [{ id: "peak" as const, label: "Cut-off peak" }] : []),
   ];
 });
 
@@ -217,7 +220,7 @@ watch(
   () => props.data,
   (data, previous) => {
     if (!data) return;
-    if (!data.graphs[graphId.value]) graphId.value = data.graphs.line ? "line" : "ground";
+    if (!data.graphs[graphId.value]) graphId.value = modes.value[0]?.id ?? "line";
     if (!previous || tabIndex.value >= data.tabs.length) tabIndex.value = 0;
   },
   { immediate: true },

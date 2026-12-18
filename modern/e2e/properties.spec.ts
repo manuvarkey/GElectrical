@@ -316,6 +316,73 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await expect(page.getByTestId("curve-parameters")).toBeVisible();
 });
 
+test("let-through data: curve field dialog and let-through graphs of the coordination view (ADR 0059)", async ({
+  page,
+}) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const breakers = await elementsOf(page, "element_circuitbreaker");
+  const target = breakers[1]!;
+  const rating = target.fields.In as number;
+  // The breaker's own curve file with a let-through block for its rating
+  const data = {
+    ...(target.fields.pcurve_l as Record<string, unknown>),
+    let_through: {
+      version: 1,
+      source: "Test catalogue, page 1",
+      limiting: true,
+      icw: null,
+      ii_min: null,
+      charts: [
+        {
+          in_a: [rating],
+          un_kv: [0.38, 0.415],
+          i2t: [
+            [1, 1e4],
+            [10, 1e5],
+          ],
+          ipk: [
+            [1, 1.2],
+            [10, 6],
+          ],
+        },
+      ],
+    },
+  };
+  const folder = mkdtempSync(join(tmpdir(), "gelectrical-lt-"));
+  const file = join(folder, "curve.json");
+  writeFileSync(file, JSON.stringify(data), "utf-8");
+
+  await select(page, target);
+  const inspector = page.getByTestId("element-properties");
+  await inspector.locator('[data-field="custom"] input[type="checkbox"]').check();
+  await inspector.getByRole("button", { name: "Load data from file – Line Protection" }).click();
+  await answerPath(page, file);
+  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element");
+
+  await inspector.getByRole("button", { name: "Edit parameters – Line Protection" }).click();
+  const dialog = page.getByRole("dialog", { name: /Line Protection/ });
+  const facts = dialog.getByTestId("curve-let-through");
+  await expect(facts).toContainText("Test catalogue, page 1");
+  await expect(facts).toContainText("Current limiting");
+  await dialog.getByLabel("Let-through I²t").check();
+  await expect(dialog.locator(".eui-chart svg").first()).toBeVisible();
+  await expect(dialog.locator(".eui-chart")).toContainText("Let-through I²t");
+  await dialog.getByLabel("Cut-off peak").check();
+  await expect(dialog.locator(".eui-chart")).toContainText("Cut-off peak");
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+
+  // Coordination view of the whole sheet: the let-through graphs are offered
+  await canvas(page).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+a");
+  await ribbon(page, "Analysis", "coordination");
+  const view = page.getByRole("dialog", { name: "Coordination view" });
+  await view.getByLabel("Let-through I²t").check();
+  await expect(view.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
+  await view.getByLabel("Cut-off peak").check();
+  await expect(view.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
+});
+
 test("font chooser with bundled fonts (A11), interface font and selection list images (C01)", async ({ page }) => {
   await startApp(page);
   await openProject(page, "sample_files/sample.gepro");

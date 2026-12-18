@@ -104,7 +104,19 @@ ACBs without a maker chart use the curves alone, with no warning.
 Results of each device with an upstream device: `sel_is_ka` (Is),
 `sel_method` (Is from) and `sel_result` (Selectivity). The report has a
 selectivity table, and the coordination view an Is marker on the
-time-current chart. The let-through and cut-off peak charts are deferred.
+time-current chart.
+
+Let-through views (`coordination.let_through_items`, `let_through_view`):
+the coordination view has two more graphs, *Let-through I²t* and *Cut-off
+peak*, against prospective current. They show each device's chart from its
+block (I²t and cut-off peak), the fuse pre-arcing I²t, √2 × Ii min of a
+breaker as the peak level above which it trips without delay, k²S² of the
+phase and PE conductors of a line (Icw² × 1 s for bus trunking) and the
+bus trunking Ipk, with the Is markers. Values are referred to the graph
+voltage like the time-current curves; labels give the values at the
+element. The curve field dialog shows the block's data (source, current
+limiting, Icw, Ii min, the chart used at the element voltage) and the same
+two graphs for every chart that covers the rating.
 
 ### 4. Let-through tests in the existing rules
 
@@ -171,8 +183,24 @@ rows yet.
   the curve test of the rule (no search past a switch without curves).
 - Every protection device with an upstream device gets three new results;
   the report lists them and has the selectivity table.
-- The library has no maker let-through data yet: the let-through tests
-  change nothing until curve files carry a block.
+- Library data (current; no stored project changes, since a project keeps
+  the curve data stored when the device was picked):
+  - Schneider ComPacT NSX TM-D 16-250 A, NSXm TM-D 16-160 A and Micrologic
+    40-630 A: I²t and cut-off peak at 400/440 V, read from the catalogue's
+    vector charts (pages H-21, H-22; about 3 % on peak, 5 % on I²t), by
+    `tools/standards/let_through_schneider.py`. The library rows do not
+    name the frame, so ratings that fit both the NSX100/160 and the NSX250
+    use the NSX250 curve (more let-through: the safe side); the source text
+    says so.
+  - L&T and Schneider gG fuses 16-1250 A: the IEC 60269-1 Table 6 minimum
+    pre-arcing I²t, by `tools/standards/let_through_gg_fuses.py` (the
+    catalogues give cut-off current only). Schneider gG rows now use
+    `fuse_schneider/params_gG.json`, since `params.json` is shared with the
+    aM rows, which Table 6 does not cover.
+  - No usable data: L&T DSINE MCCBs (the catalogue has no let-through
+    charts; category A, no Icw), L&T fuse I²t, Legrand (no catalogue in
+    hand), and the EN 60898-1 energy class limits (not in the IS/IEC
+    60898-1:2002 copy in hand).
 - The short-time delay case without `icw` ("never total on the delay
   alone") is not implemented: GElectrical cannot yet tell a short-time
   delay from the curve alone. Recorded in the backlog.
@@ -188,5 +216,12 @@ rows yet.
   CPE and bus trunking rules, the Is marker, and the generic MCB files.
 - Baseline before and after values: [validation log](../migration/validation.md),
   2026-12-18 entry.
-- Not done: comparison of computed Is with maker selectivity tables (no
-  maker data in the library yet).
+- Library picks: Schneider NSX TM-D 100 A at 25 kA (6.95 × 10⁵ A²s,
+  15.9 kA peak), gG fuse pre-arcing I²t, no data for aM fuses and gG
+  below 16 A, and both data tools up to date (`--check`).
+- Let-through views: `test_selectivity.py` (graph items, values referred
+  to the graph voltage, fuse pre-arcing level), `tests/services/test_properties.py`
+  (curve field data), `modern/src/charts.spec.ts` and the e2e test
+  *let-through data* in `modern/e2e/properties.spec.ts`.
+- Not done: comparison of computed Is with maker selectivity tables (none
+  in hand).

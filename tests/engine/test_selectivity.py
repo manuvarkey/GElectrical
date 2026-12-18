@@ -6,6 +6,7 @@ simple point curves so that the expected values can be followed on paper.
 
 import copy
 import math
+import os
 
 import pytest
 
@@ -468,6 +469,61 @@ def test_coordination_view_marks_is():
                 if item['role'] == coordination.ROLE_SELECTIVITY]
 
 
+def test_let_through_graphs_of_the_coordination_view():
+    from gelectrical.model import coordination
+    net, k, nodes = _radial_mcbs(down_block=block())
+    elements = net.model.base_elements
+    q1, q2, w2 = elements[k['Q1']], elements[k['Q2']], elements[k['W2']]
+    graphs = coordination.coordination_dataset([q1, q2, w2], 5, voltages=[0.415]*3)
+    energy, peak = graphs['energy'], graphs['peak']
+    assert energy['axes']['y']['unit'] == 'A²s' and peak['axes']['y']['label'] == 'Cut-off peak'
+
+    def by_role(graph, role):
+        return [item for item in graph['items'] if item['role'] == role]
+
+    # Q2's chart: points in kA prospective drawn in A, I²t in A²s, peaks in A
+    curve = by_role(energy, coordination.ROLE_LET_THROUGH)
+    assert len(curve) == 1 and curve[0]['element'] == 1
+    assert curve[0]['model']['xval'] == [1000, 10000] and curve[0]['model']['yval'] == [1e4, 1e5]
+    curve = by_role(peak, coordination.ROLE_LET_THROUGH)
+    assert curve[0]['model']['xval'] == [1000, 3000, 6000]
+    assert curve[0]['model']['yval'] == [pytest.approx(1200), pytest.approx(2600), pytest.approx(3600)]
+    # W2: k²S² of the phase conductors (and of the PE conductor if it has one)
+    rating = w2.fields['phase_sc_current_rating']['value']*1000
+    levels = by_role(energy, coordination.ROLE_WITHSTAND)
+    assert levels[0]['element'] == 2 and levels[0]['model']['yval'] == [pytest.approx(rating**2)]*2
+    assert levels[0]['model']['title'].startswith('k²S² phase W2 = ')
+    # Q1 and Q2 have instantaneous trips: the peak at which they act, √2 x Ii min
+    thresholds = by_role(peak, coordination.ROLE_PEAK_THRESHOLD)
+    assert [item['element'] for item in thresholds] == [0, 1]
+    pickup = selectivity.instantaneous_pickup(Device(q2.line_protection_model, None, False, 0))
+    assert thresholds[1]['model']['yval'] == [pytest.approx(math.sqrt(2)*pickup)]*2
+
+
+def test_let_through_graph_values_are_referred_to_the_graph_voltage():
+    from gelectrical.model import coordination
+    net, k, nodes = _radial_mcbs(down_block=block())
+    q2 = net.model.base_elements[k['Q2']]
+    items = coordination.let_through_items(q2, 0.415, 0.5)
+    curve = items['energy'][0][1]
+    assert curve['xval'] == [500, 5000] and curve['yval'] == [2500, 25000]
+    curve = items['peak'][0][1]
+    assert curve['xval'][0] == 500 and curve['yval'][0] == pytest.approx(600)
+
+
+def test_generic_gg_fuse_shows_its_pre_arcing_i2t():
+    from gelectrical.model import coordination
+    fuse = new('element_fuse', ref='F1')
+    fuse.set_text_field_value('In', 63)
+    fuse.calculate_parameters()
+    items = coordination.let_through_items(fuse, 0.415, 1)
+    levels = [model for role, model in items['energy'] if role == coordination.ROLE_PREARC]
+    assert levels and levels[0]['yval'] == [9000, 9000]
+    assert levels[0]['title'] == 'Pre-arcing I²t F1 = 9,000 A²s'
+    # A fuse has no instantaneous release
+    assert not items['peak']
+
+
 # Library curve files
 
 def _curve_files():
@@ -511,3 +567,54 @@ def test_generic_mcb_class_files_have_the_generic_curves(name, curve):
     # Placeholders: no let-through values until the class limits are entered
     sc = device_sc_data(library, 0.415)
     assert sc is not None and sc.chart is not None and sc.i2t(6) is None
+
+
+def _library_pick(code, category, item):
+    """An element set to a library item, as the database dialog does it"""
+    from gelectrical.core.database import load_database, validate_database_item
+    element = new(code, ref='Q1')
+    data = load_database(element.database_path)
+    values = validate_database_item(element.fields, data[category][item], element.database_path)
+    for key, value in values.items():
+        element.fields[key]['value'] = value
+    element.calculate_parameters()
+    return element
+
+
+def test_library_nsx_breaker_carries_the_catalogue_let_through():
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Schneider Compact NSX', '100A, TM-D, Compact NSX')
+    sc = device_sc_data(cb, 0.415)
+    # Catalogue page H-22, NSX250 curve at 25 kA: 6.95e5 A2s, 15.9 kA peak
+    assert sc.i2t(25) == pytest.approx(6.95e5)
+    assert sc.ipk(25) == pytest.approx(15.9)
+
+
+@pytest.mark.parametrize('category, item, prearc', [
+    ('gG fuse - HF - L&T', '25A, gG-HF', 1000),
+    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 27000),
+    ('gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH', 27000),
+    ('gG fuse - DIN - NH - Schneider', '1250A, gG-DIN-NH', 13.7e6),
+])
+def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prearc):
+    fuse = _library_pick('element_fuse', category, item)
+    sc = device_sc_data(fuse, 0.415)
+    assert sc.i2t_prearc == pytest.approx(prearc)
+    assert not sc.has_i2t
+
+
+@pytest.mark.parametrize('category, item', [
+    ('aM fuse - DIN - NH - Schneider', '100A, aM-DIN-NH'),   # not covered by IEC 60269-1 Table 6
+    ('gG fuse - HF - L&T', '10A, gG-HF'),                     # Table 6 starts at 16 A
+])
+def test_library_fuses_outside_table_6_have_no_data(category, item):
+    fuse = _library_pick('element_fuse', category, item)
+    sc = device_sc_data(fuse, 0.415)
+    assert sc is None or (sc.i2t_prearc is None and not sc.has_i2t)
+
+
+def test_library_tools_are_up_to_date():
+    import subprocess, sys
+    for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py'):
+        path = os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'standards', tool)
+        result = subprocess.run([sys.executable, path, '--check'], capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout

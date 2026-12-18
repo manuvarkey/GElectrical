@@ -414,7 +414,13 @@ export interface CoordinationItem {
     | "fault-lg-hv-min"
     | "fault-lg-hv-max"
     /** Selectivity limit Is of a protection device with its upstream device. */
-    | "selectivity-limit";
+    | "selectivity-limit"
+    /** Let-through I²t or cut-off peak curve of a device (let-through graphs). */
+    | "let-through"
+    /** Level lines of the let-through graphs: withstand of a line, fuse pre-arcing I²t, breaker peak threshold. */
+    | "withstand"
+    | "pre-arcing"
+    | "peak-threshold";
   uid: string | null;
   curve: string | null;
   model: GraphModel;
@@ -428,6 +434,8 @@ export interface CoordinationGraph {
   y_limits: number[];
   x_label: string;
   y_label: string;
+  /** Axis names and units; absent in older data (current against time). */
+  axes?: { x: { label: string; unit: string }; y: { label: string; unit: string } };
   items: CoordinationItem[];
 }
 
@@ -441,7 +449,13 @@ export interface CoordinationTab {
 
 /** protection.coordination */
 export interface Coordination {
-  graphs: { line?: CoordinationGraph; ground?: CoordinationGraph };
+  /** Time-current graphs, and the let-through I²t and cut-off peak graphs. */
+  graphs: {
+    line?: CoordinationGraph;
+    ground?: CoordinationGraph;
+    energy?: CoordinationGraph;
+    peak?: CoordinationGraph;
+  };
   tabs: CoordinationTab[];
   /** Element and result node names by uid (reference and type). */
   labels?: Record<string, string>;
@@ -676,6 +690,14 @@ export interface ProgramSettings {
 export type ViewValue = number | number[];
 
 /** protection.curve_field */
+/** Short-circuit data of a line protection curve (the curve file's let-through block). */
+export interface LetThroughView {
+  /** Facts in plain words: source, current limiting, Icw, Ii min, the chart used. */
+  rows: { label: string; value: string; tooltip: string }[];
+  /** Let-through I²t and cut-off peak of the charts for the device's rating. */
+  graphs: { energy?: CoordinationGraph; peak?: CoordinationGraph };
+}
+
 export interface CurveField {
   uid: string;
   curve: string;
@@ -683,4 +705,6 @@ export interface CurveField {
   value: CurveData | null;
   parameters: FieldPage;
   loadable: boolean;
+  /** Line protection curve only; null without short-circuit data. */
+  let_through?: LetThroughView | null;
 }

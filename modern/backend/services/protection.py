@@ -16,7 +16,7 @@ from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
-from gelectrical.model.coordination import element_voltage, project_dataset, refresh_voltages
+from gelectrical.model.coordination import element_voltage, let_through_view, project_dataset, refresh_voltages
 
 from .. import document
 from ..dto import fields_schema, field_values
@@ -239,7 +239,9 @@ def coordination(ctx, uids):
 @query('protection.curve_field')
 def curve_field(ctx, uid, curve):
     """A curve field of the properties pane (legacy data field view): the
-    stored curve, its parameter fields and whether a data file may replace it"""
+    stored curve, its parameter fields, whether a data file may replace it
+    and, for the line protection curve, its short-circuit data
+    (``let_through``: rows of facts and let-through graphs, or null)"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
     field = element.fields.get(curve)
@@ -248,9 +250,15 @@ def curve_field(ctx, uid, curve):
     value = field['value']
     parameters = get_fields_from_params(value['parameters']) if isinstance(value, dict) and \
         value.get('parameters') else {}
+    # Short-circuit data of the line protection curve (ADR 0059), at the
+    # system voltage of the last analysis when there is one
+    let_through = None
+    if curve == 'pcurve_l':
+        let_through = let_through_view(element, element_voltage(element) or None)
     return json_safe({'uid': uid, 'curve': curve, 'caption': field['caption'], 'value': value,
                       'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)},
-                      'loadable': bool(field.get('status_enable', True)) and not field.get('status_inactivate', False)})
+                      'loadable': bool(field.get('status_enable', True)) and not field.get('status_inactivate', False),
+                      'let_through': let_through})
 
 
 @query('protection.export_settings')

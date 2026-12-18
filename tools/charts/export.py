@@ -85,19 +85,23 @@ def presentation(graph, ids, source):
         elif role in (coordination.ROLE_DAMAGE, coordination.ROLE_STARTING):
             if model['xval']:  # the legacy view adds empty curves with no title
                 series.append({'id': key, 'label': model['title'], 'role': role, 'points': points(model)})
+        elif role == coordination.ROLE_LET_THROUGH:
+            series.append({'id': key, 'label': model['title'], 'role': 'curve', 'points': points(model)})
         else:
-            axis = 'y' if role == coordination.ROLE_LIMIT else 'x'
+            levels = (coordination.ROLE_LIMIT,) + coordination.LEVEL_ROLES
+            axis = 'y' if role in levels else 'x'
             value = model['yval'][0] if axis == 'y' else model['xval'][0]
             if not math.isfinite(value):  # node without fault results (legacy draws nothing)
                 continue
             # The selectivity limit Is is drawn as a limit (modern/src/charts.ts)
-            if role == coordination.ROLE_SELECTIVITY:
+            if role == coordination.ROLE_SELECTIVITY or role in levels:
                 role = coordination.ROLE_LIMIT
             markers.append({'id': key, 'label': model['title'], 'role': role, 'axis': axis,
                             'value': sig(float(value))})
+    axes = graph.get('axes', coordination.AXES_TIME)
     return {'title': graph['title'], 'source': source,
-            'x': {'label': 'Current', 'unit': 'A', 'range': list(graph['x_limits'][:2])},
-            'y': {'label': 'Time', 'unit': 's', 'range': list(graph['y_limits'][:2])},
+            'x': dict(axes['x'], range=list(graph['x_limits'][:2])),
+            'y': dict(axes['y'], range=list(graph['y_limits'][:2])),
             'bands': bands, 'series': series, 'markers': markers}
 
 

@@ -39,6 +39,18 @@ const TIME_AXIS = (range: number[]): EuiAxisSpec => ({
   range: [range[0] ?? 0.01, range[1] ?? 3600],
 });
 
+/** Level lines of the let-through graphs, drawn as limits on the y axis. */
+const LEVEL_ROLES = new Set(["limit", "withstand", "pre-arcing", "peak-threshold"]);
+
+/** Axes of a coordination graph: from the backend, else current against time. */
+function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
+  if (!graph.axes) return { x: CURRENT_AXIS(graph.x_limits), y: TIME_AXIS(graph.y_limits) };
+  return {
+    x: { ...graph.axes.x, range: [graph.x_limits[0] ?? 1, graph.x_limits[1] ?? 1e5] },
+    y: { ...graph.axes.y, range: [graph.y_limits[0] ?? 1, graph.y_limits[1] ?? 1e5] },
+  };
+}
+
 /** Stable key of a coordination item (element or node, curve and role) for showing or hiding it. */
 export function coordinationKey(item: CoordinationItem): string {
   return `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
@@ -91,18 +103,21 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
     const key = `${item.uid ?? item.role}.${item.curve ?? item.role}.${order}`;
     const model = item.model;
     if (item.role === "device") bands.push({ id: key, label: model.title, points: modelPoints(model) });
-    else if (item.role === "damage" || item.role === "starting") {
+    else if (item.role === "let-through") {
+      if (model.xval.length)
+        series.push({ id: key, label: model.title, role: "curve", points: modelPoints(model), showPoints: true });
+    } else if (item.role === "damage" || item.role === "starting") {
       // The legacy view adds empty curves with no title
       if (model.xval.length)
         series.push({ id: key, label: model.title, role: item.role, points: modelPoints(model), showPoints: true });
     } else {
-      const axis = item.role === "limit" ? "y" : "x";
+      const axis = LEVEL_ROLES.has(item.role) ? "y" : "x";
       const value = axis === "y" ? model.yval[0] : model.xval[0];
       if (value === undefined || value === null || !Number.isFinite(value)) return;
       // Result node currents share the fault marker styles (the label tells them apart);
       // the selectivity limit Is is drawn as a limit, on the current axis
       const role =
-        item.role === "limit" || item.role === "selectivity-limit"
+        LEVEL_ROLES.has(item.role) || item.role === "selectivity-limit"
           ? "limit"
           : item.role.endsWith("-min")
             ? "fault-min"
@@ -110,7 +125,7 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
       markers.push({ id: key, label: model.title, role, axis, value });
     }
   });
-  return { title: graph.title, x: CURRENT_AXIS(graph.x_limits), y: TIME_AXIS(graph.y_limits), bands, series, markers };
+  return { title: graph.title, ...graphAxes(graph), bands, series, markers };
 }
 
 /** Preview of a protection or damage curve field value (legacy field view graph). */
