@@ -1,8 +1,10 @@
 {
- "added": [],
+ "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/r_temp_degree"
+ ],
  "changed": [],
  "counts": {
-  "added": 0,
+  "added": 1,
   "changed": 0,
   "removed": 24
  },

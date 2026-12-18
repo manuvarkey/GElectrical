@@ -125,10 +125,13 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-None. The three wording changes pending on 2026-12-18 (changeover caption
-*Arrangement* and insert-time field, Simulation captions, result units of
-line *Q* and unbalanced *P*) were applied with the section 6.2 tool; see
-`tests/baseline/wording-log.md`.
+None. The last pending changes (changeover *Arrangement* and insert-time
+field, Simulation captions, result units, all approved 2026-12-18) were
+applied on 2026-12-18: the wording with the section 6.2 tool
+(`tests/baseline/wording-log.md`), then the line data change of
+[ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)
+(validation log, same date). List new approved value changes here until the
+next baseline update.
 
 ### 6.2 Wording changes (current)
 

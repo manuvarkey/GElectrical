@@ -1713,8 +1713,7 @@
        "selection_image_list": null,
        "selection_list": [
         "PVC",
-        "XLPE/EPR",
-        "Air"
+        "XLPE/EPR"
        ],
        "status_enable": false,
        "status_floating": false,

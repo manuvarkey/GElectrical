@@ -1,6 +1,6 @@
 # 0055. Changeover switch arrangements
 
-- Status: Accepted (2026-12-18, owner: insert-time choice and caption, baseline update pending)
+- Status: Accepted (2026-12-18, owner: insert-time choice and caption, baseline updated 2026-12-18)
 - Date: 2026-12-18
 - Related: [ADR 0053](0053-neutral-of-changeovers-and-four-pole-devices.md),
   [project format](../architecture/project-format.md#4-compatibility-policy-current),

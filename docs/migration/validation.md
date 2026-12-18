@@ -3377,5 +3377,14 @@ panel shows it under the network's row. Display only: no result changes.
   No calculated value moves: `model.json` (custom line insulation list
   without *Air*; the `cov_radial_lv` generic line stores
   `r_temp_degree` 20), `report.txt`, `d8.json` and `undo.json` of
-  `cov_radial_lv` (the new field). Baseline not updated: awaiting owner
-  approval.
+  `cov_radial_lv` (the new field).
+- Baseline updated 2026-12-18 (owner approved), after rebasing on the
+  changeover commit, with the pending update of regression baseline §6.1
+  (changeover *Arrangement*, Simulation captions, line Q in MVAr and
+  unbalanced P in MW). Captured all 21 projects and compared every
+  difference, not only the first 30 the compare tool prints: each is one of
+  those changes or the line data fields above; no engineering value moves.
+  96 files changed. Last-digit float noise of the Windows capture (within
+  1e-9) and a sign of zero (`1.0 < -0.0`, `-0.0 MVAr`) were not taken in;
+  `environment.json` (Linux) left as it was. Backlog items found in the
+  same review: C40-C46.

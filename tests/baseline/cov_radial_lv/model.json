@@ -5502,8 +5502,7 @@
        "selection_image_list": null,
        "selection_list": [
         "PVC",
-        "XLPE/EPR",
-        "Air"
+        "XLPE/EPR"
        ],
        "status_enable": false,
        "status_floating": false,
@@ -8430,6 +8429,22 @@
        "type": "float",
        "unit": "Ohm/km",
        "value": 0.1
+      },
+      "r_temp_degree": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Temperature of R values",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "degC",
+       "value": 20
       },
       "ref": {
        "alter_structure": false,

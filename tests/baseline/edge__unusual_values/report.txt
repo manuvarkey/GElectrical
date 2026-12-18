@@ -1547,7 +1547,7 @@ W2 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| -0.0 MVAr
+| 0.0 MVAr
 | 3
 | PF
 | 0
