@@ -34,8 +34,7 @@ def test_power_model_joins_the_common_terminal_to_the_selected_way(model, positi
     assert len(switches) == 2
 
 
-def test_arrangement_is_chosen_at_insert_and_explained():
+def test_arrangement_is_explained():
     field = ChangeOver().fields['model']
-    assert field['status_floating']
     assert field['selection_list'] == ['Model 1', 'Model 2']   # stored values are permanent
     assert 'Model 2' in field['tooltip'] and 'two supplies' in field['tooltip']

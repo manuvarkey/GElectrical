@@ -46,17 +46,22 @@ nothing explains it.
    *Model 2* keep their stored text and meaning (compatibility policy items
    4 and 5), so every existing `.gepro` loads unchanged and no migration is
    needed.
-2. **Chosen at insert.** `model` is an insert-time field (`status_floating`,
-   B03): the insert form offers it while placing, and the floating symbol
-   shows the chosen arrangement before the click, as busbars do with their
-   port counts.
+2. **Chosen at insert (pending owner approval).** `model` should be an
+   insert-time field (`status_floating`, B03): the insert form would offer it
+   while placing, and the floating symbol would show the chosen arrangement
+   before the click, as busbars do with their port counts. The regression
+   baseline stores each field's flags in `model.json`, so this one flag
+   changes `fields/model/status_floating` of the changeovers in
+   `cov_advanced` and `cov_earth_topology` (no result moves). It is left
+   out until the owner approves that baseline update; it is one argument
+   in `ChangeOver.__init__`.
 3. **Plain words.** The field `model` keeps its caption *Model* (the report
    prints element captions, and the regression baseline holds that text) and
    gets a tooltip that names both arrangements ("one supply above, switched to one
    of two outgoing circuits below"; "two supplies above, either one switched
    to the outgoing circuit below"). `position` gets a tooltip (1: left way,
-   2: right way). The palette tooltip says that the arrangement is chosen
-   before placing. Captions and tooltips are not stored in project files.
+   2: right way). The palette tooltip says which field sets the
+   arrangement. Captions and tooltips are not stored in project files.
 4. The default for a new changeover stays *Model 1*, so new projects and
    scripts (MCP `insert` without fields) behave as before.
 
@@ -85,12 +90,12 @@ nothing explains it.
   owner approval.
 - Changing the arrangement of a placed changeover moves its ports (as
   before); wires stay where they were and must be reconnected. Choosing the
-  arrangement at insert avoids this.
+  arrangement at insert (decision 2) would avoid this.
 
 ## Verification
 
 - `tests/engine/test_changeover.py`: port positions of both arrangements,
-  the closed switch joins port 0 to the selected way in both, and `model`
-  is an insert-time field with its tooltip.
+  the closed switch joins port 0 to the selected way in both, and the
+  `model` tooltip names both arrangements.
 - `pixi run -e test test`: regression baseline unchanged (it includes the
   *Model 2* changeover K1 of `cov_earth_topology`).

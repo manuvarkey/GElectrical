@@ -3312,3 +3312,30 @@ panel shows it under the network's row. Display only: no result changes.
 - `source/line.ods` is not updated: it no longer has the R0n/R0g and D
   columns of `line.csv` (as since C28), so `line.csv` is the source for
   these columns.
+
+## 2026-12-18 — Result tooltips, changeover arrangements (ADR 0055), analysis notes (C36–C38)
+
+- Result tooltips: before, 245 of the 268 result fields (element and code)
+  of `sample.gepro` and `tests/projects/` had no tooltip, and the two return
+  conductor fault currents (max, min) shared one. `ProjectModel.update_results`
+  now fills them from `elementmodel/tooltips.RESULT_TOOLTIPS`; none is
+  missing or shared after a balanced, unbalanced or time series run
+  (`tests/engine/test_result_tooltips.py`, 8 passed). Tooltips only: no
+  value moves.
+- Changeover: the two-supply arrangement already exists as `model` =
+  *Model 2* (`cov_earth_topology` K1). Tooltips added for `model` and
+  `position`; no code, value or result change. Making `model` an
+  insert-time field changes `status_floating` in `model.json` of
+  `cov_advanced` and `cov_earth_topology`, so it waits for owner approval
+  of that baseline update (ADR 0055). A caption *Arrangement* was also
+  dropped: it changes the report text baseline of the same projects.
+  `tests/engine/test_changeover.py`: 6 passed.
+- Analysis notes checked against pandapower 3.5.6 on a three-bus network
+  (unbalanced against balanced run): generator gives NaN voltages and zero
+  grid power; Ward is left out; impedance (`KeyError: 'gf0_pu'`), XWard
+  (`FloatingPointError`) and 3-winding transformer (`NotImplementedError`)
+  stop the run; shunt is included (results not read). OLTC is added only to
+  the balanced single run. Notes reworded, also as Simulation page
+  tooltips; backlog C36–C38.
+- `npm run check`: passed. `npx playwright test e2e/analysis.spec.ts`:
+  7 passed.
