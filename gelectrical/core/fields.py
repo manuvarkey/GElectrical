@@ -461,6 +461,26 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
                                          'report_graph_font':    get_field_dict('font', 'Report Graph Font', '', style.REPORT_GRAPH_FONT_FACE + ' ' + str(style.REPORT_GRAPH_FONT_SIZE), status_inactivate=False)},
                             'Paths': {'library_path':    get_field_dict('path', 'User Library', '', '')}}
                                          
+# Limits of the power flow methods, shown on the Simulation page and as
+# notes in the analysis dialog (modern/backend/services/analysis.py).
+# Checked against pandapower 3.5.6 on 2026-12-18 (backlog C36 to C38).
+NOTE_UNBALANCED = ('Unbalanced power flow: check these by hand.\n'
+                   '- Generators are not supported: with a generator the results are not valid.\n'
+                   '- Impedances, inductances, XWard equivalents and 3-winding transformers stop the calculation.\n'
+                   '- Ward equivalents are left out of the calculation.\n'
+                   '- Shunts and shunt capacitors are included, but their results are not shown.\n'
+                   '- Transformer taps stay at the set position: an OLTC is not simulated.')
+NOTE_DIVERSITY = ('Power flow with diversity: the diversity factors are applied along the path from each busbar '
+                  'to its loads, which assumes a radial network. With a ring, or sources feeding the same busbars '
+                  'in parallel, check the results by hand.')
+NOTE_TIME_SERIES = ('Time series power flow: transformer taps stay at the set position, an OLTC is not simulated. '
+                    'Check the voltages by hand where the OLTC matters.')
+TOOLTIP_PF_METHOD = ('How the loads are taken.\n'
+                     '<i>Power flow</i>: one run at the set loads\n'
+                     '<i>Power flow with diversity</i>: loads reduced by the busbar diversity factors; '
+                     'assumes a radial network\n'
+                     '<i>Time series</i>: one run per hour of the load profiles; an OLTC is not simulated')
+
 default_project_settings = {'Information': {'project_name': get_field_dict('str', 'Project Name', '', 'PROJECT', status_inactivate=False),
                                             'drawing_field_dept':    get_field_dict('str', 'Responsible department', '', '', status_inactivate=False),
                                             'drawing_field_techref': get_field_dict('str', 'Technical reference', '', '', status_inactivate=False),
@@ -477,8 +497,10 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
                                              'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
                                                                           status_inactivate=False,
-                                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'] ),
-                                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False),
+                                                                          selection_list=['Power flow', 'Power flow with diversity', 'Time series'],
+                                                                          tooltip=TOOLTIP_PF_METHOD),
+                                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False,
+                                                                               tooltip=NOTE_UNBALANCED),
                                              # Short circuit
                                              'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
                                              'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),

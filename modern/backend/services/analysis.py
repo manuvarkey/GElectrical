@@ -18,7 +18,7 @@ import time
 from gelectrical.analysis import (AnalysisSettings, AnalysisResult, AnalysisError, run_analysis,
                                   run_rules_check)
 from gelectrical.analysis.pipeline import POWERFLOW_METHODS
-from gelectrical.core import constants
+from gelectrical.core import constants, fields
 from gelectrical.reports import export as reports
 
 from .. import document, dto
@@ -158,15 +158,15 @@ def _save_settings(project, analysis_settings, three_phase, export):
     sim['export_results']['value'] = export
 
 
-# Notes of the legacy analysis settings dialog (gelectrical/gtk/view/analysis.py)
+# Notes of the analysis settings dialog: what each method leaves out, which
+# the user must check by hand. Checked against pandapower 3.5.6 and the
+# engine on 2026-12-18; the checks that could be automated are backlog
+# items C36 to C38. The Simulation page fields carry the same text
+# (gelectrical/core/fields.py).
 NOTES = {
-    'three_phase': 'Assymetric power power flow method do not support the following features\n'
-                   '    1. Generator, Impedance, Shunt elements.\n'
-                   '    2. OLTC controller for transformers.',
-    'Power flow with diversity': 'Power flow with diversity method do not support the following features\n'
-                                 '    1. Multiple source paths.',
-    'Time series': 'Time series power flow method do not support the following features\n'
-                   '    1. OLTC controller for transformers.',
+    'three_phase': fields.NOTE_UNBALANCED,
+    'Power flow with diversity': fields.NOTE_DIVERSITY,
+    'Time series': fields.NOTE_TIME_SERIES,
 }
 
 # Files of the analysis export folder, in the order the legacy dialog wrote them (F06)
