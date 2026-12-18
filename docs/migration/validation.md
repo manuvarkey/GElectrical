@@ -3468,3 +3468,31 @@ panel shows it under the network's row. Display only: no result changes.
   this Chromium build, and fail the same way on the previous commit, so
   not caused by this change. The new *let-through data* test passed.
 - Baseline still not updated: pending owner approval.
+
+## 2026-12-18 — L&T and Legrand let-through data, generic aM fuses (ADR 0059, follow-up)
+
+- References added by the owner (L&T: HRC fuses, MCB, DSINE, C-Power
+  catalogues; Legrand: DX3, DPX3, DMX3 catalogues and DPX3 datasheets;
+  IEC 60269-2) were searched for let-through, I²t, cut-off and Icw data.
+- Library data added:
+  - L&T Type HF (2-63 A) and HN (63-800 A) fuses: cut-off peak lines read
+    from the vector charts of catalogue pages 10 and 11, each line from
+    the prospective peak line to the chart edge, read against every drawn
+    grid line (the HN grid is up to about 5 % off a true log scale between
+    decades). Checks: every line ends at the chart edge (79.2-80.6 kA,
+    99.9-100.1 kA); the start points lie on the prospective peak line
+    (peak / current 2.2-2.5); the lines rise with the rating; e.g. HN
+    630 A at 100 kA: 57.2 kA, HN 100 A: 14.2 kA. HN rows now use
+    `fuse_lnt/params_HN.json` (both ranges have a 63 A fuse).
+  - L&T C-Power and Legrand DMX3 ACB curve files: Icw 50 kA, 1 s (from
+    the technical data tables; lowest version the rows can be).
+- Generic aM fuses: maximum operating I²t of IEC 60269-2 Table C (read
+  from the 1996 corrigendum) from code. Found while doing it: the generic
+  aM curve always uses K = 18 (Un in kV compared with 400 V); left as it
+  is, backlog C55.
+- Not added: Legrand DPX3 electronic charts (bitmaps; the raster
+  digitising step was not run), and the sources listed as having no data
+  in ADR 0059.
+- No sample or test project has a generic aM fuse or a library fuse or
+  ACB picked after this change (projects keep their stored curve data),
+  so no baseline value moves from this follow-up.

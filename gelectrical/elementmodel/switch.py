@@ -66,6 +66,23 @@ GG_PREARC_I2T = {2:  [0.001, 0.023],
                  1250: [13700,47000]}
 
 
+def am_operating_i2t(in_a, un_kv):
+    """IEC 60269-2 Table C (1996 corrigendum): maximum operating I2t (A2s)
+    of an aM fuse of rating ``in_a`` (A) and rated voltage ``un_kv`` (kV):
+    K x In2 with K = 18 up to 400 V, 24 up to 500 V and 35 up to 690 V.
+    None above 690 V (not covered)."""
+    un_v = un_kv*1000
+    if un_v <= 400*(1 + 1e-9):
+        k = 18
+    elif un_v <= 500*(1 + 1e-9):
+        k = 24
+    elif un_v <= 690*(1 + 1e-9):
+        k = 35
+    else:
+        return None
+    return k*in_a**2
+
+
 class Switch(ElementModel):
     """Generic switching element"""
 
@@ -445,23 +462,48 @@ Adds a fuse element used for the protection of circuit elements.
         return self.fields['closed']['value'] == True
 
     def generic_let_through(self):
-        """Short-circuit data of a generic gG fuse (ADR 0059): the minimum
-        pre-arcing I2t of IEC 60269-1 for its rating, used when the fuse is
-        the upstream device of a selectivity check. The standard gives no
-        operating I2t, so there is no let-through chart. None for other
-        fuses and for library fuses (their curve file carries the data)."""
+        """Short-circuit data of a generic LV fuse (ADR 0059), from the
+        standard its curve is built from. None for other fuses and for
+        library fuses (their curve file carries the data).
+
+        - gG (IEC 60269-1): the minimum pre-arcing I2t for its rating, used
+          when the fuse is the upstream device of a selectivity check. The
+          standard gives no operating I2t, so there is no I2t chart.
+        - aM (IEC 60269-2 Table C): the maximum operating I2t, K x In2 with
+          K by the rated voltage, which holds wherever the pre-arcing time
+          is under 0.01 s: from sqrt(K x In2 / 0.01 s) (where a fuse that
+          lets K x In2 through melts in 0.01 s) up to the breaking
+          capacity. A constant upper limit: the safe side for the line
+          checks and when the fuse is the downstream device. No minimum
+          pre-arcing I2t is given for aM fuses."""
         f = FieldDict(self.fields)
-        if f.custom or f.type != 'LV fuses' or f.subtype != 'gG' or f.prot_curve_type != 'gG IEC':
+        if f.custom or f.type != 'LV fuses':
             return None
-        if f.In not in GG_PREARC_I2T:
-            return None
-        return {'version': 1,
-                'source': 'IEC 60269-1, gG fuse minimum pre-arcing I2t',
-                'limiting': True,
-                'icw': None,
-                'ii_min': None,
-                'charts': [{'in_a': [f.In], 'un_kv': None,
-                            'i2t_prearc': GG_PREARC_I2T[f.In][0]*1000}]}
+        if f.subtype == 'gG' and f.prot_curve_type == 'gG IEC':
+            if f.In not in GG_PREARC_I2T:
+                return None
+            return {'version': 1,
+                    'source': 'IEC 60269-1, gG fuse minimum pre-arcing I2t',
+                    'limiting': True,
+                    'icw': None,
+                    'ii_min': None,
+                    'charts': [{'in_a': [f.In], 'un_kv': None,
+                                'i2t_prearc': GG_PREARC_I2T[f.In][0]*1000}]}
+        if f.subtype == 'aM' and f.prot_curve_type == 'aM IEC':
+            i2t_max = am_operating_i2t(f.In, f.Un)
+            if i2t_max is None:
+                return None
+            i_start_ka = math.sqrt(i2t_max/0.01)/1000
+            if not f.Isc or f.Isc <= i_start_ka:
+                return None
+            return {'version': 1,
+                    'source': 'IEC 60269-2 Table C, aM fuse maximum operating I2t',
+                    'limiting': True,
+                    'icw': None,
+                    'ii_min': None,
+                    'charts': [{'in_a': [f.In], 'un_kv': None,
+                                'i2t': [[i_start_ka, i2t_max], [f.Isc, i2t_max]]}]}
+        return None
 
     def get_line_protection_model(self):
         f = FieldDict(self.fields)
@@ -561,6 +603,10 @@ Adds a fuse element used for the protection of circuit elements.
                         i_nf = 4
                         i_f = 6.3
                         t_conv = gg_conv_times[In]
+                        # Un is in kV, so this always takes K = 18; IEC 60269-2
+                        # Table C gives 24 at 415 V. Kept as it is: fixing it
+                        # moves the curve and needs approval (backlog C55).
+                        # The let-through data uses the corrected K.
                         i2t_max_0_01 = 18*In**2 if Un < 400 else (24*In**2 if Un <= 500 else 35*In**2)
                         i_max_0_01 = math.sqrt(i2t_max_0_01/0.01)
                         u_points = [(In*i_f, t_conv*3600),

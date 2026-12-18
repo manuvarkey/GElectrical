@@ -602,19 +602,76 @@ def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prear
     assert not sc.has_i2t
 
 
-@pytest.mark.parametrize('category, item', [
-    ('aM fuse - DIN - NH - Schneider', '100A, aM-DIN-NH'),   # not covered by IEC 60269-1 Table 6
-    ('gG fuse - HF - L&T', '10A, gG-HF'),                     # Table 6 starts at 16 A
+def test_library_fuses_outside_table_6_have_no_pre_arcing_i2t():
+    # aM fuses are not covered by IEC 60269-1 Table 6 (and the Schneider
+    # catalogue gives no cut-off chart)
+    fuse = _library_pick('element_fuse', 'aM fuse - DIN - NH - Schneider', '100A, aM-DIN-NH')
+    sc = device_sc_data(fuse, 0.415)
+    assert sc is None or (sc.i2t_prearc is None and not sc.has_i2t and not sc.has_ipk)
+    # Table 6 starts at 16 A: a 10 A L&T fuse has its cut-off line only
+    fuse = _library_pick('element_fuse', 'gG fuse - HF - L&T', '10A, gG-HF')
+    sc = device_sc_data(fuse, 0.415)
+    assert sc.i2t_prearc is None and not sc.has_i2t
+    assert sc.ipk(79.4) == pytest.approx(2.77)
+
+
+@pytest.mark.parametrize('category, item, ipk_start, ipk_end', [
+    # L&T catalogue page 10 (HF) and 11 (HN): two 63 A fuses, two lines
+    ('gG fuse - HF - L&T', '63A, gG-HF', [0.6, 1.47], [80.6, 7.31]),
+    ('gG fuse - DIN - HN - L&T', '63A, gG-DIN-HN', [1.33, 3.04], [100, 10.7]),
+    ('gG fuse - DIN - HN - L&T', '400A, gG-DIN-HN', [7.98, 17.5], [100, 41.8]),
 ])
-def test_library_fuses_outside_table_6_have_no_data(category, item):
+def test_library_lnt_fuses_carry_the_catalogue_cut_off_lines(category, item, ipk_start, ipk_end):
     fuse = _library_pick('element_fuse', category, item)
     sc = device_sc_data(fuse, 0.415)
-    assert sc is None or (sc.i2t_prearc is None and not sc.has_i2t)
+    assert sc.ipk(ipk_start[0]) == pytest.approx(ipk_start[1])
+    assert sc.ipk(ipk_end[0]) == pytest.approx(ipk_end[1])
+    # A straight line on log-log axes between the two ends
+    mid = math.sqrt(ipk_start[0]*ipk_end[0])
+    assert sc.ipk(mid) == pytest.approx(math.sqrt(ipk_start[1]*ipk_end[1]))
+    # Below the start the fuse does not cut off: no value
+    assert sc.ipk(ipk_start[0]*0.9) is None
+
+
+@pytest.mark.parametrize('category, item', [
+    ('ACB - L&T CPOWER', '800A, TM-DN1, CPOWER'),
+    ('ACB - L&T CPOWER', '6300A, MP-SR18G, CPOWER'),
+    ('ACB - Legrand DMX3', '1000A, MP4, DMX3 2500'),
+])
+def test_library_acbs_carry_their_icw(category, item):
+    cb = _library_pick('element_circuitbreaker', category, item)
+    sc = device_sc_data(cb, 0.415)
+    assert sc.icw_ka == 50 and sc.icw_t_s == 1
+    assert not sc.has_i2t and not sc.has_ipk
+
+
+def test_am_operating_i2t_of_iec_60269_2_table_c():
+    from gelectrical.elementmodel.switch import am_operating_i2t
+    assert am_operating_i2t(100, 0.23) == 18*100**2
+    assert am_operating_i2t(100, 0.4) == 18*100**2      # 1996 corrigendum: Un <= 400 V
+    assert am_operating_i2t(100, 0.415) == 24*100**2
+    assert am_operating_i2t(100, 0.5) == 24*100**2
+    assert am_operating_i2t(100, 0.69) == 35*100**2
+    assert am_operating_i2t(100, 1.0) is None
+
+
+def test_generic_am_fuse_gives_its_maximum_operating_i2t():
+    fuse = new('element_fuse', ref='F1')
+    fuse.set_text_field_value('subtype', 'aM')
+    fuse.set_text_field_value('prot_curve_type', 'aM IEC')
+    fuse.set_text_field_value('In', 100)
+    sc = device_sc_data(fuse, 0.415)
+    # 415 V: 24 x In2 = 240,000 A2s, from sqrt(240,000 / 0.01) = 4.90 kA
+    # up to the breaking capacity (50 kA)
+    assert sc.i2t(10) == pytest.approx(240000)
+    assert sc.i2t(50) == pytest.approx(240000)
+    assert sc.i2t(4.8) is None
+    assert sc.i2t_prearc is None and not sc.has_ipk
 
 
 def test_library_tools_are_up_to_date():
     import subprocess, sys
-    for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py'):
+    for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py', 'let_through_acb.py'):
         path = os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'standards', tool)
         result = subprocess.run([sys.executable, path, '--check'], capture_output=True, text=True)
         assert result.returncode == 0, result.stdout

@@ -1,27 +1,44 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Add the IEC 60269-1 minimum pre-arcing I²t (ADR 0059) to the library gG
-fuse curve files.
+"""Add short-circuit data (ADR 0059) to the library gG fuse curve files.
 
-Source: IEC 60269-1, Table 6 "Pre-arcing I²t values at 0,01 s for gG fuse
-links" (minimum column). Any fuse that meets the standard melts no sooner
-than this, so the minimum is the safe side when the fuse is the upstream
-device of an energy selectivity check. The makers' catalogues in hand (L&T
-HRC and HF fuses, Schneider NH fuses) give cut-off current charts but no
-I²t, so there is no let-through chart: only the pre-arcing level.
+Sources:
 
-Table 6 starts at 16 A, so smaller ratings get no data. aM fuses are not
-covered by Table 6 and get none either.
+- Pre-arcing I²t: IEC 60269-1, Table 6 "Pre-arcing I²t values at 0,01 s
+  for gG fuse links" (minimum column). Any fuse that meets the standard
+  melts no sooner than this, so the minimum is the safe side when the fuse
+  is the upstream device of an energy selectivity check. Table 6 starts at
+  16 A, so smaller ratings get no pre-arcing value.
+- Cut-off peak of the L&T fuses: L&T HRC fuse-links catalogue, "Cut-off
+  Current Characteristics" of Type HF (page 10) and Type HN (page 11),
+  asymmetrical fault conditions. The charts are vector drawings: each
+  rating is a straight line on the log-log grid from the prospective peak
+  line to the right edge of the chart (80 kA for HF, 100 kA for HN), so
+  its two end points give the whole line. The values were read against
+  every drawn grid line (the HN grid is a few per cent off a true log
+  scale, so each value is read against the grid lines next to it):
+  about 3 %. The HN chart labels one line "600 A"; it lies between the
+  500 A and 315 A lines and the page lists no 600 A fuse, so it is the
+  400 A line.
+- The makers give no operating I²t, so there is no I²t chart. The
+  Schneider NH catalogue in hand has no cut-off chart.
+
+The charts give no voltage (the fuses are rated 415 V), so ``un_kv`` is
+null: the values are used at any system voltage.
 
 Files:
 
-- ``fuse_lnt/params.json``: used only by the L&T gG rows, so the block is
-  added there.
-- ``fuse_schneider/params.json`` is shared by the Schneider gG and aM rows.
-  The block goes into a copy, ``params_gG.json``, and the gG rows of
-  ``fuse.csv`` are pointed at it. Projects keep the curve data they stored
-  when the fuse was picked, so only new picks change.
+- ``fuse_lnt/params.json``: the L&T Type HF rows (2-63 A).
+- ``fuse_lnt/params_HN.json``: the L&T Type HN rows (63-800 A). Both
+  ranges have a 63 A fuse with different cut-off lines, and a chart is
+  chosen by rating only, so the HN rows get their own copy.
+- ``fuse_schneider/params_gG.json``: a copy of the shared
+  ``params.json`` (also used by the aM rows, which Table 6 does not cover)
+  for the Schneider gG rows.
+
+``fuse.csv`` is pointed at the copies. Projects keep the curve data they
+stored when the fuse was picked, so only new picks change.
 
 Usage::
 
@@ -37,7 +54,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATABASE = os.path.join(ROOT, 'gelectrical', 'database')
 
-SOURCE = 'IEC 60269-1 Table 6, gG fuse minimum pre-arcing I²t at 0.01 s (the maker gives no I²t)'
+SOURCE_TABLE6 = 'IEC 60269-1 Table 6, gG fuse minimum pre-arcing I²t at 0.01 s (the maker gives no I²t)'
+SOURCE_LNT = ('L&T HRC fuse-links catalogue, cut-off current characteristics, %s (read from the vector '
+              'chart, about 3 %%); pre-arcing I²t: IEC 60269-1 Table 6 minimum (the maker gives no I²t)')
 
 # Table 6, minimum pre-arcing I²t at 0.01 s, A²s, by rated current (A)
 PREARC_MIN = {16: 300, 20: 500, 25: 1000, 32: 1800, 40: 3000, 50: 5000, 63: 9000, 80: 16000,
@@ -45,24 +64,49 @@ PREARC_MIN = {16: 300, 20: 500, 25: 1000, 32: 1800, 40: 3000, 50: 5000, 63: 9000
               400: 760000, 500: 1300000, 630: 2250000, 800: 3800000, 1000: 7840000,
               1250: 13700000}
 
-LNT_FILE = os.path.join(DATABASE, 'fuse_lnt', 'params.json')
+# L&T cut-off lines: [[prospective kA rms, cut-off kA peak] at the start on the
+# prospective peak line, then at the right edge of the chart]
+LNT_HF_IPK = {2: [[0.03, 0.07], [79.3, 0.945]], 4: [[0.043, 0.102], [79.2, 1.22]],
+              6: [[0.06, 0.142], [80.1, 1.5]], 10: [[0.143, 0.34], [79.4, 2.77]],
+              16: [[0.2, 0.477], [80.2, 3.46]], 20: [[0.3, 0.723], [79.2, 4.49]],
+              25: [[0.33, 0.802], [80.3, 4.98]], 32: [[0.372, 0.901], [80.6, 5.21]],
+              40: [[0.446, 1.09], [80.2, 5.84]], 50: [[0.5, 1.22], [80.4, 6.27]],
+              63: [[0.6, 1.47], [80.6, 7.31]]}
+LNT_HN_IPK = {63: [[1.33, 3.04], [100, 10.7]], 80: [[1.57, 3.55], [100, 12.2]],
+              100: [[1.94, 4.41], [100, 14.2]], 125: [[2.3, 5.17], [99.9, 16.7]],
+              160: [[2.87, 6.3], [100, 20.8]], 200: [[3.39, 7.46], [100, 23.1]],
+              250: [[4.73, 10.5], [100, 30.0]], 315: [[5.91, 13.2], [100, 34.5]],
+              400: [[7.98, 17.5], [100, 41.8]], 500: [[9.66, 21.1], [100, 45.7]],
+              630: [[11.6, 25.7], [99.9, 57.2]], 800: [[15.8, 34.6], [99.9, 70.0]]}
+
+LNT_HF = os.path.join(DATABASE, 'fuse_lnt', 'params.json')
+LNT_HN = os.path.join(DATABASE, 'fuse_lnt', 'params_HN.json')
 SCHNEIDER_SHARED = os.path.join(DATABASE, 'fuse_schneider', 'params.json')
 SCHNEIDER_GG = os.path.join(DATABASE, 'fuse_schneider', 'params_gG.json')
 CSV = os.path.join(DATABASE, 'fuse.csv')
-OLD_REF = "'fuse_schneider', '%s', 'params.json')"
-NEW_REF = "'fuse_schneider', '%s', 'params_gG.json')"
+# fuse.csv rows to point at a copy: {type column: (folder, copy)}
+REPOINT = {'gG-DIN-NH': ('fuse_schneider', 'params_gG.json'),
+           'gG-DIN-HN': ('fuse_lnt', 'params_HN.json')}
 
 
-def block():
-    charts = [{'in_a': [rating], 'un_kv': None, 'i2t_prearc': value}
-              for rating, value in sorted(PREARC_MIN.items())]
-    return {'version': 1, 'source': SOURCE, 'limiting': True, 'icw': None, 'ii_min': None,
+def block(source, ipk=None):
+    """One chart per rating: the cut-off line where given, and the Table 6
+    pre-arcing I²t where the rating is in the table"""
+    ratings = sorted(set(PREARC_MIN) if ipk is None else set(ipk))
+    charts = []
+    for rating in ratings:
+        chart = {'in_a': [rating], 'un_kv': None}
+        if ipk is not None:
+            chart['ipk'] = ipk[rating]
+        if rating in PREARC_MIN:
+            chart['i2t_prearc'] = PREARC_MIN[rating]
+        charts.append(chart)
+    return {'version': 1, 'source': source, 'limiting': True, 'icw': None, 'ii_min': None,
             'charts': charts}
 
 
-def render(base):
+def render(base, value):
     """The params file with the block, one chart per line"""
-    value = block()
     lines = ['{   "type"          : %s,' % json.dumps(base['type']),
              '    "parameters"    : %s,' % json.dumps(base['parameters']),
              '    "data"          : %s,' % json.dumps(base['data']),
@@ -82,27 +126,36 @@ def render(base):
 
 
 def csv_text():
-    """fuse.csv with the Schneider gG rows pointed at params_gG.json"""
+    """fuse.csv with the rows of ``REPOINT`` pointed at their copies"""
     with open(CSV, encoding='utf-8') as handle:
         rows = handle.read().split('\n')
     out = []
     for row in rows:
         cells = row.split(';')
-        if len(cells) > 6 and cells[3] == 'gG-DIN-NH':
+        if len(cells) > 6 and cells[3] in REPOINT:
+            folder, copy = REPOINT[cells[3]]
             name = cells[6].split("'")[3]
-            cells[6] = cells[6].replace(OLD_REF % name, NEW_REF % name)
+            cells[6] = "('%s', '%s', '%s')" % (folder, name, copy)
         out.append(';'.join(cells))
     return '\n'.join(out)
 
 
+def base_of(path):
+    """The params file without its let-through block"""
+    with open(path, encoding='utf-8') as handle:
+        value = json.load(handle)
+    value.pop('let_through', None)
+    return value
+
+
 def wanted():
     """``{path: text}`` each file should hold"""
-    with open(SCHNEIDER_SHARED, encoding='utf-8') as handle:
-        shared = json.load(handle)
-    with open(LNT_FILE, encoding='utf-8') as handle:
-        lnt = json.load(handle)
-    lnt.pop('let_through', None)
-    return {LNT_FILE: render(lnt), SCHNEIDER_GG: render(shared), CSV: csv_text()}
+    lnt = base_of(LNT_HF)
+    schneider = base_of(SCHNEIDER_SHARED)
+    return {LNT_HF: render(lnt, block(SOURCE_LNT % 'Type HF (page 10)', LNT_HF_IPK)),
+            LNT_HN: render(lnt, block(SOURCE_LNT % 'Type HN (page 11)', LNT_HN_IPK)),
+            SCHNEIDER_GG: render(schneider, block(SOURCE_TABLE6)),
+            CSV: csv_text()}
 
 
 def main(argv):

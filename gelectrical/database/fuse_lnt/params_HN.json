@@ -1,0 +1,26 @@
+{   "type"          : "protection",
+    "parameters"    : {},
+    "data"          : {"curve_u": [], "curve_l": []},
+    "let_through"   : {
+        "version": 1,
+        "source": "L&T HRC fuse-links catalogue, cut-off current characteristics, Type HN (page 11) (read from the vector chart, about 3 %); pre-arcing I²t: IEC 60269-1 Table 6 minimum (the maker gives no I²t)",
+        "limiting": true,
+        "icw": null,
+        "ii_min": null,
+        "charts": [
+            {"in_a": [63], "un_kv": null, "ipk": [[1.33, 3.04], [100, 10.7]], "i2t_prearc": 9000},
+            {"in_a": [80], "un_kv": null, "ipk": [[1.57, 3.55], [100, 12.2]], "i2t_prearc": 16000},
+            {"in_a": [100], "un_kv": null, "ipk": [[1.94, 4.41], [100, 14.2]], "i2t_prearc": 27000},
+            {"in_a": [125], "un_kv": null, "ipk": [[2.3, 5.17], [99.9, 16.7]], "i2t_prearc": 46000},
+            {"in_a": [160], "un_kv": null, "ipk": [[2.87, 6.3], [100, 20.8]], "i2t_prearc": 86000},
+            {"in_a": [200], "un_kv": null, "ipk": [[3.39, 7.46], [100, 23.1]], "i2t_prearc": 140000},
+            {"in_a": [250], "un_kv": null, "ipk": [[4.73, 10.5], [100, 30.0]], "i2t_prearc": 250000},
+            {"in_a": [315], "un_kv": null, "ipk": [[5.91, 13.2], [100, 34.5]], "i2t_prearc": 400000},
+            {"in_a": [400], "un_kv": null, "ipk": [[7.98, 17.5], [100, 41.8]], "i2t_prearc": 760000},
+            {"in_a": [500], "un_kv": null, "ipk": [[9.66, 21.1], [100, 45.7]], "i2t_prearc": 1300000},
+            {"in_a": [630], "un_kv": null, "ipk": [[11.6, 25.7], [99.9, 57.2]], "i2t_prearc": 2250000},
+            {"in_a": [800], "un_kv": null, "ipk": [[15.8, 34.6], [99.9, 70.0]], "i2t_prearc": 3800000}
+        ]
+    },
+    "graph_model"   : []
+}

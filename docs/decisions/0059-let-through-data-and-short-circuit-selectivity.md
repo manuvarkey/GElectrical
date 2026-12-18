@@ -194,13 +194,37 @@ rows yet.
     says so.
   - L&T and Schneider gG fuses 16-1250 A: the IEC 60269-1 Table 6 minimum
     pre-arcing I²t, by `tools/standards/let_through_gg_fuses.py` (the
-    catalogues give cut-off current only). Schneider gG rows now use
+    catalogues give no I²t). Schneider gG rows now use
     `fuse_schneider/params_gG.json`, since `params.json` is shared with the
     aM rows, which Table 6 does not cover.
-  - No usable data: L&T DSINE MCCBs (the catalogue has no let-through
-    charts; category A, no Icw), L&T fuse I²t, Legrand (no catalogue in
-    hand), and the EN 60898-1 energy class limits (not in the IS/IEC
-    60898-1:2002 copy in hand).
+  - L&T fuses Type HF 2-63 A and Type HN 63-800 A: cut-off peak lines from
+    the HRC fuse catalogue (pages 10 and 11, vector charts, about 3 %), by
+    the same tool. Both ranges have a 63 A fuse with different lines and a
+    chart is chosen by rating only, so the HN rows now use
+    `fuse_lnt/params_HN.json`. The HN chart's "600 A" label is the 400 A
+    line (it lies between 500 A and 315 A; there is no 600 A fuse).
+  - L&T C-Power and Legrand DMX3 ACBs: Icw 50 kA for 1 s at 415 V, the
+    lowest of the versions the library rows can be (one curve file serves
+    every frame and version), by `tools/standards/let_through_acb.py`.
+    Icw only lowers Is, so the lowest value is the safe side.
+  - No usable data: L&T DSINE MCCBs (no let-through charts; category A,
+    no Icw); L&T and Legrand DX3 MCBs (stated as energy class 3 only, no
+    I²t chart); Legrand DPX3 thermal-magnetic (no chart in the catalogues
+    in hand); the DMX3 let-through chart (too small to read); the EN 60898-1
+    energy class limits (not in the IS/IEC 60898-1:2002 copy; the L&T MCB
+    catalogue quotes only the C curve 16-32 A, 10 kA values: class 2
+    370 kA²s, class 3 110 kA²s).
+  - Pending: Legrand DPX3 250, 630 and 1600 electronic (the *MP-Sg*
+    rows): the datasheets have I²t and cut-off peak charts, but they are
+    bitmaps; reading them needs a raster digitising step not yet done.
+- Generic fuses (current, `Fuse.generic_let_through`, computed from the
+  fields): gG as before; aM: the IEC 60269-2 Table C maximum operating
+  I²t (K × In², K = 18 up to 400 V, 24 up to 500 V, 35 up to 690 V) from
+  √(K × In² / 0.01 s) up to the breaking capacity. No generic circuit
+  breaker data: the only standard values that would apply are the
+  EN 60898-1 energy classes (see above). The generic aM time-current
+  curve compares Un in kV with 400 V and so always takes K = 18 for its
+  0.01 s point; left as it is (backlog C55).
 - The short-time delay case without `icw` ("never total on the delay
   alone") is not implemented: GElectrical cannot yet tell a short-time
   delay from the curve alone. Recorded in the backlog.
@@ -217,8 +241,10 @@ rows yet.
 - Baseline before and after values: [validation log](../migration/validation.md),
   2026-12-18 entry.
 - Library picks: Schneider NSX TM-D 100 A at 25 kA (6.95 × 10⁵ A²s,
-  15.9 kA peak), gG fuse pre-arcing I²t, no data for aM fuses and gG
-  below 16 A, and both data tools up to date (`--check`).
+  15.9 kA peak), gG fuse pre-arcing I²t, L&T HF and HN cut-off lines
+  (the two 63 A fuses apart), ACB Icw, no pre-arcing data for aM fuses
+  and gG below 16 A, and the data tools up to date (`--check`). Generic
+  aM fuse: 240,000 A²s for 100 A at 415 V from 4.90 kA; K by voltage.
 - Let-through views: `test_selectivity.py` (graph items, values referred
   to the graph voltage, fuse pre-arcing level), `tests/services/test_properties.py`
   (curve field data), `modern/src/charts.spec.ts` and the e2e test

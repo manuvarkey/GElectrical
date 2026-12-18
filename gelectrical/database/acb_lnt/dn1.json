@@ -18,6 +18,17 @@
 			["point", "1000*f.Isc", 0.025]
 		]
 	},
+	"let_through": {
+	  "version": 1,
+	  "source": "L&T C-Power ACB catalogue, technical data: Icw 1 s at 415 V; lowest of the versions the library rows can be (50 kA versions), the safe side for selectivity",
+	  "limiting": false,
+	  "icw": {
+	    "ka": 50,
+	    "t_s": 1
+	  },
+	  "ii_min": null,
+	  "charts": []
+	},
 	"graph_model": []
 }
 
