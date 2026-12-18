@@ -30,6 +30,7 @@ from ..core import constants, style
 from ..core.fields import ReferenceCounter, new_project_settings, get_fields_dict_trunc, update_fields_dict
 from ..core.undoable import group, undoable
 from ..elementmodel import registry
+from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
@@ -640,7 +641,13 @@ class ProjectModel:
             # Step 3: earthing results of the elements (system, time limits,
             # IT first fault)
             self.update_earthing_results(earthing)
-            # Step 4: copy the node results to the node elements
+            # Step 4: tooltips of the results, which the calculations leave
+            # out (the inspector shows them on each result row)
+            for node_result in self.powermodel.node_results.values():
+                assign_result_tooltips(node_result)
+            for element in self.powermodel.base_elements.values():
+                assign_result_tooltips(element.res_fields, element.code)
+            # Step 5: copy the node results to the node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():
                     if gnode in self.powermodel.node_results:

@@ -624,3 +624,271 @@ only the current of a fault onto themselves, back to the connected end""",
 },
 }
 
+
+
+# Result tooltips
+#
+# Tooltips of the analysis results (``res_fields``), keyed by result field
+# code. The power flow and short-circuit code builds results without a
+# tooltip; ``assign_result_tooltips`` fills them in after each analysis, so
+# every result row in the inspector explains itself. A result that already
+# has a tooltip (the earthing results) keeps it.
+#
+# An entry is ``(single run, time series)``: the time series text is used
+# when the results come from a time series power flow (then the plain code is
+# a graph over the time steps and ``*_max`` its extreme value). ``None`` for
+# the time series text: the single run text applies to both. ``{el}`` is
+# replaced by what the result belongs to ("the cable", "this busbar") and
+# ``{flow}`` by the direction of the power ("drawn by the load").
+
+# What a result belongs to, by element code (node results: "this node")
+_RESULT_OWNER = {
+    'element_busbar': 'this busbar',
+    'element_display_node': 'this node',
+    'element_line': 'the line',
+    'element_line_cable': 'the cable',
+    'element_line_custom': 'the cable',
+    'element_line_bus': 'the busway',
+    'element_transformer': 'the transformer',
+    'element_transformer3w': 'the transformer',
+    'element_load': 'the load',
+    'element_asymmetric_load': 'the load',
+    'element_single_phase_load': 'the load',
+    'element_async_motor_3ph': 'the motor',
+    'element_async_motor_1ph': 'the motor',
+    'element_grid': 'the grid',
+    'element_generator': 'the generator',
+    'element_staticgenerator': 'the generator',
+    'element_single_phase_staticgenerator': 'the generator',
+    'element_shunt': 'the shunt',
+    'element_shunt_cap': 'the capacitor bank',
+    'element_ward': 'the equivalent load',
+    'element_xward': 'the equivalent load',
+    'element_impedance': 'the impedance',
+    'element_inductance': 'the reactor',
+}
+
+# Direction of the power of the one-port elements, in pandapower's sign
+# convention: loads and shunts consume, grids and generators supply
+_RESULT_FLOW = {
+    'element_grid': 'supplied by the grid to the network',
+    'element_generator': 'delivered by the generator',
+    'element_staticgenerator': 'delivered by the generator',
+    'element_single_phase_staticgenerator': 'delivered by the generator',
+}
+_RESULT_FLOW_DEFAULT = 'drawn by {el}'
+
+# Branch elements: where the power and losses are measured
+_FROM_END = 'at its first terminal (upper or left end of the symbol)'
+
+RESULT_TOOLTIPS = {
+    # Node voltages (busbars, result nodes)
+    'vn_kv': ('Nominal line to line voltage at {el}.', None),
+    'vm_pu': ('Voltage at {el} as a fraction of the nominal voltage, with its phase angle.',
+              'Voltage at {el} as a fraction of the nominal voltage, at each time step.'),
+    'vm_a_pu': ('Voltage of phase a at {el} as a fraction of the nominal voltage, with its phase angle.', None),
+    'vm_b_pu': ('Voltage of phase b at {el} as a fraction of the nominal voltage, with its phase angle.', None),
+    'vm_c_pu': ('Voltage of phase c at {el} as a fraction of the nominal voltage, with its phase angle.', None),
+    'va_degree': ('Phase angle of the voltage at {el}.', 'Phase angle of the voltage at {el}, at each time step.'),
+    'delv_perc': ('Voltage drop at {el} from the source of its voltage level, in % of the nominal voltage.',
+                  'Voltage drop at {el} from the source of its voltage level, in % of the nominal voltage, '
+                  'at each time step (largest phase in an unbalanced run).'),
+    'delv_perc_max': ('Voltage drop at {el} from the source of its voltage level, in % of the nominal voltage '
+                      '(largest phase in an unbalanced run).',
+                      'Highest voltage drop at {el} from the source of its voltage level over the time series, '
+                      'in % of the nominal voltage.'),
+    'delv_perc_a': ('Voltage drop of phase a at {el} from the source of its voltage level, in % of the nominal voltage.',
+                    'Voltage drop of phase a at {el} from the source of its voltage level, in % of the nominal '
+                    'voltage, at each time step.'),
+    'delv_perc_b': ('Voltage drop of phase b at {el} from the source of its voltage level, in % of the nominal voltage.',
+                    'Voltage drop of phase b at {el} from the source of its voltage level, in % of the nominal '
+                    'voltage, at each time step.'),
+    'delv_perc_c': ('Voltage drop of phase c at {el} from the source of its voltage level, in % of the nominal voltage.',
+                    'Voltage drop of phase c at {el} from the source of its voltage level, in % of the nominal '
+                    'voltage, at each time step.'),
+    'delv_perc_a,delv_perc_b,delv_perc_c': (
+        'Voltage drop of each phase at {el} from the source of its voltage level, in % of the nominal voltage.',
+        'Voltage drop of each phase at {el} from the source of its voltage level, in % of the nominal voltage, '
+        'at each time step.'),
+    'unbalance_perc': ('Voltage unbalance at {el}: negative-sequence voltage in % of the positive-sequence voltage.',
+                       None),
+
+    # Short circuit at a node (IEC 60909)
+    'ikss_ka_3ph_max': ('Initial symmetrical short-circuit current I"k for a three-phase fault at {el}, '
+                        'maximum case (IEC 60909).', None),
+    'ikss_ka_3ph_min': ('Initial symmetrical short-circuit current I"k for a three-phase fault at {el}, '
+                        'minimum case (IEC 60909).', None),
+    'ipss_ka_3ph_max': ('Peak short-circuit current ip for a three-phase fault at {el}, maximum case (IEC 60909).',
+                        None),
+    'ikss_ka_1ph_max': ('Initial short-circuit current I"k1 for a line to earth fault at {el}, maximum case, '
+                        'through the earth return path.', None),
+    'ikss_ka_1ph_min': ('Initial short-circuit current I"k1 for a line to earth fault at {el}, minimum case, '
+                        'through the earth return path.', None),
+    'ikss_ka_2nd_min': ('Fault current for a second earth fault on another phase in this IT system, at {el}, '
+                        'minimum case.', None),
+    'zk_ohm_max': ('Positive-sequence impedance of the network seen from {el} (equal to the negative-sequence '
+                   'one), for the maximum three-phase fault.', None),
+    'zk_ohm_min': ('Positive-sequence impedance of the network seen from {el} (equal to the negative-sequence '
+                   'one), for the minimum three-phase fault.', None),
+    'zk_ohm_1ph_max': ('Positive-sequence impedance of the network seen from {el} (equal to the negative-sequence '
+                       'one), for the maximum line to earth fault.', None),
+    'zk_ohm_1ph_min': ('Positive-sequence impedance of the network seen from {el} (equal to the negative-sequence '
+                       'one), for the minimum line to earth fault.', None),
+    'zk0_ohm_1ph_max': ('Zero-sequence impedance of the network seen from {el} for the maximum line to earth fault, '
+                        'before the earth electrodes and return conductors are added.', None),
+    'zk0_ohm_1ph_min': ('Zero-sequence impedance of the network seen from {el} for the minimum line to earth fault, '
+                        'before the earth electrodes and return conductors are added.', None),
+    'lg_return_path': ('How the return path of a line to earth fault at {el} was found.', None),
+
+    # Earthing (all elements)
+    'earthing_system': ('Earthing system at {el}, and the element that sets it.', None),
+    'disc_time_limit': ('Longest permitted time to disconnect an earth fault on {el} (IEC 60364-4-41 Table 41.1).',
+                        None),
+    'disc_time_basis': ('Why this disconnection time limit applies: earthing system, circuit type and rated current.',
+                        None),
+    'it_exposed_parts': ('Whether the exposed parts of this IT system share one earth (interconnected) '
+                         'or are earthed in groups.', None),
+    'it_c_total_uf': ('Total capacitance to earth of this IT system: its lines and the leakage of its sources.', None),
+    'it_id_a': ('Fault current Id of a first earth fault in this IT system, at {el}.', None),
+    'it_u_touch_v': ('Touch voltage RA x Id on the exposed parts at {el}, for a first earth fault in this IT system.',
+                     None),
+
+    # Power of the one-port elements (loads, sources, shunts)
+    'p_mw': ('Active power {flow}.', 'Active power {flow}, at each time step.'),
+    'q_mvar': ('Reactive power {flow}.', 'Reactive power {flow}, at each time step.'),
+    'p_mw,q_mvar': ('Active and reactive power {flow}.', 'Active and reactive power {flow}, at each time step.'),
+    'p_mw_max': ('Highest active power {flow}.', 'Highest active power {flow} over the time series.'),
+    'p_a_mw': ('Active power of phase a {flow}.', 'Active power of phase a {flow}, at each time step.'),
+    'p_b_mw': ('Active power of phase b {flow}.', 'Active power of phase b {flow}, at each time step.'),
+    'p_c_mw': ('Active power of phase c {flow}.', 'Active power of phase c {flow}, at each time step.'),
+    'p_a_mw,p_b_mw,p_c_mw': ('Active power of each phase {flow}.',
+                             'Active power of each phase {flow}, at each time step.'),
+    'pf': ('Power factor P/S of {el}.', 'Power factor P/S of {el}, at each time step.'),
+    'pf_max': ('Lowest power factor P/S of {el}.', 'Lowest power factor P/S of {el} over the time series.'),
+
+    # Lines and transformers: power, loading and losses
+    'p_from_mw': ('Active power entering {el} ' + _FROM_END + '.',
+                  'Active power entering {el} ' + _FROM_END + ', at each time step.'),
+    'q_from_mvar': ('Reactive power entering {el} ' + _FROM_END + '.', None),
+    'p_a_from_mw': ('Active power of phase a entering {el} ' + _FROM_END + '.', None),
+    'p_b_from_mw': ('Active power of phase b entering {el} ' + _FROM_END + '.', None),
+    'p_c_from_mw': ('Active power of phase c entering {el} ' + _FROM_END + '.', None),
+    'p_a_from_mw,p_b_from_mw,p_c_from_mw': ('Active power of each phase entering {el} ' + _FROM_END + '.',
+                                            'Active power of each phase entering {el} ' + _FROM_END +
+                                            ', at each time step.'),
+    'p_hv_mw': ('Active power entering {el} at its HV winding.',
+                'Active power entering {el} at its HV winding, at each time step.'),
+    'q_hv_mvar': ('Reactive power entering {el} at its HV winding.', None),
+    'p_hv_mw,q_hv_mvar': ('Active and reactive power entering {el} at its HV winding.',
+                          'Active and reactive power entering {el} at its HV winding, at each time step.'),
+    'p_hv_mw_max': ('Highest active power entering {el} at its HV winding.',
+                    'Highest active power entering {el} at its HV winding over the time series.'),
+    'p_mv_mw': ('Active power entering {el} at its MV winding.', None),
+    'q_mv_mvar': ('Reactive power entering {el} at its MV winding.', None),
+    'p_mv_mw,q_mv_mvar': ('Active and reactive power entering {el} at its MV winding.',
+                          'Active and reactive power entering {el} at its MV winding, at each time step.'),
+    'p_lv_mw': ('Active power entering {el} at its LV winding.', None),
+    'q_lv_mvar': ('Reactive power entering {el} at its LV winding.', None),
+    'p_lv_mw,q_lv_mvar': ('Active and reactive power entering {el} at its LV winding.',
+                          'Active and reactive power entering {el} at its LV winding, at each time step.'),
+    'p_a_hv_mw,p_b_hv_mw,p_c_hv_mw': ('Active power of each phase entering {el} at its HV winding.',
+                                      'Active power of each phase entering {el} at its HV winding, '
+                                      'at each time step.'),
+    'pf_hv': ('Power factor P/S of {el} at its HV winding.',
+              'Power factor P/S of {el} at its HV winding, at each time step.'),
+    'pf_hv_max': ('Lowest power factor P/S of {el} at its HV winding.',
+                  'Lowest power factor P/S of {el} at its HV winding over the time series.'),
+    'loading_percent': ('Loading of {el}: its current in % of its rated current.',
+                        'Loading of {el}: its current in % of its rated current, at each time step.'),
+    'loading_percent_max': ('Loading of {el}: its current in % of its rated current.',
+                            'Highest loading of {el} over the time series: its current in % of its rated current.'),
+    'pl_mw': ('Active power lost in {el}.', 'Active power lost in {el}, at each time step.'),
+    'pl_mw_max': ('Active power lost in {el}.', 'Highest active power lost in {el} over the time series.'),
+    'pl_perc': ('Active power lost in {el}, in % of the active power entering it ' + _FROM_END + '.',
+                'Active power lost in {el}, in % of the active power entering it ' + _FROM_END +
+                ', at each time step.'),
+    'pl_perc_max': ('Active power lost in {el}, in % of the active power entering it ' + _FROM_END + '.',
+                    'Highest active power lost in {el} over the time series, in % of the active power entering it ' +
+                    _FROM_END + '.'),
+    'delv_max': ('Voltage difference between the two ends of {el}, in % of the nominal voltage.', None),
+    'i_ka': ('Current of the most loaded phase of {el}, all parallel circuits together.',
+             'Current of the most loaded phase of {el}, all parallel circuits together, at each time step.'),
+    'i_ka_max': ('Current of the most loaded phase of {el}, all parallel circuits together.',
+                 'Highest current of the most loaded phase of {el} over the time series, all parallel circuits '
+                 'together.'),
+    'i_n_ka': ('Neutral current of {el}, the larger of its two ends.',
+               'Neutral current of {el}, the larger of its two ends, at each time step.'),
+    'i_n_ka_max': ('Neutral current of {el}, the larger of its two ends.',
+                   'Highest neutral current of {el} over the time series, the larger of its two ends.'),
+}
+
+_LINE_CODES = ('element_line', 'element_line_cable', 'element_line_custom', 'element_line_bus')
+
+# Results that read differently on some elements
+RESULT_TOOLTIPS_BY_ELEMENT = {
+    # Protective devices and switches take the voltage of the node they sit at
+    'vn_kv': {code: ('Nominal line to line voltage where {el} is connected.', None)
+              for code in ('element_switch', 'element_circuitbreaker', 'element_fuse', 'element_contactor',
+                           'element_co_switch', 'element_line', 'element_line_cable', 'element_line_custom',
+                           'element_line_bus', 'element_async_motor_3ph', 'element_async_motor_1ph')},
+    # Lines: the rating pandapower loads them against is Iz x DF x parallel circuits
+    'loading_percent': {code: ('Loading of {el}: its current in % of Iz x DF of all its parallel circuits.',
+                               'Loading of {el}: its current in % of Iz x DF of all its parallel circuits, '
+                               'at each time step.')
+                        for code in _LINE_CODES},
+    'loading_percent_max': {code: ('Loading of {el}: its current in % of Iz x DF of all its parallel circuits.',
+                                   'Highest loading of {el} over the time series: its current in % of Iz x DF '
+                                   'of all its parallel circuits.')
+                            for code in _LINE_CODES},
+    # An unbalanced time series stores the power of a line under the
+    # transformer code p_hv_mw (pandapower.run_powerflow_timeseries)
+    'p_hv_mw': {code: ('Active power entering {el} ' + _FROM_END + '.',
+                       'Active power entering {el} ' + _FROM_END + ', at each time step.')
+                for code in _LINE_CODES},
+    'p_hv_mw_max': {code: ('Highest active power entering {el} ' + _FROM_END + '.',
+                           'Highest active power entering {el} ' + _FROM_END + ' over the time series.')
+                    for code in _LINE_CODES},
+    'pf': {code: ('Power factor P/S of {el} ' + _FROM_END + '.',
+                  'Power factor P/S of {el} ' + _FROM_END + ', at each time step.')
+           for code in _LINE_CODES} | {
+        # Transformers: from the power at the HV winding
+        'element_transformer': ('Power factor P/S of {el} at its HV winding.', None)},
+    'pf_max': {code: ('Lowest power factor P/S of {el} ' + _FROM_END + '.',
+                      'Lowest power factor P/S of {el} ' + _FROM_END + ' over the time series.')
+               for code in _LINE_CODES},
+    # A generator's own voltage set point result
+    'vm_pu': {'element_generator': ('Voltage at the terminals of the generator, as a fraction of the nominal voltage.',
+                                    'Voltage at the terminals of the generator, as a fraction of the nominal '
+                                    'voltage, at each time step.')},
+}
+
+_RESULT_OWNER_DEVICE = 'the device'
+
+
+def result_tooltip(element_code, field_code, time_series=False):
+    """Tooltip of the result ``field_code`` of an element with code
+    ``element_code`` (None: a node result), or '' when there is none.
+    ``time_series``: the results come from a time series power flow."""
+    entry = RESULT_TOOLTIPS_BY_ELEMENT.get(field_code, {}).get(element_code) or RESULT_TOOLTIPS.get(field_code)
+    if entry is None:
+        return ''
+    single, series = entry
+    text = series if (time_series and series) else single
+    owner = _RESULT_OWNER.get(element_code, 'this node' if element_code is None else _RESULT_OWNER_DEVICE)
+    flow = _RESULT_FLOW.get(element_code, _RESULT_FLOW_DEFAULT).format(el=owner)
+    return text.format(el=owner, flow=flow)
+
+
+def assign_result_tooltips(res_fields, element_code=None):
+    """Fill in the tooltip of each result in ``res_fields`` that has none.
+
+    A time series run leaves graph results; their presence marks the
+    results as a time series, where ``*_max`` is the extreme over time."""
+    if not res_fields:
+        return
+    time_series = any(isinstance(field, dict) and field.get('type') == 'graph' for field in res_fields.values())
+    for code, field in res_fields.items():
+        if isinstance(field, dict) and not field.get('tooltip'):
+            tooltip = result_tooltip(element_code, code, time_series)
+            if tooltip:
+                field['tooltip'] = tooltip

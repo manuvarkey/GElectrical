@@ -74,8 +74,13 @@ TOOLTIP_U2 = ('Voltage between live parts and enclosure of the LV equipment in t
 TOOLTIP_U12_LIMIT = ('Highest permissible U1 and U2 (U0: LV line to earth voltage).\n'
                      'Fault up to 5 s: U0 + 1200 V\n'
                      'Fault over 5 s: U0 + 250 V')
-TOOLTIP_RETURN_FAULT = ('Earth fault from a phase onto the return conductor (armour, screens) at its far end. '
-                        'The conductor is connected at the source end only, so the current comes back on it.')
+# The return conductor is connected at the source end only, so the fault
+# current comes back on it (ADR 0046); max and min each get their own text
+TOOLTIP_RETURN_FAULT_MAX = ('Fault current for a phase touching the return conductor (armour, screens) at the far end '
+                            'of the cable, maximum case. The conductor is earthed at the source end only.')
+TOOLTIP_RETURN_FAULT_MIN = ('Fault current for a phase touching the return conductor (armour, screens) at the far end '
+                            'of the cable, minimum case, used for the disconnection check. The conductor is earthed '
+                            'at the source end only.')
 TOOLTIP_UF_BOARD = 'Voltage on the metal enclosures of LV equipment here, for the worst HV earth fault.'
 TOOLTIP_U2_BOARD = ('Voltage between live parts and enclosure of the equipment of this TT board, for an HV earth '
                     'fault. The neutral comes from a TN system and rises with the substation earth; the enclosures '
@@ -723,9 +728,9 @@ class EarthingModel:
             if ekey in self.line_faults:
                 i_max, i_min = self.line_faults[ekey]
                 res['ikss_ka_1ph_ret_max'] = get_field_dict('float', 'Isc (L-G onto return conductor, max)', 'kA',
-                                                            i_max, decimal=2, tooltip=TOOLTIP_RETURN_FAULT)
+                                                            i_max, decimal=2, tooltip=TOOLTIP_RETURN_FAULT_MAX)
                 res['ikss_ka_1ph_ret_min'] = get_field_dict('float', 'Isc (L-G onto return conductor, min)', 'kA',
-                                                            i_min, decimal=2, tooltip=TOOLTIP_RETURN_FAULT)
+                                                            i_min, decimal=2, tooltip=TOOLTIP_RETURN_FAULT_MIN)
 
         # Step 2: IT first fault at the IT check points
         self.it_results = self.it_first_fault(frequency_hz, node_voltage)
