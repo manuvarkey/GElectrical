@@ -3388,3 +3388,50 @@ panel shows it under the network's row. Display only: no result changes.
   1e-9) and a sign of zero (`1.0 < -0.0`, `-0.0 MVAr`) were not taken in;
   `environment.json` (Linux) left as it was. Backlog items found in the
   same review: C40-C46.
+## 2026-12-18 — Let-through data and short-circuit selectivity (ADR 0059, branch `claude/laughing-newton-zqud0r`)
+
+- New `model/shortcircuitdata.py` (let-through block in the curve files,
+  chart choice, log-log interpolation) and `model/selectivity.py` (Is,
+  method and result per device; let-through values for the line, CPE and
+  bus trunking rules). Old rule *Breaker coordination with upstream*
+  replaced by *Selectivity with upstream device* and *Partial selectivity
+  with upstream device* (warning).
+- `tests/engine/test_selectivity.py`: 43 passed (hand-worked pairs per
+  method, rules, let-through tests, Is marker, library files).
+- Baseline capture of all 21 projects (headless, Linux) compared with
+  `tests/baseline/` by rule element sets and result fields. No existing
+  result value moves (only a sign of zero in `edge__unconnected`, within
+  tolerance). Rule changes, all analysis cases alike:
+
+  | Project | Old rule failed | Old rule passed | Selectivity failed | Selectivity passed | Partial (warning) | No result |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | sample | A1-Q1, A1-Q2, A1-Q3, A1-Q4, A2-K1, A2-Q1 | Q1 | A2-Q1 (Is 0.40 kA) | A1-Q1 (Is 25.68 kA, total), A1-Q2..Q4 | A1-Q2, A1-Q3, A1-Q4 (Is 4.03 kA, Ik 18.94 kA) | Q1 (no upstream), A2-K1 (no curve) |
+  | cov_multisheet | Q1, Q2, Q11, Q12, Q13, Q22, Q23 | Q0 | Q11, Q12, Q13, Q22, Q23 | Q1, Q2 (total, Is 8.35 kA) | — | Q0 |
+  | cov_earth_cases | Q2, Q4, Q6, Q8 | Q1, Q3, Q5, Q7, Q9 | Q2, Q4, Q6, Q8 | — | — | Q1, Q3, Q5, Q7, Q9 |
+  | cov_earth_faults | Q3, Q5, Q6, Q8, Q9, Q11, Q13 | 10 devices | Q3, Q6, Q9, Q11, Q13 | — | — | Q5, Q8 (no curve), 10 without upstream |
+  | cov_earth_topology | Q5, Q8 | Q3, Q4, Q7 | Q5, Q8 | — | — | Q3, Q4, Q7 |
+  | cov_earthing | Q2, Q6 | Q1, Q3, Q4, Q5, Q7, Q8 | Q2 | — | — | Q6 and the rest |
+  | cov_advanced | K9 | Q1..Q5, Q7, Q8 | — | — | — | all (K9 no curve, others no upstream) |
+  | cov_generation, cov_radial_lv, cov_static_generation, edge__unusual_values | — | all | — | — | — | all (no upstream device or no curve) |
+
+  "No result" devices are not listed by the new rules. Every "not
+  selective" pair overlaps at 0.1 s or more by the curves (Is 0.04-0.40 kA).
+  cov_earthing Q6 has no upstream device with a curve.
+- New result rows `sel_is_ka`, `sel_method`, `sel_result` on the devices
+  with a result; `report.txt` of cov_earth_cases, cov_earth_faults,
+  cov_earth_topology, cov_earthing, cov_multisheet and sample gains the
+  selectivity table and these rows. Drawings: not compared (headless
+  capture), as before.
+- No library curve file carries maker let-through data, so the let-through
+  tests of the line, CPE and bus trunking rules change no baseline result.
+  The generic MCB energy-class files hold placeholder values (`null`).
+- Baseline not updated: pending owner approval (regression baseline §6.1).
+- Full suite (`pytest tests`): 1158 passed, 16 skipped, 24 xfailed,
+  34 failed. All 34 are the baseline comparisons of the 11 projects above
+  (engine values and wording, service analysis, service report text).
+- `npm run check`: format, boundaries, licences, typecheck, the app's
+  unit tests (149 passed, new Is marker test included) and the build
+  passed. The EngineeringUI browser tests did not start: the installed
+  Playwright expects another Chromium build in this environment (not
+  caused by this change). Not run: `npm run build-storybook`, `npm run e2e`,
+  sidecar build, Windows capture.

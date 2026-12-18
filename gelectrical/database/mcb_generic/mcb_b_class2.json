@@ -1,0 +1,146 @@
+{
+  "type": "protection",
+  "parameters": {
+    "t_m_max": [
+      "Instantaneous trip time (max)",
+      "s",
+      0.01,
+      null
+    ]
+  },
+  "data": {
+    "curve_u": [
+      [
+        "point",
+        "1.45*f.In",
+        "1e5"
+      ],
+      [
+        "IEC",
+        1,
+        "1.45*f.In",
+        "1.46*f.In",
+        "5*f.In",
+        0,
+        50,
+        "125 if f.In <= 32  else 250",
+        0,
+        2
+      ],
+      [
+        "point",
+        "5*f.In",
+        "d.t_m_max"
+      ],
+      [
+        "point",
+        "1000*f.Isc",
+        "d.t_m_max"
+      ]
+    ],
+    "curve_l": [
+      [
+        "point",
+        "1.13*f.In",
+        "1e5"
+      ],
+      [
+        "IEC",
+        1,
+        "1.13*f.In",
+        "1.14*f.In",
+        "3*f.In",
+        0,
+        50,
+        4,
+        0,
+        2
+      ],
+      [
+        "point",
+        "3*f.In",
+        0.001
+      ],
+      [
+        "point",
+        "1000*f.Isc",
+        0.001
+      ]
+    ]
+  },
+  "graph_model": [],
+  "let_through": {
+    "version": 1,
+    "source": "EN 60898-1 Annex ZA, energy class 2, B curve (values to be entered)",
+    "limiting": true,
+    "icw": null,
+    "ii_min": null,
+    "charts": [
+      {
+        "in_a": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          10,
+          13,
+          16
+        ],
+        "un_kv": [
+          0.23,
+          0.415
+        ],
+        "i2t": [
+          [
+            3,
+            null
+          ],
+          [
+            4.5,
+            null
+          ],
+          [
+            6,
+            null
+          ],
+          [
+            10,
+            null
+          ]
+        ],
+        "ipk": []
+      },
+      {
+        "in_a": [
+          20,
+          25,
+          32
+        ],
+        "un_kv": [
+          0.23,
+          0.415
+        ],
+        "i2t": [
+          [
+            3,
+            null
+          ],
+          [
+            4.5,
+            null
+          ],
+          [
+            6,
+            null
+          ],
+          [
+            10,
+            null
+          ]
+        ],
+        "ipk": []
+      }
+    ]
+  }
+}

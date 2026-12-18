@@ -39,6 +39,8 @@ ROLE_FAULT_LG_MAX = 'fault-lg-max'
 # transformer (``lg_hv_factor`` of the earthing model, backlog C10)
 ROLE_FAULT_LG_HV_MIN = 'fault-lg-hv-min'
 ROLE_FAULT_LG_HV_MAX = 'fault-lg-hv-max'
+# Selectivity limit Is of a device with its upstream device (ADR 0059)
+ROLE_SELECTIVITY = 'selectivity-limit'
 LG_HV_MARKERS = (('ikss_ka_1ph_min', ROLE_FAULT_LG_HV_MIN, 'Isc L-G min on HV side'),
                  ('ikss_ka_1ph_max', ROLE_FAULT_LG_HV_MAX, 'Isc L-G max on HV side'))
 NODE_RESULT_MARKERS = (('ikss_ka_3ph_min', ROLE_FAULT_SYM_MIN, 'Isc sym min'),
@@ -96,6 +98,25 @@ def node_markers(element):
                               'xval': [i_max, i_max], 'yval': list(MARKER_SPAN)})]
 
 
+def selectivity_marker(element, scale=1):
+    """Marker of the selectivity limit Is of a protection device from its
+    analysis results (ADR 0059), at the current referred to the graph
+    voltage; None without the result"""
+    res = getattr(element, 'res_fields', None) or {}
+    field = res.get('sel_is_ka')
+    value = field.get('value') if isinstance(field, dict) else None
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value != value or value <= 0:
+        return None
+    result = res.get('sel_result', {}).get('value', '')
+    method = res.get('sel_method', {}).get('value', '')
+    current = value*1000*scale
+    title = 'Is ({}) = {:0.2f} kA, {}'.format(element.fields['ref']['value'], value, str(result).lower())
+    if method:
+        title += ' ({})'.format(method)
+    return {'mode': constants.GRAPH_DATATYPE_MARKER, 'title': title,
+            'xval': [current, current], 'yval': list(MARKER_SPAN)}
+
+
 def node_result_markers(ref, results, scale=1):
     """Fault current markers of a result node: symmetrical and line to ground
     short circuit currents, minimum and maximum, for those present in
@@ -147,6 +168,9 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
     ``result_nodes``), no element, and ``'hidden'``: True for the markers
     other than the largest and smallest current of the node (shown at first).
 
+    A protection device with a selectivity result (ADR 0059) adds the marker
+    of its selectivity limit Is (``ROLE_SELECTIVITY``) after the legacy items.
+
     ``disc_limits`` (``[(ref, seconds)]``, ADR 0037) are the disconnection
     time limits of the selected lines and loads from the analysis results;
     one limit line is drawn per distinct value in place of the single
@@ -158,7 +182,7 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
     voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
     max_voltage = max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
 
-    line, ground, damage, nodes = [], [], [], []
+    line, ground, damage, nodes, limits = [], [], [], [], []
     for index, element in enumerate(elements):
         if element.code in codes and max_voltage != 0 and voltages[index] != 0:
             scale = voltages[index]/max_voltage
@@ -176,6 +200,9 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
                     graphs = _graphs(model, element.fields, scale)
                     if graphs:
                         target.append(item(ROLE_DEVICE, curve, graphs[0]))
+            marker = selectivity_marker(element, scale)
+            if marker is not None:
+                limits.append(item(ROLE_SELECTIVITY, None, marker))
         if element.code in constants.DAMAGE_ELEMENT_CODES:
             model = getattr(element, 'damage_model', None)
             if model:
@@ -218,14 +245,15 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
                             'title': 'Max disc. time = {} s'.format(max_disc_time),
                             'xval': list(MARKER_SPAN), 'yval': [max_disc_time, max_disc_time]}}]
 
-    def graph(title, devices, x_limits):
+    def graph(title, devices, x_limits, extra=()):
         return {'title': title, 'x_limits': x_limits, 'y_limits': constants.GRAPH_PROT_TIME_LIMITS,
                 'x_label': 'CURRENT IN AMPERES', 'y_label': 'TIME IN SECONDS',
-                'items': devices + damage + limit + nodes}
+                'items': devices + damage + limit + nodes + list(extra)}
 
     out = {}
     if line or damage or nodes:
-        out['line'] = graph('Line protection', line, constants.GRAPH_PROT_CURRENT_LIMITS)
+        # Is is a limit of the line protection, so only on its graph
+        out['line'] = graph('Line protection', line, constants.GRAPH_PROT_CURRENT_LIMITS, limits)
     if ground or damage or nodes:
         out['ground'] = graph('Ground protection', ground, constants.GRAPH_PROT_CURRENT_LIMITS_G)
     return out

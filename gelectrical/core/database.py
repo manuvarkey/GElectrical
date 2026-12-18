@@ -138,6 +138,15 @@ def validate_database_item(fields, item, data_path):
                     valuepath_params = os.path.normpath(os.path.join(dirname, subdir, params_filename))
                     with open(valuepath_params, 'r', encoding='utf-8') as fp:
                         data_struct = json.load(fp)
+                    # A malformed let-through block (ADR 0059) is left out
+                    # and logged: the checks then use the curves alone
+                    if isinstance(data_struct, dict) and 'let_through' in data_struct:
+                        from ..model.shortcircuitdata import validate_let_through
+                        errors = validate_let_through(data_struct['let_through'])
+                        if errors:
+                            log.error('validate_database_item - let-through data of %s left out: %s',
+                                      params_filename, '; '.join(errors))
+                            del data_struct['let_through']
                     validated = data_struct
                     if data_filename:
                         valuepath = os.path.normpath(os.path.join(dirname, subdir, data_filename))

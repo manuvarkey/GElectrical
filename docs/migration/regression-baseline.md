@@ -125,7 +125,23 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-None. The last pending changes (changeover *Arrangement* and insert-time
+**Pending owner approval: short-circuit selectivity
+([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md),
+2026-12-18).** Not yet taken into `tests/baseline/`. No existing value
+moves; the differences are (details in the validation log, same date):
+
+- `rules.json`, all six analysis cases of the 11 projects with protection
+  devices: *Breaker coordination with upstream* is replaced by *Selectivity
+  with upstream device* and *Partial selectivity with upstream device*
+  (warning), with new pass/fail sets.
+- `results.json`: new results `sel_is_ka`, `sel_method`, `sel_result` on
+  every protection device with an upstream device and fault results
+  (6 projects).
+- `report.txt`: selectivity table and the three new result rows
+  (cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing,
+  cov_multisheet, sample).
+
+The previous pending update was applied on 2026-12-18. The last pending changes (changeover *Arrangement* and insert-time
 field, Simulation captions, result units, all approved 2026-12-18) were
 applied on 2026-12-18: the wording with the section 6.2 tool
 (`tests/baseline/wording-log.md`), then the line data change of

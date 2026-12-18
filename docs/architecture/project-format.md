@@ -83,6 +83,11 @@ missing keys keep defaults. This is the de facto migration mechanism.
 - Protection and damage curve fields (`pcurve_l`, `pcurve_g`, `dcurve`) store
   complete curve definitions, including **expression strings**, in the field
   value (several kilobytes per breaker).
+- A line protection curve (`pcurve_l`) may also hold a `let_through` block,
+  the maker's short-circuit data of the device (let-through I²t, cut-off peak,
+  fuse pre-arcing I²t, Icw, Ii min; [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)).
+  It comes with the library curve file and is kept as it is; a value without
+  it is a device without data. Format in `gelectrical/model/shortcircuitdata.py`.
 - Cross-sheet connectivity is defined by equal `ref` values on
   `element_reference`/`element_reference_box` elements.
 
@@ -173,6 +178,10 @@ ignore it.
 `uid`s on open. The legacy GTK app (retired in M15) ignored them and dropped them when it saved.
 `tests/services/test_services.py` checks that a saved file reloads to the
 same model as the original.
+
+*Additive key (current, ADR 0059):* `let_through` inside a `pcurve_l` field
+value. Written only when the curve file had it; older versions keep it in the
+stored value without using it, and files without it load as before.
 
 Curve definitions stay embedded in element fields (owner decision Q8,
 2026-11-26). They are evaluated with the safe evaluator from M3

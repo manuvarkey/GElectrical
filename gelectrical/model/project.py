@@ -34,6 +34,7 @@ from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
+from .selectivity import ProtectionData
 from .earthing import EarthingModel
 from . import earthnetworks
 from ..persistence import migrations
@@ -641,6 +642,12 @@ class ProjectModel:
             # Step 3: earthing results of the elements (system, time limits,
             # IT first fault)
             self.update_earthing_results(earthing)
+            # Step 3b: selectivity with the upstream device and let-through
+            # values of lines (ADR 0059), from the node fault currents
+            if self.networkmodel is not None:
+                protection_data = ProtectionData(self.networkmodel, self.powermodel.node_results)
+                protection_data.write_results()
+                self.networkmodel.protection_data = protection_data
             # Step 4: tooltips of the results, which the calculations leave
             # out (the inspector shows them on each result row)
             for node_result in self.powermodel.node_results.values():

@@ -44,7 +44,7 @@ PROT_UPPER = 1
 class ProtectionModel():
     """Generic protection base element"""
 
-    def __init__(self, title, parameters, curves, element_type='protection'):
+    def __init__(self, title, parameters, curves, element_type='protection', let_through=None):
         """
             data_struct: Protection datastructure of following format
             
@@ -94,13 +94,21 @@ class ProtectionModel():
                          'curve_l': ...,
                         }
                 'graph_model'      : (title, models)}
+                'let_through'      : {...}   (optional, ADR 0059)
             }
+
+            ``let_through`` is the maker's short-circuit data of the device
+            (``model/shortcircuitdata.py``). It is kept as it is, beside the
+            curves, and only present when the curve file has it, so files
+            and projects without it keep their stored form.
         """
         self.title = title
         self.data_struct = {'type'          : element_type,
                             'parameters'    : parameters,
                             'data'          : curves,
                             'graph_model'   : []}
+        if let_through is not None:
+            self.data_struct['let_through'] = copy.deepcopy(let_through)
         # Generated variables
         self.polygon = None
         self.linestring_upper = None
@@ -119,7 +127,7 @@ class ProtectionModel():
             parameters = copy.deepcopy(data_struct['parameters'])
             curves = copy.deepcopy(data_struct['data'])
             element_type = data_struct['type']
-            return cls(title, parameters, curves, element_type)
+            return cls(title, parameters, curves, element_type, data_struct.get('let_through'))
         else:
             raise ValueError('Wrong data structure passed')
 
@@ -515,6 +523,32 @@ class ProtectionModel():
             values = tuple()
         return tuple(sorted(set(values)))
     
+    def clearing_time(self, I):
+        """Longest time (s) the device takes to clear the current ``I`` (A):
+        its upper curve; 1e6 below the curve (the device does not trip)"""
+        values = self.get_time(I)
+        return max(values) if values else None
+
+    def tripping_time(self, I):
+        """Shortest time (s) in which the device may trip at ``I`` (A): its
+        lower curve; 1e6 below the curve (the device does not trip)"""
+        values = self.get_time(I)
+        return min(values) if values else None
+
+    def instantaneous_pickup(self):
+        """``(current A, time s)`` where the lower curve reaches its shortest
+        time: the instantaneous (or shortest delayed) trip at its low
+        tolerance, for example Im - 20 % of a thermal magnetic breaker.
+        None without a lower curve."""
+        if self.linestring_lower is None or self.linestring_lower.is_empty:
+            return None
+        xs, ys = self.linestring_lower.xy
+        t_min = min(ys)
+        for x, y in zip(xs, ys):
+            if y <= t_min*(1 + 1e-9):
+                return float(x), float(t_min)
+        return None
+
     def contains(self, geometry, curve='upper', direction='right', i_max=None, scale=1):
         """
         Check if geometry lies completely to the given direction of selected curve

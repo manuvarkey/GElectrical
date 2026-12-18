@@ -412,7 +412,9 @@ export interface CoordinationItem {
     | "fault-lg-min"
     | "fault-lg-max"
     | "fault-lg-hv-min"
-    | "fault-lg-hv-max";
+    | "fault-lg-hv-max"
+    /** Selectivity limit Is of a protection device with its upstream device. */
+    | "selectivity-limit";
   uid: string | null;
   curve: string | null;
   model: GraphModel;

@@ -181,6 +181,44 @@ def earthing_zones_table(project):
     return Markup('<table class="dataframe"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (head, body))
 
 
+def selectivity_table(project):
+    """Selectivity of each protection device with its upstream device (ADR
+    0059): HTML table, or None"""
+    import html
+    networkmodel = project.networkmodel
+    data = getattr(networkmodel, 'protection_data', None) if networkmodel is not None else None
+    if data is None:
+        return None
+    rows = []
+    for ekey, element in networkmodel.base_elements.items():
+        if element.code not in constants.PROTECTION_ELEMENT_CODES:
+            continue
+        result = data.selectivity(ekey)
+        if result is None:
+            continue
+        upstream = networkmodel.base_elements.get(result.upstream)
+        method = result.method if not result.note else '%s, %s' % (result.method, result.note)
+        rows.append((element.fields['ref']['value'], upstream.fields['ref']['value'] if upstream else '-',
+                     '%.2f' % (result.ik_max_a/1000), '%.2f' % (result.is_a/1000), method, result.result))
+    if not rows:
+        return None
+    rows.sort(key=lambda row: row[0])
+    head = ''.join('<th>%s</th>' % html.escape(h) for h in
+                   ('Sl.No.', 'Device', 'Upstream device', 'Largest fault (kA)', 'Is (kA)', 'Is from',
+                    'Selectivity'))
+    body = ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % html.escape(str(v)) for v in (number, *row))
+                   for number, row in enumerate(rows, 1))
+    return Markup('<table class="dataframe"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (head, body))
+
+
+SELECTIVITY_NOTE = ('Is is the largest fault current at which a device opens and the protection device above it '
+                    'stays closed. Selectivity is total when Is is at least the largest fault after the device '
+                    '(capped at its breaking capacity), partial otherwise. Is comes from the trip curves, or above '
+                    'the instantaneous trip of the upstream device from the let-through energy (upstream fuse), '
+                    'the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have '
+                    'that data.')
+
+
 def analysis_results(project, graphs):
     """Captions and result tables of the elements with results, sorted by
     caption"""

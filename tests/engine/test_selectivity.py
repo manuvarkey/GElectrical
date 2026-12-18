@@ -1,0 +1,513 @@
+"""Let-through data and short-circuit selectivity (ADR 0059)
+
+Each selectivity method has one pair worked out by hand. The devices are
+simple point curves so that the expected values can be followed on paper.
+"""
+
+import copy
+import math
+
+import pytest
+
+from gelectrical.core import constants, fields
+from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import rulescheck, selectivity
+from gelectrical.model.protection import ProtectionModel
+from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
+from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
+                                               validate_let_through)
+
+from .test_earthing import Net, new
+
+
+def block(**charts_and_values):
+    """A valid let-through block; keyword ``charts`` replaces the charts"""
+    out = {'version': 1, 'source': 'test', 'limiting': True, 'icw': None, 'ii_min': None,
+           'charts': [{'in_a': [16], 'un_kv': [0.38, 0.415], 'i2t': [[1, 1e4], [10, 1e5]],
+                       'ipk': [[1, 1.2], [3, 2.6], [6, 3.6]]}]}
+    out.update(charts_and_values)
+    return out
+
+
+def model(upper, lower):
+    """Protection model from point curves ``[(A, s), ...]``"""
+    m = ProtectionModel('test', {}, {'curve_u': [('point', i, t) for i, t in upper],
+                                     'curve_l': [('point', i, t) for i, t in lower]})
+    m.evaluate_curves({})
+    return m
+
+
+# A 16 A MCB, C curve: clears in 10 ms from 160 A, trips at the earliest from 80 A
+MCB_C16 = ([(23, 3600), (160, 10), (160, 0.01), (25000, 0.01)],
+           [(18, 3600), (80, 5), (80, 0.001), (25000, 0.001)])
+# A 250 A MCCB with Ii min = 2.0 kA (Im 10 x In, -20 %)
+MCCB_250 = ([(325, 7200), (3000, 2), (3000, 0.02), (100000, 0.02)],
+            [(262, 7200), (2000, 1), (2000, 0.001), (100000, 0.001)])
+
+
+# Data model
+
+def test_valid_block_has_no_errors():
+    assert validate_let_through(block()) == []
+
+
+@pytest.mark.parametrize('change, message', [
+    ({'version': 2}, 'version'),
+    ({'limiting': 'yes'}, 'limiting'),
+    ({'icw': {'ka': -1, 't_s': 1}}, 'icw'),
+    ({'charts': [{'in_a': [], 'i2t': []}]}, 'in_a'),
+    ({'charts': [{'in_a': [16], 'i2t': [[3, 1], [1, 2]]}]}, 'rise'),
+    ({'charts': [{'in_a': [16], 'un_kv': [0.44, 0.4]}]}, 'un_kv'),
+    ({'extra': 1}, 'Unknown'),
+])
+def test_invalid_blocks_are_reported(change, message):
+    errors = validate_let_through(block(**change))
+    assert errors and any(message in error for error in errors)
+
+
+def test_placeholder_values_are_valid_but_give_no_value():
+    data = block(charts=[{'in_a': [16], 'un_kv': None, 'i2t': [[3, None], [6, None]], 'ipk': []}])
+    assert validate_let_through(data) == []
+    sc = ShortCircuitData(data, 16, 0.415)
+    assert sc.chart is not None and not sc.has_i2t and sc.i2t(4) is None
+
+
+def test_values_are_interpolated_on_log_log_axes_and_not_beyond_the_chart():
+    points = [[1, 1e4], [100, 1e6]]
+    assert log_interpolate(points, 10) == pytest.approx(1e5)
+    assert log_interpolate(points, 1) == 1e4
+    assert log_interpolate(points, 100) == 1e6
+    assert log_interpolate(points, 0.5) is None
+    assert log_interpolate(points, 101) is None
+
+
+def test_chart_voltage_order_at_415_v():
+    # The order of ADR 0059 §2: a chart covering 415 V, then 440 V, then 400 V
+    covering = {'in_a': [16], 'un_kv': [0.38, 0.415]}
+    higher = {'in_a': [16], 'un_kv': 0.44}
+    lower = {'in_a': [16], 'un_kv': 0.4}
+    assert select_chart([lower, higher, covering], 16, 0.415) == (covering, None)
+    assert select_chart([lower, higher], 16, 0.415) == (higher, None)
+    chart, note = select_chart([lower], 16, 0.415)
+    assert chart is lower and note == '400 V chart used at 415 V'
+    # Below the 5 % margin: no chart
+    assert select_chart([{'in_a': [16], 'un_kv': 0.38}], 16, 0.415) == (None, None)
+
+
+def test_chart_is_chosen_by_rating():
+    small = {'in_a': [6, 10, 16], 'un_kv': None}
+    large = {'in_a': [20, 25, 32], 'un_kv': None}
+    assert select_chart([small, large], 25, 0.415)[0] is large
+    assert select_chart([small, large], 40, 0.415)[0] is None
+
+
+def test_non_limiting_device_has_no_let_through():
+    sc = ShortCircuitData(block(limiting=False), 16, 0.415)
+    assert not sc.has_i2t and not sc.has_ipk and sc.i2t(3) is None
+
+
+def test_library_block_stays_with_the_curves_of_a_breaker():
+    cb = new('element_circuitbreaker', ref='Q1')
+    cb.set_text_field_value('In', 16)
+    data = copy.deepcopy(cb.fields['pcurve_l']['value'])
+    data['let_through'] = block()
+    cb.fields['custom']['value'] = True
+    cb.fields['pcurve_l']['value'] = data
+    cb.calculate_parameters()
+    assert cb.fields['pcurve_l']['value']['let_through'] == block()
+    assert cb.line_protection_model.data_struct['let_through'] == block()
+    # Re-evaluating the model (a parameter change) keeps it
+    assert 'let_through' in cb.line_protection_model.get_evaluated_model(cb.fields)
+    assert device_sc_data(cb, 0.415).has_i2t
+
+
+def test_curves_without_block_keep_their_stored_form():
+    cb = new('element_circuitbreaker', ref='Q1')
+    assert 'let_through' not in cb.fields['pcurve_l']['value']
+
+
+def test_curve_file_check_rejects_a_bad_block():
+    data = fields.get_blank_data_struct('protection')
+    assert fields.validate_protection_data_struct(data, 'pcurve_l')
+    data['let_through'] = block()
+    assert fields.validate_protection_data_struct(data, 'pcurve_l')
+    assert not fields.validate_protection_data_struct(data, 'pcurve_g')
+    data['let_through'] = block(version=7)
+    assert not fields.validate_protection_data_struct(data, 'pcurve_l')
+
+
+def test_generic_gg_fuse_gives_its_minimum_pre_arcing_i2t():
+    fuse = new('element_fuse', ref='F1')
+    fuse.set_text_field_value('In', 63)
+    sc = device_sc_data(fuse, 0.415)
+    # IEC 60269-1: 63 A gG, minimum pre-arcing I2t 9 x 1e3 A2s
+    assert sc.i2t_prearc == pytest.approx(9000)
+    # No operating I2t: as a downstream device it uses the curves
+    assert not sc.has_i2t
+
+
+def test_k2s2_of_a_2_5_mm2_copper_pvc_cable():
+    # k = 115 for copper with PVC up to 300 mm2: 115^2 x 2.5^2 = 82,656 A2s
+    assert (115*2.5)**2 == pytest.approx(82656.25)
+    cable = new('element_line_cable', ref='W1')
+    cable.set_text_field_value('conductor_material', 'Copper')
+    cable.set_text_field_value('insulation_material', 'PVC')
+    cable.set_text_field_value('conductor_cross_section', 2.5)
+    cable.calculate_parameters()
+    rating = cable.fields['phase_sc_current_rating']['value']*1000
+    # The stored 1 s rating is kS, rounded to 1 A
+    assert rating**2 == pytest.approx(82656.25, rel=0.005)
+
+
+# Selectivity: one hand-worked pair per method
+
+def test_curves_apart_up_to_the_fault_is_total():
+    # A 16 A MCB below a breaker that trips at 20 kA at the earliest
+    up = model([(400, 7200), (25000, 2), (25000, 0.02), (100000, 0.02)],
+               [(300, 7200), (20000, 1), (20000, 0.001), (100000, 0.001)])
+    down = Device(model(*MCB_C16), isc_a=10000)
+    result = selectivity_limit(down, Device(up), 6000)
+    assert result.result == 'Total' and result.method == 'Curves'
+    # Searched up to the breaking capacity of the downstream device
+    assert result.is_a == pytest.approx(10000)
+
+
+def test_overlap_at_one_second_is_not_selective():
+    # The upstream device may trip in 0.5 s from 100 A, where the MCB takes
+    # more than 10 s
+    up = model([(120, 3600), (150, 1), (100000, 1)], [(60, 3600), (100, 0.5), (100000, 0.5)])
+    result = selectivity_limit(Device(model(*MCB_C16)), Device(up), 6000)
+    assert result.result == 'Not selective' and result.method == 'Curves'
+
+
+def test_overlap_in_the_instantaneous_zone_is_partial_by_curves():
+    # No let-through data: Is is the instantaneous trip of the upstream breaker
+    result = selectivity_limit(Device(model(*MCB_C16), isc_a=10000), Device(model(*MCCB_250)), 6000)
+    assert result.result == 'Partial' and result.method == 'Curves'
+    assert result.is_a == pytest.approx(2000, rel=0.01)
+
+
+def test_peak_method_hand_worked_pair():
+    # Upstream Ii min 2.0 kA: its release acts at sqrt(2) x 2.0 = 2.83 kA peak.
+    # The MCB cuts off at 2.6 kA peak at 3 kA and 3.6 kA peak at 6 kA; on
+    # log-log axes the peak reaches 2.83 kA at 3 x (2.83/2.6)^(ln 2/ln(3.6/2.6))
+    sc = ShortCircuitData(block(), 16, 0.415)
+    down = Device(model(*MCB_C16), sc, isc_a=10000)
+    result = selectivity_limit(down, Device(model(*MCCB_250)), 6000)
+    expected = 3000*(2*math.sqrt(2)/2.6)**(math.log(2)/math.log(3.6/2.6))
+    assert expected == pytest.approx(3588, rel=0.001)
+    assert result.method == 'Peak' and result.result == 'Partial'
+    assert result.is_a == pytest.approx(expected, rel=0.002)
+    assert result.is_a <= expected  # on the safe side
+    # With 3 kA at the MCB the pair is total
+    assert selectivity_limit(down, Device(model(*MCCB_250)), 3000).result == 'Total'
+
+
+def test_peak_method_uses_ii_min_of_the_data():
+    sc = ShortCircuitData(block(), 16, 0.415)
+    up_sc = ShortCircuitData(block(ii_min=1.9, charts=[]), 250, 0.415)
+    result = selectivity_limit(Device(model(*MCB_C16), sc, isc_a=10000),
+                               Device(model(*MCCB_250), up_sc), 6000)
+    expected = 3000*(1.9*math.sqrt(2)/2.6)**(math.log(2)/math.log(3.6/2.6))
+    assert result.is_a == pytest.approx(expected, rel=0.002)
+
+
+def test_energy_method_hand_worked_pair():
+    # Upstream fuse: pre-arcing I2t 50,000 A2s; its lower curve reaches 10 ms
+    # at 3 kA. The MCB lets through 1e4 x (I/1 kA) A2s: 50,000 A2s at 5 kA
+    fuse = model([(400, 3600), (2000, 1), (6000, 0.01), (100000, 0.004)],
+                 [(250, 3600), (1000, 1), (3000, 0.01), (100000, 0.001)])
+    fuse_sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'i2t_prearc': 50000}]), 100, 0.415)
+    sc = ShortCircuitData(block(), 16, 0.415)
+    result = selectivity_limit(Device(model(*MCB_C16), sc, isc_a=10000), Device(fuse, fuse_sc, fuse=True), 8000)
+    assert result.method == 'Energy' and result.result == 'Partial'
+    assert result.is_a == pytest.approx(5000, rel=0.002) and result.is_a <= 5000
+    # Without the operating I2t of the downstream device: curves
+    result = selectivity_limit(Device(model(*MCB_C16), isc_a=10000), Device(fuse, fuse_sc, fuse=True), 8000)
+    assert result.method == 'Curves' and result.is_a < 3100
+
+
+def test_energy_method_across_a_transformer():
+    # Upstream current half the downstream one: I2t referred by the square,
+    # so the MCB's 50,000 A2s becomes 12,500 A2s on the fuse side
+    fuse = model([(200, 3600), (1000, 1), (3000, 0.01), (50000, 0.004)],
+                 [(125, 3600), (500, 1), (1500, 0.01), (50000, 0.001)])
+    fuse_sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'i2t_prearc': 12500}]), 100, 11)
+    sc = ShortCircuitData(block(), 16, 0.415)
+    result = selectivity_limit(Device(model(*MCB_C16), sc, isc_a=10000), Device(fuse, fuse_sc, fuse=True), 8000,
+                               ratio=0.5)
+    assert result.method == 'Energy'
+    assert result.is_a == pytest.approx(5000, rel=0.002)
+
+
+def test_short_time_delay_caps_is_at_icw():
+    # Upstream ACB with a 0.2 s short-time delay and no instantaneous trip;
+    # Icw 8 kA: selective up to 8 kA only
+    acb = model([(1000, 7200), (5000, 0.4), (200000, 0.4)], [(800, 7200), (4000, 0.2), (200000, 0.2)])
+    acb_sc = ShortCircuitData(block(limiting=False, charts=[], icw={'ka': 8, 't_s': 1}), 800, 0.415)
+    down = Device(model(*MCB_C16), isc_a=15000)
+    result = selectivity_limit(down, Device(acb, acb_sc), 10000)
+    assert result.method == 'Short-time delay' and result.result == 'Partial'
+    assert result.is_a == pytest.approx(8000)
+    # Without Icw the curves alone: total
+    assert selectivity_limit(down, Device(acb), 10000).result == 'Total'
+
+
+def test_fault_is_capped_at_the_breaking_capacity():
+    result = selectivity_limit(Device(model(*MCB_C16), isc_a=6000), Device(model(*MCCB_250)), 9000)
+    assert result.ik_max_a == 6000
+
+
+def test_combine_takes_the_worst_result():
+    a = selectivity.SelectivityResult(5000, 'Curves', 'Total', 3000)
+    b = selectivity.SelectivityResult(2000, 'Peak', 'Partial', 3000)
+    c = selectivity.SelectivityResult(1000, 'Curves', 'Partial', 3000)
+    assert selectivity.combine([a, b, c]) is c
+    assert selectivity.combine([None]) is None
+
+
+# Network values and rules
+
+def _radial_mcbs(down_block=None):
+    """Grid - T1 - B1 (2) - Q1 - W1 - B2 (4) - Q2 - W2 - X1, with the
+    analysis results set by hand"""
+    net = Net()
+    k = {}
+    k['G1'] = net.add(new('element_grid', ref='G1'), 1)
+    k['T1'] = net.add(new('element_transformer', ref='T1'), 1, 2)
+    k['B1'] = net.add(new('element_busbar', ref='B1'), 2)
+    k['Q1'] = net.add(new('element_circuitbreaker', ref='Q1', type='LV breakers', subtype='MCCB',
+                          prot_curve_type='Thermal Magnetic'), 2, 3)
+    k['W1'] = net.add(new('element_line_cable', ref='W1'), 3, 4)
+    k['B2'] = net.add(new('element_busbar', ref='B2'), 4)
+    q2 = new('element_circuitbreaker', ref='Q2', type='LV breakers', subtype='MCB', prot_curve_type='C Curve')
+    q2.set_text_field_value('In', 16)
+    if down_block is not None:
+        data = copy.deepcopy(q2.fields['pcurve_l']['value'])
+        data['let_through'] = down_block
+        q2.fields['custom']['value'] = True
+        q2.fields['pcurve_l']['value'] = data
+        q2.calculate_parameters()
+    k['Q2'] = net.add(q2, 4, 5)
+    k['W2'] = net.add(new('element_line_cable', ref='W2'), 5, 6)
+    k['X1'] = net.add(new('element_load', ref='X1'), 6)
+    net.build()
+    for key in ('Q1', 'Q2', 'W1', 'W2'):
+        net.model.base_elements[k[key]].res_fields = {'vn_kv': fields.get_field_dict('float', 'Vn', 'kV', 0.415)}
+    nodes = {}
+    for gnode, ik in ((2, 20), (3, 20), (4, 6), (5, 6), (6, 2)):
+        nodes[gnode] = {code: {'value': value} for code, value in (
+            ('vn_kv', 0.415), ('ikss_ka_3ph_max', ik), ('ikss_ka_1ph_max', ik*0.8), ('ipss_ka_3ph_max', ik*2))}
+    return net, k, nodes
+
+
+def test_network_pair_gets_selectivity_results():
+    net, k, nodes = _radial_mcbs()
+    data = ProtectionData(net.model, nodes)
+    data.write_results()
+    res = net.model.base_elements[k['Q2']].res_fields
+    assert res['sel_result']['value'] in ('Total', 'Partial', 'Not selective')
+    assert res['sel_method']['value'] == 'Curves'
+    assert res['sel_is_ka']['unit'] == 'kA' and res['sel_is_ka']['tooltip']
+    # The device at the top has no upstream device: no result
+    assert 'sel_result' not in net.model.base_elements[k['Q1']].res_fields
+
+
+def test_search_goes_past_a_switch_without_curves():
+    # B1 (2) - Q1 - K1 (contactor, no relay) - Q2: Q2 is checked against Q1
+    net = Net()
+    k = {}
+    k['G1'] = net.add(new('element_grid', ref='G1'), 1)
+    k['T1'] = net.add(new('element_transformer', ref='T1'), 1, 2)
+    k['Q1'] = net.add(new('element_circuitbreaker', ref='Q1', type='LV breakers', subtype='MCCB',
+                          prot_curve_type='Thermal Magnetic'), 2, 3)
+    k['K1'] = net.add(new('element_contactor', ref='K1'), 3, 4)
+    q2 = new('element_circuitbreaker', ref='Q2', type='LV breakers', subtype='MCB', prot_curve_type='C Curve')
+    q2.set_text_field_value('In', 16)
+    k['Q2'] = net.add(q2, 4, 5)
+    k['X1'] = net.add(new('element_load', ref='X1'), 5)
+    net.build()
+    elements = net.model.base_elements
+    assert getattr(elements[k['K1']], 'line_protection_model', None) is None
+    for key in ('Q1', 'K1', 'Q2'):
+        elements[k[key]].res_fields = {'vn_kv': fields.get_field_dict('float', 'Vn', 'kV', 0.415)}
+    nodes = {gnode: {code: {'value': value} for code, value in (
+        ('vn_kv', 0.415), ('ikss_ka_3ph_max', 6), ('ikss_ka_1ph_max', 5))} for gnode in (2, 3, 4, 5)}
+    data = ProtectionData(net.model, nodes)
+    assert data.selectivity(k['Q2']).upstream == k['Q1']
+    # The contactor itself does not clear a fault: no result
+    assert data.selectivity(k['K1']) is None
+
+
+def test_line_let_through_from_the_upstream_device():
+    # Q2 lets through 1e4 x (I/1 kA) A2s: 60,000 A2s at 6 kA (3ph), 48,000 at 4.8 kA (L-G)
+    net, k, nodes = _radial_mcbs(down_block=block(charts=[
+        {'in_a': [16], 'un_kv': [0.38, 0.415], 'i2t': [[1, 1e4], [10, 1e5]], 'ipk': []}]))
+    data = ProtectionData(net.model, nodes)
+    values = data.let_through(k['W2'])
+    assert values['i2t_3ph'] == pytest.approx(60000)
+    assert values['i2t_1ph'] == pytest.approx(48000)
+    w2 = net.model.base_elements[k['W2']]
+    rating = w2.fields['phase_sc_current_rating']['value']*1000
+    assert values['k2s2_phase'] == pytest.approx(rating**2)
+    view = data.view(k['W2'])
+    assert view.get('lt_i2t') == pytest.approx(60000)
+    # W1 is fed by Q1, a breaker without data: curves alone
+    assert data.let_through(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
+    data.write_results()
+    assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
+    assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'
+
+
+def test_rules_have_the_new_names_and_levels():
+    rules = rulescheck.electrical_rules
+    assert 'Breaker coordination with upstream' not in rules
+    assert rulescheck.SELECTIVITY in rules and rulescheck.PARTIAL_SELECTIVITY in rules
+    assert rulescheck.PARTIAL_SELECTIVITY in rulescheck.WARNING_RULES
+    assert rulescheck.SELECTIVITY not in rulescheck.WARNING_RULES
+
+
+def test_rules_read_the_results():
+    net, k, nodes = _radial_mcbs()
+    ProtectionData(net.model, nodes).write_results()
+    q2 = net.model.base_elements[k['Q2']]
+    rules = {caption: rulescheck.electrical_rules[caption]
+             for caption in (rulescheck.SELECTIVITY, rulescheck.PARTIAL_SELECTIVITY)}
+    for value, failed in (('Total', set()), ('Partial', {rulescheck.PARTIAL_SELECTIVITY}),
+                          ('Not selective', {rulescheck.SELECTIVITY})):
+        q2.res_fields['sel_result']['value'] = value
+        net.model.node_elements = {}
+        _passed, fails = rulescheck.rules_check(net.model, {}, {}, rules, earthing=None)
+        assert {caption for caption, keys in fails.items() if k['Q2'] in keys} == failed
+
+
+class _Node:
+    """Node element with analysis results only"""
+
+    def __init__(self, results):
+        self.code = 'element_display_node'
+        self.fields = {}
+        self.res_fields = {code: dict(value) for code, value in results.items()}
+
+
+def _rules_on(net, nodes, captions):
+    net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
+    rules = {caption: rulescheck.electrical_rules[caption] for caption in captions}
+    return rulescheck.rules_check(net.model, {}, {}, rules, earthing=None)
+
+
+@pytest.mark.parametrize('i2t_at_1ka, fails', [(None, False), (10, False), (1e8, True)])
+def test_line_rule_uses_the_let_through_of_a_limiting_device(i2t_at_1ka, fails):
+    # Q2 (16 A, C curve) clears 6 kA in 10 ms; its let-through at 6 kA is
+    # 6 x i2t_at_1ka against k2S2 of the default cable W2
+    down_block = None if i2t_at_1ka is None else block(charts=[
+        {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}])
+    net, k, nodes = _radial_mcbs(down_block)
+    w2 = net.model.base_elements[k['W2']]
+    w2.res_fields = {}
+    caption = 'Line protection by upstream breaker'
+    _passed, failed = _rules_on(net, nodes, [caption])
+    assert (k['W2'] in failed.get(caption, set())) == fails
+    if i2t_at_1ka is not None:
+        k2s2 = (w2.fields['phase_sc_current_rating']['value']*1000)**2
+        assert (6*i2t_at_1ka > k2s2) == fails
+
+
+def test_bus_trunking_rule_uses_the_cut_off_peak():
+    # Bus trunking with Ipk 10 kA after Q2; prospective peak 12 kA, cut-off 3.6 kA
+    net, k, nodes = _radial_mcbs(block())
+    bus = new('element_line_bus', ref='W3')
+    bus.set_text_field_value('i_pk', 10)
+    k['W3'] = net.add(bus, 5, 7)
+    k['B3'] = net.add(new('element_busbar', ref='B3'), 7)
+    net.build()
+    nodes[7] = nodes[6]
+    caption = 'Bus trunking peak withstand current > Peak fault current'
+    _passed, failed = _rules_on(net, nodes, [caption])
+    assert k['W3'] not in failed.get(caption, set())
+    data = ProtectionData(net.model, nodes)
+    assert data.let_through(k['W3'])['ip_cut'] == pytest.approx(3600)
+    # Without data the prospective peak fails it
+    net2, k2, nodes2 = _radial_mcbs()
+    bus2 = new('element_line_bus', ref='W3')
+    bus2.set_text_field_value('i_pk', 10)
+    k2['W3'] = net2.add(bus2, 5, 7)
+    net2.build()
+    nodes2[7] = nodes2[6]
+    _passed, failed = _rules_on(net2, nodes2, [caption])
+    assert k2['W3'] in failed.get(caption, set())
+
+
+@pytest.mark.parametrize('i2t_at_1ka, fails', [(10, False), (1e8, True)])
+def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, fails):
+    # Largest L-G fault at the start of W2: 4.8 kA, cleared by Q2 in 10 ms
+    net, k, nodes = _radial_mcbs(block(charts=[
+        {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}]))
+    w2 = net.model.base_elements[k['W2']]
+    w2.res_fields = {}
+    caption = 'CPE conductor sized for fault current'
+    _passed, failed = _rules_on(net, nodes, [caption])
+    assert (k['W2'] in failed.get(caption, set())) == fails
+    k2s2_pe = (w2.fields['cpe_sc_current_rating']['value']*1000)**2
+    assert ProtectionData(net.model, nodes).view(k['W2']).get('lt_i2t_pe') == pytest.approx(4.8*i2t_at_1ka)
+    assert (4.8*i2t_at_1ka > k2s2_pe) == fails
+
+
+def test_coordination_view_marks_is():
+    from gelectrical.model import coordination
+    net, k, nodes = _radial_mcbs()
+    ProtectionData(net.model, nodes).write_results()
+    q1, q2 = net.model.base_elements[k['Q1']], net.model.base_elements[k['Q2']]
+    graphs = coordination.coordination_dataset([q1, q2], 5, voltages=[0.415, 0.415])
+    marks = [item for item in graphs['line']['items'] if item['role'] == coordination.ROLE_SELECTIVITY]
+    assert len(marks) == 1 and marks[0]['element'] == 1
+    is_ka = q2.res_fields['sel_is_ka']['value']
+    assert marks[0]['model']['xval'] == [pytest.approx(is_ka*1000)]*2
+    assert marks[0]['model']['title'].startswith('Is (Q2) = ')
+    assert not [item for item in graphs.get('ground', {}).get('items', [])
+                if item['role'] == coordination.ROLE_SELECTIVITY]
+
+
+# Library curve files
+
+def _curve_files():
+    import glob
+    import os
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                        'gelectrical', 'database')
+    return sorted(glob.glob(os.path.join(root, '*', '*.json')))
+
+
+def test_every_library_let_through_block_is_valid():
+    import json
+    found = 0
+    for path in _curve_files():
+        with open(path, encoding='utf-8') as fp:
+            data = json.load(fp)
+        if isinstance(data, dict) and 'let_through' in data:
+            found += 1
+            assert validate_let_through(data['let_through']) == [], path
+            assert fields.validate_protection_data_struct(data, 'pcurve_l'), path
+    assert found >= 6  # the generic MCB energy class files
+
+
+@pytest.mark.parametrize('name, curve', [('mcb_b_class3', 'B Curve'), ('mcb_c_class2', 'C Curve')])
+def test_generic_mcb_class_files_have_the_generic_curves(name, curve):
+    import json
+    import os
+    path = next(p for p in _curve_files() if os.path.basename(p) == name + '.json')
+    with open(path, encoding='utf-8') as fp:
+        data = json.load(fp)
+    generic = new('element_circuitbreaker', ref='Q1', type='LV breakers', subtype='MCB', prot_curve_type=curve)
+    generic.set_text_field_value('In', 16)
+    library = new('element_circuitbreaker', ref='Q1', type='LV breakers', subtype='MCB', prot_curve_type=curve)
+    library.set_text_field_value('In', 16)
+    library.fields['custom']['value'] = True
+    library.fields['pcurve_l']['value'] = data
+    library.calculate_parameters()
+    import numpy as np
+    assert np.allclose(np.array(library.line_protection_model.polygon.exterior.coords),
+                       np.array(generic.line_protection_model.polygon.exterior.coords))
+    # Placeholders: no let-through values until the class limits are entered
+    sc = device_sc_data(library, 0.415)
+    assert sc is not None and sc.chart is not None and sc.i2t(6) is None

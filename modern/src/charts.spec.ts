@@ -68,6 +68,28 @@ describe("coordination curve list", () => {
     expect(groups[3]!.curves.map((c) => c.hidden)).toEqual([false, true]);
   });
 
+  it("draws the selectivity limit Is as a limit on the current axis", () => {
+    const withIs = {
+      ...graph,
+      items: [
+        ...graph.items,
+        {
+          role: "selectivity-limit",
+          uid: "a",
+          curve: null,
+          model: { ...model("Is (Q1) = 3.59 kA, partial (Peak)"), xval: [3590, 3590] },
+        },
+      ],
+    } as unknown as CoordinationGraph;
+    const marker = coordinationData(withIs).markers.at(-1)!;
+    expect([marker.label, marker.role, marker.axis, marker.value]).toEqual([
+      "Is (Q1) = 3.59 kA, partial (Peak)",
+      "limit",
+      "x",
+      3590,
+    ]);
+  });
+
   it("leaves hidden curves out of the plot", () => {
     const all = coordinationData(graph);
     expect([all.bands.length, all.series.length, all.markers.length]).toEqual([1, 1, 3]);

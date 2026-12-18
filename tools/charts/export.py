@@ -90,6 +90,9 @@ def presentation(graph, ids, source):
             value = model['yval'][0] if axis == 'y' else model['xval'][0]
             if not math.isfinite(value):  # node without fault results (legacy draws nothing)
                 continue
+            # The selectivity limit Is is drawn as a limit (modern/src/charts.ts)
+            if role == coordination.ROLE_SELECTIVITY:
+                role = coordination.ROLE_LIMIT
             markers.append({'id': key, 'label': model['title'], 'role': role, 'axis': axis,
                             'value': sig(float(value))})
     return {'title': graph['title'], 'source': source,

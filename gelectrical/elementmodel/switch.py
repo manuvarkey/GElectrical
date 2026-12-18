@@ -38,6 +38,34 @@ from ..model.protection import get_protection_model, get_thermal_protection_mode
 
 
 
+# IEC 60269-1 gG fuses: pre-arcing I2t (minimum, maximum) at 0.01 s in
+# 1e3 A2s, by rated current (A)
+GG_PREARC_I2T = {2:  [0.001, 0.023],
+                 4:  [0.00625, 0.09025],
+                 6:  [0.024, 0.225],
+                 10: [0.1, 0.576],
+                 16: [0.3,1],
+                 20: [0.5,1.8],
+                 25: [1,3],
+                 32: [1.8,5],
+                 40: [3,9],
+                 50: [5,16],
+                 63: [9,27],
+                 80: [16,46],
+                 100: [27,86],
+                 125: [46,140],
+                 160: [86,250],
+                 200: [140,400],
+                 250: [250,760],
+                 315: [400,1300],
+                 400: [760,2250],
+                 500: [1300,3800],
+                 630: [2250,7500],
+                 800: [3800,13600],
+                 1000: [7840,25000],
+                 1250: [13700,47000]}
+
+
 class Switch(ElementModel):
     """Generic switching element"""
 
@@ -306,8 +334,11 @@ class ProtectionDevice(Switch):
                 self.line_protection_model.update_parameters(self.fields['pcurve_l']['value']['parameters'])
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
+            # The let-through block of a library curve file stays with the
+            # curves (ADR 0059)
             self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
-                                    self.fields['pcurve_l']['value']['data'])
+                                    self.fields['pcurve_l']['value']['data'],
+                                    let_through=self.fields['pcurve_l']['value'].get('let_through'))
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         else:
             self.fields['pcurve_l']['value'] = None
@@ -413,6 +444,25 @@ Adds a fuse element used for the protection of circuit elements.
     def symbol_active(self):
         return self.fields['closed']['value'] == True
 
+    def generic_let_through(self):
+        """Short-circuit data of a generic gG fuse (ADR 0059): the minimum
+        pre-arcing I2t of IEC 60269-1 for its rating, used when the fuse is
+        the upstream device of a selectivity check. The standard gives no
+        operating I2t, so there is no let-through chart. None for other
+        fuses and for library fuses (their curve file carries the data)."""
+        f = FieldDict(self.fields)
+        if f.custom or f.type != 'LV fuses' or f.subtype != 'gG' or f.prot_curve_type != 'gG IEC':
+            return None
+        if f.In not in GG_PREARC_I2T:
+            return None
+        return {'version': 1,
+                'source': 'IEC 60269-1, gG fuse minimum pre-arcing I2t',
+                'limiting': True,
+                'icw': None,
+                'ii_min': None,
+                'charts': [{'in_a': [f.In], 'un_kv': None,
+                            'i2t_prearc': GG_PREARC_I2T[f.In][0]*1000}]}
+
     def get_line_protection_model(self):
         f = FieldDict(self.fields)
         In = f.In
@@ -455,31 +505,6 @@ Adds a fuse element used for the protection of circuit elements.
 
                                 1000: [4000,9500,14140,24000],
                                 1250: [5000,13000,19000,35000]}
-        ## IEC 60269-1 - (I2t_min, I2t_max) @ 0.01 s in 1e3 A2/s
-        gg_current_gates_prearc = {     2:  [0.001, 0.023],
-                                        4:  [0.00625, 0.09025],
-                                        6:  [0.024, 0.225],
-                                        10: [0.1, 0.576],
-                                        16: [0.3,1],
-                                        20: [0.5,1.8],
-                                        25: [1,3],
-                                        32: [1.8,5],
-                                        40: [3,9],
-                                        50: [5,16],
-                                        63: [9,27],
-                                        80: [16,46],
-                                        100: [27,86],
-                                        125: [46,140],
-                                        160: [86,250],
-                                        200: [140,400],
-                                        250: [250,760],
-                                        315: [400,1300],
-                                        400: [760,2250],
-                                        500: [1300,3800],
-                                        630: [2250,7500],
-                                        800: [3800,13600],
-                                        1000: [7840,25000],
-                                        1250: [13700,47000]}
         ## IEC 60269-1 - Conventional time in Hrs
         gg_conv_times = {   2:  1,
                             4:  1,
@@ -515,7 +540,7 @@ Adds a fuse element used for the protection of circuit elements.
                         i_f = 2.1 if In <= 4 else (1.9 if In < 16 else 1.6)
                         t_conv = gg_conv_times[In]
                         (i_min_10, i_max_5, i_min_0_1, I_max_0_1) = gg_current_gates[In]
-                        (i2t_min_0_01, i2t_max_0_01) = gg_current_gates_prearc[In]
+                        (i2t_min_0_01, i2t_max_0_01) = GG_PREARC_I2T[In]
                         i_min_0_01 = math.sqrt(i2t_min_0_01*1000/0.01)
                         i_max_0_01 = math.sqrt(i2t_max_0_01*1000/0.01)
                         u_points = [ (In*i_f, t_conv*3600),
@@ -922,7 +947,8 @@ Adds a contactor element used for on-load switching of loads.
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
             self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
-                                    self.fields['pcurve_l']['value']['data'])
+                                    self.fields['pcurve_l']['value']['data'],
+                                    let_through=self.fields['pcurve_l']['value'].get('let_through'))
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         else:
             self.fields['pcurve_l']['value'] = None

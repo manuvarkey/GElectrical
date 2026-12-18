@@ -99,8 +99,14 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
       const axis = item.role === "limit" ? "y" : "x";
       const value = axis === "y" ? model.yval[0] : model.xval[0];
       if (value === undefined || value === null || !Number.isFinite(value)) return;
-      // Result node currents share the fault marker styles (the label tells them apart)
-      const role = item.role === "limit" ? "limit" : item.role.endsWith("-min") ? "fault-min" : "fault-max";
+      // Result node currents share the fault marker styles (the label tells them apart);
+      // the selectivity limit Is is drawn as a limit, on the current axis
+      const role =
+        item.role === "limit" || item.role === "selectivity-limit"
+          ? "limit"
+          : item.role.endsWith("-min")
+            ? "fault-min"
+            : "fault-max";
       markers.push({ id: key, label: model.title, role, axis, value });
     }
   });
