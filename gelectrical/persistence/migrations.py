@@ -29,13 +29,22 @@ connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
    fields. It needs no connectivity.
 2. :func:`migrate_v1_to_v2` (versions 0 and 1) turns the version 1 earthing
    inputs into networks and connections, on the stored data.
-3. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
+3. :func:`migrate_line_data` (every version) gives stored generic lines
+   the fields of ADR 0056 and corrects the armour return of the IS 7098-2
+   library cables. It looks at the stored data, not at the version, as
+   development builds saved version 2 files before and after it.
+4. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
    moves a busbar electrode that sits at a source node to the source,
    which needs the network nodes.
 
-ADR 0043 section 7 and ADR 0047 section 8 list every mapping. Together
-they keep the results of old files, except where ADR 0043 changes them on
-purpose. No element handles old values by itself.
+File versions step from release to release: version 2 is the format of
+the next release, and versions 1 and 2 of development builds are only
+steps of the chain.
+
+ADR 0043 section 7, ADR 0047 section 8 and ADR 0056 list every mapping.
+Together they keep the results of old files, except where a result was
+wrong and is corrected on purpose (ADR 0043, ADR 0056). No element handles
+old values by itself.
 """
 
 import copy
@@ -243,6 +252,107 @@ def migrate_v2_grids(document, pages, networks):
                 fields.pop(key, None)
             for key, value in new.items():
                 _set(fields, key, value)
+    return pages
+
+
+# Generic line fields added or given new defaults by ADR 0056, with the
+# value a stored line meant before: R values at 20 degC, no return conductor
+# distance, and the earlier element defaults. A stored line that lacks one
+# of them gets it, so it keeps its meaning instead of taking the new
+# default of a new line.
+LINE_V0_VALUES = {
+    'type': ('Under Ground', 'str'),
+    'conductor_material': ('Copper', 'str'),
+    'insulation_material': ('PVC', 'str'),
+    'r_ohm_per_km': (0.1, 'float'),
+    'x_ohm_per_km': (0.1, 'float'),
+    'c_nf_per_km': (0, 'float'),
+    'g_us_per_km': (0, 'float'),
+    'r0n_ohm_per_km': (0.1, 'float'),
+    'x0n_ohm_per_km': (0.1, 'float'),
+    'c0n_nf_per_km': (0, 'float'),
+    'r0g_ohm_per_km': (0.1, 'float'),
+    'x0g_ohm_per_km': (0.1, 'float'),
+    'c0g_nf_per_km': (0, 'float'),
+    'r_temp_degree': (20, 'float'),
+    'working_temp_degree': (70, 'float'),
+    'endtemp_degree': (160, 'float'),
+    'max_i_ka': (0.1, 'float'),
+    'phase_sc_current_rating': (10, 'float'),
+    'cpe_sc_current_rating': (10, 'float'),
+    'return_distance_mm': (0, 'float'),
+}
+
+# IS 7098-2 library cables (line.csv, A2XFY) as every version up to ADR 0056
+# stored them, and their corrected values: designation -> (R1, R0g before,
+# armour rating before, R0g after, armour rating after). Before, R0g counted
+# the armour once (R1 + 1.1*R_armour) and the armour rating used k = 62;
+# after, R0g = R1 + 3*1.1*R_armour (R1 at 90 degC) and k = 46.55 (ADR 0056).
+A2XFY_CORRECTIONS = {
+    '3x95 A2XFY, 11kV': (0.41, 1.5053, 9.11, 4.383, 6.84),
+    '3x120 A2XFY, 11kV': (0.325, 1.3555, 9.68, 4.0628, 7.27),
+    '3x150 A2XFY, 11kV': (0.265, 1.2481, 10.15, 3.8307, 7.62),
+    '3x185 A2XFY, 11kV': (0.211, 1.1415, 10.72, 3.5861, 8.05),
+    '3x240 A2XFY, 11kV': (0.162, 1.0216, 11.61, 3.2799, 8.72),
+    '3x300 A2XFY, 11kV': (0.13, 0.9491, 12.18, 3.1011, 9.15),
+    '3x95 A2XFY, 22kV': (0.41, 1.3782, 10.3, 3.9218, 7.74),
+    '3x120 A2XFY, 22kV': (0.325, 1.2555, 10.72, 3.7001, 8.05),
+    '3x150 A2XFY, 22kV': (0.265, 1.1566, 11.19, 3.4992, 8.4),
+    '3x185 A2XFY, 22kV': (0.211, 1.0481, 11.92, 3.2474, 8.95),
+    '3x240 A2XFY, 22kV': (0.162, 0.9319, 12.96, 2.9546, 9.73),
+    '3x300 A2XFY, 22kV': (0.13, 0.8731, 13.43, 2.8254, 10.08),
+    '3x95 A2XFY, 33kV': (0.41, 1.2155, 12.38, 3.3318, 9.3),
+    '3x120 A2XFY, 33kV': (0.325, 1.092, 13.01, 3.1069, 9.77),
+    '3x150 A2XFY, 33kV': (0.265, 0.9996, 13.58, 2.9295, 10.2),
+    '3x185 A2XFY, 33kV': (0.211, 0.9212, 14.05, 2.7869, 10.55),
+    '3x240 A2XFY, 33kV': (0.162, 0.8279, 14.98, 2.5772, 11.25),
+    '3x300 A2XFY, 33kV': (0.13, 0.7757, 15.45, 2.4722, 11.61),
+}
+
+
+def migrate_line_data(pages):
+    """Step 3 (every version, ADR 0056): stored generic lines
+    (``element_line``) with the line data fields of the current version.
+    Returns new pages; the argument is not changed.
+
+    * A missing field gets the value it meant before (LINE_V0_VALUES): the
+      R values at 20 degC, no return distance, the earlier defaults.
+    * A line that still holds an IS 7098-2 library cable as the library
+      gave it (designation, R1, R0n, R0g and armour rating all as before)
+      gets the corrected armour return and rating, and the temperatures,
+      materials and C0 of the library item. Its R values are 90 degC
+      values. Any other line keeps its values.
+    Both look at the stored values only, so a current file is unchanged."""
+    pages = copy.deepcopy(pages)
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            if element.get('code') != 'element_line' or not isinstance(fields, dict):
+                continue
+            # Step 3a: the earlier armour return of a library cable
+            correction = A2XFY_CORRECTIONS.get(_value(fields, 'designation'))
+            if correction and 'r_temp_degree' not in fields:
+                r_1, r_0_old, cpe_old, r_0_new, cpe_new = correction
+                stored = [_value(fields, code) for code in ('r_ohm_per_km', 'r0n_ohm_per_km', 'r0g_ohm_per_km',
+                                                            'cpe_sc_current_rating')]
+                if stored == [r_1, r_0_old, r_0_old, cpe_old]:
+                    c_1 = _value(fields, 'c_nf_per_km', 0)
+                    for code, value, field_type in (
+                            ('r0n_ohm_per_km', r_0_new, 'float'), ('r0g_ohm_per_km', r_0_new, 'float'),
+                            ('cpe_sc_current_rating', cpe_new, 'float'), ('r_temp_degree', 90, 'float'),
+                            ('working_temp_degree', 90, 'float'), ('endtemp_degree', 250, 'float'),
+                            ('c0n_nf_per_km', c_1, 'float'), ('c0g_nf_per_km', c_1, 'float'),
+                            ('conductor_material', 'Aluminium', 'str'),
+                            ('insulation_material', 'XLPE/EPR', 'str')):
+                        _set(fields, code, value, field_type)
+                    log.info('migrate_line_data - armour return of %s corrected (ADR 0056)',
+                             _value(fields, 'ref', ''))
+            # Step 3b: fields a stored line does not have
+            for code, (value, field_type) in LINE_V0_VALUES.items():
+                if code not in fields:
+                    _set(fields, code, value, field_type)
     return pages
 
 

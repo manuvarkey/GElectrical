@@ -28,6 +28,37 @@ from .element import ElementModel
 from ..model.protection import ProtectionModel
 
 
+# Values of a new generic line (ADR 0056, owner 2026-12-18): the library
+# cable 3x185 A2XFY, 11 kV, in ground (line.csv). R at 90 degC (AC); R0g, R0n
+# the steel armour return R + 3*1.1*R_armour, with R_armour at 20 degC scaled
+# like R, so that sc_resistances gives the armour at 20 degC; X0 = 3*X as in
+# the library; C0 = C (each core has its own screen); armour 173 sq.mm
+# (pi*68.84 mm*0.8 mm), k 46.55 (steel, 80 to 200 degC); D the armour mean
+# radius.
+GENERIC_LINE_DEFAULTS = {
+    'type': 'Under Ground',
+    'conductor_material': 'Aluminium',
+    'insulation_material': 'XLPE/EPR',
+    'r_ohm_per_km': 0.211,
+    'x_ohm_per_km': 0.1,
+    'c_nf_per_km': 260,
+    'g_us_per_km': 0,
+    'r0n_ohm_per_km': 3.5861,
+    'x0n_ohm_per_km': 0.3,
+    'c0n_nf_per_km': 260,
+    'r0g_ohm_per_km': 3.5861,
+    'x0g_ohm_per_km': 0.3,
+    'c0g_nf_per_km': 260,
+    'r_temp_degree': 90,
+    'working_temp_degree': 90,
+    'endtemp_degree': 250,
+    'max_i_ka': 0.275,
+    'phase_sc_current_rating': 17.39,
+    'cpe_sc_current_rating': 8.05,
+    'return_distance_mm': 34.42,
+}
+
+
 class Line(ElementModel):
     
     code = 'element_line'
@@ -38,7 +69,9 @@ class Line(ElementModel):
 
 Creates a generic line element.
 
-Use this element for MV/ HV cables and overhead lines if the parameters of the lines are known. 
+Use this element for MV/ HV cables and overhead lines if the parameters of the lines are known.
+
+A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV cable laid in ground.
 """
 
     def __init__(self, cordinates=(0,0), calculate=True, **kwargs):
@@ -138,6 +171,8 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         self.update_circuit_spacing_field()
         if self.code == Line.code:
             self.add_return_conductor_fields()
+            self.add_resistance_temperature_field()
+            self.set_generic_line_defaults()
         if calculate:
             self.calculate_damage_curve()
         self.assign_tootltips()
@@ -167,6 +202,43 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         # R and R0g decide whether the choice is shown
         self.fields['r_ohm_per_km']['alter_structure'] = True
         self.fields['r0g_ohm_per_km']['alter_structure'] = True
+
+    def add_resistance_temperature_field(self):
+        """Conductor temperature at which R, R0n and R0g of the generic line
+        are given (ADR 0056). Catalogues give R at the maximum operating
+        temperature (90 degC for XLPE); the short circuit needs it at 20 degC
+        (IEC 60909-0 eq. 14), so :meth:`sc_resistances` converts it.
+
+        The field goes right after the zero sequence values it applies to."""
+        field = self.get_field_dict('float', 'Temperature of R values', 'degC', 20)
+        fields = {}
+        for code, value in self.fields.items():
+            fields[code] = value
+            if code == 'c0g_nf_per_km':
+                fields['r_temp_degree'] = field
+        self.fields.clear()
+        self.fields.update(fields)
+
+    def set_generic_line_defaults(self):
+        """Start a new generic line with the data of a real cable instead of
+        placeholder values (ADR 0056, owner 2026-12-18): the library cable
+        3x185 A2XFY, 11 kV, in ground (aluminium, XLPE, steel strip armour,
+        IS 7098-2), as ``line.csv`` gives it. R is the 90 degC AC value; R0g
+        is the armour return R + 3*1.1*R_armour. Stored lines keep their
+        values: migrations.migrate_line_data gives a line stored without one
+        of these fields its earlier value."""
+        for code, value in GENERIC_LINE_DEFAULTS.items():
+            self.fields[code]['value'] = value
+
+    def resistance_temperature_factor(self):
+        """R at the temperature of the R values / R at 20 degC, for the
+        conductor material: (B + T)/(B + 20) (IEC 60949, B of
+        conductors.json). 1 for lines without the field (computed lines)."""
+        field = self.fields.get('r_temp_degree')
+        if field is None:
+            return 1
+        b = self.conductor_B_dict[self.fields['conductor_material']['value']]
+        return (b + field['value'])/(b + 20)
 
     def has_own_earth_resistivity(self):
         """True if the line may have its own earth resistivity. The earth
@@ -345,10 +417,14 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
     def sc_resistances(self):
         """Resistances (Ohm/km) at 20 degC for the short circuit models:
         {'r': R1, 'r0n': R0 neutral return, 'r0g': R0 ground return}.
-        Entered line parameters are taken as 20 degC values."""
-        return {'r': self.fields['r_ohm_per_km']['value'],
-                'r0n': self.fields['r0n_ohm_per_km']['value'],
-                'r0g': self.fields['r0g_ohm_per_km']['value']}
+
+        The generic line gives the temperature of its R values (ADR 0056):
+        all three are brought to 20 degC with the factor of the phase
+        conductor material. Other lines store 20 degC values here."""
+        k = self.resistance_temperature_factor()
+        return {'r': self.fields['r_ohm_per_km']['value']/k,
+                'r0n': self.fields['r0n_ohm_per_km']['value']/k,
+                'r0g': self.fields['r0g_ohm_per_km']['value']/k}
 
     def loop_impedance(self, case='max'):
         """Line to earth fault loop impedance (2*Z1 + Z0)/3 of the whole line
@@ -522,8 +598,10 @@ Use this element for MV/ HV cables and overhead lines if the parameters of the l
         # Connected at one end only: the loop with the return conductor
         # (Z0g) is kept for a fault onto it (ADR 0046)
         if self.return_bonding() in ('source', 'load'):
-            self.metallic_values = (self.fields['r_ohm_per_km']['value'], self.fields['x_ohm_per_km']['value'],
-                                    self.fields['r0g_ohm_per_km']['value'], self.fields['x0g_ohm_per_km']['value'])
+            # Resistances at 20 degC, as metallic_loop_impedance expects
+            r = self.sc_resistances()
+            self.metallic_values = (r['r'], self.fields['x_ohm_per_km']['value'],
+                                    r['r0g'], self.fields['x0g_ohm_per_km']['value'])
         else:
             self.metallic_values = None
 
@@ -1409,6 +1487,10 @@ Use this element for overhead lines where parameters of the line are not known b
                                     'line_custom_ug3.svg']
         self.screen_materials = ['Copper', 'Aluminium']
         self.screen_permittivity = 2.5  # XLPE insulation between core and screen
+        # Relative permittivity of the insulation of the multicore cable
+        # (type 6), from conductors.json (IEC 60287-1-1 Table 3)
+        self.insulation_permittivity = {i: v['relative_permittivity']
+                                        for i, v in standards.conductors()['insulations'].items()}
         self.conductor_materials = ['Copper','Aluminium','Steel']
         # CPE of the overhead lines with a neutral (ADR 0043): a PEN carries
         # the earth fault current back together with the earth
@@ -1420,7 +1502,12 @@ Use this element for overhead lines where parameters of the line are not known b
                                                                 self.conductor_materials[1],
                                                                 selection_list=self.conductor_materials,
                                                                 alter_structure=True)
+        # Insulation of the multicore cable (type 6): its capacitance and the
+        # temperatures of its armour in a short circuit. New lines are XLPE;
+        # files store their own value (ADR 0056).
         self.fields['insulation_material']['status_enable'] = False
+        self.fields['insulation_material']['selection_list'] = ['PVC', 'XLPE/EPR']
+        self.fields['insulation_material']['value'] = 'XLPE/EPR'
         self.fields['r_ohm_per_km']['status_inactivate'] = True
         self.fields['x_ohm_per_km']['status_inactivate'] = True
         self.fields['c_nf_per_km']['status_inactivate'] = True
@@ -1500,6 +1587,11 @@ Use this element for overhead lines where parameters of the line are not known b
                 for screen_code in ('screen_material', 'screen_cross_section', 'screen_dia'):
                     if screen_code in self.fields:
                         self.fields[screen_code]['status_enable'] = value in self.laying_types[7:9]
+                # The multicore cable needs the screen diameter of its cores
+                # and its insulation for the capacitance (ADR 0056)
+                if value == self.laying_types[6]:
+                    self.fields['screen_dia']['status_enable'] = True
+                self.fields['insulation_material']['status_enable'] = value == self.laying_types[6]
                 if value == self.laying_types[0]:
                     self.fields['dims_d1']['status_enable'] = True
                     self.fields['dims_d2']['status_enable'] = True
@@ -1767,10 +1859,15 @@ Use this element for overhead lines where parameters of the line are not known b
                 resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
                 magnetic_effect = 1.1 if armour_material == 'Steel' else 1
                 r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
-                # Positive sequence
+                # Positive sequence. Each core has its own screen, so the
+                # capacitance is that of a coaxial core between conductor
+                # and screen, with the permittivity of the insulation
+                # (ADR 0056); 0 when the screen is not outside the conductor.
                 r_1 = r_ph
                 x_1 = reactance_ll(r, d_e)
-                c_1 = capacitance_ll(r, d_e)
+                r_s = self.fields['screen_dia']['value']/1000/2
+                eps_r = self.insulation_permittivity[self.fields['insulation_material']['value']]
+                c_1 = eps_r*capacitance_ll(r, r_s) if r_s > r else 0
                 # Zero sequence
                 r_0n = x_0n = open_imp_value
                 if return_connected:  # Armour return
@@ -1822,7 +1919,10 @@ Use this element for overhead lines where parameters of the line are not known b
         phase_sc_current_rating = k_ph*Sph
         
         if code_laying_type == 6:
-            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict['PVC'])
+            # Armour temperatures of the cable's insulation (IEC 60364-5-54
+            # Table A.54.4), not always those of PVC (ADR 0056)
+            insulation = self.fields['insulation_material']['value']
+            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[insulation])
             cpe_sc_current_rating = k_ar*armour_cross_section
         elif code_laying_type in (7, 8) and (return_connected or one_end):
             k_s = self.conductor_k_value(screen_material, *self.armour_temp_dict['XLPE/EPR'])

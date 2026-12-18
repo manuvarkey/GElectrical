@@ -67,6 +67,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0053](0053-neutral-of-changeovers-and-four-pole-devices.md) | Neutral of changeovers and four-pole devices: warning rule E-27 and four-pole changeovers by default; neutral layer left in the backlog | Accepted (2026-12-17) |
 | [0054](0054-desktop-window-styles.md) | Desktop window styles: Adwaita, Breeze and Fluent token sets beside the default style, "Match the desktop" by default; schematic and chart colours unchanged | Proposed (2026-12-18, evaluation) |
 | [0055](0055-changeover-switch-arrangements.md) | Changeover switch arrangements: the two-supply arrangement is the existing *Model 2*, now chosen at insert and explained; no new element code, no result change | Accepted (2026-12-18; baseline updated 2026-12-18, wording only) |
+| [0056](0056-line-data-temperature-armour-return-and-defaults.md) | Line data: temperature of the R values of the generic line, armour return (factor 3) and armour rating of the IS 7098-2 library cables, library temperatures and materials, real-cable defaults, multicore cable capacitance; migration of stored lines | Accepted (2026-12-18) |
 | [0057](0057-baseline-wording-split.md) | Regression baseline: values and wording apart; wording (captions, units, tooltips, rule messages, report text with the same numbers) accepted with one command, no ADR | Accepted (2026-12-18, owner request) |
 
 ## Template

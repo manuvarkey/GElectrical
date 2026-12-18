@@ -3344,3 +3344,38 @@ panel shows it under the network's row. Display only: no result changes.
   P units corrected. The baseline is not updated: the differences are
   recorded as pending in regression baseline §6.1. Not run after this
   change: the full suite and a baseline capture.
+## 2026-12-18 — Line data: temperature of R, IS cable armour return, defaults (ADR 0056)
+
+- Check of a hand-entered 11 kV cable against the library cable
+  3x185 A2XFY, 11 kV (in ground) found the faults listed in ADR 0056
+  (armour return counted once, armour k = 62, 90 °C R used as 20 °C,
+  library items without temperatures and materials, type 6 overhead
+  capacitance, generic line placeholders).
+- Constructed case (2 km, 11 kV grid 250/150 MVA, R/X 0.1, Z0 = Z1,
+  pandapower `calc_sc`, armour return only), kA, before → after:
+  library cable 3ph max 8.02 → 8.48, 3ph min 5.10 → 5.16, L-G max
+  5.01 → 3.03, L-G min 3.10 → 1.50; custom geometry cable with the same
+  data (unchanged) 8.59 / 5.24 / 3.10 / 1.52. Library R0g 1.1415 → 3.5861
+  Ohm/km (2.797 at 20 °C), armour rating 10.72 → 8.05 kA. Type 6
+  capacitance (screen 28.9 mm, XLPE) 42.8 → 230 nF/km.
+- `line.csv`: only R0n, R0g and the armour rating of the 54 A2XFY rows
+  change, plus seven new columns on every row; `source/line.ods` R0 and
+  armour formulas updated to match.
+- New tests `tests/engine/test_line_data.py` (16 passed): conversion to
+  20 °C, defaults equal the library item, migration of old lines and of
+  old library A2XFY lines, library armour return against the armour
+  rating, library and custom geometry cables agree, type 6 capacitance
+  and armour rating.
+- Tests that relied on the old generic line defaults now give their data
+  explicitly (R at 20 °C, no return distance; IEC 60909-4 and IEC
+  60909-3 test lines also Tf 160 °C, the earlier default): no expected
+  value changed. 200 passed in the affected files.
+- Full suite before the baseline update (`pytest tests`): 1085 passed,
+  17 skipped, 24 xfailed, 20 failed; after the test fixes the remaining
+  failures are the baseline of `cov_radial_lv` (engine and service
+  report), `cov_earth_cases`, `sample` and `kerala_inspectorate_sample`.
+  No calculated value moves: `model.json` (custom line insulation list
+  without *Air*; the `cov_radial_lv` generic line stores
+  `r_temp_degree` 20), `report.txt`, `d8.json` and `undo.json` of
+  `cov_radial_lv` (the new field). Baseline not updated: awaiting owner
+  approval.

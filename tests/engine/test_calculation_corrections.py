@@ -86,7 +86,10 @@ def test_custom_line_short_circuit_resistance_at_20_degc():
 
 
 def test_generic_line_values_unchanged_for_short_circuit():
+    # R values given at 20 degC are used as entered (ADR 0056: other
+    # temperatures are converted, tests/engine/test_line_data.py)
     line = new('element_line')
+    line.set_text_field_value('r_temp_degree', 20)
     for mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
         model = line.get_power_model('0', mode)[0][2]
         assert model['r_ohm_per_km'] == line.fields['r_ohm_per_km']['value']

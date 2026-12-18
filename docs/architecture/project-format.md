@@ -106,7 +106,10 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 1. **Every existing `.gepro` must open** in the modern application and produce
    the same canonical model and engineering results (see
-   [regression baseline](../migration/regression-baseline.md)).
+   [regression baseline](../migration/regression-baseline.md)), where those
+   results were right. A result that was wrong may change to the right one
+   on load, through a migration, with an ADR and before/after values (owner,
+   2026-12-18).
 2. **Additive changes keep the current file version.** New optional keys
    (for example element `uid`) may be written without a version bump when the
    loader treats a missing key as its default and files without the key load
@@ -136,11 +139,17 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 | `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network` and `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them. Where its protective conductors are earthed follows from the earthing system (TN: the neutral's network; otherwise RE); a stored `pe_network` (development builds of version 2) is ignored. A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. A grid gets a network `RB <ref>` named by `neutral_network` (ideal; RB for *Electrode*, which becomes *Solid*; also run on version 2 files whose grids still have `rb_ohm`). `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` and `earth_electrode`, `r_electrode` are removed |
 
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_line_data`, called by `ProjectModel.set_model` for every version | Line data ([ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)): a generic line (`element_line`) without a field added or given a new default there gets its earlier value (`r_temp_degree` 20, `return_distance_mm` 0, the earlier defaults); a generic line that still holds an IS 7098-2 A2XFY library cable with the old values gets the corrected armour return (R0n, R0g), armour rating, `r_temp_degree` 90, 90/250 degC, Al, XLPE/EPR and C0 = C. Works from the stored values, so current files are unchanged |
+
 The chain runs on load: `migrate_v0_to_v1` rewrites the stored element
 fields of a `VER_0` file, `migrate_v1_to_v2` turns the earthing inputs of
 `VER_0` and `VER_1` files into networks, and `finish_v0_to_v1` then moves
 source busbar electrodes of a `VER_0` file (the source's RE network takes
-the resistance) once the network nodes are known. Saving writes `VER_2`.
+the resistance) once the network nodes are known. `migrate_line_data`
+then runs on every file. Saving writes `VER_2`, the format of the next
+release; versions step from release to release, so development changes
+before that release join the chain without a new version (owner,
+2026-12-18).
 
 ## 5. Additive keys (current since M4)
 

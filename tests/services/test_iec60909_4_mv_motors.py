@@ -30,6 +30,7 @@ def cable(ref):
     """Figure 9: three-core 30 kV cable, R'L = X'L = 0.1 Ohm/km, 4.85 km"""
     return ('element_line', dict(ref=ref, length_km=4.85, r_ohm_per_km=0.1, x_ohm_per_km=0.1,
                                  r0g_ohm_per_km=0.4, x0g_ohm_per_km=0.4, r0n_ohm_per_km=0.4, x0n_ohm_per_km=0.4,
+                                 r_temp_degree=20, return_distance_mm=0, endtemp_degree=160,
                                  c_nf_per_km=0, c0g_nf_per_km=0, c0n_nf_per_km=0, type='Under Ground'))
 
 

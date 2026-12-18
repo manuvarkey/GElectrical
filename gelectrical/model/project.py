@@ -969,6 +969,8 @@ class ProjectModel:
             else:
                 networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
                 pages = migrations.migrate_v2_grids(document, pages, networks)
+            # Line data of ADR 0056, from the stored values (every version)
+            pages = migrations.migrate_line_data(pages)
             self.earth_networks = networks
             self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
             slno = 0

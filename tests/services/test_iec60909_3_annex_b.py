@@ -39,7 +39,8 @@ def overhead_line(ref, length_km):
     conductor data, so Z(0) is used as given"""
     return ('element_line', dict(ref=ref, length_km=length_km, r_ohm_per_km=0.06, x_ohm_per_km=0.298,
                                  r0g_ohm_per_km=0.272, x0g_ohm_per_km=1.48, r0n_ohm_per_km=0.272,
-                                 x0n_ohm_per_km=1.48, c_nf_per_km=0, c0g_nf_per_km=0, c0n_nf_per_km=0,
+                                 x0n_ohm_per_km=1.48, r_temp_degree=20, return_distance_mm=0, endtemp_degree=160,
+                                 c_nf_per_km=0, c0g_nf_per_km=0, c0n_nf_per_km=0,
                                  type='Over Head'))
 
 

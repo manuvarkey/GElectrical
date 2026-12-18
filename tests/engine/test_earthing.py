@@ -496,7 +496,7 @@ def test_e24_grid_at_the_transformer_hv_terminal():
 
 
 def test_e24_line_without_earth_return_data_counts_as_drawn_at_the_terminal():
-    result, t1 = grid_supply(new('element_line', ref='WH', length_km=2))
+    result, t1 = grid_supply(new('element_line', ref='WH', length_km=2, return_distance_mm=0))
     assert result[er.E24]['fail'] == {t1}
 
 
@@ -535,7 +535,7 @@ def test_e25_silent_for_one_circuit_or_no_earth_path():
     result, _t1 = grid_supply(new('element_line_custom', ref='WH', laying_type=OH_EARTH_RETURN, length_km=2))
     assert er.E25 not in result
     # A generic line without return conductor data has no earth path
-    result, _t1 = grid_supply(new('element_line', ref='WH', length_km=2, parallel=2))
+    result, _t1 = grid_supply(new('element_line', ref='WH', length_km=2, parallel=2, return_distance_mm=0))
     assert er.E25 not in result
 
 

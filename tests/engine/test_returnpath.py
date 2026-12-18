@@ -153,7 +153,7 @@ def test_cable_without_cpe_and_custom_earth_return_break_the_chain():
     assert not new('element_line_cable', cpe='None').return_path_section(F, RHO).metallic
     custom = new('element_line_custom')
     assert not custom.return_path_section(F, RHO).metallic  # OH line with earth return
-    line = new('element_line')
+    line = new('element_line', return_distance_mm=0)  # no return conductor data
     section = line.return_path_section(F, RHO)
     assert section.kind == PHASE and section.z_cc == pytest.approx(line.loop_impedance('max'))
     assert new('element_line_bus').return_path_section(F, RHO).kind == PHASE
@@ -486,8 +486,10 @@ def test_bus_trunking_with_pe_connected_shares_the_fault_with_the_ground():
 
 def _line(**values):
     # Z0g: loop with the return conductor alone; Z0n: neutral (load flow only)
+    # R values at 20 degC; no return distance unless a test gives one
     base = dict(r_ohm_per_km=0.2, x_ohm_per_km=0.08, r0n_ohm_per_km=0.5, x0n_ohm_per_km=1.5,
-                r0g_ohm_per_km=0.8, x0g_ohm_per_km=0.3, length_km=0.5, parallel=2)
+                r0g_ohm_per_km=0.8, x0g_ohm_per_km=0.3, length_km=0.5, parallel=2,
+                r_temp_degree=20, return_distance_mm=0)
     return new('element_line', **{**base, **values})
 
 

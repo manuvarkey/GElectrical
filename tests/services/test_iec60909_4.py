@@ -38,6 +38,7 @@ def line(ref, length_m, r, x, r0_r, x0_x, parallel=1, overhead=False):
     return ('element_line', dict(ref=ref, length_km=length_m/1000, r_ohm_per_km=r, x_ohm_per_km=x,
                                  r0g_ohm_per_km=r0_r*r, x0g_ohm_per_km=x0_x*x,
                                  r0n_ohm_per_km=r0_r*r, x0n_ohm_per_km=x0_x*x,
+                                 r_temp_degree=20, return_distance_mm=0, endtemp_degree=160,
                                  c_nf_per_km=0, c0g_nf_per_km=0, c0n_nf_per_km=0, parallel=parallel,
                                  type='Over Head' if overhead else 'Under Ground'))
 

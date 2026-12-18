@@ -36,11 +36,13 @@
  },
  "insulations": {
   "PVC": {
+   "relative_permittivity": 8.0,
    "max_operating_degC": 70,
    "max_short_circuit_degC": 160,
    "metallic_covering_initial_final_degC": [60, 200]
   },
   "XLPE/EPR": {
+   "relative_permittivity": 2.5,
    "max_operating_degC": 90,
    "max_short_circuit_degC": 250,
    "metallic_covering_initial_final_degC": [80, 200]
@@ -49,6 +51,7 @@
  "insulation_sources": {
   "max_operating_degC": "IS 732:2019 Table 58 (IEC 60724)",
   "max_short_circuit_degC": "IS 732:2019 Table 58 (IEC 60724)",
+  "relative_permittivity": "IEC 60287-1-1 Table 3 (PVC 8.0; XLPE unfilled 2.5, used for XLPE/EPR as for the single-core screened cables)",
   "metallic_covering_initial_final_degC": "IEC 60364-5-54 Table A.54.4 (IS 732:2019 Table 61)"
  }
 }
