@@ -117,8 +117,12 @@ tooltips = {
 'poles': 'Poles switched. TPN and FP also switch the neutral, needed where both sources earth their own neutral',
 'Un': 'Rated voltage (L-L)',
 'In': 'Rated current',
-'model': '',
-'position': '',
+'model': """Which side the common terminal is on.
+<i>Model 1</i>: one supply above, switched to one of two outgoing circuits below
+<i>Model 2</i>: two supplies above, either one switched to the outgoing circuit below""",
+'position': """Way that is closed; the other way is open.
+<i>1</i>: left way
+<i>2</i>: right way""",
 },
 'element_busbar': {
 'ref': '',

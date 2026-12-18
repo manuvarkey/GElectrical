@@ -19,7 +19,7 @@ the element origin). `describe_elements` is authoritative.
 | `element_fuse` | Fuse | 2 | `type`, `subtype`, `poles`, `In`, `Isc` |
 | `element_switch` | Switch | 2 | `closed` |
 | `element_contactor` | Contactor | 2 | `poles`, `In`, `closed` |
-| `element_co_switch` | Changeover switch | 3 | `position` |
+| `element_co_switch` | Changeover switch | 3 (port 0 common; `model` *Model 1*: common at the top, two ways below; *Model 2*: two supplies at the top, common below) | `model`, `position`, `poles` |
 | `element_busbar` | Bus Bar | `n_top` + `n_btm` | `In`, `Isc`, `n_top`, `n_btm`, `width`, `DF` |
 | `element_line_cable` | LV Cable (IEC) | 2 | `designation`, `length_km`, `parallel`, `conductor_material`, `insulation_material`, `conductor_cross_section` |
 | `element_line` | Line | 2 | `designation`, `length_km`, `r_ohm_per_km`, `x_ohm_per_km` |

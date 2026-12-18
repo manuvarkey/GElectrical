@@ -932,7 +932,13 @@ Adds a contactor element used for on-load switching of loads.
 
 
 class ChangeOver(ElementModel):
-    """Generic circuit breaker element"""
+    """Changeover switch: a common terminal joined to one of two ways.
+
+    The field ``model`` sets the arrangement (ADR 0055): *Model 1* has the
+    common terminal at the top and the two ways below (one supply, two
+    outgoing circuits); *Model 2* has the two ways at the top and the common
+    terminal below (two supplies, one outgoing circuit). Port 0 is the common
+    terminal in both, so the analysis does not depend on the arrangement."""
 
     code = 'element_co_switch'
     name = 'Changeover switch'
@@ -940,7 +946,8 @@ class ChangeOver(ElementModel):
     icon = abs_path('icons', 'coswitch.svg')
     tooltip = """<b>Changeover switch</b>
 
-Adds a changeover switch element used for on-load switching of sources/ loads.
+Connects a common terminal to one of two ways, for on-load switching between two supplies or two loads.
+Choose the arrangement before placing: one supply above and two circuits below (Model 1), or two supplies above and one circuit below (Model 2).
 """
 
     def __init__(self, cordinates=(0,0), **kwargs):
@@ -955,8 +962,11 @@ Adds a changeover switch element used for on-load switching of sources/ loads.
                                                       selection_list=['SP', 'SPN', 'DP', 'TP', 'TPN', 'FP']),
                        'Un':      self.get_field_dict('float', 'Un', 'kV', 0.415),
                        'In':      self.get_field_dict('float', 'In', 'A', 63),
-                       'model':  self.get_field_dict('str', 'Model', '', 'Model 1',
-                                                    selection_list=['Model 1', 'Model 2']),
+                       # Arrangement (ADR 0055); chosen at insert, as it sets
+                       # which side the ports are on. Stored values are permanent
+                       'model':  self.get_field_dict('str', 'Arrangement', '', 'Model 1',
+                                                    selection_list=['Model 1', 'Model 2'],
+                                                    status_floating=True),
                        'position':  self.get_field_dict('int', 'Position', '', 1,
                                                         selection_list=[1,2])}
         self.text_model = [[(6.5,1), "${ref}", True],
