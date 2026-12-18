@@ -193,6 +193,17 @@ export async function onDesktopFont(handler: (font: DesktopFont) => void): Promi
   handler(await invoke<DesktopFont>("desktop_font"));
 }
 
+/**
+ * Theme style of the user's desktop from the shell (it can tell KDE from
+ * GNOME on Linux); null in a browser, where EngineeringUI's platform guess
+ * stands.
+ */
+export async function desktopStyle(): Promise<string | null> {
+  if (!inTauri()) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string>("desktop_style");
+}
+
 /** True when the page runs in the desktop shell. */
 export const isDesktop = inTauri;
 

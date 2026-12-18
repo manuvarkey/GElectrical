@@ -15,7 +15,8 @@
   min-width: 0;
   height: var(--eui-control-height);
   padding: 0 var(--eui-space-3);
-  border: var(--eui-border-width) solid var(--eui-border);
+  border: var(--eui-border-width) solid var(--eui-field-border);
+  border-bottom-color: var(--eui-field-border-bottom);
   border-radius: var(--eui-radius);
   background: var(--eui-field);
   color: var(--eui-text);
@@ -34,6 +35,8 @@
 }
 .eui-input:read-only:not(select) {
   border-style: dashed;
+  /* Visible in every style, also where editable fields have no outline. */
+  border-color: var(--eui-border);
 }
 .eui-input:read-only:not(select),
 .eui-input:disabled {
@@ -93,7 +96,8 @@ select.eui-input[multiple] option:checked {
   min-width: 0;
   height: var(--eui-control-height);
   padding: 0 var(--eui-space-3);
-  border: var(--eui-border-width) solid var(--eui-border);
+  border: var(--eui-border-width) solid var(--eui-field-border);
+  border-bottom-color: var(--eui-field-border-bottom);
   border-radius: var(--eui-radius);
   background: var(--eui-field);
   color: var(--eui-text-muted);

@@ -161,8 +161,8 @@ defineExpose({ show, close, toggle, isOpen: () => open.value });
 }
 .eui-ribbon-menu__item:focus {
   outline: none;
-  background: var(--eui-accent-soft);
-  color: var(--eui-accent);
+  background: var(--eui-menu-hover-fill);
+  color: var(--eui-menu-hover-text);
 }
 .eui-ribbon-menu__item[aria-disabled] {
   opacity: 0.38;

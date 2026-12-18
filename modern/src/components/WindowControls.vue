@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Window buttons of the client-side title bar (as GEstimator): minimise,
      maximise and close, at the end of the header bar. Only in the desktop
-     shell; a browser keeps its own window frame. -->
+     shell; a browser keeps its own window frame. The desktop theme styles
+     give the buttons each desktop's shape (styles at the end). -->
 <template>
   <div class="window-controls" role="toolbar" aria-label="Window controls">
     <button
@@ -67,5 +68,72 @@ import { windowAction } from "../services/native";
 }
 .window-controls__button:focus-visible {
   outline-offset: -2px;
+}
+
+/* Desktop theme styles (data-theme-style on the root element): the buttons
+   take the shape of the desktop's own window buttons, so the window fits in.
+   The close button's red is the desktop's warning red for that action. */
+
+/* GNOME (Adwaita): small round buttons with a grey fill, no separator. */
+:root[data-theme-style="adwaita"] .window-controls {
+  gap: 10px;
+  padding: 0 4px 0 8px;
+  border-left: 0;
+}
+:root[data-theme-style="adwaita"] .window-controls__button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--eui-hover-fill);
+  color: var(--eui-text);
+}
+:root[data-theme-style="adwaita"] .window-controls__button:hover {
+  background: var(--eui-pressed-fill);
+  box-shadow: none;
+  color: var(--eui-text);
+}
+
+/* KDE (Breeze): plain icons; hover shows a round tint, red for close. */
+:root[data-theme-style="breeze"] .window-controls {
+  gap: 6px;
+  padding: 0 4px 0 8px;
+  border-left: 0;
+}
+:root[data-theme-style="breeze"] .window-controls__button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+:root[data-theme-style="breeze"] .window-controls__button:hover {
+  background: var(--eui-hover-fill);
+  box-shadow: none;
+  color: var(--eui-text);
+}
+:root[data-theme-style="breeze"] .window-controls__button--close:hover {
+  background: #da4453;
+  color: #fff;
+}
+
+/* Windows (Fluent): wide square caption buttons flush with the window's
+   top-right corner (the header bar pads 8 px), red close on hover. */
+:root[data-theme-style="fluent"] .window-controls {
+  gap: 0;
+  margin-inline-end: -8px;
+  padding-left: 8px;
+  border-left: 0;
+}
+:root[data-theme-style="fluent"] .window-controls__button {
+  width: 46px;
+  height: 100%;
+  border-radius: 0;
+}
+:root[data-theme-style="fluent"] .window-controls__button:hover {
+  background: var(--eui-hover-fill);
+  box-shadow: none;
+  color: var(--eui-text);
+}
+:root[data-theme-style="fluent"] .window-controls__button--close:hover {
+  background: #c42b1c;
+  color: #fff;
 }
 </style>

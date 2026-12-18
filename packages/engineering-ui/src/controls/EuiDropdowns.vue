@@ -277,8 +277,8 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .eui-dropdown__option--active {
-  background: var(--eui-accent-soft);
-  outline: var(--eui-border-width) solid var(--eui-accent);
+  background: var(--eui-menu-hover-fill);
+  outline: var(--eui-border-width) solid var(--eui-menu-hover-outline);
   outline-offset: -1px;
 }
 .eui-dropdown__option--disabled {

@@ -195,7 +195,16 @@ defineExpose({ show, close });
 }
 .eui-app-menu__button:hover,
 .eui-app-menu__button[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px var(--eui-accent);
+  /* Hover fill and outline of the theme style; the default style shows
+     only the amber outline here, as before. */
+  background: var(--eui-app-menu-hover-fill, transparent);
+  box-shadow: inset 0 0 0 1px var(--eui-hover-outline);
+}
+:root[data-theme-style="adwaita"] .eui-app-menu__button,
+:root[data-theme-style="breeze"] .eui-app-menu__button,
+:root[data-theme-style="fluent"] .eui-app-menu__button {
+  --eui-app-menu-hover-fill: var(--eui-hover-fill);
+  border-radius: var(--eui-tool-radius);
 }
 .eui-app-menu__button:focus-visible {
   outline-offset: -2px;
@@ -262,8 +271,8 @@ defineExpose({ show, close });
 }
 .eui-app-menu__item:not([aria-disabled]):focus,
 .eui-app-menu__item:not([aria-disabled]):focus .eui-icon {
-  background: var(--eui-accent-soft);
-  color: var(--eui-accent);
+  background: var(--eui-menu-hover-fill);
+  color: var(--eui-menu-hover-text);
 }
 .eui-app-menu__item:focus-visible {
   box-shadow: inset 0 0 0 var(--eui-focus-width) var(--eui-focus-ring);

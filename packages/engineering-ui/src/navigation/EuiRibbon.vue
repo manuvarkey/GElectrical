@@ -348,8 +348,8 @@ defineExpose({ fit });
   color: var(--eui-icon);
 }
 .eui-ribbon__mode-button:hover {
-  background: var(--eui-accent-soft);
-  color: var(--eui-accent);
+  background: var(--eui-hover-fill);
+  color: var(--eui-hover-text);
 }
 .eui-ribbon__mode-button:focus-visible {
   outline-offset: -2px;
@@ -405,19 +405,25 @@ defineExpose({ fit });
   min-width: 68px;
   max-width: 96px;
   padding: 5px var(--eui-space-2) var(--eui-space-1);
-  /* Square, inset hover outline keeps hit areas and caption layout stable (GEstimator). */
-  border-radius: 0;
+  /* Inset hover outline keeps hit areas and caption layout stable (GEstimator).
+     Square in the default style; desktop styles round it (--eui-tool-radius). */
+  border-radius: var(--eui-tool-radius);
   text-align: center;
   color: var(--eui-text);
 }
 .eui-ribbon__command .eui-icon {
   color: var(--eui-icon);
 }
-.eui-ribbon__command:hover:not(:disabled),
+/* Hover and pressed states of the theme style (see EuiHeaderBar). */
+.eui-ribbon__command:hover:not(:disabled) {
+  background: var(--eui-hover-fill);
+  box-shadow: inset 0 0 0 1px var(--eui-ribbon-hover-border, var(--eui-hover-outline));
+  color: var(--eui-hover-text);
+}
 .eui-ribbon__command[aria-pressed="true"] {
-  background: var(--eui-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--eui-ribbon-hover-border, var(--eui-accent));
-  color: var(--eui-accent);
+  background: var(--eui-pressed-fill);
+  box-shadow: inset 0 0 0 1px var(--eui-ribbon-hover-border, var(--eui-pressed-outline));
+  color: var(--eui-pressed-text);
 }
 .eui-ribbon__command--danger {
   --eui-ribbon-hover-border: var(--eui-danger);

@@ -5,6 +5,7 @@ const groups: Record<string, string[]> = {
   Surfaces: ["frame", "panel", "raised", "field", "workspace", "hover"],
   Text: ["text", "text-muted", "text-hint", "text-disabled"],
   Accent: ["accent", "accent-fill", "accent-soft", "icon-accent", "selection", "focus-ring"],
+  Interaction: ["hover-fill", "pressed-fill", "menu-hover-fill", "header-background", "field-border"],
   States: ["success", "warning", "danger", "info"],
   Schematic: [
     "schematic-background",
@@ -43,3 +44,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Light: Story = { globals: { theme: "light" } };
 export const Dark: Story = { globals: { theme: "dark" } };
+// Desktop styles (theme/desktop-styles.css); the toolbar's Style menu
+// applies any of them to every other story
+export const AdwaitaLight: Story = { globals: { theme: "light", themeStyle: "adwaita" } };
+export const AdwaitaDark: Story = { globals: { theme: "dark", themeStyle: "adwaita" } };
+export const BreezeLight: Story = { globals: { theme: "light", themeStyle: "breeze" } };
+export const BreezeDark: Story = { globals: { theme: "dark", themeStyle: "breeze" } };
+export const FluentLight: Story = { globals: { theme: "light", themeStyle: "fluent" } };
+export const FluentDark: Story = { globals: { theme: "dark", themeStyle: "fluent" } };

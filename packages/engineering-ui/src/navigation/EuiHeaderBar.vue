@@ -170,8 +170,8 @@ function tooltip(action: Button) {
   gap: 10px;
   height: max(36px, calc(1lh + 8px));
   padding: 0 8px;
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-  background: var(--eui-panel);
+  border-bottom: var(--eui-border-width) solid var(--eui-header-border);
+  background: var(--eui-header-background);
   color: var(--eui-text);
   user-select: none;
   min-width: 0;
@@ -220,13 +220,21 @@ function tooltip(action: Button) {
   justify-content: center;
   width: 29px;
   height: 29px;
+  border-radius: var(--eui-tool-radius);
   color: var(--eui-icon);
 }
-.eui-header-bar__button:hover:not(:disabled),
+/* Hover and pressed states come from the theme style (tokens.css): an amber
+   tint and outline by default, the desktop's own fills otherwise. Pressed
+   comes last so a hovered pressed button still shows that it is pressed. */
+.eui-header-bar__button:hover:not(:disabled) {
+  background: var(--eui-hover-fill);
+  box-shadow: inset 0 0 0 1px var(--eui-hover-outline);
+  color: var(--eui-hover-text);
+}
 .eui-header-bar__button--pressed {
-  background: var(--eui-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--eui-accent);
-  color: var(--eui-accent);
+  background: var(--eui-pressed-fill);
+  box-shadow: inset 0 0 0 1px var(--eui-pressed-outline);
+  color: var(--eui-pressed-text);
 }
 .eui-header-bar__button:disabled {
   opacity: 0.38;
@@ -240,6 +248,8 @@ function tooltip(action: Button) {
   align-items: center;
   align-self: stretch;
   gap: 9px;
+  /* Centred in the GNOME and KDE styles, as their title bars are. */
+  justify-content: var(--eui-header-title-justify);
   min-width: 20px;
   overflow: hidden;
   color: var(--eui-text-muted);

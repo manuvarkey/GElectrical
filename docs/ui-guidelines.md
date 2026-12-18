@@ -88,6 +88,11 @@ two-tone icon grammar, used as references only).
 - Light, dark and system themes; light and dark equally usable. Schematic
   colours come from tokens (normal, inactive, selected, warning, grid, overlay)
   and the PDF always uses print colours.
+- Window styles (*proposed*, ADR 0054): the window can look like GNOME
+  (Adwaita), KDE Plasma (Breeze) or Windows 11 (Fluent), or keep the
+  program's own amber style; "Match the desktop" is the default. Hover and
+  pressed states use the interaction tokens, never a hard-coded amber
+  outline. Check new views in every style, light and dark.
 - Checkboxes and radios are 16 px, aligned with the first line of a wrapping
   label (`eui-check`); they never inherit text-field sizing.
 - Warm amber accent for selection and focus emphasis; semantic green (apply),

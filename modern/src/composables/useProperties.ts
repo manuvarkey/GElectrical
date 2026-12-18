@@ -5,9 +5,9 @@
 // input, shows backend messages and refetches after each revision.
 import { computed, ref, shallowRef, watch } from "vue";
 import type { EuiFieldChange, EuiFieldValue } from "@kavilgroup/engineering-ui";
-import { useTheme } from "@kavilgroup/engineering-ui/theme";
+import { normalizeThemeStyle, useTheme, type EuiThemeStyle } from "@kavilgroup/engineering-ui/theme";
 import { BackendError } from "../services/backend";
-import { choosePath, isDesktop, onDesktopFont, openPath, writeClipboard } from "../services/native";
+import { choosePath, desktopStyle, isDesktop, onDesktopFont, openPath, writeClipboard } from "../services/native";
 import { menuFont, resolveDesktopFont } from "../desktopFont";
 import type {
   DesktopFont,
@@ -88,12 +88,21 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     if (startup) initViewState(settings.view, (values) => client.setView(values));
     // The legacy dark theme setting (A13) selects the dark theme at start-up
     if (startup && settings.pages.Interface?.values.dark_mode === true) theme.setPreference("dark");
+    // Window style (Adwaita, Breeze, Fluent or the default); "desktop", the
+    // default, follows the desktop the shell reports
+    theme.setStyle(normalizeThemeStyle(settings.pages.Interface?.values.theme_style));
   }
 
   async function loadProgramSettings(startup = false) {
     try {
       const settings = await client.settings();
       applyProgramSettings(settings, startup);
+      if (startup)
+        void desktopStyle()
+          .then((style) => {
+            if (style) theme.setDesktopStyle(style as EuiThemeStyle);
+          })
+          .catch(() => undefined);
       if (startup)
         void onDesktopFont((font) => {
           shellFont = font;

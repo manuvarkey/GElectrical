@@ -10,6 +10,42 @@ import { readonly, ref, watch, type Ref } from "vue";
 export type EuiThemePreference = "light" | "dark" | "system";
 export type EuiResolvedTheme = "light" | "dark";
 
+/**
+ * Visual style of the window, independent of light or dark: "default" is the
+ * EngineeringUI look (warm amber); the others follow a desktop's look so the
+ * application fits in with it (GNOME Adwaita, KDE Breeze, Windows Fluent).
+ * Styles change the window chrome only (surfaces, accent, hover, radii);
+ * schematic and chart colours carry engineering meaning and stay the same.
+ */
+export type EuiThemeStyle = "default" | "adwaita" | "breeze" | "fluent";
+/** A style, or "desktop": the style that matches the user's desktop. */
+export type EuiThemeStylePreference = EuiThemeStyle | "desktop";
+
+/** All styles, in the order a style choice lists them. */
+export const EUI_THEME_STYLES: readonly EuiThemeStyle[] = ["default", "adwaita", "breeze", "fluent"];
+
+/** Accepts a known style preference; anything else means "desktop". */
+export function normalizeThemeStyle(value: unknown): EuiThemeStylePreference {
+  return value === "desktop" || EUI_THEME_STYLES.includes(value as EuiThemeStyle)
+    ? (value as EuiThemeStylePreference)
+    : "desktop";
+}
+
+/**
+ * Best guess of the desktop's style from the browser's platform string:
+ * Windows gets Fluent, Linux gets Adwaita (GNOME is the most common desktop;
+ * a host that can tell KDE apart passes the real answer to `setDesktopStyle`)
+ * and anything else (macOS) keeps the default style.
+ */
+export function guessDesktopStyle(): EuiThemeStyle {
+  if (typeof navigator === "undefined") return "default";
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const platform = `${nav.userAgentData?.platform ?? ""} ${nav.userAgent ?? ""}`.toLowerCase();
+  if (platform.includes("windows")) return "fluent";
+  if (platform.includes("linux") || platform.includes("x11")) return "adwaita";
+  return "default";
+}
+
 export interface EuiFontSettings {
   /** Interface font family; empty uses the platform font. */
   family?: string;
@@ -34,11 +70,23 @@ export interface EuiThemeController {
   setFonts(fonts: EuiFontSettings): void;
   /** Counts `setFonts` calls (components that read font tokens watch it). */
   fontsVersion: Readonly<Ref<number>>;
+  /** Chosen style, or "desktop" to follow the desktop. */
+  stylePreference: Readonly<Ref<EuiThemeStylePreference>>;
+  /** Style in use (`data-theme-style` on the root element). */
+  style: Readonly<Ref<EuiThemeStyle>>;
+  /** Style that "desktop" stands for (a guess until the host sets it). */
+  desktopStyle: Readonly<Ref<EuiThemeStyle>>;
+  setStyle(value: EuiThemeStylePreference): void;
+  /** The host's answer for the desktop's style (for example from the shell). */
+  setDesktopStyle(value: EuiThemeStyle): void;
 }
 
 const preference = ref<EuiThemePreference>("system");
 const resolved = ref<EuiResolvedTheme>("light");
 const fontsVersion = ref(0);
+const stylePreference = ref<EuiThemeStylePreference>("default");
+const desktopStyle = ref<EuiThemeStyle>(guessDesktopStyle());
+const style = ref<EuiThemeStyle>("default");
 let root: HTMLElement | undefined;
 let media: MediaQueryList | undefined;
 let started = false;
@@ -49,7 +97,11 @@ function systemTheme(): EuiResolvedTheme {
 
 function apply() {
   resolved.value = preference.value === "system" ? systemTheme() : preference.value;
-  if (root) root.dataset.theme = resolved.value;
+  style.value = stylePreference.value === "desktop" ? desktopStyle.value : stylePreference.value;
+  if (root) {
+    root.dataset.theme = resolved.value;
+    root.dataset.themeStyle = style.value;
+  }
 }
 
 function start(target?: HTMLElement) {
@@ -59,7 +111,7 @@ function start(target?: HTMLElement) {
   root ??= document.documentElement;
   media = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : undefined;
   media?.addEventListener("change", apply);
-  watch(preference, apply, { immediate: true });
+  watch([preference, stylePreference, desktopStyle], apply, { immediate: true });
 }
 
 /** Accepts only control-character-free names up to 120 characters. */
@@ -112,14 +164,26 @@ const controller: EuiThemeController = {
   },
   setFonts,
   fontsVersion: readonly(fontsVersion),
+  stylePreference: readonly(stylePreference),
+  style: readonly(style),
+  desktopStyle: readonly(desktopStyle),
+  setStyle(value) {
+    stylePreference.value = normalizeThemeStyle(value);
+  },
+  setDesktopStyle(value) {
+    if (EUI_THEME_STYLES.includes(value)) desktopStyle.value = value;
+  },
 };
 
 /**
  * Registers the theme on `root` (default: `document.documentElement`) and
  * returns the shared controller. Safe to call from any component.
  */
-export function useTheme(options: { root?: HTMLElement; initial?: EuiThemePreference } = {}): EuiThemeController {
+export function useTheme(
+  options: { root?: HTMLElement; initial?: EuiThemePreference; initialStyle?: EuiThemeStylePreference } = {},
+): EuiThemeController {
   if (options.initial && !started) preference.value = options.initial;
+  if (options.initialStyle && !started) stylePreference.value = normalizeThemeStyle(options.initialStyle);
   start(options.root);
   return controller;
 }

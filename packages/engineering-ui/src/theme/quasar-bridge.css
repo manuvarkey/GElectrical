@@ -50,6 +50,13 @@ body.body--light {
   border-radius: var(--eui-radius);
 }
 .q-field--outlined .q-field__control::before {
+  border-color: var(--eui-field-border);
+  border-bottom-color: var(--eui-field-border-bottom);
+}
+/* Read-only and disabled fields keep a visible dashed outline in every
+   style, including those whose editable fields have none (Adwaita). */
+.q-field--outlined.q-field--readonly .q-field__control::before,
+.q-field--outlined.q-field--disabled .q-field__control::before {
   border-color: var(--eui-border);
 }
 .q-field--outlined.q-field--highlighted .q-field__control::after,
@@ -183,8 +190,8 @@ body.body--light {
 }
 .q-menu .q-item--clickable:hover,
 .q-item.q-manual-focusable--focused {
-  background: var(--eui-accent-soft);
-  outline: var(--eui-border-width) solid var(--eui-accent);
+  background: var(--eui-menu-hover-fill);
+  outline: var(--eui-border-width) solid var(--eui-menu-hover-outline);
   outline-offset: -1px;
 }
 /* QSelect marks the chosen option with .text-primary (!important), whose

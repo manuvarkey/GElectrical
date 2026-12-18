@@ -69,6 +69,33 @@
   --eui-selection: #fde7c8;
   --eui-focus-ring: #b45309;
 
+  /* Interaction states of tool buttons (header bar, ribbon) and menu rows.
+     The default style marks hover and pressed with an amber tint and outline;
+     the desktop styles (styles.css) use the desktop's own neutral fills.
+     These refer to the tokens above, so they follow light and dark. */
+  --eui-hover-fill: var(--eui-accent-soft);
+  --eui-hover-outline: var(--eui-accent);
+  --eui-hover-text: var(--eui-accent);
+  --eui-pressed-fill: var(--eui-accent-soft);
+  --eui-pressed-outline: var(--eui-accent);
+  --eui-pressed-text: var(--eui-accent);
+  --eui-menu-hover-fill: var(--eui-accent-soft);
+  --eui-menu-hover-outline: var(--eui-accent);
+  --eui-menu-hover-text: var(--eui-accent);
+  /* Corner radius of tool buttons: square in the default style. */
+  --eui-tool-radius: 0;
+
+  /* Text fields: the outline, and its bottom edge (Fluent draws a darker one).
+     Read-only fields always draw a dashed --eui-border outline. */
+  --eui-field-border: var(--eui-border);
+  --eui-field-border-bottom: var(--eui-field-border);
+
+  /* Header bar (title bar of the desktop window). */
+  --eui-header-background: var(--eui-panel);
+  --eui-header-border: var(--eui-border-soft);
+  /* flex-start: title after the actions; center: centred (GNOME, KDE). */
+  --eui-header-title-justify: flex-start;
+
   /* Semantic states (always shown with a text label too). */
   --eui-success: #166534;
   --eui-success-soft: #e8f5ec;

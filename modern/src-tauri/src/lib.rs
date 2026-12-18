@@ -155,6 +155,26 @@ fn poc_paths(app: AppHandle) -> Value {
     sidecar::poc_paths(&app)
 }
 
+/// Theme style that matches the user's desktop, for the "Match the desktop"
+/// style choice: "fluent" on Windows; on Linux "breeze" under KDE Plasma and
+/// "adwaita" otherwise (GNOME and most GTK desktops); "default" elsewhere.
+/// The page cannot see the desktop session, so the shell reads it here.
+#[tauri::command]
+fn desktop_style() -> &'static str {
+    if cfg!(target_os = "windows") {
+        return "fluent";
+    }
+    if cfg!(target_os = "linux") {
+        // XDG_CURRENT_DESKTOP is a colon-separated list such as "KDE" or
+        // "ubuntu:GNOME"; KDE_FULL_SESSION is set by older Plasma sessions.
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_uppercase();
+        let kde = desktop.split(':').any(|name| name == "KDE")
+            || std::env::var("KDE_FULL_SESSION").is_ok_and(|value| value == "true");
+        return if kde { "breeze" } else { "adwaita" };
+    }
+    "default"
+}
+
 /// Unattended run for packaged-app checks: GELECTRICAL_POC_AUTORUN=1 makes
 /// the page run every step, report through `poc_finish` and exit.
 #[tauri::command]
@@ -245,6 +265,7 @@ pub fn run() {
             pending_open_files,
             open_local,
             desktop_font,
+            desktop_style,
             poc_paths,
             poc_autorun,
             poc_finish

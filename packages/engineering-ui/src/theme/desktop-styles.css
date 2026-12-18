@@ -1,0 +1,334 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Manu Varkey
+ *
+ * Desktop styles: token sets that make the window look like the desktop it
+ * runs on, chosen with `data-theme-style` on the root element (useTheme()).
+ * The colours are our own values, picked to resemble each desktop's
+ * published look; no code or artwork of those projects is used:
+ *
+ *   adwaita  GNOME (libadwaita): flat grey header bar, filled fields without
+ *            outlines, neutral hover fills, blue accent, rounder corners.
+ *   breeze   KDE Plasma (Breeze): light blue highlight, hover shown by a
+ *            blue outline and tint, white fields with an outline.
+ *   fluent   Windows 11 (Fluent 2): Mica-like grey window, white fields with
+ *            a darker bottom edge, subtle neutral hover, blue accent.
+ *
+ * What a style deliberately leaves alone:
+ *   - Compact density (control and row heights): an engineering tool needs
+ *     the room; desktop toolkits use 34-40 px controls.
+ *   - Fonts: `system-ui` already gives each desktop's interface font, and
+ *     the font settings override it.
+ *   - Schematic, chart, document-tile and state (success, warning, danger,
+ *     info) colours: they carry meaning and must not change with the look.
+ *     Only the drawing background follows the style's content surface.
+ *
+ * Each block sets light values with `:not([data-theme="dark"])` and dark
+ * values with `[data-theme="dark"]`, so the two never mix. Accent text and
+ * fill colours are chosen for WCAG AA text contrast (4.5:1) on the surfaces
+ * they are used on, so some are a shade darker (light) than the desktop's own
+ * accent; focus rings meet 3:1.
+ */
+
+/* ---------------------------------------------------------------- Adwaita */
+
+:root[data-theme-style="adwaita"]:not([data-theme="dark"]) {
+  --eui-frame: #ebebed;
+  --eui-panel: #fafafb;
+  --eui-raised: #ffffff;
+  --eui-field: #e6e6e8;
+  --eui-field-readonly: #f3f3f4;
+  --eui-workspace: #ffffff;
+  --eui-hover: #0000060f;
+
+  --eui-text: #2e2e33;
+  --eui-text-muted: #5e5e64;
+  --eui-text-hint: #6c6c72;
+  --eui-text-disabled: #8e8e93;
+  --eui-on-accent: #ffffff;
+  --eui-border: #d2d2d6;
+  --eui-border-soft: #e2e2e5;
+
+  --eui-accent: #1a5fb4;
+  --eui-accent-fill: #1c71d8;
+  --eui-accent-soft: #dde9f9;
+  --eui-icon: #3d3d42;
+  --eui-icon-accent: #1c71d8;
+  --eui-selection: #cde0f8;
+  --eui-focus-ring: #3584e4;
+
+  --eui-hover-fill: #0000061a;
+  --eui-hover-outline: transparent;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #00000626;
+  --eui-pressed-outline: transparent;
+  --eui-pressed-text: var(--eui-text);
+  --eui-menu-hover-fill: #0000060f;
+  --eui-menu-hover-outline: transparent;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-field-border: transparent;
+  --eui-header-background: #ebebed;
+  --eui-header-border: #dededf;
+
+  --eui-schematic-background: #ffffff;
+  --eui-shadow: 0 2px 4px #0000001a, 0 8px 28px #00000024;
+  --eui-backdrop: #00000052;
+}
+
+:root[data-theme-style="adwaita"][data-theme="dark"] {
+  --eui-frame: #2e2e32;
+  --eui-panel: #222226;
+  --eui-raised: #36363a;
+  --eui-field: #353539;
+  --eui-field-readonly: #28282c;
+  --eui-workspace: #1d1d20;
+  --eui-hover: #ffffff12;
+
+  --eui-text: #ffffff;
+  --eui-text-muted: #c0c0c4;
+  --eui-text-hint: #a8a8ad;
+  --eui-text-disabled: #7d7d83;
+  --eui-on-accent: #ffffff;
+  --eui-border: #46464c;
+  --eui-border-soft: #333338;
+
+  --eui-accent: #78aeed;
+  --eui-accent-fill: #1c71d8;
+  --eui-accent-soft: #253750;
+  --eui-icon: #e8e8ea;
+  --eui-icon-accent: #78aeed;
+  --eui-selection: #2b4466;
+  --eui-focus-ring: #78aeed;
+
+  --eui-hover-fill: #ffffff1a;
+  --eui-hover-outline: transparent;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #ffffff26;
+  --eui-pressed-outline: transparent;
+  --eui-pressed-text: var(--eui-text);
+  --eui-menu-hover-fill: #ffffff12;
+  --eui-menu-hover-outline: transparent;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-field-border: transparent;
+  --eui-header-background: #2e2e32;
+  --eui-header-border: #1a1a1d;
+
+  --eui-schematic-background: #1d1d20;
+  --eui-shadow: 0 2px 4px #00000040, 0 8px 28px #00000080;
+  --eui-backdrop: #00000080;
+}
+
+:root[data-theme-style="adwaita"] {
+  --eui-radius: 6px;
+  --eui-radius-large: 12px;
+  --eui-tool-radius: 6px;
+  --eui-header-title-justify: center;
+}
+
+/* ----------------------------------------------------------------- Breeze */
+
+:root[data-theme-style="breeze"]:not([data-theme="dark"]) {
+  --eui-frame: #e3e5e7;
+  --eui-panel: #eff0f1;
+  --eui-raised: #ffffff;
+  --eui-field: #ffffff;
+  --eui-field-readonly: #f4f5f6;
+  --eui-workspace: #ffffff;
+  --eui-hover: #e2f1fa;
+
+  --eui-text: #232629;
+  --eui-text-muted: #555c63;
+  --eui-text-hint: #646b72;
+  --eui-text-disabled: #8a9096;
+  /* Dark text on the light Breeze blue: white would only reach 2.5:1. */
+  --eui-on-accent: #0b1f2b;
+  --eui-border: #b9bec4;
+  --eui-border-soft: #d1d5d9;
+
+  --eui-accent: #1f6fa3;
+  --eui-accent-fill: #3daee9;
+  --eui-accent-soft: #e2f1fa;
+  --eui-icon: #31363b;
+  --eui-icon-accent: #2980b9;
+  --eui-selection: #c5e7f8;
+  --eui-focus-ring: #2980b9;
+
+  --eui-hover-fill: #e2f1fa;
+  --eui-hover-outline: #3daee9;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #c5e7f8;
+  --eui-pressed-outline: #3daee9;
+  --eui-pressed-text: var(--eui-text);
+  --eui-menu-hover-fill: #d4ecf9;
+  --eui-menu-hover-outline: #3daee9;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-header-background: #e3e5e7;
+  --eui-header-border: #c9ced3;
+
+  --eui-schematic-background: #ffffff;
+  --eui-shadow: 0 6px 24px #0000003d;
+  --eui-backdrop: #00000052;
+}
+
+:root[data-theme-style="breeze"][data-theme="dark"] {
+  --eui-frame: #2a2e32;
+  --eui-panel: #202326;
+  --eui-raised: #292c30;
+  --eui-field: #141618;
+  --eui-field-readonly: #1a1d20;
+  --eui-workspace: #141618;
+  --eui-hover: #263f4d;
+
+  --eui-text: #fcfcfc;
+  --eui-text-muted: #bdc3c9;
+  --eui-text-hint: #a1a9b1;
+  --eui-text-disabled: #6e757c;
+  --eui-on-accent: #0b1f2b;
+  --eui-border: #4a5056;
+  --eui-border-soft: #33373b;
+
+  --eui-accent: #3daee9;
+  --eui-accent-fill: #3daee9;
+  --eui-accent-soft: #263f4d;
+  --eui-icon: #dfe1e3;
+  --eui-icon-accent: #3daee9;
+  --eui-selection: #294d60;
+  --eui-focus-ring: #3daee9;
+
+  --eui-hover-fill: #263f4d;
+  --eui-hover-outline: #3daee9;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #294d60;
+  --eui-pressed-outline: #3daee9;
+  --eui-pressed-text: var(--eui-text);
+  --eui-menu-hover-fill: #263f4d;
+  --eui-menu-hover-outline: #3daee9;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-header-background: #2a2e32;
+  --eui-header-border: #1b1e20;
+
+  --eui-schematic-background: #141618;
+  --eui-shadow: 0 6px 24px #00000099;
+  --eui-backdrop: #00000080;
+}
+
+:root[data-theme-style="breeze"] {
+  --eui-radius: 4px;
+  --eui-radius-large: 6px;
+  --eui-tool-radius: 4px;
+  --eui-header-title-justify: center;
+}
+
+/* ----------------------------------------------------------------- Fluent */
+
+:root[data-theme-style="fluent"]:not([data-theme="dark"]) {
+  --eui-frame: #f3f3f3;
+  --eui-panel: #f9f9f9;
+  --eui-raised: #ffffff;
+  --eui-field: #ffffff;
+  --eui-field-readonly: #f3f3f3;
+  --eui-workspace: #f9f9f9;
+  --eui-hover: #0000000a;
+
+  --eui-text: #1a1a1a;
+  --eui-text-muted: #505050;
+  --eui-text-hint: #616161;
+  --eui-text-disabled: #8a8a8a;
+  --eui-on-accent: #ffffff;
+  --eui-border: #d1d1d1;
+  --eui-border-soft: #e5e5e5;
+
+  --eui-accent: #005fb8;
+  --eui-accent-fill: #005fb8;
+  --eui-accent-soft: #e0ebf6;
+  --eui-icon: #3b3b3b;
+  --eui-icon-accent: #005fb8;
+  --eui-selection: #dbe6f1;
+  /* Windows draws keyboard focus in the text colour, not the accent. */
+  --eui-focus-ring: #1a1a1a;
+
+  --eui-hover-fill: #0000000a;
+  --eui-hover-outline: transparent;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #e0ebf6;
+  --eui-pressed-outline: transparent;
+  --eui-pressed-text: #005fb8;
+  --eui-menu-hover-fill: #0000000a;
+  --eui-menu-hover-outline: transparent;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-field-border: #e5e5e5;
+  --eui-field-border-bottom: #8a8a8a;
+  --eui-header-background: #f3f3f3;
+  --eui-header-border: transparent;
+
+  --eui-schematic-background: #ffffff;
+  --eui-shadow: 0 8px 16px #00000024;
+  --eui-backdrop: #0000004d;
+}
+
+:root[data-theme-style="fluent"][data-theme="dark"] {
+  --eui-frame: #202020;
+  --eui-panel: #272727;
+  --eui-raised: #2c2c2c;
+  --eui-field: #2d2d2d;
+  --eui-field-readonly: #242424;
+  --eui-workspace: #1c1c1c;
+  --eui-hover: #ffffff0f;
+
+  --eui-text: #ffffff;
+  --eui-text-muted: #cfcfcf;
+  --eui-text-hint: #9d9d9d;
+  --eui-text-disabled: #717171;
+  /* Black on the light Windows dark-mode accent, as Windows does. */
+  --eui-on-accent: #000000;
+  --eui-border: #474747;
+  --eui-border-soft: #2f2f2f;
+
+  --eui-accent: #60cdff;
+  --eui-accent-fill: #60cdff;
+  --eui-accent-soft: #283a43;
+  --eui-icon: #e4e4e4;
+  --eui-icon-accent: #60cdff;
+  --eui-selection: #2f4a57;
+  --eui-focus-ring: #ffffff;
+
+  --eui-hover-fill: #ffffff0f;
+  --eui-hover-outline: transparent;
+  --eui-hover-text: var(--eui-text);
+  --eui-pressed-fill: #283a43;
+  --eui-pressed-outline: transparent;
+  --eui-pressed-text: #60cdff;
+  --eui-menu-hover-fill: #ffffff0f;
+  --eui-menu-hover-outline: transparent;
+  --eui-menu-hover-text: var(--eui-text);
+
+  --eui-field-border: #3a3a3a;
+  --eui-field-border-bottom: #9a9a9a;
+  --eui-header-background: #202020;
+  --eui-header-border: transparent;
+
+  --eui-schematic-background: #1c1c1c;
+  --eui-shadow: 0 8px 16px #00000066;
+  --eui-backdrop: #0000004d;
+}
+
+:root[data-theme-style="fluent"] {
+  --eui-radius: 4px;
+  --eui-radius-large: 8px;
+  --eui-tool-radius: 4px;
+  --eui-header-title-justify: flex-start;
+}
+
+/* Quasar's filled buttons (`color="primary"`) always use white text; the
+   desktop styles' accents need their own text colour (dark on the Breeze
+   blue and on Fluent's dark-mode blue). The default style keeps Quasar's. */
+:root[data-theme-style="adwaita"] .q-btn.bg-primary.text-white,
+:root[data-theme-style="breeze"] .q-btn.bg-primary.text-white,
+:root[data-theme-style="fluent"] .q-btn.bg-primary.text-white {
+  color: var(--eui-on-accent) !important;
+}

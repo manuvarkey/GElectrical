@@ -117,8 +117,8 @@ const emit = defineEmits<{
 }
 
 .eui-chart-toolbar__button[aria-pressed="true"] {
-  background: var(--eui-accent-soft);
-  color: var(--eui-accent);
+  background: var(--eui-pressed-fill);
+  color: var(--eui-pressed-text);
 }
 
 .eui-chart-toolbar__button:focus-visible {

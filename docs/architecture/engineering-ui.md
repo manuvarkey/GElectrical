@@ -100,6 +100,18 @@ for development inside the workspace ([ADR 0017](../decisions/0017-frontend-work
 - Light, dark and system themes switch by attribute on the root element
   (`data-theme`), mapped onto Quasar's `Dark` plugin and `--q-*` brand variables
   by `theme/quasar-bridge.css`.
+- Window styles (*proposed*, [ADR 0054](../decisions/0054-desktop-window-styles.md)):
+  a second axis, `data-theme-style` on the root element, set by
+  `useTheme().setStyle()`: `default`, `adwaita`, `breeze` or `fluent`, or
+  `desktop` for the style the host reports with `setDesktopStyle()` (a
+  platform guess until then). `theme/desktop-styles.css` holds one light and
+  one dark token block per style. Styles change chrome only: surfaces,
+  accent, selection, radii, shadows, header bar, field outlines and the
+  interaction tokens (`--eui-hover-*`, `--eui-pressed-*`,
+  `--eui-menu-hover-*`, `--eui-tool-radius`), whose defaults keep the
+  default style's amber tint and outline. Components use these tokens for
+  hover and pressed states. Schematic, chart and state colours and the
+  compact density are the same in every style.
 - `theme/controls.css` (current) holds the shared native control classes,
   adapted from GEstimator's shared `style.css` rules: `eui-input` (text
   fields, selects, list boxes and text areas, with `--block` and `--mono`

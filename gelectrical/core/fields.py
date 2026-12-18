@@ -445,6 +445,12 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
                                         'drawing_field_logo':    get_field_dict('image', 'Logo', '', '', status_inactivate=False,
                                                                     tooltip='Shown on the report cover; PNG, JPEG, GIF, WebP or SVG up to 384 KiB, embedded in the file')},
                             'Interface':{'dark_mode' : get_field_dict('bool', 'Enable dark theme', '(Requires program restart to take effect)', False, status_inactivate=False),
+                                         # Window style: 'desktop' follows the desktop (Fluent on Windows,
+                                         # Breeze on KDE, Adwaita on other Linux desktops); the settings
+                                         # dialog shows it as picture cards beside the theme
+                                         'theme_style' : get_field_dict('str', 'Window style', '', 'desktop', status_inactivate=False,
+                                                                        selection_list=['desktop', 'default', 'adwaita', 'breeze', 'fluent'],
+                                                                        tooltip='Look of the window: match the desktop, or a fixed style'),
                                          'advanced_mode' : get_field_dict('bool', 'Enable advanced mode', '(Requires program restart to take effect)', False, status_inactivate=False),
                                          'show_graphs' : get_field_dict('bool', 'Show graphs in field view', '(Requires program restart to take effect)', True, status_inactivate=False),
                                          'interface_font':    get_field_dict('font', 'Interface Font', '', '', status_inactivate=False,

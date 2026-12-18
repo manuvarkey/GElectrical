@@ -14,7 +14,8 @@ if (inTauri()) {
   if (await invoke<boolean>("poc_autorun")) window.location.replace("sidecar-poc/index.html");
 }
 
-useTheme({ initial: "system" });
+// Theme style "desktop" until the program settings say otherwise (useProperties)
+useTheme({ initial: "system", initialStyle: "desktop" });
 bindQuasarDark(Dark);
 
 const app = createApp(App).use(Quasar, { plugins: { Dark }, config: { ripple: false } });
