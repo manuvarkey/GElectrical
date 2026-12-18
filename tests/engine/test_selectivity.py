@@ -645,6 +645,35 @@ def test_library_acbs_carry_their_icw(category, item):
     assert not sc.has_i2t and not sc.has_ipk
 
 
+@pytest.mark.parametrize('item, i2t_at_50, ipk_at_50, icw', [
+    # Legrand DPX3 electronic sheets, 415 V charts: one curve per rating group
+    ('100A, MP-Sg, DPX3 250', 1.14e6, 21.4, None),
+    ('250A, MP-Sg, DPX3 250', 2.0e6, 28.2, None),
+    ('400A, MP-Sg, DPX3 630', 4.53e6, 43.0, None),
+    ('800A, MP-Sg, DPX3 1600', 1.25e7, 59.9, 10),
+    ('1250A, MP-Sg, DPX3 1600', 1.55e7, 71.8, 15),
+    ('1600A, MP-Sg, DPX3 1600', 2.02e7, 77.3, 20),
+])
+def test_library_legrand_dpx3_electronic_carry_their_charts(item, i2t_at_50, ipk_at_50, icw):
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
+    sc = device_sc_data(cb, 0.415)
+    assert sc.i2t(50) == pytest.approx(i2t_at_50)
+    assert sc.ipk(50) == pytest.approx(ipk_at_50)
+    assert sc.icw_ka == icw
+    if icw is not None:
+        assert sc.icw_t_s == 0.5
+    # The 630 frame does not limit below 5 kA: no value there
+    if 'DPX3 630' in item:
+        assert sc.i2t(4) is None and sc.ipk(4) is None
+
+
+def test_library_legrand_dpx3_charts_apply_at_400_v_but_not_at_690_v():
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', '630A, MP-Sg, DPX3 630')
+    assert device_sc_data(cb, 0.4).ipk(50) == pytest.approx(43.0)
+    sc = device_sc_data(cb, 0.69)
+    assert sc is None or (not sc.has_i2t and not sc.has_ipk)
+
+
 def test_am_operating_i2t_of_iec_60269_2_table_c():
     from gelectrical.elementmodel.switch import am_operating_i2t
     assert am_operating_i2t(100, 0.23) == 18*100**2
@@ -671,7 +700,8 @@ def test_generic_am_fuse_gives_its_maximum_operating_i2t():
 
 def test_library_tools_are_up_to_date():
     import subprocess, sys
-    for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py', 'let_through_acb.py'):
+    for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py', 'let_through_acb.py',
+                 'let_through_legrand.py'):
         path = os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'standards', tool)
         result = subprocess.run([sys.executable, path, '--check'], capture_output=True, text=True)
         assert result.returncode == 0, result.stdout

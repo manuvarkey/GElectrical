@@ -214,9 +214,18 @@ rows yet.
     energy class limits (not in the IS/IEC 60898-1:2002 copy; the L&T MCB
     catalogue quotes only the C curve 16-32 A, 10 kA values: class 2
     370 kA²s, class 3 110 kA²s).
-  - Pending: Legrand DPX3 250, 630 and 1600 electronic (the *MP-Sg*
-    rows): the datasheets have I²t and cut-off peak charts, but they are
-    bitmaps; reading them needs a raster digitising step not yet done.
+  - Legrand DPX3 250, 630 and 1600 electronic (the *MP-Sg* rows): I²t
+    and cut-off peak at 415 V from the technical sheets (F01362, F01959,
+    F01964), read from the raster charts at 300 dpi against the drawn grid
+    lines (about 3 % on peak, 5 % on I²t), by
+    `tools/standards/let_through_legrand.py`. One curve per rating group
+    as the sheets draw them (DPX3 250: 40-100 A and 160-250 A; DPX3 630:
+    one; DPX3 1600: 500-800 A, 1000-1250 A, 1600 A). The charts are also
+    used at 380-400 V (a breaker lets through no more at a lower voltage).
+    DPX3 1600 Icw for 0.5 s: 10 kA up to 800 A, 15 kA up to 1250 A, 20 kA
+    up to 1600 A; the DPX3 250 and 630 sheets give none. The shared
+    `legrand_sg_l.json` served all three frames, so the rows now use one
+    copy per frame and, for the DPX3 1600, per Icw group.
 - Generic fuses (current, `Fuse.generic_let_through`, computed from the
   fields): gG as before; aM: the IEC 60269-2 Table C maximum operating
   I²t (K × In², K = 18 up to 400 V, 24 up to 500 V, 35 up to 690 V) from

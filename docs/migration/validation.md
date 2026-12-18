@@ -3490,9 +3490,20 @@ panel shows it under the network's row. Display only: no result changes.
   from the 1996 corrigendum) from code. Found while doing it: the generic
   aM curve always uses K = 18 (Un in kV compared with 400 V); left as it
   is, backlog C55.
-- Not added: Legrand DPX3 electronic charts (bitmaps; the raster
-  digitising step was not run), and the sources listed as having no data
-  in ADR 0059.
+  - Legrand DPX3 250, 630 and 1600 electronic (MP-Sg rows): I²t and
+    cut-off peak from the technical sheets' raster charts (300 dpi
+    renders, curves traced column by column, mapped piecewise between the
+    drawn grid lines). Checks: each curve is continuous between columns
+    (DPX3 1600 I²t chart: largest step 15 px, at gaps left by label
+    arrows); curves of a frame
+    rise with the rating at every current (e.g. DPX3 1600 at 50 kA:
+    59.9, 71.8, 77.3 kA peak; 12.5, 15.5, 20.2 MA²s); the curves end at
+    the chart edge (68.8-99.9 kA); the DPX3 1600 1600 A peak curve, cut by
+    a label arrow near 34 kA, was traced from both sides (left up to
+    30 kA, right from 36 kA); the curve read at 34 kA (55.0 kA) is within
+    2 % of the line joining the two traces (55.8 kA). DPX3 1600 Icw (10/15/20 kA, 0.5 s) from sheet
+    F01964 page 2.
+- Not added: the sources listed as having no data in ADR 0059.
 - No sample or test project has a generic aM fuse or a library fuse or
   ACB picked after this change (projects keep their stored curve data),
   so no baseline value moves from this follow-up.
