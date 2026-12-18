@@ -113,6 +113,21 @@ changing display-node handling) requires:
 3. Owner approval.
 4. A baseline update in the same pull request, referencing the ADR.
 
+### 6.1 Pending baseline update (current)
+
+Changes approved by the owner but not yet in `tests/baseline/`; apply them
+with the next baseline update. Until then the baseline tests of the projects
+below fail on these differences only. None moves an engineering value.
+
+| Approved | Change | Expected differences |
+| --- | --- | --- |
+| 2026-12-18 | Changeover `model`: caption *Arrangement*, insert-time field (ADR 0055) | `model.json` `fields/model/caption` and `status_floating`, `report.txt` element tables: `cov_advanced` (K8), `cov_earth_topology` (K1) |
+| 2026-12-18 | Simulation captions: *Run power flow* (was *Run time series power flow*, a wrong caption of `run_powerflow`), *Unbalanced (three-phase) power flow* (was *Enable assymetric power flow calculation*) | `model.json` project settings captions and the *Analysis options* table of `report.txt`, every project |
+| 2026-12-18 | Result units: line *Q* of the balanced power flow in MVAr (was "MW"); grid and asymmetric load/generator *P* of the unbalanced power flow in MW (was empty) | unit of `q_from_mvar` (lines) and `p_mw` (unbalanced runs) in the results and report of the projects that have them |
+
+Expected differences are from the code change; confirm them with
+`pixi run -e test test-baseline` before updating.
+
 ## 7. Implementation (current, M1)
 
 | Item | Location |

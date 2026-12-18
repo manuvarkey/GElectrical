@@ -3339,3 +3339,8 @@ panel shows it under the network's row. Display only: no result changes.
   tooltips; backlog C36–C38.
 - `npm run check`: passed. `npx playwright test e2e/analysis.spec.ts`:
   7 passed.
+- Owner follow-up (same day): changeover caption *Arrangement* and
+  insert-time field, Simulation captions corrected, line Q and unbalanced
+  P units corrected. The baseline is not updated: the differences are
+  recorded as pending in regression baseline §6.1. Not run after this
+  change: the full suite and a baseline capture.

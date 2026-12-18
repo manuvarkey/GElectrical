@@ -48,8 +48,8 @@ This module allows various analysis functions to be run for simulating the behav
   - Run diagnostics
   - Runs diagnostics on the electrical scheme to identify common issues that may affect simulations.
 * - 2
-  - Enable assymetric power flow calculation
-  - Allows assymetric elements to be used in power flow. Note that all elements may not be supported while using this mode.
+  - Unbalanced (three-phase) power flow
+  - Calculates each phase, so unbalanced and single-phase elements can be used. Generators, impedances, inductances, XWard equivalents and 3-winding transformers are not supported, Ward equivalents are left out and an OLTC is not simulated: the analysis dialog lists what to check by hand.
 * - 3
   - Run power flow
   - Runs power flow for the network. The type of power flow to be run will be decided by the option given by the user.

@@ -837,7 +837,7 @@ class PandaPowerModel:
                             'float', 'PF', '',
                             pf_1_1_func(result['p_mw'], result['q_mvar'], 2))
                     elif elementcode in ['ext_grid', 'asymmetric_load', 'asymmetric_sgen']:
-                        element_result['p_mw'] = get_field_dict('float', 'P', '',
+                        element_result['p_mw'] = get_field_dict('float', 'P', 'MW',
                             sum_func(result['p_a_mw'], result['p_b_mw'], result['p_c_mw'], 4))
                         element_result['pf'] = get_field_dict('float', 'PF', '',
                             pf_3_3_func(result['p_a_mw'], result['p_b_mw'], result['p_c_mw'],
@@ -962,7 +962,7 @@ class PandaPowerModel:
                         element_result['p_from_mw'] = get_field_dict(
                             'float', 'P', 'MW', R(result['p_from_mw'], 4))
                         element_result['q_from_mvar'] = get_field_dict(
-                            'float', 'Q', 'MW', R(result['q_from_mvar'], 4))
+                            'float', 'Q', 'MVAr', R(result['q_from_mvar'], 4))
                         element_result['pf'] = get_field_dict(
                             'float', 'PF', '',
                             pf_1_1_func(result['p_from_mw'], result['q_from_mvar'], 2))

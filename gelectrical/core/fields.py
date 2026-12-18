@@ -494,12 +494,12 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'Simulation':{'run_diagnostics' : get_field_dict('bool', 'Run diagnostics', '', True, status_inactivate=False),
                                              # Power flow
                                              'sub_head_power_flow' : get_field_dict('heading', 'Power Flow', '', '', status_inactivate=False),
-                                             'run_powerflow' : get_field_dict('bool', 'Run time series power flow', '', False, status_inactivate=False),
+                                             'run_powerflow' : get_field_dict('bool', 'Run power flow', '', False, status_inactivate=False),
                                              'pf_method' : get_field_dict('str', 'Power flow method', '', 'Power flow', 
                                                                           status_inactivate=False,
                                                                           selection_list=['Power flow', 'Power flow with diversity', 'Time series'],
                                                                           tooltip=TOOLTIP_PF_METHOD),
-                                             'power_flow_3ph' : get_field_dict('bool', 'Enable assymetric power flow calculation', '', False, status_inactivate=False,
+                                             'power_flow_3ph' : get_field_dict('bool', 'Unbalanced (three-phase) power flow', '', False, status_inactivate=False,
                                                                                tooltip=NOTE_UNBALANCED),
                                              # Short circuit
                                              'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
