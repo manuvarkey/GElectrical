@@ -654,7 +654,7 @@ K1 - Changeover switch
 | In
 | 63 A
 | 7
-| Model
+| Arrangement
 | Model 2
 | 8
 | Position
@@ -3239,13 +3239,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | True
 | 3
 | Power flow method
 | Power flow
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations
@@ -4560,7 +4560,7 @@ W1 - LV Cable (IEC)
 | 0.0004 MW
 | 2
 | Q
-| 0.0003 MW
+| 0.0003 MVAr
 | 3
 | PF
 | 0.8
@@ -4597,7 +4597,7 @@ W10 - LV Cable (IEC)
 | 0.0008 MW
 | 2
 | Q
-| 0.0006 MW
+| 0.0006 MVAr
 | 3
 | PF
 | 0.8
@@ -4634,7 +4634,7 @@ W2 - LV Cable (IEC)
 | 0.0004 MW
 | 2
 | Q
-| 0.0003 MW
+| 0.0003 MVAr
 | 3
 | PF
 | 0.8
@@ -4671,7 +4671,7 @@ W3 - LV Cable (IEC)
 | 0.0008 MW
 | 2
 | Q
-| 0.0006 MW
+| 0.0006 MVAr
 | 3
 | PF
 | 0.8
@@ -4708,7 +4708,7 @@ W4 - LV Cable (IEC)
 | 0.0008 MW
 | 2
 | Q
-| 0.0006 MW
+| 0.0006 MVAr
 | 3
 | PF
 | 0.8
@@ -4745,7 +4745,7 @@ W5 - LV Cable (IEC)
 | 0.0008 MW
 | 2
 | Q
-| 0.0006 MW
+| 0.0006 MVAr
 | 3
 | PF
 | 0.8
@@ -4782,7 +4782,7 @@ W6 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| 0.0 MW
+| 0.0 MVAr
 | 3
 | PF
 | 0
@@ -4819,7 +4819,7 @@ W8 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| 0.0 MW
+| 0.0 MVAr
 | 3
 | PF
 | 0
@@ -4856,7 +4856,7 @@ W9 - LV Cable (IEC)
 | 0.0008 MW
 | 2
 | Q
-| 0.0006 MW
+| 0.0006 MVAr
 | 3
 | PF
 | 0.8

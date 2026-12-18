@@ -1949,13 +1949,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | False
 | 3
 | Power flow method
 | Power flow
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations
@@ -2725,7 +2725,7 @@ W1 - LV Cable (IEC)
 | 0.0136 MW
 | 2
 | Q
-| 0.0065 MW
+| 0.0065 MVAr
 | 3
 | PF
 | 0.9
@@ -2762,7 +2762,7 @@ W2 - Line (Custom Geometry)
 | 0.0173 MW
 | 2
 | Q
-| 0.0107 MW
+| 0.0107 MVAr
 | 3
 | PF
 | 0.85
@@ -2799,7 +2799,7 @@ W3 - Bus Trunking
 | 0.024 MW
 | 2
 | Q
-| 0.018 MW
+| 0.018 MVAr
 | 3
 | PF
 | 0.8
@@ -2836,7 +2836,7 @@ W4 - Line
 | 0.0065 MW
 | 2
 | Q
-| 0.0049 MW
+| 0.0049 MVAr
 | 3
 | PF
 | 0.8
@@ -2873,7 +2873,7 @@ W5 - LV Cable (IEC)
 | 0.0024 MW
 | 2
 | Q
-| 0.0018 MW
+| 0.0018 MVAr
 | 3
 | PF
 | 0.8
@@ -2910,7 +2910,7 @@ W6 - LV Cable (IEC)
 | 0.0013 MW
 | 2
 | Q
-| 0.001 MW
+| 0.001 MVAr
 | 3
 | PF
 | 0.8

@@ -321,7 +321,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.0261
   },
   "pf": {
@@ -551,7 +551,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.008
   },
   "pf": {
@@ -2095,7 +2095,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.0008
   },
   "pf": {

@@ -2347,13 +2347,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | False
 | 3
 | Power flow method
 | Time series
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations

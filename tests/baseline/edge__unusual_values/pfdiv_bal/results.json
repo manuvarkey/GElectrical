@@ -666,7 +666,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "MW",
+   "unit": "MVAr",
    "value": 0.0
   },
   "vn_kv": {
@@ -944,7 +944,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "MW",
+   "unit": "MVAr",
    "value": 0.0
   },
   "vn_kv": {
@@ -1222,7 +1222,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "MW",
+   "unit": "MVAr",
    "value": 0.0002
   },
   "vn_kv": {

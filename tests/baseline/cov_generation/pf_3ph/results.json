@@ -321,7 +321,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": "NaN"
   },
   "pf": {
@@ -829,7 +829,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.0032
   },
   "pf": {
@@ -1391,7 +1391,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.003
   },
   "pf": {

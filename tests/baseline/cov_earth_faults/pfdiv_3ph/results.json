@@ -78,7 +78,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.005
   },
   "pf": {
@@ -896,7 +896,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.009
   },
   "pf": {
@@ -3104,7 +3104,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.009
   },
   "pf": {
@@ -5373,7 +5373,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.0054
   },
   "pf": {
@@ -7044,7 +7044,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.005
   },
   "pf": {
@@ -7878,7 +7878,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "",
+   "unit": "MW",
    "value": 0.005
   },
   "pf": {

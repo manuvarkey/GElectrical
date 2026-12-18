@@ -885,13 +885,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | False
 | 3
 | Power flow method
 | Power flow
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations
@@ -1348,7 +1348,7 @@ W1 - Line (Custom Geometry)
 | 0.0 MW
 | 2
 | Q
-| -0.0004 MW
+| -0.0004 MVAr
 | 3
 | PF
 | 0.0
@@ -1385,7 +1385,7 @@ W2 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| 0.0 MW
+| 0.0 MVAr
 | 3
 | PF
 | 0
@@ -1422,7 +1422,7 @@ W3 - LV Cable (IEC)
 | 0.0 MW
 | 2
 | Q
-| 0.0 MW
+| 0.0 MVAr
 | 3
 | PF
 | 0

@@ -372,7 +372,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "MW",
+   "unit": "MVAr",
    "value": 0.003
   },
   "vn_kv": {

@@ -218,7 +218,7 @@ K8 - Changeover switch
 | In
 | 63 A
 | 7
-| Model
+| Arrangement
 | Model 1
 | 8
 | Position
@@ -1743,13 +1743,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | False
 | 3
 | Power flow method
 | Power flow with diversity
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations
@@ -2394,7 +2394,7 @@ W1 - LV Cable (IEC)
 | 0.008 MW
 | 2
 | Q
-| 0.006 MW
+| 0.006 MVAr
 | 3
 | PF
 | 0.8
@@ -2431,7 +2431,7 @@ W2 - LV Cable (IEC)
 | 0.0024 MW
 | 2
 | Q
-| 0.0018 MW
+| 0.0018 MVAr
 | 3
 | PF
 | 0.8
@@ -2468,7 +2468,7 @@ W7 - LV Cable (IEC)
 | 0.0045 MW
 | 2
 | Q
-| 0.001 MW
+| 0.001 MVAr
 | 3
 | PF
 | 0.98

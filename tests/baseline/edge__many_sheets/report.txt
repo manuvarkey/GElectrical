@@ -1611,13 +1611,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | False
 | 3
 | Power flow method
 | Power flow
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | False
 |
 | Short Circuit Calculations
@@ -2198,7 +2198,7 @@ W1 - LV Cable (IEC)
 | 0.008 MW
 | 2
 | Q
-| 0.006 MW
+| 0.006 MVAr
 | 3
 | PF
 | 0.8
@@ -2235,7 +2235,7 @@ W2 - LV Cable (IEC)
 | 0.008 MW
 | 2
 | Q
-| 0.006 MW
+| 0.006 MVAr
 | 3
 | PF
 | 0.8
@@ -2272,7 +2272,7 @@ W3 - LV Cable (IEC)
 | 0.0064 MW
 | 2
 | Q
-| 0.0048 MW
+| 0.0048 MVAr
 | 3
 | PF
 | 0.8
@@ -2309,7 +2309,7 @@ W4 - LV Cable (IEC)
 | 0.0048 MW
 | 2
 | Q
-| 0.0036 MW
+| 0.0036 MVAr
 | 3
 | PF
 | 0.8
@@ -2346,7 +2346,7 @@ W5 - LV Cable (IEC)
 | 0.0032 MW
 | 2
 | Q
-| 0.0024 MW
+| 0.0024 MVAr
 | 3
 | PF
 | 0.8
@@ -2383,7 +2383,7 @@ W6 - LV Cable (IEC)
 | 0.0016 MW
 | 2
 | Q
-| 0.0012 MW
+| 0.0012 MVAr
 | 3
 | PF
 | 0.8

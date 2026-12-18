@@ -610,7 +610,7 @@
    "power_flow_3ph": {
     "alter_structure": false,
     "alter_values_dict": {},
-    "caption": "Enable assymetric power flow calculation",
+    "caption": "Unbalanced (three-phase) power flow",
     "click_to_edit_message": null,
     "decimal": 6,
     "max_chars": null,
@@ -658,7 +658,7 @@
    "run_powerflow": {
     "alter_structure": false,
     "alter_values_dict": {},
-    "caption": "Run time series power flow",
+    "caption": "Run power flow",
     "click_to_edit_message": null,
     "decimal": 6,
     "max_chars": null,

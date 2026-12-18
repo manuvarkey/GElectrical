@@ -1290,13 +1290,13 @@ Analysis options
 | Power Flow
 |
 | 2
-| Run time series power flow
+| Run power flow
 | True
 | 3
 | Power flow method
 | Power flow
 | 4
-| Enable assymetric power flow calculation
+| Unbalanced (three-phase) power flow
 | True
 |
 | Short Circuit Calculations
@@ -1661,7 +1661,7 @@ G1 - External Grid
 | Value
 | 1
 | P
-| 0.0261
+| 0.0261 MW
 | 2
 | PF
 | 0.8
@@ -1994,7 +1994,7 @@ X4 - Load 1ph
 | Value
 | 1
 | P
-| 0.008
+| 0.008 MW
 | 2
 | PF
 | 0.8
@@ -2022,7 +2022,7 @@ X5 - Load 1ph
 | Value
 | 1
 | P
-| 0.0008
+| 0.0008 MW
 | 2
 | PF
 | 0.8
