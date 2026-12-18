@@ -2,9 +2,10 @@
 <!-- Program settings (A11): the legacy pages Defaults, Interface and Paths
      from Python (settings.get / settings.set), with the theme (A13) as
      picture cards on the Interface page: "Dark" stores the legacy dark theme
-     setting and the theme applies at once. The window style (Adwaita, Breeze,
-     Fluent, the program's own, or matching the desktop) is a second row of
-     cards, stored as theme_style and also applied at once; the interface font offers
+     setting. The window style (Adwaita, Breeze, Fluent, the program's own,
+     or matching the desktop) is a list below them, stored as theme_style;
+     the theme cards picture the chosen style. Both apply with Apply. The
+     interface font offers
      "System font" (no family, the default). Unavailable fonts are reported
      (A12). The user library folder (C08) opens from the Paths page. The MCP
      page is the MCP server settings (McpPanel, M13); its settings apply with
@@ -56,13 +57,17 @@
           </template>
         </EuiChoiceCards>
       </div>
-      <div v-if="page === 'Interface'" class="settings__group" data-testid="style-choice">
-        <span class="settings__label">Window style</span>
-        <EuiChoiceCards v-model="styleChoice" :options="styleOptions" label="Window style">
-          <template #visual="{ option }">
-            <ThemeSketch :theme="choice" :window-style="shownStyle(option.value as EuiThemeStylePreference)" />
-          </template>
-        </EuiChoiceCards>
+      <div v-if="page === 'Interface'" class="settings__row">
+        <label for="settings-style" class="settings__label">Window style</label>
+        <select
+          id="settings-style"
+          v-model="styleChoice"
+          class="eui-input settings__select"
+          data-testid="style-choice"
+          :data-tooltip="styleOptions.find((o) => o.value === styleChoice)?.description"
+        >
+          <option v-for="option in styleOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select>
       </div>
       <p v-if="page === 'Paths'" class="eui-hint settings__hint">
         Library files placed in this folder replace the bundled files of the same name.
@@ -134,7 +139,7 @@ const STYLE_NAMES: Record<EuiThemeStyle, string> = {
 const styleOptions = computed<{ value: EuiThemeStylePreference; label: string; description: string }[]>(() => [
   {
     value: "desktop",
-    label: "Match the desktop",
+    label: `Match the desktop (${STYLE_NAMES[theme.desktopStyle.value]})`,
     description: `Look like the desktop you are using (now ${STYLE_NAMES[theme.desktopStyle.value]})`,
   },
   { value: "default", label: STYLE_NAMES.default, description: "The program's own look, with an amber accent" },
@@ -174,7 +179,8 @@ const shownPages = computed(() => {
   if (!props.modelValue || !props.settings) return null;
   const pages = { ...props.settings.pages };
   const ui = pages.Interface;
-  if (ui) pages.Interface = { ...ui, fields: ui.fields.filter((f) => f.code !== "dark_mode" && f.code !== "theme_style") };
+  if (ui)
+    pages.Interface = { ...ui, fields: ui.fields.filter((f) => f.code !== "dark_mode" && f.code !== "theme_style") };
   return pages;
 });
 
@@ -200,8 +206,20 @@ function apply(values: PageValues) {
   gap: var(--eui-space-2);
   margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
 }
+/* Window style list below the theme cards. */
+.settings__row {
+  display: flex;
+  align-items: center;
+  gap: var(--eui-space-3);
+  margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
+}
 .settings__label {
   color: var(--eui-text-muted);
+}
+.settings__select {
+  flex: 1;
+  min-width: 0;
+  max-width: 20em;
 }
 .settings__hint {
   margin: var(--eui-space-3) var(--eui-space-6) 0;

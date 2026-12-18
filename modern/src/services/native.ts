@@ -134,6 +134,8 @@ export async function onWindowResized(save: (geometry: WindowGeometry) => void):
  * before the page has laid out (adapted from GEstimator App.vue at b658e6d4).
  */
 export async function showWindow(): Promise<void> {
+  // Reveal the page (index.html hides it until the theme is applied)
+  document.documentElement.dataset.shown = "";
   if (!inTauri()) return;
   // Hidden windows may throttle animation frames: finish the first layout
   // explicitly instead of waiting for a frame.

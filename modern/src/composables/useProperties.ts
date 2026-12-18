@@ -95,14 +95,15 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
 
   async function loadProgramSettings(startup = false) {
     try {
-      const settings = await client.settings();
+      // At start-up the desktop's style (from the shell) is awaited with the
+      // settings, so theme and window style are both final before the window
+      // shows: no first frame in a guessed style
+      const [settings, style] = await Promise.all([
+        client.settings(),
+        startup ? desktopStyle().catch(() => null) : Promise.resolve(null),
+      ]);
+      if (style) theme.setDesktopStyle(style as EuiThemeStyle);
       applyProgramSettings(settings, startup);
-      if (startup)
-        void desktopStyle()
-          .then((style) => {
-            if (style) theme.setDesktopStyle(style as EuiThemeStyle);
-          })
-          .catch(() => undefined);
       if (startup)
         void onDesktopFont((font) => {
           shellFont = font;

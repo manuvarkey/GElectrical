@@ -82,8 +82,9 @@
   --eui-menu-hover-fill: var(--eui-accent-soft);
   --eui-menu-hover-outline: var(--eui-accent);
   --eui-menu-hover-text: var(--eui-accent);
-  /* Corner radius of tool buttons: square in the default style. */
-  --eui-tool-radius: 0;
+  /* Corner radius of tool buttons and their hover outline: rounded, as KDE
+     Breeze draws its tool buttons (tint plus outline). */
+  --eui-tool-radius: var(--eui-radius);
 
   /* Text fields: the outline, and its bottom edge (Fluent draws a darker one).
      Read-only fields always draw a dashed --eui-border outline. */

@@ -54,6 +54,7 @@ import { windowAction } from "../services/native";
   justify-content: center;
   width: 30px;
   height: 30px;
+  border-radius: var(--eui-tool-radius);
   color: var(--eui-icon);
 }
 .window-controls__button:hover {
@@ -114,9 +115,13 @@ import { windowAction } from "../services/native";
   color: #fff;
 }
 
-/* Windows (Fluent): wide square caption buttons flush with the window's
-   top-right corner (the header bar pads 8 px), red close on hover. */
+/* Windows (Fluent): wide square caption buttons that fill the title bar's
+   full height and end at the window's right edge, as Windows draws them:
+   the toolbar stretches to the header bar's height and cancels its 8 px
+   end padding; the buttons stretch with it. Red close on hover. */
 :root[data-theme-style="fluent"] .window-controls {
+  align-self: stretch;
+  align-items: stretch;
   gap: 0;
   margin-inline-end: -8px;
   padding-left: 8px;
@@ -124,7 +129,7 @@ import { windowAction } from "../services/native";
 }
 :root[data-theme-style="fluent"] .window-controls__button {
   width: 46px;
-  height: 100%;
+  height: auto;
   border-radius: 0;
 }
 :root[data-theme-style="fluent"] .window-controls__button:hover {

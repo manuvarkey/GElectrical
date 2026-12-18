@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GElectrical</title>
+    <!-- The page stays hidden until the saved theme and window style are
+         applied (showWindow sets data-shown), so it never shows a first frame
+         in another theme. The desktop window itself is also hidden until then. -->
+    <style>
+      html:not([data-shown]) body {
+        visibility: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

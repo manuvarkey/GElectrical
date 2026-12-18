@@ -206,6 +206,17 @@ function tooltip(action: Button) {
   height: 27px;
   border-radius: 0;
 }
+/* The group's rounded frame clips its square buttons, which cut the corners
+   off the first and last buttons' hover and pressed outline; round their
+   outer corners to the frame's inner radius instead. */
+.eui-header-bar__group[role="group"] > .eui-header-bar__button:first-child {
+  border-start-start-radius: calc(var(--eui-radius) - var(--eui-border-width));
+  border-end-start-radius: calc(var(--eui-radius) - var(--eui-border-width));
+}
+.eui-header-bar__group[role="group"] > .eui-header-bar__button:last-child {
+  border-start-end-radius: calc(var(--eui-radius) - var(--eui-border-width));
+  border-end-end-radius: calc(var(--eui-radius) - var(--eui-border-width));
+}
 .eui-header-bar__group[role="group"] > .eui-header-bar__button + .eui-header-bar__button {
   border-inline-start: var(--eui-border-width) solid var(--eui-border-soft);
 }

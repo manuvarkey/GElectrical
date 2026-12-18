@@ -193,18 +193,15 @@ defineExpose({ show, close });
   letter-spacing: -0.5px;
   white-space: nowrap;
 }
+/* Hover fill and outline of the theme style, rounded like the other tool
+   buttons (KDE-like tint and outline in the default style). */
+.eui-app-menu__button {
+  border-radius: var(--eui-tool-radius);
+}
 .eui-app-menu__button:hover,
 .eui-app-menu__button[aria-expanded="true"] {
-  /* Hover fill and outline of the theme style; the default style shows
-     only the amber outline here, as before. */
-  background: var(--eui-app-menu-hover-fill, transparent);
+  background: var(--eui-hover-fill);
   box-shadow: inset 0 0 0 1px var(--eui-hover-outline);
-}
-:root[data-theme-style="adwaita"] .eui-app-menu__button,
-:root[data-theme-style="breeze"] .eui-app-menu__button,
-:root[data-theme-style="fluent"] .eui-app-menu__button {
-  --eui-app-menu-hover-fill: var(--eui-hover-fill);
-  border-radius: var(--eui-tool-radius);
 }
 .eui-app-menu__button:focus-visible {
   outline-offset: -2px;

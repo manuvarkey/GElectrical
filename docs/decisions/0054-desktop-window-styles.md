@@ -47,9 +47,11 @@ Options considered:
    `--eui-menu-hover-*`, `--eui-tool-radius` tokens), field outlines
    (`--eui-field-border`, `--eui-field-border-bottom`), header bar background
    and title position, and the shape of the window buttons (app
-   `WindowControls`). The defaults of the new tokens reproduce the default
-   style exactly, apart from one detail: the application menu button
-   gains a rounded hover fill only in the desktop styles.
+   `WindowControls`; on Windows the caption buttons fill the title bar's
+   height and end at the window edge). The default style keeps its amber
+   tint and outline for hover and pressed, now with rounded corners like
+   KDE's tool buttons (`--eui-tool-radius` follows `--eui-radius`); the
+   outer buttons of a joined header group round to the group's frame.
 4. **What a style leaves alone:**
    - Compact density (control and row heights). The desktops' 34-40 px
      controls would cost too much room in an engineering tool.
@@ -69,8 +71,12 @@ Options considered:
    text. Focus rings aim for 3:1.
 6. **Saved setting.** The program setting `Interface.theme_style` (a new
    field code, default `desktop`) stores the choice. Old settings files load
-   with the default. The settings dialog shows it as picture cards under the
-   theme cards and applies it at once.
+   with the default. The settings dialog shows it as a list under the theme
+   cards (the cards picture the chosen style); it applies with Apply.
+7. **No first frame in another style.** At start-up the desktop style from
+   the shell is awaited together with the program settings, and both are
+   applied before the window is shown. In a browser the page stays hidden
+   (`html:not([data-shown])` in `index.html`) until the same point.
 
 ## Consequences
 
@@ -87,6 +93,9 @@ Options considered:
 
 ## Evaluation status
 
-Implemented for evaluation on the theming branch. Not yet run: `npm run
-check`, Storybook, end-to-end tests, `cargo check`, Python tests, and a
-visual review on GNOME, KDE Plasma and Windows 11.
+Implemented for evaluation. Checked: `npm run typecheck`, Prettier, and the
+app loading on the real backend (`npm run dev`) in all four styles, light
+and dark, with the settings dialog. Not yet run: the full `npm run check`,
+Storybook, end-to-end tests, `cargo check`, Python tests, and a visual
+review in the desktop app on GNOME, KDE Plasma and Windows 11 (the window
+buttons only show in the desktop app).

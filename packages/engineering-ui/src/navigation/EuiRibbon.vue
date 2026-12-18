@@ -405,8 +405,8 @@ defineExpose({ fit });
   min-width: 68px;
   max-width: 96px;
   padding: 5px var(--eui-space-2) var(--eui-space-1);
-  /* Inset hover outline keeps hit areas and caption layout stable (GEstimator).
-     Square in the default style; desktop styles round it (--eui-tool-radius). */
+  /* Inset hover outline keeps hit areas and caption layout stable (GEstimator);
+     rounded like KDE's tool buttons (--eui-tool-radius). */
   border-radius: var(--eui-tool-radius);
   text-align: center;
   color: var(--eui-text);
