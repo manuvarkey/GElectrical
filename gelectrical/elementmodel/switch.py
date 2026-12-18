@@ -963,8 +963,9 @@ Choose the arrangement before placing: one supply above and two circuits below (
                        'Un':      self.get_field_dict('float', 'Un', 'kV', 0.415),
                        'In':      self.get_field_dict('float', 'In', 'A', 63),
                        # Arrangement (ADR 0055); chosen at insert, as it sets
-                       # which side the ports are on. Stored values are permanent
-                       'model':  self.get_field_dict('str', 'Arrangement', '', 'Model 1',
+                       # which side the ports are on. Stored values are permanent;
+                       # the caption is printed in reports (regression baseline)
+                       'model':  self.get_field_dict('str', 'Model', '', 'Model 1',
                                                     selection_list=['Model 1', 'Model 2'],
                                                     status_floating=True),
                        'position':  self.get_field_dict('int', 'Position', '', 1,

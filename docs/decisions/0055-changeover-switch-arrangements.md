@@ -50,8 +50,9 @@ nothing explains it.
    B03): the insert form offers it while placing, and the floating symbol
    shows the chosen arrangement before the click, as busbars do with their
    port counts.
-3. **Plain words.** The caption of `model` becomes *Arrangement*, with a
-   tooltip that names both arrangements ("one supply above, switched to one
+3. **Plain words.** The field `model` keeps its caption *Model* (the report
+   prints element captions, and the regression baseline holds that text) and
+   gets a tooltip that names both arrangements ("one supply above, switched to one
    of two outgoing circuits below"; "two supplies above, either one switched
    to the outgoing circuit below"). `position` gets a tooltip (1: left way,
    2: right way). The palette tooltip says that the arrangement is chosen
@@ -78,8 +79,10 @@ nothing explains it.
 
 - No engineering result changes: the power model, links and rules do not
   read `model`, and the stored values are unchanged.
-- The properties panel shows *Arrangement* instead of *Model*; reports that
-  list element fields show the new caption.
+- Reports are unchanged. A clearer caption (*Arrangement*) was tried and
+  left out: it changes the element tables of the report text in the
+  regression baseline (`cov_advanced`, `cov_earth_topology`), which needs
+  owner approval.
 - Changing the arrangement of a placed changeover moves its ports (as
   before); wires stay where they were and must be reconnected. Choosing the
   arrangement at insert avoids this.
