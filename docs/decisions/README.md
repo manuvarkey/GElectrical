@@ -69,6 +69,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0055](0055-changeover-switch-arrangements.md) | Changeover switch arrangements: the two-supply arrangement is the existing *Model 2*, now chosen at insert and explained; no new element code, no result change | Accepted (2026-12-18; baseline updated 2026-12-18, wording only) |
 | [0056](0056-line-data-temperature-armour-return-and-defaults.md) | Line data: temperature of the R values of the generic line, armour return (factor 3) and armour rating of the IS 7098-2 library cables, library temperatures and materials, real-cable defaults, multicore cable capacitance; migration of stored lines | Accepted (2026-12-18) |
 | [0057](0057-baseline-wording-split.md) | Regression baseline: values and wording apart; wording (captions, units, tooltips, rule messages, report text with the same numbers) accepted with one command, no ADR | Accepted (2026-12-18, owner request) |
+| [0058](0058-hv-fault-voltages-on-every-lv-board.md) | HV earth fault voltages on every LV board: Uf and the stress voltage (U1, U2) from one calculation, the neutral against the enclosure voltage, on every LV busbar fed from a transformer with an HV earth fault result | Proposed (2026-12-18) |
 
 ## Template
 
