@@ -19,6 +19,7 @@ engine methods in the order the legacy GTK callbacks used them.
 """
 
 import argparse
+import concurrent.futures
 import glob
 import hashlib
 import io
@@ -980,31 +981,68 @@ def run_single(filename, out_dir, headless=True):
     print(json.dumps(summary))
 
 
-def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, headless=True):
+def capture_jobs(jobs=None):
+    """Number of projects captured at the same time.
+
+    ``jobs`` (``--jobs``), else ``GELECTRICAL_BASELINE_JOBS``, else half the
+    processor count (each capture also uses threads in numpy and pandapower).
+    1 captures one project after another, as before.
+    """
+    if jobs is None:
+        jobs = os.environ.get('GELECTRICAL_BASELINE_JOBS')
+    try:
+        jobs = int(jobs) if jobs is not None else max(1, (os.cpu_count() or 2) // 2)
+    except ValueError:
+        jobs = 1
+    return max(1, jobs)
+
+
+def capture_all(projects, out_root, hash_seed='0', clean=True, reason=None, headless=True,
+                jobs=None):
     """Capture ``projects`` into ``out_root``; return (summaries, failures).
 
     ``reason`` is stored as ``baseline_reason`` in ``environment.json``: for an
     approved re-baseline, a reference to the validation-log entry.
+
+    Each project is captured in its own subprocess with the same hash seed
+    and its own scratch home folder (``isolate_environment``), so projects
+    share no state and can run side by side (``jobs``, see ``capture_jobs``):
+    the captured files are the same as one after another. Summaries and
+    failures are kept in project order, whatever order the captures finish in.
     """
     os.makedirs(out_root, exist_ok=True)
-    summaries, failures = {}, []
-    for filename in projects:
+
+    def capture_one(filename):
+        # Step 1: a clean output folder for this project
         name = project_name(filename)
         out_dir = os.path.join(out_root, name)
         if clean and os.path.isdir(out_dir):
             shutil.rmtree(out_dir)
+        # Step 2: capture in a fresh process (module-level state cannot leak)
         env = dict(os.environ)
         env['PYTHONHASHSEED'] = str(hash_seed)
         proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--single',
                                os.path.abspath(filename), '--out', out_dir],
                               capture_output=True, text=True, env=env, cwd=ROOT)
+        # Step 3: the summary is the last JSON line the child prints
         if proc.returncode != 0:
-            failures.append((name, proc.stdout[-4000:] + proc.stderr[-4000:]))
             print('FAIL', name, file=sys.stderr)
-            continue
+            return name, None, proc.stdout[-4000:] + proc.stderr[-4000:]
         last = [line for line in proc.stdout.splitlines() if line.startswith('{')]
-        summaries[name] = json.loads(last[-1]) if last else {}
-        print('OK  ', name, summaries[name].get('modes'), file=sys.stderr)
+        summary = json.loads(last[-1]) if last else {}
+        print('OK  ', name, summary.get('modes'), file=sys.stderr)
+        return name, summary, None
+
+    # Threads only wait for the capture subprocesses, which do the work
+    workers = min(capture_jobs(jobs), max(1, len(projects)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(capture_one, projects))
+    summaries, failures = {}, []
+    for name, summary, failure in results:
+        if failure is not None:
+            failures.append((name, failure))
+        else:
+            summaries[name] = summary
     # Environment manifest (from a child process with the same isolation)
     env = dict(os.environ)
     proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--environment'],
@@ -1030,6 +1068,9 @@ def main(argv):
                         help='PYTHONHASHSEED for the capture subprocesses (default 0)')
     # Accepted for older scripts: every capture is headless since M15
     parser.add_argument('--headless', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--jobs', type=int,
+                        help='projects captured at the same time (default: '
+                             'GELECTRICAL_BASELINE_JOBS or half the processors; 1: one at a time)')
     parser.add_argument('--reason',
                         help='approved re-baseline: validation-log reference stored in environment.json')
     args = parser.parse_args(argv)
@@ -1055,7 +1096,7 @@ def main(argv):
 
     projects = args.projects or default_projects()
     summaries, failures = capture_all(projects, args.out, args.hash_seed, reason=args.reason,
-                                      headless=args.headless)
+                                      headless=args.headless, jobs=args.jobs)
     for name, output in failures:
         print('\n==== %s ====\n%s' % (name, output), file=sys.stderr)
     print('%d/%d projects captured into %s' % (len(summaries), len(projects), args.out))
