@@ -239,11 +239,74 @@ def _is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def compare(actual, expected, artefact, max_diffs=50):
+# ---------------------------------------------------------------------------
+# Wording (regression-baseline.md section 6.2)
+# ---------------------------------------------------------------------------
+
+# Leaves that are words shown to the user, not engineering data: changing
+# them needs no ADR and is accepted with tools/baseline/accept_wording.py.
+# Matched on the leaf's own key; structure (missing or extra keys, list
+# lengths) and every number stay under the strict rules of section 6.
+WORDING_KEYS = ('caption', 'tooltip', 'unit')
+# Field flags that only decide what the editor shows (status_floating: the
+# field is shown while an element is being inserted); no calculation reads them.
+DISPLAY_KEYS = ('status_floating',)
+# Per artefact: the rule message text (which elements fail is stored apart
+# from the message and stays strict) and the undo label.
+ARTEFACT_WORDING_KEYS = {'rules.json': ('message',), 'undo.json': ('label',)}
+
+
+def is_wording(artefact, path):
+    """True when the leaf at ``path`` of ``artefact`` holds wording only."""
+    key = path[-1] if path else None
+    if not isinstance(key, str):
+        return False
+    return (key in WORDING_KEYS or key in DISPLAY_KEYS
+            or key in ARTEFACT_WORDING_KEYS.get(artefact, ()))
+
+
+def apply_wording(actual, expected, artefact):
+    """Return ``expected`` with its wording leaves taken from ``actual``.
+
+    Only leaves that :func:`is_wording` names change, and only where both
+    trees have them; every other value (numbers included) keeps the stored
+    baseline value, so accepting wording never moves an engineering value.
+    """
+    def walk(a, b, path):
+        if isinstance(b, dict) and isinstance(a, dict):
+            # Keep the baseline's keys, except wording keys the capture dropped;
+            # add the wording keys the capture gained (a new tooltip)
+            out = {k: (walk(a[k], v, path + [k]) if k in a else v) for k, v in b.items()
+                   if k in a or not is_wording(artefact, path + [k])}
+            out.update({k: v for k, v in a.items()
+                        if k not in b and is_wording(artefact, path + [k])})
+            return out
+        if isinstance(b, list) and isinstance(a, list) and len(a) == len(b):
+            return [walk(x, y, path + [i]) for i, (x, y) in enumerate(zip(a, b))]
+        if is_wording(artefact, path) and not isinstance(b, (dict, list)) \
+                and not isinstance(a, (dict, list)):
+            return a
+        return b
+    return walk(actual, expected, [])
+
+
+# Numbers in report text: a report change is wording only when the same
+# numbers appear in the same order (only words, units or captions changed).
+_TEXT_NUMBER = re.compile(r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
+
+
+def text_numbers(text):
+    """The numbers of ``text`` in order (signed zeros normalized)."""
+    return _TEXT_NUMBER.findall(normalize_signed_zero(text))
+
+
+def compare(actual, expected, artefact, max_diffs=50, wording=None):
     """Compare two canonical trees; return a list of difference strings.
 
     ``expected`` is the stored baseline, ``actual`` the fresh capture.
     Floats use :func:`tolerance_for`; everything else must be equal.
+    With a ``wording`` list, differences in wording leaves (:func:`is_wording`)
+    go there instead of into the returned list.
     """
     diffs = []
     stats = {'max_abs': 0.0, 'compared': 0}
@@ -260,6 +323,14 @@ def compare(actual, expected, artefact, max_diffs=50):
                 return
             missing = sorted(set(b) - set(a))
             extra = sorted(set(a) - set(b))
+            if wording is not None:
+                # A wording key added or removed (a new tooltip) is wording too
+                for kind, keys in (('missing', missing), ('unexpected', extra)):
+                    words = [k for k in keys if is_wording(artefact, path + [k])]
+                    if words:
+                        wording.append('%s: %s keys %s' % (fmt(path), kind, words[:10]))
+                missing = [k for k in missing if not is_wording(artefact, path + [k])]
+                extra = [k for k in extra if not is_wording(artefact, path + [k])]
             if missing:
                 diffs.append('%s: missing keys %s' % (fmt(path), missing[:10]))
             if extra:
@@ -292,7 +363,11 @@ def compare(actual, expected, artefact, max_diffs=50):
                 normalize_signed_zero(a) == normalize_signed_zero(b):
             return
         if a != b:
-            diffs.append('%s: %r != %r' % (fmt(path), _short(a), _short(b)))
+            line = '%s: %r != %r' % (fmt(path), _short(a), _short(b))
+            if wording is not None and is_wording(artefact, path):
+                wording.append(line)
+            else:
+                diffs.append(line)
 
     walk(actual, expected, [], '')
     compare.last_stats = stats

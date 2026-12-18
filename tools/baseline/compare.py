@@ -69,7 +69,7 @@ def _without_gtk_warnings(data):
 
 
 def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=False,
-                    pixel_fraction=None):
+                    pixel_fraction=None, wording=None):
     """Return (failures, notes) for one project folder.
 
     ``headless`` (capture with the headless engine): GTK-only warnings are
@@ -77,7 +77,11 @@ def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=Fa
     With ``compare_drawings`` False the raster difference is reported as a
     note, not checked. ``pixel_fraction`` overrides the raster limit
     (default ``canonical.DRAWING_PIXEL_FRACTION``); only the headless Cairo
-    text capture passes ``canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION``."""
+    text capture passes ``canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION``.
+
+    With a ``wording`` list, wording-only differences (captions, units,
+    tooltips, rule messages, report text whose numbers are unchanged;
+    regression-baseline.md section 6.2) go there instead of into failures."""
     if pixel_fraction is None:
         pixel_fraction = canonical.DRAWING_PIXEL_FRACTION
     failures, notes = [], []
@@ -93,8 +97,11 @@ def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=Fa
             expected = canonical.read_json(b)
             if headless and name == 'status.json':
                 expected = _without_gtk_warnings(expected)
-            diffs = canonical.compare(canonical.read_json(a), expected, name)
+            words = [] if wording is not None else None
+            diffs = canonical.compare(canonical.read_json(a), expected, name, wording=words)
             failures.extend('%s: %s' % (rel, d) for d in diffs)
+            if words:
+                wording.extend('%s: %s' % (rel, d) for d in words)
         elif name.endswith('.txt'):
             with open(a, encoding='utf-8') as fa, open(b, encoding='utf-8') as fb:
                 ta = canonical.normalize_signed_zero(fa.read()).splitlines()
@@ -102,7 +109,14 @@ def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=Fa
             if ta != tb:
                 import difflib
                 diff = list(difflib.unified_diff(tb, ta, 'baseline', 'capture', lineterm='', n=1))
-                failures.append('%s: text differs\n%s' % (rel, '\n'.join(diff[:40])))
+                line = '%s: text differs\n%s' % (rel, '\n'.join(diff[:40]))
+                # Same numbers in the same order: only words changed
+                same_numbers = (canonical.text_numbers('\n'.join(ta))
+                                == canonical.text_numbers('\n'.join(tb)))
+                if wording is not None and same_numbers:
+                    wording.append(line)
+                else:
+                    failures.append(line)
         elif name.endswith('.png'):
             if not compare_drawings:
                 notes.append('%s: not checked (%.4f %% pixels differ)'

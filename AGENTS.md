@@ -39,6 +39,9 @@ A06 and A07. Do not start migration milestone work unless the user asks.
    placeholder defaults or narrowed rule scope to avoid a failure. An
    intended result change needs an ADR, before/after values and owner
    approval ([regression baseline §6](docs/migration/regression-baseline.md#6-intentional-changes)).
+   Wording only (captions, units, tooltips, messages; no value moves) is
+   taken in with `pixi run -e test baseline-accept-wording --reason "..."`
+   ([§6.2](docs/migration/regression-baseline.md#62-wording-changes-current)).
    If a correct model is not possible yet, say so and record the gap in the
    backlog.
 2. **Python owns engineering state.** Calculations, validation, connectivity,

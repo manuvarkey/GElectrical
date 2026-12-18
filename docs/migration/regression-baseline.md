@@ -41,7 +41,7 @@ Stored as canonical, sorted JSON under `tests/baseline/<project>/`.
 | `pf.json` | `res_bus`, `res_line`, `res_trafo`, ... for each power flow method enabled | Tolerance |
 | `timeseries.json` | Aggregated time-series outputs used by results and graphs | Tolerance |
 | `sc_sym.json`, `sc_lg.json` | Short-circuit results (max/min) per bus/branch | Tolerance |
-| `results.json` | Every element's `res_fields` after `update_results` (values, units, captions) | Tolerance for values; exact for captions/units |
+| `results.json` | Every element's `res_fields` after `update_results` (values, units, captions) | Tolerance for values; exact for captions/units (wording, section 6.2) |
 | `node_results.json` | Node display results | Tolerance |
 | `rules.json` | Rules-check pass/fail sets per rule caption and element | Exact |
 | `curves.json` | Evaluated protection (line/ground) and damage curves per element, polygon vertices | Tolerance |
@@ -105,6 +105,16 @@ is regenerated only with an explicit note of what moved and why. A baseline is
 
 ## 6. Intentional changes
 
+The baseline holds two kinds of data, and each kind has its own route
+([ADR 0057](../decisions/0057-baseline-wording-split.md)):
+
+- **Values and structure**: every number, every pandapower table, topology,
+  rule pass/fail sets, element references, field values, selection lists
+  and the set of keys and elements. This section's route below.
+- **Wording**: what the user reads but no calculation uses: captions, units
+  of display, tooltips, rule messages and undo labels, plus report text
+  whose numbers stay the same and in the same order. Section 6.2.
+
 An intentional change of engineering behaviour (for example fixing D8 or
 changing display-node handling) requires:
 
@@ -127,6 +137,53 @@ below fail on these differences only. None moves an engineering value.
 
 Expected differences are from the code change; confirm them with
 `pixi run -e test test-baseline` before updating.
+
+### 6.2 Wording changes (current)
+
+A change that only alters wording needs no ADR, no before/after table and
+no separate approval; it is reviewed with the code change like any other
+text. The baseline tests keep the two kinds apart:
+
+| Test | Fails on | Route |
+| --- | --- | --- |
+| `test_project_matches_baseline` | values and structure | section 6 |
+| `test_project_wording_matches_baseline` | wording only | this section |
+
+To take wording changes into the baseline, in the same commit as the code
+change:
+
+```powershell
+pixi run -e test baseline-accept-wording --reason "Simulation captions"
+```
+
+The tool (`tools/baseline/accept_wording.py`) captures the projects (or uses
+`--capture DIR`), copies only the wording leaves into `tests/baseline/`, and
+appends the reason and the changed files to `tests/baseline/wording-log.md`.
+`--dry-run` lists the files first. Every number and structure keeps its
+stored value, so a capture whose values also changed still fails
+`test_project_matches_baseline` afterwards.
+
+What counts as wording (`WORDING_KEYS`, `DISPLAY_KEYS`,
+`ARTEFACT_WORDING_KEYS` in `tools/baseline/canonical.py`):
+
+| Where | Keys |
+| --- | --- |
+| Any JSON artefact | `caption`, `tooltip`, `unit` (including one added or removed) |
+| Any JSON artefact | `status_floating` (the field is shown while an element is inserted; no calculation reads it) |
+| `rules.json` | `message` (the elements that fail are stored apart from the message and stay strict) |
+| `undo.json` | `label` |
+| `report.txt` | the whole text, when its numbers are the same and in the same order |
+
+Not wording, even if it looks like text: field values (a selection such as
+the earthing system), selection lists, element and rule sets, and the order
+of list entries. Drawings stay under their pixel limit; a caption that is
+drawn on a sheet changes pixels and is not accepted by the tool. Widening
+the wording keys is a change of this section and needs an ADR.
+
+A unit is wording because results are compared by value: a display unit
+that changes while the value stays the same is a label fix (for example
+line *Q* in MVAr, not "MW"). A unit change that comes with a scaled value
+fails the values test.
 
 ## 7. Implementation (current, M1)
 

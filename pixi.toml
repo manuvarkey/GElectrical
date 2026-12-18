@@ -84,6 +84,8 @@ test-engine = "pytest tests/engine"
 test-baseline = "pytest tests/test_baseline.py"
 test-services = "pytest tests/services"
 baseline-capture = "python tools/baseline/capture.py"
+# Wording-only baseline update (captions, units, tooltips, messages; no ADR)
+baseline-accept-wording = "python tools/baseline/accept_wording.py"
 build-test-projects = "python tools/baseline/build_projects.py"
 
 # Bundle feature (milestone M5, ADR 0010): PyInstaller onedir sidecar built

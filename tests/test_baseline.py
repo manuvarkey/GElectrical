@@ -71,18 +71,42 @@ def test_capture_did_not_load_gtk(capture_root):
     assert env.get('text_backend') == 'cairo'
 
 
+_COMPARED = {}
+
+
+def _compare(capture_root, project):
+    """(failures, notes, wording) for one project, compared once per session."""
+    if project not in _COMPARED:
+        actual = os.path.join(capture_root, project)
+        assert os.path.isdir(actual), 'project not captured'
+        wording = []
+        failures, notes = compare.compare_project(
+            actual, os.path.join(BASELINE, project),
+            compare_drawings=compare.fonts_match(capture_root, BASELINE),
+            headless=True,
+            pixel_fraction=canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION,
+            wording=wording)
+        _COMPARED[project] = failures, notes, wording
+    return _COMPARED[project]
+
+
 @pytest.mark.parametrize('project', BASELINE_PROJECTS)
 def test_project_matches_baseline(capture_root, project):
-    actual = os.path.join(capture_root, project)
-    assert os.path.isdir(actual), 'project not captured'
-    failures, notes = compare.compare_project(
-        actual, os.path.join(BASELINE, project),
-        compare_drawings=compare.fonts_match(capture_root, BASELINE),
-        headless=True,
-        pixel_fraction=canonical.HEADLESS_CAIRO_TEXT_PIXEL_FRACTION)
+    """Values and structure: a change needs regression-baseline.md section 6."""
+    failures, notes, _ = _compare(capture_root, project)
     for note in notes:
         warnings.warn('%s: %s' % (project, note))
     assert not failures, '\n'.join(failures[:60])
+
+
+@pytest.mark.parametrize('project', BASELINE_PROJECTS)
+def test_project_wording_matches_baseline(capture_root, project):
+    """Captions, units, tooltips, messages: accept with one command (section 6.2)."""
+    _, _, wording = _compare(capture_root, project)
+    assert not wording, (
+        'Wording differs from the baseline (no value moved). If intended, run\n'
+        '  pixi run -e test baseline-accept-wording --reason "<what changed>"\n'
+        + '\n'.join(wording[:60]))
 
 
 @pytest.mark.parametrize('project', BASELINE_PROJECTS)
