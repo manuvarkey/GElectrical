@@ -2,10 +2,10 @@
 <!-- Program settings (A11): the legacy pages Defaults, Interface and Paths
      from Python (settings.get / settings.set), with the theme (A13) as
      picture cards on the Interface page: "Dark" stores the legacy dark theme
-     setting. The window style (Adwaita, Breeze, Fluent, the program's own,
-     or matching the desktop) is a list below them, stored as theme_style;
-     the theme cards picture the chosen style. Both apply with Apply. The
-     interface font offers
+     setting. The window style (theme_style: Adwaita, Breeze, Fluent, the
+     program's own, or matching the desktop) is an ordinary field row with
+     readable option names; the theme cards picture the chosen style, also
+     before Apply. Both apply with Apply. The interface font offers
      "System font" (no family, the default). Unavailable fonts are reported
      (A12). The user library folder (C08) opens from the Paths page. The MCP
      page is the MCP server settings (McpPanel, M13); its settings apply with
@@ -17,7 +17,7 @@
     :pages="shownPages"
     :errors="errors"
     :busy="busy"
-    :extra-dirty="choice !== theme.preference.value || styleChoice !== theme.stylePreference.value || mcpDirty"
+    :extra-dirty="choice !== theme.preference.value || mcpDirty"
     :extra-pages="mcpPages"
     :custom-changed="{ MCP: Object.keys(mcpChanges).length }"
     :font-families="settings?.font_families"
@@ -48,26 +48,17 @@
         @refresh-skills="emit('mcp', 'refresh-skills')"
       />
     </template>
-    <template #page-before="{ page }">
+    <template #page-before="{ page, values }">
       <div v-if="page === 'Interface'" class="settings__group" data-testid="theme-choice">
         <span class="settings__label">Theme</span>
         <EuiChoiceCards v-model="choice" :options="options" label="Theme">
           <template #visual="{ option }">
-            <ThemeSketch :theme="option.value as EuiThemePreference" :window-style="shownStyle(styleChoice)" />
+            <ThemeSketch
+              :theme="option.value as EuiThemePreference"
+              :window-style="shownStyle(normalizeThemeStyle(values.theme_style))"
+            />
           </template>
         </EuiChoiceCards>
-      </div>
-      <div v-if="page === 'Interface'" class="settings__row">
-        <label for="settings-style" class="settings__label">Window style</label>
-        <select
-          id="settings-style"
-          v-model="styleChoice"
-          class="eui-input settings__select"
-          data-testid="style-choice"
-          :data-tooltip="styleOptions.find((o) => o.value === styleChoice)?.description"
-        >
-          <option v-for="option in styleOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
       </div>
       <p v-if="page === 'Paths'" class="eui-hint settings__hint">
         Library files placed in this folder replace the bundled files of the same name.
@@ -79,6 +70,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import {
+  normalizeThemeStyle,
   useTheme,
   type EuiThemePreference,
   type EuiThemeStyle,
@@ -136,16 +128,13 @@ const STYLE_NAMES: Record<EuiThemeStyle, string> = {
   breeze: "KDE Plasma",
   fluent: "Windows 11",
 };
-const styleOptions = computed<{ value: EuiThemeStylePreference; label: string; description: string }[]>(() => [
-  {
-    value: "desktop",
-    label: `Match the desktop (${STYLE_NAMES[theme.desktopStyle.value]})`,
-    description: `Look like the desktop you are using (now ${STYLE_NAMES[theme.desktopStyle.value]})`,
-  },
-  { value: "default", label: STYLE_NAMES.default, description: "The program's own look, with an amber accent" },
-  { value: "adwaita", label: STYLE_NAMES.adwaita, description: "Look like GNOME applications (Adwaita)" },
-  { value: "breeze", label: STYLE_NAMES.breeze, description: "Look like KDE Plasma applications (Breeze)" },
-  { value: "fluent", label: STYLE_NAMES.fluent, description: "Look like Windows 11 applications (Fluent)" },
+/** Readable names of the window style values Python stores. */
+const styleOptions = computed<{ value: EuiThemeStylePreference; caption: string }[]>(() => [
+  { value: "desktop", caption: `Match the desktop (${STYLE_NAMES[theme.desktopStyle.value]})` },
+  { value: "default", caption: STYLE_NAMES.default },
+  { value: "adwaita", caption: STYLE_NAMES.adwaita },
+  { value: "breeze", caption: STYLE_NAMES.breeze },
+  { value: "fluent", caption: STYLE_NAMES.fluent },
 ]);
 const pageMeta: Record<string, PageMeta> = {
   Defaults: { icon: "edit", description: "Title block information copied into new projects" },
@@ -153,7 +142,6 @@ const pageMeta: Record<string, PageMeta> = {
   Paths: { icon: "folder", description: "Folders of your own equipment libraries" },
 };
 const choice = ref<EuiThemePreference>(theme.preference.value);
-const styleChoice = ref<EuiThemeStylePreference>(theme.stylePreference.value);
 
 /** The style a card shows: "desktop" shows the desktop's style. */
 function shownStyle(value: EuiThemeStylePreference): EuiThemeStyle {
@@ -165,7 +153,6 @@ watch(
   async (open) => {
     if (!open) return;
     choice.value = theme.preference.value;
-    styleChoice.value = theme.stylePreference.value;
     mcpChanges.value = {};
     if (props.page) {
       await nextTick();
@@ -174,13 +161,21 @@ watch(
   },
 );
 
-/** The dark theme and window style settings are shown as picture cards. */
+/**
+ * The dark theme setting is shown as the theme cards; the window style
+ * stays an ordinary field row, with readable option names.
+ */
 const shownPages = computed(() => {
   if (!props.modelValue || !props.settings) return null;
   const pages = { ...props.settings.pages };
   const ui = pages.Interface;
   if (ui)
-    pages.Interface = { ...ui, fields: ui.fields.filter((f) => f.code !== "dark_mode" && f.code !== "theme_style") };
+    pages.Interface = {
+      ...ui,
+      fields: ui.fields
+        .filter((f) => f.code !== "dark_mode")
+        .map((f) => (f.code === "theme_style" ? { ...f, selection_list: styleOptions.value } : f)),
+    };
   return pages;
 });
 
@@ -190,11 +185,10 @@ function apply(values: PageValues) {
   if (props.settings?.pages.Interface?.values.dark_mode !== dark) {
     out.Interface = { ...(out.Interface ?? {}), dark_mode: dark };
   }
-  if (props.settings?.pages.Interface?.values.theme_style !== styleChoice.value) {
-    out.Interface = { ...(out.Interface ?? {}), theme_style: styleChoice.value };
-  }
   theme.setPreference(choice.value);
-  theme.setStyle(styleChoice.value);
+  // A changed window style applies at once, as the theme does
+  const style = out.Interface?.theme_style;
+  if (style !== undefined) theme.setStyle(normalizeThemeStyle(style));
   emit("apply", out, mcpDirty.value ? { ...mcpChanges.value } : null);
 }
 </script>
@@ -206,20 +200,8 @@ function apply(values: PageValues) {
   gap: var(--eui-space-2);
   margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
 }
-/* Window style list below the theme cards. */
-.settings__row {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-3);
-  margin: var(--eui-space-3) var(--eui-space-6) var(--eui-space-2);
-}
 .settings__label {
   color: var(--eui-text-muted);
-}
-.settings__select {
-  flex: 1;
-  min-width: 0;
-  max-width: 20em;
 }
 .settings__hint {
   margin: var(--eui-space-3) var(--eui-space-6) 0;
