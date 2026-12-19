@@ -633,15 +633,20 @@ def test_library_lnt_fuses_carry_the_catalogue_cut_off_lines(category, item, ipk
     assert sc.ipk(ipk_start[0]*0.9) is None
 
 
-@pytest.mark.parametrize('category, item', [
-    ('ACB - L&T CPOWER', '800A, TM-DN1, CPOWER'),
-    ('ACB - L&T CPOWER', '6300A, MP-SR18G, CPOWER'),
-    ('ACB - Legrand DMX3', '1000A, MP4, DMX3 2500'),
+@pytest.mark.parametrize('category, item, icw', [
+    # L&T C-Power page 6: Icw (1 s) equals Icu for every version
+    ('ACB - L&T CPOWER', '800A, TM-DN1, CPOWER', 50),
+    ('ACB - L&T CPOWER', '2500A, MP-SR18G, CPOWER', 60),
+    ('ACB - L&T CPOWER', '3200A, TM-DN1, CPOWER', 75),
+    ('ACB - L&T CPOWER', '6300A, MP-SR18G, CPOWER', 95),
+    # Legrand DMX3: 50 kA versions of the DMX3 2500/4000, 100 kA DMX3 6300
+    ('ACB - Legrand DMX3', '1000A, MP4, DMX3 2500', 50),
+    ('ACB - Legrand DMX3', '6300A, MP4, DMX3 6300', 100),
 ])
-def test_library_acbs_carry_their_icw(category, item):
+def test_library_acbs_carry_their_icw(category, item, icw):
     cb = _library_pick('element_circuitbreaker', category, item)
     sc = device_sc_data(cb, 0.415)
-    assert sc.icw_ka == 50 and sc.icw_t_s == 1
+    assert sc.icw_ka == icw and sc.icw_t_s == 1
     assert not sc.has_i2t and not sc.has_ipk
 
 
@@ -682,6 +687,20 @@ def test_am_operating_i2t_of_iec_60269_2_table_c():
     assert am_operating_i2t(100, 0.5) == 24*100**2
     assert am_operating_i2t(100, 0.69) == 35*100**2
     assert am_operating_i2t(100, 1.0) is None
+
+
+@pytest.mark.parametrize('un_kv, k', [(0.4, 18), (0.415, 24), (0.69, 35)])
+def test_generic_am_fuse_curve_takes_k_by_rated_voltage(un_kv, k):
+    # Backlog C55: the 0.01 s point of the upper curve is sqrt(K x In2 / 0.01)
+    # with K from IEC 60269-2 Table C for the fuse's rated voltage
+    fuse = new('element_fuse', ref='F1')
+    fuse.set_text_field_value('subtype', 'aM')
+    fuse.set_text_field_value('prot_curve_type', 'aM IEC')
+    fuse.set_text_field_value('In', 100)
+    fuse.set_text_field_value('Un', un_kv)
+    _parameters, curves = fuse.get_line_protection_model()
+    point = [row for row in curves['curve_u'] if row[2] == 0.01][0]
+    assert point[1] == pytest.approx(math.sqrt(k*100**2/0.01))
 
 
 def test_generic_am_fuse_gives_its_maximum_operating_i2t():

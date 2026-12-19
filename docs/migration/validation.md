@@ -3507,3 +3507,20 @@ panel shows it under the network's row. Display only: no result changes.
 - No sample or test project has a generic aM fuse or a library fuse or
   ACB picked after this change (projects keep their stored curve data),
   so no baseline value moves from this follow-up.
+
+## 2026-12-19 — ACB Icw per version, generic aM curve K (ADR 0059, follow-up)
+
+- L&T C-Power: the technical data sheet (catalogue page 6, read at
+  250 dpi) gives Icw (0.5 s and 1 s) equal to Icu at 380/415/500 V in
+  every column (400-6300 A, versions E, S1, C, D, H, H1, H2). The library
+  rows' Icu (50/60/75/95 kA) therefore sets their Icw; rows now point at
+  per-Icw copies of `dn1.json` and `sr18.json`. Legrand DMX3 6300 rows
+  (Icu 100 kA) now get Icw 100 kA. Before: 50 kA for every row.
+  `tests/engine/test_selectivity.py` checks six rows.
+- Generic aM curve (backlog C55, owner approved): the 0.01 s point now
+  takes K by rated voltage. 100 A fuse, 0.01 s current before/after:
+  400 V 4.24/4.24 kA, 415 V 4.24/4.90 kA, 690 V 4.24/5.92 kA. Test:
+  `test_generic_am_fuse_curve_takes_k_by_rated_voltage` (fails on the
+  old code at 415 and 690 V). No sample or test project has a generic aM
+  fuse or picks a library ACB after this change, so no baseline value
+  moves.

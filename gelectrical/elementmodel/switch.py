@@ -603,11 +603,11 @@ Adds a fuse element used for the protection of circuit elements.
                         i_nf = 4
                         i_f = 6.3
                         t_conv = gg_conv_times[In]
-                        # Un is in kV, so this always takes K = 18; IEC 60269-2
-                        # Table C gives 24 at 415 V. Kept as it is: fixing it
-                        # moves the curve and needs approval (backlog C55).
-                        # The let-through data uses the corrected K.
-                        i2t_max_0_01 = 18*In**2 if Un < 400 else (24*In**2 if Un <= 500 else 35*In**2)
+                        # 0.01 s point: the IEC 60269-2 Table C maximum operating
+                        # I2t, K x In2 with K by rated voltage (Un is in kV). Above
+                        # 690 V the table has no row; the highest one (K = 35) is
+                        # kept there, as before.
+                        i2t_max_0_01 = am_operating_i2t(In, Un) or 35*In**2
                         i_max_0_01 = math.sqrt(i2t_max_0_01/0.01)
                         u_points = [(In*i_f, t_conv*3600),
                                     (6.3*In, 60),

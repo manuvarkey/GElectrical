@@ -251,7 +251,7 @@
   },
   "let_through": {
     "version": 1,
-    "source": "L&T C-Power ACB catalogue, technical data: Icw 1 s at 415 V; lowest of the versions the library rows can be (50 kA versions), the safe side for selectivity",
+    "source": "L&T C-Power ACB catalogue, page 6 (technical data sheet): Icw 1 s at 415 V of the 50 kA versions (Icw equals Icu for every version)",
     "limiting": false,
     "icw": {
       "ka": 50,

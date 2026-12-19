@@ -203,10 +203,15 @@ rows yet.
     chart is chosen by rating only, so the HN rows now use
     `fuse_lnt/params_HN.json`. The HN chart's "600 A" label is the 400 A
     line (it lies between 500 A and 315 A; there is no 600 A fuse).
-  - L&T C-Power and Legrand DMX3 ACBs: Icw 50 kA for 1 s at 415 V, the
-    lowest of the versions the library rows can be (one curve file serves
-    every frame and version), by `tools/standards/let_through_acb.py`.
-    Icw only lowers Is, so the lowest value is the safe side.
+  - L&T C-Power and Legrand DMX3 ACBs: Icw for 1 s at 415 V, by
+    `tools/standards/let_through_acb.py`. The rows do not name the
+    version but their Icu does: on the C-Power technical data sheet
+    (page 6) Icw (1 s) equals Icu for every version, so the C-Power rows
+    get 50, 60, 75 or 95 kA; the DMX3 2500/4000 rows (50 kA versions)
+    get 50 kA and the DMX3 6300 rows 100 kA. One curve file serves a
+    range, so the rows point at one copy per Icw value (`*_icw60.json`
+    and so on; the original files keep the 50 kA rows). Until 2026-12-19
+    every row had the lowest value, 50 kA.
   - No usable data: L&T DSINE MCCBs (no let-through charts; category A,
     no Icw); L&T and Legrand DX3 MCBs (stated as energy class 3 only, no
     I²t chart); Legrand DPX3 thermal-magnetic (no chart in the catalogues
@@ -231,9 +236,16 @@ rows yet.
   I²t (K × In², K = 18 up to 400 V, 24 up to 500 V, 35 up to 690 V) from
   √(K × In² / 0.01 s) up to the breaking capacity. No generic circuit
   breaker data: the only standard values that would apply are the
-  EN 60898-1 energy classes (see above). The generic aM time-current
-  curve compares Un in kV with 400 V and so always takes K = 18 for its
-  0.01 s point; left as it is (backlog C55).
+  EN 60898-1 energy classes (see above).
+- Generic aM time-current curve (current, corrected 2026-12-19 with the
+  owner's approval, backlog C55): the 0.01 s point of the upper curve is
+  √(K × In² / 0.01 s) with K from IEC 60269-2 Table C for the fuse's
+  rated voltage (the same `am_operating_i2t` as the let-through data;
+  above 690 V, where the table has no row, K = 35 as before). Before,
+  Un in kV was compared with 400 V, so K was always 18. Before/after,
+  100 A fuse: 400 V 4.24 kA / 4.24 kA (unchanged); 415 V 4.24 kA /
+  4.90 kA; 690 V 4.24 kA / 5.92 kA. No sample or test project has a
+  generic aM fuse, so no baseline value moves.
 - The short-time delay case without `icw` ("never total on the delay
   alone") is not implemented: GElectrical cannot yet tell a short-time
   delay from the curve alone. Recorded in the backlog.

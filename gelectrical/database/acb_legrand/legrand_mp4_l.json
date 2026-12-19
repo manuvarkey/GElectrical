@@ -440,7 +440,7 @@
   },
   "let_through": {
     "version": 1,
-    "source": "Legrand DMX3 catalogue, technical characteristics: Icw 1 s at 415 V; lowest of the versions the library rows can be (50 kA versions), the safe side for selectivity",
+    "source": "Legrand DMX3 catalogue, technical characteristics: Icw 1 s at 415 V of the 50 kA versions",
     "limiting": false,
     "icw": {
       "ka": 50,
