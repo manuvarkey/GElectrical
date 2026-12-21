@@ -71,7 +71,7 @@ return nodes are joined is written three times (`_earth_floating_parts`,
 **F6. Migration works, but the chain is spread out.** The page and element
 loop is written 5 times in `migrations.py`. The order of steps and the
 version tests are in `ProjectModel.set_model`. Clipboard text skips
-migration (C46, C66).
+migration (C46, C66); the owner leaves this as it is (D4).
 
 **F7. Large functions.** `run_powerflow_timeseries` is 746 lines,
 `run_powerflow` 400, `LTCableIEC.calculate_parameters` 329. The diversity
@@ -161,6 +161,23 @@ topology.zone_of(gnode)
 `role` names what F2 leaves unsaid: `NEAREST` (as the rules now),
 `LINE_CURVE` (as selectivity now), `RCD`. Each caller keeps its present
 role, so nothing moves, but the difference becomes visible.
+
+**Connectivity is shared, not duplicated.** `NetworkModel` stays the only
+owner of the elements, node mapping and graphs. The proposed objects hold a
+reference to the topology and keep only node numbers, element keys and
+their own results.
+
+| Data | Owner | Other objects |
+| --- | --- | --- |
+| Elements, element to node mapping, both graphs | `NetworkModel` | Read by reference |
+| Answers: sides, devices above, busbars, zones | `NetworkTopology`, remembered | Read by reference |
+| Zones cut at transformers, or also at devices with a curve | `NetworkTopology`, one stored result per kind of cut | Read by reference; today each caller copies the graph and cuts it |
+| Return conductor layers of a zone | `ZoneModel` | Its own data: protective conductors run through open switches, so these are other connections than the phase graph. Built from the shared mapping |
+| Earth networks and links | `EarthModel` | Read by reference |
+| pandapower tables | `PandaPowerModel` | A separate copy in the solver's format, as today |
+
+Remembered answers are derived data. They are dropped with the topology
+when the graph is built again, and are never saved or edited.
 
 - **Gain:** one definition per question; removes `_sides`,
   `_upstream_devices`, `get_check_nodes` and five `busbar_at` copies.
@@ -275,14 +292,12 @@ loading and `finish_loaded(project, version)` after it.
 it is not only migration code.
 
 - **Gain:** order and versions readable in one table; five copies of the
-  loop become one; a new step is one function and one row. Clipboard text
-  could run the `ELEMENT` steps that look only at stored data, which would
-  fix C46 and C66 (owner decision D4).
+  loop become one; a new step is one function and one row.
 - **Risk:** low. Order matters and must be fixed by a test. No old step may
   be dropped: every released file must keep loading.
 - **Steps:** add the walk and registry around the present functions; move
   the calls out of `set_model`; compare the loaded model of every sample,
-  test and older-version file before and after; then the clipboard.
+  test and older-version file before and after.
 
 ### P5. Rules with named inputs
 
@@ -457,7 +472,7 @@ needs before and after values and approval.
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | Yes. It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
 | D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | Yes, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
 | D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | Yes, after P5 |
-| D4 | Run migrations on elements inserted with Paste (C46, C66)? Matters only when they were copied in an older GElectrical version and pasted into a newer one: fields added since then take the default for new elements, not the older meaning | Yes, with P4 |
+| D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5 | Use the generic zone model for the grid bus and the open return conductor? | Later, each with its own ADR |
 
 ## Order
