@@ -1,6 +1,7 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
@@ -25,7 +26,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 22,
+  "added": 23,
   "changed": 0,
   "removed": 1
  },

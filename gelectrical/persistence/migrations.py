@@ -384,6 +384,9 @@ ELEMENT_V0_VALUES = {
     'element_grid': {
         'rx_min': (0, 'float'),
         'r0x0_min': (0, 'float'),
+        # Stored grids had no clearing time: 0 (not given) keeps the
+        # maximum disconnection time they were checked with (ADR 0064)
+        'fault_clear_time': (0, 'float'),
     },
     'element_staticgenerator': {
         'k': (0.1, 'float'),

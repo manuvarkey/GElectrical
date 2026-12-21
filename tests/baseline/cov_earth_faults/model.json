@@ -1038,6 +1038,22 @@
        "unit": "",
        "value": "Default"
       },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
+      },
       "head_earthing": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -5156,6 +5172,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,
@@ -10108,6 +10140,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,
@@ -18873,6 +18921,22 @@
        "unit": "",
        "value": "Default"
       },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
+      },
       "head_earthing": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -26715,6 +26779,22 @@
        "unit": "",
        "value": "Default"
       },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
+      },
       "head_earthing": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -33977,6 +34057,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,

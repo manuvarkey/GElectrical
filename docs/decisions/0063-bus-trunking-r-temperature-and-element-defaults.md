@@ -53,6 +53,7 @@
 | | Temperature of R values | (none, 20 °C) | 40 °C | catalogue |
 | | Width W, Height H | 0, 0 mm | 50, 100 mm | owner |
 | External grid | R/X min, R0/X0 min | 0, 0 | 0.1, 0.1 | R/X = 0 is not physical; same as the max case |
+| External grid | Earth fault clearing time (new field, ADR 0064) | — (stored: 0, not given) | 3 s | Conservative utility backup clearing time; no standard default |
 | Static generator 3ph and 1ph | k | 0.1 | 1.2 | pandapower uses k as Isc/In (`shortcircuit/currents.py`: I = k·Sn); 0.1 gave a fault contribution of a tenth of the rated current. 1.2 is typical of inverters (owner confirmed 2026-12-21) |
 
 The static generator caption *In/Isc* is corrected to *Isc/In*, and its

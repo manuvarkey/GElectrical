@@ -23,7 +23,7 @@ def _electrode(r):
     return {'earth_electrode': 'Local electrode', 'r_electrode': r} if r else {}
 
 
-def _project(tmp_path, return_conductor='Connected at both ends', lv_board_electrode=0, transformer=None):
+def _project(tmp_path, return_conductor='Connected at both ends', lv_board_electrode=0, transformer=None, grid=None):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -35,7 +35,7 @@ def _project(tmp_path, return_conductor='Connected at both ends', lv_board_elect
         runtime.call('project.new')
         b = Builder(runtime)
         b.chain((96, 40), [
-            ('element_grid', dict(ref='G1', neutral_earthing='Electrode', rb_ohm=RB)),
+            ('element_grid', dict(dict(ref='G1', neutral_earthing='Electrode', rb_ohm=RB), **(grid or {}))),
             ('element_busbar', dict(ref='B1', n_btm=1)),
             ('element_line_custom', dict(ref='W1', laying_type=TREFOIL, conductor_material='Copper',
                                          conductor_cross_section=240, dims_dia=18.4, dims_d=0.045,
@@ -115,12 +115,15 @@ def test_epr_rules(tmp_path):
     network, refs, node, messages = _run(model)
     checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
               for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
-    # No protective device upstream: maximum disconnection time (5 s); UE
-    # permissible is UTp, no touch voltage measures assumed (ADR 0062), on
-    # the electrode holder and the busbar
+    # No protective device upstream: the earth fault clearing time of the
+    # grid (3 s for a new grid, ADR 0064); UE permissible is UTp, no touch
+    # voltage measures assumed (ADR 0062), on the electrode holder and the
+    # busbar, with the time it is read for
     voltage, limit, t_f = checks[('E-14', 'T1')]
-    assert t_f == 5
-    assert limit == pytest.approx(standards.permissible_touch_voltage(5))
+    assert t_f == 3
+    assert node('B2')['ue_limit_t_s']['value'] == 3
+    assert node('B2')['ue_limit_basis']['value'].endswith('no protective device upstream, clearing time of grid G1')
+    assert limit == pytest.approx(standards.permissible_touch_voltage(3))
     assert checks[('E-14', 'B2')] == checks[('E-14', 'T1')]
     assert node('B2')['ue_limit_v']['value'] == pytest.approx(limit)
     epr = max(node('B2')['epr_v']['value'], node('B2').get('epr_received_v', {'value': 0})['value'])
@@ -182,16 +185,17 @@ def test_stress_voltage_rule(tmp_path):
         model = _project(tmp_path / str(len(runs)), **kwargs)
         network, refs, node, messages = _run(model)
         checks = {network.base_elements[ekey].fields['ref']['value']: (inside, us)
-                  for ekey, _gnode, inside, _uf, us in earthingrules.board_checks(network.earthing)}
+                  for ekey, _gnode, inside, _uf, us in earthingrules.board_checks(network.earthing)
+                  if ekey is not None}
         b2 = node('B2')
         epr = max(b2['epr_v']['value'], b2.get('epr_received_v', {'value': 0})['value'])
         return checks, epr, messages, node
 
     checks, _epr, messages, node = stress()
     assert checks['B3'][0] and not checks['B4'][0]
-    (u_1, limit, t_f), (u_2, _limit, _t_f) = checks['B3'][1], checks['B4'][1]
+    (u_1, limit, t_f, _basis), (u_2, _limit, _t_f, _basis2) = checks['B3'][1], checks['B4'][1]
     assert (u_1, u_2) == (pytest.approx(u0), pytest.approx(u0))
-    assert t_f == 5
+    assert t_f == 3
     assert limit == pytest.approx(u0 + 1200)
     assert _status(messages, earthingrules.E22, 'B3') == 'Passed'
     assert _status(messages, earthingrules.E22, 'B4') == 'Passed'
@@ -207,17 +211,20 @@ def test_stress_voltage_rule(tmp_path):
 
 
 def test_transformer_results(tmp_path):
-    """U1, U1/U2 permissible and the HV share on the transformer, as on
-    its substation busbar; no Uf or UTp there, each board shows its own
-    (ADR 0062); no HV share on the LV nodes; UE and IE shown where
-    applicable, 0 included"""
+    """The transformer shows only the HV share of an LV fault; U1 and
+    U1/U2 permissible are on its LV node and substation busbar, each limit
+    with its fault duration (ADR 0064); no HV share on the LV nodes; UE
+    and IE shown where applicable, 0 included"""
     network, refs, node, _ = _run(_project(tmp_path, lv_board_electrode=10))
     res = network.base_elements[refs['T1']].res_fields
-    assert not {'uf_v', 'u_tp_v', 'u2_v'} & set(res)
-    assert res['u1_v']['value'] == pytest.approx(node('B3')['u1_v']['value'])
-    assert res['u12_limit_v']['value'] == pytest.approx(node('B3')['u12_limit_v']['value'])
-    assert res['u1_v']['tooltip']
+    assert not {'uf_v', 'u_tp_v', 'u2_v', 'u1_v', 'u12_limit_v'} & set(res)
     assert res['lg_hv_factor']['value'] == pytest.approx(3**-0.5)
+    lv_node = network.element_nodes(refs['T1'])[1]
+    lv = network.earthing.node_results[lv_node]
+    assert lv['u1_v']['value'] == pytest.approx(node('B3')['u1_v']['value'])
+    assert lv['u12_limit_v']['value'] == pytest.approx(node('B3')['u12_limit_v']['value'])
+    assert node('B3')['u12_limit_t_s']['value'] == node('B2')['ue_limit_t_s']['value']
+    assert node('B3')['u12_limit_basis']['caption'] == 'tF basis (U1/U2 permissible)'
     b3 = node('B3')
     assert 'lg_hv_factor' not in b3
     # UE, IE and r are HV results; the LV substation board shows U1 only
@@ -251,3 +258,44 @@ def test_grid_bus_earth_fault_returns_through_the_grid_neutral_earth(tmp_path, s
     # The whole fault current flows through RB: UE = Ik1*RB
     assert b1['epr_v']['value'] == pytest.approx(i_k1*1000*RB, rel=1e-3)
     assert b1['ue_limit_v']['value'] > 0
+
+
+@pytest.mark.parametrize('clear_time', [0, 0.5])
+def test_grid_clearing_time_sets_the_hv_fault_duration(tmp_path, clear_time):
+    """ADR 0064: with no protective device upstream, an HV fault lasts the
+    grid's earth fault clearing time; 0 (not given, as in stored projects)
+    falls back to the maximum disconnection time of the rules check"""
+    from gelectrical.core import standards
+    network, refs, node, _ = _run(_project(tmp_path, grid=dict(fault_clear_time=clear_time)))
+    b2 = node('B2')
+    expected = clear_time or 5
+    assert b2['ue_limit_t_s']['value'] == expected
+    assert b2['ue_limit_v']['value'] == pytest.approx(standards.permissible_touch_voltage(expected))
+    basis = b2['ue_limit_basis']['value']
+    assert basis.startswith('Earth fault at B2')
+    assert basis.endswith('clearing time of grid G1' if clear_time else 'maximum disconnection time')
+    # The LV limits read for the same fault show the same time
+    assert node('B3')['u12_limit_t_s']['value'] == expected
+
+
+def test_disconnection_time_of_lines_and_loads(tmp_path):
+    """ADR 0064: the disconnection time is the upstream device's clearing
+    time at Ik min, as rules P-01 and P-02 take it, shown with the limit"""
+    from gelectrical.model.earthing import device_model
+    model = _project(tmp_path)
+    network, refs, node, messages = _run(model)
+    protection = network.protection_data
+    for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
+        res = network.base_elements[refs[line]].res_fields
+        i_ka = protection.disconnection_ik_min(refs[line])
+        expected = max(device_model(network.base_elements[refs[device]]).get_time(i_ka*1000))
+        assert res['disc_time']['value'] == pytest.approx(expected)
+        assert res['disc_time_from']['value'] == 'Ik min %.3f kA, cleared by %s' % (i_ka, device)
+        rule = earthingrules_disc(line)
+        passed = res['disc_time']['value'] < res['disc_time_limit']['value']
+        assert _status(messages, rule, line) == ('Passed' if passed else 'Failed')
+
+
+def earthingrules_disc(ref):
+    from gelectrical.model import rulescheck
+    return rulescheck.DISC_LOAD if ref.startswith('X') else rulescheck.DISC_LINE

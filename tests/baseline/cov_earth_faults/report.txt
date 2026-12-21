@@ -676,18 +676,21 @@ G1 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G1 (ideal)
 G10 - External Grid
@@ -734,18 +737,21 @@ G10 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G10 (ideal)
 G12 - External Grid
@@ -792,18 +798,21 @@ G12 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G12 (ideal)
 G2 - External Grid
@@ -850,18 +859,21 @@ G2 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G2 (ideal)
 G21 - Generator
@@ -1055,18 +1067,21 @@ G4 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G4 (ideal)
 G7 - External Grid
@@ -1113,18 +1128,21 @@ G7 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G7 (ideal)
 Q1 - Circuit Breaker
@@ -5251,6 +5269,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at G1, 26.24 kA: no protective device upstream, maximum disconnection time
 10 - Network Node
 | Sl.No.
 | Description
@@ -5319,6 +5343,18 @@ Analysis results
 | 10
 | Isc (L-G, min)
 | 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 12 - Network Node
 | Sl.No.
 | Description
@@ -5433,6 +5469,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 15 - Network Node
 | Sl.No.
 | Description
@@ -5473,6 +5515,18 @@ Analysis results
 | 12
 | IT exposed parts
 | Interconnected
+| 13
+| U1
+| 415.0 V
+| 14
+| U1/U2 permissible
+| 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 16 - Network Node
 | Sl.No.
 | Description
@@ -5553,6 +5607,18 @@ Analysis results
 | 12
 | IT exposed parts
 | Interconnected
+| 13
+| U1
+| 415.0 V
+| 14
+| U1/U2 permissible
+| 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 18 - Network Node
 | Sl.No.
 | Description
@@ -5639,6 +5705,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at T10, 26.24 kA: no protective device upstream, maximum disconnection time
 2 - Network Node
 | Sl.No.
 | Description
@@ -5670,6 +5742,18 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 21.45 kA
+| 10
+| U1
+| 240.0 V
+| 11
+| U1/U2 permissible
+| 1440.0 V
+| 12
+| tF (U1/U2 permissible)
+| 5 s
+| 13
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 20 - Network Node
 | Sl.No.
 | Description
@@ -5710,6 +5794,18 @@ Analysis results
 | 12
 | IT exposed parts
 | Interconnected
+| 13
+| U1
+| 415.0 V
+| 14
+| U1/U2 permissible
+| 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 21 - Network Node
 | Sl.No.
 | Description
@@ -5858,6 +5954,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at T12, 26.24 kA: no protective device upstream, maximum disconnection time
 25 - Network Node
 | Sl.No.
 | Description
@@ -5892,6 +5994,18 @@ Analysis results
 | 10
 | Isc (L-G, min)
 | 0.0 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 26 - Network Node
 | Sl.No.
 | Description
@@ -6031,6 +6145,12 @@ Analysis results
 | 11
 | U1/U2 permissible
 | 1440.0 V
+| 12
+| tF (U1/U2 permissible)
+| 5 s
+| 13
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 3 - Network Node
 | Sl.No.
 | Description
@@ -6099,6 +6219,12 @@ Analysis results
 | 11
 | U1/U2 permissible
 | 1440.0 V
+| 12
+| tF (U1/U2 permissible)
+| 5 s
+| 13
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 31 - Network Node
 | Sl.No.
 | Description
@@ -6137,11 +6263,23 @@ Analysis results
 | UTp
 | 76.0 V
 | 12
+| tF (UTp)
+| 5 s
+| 13
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 14
 | U2
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
+| 16
+| tF (U1/U2 permissible)
+| 5 s
+| 17
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 32 - Network Node
 | Sl.No.
 | Description
@@ -6182,6 +6320,12 @@ Analysis results
 | 12
 | U1/U2 permissible
 | 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 33 - Network Node
 | Sl.No.
 | Description
@@ -6223,11 +6367,23 @@ Analysis results
 | UTp
 | 76.0 V
 | 13
+| tF (UTp)
+| 5 s
+| 14
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 15
 | U2
 | 240.0 V
-| 14
+| 16
 | U1/U2 permissible
 | 1440.0 V
+| 17
+| tF (U1/U2 permissible)
+| 5 s
+| 18
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 34 - Network Node
 | Sl.No.
 | Description
@@ -6269,11 +6425,23 @@ Analysis results
 | UTp
 | 76.0 V
 | 13
+| tF (UTp)
+| 5 s
+| 14
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 15
 | U2
 | 240.0 V
-| 14
+| 16
 | U1/U2 permissible
 | 1440.0 V
+| 17
+| tF (U1/U2 permissible)
+| 5 s
+| 18
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 35 - Network Node
 | Sl.No.
 | Description
@@ -6320,6 +6488,12 @@ Analysis results
 | 14
 | U1/U2 permissible
 | 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 36 - Network Node
 | Sl.No.
 | Description
@@ -6367,11 +6541,23 @@ Analysis results
 | UTp
 | 76.0 V
 | 15
+| tF (UTp)
+| 5 s
+| 16
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 17
 | U2
 | 415.0 V
-| 16
+| 18
 | U1/U2 permissible
 | 1615.0 V
+| 19
+| tF (U1/U2 permissible)
+| 5 s
+| 20
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 37 - Network Node
 | Sl.No.
 | Description
@@ -6419,11 +6605,23 @@ Analysis results
 | UTp
 | 76.0 V
 | 15
+| tF (UTp)
+| 5 s
+| 16
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 17
 | U2
 | 415.0 V
-| 16
+| 18
 | U1/U2 permissible
 | 1615.0 V
+| 19
+| tF (U1/U2 permissible)
+| 5 s
+| 20
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 38 - Network Node
 | Sl.No.
 | Description
@@ -6470,6 +6668,12 @@ Analysis results
 | 14
 | U1/U2 permissible
 | 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 39 - Network Node
 | Sl.No.
 | Description
@@ -6547,6 +6751,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at G2, 26.24 kA: no protective device upstream, maximum disconnection time
 40 - Network Node
 | Sl.No.
 | Description
@@ -6587,6 +6797,12 @@ Analysis results
 | 12
 | U1/U2 permissible
 | 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 41 - Network Node
 | Sl.No.
 | Description
@@ -6652,6 +6868,18 @@ Analysis results
 | 9
 | Isc (L-G, min)
 | 21.45 kA
+| 10
+| U1
+| 240.0 V
+| 11
+| U1/U2 permissible
+| 1440.0 V
+| 12
+| tF (U1/U2 permissible)
+| 5 s
+| 13
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 6 - Network Node
 | Sl.No.
 | Description
@@ -6729,6 +6957,12 @@ Analysis results
 | 14
 | UE permissible
 | 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 8 - Network Node
 | Sl.No.
 | Description
@@ -6763,6 +6997,18 @@ Analysis results
 | 10
 | Isc (L-G, min)
 | 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 9 - Network Node
 | Sl.No.
 | Description
@@ -6837,6 +7083,12 @@ B1 - Bus Bar
 | 12
 | U1/U2 permissible
 | 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B10 - Bus Bar
 | Sl.No.
 | Description
@@ -6895,6 +7147,12 @@ B10 - Bus Bar
 | 18
 | U1/U2 permissible
 | 1615.0 V
+| 19
+| tF (U1/U2 permissible)
+| 5 s
+| 20
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B11 - Bus Bar
 | Sl.No.
 | Description
@@ -6972,6 +7230,12 @@ B12 - Bus Bar
 | 13
 | U1/U2 permissible
 | 1440.0 V
+| 14
+| tF (U1/U2 permissible)
+| 5 s
+| 15
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B13 - Bus Bar
 | Sl.No.
 | Description
@@ -7049,6 +7313,12 @@ B2 - Bus Bar
 | 12
 | U1/U2 permissible
 | 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -7090,11 +7360,23 @@ B3 - Bus Bar
 | UTp
 | 76.0 V
 | 13
+| tF (UTp)
+| 5 s
+| 14
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 15
 | U2
 | 240.0 V
-| 14
+| 16
 | U1/U2 permissible
 | 1440.0 V
+| 17
+| tF (U1/U2 permissible)
+| 5 s
+| 18
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -7138,6 +7420,12 @@ B4 - Bus Bar
 | 13
 | U1/U2 permissible
 | 1440.0 V
+| 14
+| tF (U1/U2 permissible)
+| 5 s
+| 15
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -7182,11 +7470,23 @@ B5 - Bus Bar
 | UTp
 | 76.0 V
 | 14
+| tF (UTp)
+| 5 s
+| 15
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 16
 | U2
 | 240.0 V
-| 15
+| 17
 | U1/U2 permissible
 | 1440.0 V
+| 18
+| tF (U1/U2 permissible)
+| 5 s
+| 19
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B6 - Bus Bar
 | Sl.No.
 | Description
@@ -7231,11 +7531,23 @@ B6 - Bus Bar
 | UTp
 | 76.0 V
 | 14
+| tF (UTp)
+| 5 s
+| 15
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 16
 | U2
 | 240.0 V
-| 15
+| 17
 | U1/U2 permissible
 | 1440.0 V
+| 18
+| tF (U1/U2 permissible)
+| 5 s
+| 19
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B7 - Bus Bar
 | Sl.No.
 | Description
@@ -7291,6 +7603,12 @@ B7 - Bus Bar
 | 17
 | U1/U2 permissible
 | 1615.0 V
+| 18
+| tF (U1/U2 permissible)
+| 5 s
+| 19
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B8 - Bus Bar
 | Sl.No.
 | Description
@@ -7347,11 +7665,23 @@ B8 - Bus Bar
 | UTp
 | 76.0 V
 | 18
+| tF (UTp)
+| 5 s
+| 19
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 20
 | U2
 | 415.0 V
-| 19
+| 21
 | U1/U2 permissible
 | 1615.0 V
+| 22
+| tF (U1/U2 permissible)
+| 5 s
+| 23
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B9 - Bus Bar
 | Sl.No.
 | Description
@@ -7408,11 +7738,23 @@ B9 - Bus Bar
 | UTp
 | 76.0 V
 | 18
+| tF (UTp)
+| 5 s
+| 19
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 20
 | U2
 | 415.0 V
-| 19
+| 21
 | U1/U2 permissible
 | 1615.0 V
+| 22
+| tF (U1/U2 permissible)
+| 5 s
+| 23
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 G1 - External Grid
 | Sl.No.
 | Description
@@ -7912,12 +8254,6 @@ T1 - Transformer
 | Earthing system
 | TN-C
 | 6
-| U1
-| 240.0 V
-| 7
-| U1/U2 permissible
-| 1440.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 T10 - Transformer
@@ -7940,12 +8276,6 @@ T10 - Transformer
 | Earthing system
 | IT
 | 6
-| U1
-| 415.0 V
-| 7
-| U1/U2 permissible
-| 1615.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 T12 - Transformer
@@ -7968,12 +8298,6 @@ T12 - Transformer
 | Earthing system
 | TN-S
 | 6
-| U1
-| 240.0 V
-| 7
-| U1/U2 permissible
-| 1440.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 T2 - Transformer
@@ -7996,12 +8320,6 @@ T2 - Transformer
 | Earthing system
 | TN-S
 | 6
-| U1
-| 240.0 V
-| 7
-| U1/U2 permissible
-| 1440.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 T4 - Transformer
@@ -8024,12 +8342,6 @@ T4 - Transformer
 | Earthing system
 | TT
 | 6
-| U1
-| 240.0 V
-| 7
-| U1/U2 permissible
-| 1440.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 T7 - Transformer
@@ -8052,12 +8364,6 @@ T7 - Transformer
 | Earthing system
 | IT
 | 6
-| U1
-| 415.0 V
-| 7
-| U1/U2 permissible
-| 1615.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 W1 - LV Cable (IEC)
@@ -8095,8 +8401,14 @@ W1 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 12
+| Disconnection time
+| 0.04 s
+| 13
+| Disconnection time from
+| Ik min 0.523 kA, cleared by Q1
 W10 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8132,8 +8444,11 @@ W10 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 12
+| Disconnection time from
+| No fault current found for the check
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8169,8 +8484,14 @@ W2 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, distribution circuit, In 32 A: distribution time
+| 12
+| Disconnection time
+| 0.01 s
+| 13
+| Disconnection time from
+| Ik min 1.296 kA, cleared by Q2
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8206,8 +8527,11 @@ W3 - LV Cable (IEC)
 | Disconnection time limit
 | 1 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TT, distribution circuit, In 32 A: distribution time
+| 12
+| Disconnection time from
+| Ik min 0.001 kA: below the curve of Q4, not disconnected
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8243,8 +8567,11 @@ W4 - LV Cable (IEC)
 | Disconnection time limit
 | 1 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TT, distribution circuit, In 32 A: distribution time
+| 12
+| Disconnection time from
+| No fault current found for the check
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8280,7 +8607,7 @@ W5 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | IT, TN times (411.6.4 a), distribution circuit, In 32 A: distribution time
 W6 - LV Cable (IEC)
 | Sl.No.
@@ -8317,7 +8644,7 @@ W6 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | IT, TN times (411.6.4 a), distribution circuit, In 32 A: distribution time
 W7 - LV Cable (IEC)
 | Sl.No.
@@ -8354,7 +8681,7 @@ W7 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, IT, TN times (411.6.4 a), U0 240 V, final circuit, socket outlets, In 32 A
 W8 - LV Cable (IEC)
 | Sl.No.
@@ -8391,8 +8718,11 @@ W8 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 12
+| Disconnection time from
+| Ik min 0.003 kA: below the curve of Q15, not disconnected
 W9 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -8428,8 +8758,11 @@ W9 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 12
+| Disconnection time from
+| No fault current found for the check
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -8450,8 +8783,14 @@ X1 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time
+| 0.04 s
+| 8
+| Disconnection time from
+| Ik min 0.523 kA, cleared by Q1
 X10 - Load 3ph
 | Sl.No.
 | Description
@@ -8472,8 +8811,11 @@ X10 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time from
+| No fault current found for the check
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -8494,8 +8836,14 @@ X2 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time
+| 0.01 s
+| 8
+| Disconnection time from
+| Ik min 1.296 kA, cleared by Q3
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -8516,8 +8864,11 @@ X3 - Load 3ph
 | Disconnection time limit
 | 0.2 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TT, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time from
+| Ik min 0.001 kA: below the curve of Q6, not disconnected
 X4 - Load 3ph
 | Sl.No.
 | Description
@@ -8538,8 +8889,11 @@ X4 - Load 3ph
 | Disconnection time limit
 | 0.2 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TT, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time from
+| No fault current found for the check
 X5 - Load 3ph
 | Sl.No.
 | Description
@@ -8560,7 +8914,7 @@ X5 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, IT, TN times (411.6.4 a), U0 240 V, final circuit, socket outlets, In 16 A
 X6 - Load 3ph
 | Sl.No.
@@ -8582,7 +8936,7 @@ X6 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, IT, TN times (411.6.4 a), U0 240 V, final circuit, socket outlets, In 16 A
 X7 - Load 3ph
 | Sl.No.
@@ -8604,7 +8958,7 @@ X7 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, IT, TN times (411.6.4 a), U0 240 V, final circuit, socket outlets, In 32 A
 X8 - Load 3ph
 | Sl.No.
@@ -8626,8 +8980,11 @@ X8 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time from
+| Ik min 0.003 kA: below the curve of Q15, not disconnected
 X9 - Load 3ph
 | Sl.No.
 | Description
@@ -8648,5 +9005,8 @@ X9 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
+| 7
+| Disconnection time from
+| No fault current found for the check

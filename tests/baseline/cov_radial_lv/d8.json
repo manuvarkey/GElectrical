@@ -1,5 +1,6 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/r_temp_degree",
   "/pages/proj_drawing_page_0.json/1/elements/14/fields/r_temp_degree",
   "/proj_fields/Rules Check/check_earthing",
@@ -11,7 +12,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 8,
+  "added": 9,
   "changed": 0,
   "removed": 24
  },

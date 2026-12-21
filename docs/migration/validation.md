@@ -3680,3 +3680,55 @@ Checks after the update:
   this change does not touch) and the help link (gelectrical.readthedocs.io
   blocked here). The two result workflows that failed before now pass.
 - Frontend checks as in the entry above (no frontend change since).
+
+## 2026-12-21 — Fault durations with each limit, grid earth fault clearing time, disconnection time, U1 on the LV node (ADR 0064, branch `claude/great-clarke-m466fp`)
+
+Owner request and approval of the baseline update for the added and
+moved results (2026-12-21).
+
+- Grid *Earth fault clearing time* (`fault_clear_time`): 3 s on new
+  grids, 0 (not given) on stored grids by migration. All 30 grids of the
+  baseline projects load with 0, so their fault durations are unchanged.
+- Fault duration order (`EarthingModel.fault_duration`): device drawn
+  upstream, then the grid's clearing time in the fault node's zone, then
+  the maximum disconnection time. Checked by
+  `test_grid_clearing_time_sets_the_hv_fault_duration`: 0 → 5 s, 0.5 s →
+  0.5 s and UTp(0.5 s); in the MV test project a new grid gives 3 s
+  (UTp 77 V against 76 V at 5 s).
+- tF and its basis next to UE permissible, UTp and U1/U2 permissible
+  (`ue_limit_t_s`/`_basis`, `u_tp_t_s`/`_basis`, `u12_limit_t_s`/`_basis`).
+  Example, sample.gepro: T1 HV node *Earth fault at T1, 2.99 kA, cleared
+  by Q1* (0.01 s); grid bus G1 *Earth fault at G1, …: no protective
+  device upstream, maximum disconnection time* (5 s).
+- U1 and U1/U2 permissible on every LV node inside the substation, with or
+  without a busbar; none on the transformer. sample.gepro: T1's LV node
+  (no busbar drawn) now shows them; before, only T1 did.
+- Disconnection time (`disc_time`, `disc_time_from`) on lines and loads.
+  Checked against rules P-01/P-02 in sample.gepro (W1 to W5, X1, X2, M1)
+  and cov_earth_cases.gepro (W1 to W9, X1 to X5): every element fails
+  exactly where the time exceeds the limit or none can be given, and
+  passes otherwise. Test `test_disconnection_time_of_lines_and_loads`.
+- Result categories reviewed over every result code the 18 projects that
+  run in a plain analysis produce (cov_impedance, cov_trafo3w and
+  cov_xward stop in that run on the previous commit too): disconnection
+  results to *Protection and selectivity*, return-conductor and IT
+  second-fault currents to *Short circuit*, *Ratings and limits* renamed
+  *Ratings* (k²S² values only). Caption *Disconnection time basis* is
+  now *Disconnection time limit basis*.
+
+Capture of the 21 baseline projects against the stored baseline (pf_bal
+and pf_3ph, numeric tolerance 1e-6): no value moved and no rule status
+changed. Only result keys were added (tF, basis, disconnection time; U1
+on LV nodes) or removed (`u1_v`, `u12_limit_v` on the transformers, in 17
+project runs). Baseline merged as before (only leaves beyond the
+tolerance; PNG drawings kept); `model.json`, `d8.json` and `undo.json`
+gain the grid field. Chart fixtures regenerated: unchanged.
+
+Found, not changed (backlog C69): rules P-01, P-02 and E-17 scale the
+device trip current with vn_node/vn_device, the opposite of the CPE rules
+and the clearing times. The two disagree where the nearest upstream
+device is at another voltage than the circuit.
+
+Checks after the update: `pixi run -e test test`: 1292 passed, 16
+skipped, 24 xfailed, 0 failed. Backend docs and schemas regenerated:
+unchanged. No frontend code changed; the frontend checks were not rerun.

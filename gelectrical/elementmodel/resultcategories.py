@@ -27,14 +27,18 @@ The inspector shows the results of an element under headings, as it shows
 the input fields. The category of a result follows from its code alone, so
 one table here serves every element type, the node results and the
 backend. A permissible value is put in the category of the value it
-limits (UTp with Uf, *U1/U2 permissible* with U1 and U2).
+limits (UTp with Uf, *U1/U2 permissible* with U1 and U2, the
+disconnection time limit with the disconnection time), and a fault
+duration tF with its limit. Fault currents are under *Short circuit*,
+voltages and earth currents of earth faults under *Earth fault and
+potentials* (ADR 0064).
 """
 
 LOAD_FLOW = 'Load flow'
 SHORT_CIRCUIT = 'Short circuit'
 EARTH_FAULT = 'Earth fault and potentials'
 PROTECTION = 'Protection and selectivity'
-RATINGS = 'Ratings and limits'
+RATINGS = 'Ratings'
 
 # Order of the headings
 CATEGORIES = (LOAD_FLOW, SHORT_CIRCUIT, EARTH_FAULT, PROTECTION, RATINGS)
@@ -42,9 +46,6 @@ CATEGORIES = (LOAD_FLOW, SHORT_CIRCUIT, EARTH_FAULT, PROTECTION, RATINGS)
 # Codes matched exactly, before the prefixes below
 _EXACT = {
     'lg_return_path': SHORT_CIRCUIT,
-    'ikss_ka_2nd_min': EARTH_FAULT,
-    'ikss_ka_1ph_ret_max': EARTH_FAULT,
-    'ikss_ka_1ph_ret_min': EARTH_FAULT,
     'lg_hv_factor': EARTH_FAULT,
     'earthing_system': EARTH_FAULT,
     'it_exposed_parts': EARTH_FAULT,
@@ -55,8 +56,9 @@ _EXACT = {
     'i2t_lt_1ph': PROTECTION,
     'ip_cut_ka': PROTECTION,
     'unbalance_perc': LOAD_FLOW,
-    'disc_time_limit': RATINGS,
-    'disc_time_basis': RATINGS,
+    # Withstand ratings of the conductors, against the let-through values
+    'k2s2_ph': RATINGS,
+    'k2s2_pe': RATINGS,
 }
 
 # Code prefixes, the first match wins
@@ -71,6 +73,9 @@ _PREFIXES = (
     ('zk', SHORT_CIRCUIT),
     # Protective devices: selectivity and let-through values
     ('sel_', PROTECTION), ('lt_', PROTECTION),
+    # Disconnection time of lines and loads, its limit and where each
+    # comes from
+    ('disc_time', PROTECTION),
     # Power flow
     ('vm_', LOAD_FLOW), ('va_', LOAD_FLOW), ('vn_', LOAD_FLOW), ('delv', LOAD_FLOW), ('i_ka', LOAD_FLOW),
     ('i_n_', LOAD_FLOW), ('p_', LOAD_FLOW), ('q_', LOAD_FLOW), ('pf', LOAD_FLOW), ('pl_', LOAD_FLOW),
@@ -79,8 +84,8 @@ _PREFIXES = (
 
 
 def result_category(code):
-    """Category (heading) of the result ``code``; *Ratings and limits* for a
-    code that is in no other category"""
+    """Category (heading) of the result ``code``; *Ratings* for a code that
+    is in no other category"""
     if code in _EXACT:
         return _EXACT[code]
     for prefix, category in _PREFIXES:

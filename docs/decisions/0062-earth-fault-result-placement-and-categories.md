@@ -1,6 +1,6 @@
 # 0062. Earth fault results by bus type, UE permissible, result categories, rule E-22/E-28 placement
 
-- Status: Accepted (owner request, 2026-12-21; decisions on the open points and baseline update approved 2026-12-21)
+- Status: Accepted (owner request, 2026-12-21; decisions on the open points and baseline update approved 2026-12-21); §2 (U1 on the transformer) and §7 (categories) amended by [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md)
 - Date: 2026-12-21
 - Related: [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),
   [ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md),
@@ -34,7 +34,9 @@ inspector listed results in one long table.
      zone of a transformer LV winding, at the winding's node), and the
      transformer itself, with the worst U1 of its substation and at least
      its Table 44.A1 value, so U1 shows even with no busbar drawn there
-     (`earthingrules.source_u1_checks`; owner, 2026-12-21).
+     (owner, 2026-12-21). *Amended by ADR 0064 §5: U1 is on the LV nodes
+     of the substation, with or without a busbar, and no longer on the
+     transformer.*
    - U2, Uf, UTp and *U1/U2 permissible*: the other LV busbars fed from a
      transformer with an HV earth fault result, whatever their earthing
      system. The label *U2 permissible* is now *U1/U2 permissible*.
@@ -66,8 +68,10 @@ inspector listed results in one long table.
    order. The let-through values of the upstream device shown on a line
    (`i2t_lt_3ph`, `i2t_lt_1ph`, `ip_cut_ka`) are under *Protection and
    selectivity*, the voltage unbalance (`unbalance_perc`) under *Load
-   flow*. *Ratings and limits* holds the disconnection time limit and its
-   basis and the k²S² values of the conductors.
+   flow*. *Amended by ADR 0064 §7: the disconnection time limit moves to
+   Protection and selectivity, the fault currents onto a return conductor
+   and of the IT second fault to Short circuit, and Ratings and limits
+   becomes Ratings (the k²S² values).*
 
 ## Alternatives considered
 

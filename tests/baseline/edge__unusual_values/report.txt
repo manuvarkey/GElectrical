@@ -124,18 +124,21 @@ G1 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G1 (ideal)
 Q4 - Circuit Breaker
@@ -1192,6 +1195,12 @@ Analysis results
 | 20
 | UE permissible
 | 76.0 V
+| 21
+| tF (UE permissible)
+| 5 s
+| 22
+| tF basis (UE permissible)
+| Earth fault at G1, 44.83 kA: no protective device upstream, maximum disconnection time
 2 - Network Node
 | Sl.No.
 | Description
@@ -1388,6 +1397,18 @@ Analysis results
 | 15
 | Isc (L-G, min)
 | 4.08 kA
+| 16
+| U1
+| 240.0 V
+| 17
+| U1/U2 permissible
+| 1440.0 V
+| 18
+| tF (U1/U2 permissible)
+| 5 s
+| 19
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 6 - Network Node
 | Sl.No.
 | Description
@@ -1443,6 +1464,12 @@ Analysis results
 | 17
 | U1/U2 permissible
 | 1440.0 V
+| 18
+| tF (U1/U2 permissible)
+| 5 s
+| 19
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1501,6 +1528,12 @@ B1 - Bus Bar
 | 18
 | U1/U2 permissible
 | 1440.0 V
+| 19
+| tF (U1/U2 permissible)
+| 5 s
+| 20
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1553,12 +1586,6 @@ T1 - Transformer
 | Earthing system
 | TN-S
 | 6
-| U1
-| 240.0 V
-| 7
-| U1/U2 permissible
-| 1440.0 V
-| 8
 | L-G fault current share on HV side
 | 0.577
 W1 - LV Cable (IEC)
@@ -1596,8 +1623,11 @@ W1 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 12
+| Disconnection time from
+| No protective device upstream
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1633,8 +1663,11 @@ W2 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 12
+| Disconnection time from
+| No protective device upstream
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1670,8 +1703,11 @@ W3 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 12
+| Disconnection time from
+| No protective device upstream
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -1692,8 +1728,11 @@ X1 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -1714,8 +1753,11 @@ X2 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -1736,8 +1778,11 @@ X3 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream
 X4 - Load 3ph
 | Sl.No.
 | Description
@@ -1758,5 +1803,11 @@ X4 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 6 A
+| 7
+| Disconnection time
+| 0.01 s
+| 8
+| Disconnection time from
+| Ik min 3.499 kA, cleared by Q4

@@ -1,5 +1,11 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/29/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/42/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/54/fields/fault_clear_time",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -9,7 +15,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 6,
+  "added": 12,
   "changed": 0,
   "removed": 66
  },

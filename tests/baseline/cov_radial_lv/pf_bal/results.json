@@ -170,10 +170,26 @@
    "unit": "%",
    "value": 0.07
   },
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -185,6 +201,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 6.612 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -333,10 +365,26 @@
  },
  "0,12": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -348,6 +396,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 6.612 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -518,7 +582,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -530,6 +594,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, fixed equipment, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 8.145 kA: no tripping curve for K4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -681,7 +761,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -693,6 +773,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, fixed equipment, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 8.145 kA: no tripping curve for K4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -876,10 +972,26 @@
    "unit": "%",
    "value": 0.09
   },
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -891,6 +1003,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 1.241 kA, cleared by Q5"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1039,10 +1167,26 @@
  },
  "0,18": {
   "code": "element_single_phase_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1054,6 +1198,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 1.241 kA, cleared by Q5"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1252,38 +1412,6 @@
    "type": "float",
    "unit": "MVAr",
    "value": 0.0437
-  },
-  "u12_limit_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "U1/U2 permissible",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 1439.6003617136946
-  },
-  "u1_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "U1",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 239.6003617136947
   }
  },
  "0,20": {
@@ -1304,10 +1432,26 @@
    "unit": "%",
    "value": 0.02
   },
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1319,6 +1463,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 10 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 3.444 kA, cleared by Q6"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1467,10 +1627,26 @@
  },
  "0,21": {
   "code": "element_async_motor_1ph",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1482,6 +1658,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 10 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 3.444 kA, cleared by Q6"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1678,6 +1870,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u12_limit_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "tF basis (U1/U2 permissible)",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time"
+  },
+  "u12_limit_t_s": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "tF (U1/U2 permissible)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 5
+  },
   "u12_limit_v": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1828,10 +2052,26 @@
    "unit": "%",
    "value": 0.39
   },
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1843,6 +2083,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 1.479 kA, cleared by Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1991,10 +2247,26 @@
  },
  "0,6": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -2006,6 +2278,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 1.479 kA, cleared by Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -2176,7 +2464,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -2188,6 +2476,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No fault current found for the check"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -2339,7 +2643,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -2351,6 +2655,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No fault current found for the check"
   },
   "disc_time_limit": {
    "alter_structure": false,

@@ -192,8 +192,8 @@ def test_tt_board_insulation_stress(runs):
     model, network, refs, gnode, res, messages = runs['Not connected']
     earthing = network.earthing
     checks = {network.base_elements[ekey].fields['ref']['value']: us
-              for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing)}
-    u_2, limit, t_f = checks['B4']
+              for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing) if ekey is not None}
+    u_2, limit, t_f, _basis = checks['B4']
     # Faults at B2 (the HV side of T1) and at B1 (the grid); the one at B1
     # returns through the grid's neutral earth and leaves RE at 0 (ADR 0060)
     neutral = earthing.transferred_by_fault[gnode('B3')]

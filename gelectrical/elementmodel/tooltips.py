@@ -153,6 +153,8 @@ tooltips = {
 'r0x0_min': 'Minimum R0/X0 ratio to calculate zero sequence internal impedance',
 'x0x_max': 'Maximum X0/X-ratio to calculate zero sequence internal impedance',
 'x0x_min': 'Minimum X0/X-ratio to calculate zero sequence internal impedance',
+'fault_clear_time': """Time the utility's backup protection takes to clear an HV earth fault, used where no protective device is drawn upstream.
+0: not given, the maximum disconnection time of the rules check applies.""",
 'in_service': '',
 'neutral_earthing': """<i>Isolated</i>: IT
 <i>Solid</i>: earthed through its neutral earth network""",

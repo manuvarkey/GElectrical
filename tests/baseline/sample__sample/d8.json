@@ -1,5 +1,6 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/r_temp_degree",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/False",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/True",
@@ -18,7 +19,7 @@
   }
  ],
  "counts": {
-  "added": 9,
+  "added": 10,
   "changed": 1,
   "removed": 33
  },
