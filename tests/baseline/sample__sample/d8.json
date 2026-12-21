@@ -1,12 +1,25 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/r_temp_degree",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/False",
-  "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/True"
+  "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/True",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": "Aluminium",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/conductor_material/value",
+   "stored": "Copper"
+  }
+ ],
  "counts": {
-  "added": 2,
-  "changed": 0,
+  "added": 9,
+  "changed": 1,
   "removed": 33
  },
  "removed": [

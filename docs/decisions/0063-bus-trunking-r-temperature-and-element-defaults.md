@@ -53,7 +53,7 @@
 | | Temperature of R values | (none, 20 °C) | 40 °C | catalogue |
 | | Width W, Height H | 0, 0 mm | 50, 100 mm | owner |
 | External grid | R/X min, R0/X0 min | 0, 0 | 0.1, 0.1 | R/X = 0 is not physical; same as the max case |
-| Static generator 3ph and 1ph | k | 0.1 | 1.2 | pandapower uses k as Isc/In (`shortcircuit/currents.py`: I = k·Sn); 0.1 gave a fault contribution of a tenth of the rated current. 1.2 is typical of inverters (owner to confirm) |
+| Static generator 3ph and 1ph | k | 0.1 | 1.2 | pandapower uses k as Isc/In (`shortcircuit/currents.py`: I = k·Sn); 0.1 gave a fault contribution of a tenth of the rated current. 1.2 is typical of inverters (owner confirmed 2026-12-21) |
 
 The static generator caption *In/Isc* is corrected to *Isc/In*, and its
 tooltip says what k is.
@@ -77,24 +77,30 @@ field that was added later is missing from older files; the new step
 `migrate_line_data`) gives it the value it meant before
 (`ELEMENT_V0_VALUES`), so the results of old files do not change: bus
 trunking without `r_temp_degree` keeps 20 °C, without width and height
-keeps 0 (no earth coupling). Library bus trunking stored before this
-change is not converted; *Update data from database* gives it the 40 °C
-data (owner decision whether to migrate it, as ADR 0056 did for the A2XFY
-cables).
+keeps 0 (no earth coupling). A bus trunking stored before this change
+that still holds a library item (designation and R, X, Rn, Xn, Rpe,
+Xp-pe as the bundled library gives them) is the exception (owner,
+2026-12-21, as ADR 0056 did for the A2XFY cables): its values stay as
+stored, the 40 °C catalogue values, and it gets *Temperature of R values*
+40 °C and the item's conductor material, so the calculation converts R
+to 20 °C. An edited trunking keeps 20 °C.
 
 ## Alternatives considered
 
-- **Migrate library bus trunking to 40 °C.** Would correct old results
-  (higher maximum fault currents through trunking) but changes stored
-  projects; left to the owner.
+- **Keep stored library bus trunking at 20 °C.** Built first; the owner
+  chose to treat the stored catalogue values as 40 °C values.
 - **A library item's size (130 × 130 mm) with its data.** The owner asked
   for 50 × 100 mm.
 
 ## Consequences
 
 - New bus trunking: Ik max through it rises (R at 20 °C is 0.084/1.081 =
-  0.0777 Ohm/km instead of 0.084). Stored projects do not change: the
-  baseline projects with bus trunking (sample W5) give the same values.
+  0.0777 Ohm/km instead of 0.084).
+- Stored library bus trunking: the short-circuit currents behind it rise.
+  sample W5 (library item, aluminium): at its end Ik3 max 18.94 →
+  18.97 kA, ip 38.99 → 39.26 kA, Ik1 max 17.07 → 17.15 kA, Ik1 min 13.64
+  → 13.75 kA; downstream boards Ik3 max 5.40 → 5.41 kA. No rule result
+  changed.
 - Clipboard text of an earlier version is not migrated (as C46).
 
 ## Verification

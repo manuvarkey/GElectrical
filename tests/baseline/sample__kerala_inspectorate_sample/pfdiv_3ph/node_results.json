@@ -94,7 +94,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 0.0
+   "value": 5311.574140340221
   },
   "i_e_ka": {
    "alter_structure": false,
@@ -110,7 +110,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0
+   "value": 10.623148280680441
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -126,7 +126,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.370235837851734
+   "value": 10.623148280680441
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -142,7 +142,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.37023583785173
+   "value": 9.992757159546338
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -222,7 +222,39 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Return path model"
+   "value": "Grid neutral earth"
+  },
+  "r_reduction": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "r",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 1.0
+  },
+  "ue_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UE permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -370,22 +402,6 @@
    "unit": "%",
    "value": -5.759968925644898e-05
   },
-  "epr_received_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "UE (other faults, max)",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 0.0
-  },
   "epr_v": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -529,6 +545,38 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "r_reduction": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "r",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.999999999999993
+  },
+  "ue_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UE permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -676,54 +724,6 @@
    "unit": "%",
    "value": 0.0
   },
-  "epr_received_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "UE (other faults, max)",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 1.0225451439489789e-12
-  },
-  "epr_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "UE",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 0.0
-  },
-  "i_e_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "IE",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.0
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -836,10 +836,10 @@
    "unit": "",
    "value": "Return path model"
   },
-  "uf_v": {
+  "u12_limit_v": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Uf",
+   "caption": "U1/U2 permissible",
    "click_to_edit_message": null,
    "decimal": 0,
    "max_chars": null,
@@ -850,7 +850,23 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 3154.5284419761747
+   "value": 1449.9926665591079
+  },
+  "u1_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 249.99266655910796
   },
   "unbalance_perc": {
    "alter_structure": false,
@@ -1109,6 +1125,54 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "u12_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1/U2 permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 1449.9926665591079
+  },
+  "u2_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U2",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 249.99266655910796
+  },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "uf_v": {
    "alter_structure": false,
@@ -1383,6 +1447,54 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "u12_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1/U2 permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 1449.9926665591079
+  },
+  "u2_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U2",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 249.99266655910796
+  },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "uf_v": {
    "alter_structure": false,

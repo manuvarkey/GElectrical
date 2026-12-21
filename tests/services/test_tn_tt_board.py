@@ -229,7 +229,8 @@ def test_no_e15_without_tn_boards_outside_the_substation(runs):
 
 def test_e15_on_each_tn_board(tmp_path):
     """A TN board B5 outside the substation gets E-15 with its own Uf; the
-    transformer shows the worst board; the TT board B4 is left out"""
+    transformer has no E-15 entry or Uf of its own (each board shows its
+    own, ADR 0062); the TT board B4 is checked too"""
     from gelectrical.core import standards
     from gelectrical.model import earthingrules
     network, refs, gnode, res, messages = _run(_project(tmp_path, tn_board=True))
@@ -246,6 +247,8 @@ def test_e15_on_each_tn_board(tmp_path):
     # the load node behind it, which is at the same voltage)
     assert checks['T1'][0] == pytest.approx(u_f, rel=1e-6)
     assert res('B5')['u_tp_v']['value'] == pytest.approx(limit)
+    assert _status(messages, earthingrules.E15, 'T1') is None
+    assert not {'uf_v', 'u_tp_v'} & set(res('T1'))
     expected = 'Passed' if u_f <= limit else 'Failed'
     assert _status(messages, earthingrules.E15, 'B5') == expected
     # The TT board B4 is checked too, on its own electrode (ADR 0062)

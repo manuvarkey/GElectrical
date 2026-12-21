@@ -125,25 +125,28 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No pending update. The last one, short-circuit selectivity
-([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
-and its addendum), approved by the owner on 2026-12-21, was applied on
-2026-12-21 (validation log, same date). No existing value moved:
+No pending update. The last one, ADR 0060 to 0063 (grid bus earthing,
+rule IDs and groups, earth fault result placement, bus trunking R
+temperature), approved by the owner on 2026-12-21, was applied on
+2026-12-21 (validation log, same date):
 
-- `rules.json`: *Breaker coordination with upstream* replaced by
-  *Selectivity with upstream device* and *Partial selectivity with
-  upstream device* (warning), with new pass/fail sets; every other rule's
-  element list unchanged (2463 rule entries compared).
-- `results.json`: new results `sel_is_ka`, `sel_method`, `sel_result`,
-  `ik_max_ka`, `ik_min_ka` on protection devices; node results gain
-  `ikss_ka_2ph_min` (*Isc (L-L, min)*).
-- `report.txt`: selectivity table, the new result rows and the
-  *Isc (L-L, min)* row (later rows renumbered).
+- `results.json`, `node_results.json`: grid bus Ik1, IE and UE
+  (sample, kerala_inspectorate_sample, cov_earth_cases); fault levels
+  behind the library bus trunking W5 of sample (R read at 40 °C); earth
+  fault results moved between nodes, busbars and transformers (ADR 0062);
+  the *Return path* label *Grid neutral earth*.
+- `rules.json`: rule IDs, `Standard:` lines and captions; E-14, E-15,
+  E-22 and E-28 element lists (ADR 0062); no other rule's element list
+  changed.
+- `model.json`, `d8.json`, `undo.json`,
+  `pp_input.json`, `sc.json`: the five rule group settings, the bus
+  trunking temperature field and its R conversion.
+- `report.txt`: the same results and rule text.
 
-Only those leaves were taken from the Linux capture; values within the
-baseline tolerance and `status.json` (GTK warnings of the Windows capture)
-kept their stored form. List new approved value changes here until the
-next baseline update.
+Only leaves that differ beyond the tolerance were taken from the Linux
+capture; values within tolerance, `status.json` and the drawings (other
+fonts here) kept their stored form. List new approved value changes here
+until the next baseline update.
 
 ### 6.2 Wording changes (current)
 

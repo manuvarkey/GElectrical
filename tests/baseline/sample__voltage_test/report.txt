@@ -1619,9 +1619,12 @@ Analysis results
 | Isc (L-L, min)
 | 12.05 kA
 | 14
+| L-G return path
+| Grid neutral earth
+| 15
 | Isc (L-G, max)
 | 13.91 kA
-| 15
+| 16
 | Isc (L-G, min)
 | 13.91 kA
 B1 - Bus Bar
@@ -1668,12 +1671,15 @@ B1 - Bus Bar
 | Isc (L-L, min)
 | 12.05 kA
 | 14
+| L-G return path
+| Grid neutral earth
+| 15
 | Isc (L-G, max)
 | 13.91 kA
-| 15
+| 16
 | Isc (L-G, min)
 | 13.91 kA
-| 16
+| 17
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid

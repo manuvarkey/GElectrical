@@ -53,7 +53,6 @@ PEN_SWITCHING_POLES = ('SPN', 'DP', 'TPN', 'FP')
 PEN_MIN_MM2 = {'Copper': 10, 'Aluminium': 16}  # IEC 60364-5-54 543.4.1
 ADDITIONAL_PROTECTION_LIMIT_A = 32  # IEC 60364-4-41 411.3.3
 ADDITIONAL_PROTECTION_IDN_A = 0.03
-UE_FACTOR = 2  # UE permissible = 2 x UTp (EN 50522 5.4.2, ADR 0062)
 SOURCE_CODES = ('element_grid', 'element_generator', *constants.TRAFO_ELEMENT_CODES)
 
 # Rule captions, shown in the rules check results
@@ -70,7 +69,7 @@ E11 = 'IT: RA x Id ≤ UL for the first fault'
 E11_NV = 'IT: first fault verifiable (capacitance, IMD or neutral impedance and RA given)'
 E12 = 'IT: insulation monitoring device provided'
 E13 = 'Socket outlet circuit up to 32 A protected by a 30 mA RCD'
-E14 = ('Earth potential rise UE of the HV earth within UE permissible (2 x UTp), with no touch voltage measures;'
+E14 = ('Earth potential rise UE of the HV earth within UE permissible (UTp), with no touch voltage measures;'
        ' if not, provide measures and verify the touch voltages')
 E15 = 'Voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage'
 E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected'
@@ -746,10 +745,11 @@ def _winding_suffix(network, anchor):
 def epr_checks(earthing):
     """Values of rules E-14 and E-15 as ``[(caption, ekey, voltage, limit, t_f)]``.
 
-    E-14 compares UE of an HV earth with UE permissible, 2 x UTp
-    (:func:`hv_earth_checks`); E-15 compares Uf of an LV busbar outside the
-    substation, and the worst of these on each transformer, with UTp, for
-    the time the fault lasts (``t_f``, s)."""
+    E-14 compares UE of an HV earth with UE permissible, UTp
+    (:func:`hv_earth_checks`); E-15 compares Uf of each LV busbar outside
+    the substation with UTp, for the time the fault lasts (``t_f``, s).
+    Each board carries its own E-15 entry; the transformer has none
+    (owner 2026-12-21)."""
     entries = electrode_entries(earthing.network)
     checks = []
 
@@ -765,14 +765,9 @@ def epr_checks(earthing):
             checks.append((E14, ekey, epr, limit, t_f))
 
     # E-15: the LV busbars outside the substation, whatever their system
-    # (ADR 0062, after ADR 0058), and on each transformer the worst of its
-    # TN boards (ADR 0045, 0046)
+    # (ADR 0062, after ADR 0058)
     for ekey, _node, inside, (u_f, limit, t_f), _stress in board_checks(earthing):
         if not inside:
-            checks.append((E15, ekey, u_f, limit, t_f))
-    net = earthing.network
-    for ekey, _source, u_f, limit, t_f in tn_board_checks(earthing):
-        if net.base_elements[ekey].code != 'element_busbar':
             checks.append((E15, ekey, u_f, limit, t_f))
     return checks
 
@@ -964,8 +959,13 @@ def board_checks(earthing):
                 for _ekey, u_1, _u_2, limit, t_f, node in stress_checks(earthing, with_node=True)}
     hv_node_of = {}
     per_board = {}
+    per_source = {}
     for anchor, element, hv_node, suffix in _hv_fed_windings(earthing):
         hv_node_of[anchor.ekey] = hv_node
+        # U1 of the transformer: at least that of Table 44.A1, also where no
+        # busbar is drawn inside the substation
+        if anchor.node in table_u1:
+            _keep_worst(per_source, anchor.ekey, table_u1[anchor.node])
         if anchor.node not in earthing.node_zone:
             continue
         zone_nodes = earthing.zones[earthing.node_zone[anchor.node]]['nodes']
@@ -998,7 +998,10 @@ def board_checks(earthing):
                 u_1 = table_u1[anchor.node]
                 if u_1[0] - u_1[1] > us[0] - us[1]:
                     us = u_1
-            # Step 5: keep the worst over the sources of the board
+            # Step 5: keep the worst over the sources of the board, and the
+            # worst U1 of each source's substation
+            if inside:
+                _keep_worst(per_source, anchor.ekey, us)
             old = per_board.get(ekey)
             if old is None:
                 per_board[ekey] = [node, inside, uf, us]
@@ -1008,7 +1011,24 @@ def board_checks(earthing):
                 old[2] = uf
             if us[0] - us[1] > old[3][0] - old[3][1]:
                 old[3] = us
+    earthing.source_u1 = per_source
     return [(ekey, node, inside, uf, us) for ekey, (node, inside, uf, us) in sorted(per_board.items())]
+
+
+def _keep_worst(values, key, value):
+    """Keep in ``values[key]`` the (voltage, limit, t_f) with the smallest margin"""
+    old = values.get(key)
+    if old is None or value[0] - value[1] > old[0] - old[1]:
+        values[key] = value
+
+
+def source_u1_checks(earthing):
+    """``{transformer ekey: (U1, limit, t_f)}``: the worst U1 on the LV
+    equipment inside the substation of each transformer, as its busbars
+    there show it, and at least the U1 of Table 44.A1 (owner 2026-12-21:
+    shown on the transformer as well as on the substation busbars)."""
+    board_checks(earthing)
+    return dict(earthing.source_u1)
 
 
 def hv_earth_checks(earthing):
@@ -1016,9 +1036,9 @@ def hv_earth_checks(earthing):
     earth potential result (ADR 0062).
 
     UE is the higher of the EPR for a fault at the node and for faults
-    elsewhere. UE permissible is 2 x UTp for the time the node's own fault
-    lasts (EN 50522 5.4.2, IEC 61936-1 10.4): the earth potential rise that
-    needs no further touch voltage measures. A higher UE asks for measures
+    elsewhere. UE permissible is UTp for the time the node's own fault
+    lasts (IEC 61936-1 10.4, EN 50522 5.4.2; owner 2026-12-21): with no
+    touch voltage measures assumed, the touch voltage can reach UE. A higher UE asks for measures
     (for example potential grading) and a check of the touch voltages.
     ``ekey`` is the busbar at the node, else the element holding the
     electrode, else None."""
@@ -1036,7 +1056,7 @@ def hv_earth_checks(earthing):
             t_f = earthing.clearing_time(ekey, node, result['i_k1_ka'])
         else:
             t_f = earthing.max_disc_time
-        results[node] = (epr, UE_FACTOR*standards.permissible_touch_voltage(t_f), t_f, ekey)
+        results[node] = (epr, standards.permissible_touch_voltage(t_f), t_f, ekey)
     return results
 
 

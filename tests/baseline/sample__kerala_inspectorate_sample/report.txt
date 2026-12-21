@@ -838,8 +838,8 @@ Nodes
 | 18.37
 | 18.37
 | 45.36
-| 18.37
-| 18.37
+| 10.62
+| 9.99
 | 2
 | 11.000
 | 0.00
@@ -953,22 +953,28 @@ Analysis results
 | 15.91 kA
 | 8
 | L-G return path
-| Return path model
+| Grid neutral earth
 | 9
 | Isc (L-G, max)
-| 18.37 kA
+| 10.62 kA
 | 10
 | Isc (L-G, min)
-| 18.37 kA
+| 9.99 kA
 | 11
 | UE
-| 0.0 V
+| 5312.0 V
 | 12
 | IE
-| 0.0 kA
+| 10.623 kA
 | 13
+| r
+| 1.0
+| 14
 | UE (other faults, max)
 | 1577.0 V
+| 15
+| UE permissible
+| 76.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -1010,8 +1016,11 @@ Analysis results
 | IE
 | 3.155 kA
 | 13
-| UE (other faults, max)
-| 0.0 V
+| r
+| 1.0
+| 14
+| UE permissible
+| 76.0 V
 3 - Network Node
 | Sl.No.
 | Description
@@ -1047,17 +1056,11 @@ Analysis results
 | Isc (L-G, min)
 | 9.78 kA
 | 11
-| UE
-| 0.0 V
+| U1
+| 250.0 V
 | 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 0.0 V
-| 14
-| Uf
-| 3155.0 V
+| U1/U2 permissible
+| 1450.0 V
 4 - Network Node
 | Sl.No.
 | Description
@@ -1095,6 +1098,15 @@ Analysis results
 | 11
 | Uf
 | 3155.0 V
+| 12
+| UTp
+| 76.0 V
+| 13
+| U2
+| 250.0 V
+| 14
+| U1/U2 permissible
+| 1450.0 V
 5 - Network Node
 | Sl.No.
 | Description
@@ -1132,6 +1144,15 @@ Analysis results
 | 11
 | Uf
 | 3155.0 V
+| 12
+| UTp
+| 76.0 V
+| 13
+| U2
+| 250.0 V
+| 14
+| U1/U2 permissible
+| 1450.0 V
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1173,11 +1194,14 @@ B1 - Bus Bar
 | IE
 | 3.155 kA
 | 13
-| UE (other faults, max)
-| 0.0 V
+| r
+| 1.0
 | 14
 | Earthing system
 | TN-S (from G1)
+| 15
+| UE permissible
+| 76.0 V
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -1213,20 +1237,14 @@ B2 - Bus Bar
 | Isc (L-G, min)
 | 9.78 kA
 | 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 0.0 V
-| 14
-| Uf
-| 3155.0 V
-| 15
 | Earthing system
 | TN-S (from T1)
+| 12
+| U1
+| 250.0 V
+| 13
+| U1/U2 permissible
+| 1450.0 V
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -1262,14 +1280,20 @@ B3 - Bus Bar
 | Isc (L-G, min)
 | 8.02 kA
 | 11
-| Uf
-| 3155.0 V
-| 12
 | Earthing system
 | TN-S (from T1)
+| 12
+| Uf
+| 3155.0 V
 | 13
 | UTp
 | 76.0 V
+| 14
+| U2
+| 250.0 V
+| 15
+| U1/U2 permissible
+| 1450.0 V
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -1305,14 +1329,20 @@ B4 - Bus Bar
 | Isc (L-G, min)
 | 0.83 kA
 | 11
-| Uf
-| 3155.0 V
-| 12
 | Earthing system
 | TN-S (from T1)
+| 12
+| Uf
+| 3155.0 V
 | 13
 | UTp
 | 76.0 V
+| 14
+| U2
+| 250.0 V
+| 15
+| U1/U2 permissible
+| 1450.0 V
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1349,21 +1379,12 @@ T1 - Transformer
 | Earthing system
 | TN-S
 | 6
-| Uf
-| 3155.0 V
-| 7
-| UTp
-| 76.0 V
-| 8
 | U1
 | 250.0 V
-| 9
-| U2
-| 250.0 V
-| 10
-| U1, U2 permissible
+| 7
+| U1/U2 permissible
 | 1450.0 V
-| 11
+| 8
 | L-G fault current share on HV side
 | 0.577
 W1 - Line (Custom Geometry)

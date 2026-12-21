@@ -1,6 +1,6 @@
 # 0060. Grid node earthing: faults at the grid bus return through the grid's neutral earth
 
-- Status: Accepted (owner request, 2026-12-21); result change pending owner approval of the baseline update
+- Status: Accepted (owner request, 2026-12-21; baseline update approved 2026-12-21)
 - Date: 2026-12-21
 - Related: [ADR 0038](0038-earth-fault-return-path-and-epr.md),
   [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
@@ -72,7 +72,7 @@ coordination chart marker *If min* of sample sheet 1 (5.24 → 4.74 kA), so
 regenerating with the baseline.
 
 E-14 at a grid bus now uses this UE. In the three projects above it
-fails (4.8 to 5.9 kV against 2·UTp = 152 V at the 5 s default clearing
+fails (4.8 to 5.9 kV against UTp = 76 V at the 5 s default clearing
 time): the expected finding for a 0.5 Ohm source earth with a 10 kA earth
 fault, and it prompts touch voltage measures. Grid buses with an ideal
 neutral earth (0 Ohm) keep their Ik1 and now show UE = 0, IE and r; E-14

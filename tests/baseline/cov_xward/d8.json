@@ -15,11 +15,17 @@
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_type",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/supply_type",
   "/proj_fields/Earthing",
-  "/proj_fields/Information/drawing_field_logo"
+  "/proj_fields/Information/drawing_field_logo",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
  "changed": [],
  "counts": {
-  "added": 16,
+  "added": 22,
   "changed": 0,
   "removed": 1
  },

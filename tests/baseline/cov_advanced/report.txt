@@ -1964,9 +1964,12 @@ Analysis results
 | Isc (L-L, min)
 | 9.64 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 20.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 11.13 kA
 15 - Network Node
@@ -2274,12 +2277,15 @@ B1 - Bus Bar
 | Isc (L-L, min)
 | 9.64 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 20.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 11.13 kA
-| 10
+| 11
 | Earthing system
 | TN-S (from G1)
 C4 - Shunt Capacitor

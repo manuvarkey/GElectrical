@@ -242,6 +242,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "r_reduction": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "r",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.9999999999999977
+  },
+  "ue_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UE permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 478.0
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -342,54 +374,6 @@
    "unit": "%",
    "value": 0.0
   },
-  "epr_received_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "UE (other faults, max)",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 1.7697225620109987e-12
-  },
-  "epr_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "UE",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 0.0
-  },
-  "i_e_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "IE",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.0
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -484,7 +468,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 43.48894012666998
+   "value": 43.48894608738396
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -501,22 +485,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956357
   },
   "vn_kv": {
    "alter_structure": false,
@@ -844,7 +812,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.0671584349804
+   "value": 17.153024227750535
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -860,7 +828,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 13.638370690031612
+   "value": 13.752739882781619
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -876,7 +844,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.895389289589234
+   "value": 12.924712538328842
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -892,7 +860,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.941930159582725
+   "value": 18.969576115607747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -908,7 +876,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.924172526405378
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -924,7 +892,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.98974043348668
+   "value": 39.254955170688824
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -941,22 +909,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956357
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1072,7 +1024,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8519110003065294
+   "value": 0.8525206235778605
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1088,7 +1040,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.4093028045536756
+   "value": 0.40954638829114054
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -1104,7 +1056,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.4733123072857874
+   "value": 2.4767461703893954
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1120,7 +1072,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.32318536092936
+   "value": 5.330405264289891
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1136,7 +1088,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.855935052802928
+   "value": 2.859900136377384
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1152,7 +1104,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.735853675814143
+   "value": 7.746874829494844
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1169,22 +1121,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.194500095632
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1300,7 +1236,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.7329598440838081
+   "value": 0.7334116172823865
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1316,7 +1252,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.35161357796109755
+   "value": 0.3517933923046713
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -1332,7 +1268,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.1549108919569613
+   "value": 2.1575370520845465
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1348,7 +1284,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.698453607357985
+   "value": 4.704174105803711
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1364,7 +1300,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.488276767102017
+   "value": 2.491309195615209
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1380,7 +1316,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 6.81405461390384
+   "value": 6.822663842460609
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1397,22 +1333,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956316
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1528,7 +1448,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.0671584349804
+   "value": 17.153024227750535
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1544,7 +1464,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 13.638370690031612
+   "value": 13.752739882781619
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -1560,7 +1480,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.895389289589234
+   "value": 12.924712538328842
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1576,7 +1496,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.941930159582725
+   "value": 18.969576115607747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1592,7 +1512,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.924172526405378
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1608,7 +1528,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.98974043348668
+   "value": 39.254955170688824
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1625,22 +1545,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956357
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1756,7 +1660,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.0671584349804
+   "value": 17.153024227750535
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -1772,7 +1676,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 13.638370690031612
+   "value": 13.752739882781619
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -1788,7 +1692,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.895389289589234
+   "value": 12.924712538328842
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1804,7 +1708,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.941930159582725
+   "value": 18.969576115607747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -1820,7 +1724,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.924172526405378
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -1836,7 +1740,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.98974043348668
+   "value": 39.254955170688824
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -1853,6 +1757,54 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "u12_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1/U2 permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 1439.6003617136946
+  },
+  "u2_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U2",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 239.6003617136947
+  },
+  "u_tp_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UTp",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "uf_v": {
    "alter_structure": false,
@@ -1984,7 +1936,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.0671584349804
+   "value": 17.153024227750535
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2000,7 +1952,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 13.638370690031612
+   "value": 13.752739882781619
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -2016,7 +1968,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.895389289589234
+   "value": 12.924712538328842
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -2032,7 +1984,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.941930159582725
+   "value": 18.969576115607747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2048,7 +2000,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.924172526405378
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -2064,7 +2016,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.98974043348668
+   "value": 39.254955170688824
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2081,22 +2033,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956357
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2212,7 +2148,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 17.0671584349804
+   "value": 17.153024227750535
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2228,7 +2164,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 13.638370690031612
+   "value": 13.752739882781619
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -2244,7 +2180,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.895389289589234
+   "value": 12.924712538328842
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -2260,7 +2196,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 18.941930159582725
+   "value": 18.969576115607747
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2276,7 +2212,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.890312955298723
+   "value": 14.924172526405378
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -2292,7 +2228,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 38.98974043348668
+   "value": 39.254955170688824
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2309,22 +2245,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.1945000956357
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2456,7 +2376,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 0.0
+   "value": 4780.731566555826
   },
   "i_e_ka": {
    "alter_structure": false,
@@ -2472,7 +2392,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0
+   "value": 9.561463133111653
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -2488,7 +2408,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 15.746851609440961
+   "value": 9.561463133111653
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2504,7 +2424,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.243556085450809
+   "value": 4.736929373743103
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -2584,7 +2504,39 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Return path model"
+   "value": "Grid neutral earth"
+  },
+  "r_reduction": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "r",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 1.0
+  },
+  "ue_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UE permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 76.14500065611094
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2700,7 +2652,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8535400940243087
+   "value": 0.8541496954388849
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2716,7 +2668,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.40930280455367474
+   "value": 0.40954638829114
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -2732,7 +2684,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.473312307285786
+   "value": 2.4767461703893945
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -2748,7 +2700,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.401913782021392
+   "value": 5.409247974919431
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2764,7 +2716,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.855935052802926
+   "value": 2.8599001363773833
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -2780,7 +2732,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.8713343833249505
+   "value": 7.88261280260191
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -2797,22 +2749,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.194500095636
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2928,7 +2864,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8535400940243087
+   "value": 0.8541496954388849
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -2944,7 +2880,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.40930280455367474
+   "value": 0.40954638829114
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -2960,7 +2896,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.473312307285786
+   "value": 2.4767461703893945
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -2976,7 +2912,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.401913782021392
+   "value": 5.409247974919431
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -2992,7 +2928,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.855935052802926
+   "value": 2.8599001363773833
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -3008,7 +2944,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.8713343833249505
+   "value": 7.88261280260191
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3025,22 +2961,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.194500095636
   },
   "vn_kv": {
    "alter_structure": false,
@@ -3156,7 +3076,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.8535400940243087
+   "value": 0.8541496954388849
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -3172,7 +3092,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.40930280455367474
+   "value": 0.40954638829114
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -3188,7 +3108,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.473312307285786
+   "value": 2.4767461703893945
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -3204,7 +3124,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 5.401913782021392
+   "value": 5.409247974919431
   },
   "ikss_ka_3ph_min": {
    "alter_structure": false,
@@ -3220,7 +3140,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.855935052802926
+   "value": 2.8599001363773833
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -3236,7 +3156,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 7.8713343833249505
+   "value": 7.88261280260191
   },
   "lg_return_path": {
    "alter_structure": false,
@@ -3253,22 +3173,6 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
-  },
-  "uf_v": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Uf",
-   "click_to_edit_message": null,
-   "decimal": 0,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "V",
-   "value": 2990.194500095636
   },
   "vn_kv": {
    "alter_structure": false,

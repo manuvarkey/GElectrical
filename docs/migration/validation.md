@@ -3633,3 +3633,50 @@ panel shows it under the network's row. Display only: no result changes.
   (likely the older Chromium build; not checked on `master` here).
 - Not run: Sphinx build (`docs/features.md` changed; no Sphinx in the
   pixi environments), the packaged-app checks.
+
+## 2026-12-21 — Owner decisions on ADR 0060 to 0063 and baseline update (branch `claude/great-clarke-m466fp`)
+
+Owner answers to the open points of the entry above, applied:
+
+- E-14: UE permissible = UTp (not 2 × UTp), no touch voltage measures
+  assumed; caption, tooltip and ADR 0062 updated. The E-14 limit is
+  therefore as before; the earlier statement "limit doubled" no longer
+  applies.
+- Transformer: U1 and *U1/U2 permissible* shown on the transformer too,
+  the worst of its substation and at least the Table 44.A1 value
+  (`earthingrules.source_u1_checks`); its copy of Uf and UTp and its E-15
+  entry removed (each board shows its own). HV share of an LV fault kept.
+- U1 floor inside the substation (Table 44.A1) and the LV busbar
+  placement kept as built.
+- Stored library bus trunking (designation and R, X values still as the
+  bundled library gives them) migrated to *Temperature of R values*
+  40 °C and the item's material (`migrate_element_defaults`); an edited
+  trunking keeps 20 °C. sample W5: at its end Ik3 max 18.94 → 18.97 kA,
+  ip 38.99 → 39.26 kA, Ik1 max 17.07 → 17.15 kA, Ik1 min 13.64 →
+  13.75 kA, Ik2 min 12.90 → 12.92 kA; boards behind it Ik3 max 5.40 →
+  5.41 kA, Ik1 max 0.8535 → 0.8542 kA. No rule result changed.
+- Static generator k = 1.2 and the clauses of ADR 0061 confirmed.
+
+Rule changes against the old baseline beyond those of the entry above:
+E-15 and E-22 entries on transformers gone (cov_earth_cases T1, T2;
+cov_multisheet T1; cov_radial_lv T1; kerala and sample T1), each board
+keeping its own.
+
+Baseline update (approved by the owner 2026-12-21): fresh Linux capture of
+the 21 projects; only leaves differing beyond the tolerance taken in
+(334 files less the drawings: results, node results, rules, model, d8,
+undo, pp_input, sc, report text); values within tolerance, `status.json`
+and the PNG drawings (fonts differ on this machine) kept their stored
+form. Chart fixtures regenerated with `tools/charts/export.py fixtures`
+(`coordination-sample-s1.json`, `coordination-sample-s2.json`).
+
+Checks after the update:
+
+- `pixi run -e test test`: 1289 passed, 16 skipped, 24 xfailed, 0
+  failed. `tests/services/test_mcp.py` rerun after the skill text change:
+  23 passed.
+- `npm run e2e` with the installed Chromium (temporary config): 32
+  passed, 3 failed: the two label-fit checks of the entry above (labels
+  this change does not touch) and the help link (gelectrical.readthedocs.io
+  blocked here). The two result workflows that failed before now pass.
+- Frontend checks as in the entry above (no frontend change since).

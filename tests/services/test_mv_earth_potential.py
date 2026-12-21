@@ -116,10 +116,11 @@ def test_epr_rules(tmp_path):
     checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
               for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
     # No protective device upstream: maximum disconnection time (5 s); UE
-    # permissible is 2 x UTp (ADR 0062), on the electrode holder and the busbar
+    # permissible is UTp, no touch voltage measures assumed (ADR 0062), on
+    # the electrode holder and the busbar
     voltage, limit, t_f = checks[('E-14', 'T1')]
     assert t_f == 5
-    assert limit == pytest.approx(2*standards.permissible_touch_voltage(5))
+    assert limit == pytest.approx(standards.permissible_touch_voltage(5))
     assert checks[('E-14', 'B2')] == checks[('E-14', 'T1')]
     assert node('B2')['ue_limit_v']['value'] == pytest.approx(limit)
     epr = max(node('B2')['epr_v']['value'], node('B2').get('epr_received_v', {'value': 0})['value'])
@@ -127,8 +128,10 @@ def test_epr_rules(tmp_path):
     expected = 'Passed' if voltage <= limit else 'Failed'
     assert _status(messages, earthingrules.E14, 'T1') == expected
     # E-15: PEN (TN-S neutral) earthed at the substation only: Uf = RE*IE
-    u_f, limit, _ = checks[('E-15', 'T1')]
+    # on the board outside; the transformer carries no copy
+    u_f, limit, _ = checks[('E-15', 'B4')]
     assert u_f == pytest.approx(epr)
+    assert ('E-15', 'T1') not in checks
 
 
 def test_lv_electrodes_share_the_substation_earth(tmp_path):
@@ -156,12 +159,11 @@ def test_lv_electrodes_share_the_substation_earth(tmp_path):
     u_b4 = abs(i_e*re_eq*lv_r/z_lv)*1000
     assert node('B4')['uf_v']['value'] == pytest.approx(u_b4, rel=1e-6)
 
-    # E-15 takes the fault voltage at the LV nodes outside the substation:
-    # the highest is at the end of W2 (B4 and the load node behind it)
+    # E-15 takes the fault voltage of each board outside the substation
     checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): voltage
               for rule, ekey, voltage, _limit, _t_f in earthingrules.epr_checks(network.earthing)}
-    assert checks[('E-15', 'T1')] == pytest.approx(u_b4, rel=1e-6)
-    assert checks[('E-15', 'T1')] < b2['epr_v']['value']
+    assert checks[('E-15', 'B4')] == pytest.approx(u_b4, rel=1e-6)
+    assert checks[('E-15', 'B4')] < b2['epr_v']['value']
 
 
 def test_stress_voltage_rule(tmp_path):
@@ -205,18 +207,17 @@ def test_stress_voltage_rule(tmp_path):
 
 
 def test_transformer_results(tmp_path):
-    """Uf, UTp and the HV share on the transformer, no U1 or U2 there
+    """U1, U1/U2 permissible and the HV share on the transformer, as on
+    its substation busbar; no Uf or UTp there, each board shows its own
     (ADR 0062); no HV share on the LV nodes; UE and IE shown where
     applicable, 0 included"""
-    from gelectrical.model import earthingrules
     network, refs, node, _ = _run(_project(tmp_path, lv_board_electrode=10))
     res = network.base_elements[refs['T1']].res_fields
-    checks = {earthingrules.RULE_INFO[rule].id: (voltage, limit) for rule, ekey, voltage, limit, _t_f
-              in earthingrules.epr_checks(network.earthing) if ekey == refs['T1']}
-    assert (res['uf_v']['value'], res['u_tp_v']['value']) == pytest.approx(checks['E-15'])
-    assert not {'u1_v', 'u2_v', 'u12_limit_v'} & set(res)
+    assert not {'uf_v', 'u_tp_v', 'u2_v'} & set(res)
+    assert res['u1_v']['value'] == pytest.approx(node('B3')['u1_v']['value'])
+    assert res['u12_limit_v']['value'] == pytest.approx(node('B3')['u12_limit_v']['value'])
+    assert res['u1_v']['tooltip']
     assert res['lg_hv_factor']['value'] == pytest.approx(3**-0.5)
-    assert res['uf_v']['tooltip']
     b3 = node('B3')
     assert 'lg_hv_factor' not in b3
     # UE, IE and r are HV results; the LV substation board shows U1 only

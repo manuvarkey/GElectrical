@@ -3384,11 +3384,26 @@ Analysis results
 | Isc (L-L, min)
 | 4.55 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 26.24 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.25 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
+| UE permissible
+| 478.0 V
 12 - Network Node
 | Sl.No.
 | Description
@@ -3517,11 +3532,26 @@ Analysis results
 | Isc (L-L, min)
 | 4.55 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 26.24 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.25 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
+| UE permissible
+| 76.0 V
 16 - Network Node
 | Sl.No.
 | Description
@@ -3557,14 +3587,11 @@ Analysis results
 | Isc (L-G, min)
 | 38.42 kA
 | 11
-| UE
-| 0.0 V
+| U1
+| 240.0 V
 | 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 24.0 V
+| U1/U2 permissible
+| 1440.0 V
 17 - Network Node
 | Sl.No.
 | Description
@@ -3600,14 +3627,17 @@ Analysis results
 | Isc (L-G, min)
 | 4.1 kA
 | 11
-| UE
-| 97.0 V
+| Uf
+| 0.0 V
 | 12
-| IE
-| 0.01 kA
+| UTp
+| 76.0 V
 | 13
-| UE (other faults, max)
-| 97.0 V
+| U2
+| 240.0 V
+| 14
+| U1/U2 permissible
+| 1440.0 V
 18 - Network Node
 | Sl.No.
 | Description
@@ -3643,14 +3673,11 @@ Analysis results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
-| UE
-| 0.0 V
+| U1
+| 240.0 V
 | 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 92.0 V
+| U1/U2 permissible
+| 1440.0 V
 19 - Network Node
 | Sl.No.
 | Description
@@ -3686,14 +3713,17 @@ Analysis results
 | Isc (L-G, min)
 | 0.79 kA
 | 11
-| UE
-| 32.0 V
+| Uf
+| 0.0 V
 | 12
-| IE
-| 0.002 kA
+| UTp
+| 76.0 V
 | 13
-| UE (other faults, max)
-| 32.0 V
+| U2
+| 240.0 V
+| 14
+| U1/U2 permissible
+| 1440.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -3763,14 +3793,11 @@ Analysis results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
-| UE
-| 0.0 V
+| U1
+| 240.0 V
 | 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 54.0 V
+| U1/U2 permissible
+| 1440.0 V
 21 - Network Node
 | Sl.No.
 | Description
@@ -3805,15 +3832,6 @@ Analysis results
 | 10
 | Isc (L-G, min)
 | 21.45 kA
-| 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 16.0 V
 22 - Network Node
 | Sl.No.
 | Description
@@ -3849,14 +3867,17 @@ Analysis results
 | Isc (L-G, min)
 | 1.3 kA
 | 11
-| UE
-| 107.0 V
+| Uf
+| 0.0 V
 | 12
-| IE
-| 0.011 kA
+| UTp
+| 76.0 V
 | 13
-| UE (other faults, max)
-| 107.0 V
+| U2
+| 240.0 V
+| 14
+| U1/U2 permissible
+| 1440.0 V
 3 - Network Node
 | Sl.No.
 | Description
@@ -3883,11 +3904,26 @@ Analysis results
 | Isc (L-L, min)
 | 4.55 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 26.24 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.25 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
+| UE permissible
+| 76.0 V
 4 - Network Node
 | Sl.No.
 | Description
@@ -4016,11 +4052,26 @@ Analysis results
 | Isc (L-L, min)
 | 4.55 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 26.24 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.25 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
+| UE permissible
+| 478.0 V
 8 - Network Node
 | Sl.No.
 | Description
@@ -4124,17 +4175,14 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 38.42 kA
 | 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 24.0 V
-| 14
 | Earthing system
 | TN-S (from T1)
+| 12
+| U1
+| 240.0 V
+| 13
+| U1/U2 permissible
+| 1440.0 V
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -4170,17 +4218,20 @@ B2 - Bus Bar
 | Isc (L-G, min)
 | 4.1 kA
 | 11
-| UE
-| 97.0 V
-| 12
-| IE
-| 0.01 kA
-| 13
-| UE (other faults, max)
-| 97.0 V
-| 14
 | Earthing system
 | TN-S (from T1)
+| 12
+| Uf
+| 0.0 V
+| 13
+| UTp
+| 76.0 V
+| 14
+| U2
+| 240.0 V
+| 15
+| U1/U2 permissible
+| 1440.0 V
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -4216,17 +4267,14 @@ B3 - Bus Bar
 | Isc (L-G, min)
 | 21.45 kA
 | 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 92.0 V
-| 14
 | Earthing system
 | TN-S (from T3)
+| 12
+| U1
+| 240.0 V
+| 13
+| U1/U2 permissible
+| 1440.0 V
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -4262,17 +4310,20 @@ B4 - Bus Bar
 | Isc (L-G, min)
 | 0.79 kA
 | 11
-| UE
-| 32.0 V
-| 12
-| IE
-| 0.002 kA
-| 13
-| UE (other faults, max)
-| 32.0 V
-| 14
 | Earthing system
 | TN-S (from T3)
+| 12
+| Uf
+| 0.0 V
+| 13
+| UTp
+| 76.0 V
+| 14
+| U2
+| 240.0 V
+| 15
+| U1/U2 permissible
+| 1440.0 V
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -4308,17 +4359,14 @@ B5 - Bus Bar
 | Isc (L-G, min)
 | 21.45 kA
 | 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 0.0 kA
-| 13
-| UE (other faults, max)
-| 54.0 V
-| 14
 | Earthing system
 | TN-S (from T3)
+| 12
+| U1
+| 240.0 V
+| 13
+| U1/U2 permissible
+| 1440.0 V
 B7 - Bus Bar
 | Sl.No.
 | Description
@@ -4354,17 +4402,20 @@ B7 - Bus Bar
 | Isc (L-G, min)
 | 1.3 kA
 | 11
-| UE
-| 107.0 V
-| 12
-| IE
-| 0.011 kA
-| 13
-| UE (other faults, max)
-| 107.0 V
-| 14
 | Earthing system
 | TN-S (from T3)
+| 12
+| Uf
+| 0.0 V
+| 13
+| UTp
+| 76.0 V
+| 14
+| U2
+| 240.0 V
+| 15
+| U1/U2 permissible
+| 1440.0 V
 BH1 - Bus Bar
 | Sl.No.
 | Description
@@ -4391,14 +4442,29 @@ BH1 - Bus Bar
 | Isc (L-L, min)
 | 4.55 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 26.24 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 5.25 kA
-| 10
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
 | Earthing system
 | TN-S (from G1)
+| 15
+| UE permissible
+| 76.0 V
 G1 - External Grid
 | Sl.No.
 | Description
@@ -4616,6 +4682,12 @@ T1 - Transformer
 | 5
 | Earthing system
 | TN-S
+| 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
 T2 - Transformer
 | Sl.No.
 | Description
@@ -4635,6 +4707,12 @@ T2 - Transformer
 | 5
 | Earthing system
 | TN-S (from T1)
+| 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
 T3 - Transformer
 | Sl.No.
 | Description
@@ -4654,6 +4732,12 @@ T3 - Transformer
 | 5
 | Earthing system
 | TN-S
+| 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
 T5 - Transformer
 | Sl.No.
 | Description
@@ -4673,6 +4757,12 @@ T5 - Transformer
 | 5
 | Earthing system
 | TN-S (from T3)
+| 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
 T6 - Transformer
 | Sl.No.
 | Description
@@ -4692,6 +4782,12 @@ T6 - Transformer
 | 5
 | Earthing system
 | TN-S (from T3)
+| 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

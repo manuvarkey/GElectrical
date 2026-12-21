@@ -1,10 +1,17 @@
 {
  "added": [
-  "/pages/proj_drawing_page_0.json/1/elements/14/fields/r_temp_degree"
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/r_temp_degree",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/r_temp_degree",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
  "changed": [],
  "counts": {
-  "added": 1,
+  "added": 8,
   "changed": 0,
   "removed": 24
  },

@@ -63,10 +63,11 @@ LV_LIMIT_KV = 1.0  # IEC 60364 covers up to 1000 V AC
 TOOLTIP_UE = 'Voltage of the earth electrode here against remote earth, for an earth fault at this node.'
 TOOLTIP_IE = 'Part of the earth fault current at this node that flows into the earth electrode here.'
 TOOLTIP_UE_RECEIVED = 'Highest voltage of the earth electrode here, for an earth fault at another node of the same voltage.'
-TOOLTIP_UF_RULE = 'Highest Uf on the LV equipment fed by this transformer, outside the substation.'
+TOOLTIP_U1_TRAFO = ('Highest voltage between live parts and enclosure of the LV equipment in the substation of this '
+                    'transformer, for the worst HV earth fault.')
 TOOLTIP_UTP = 'Permissible touch voltage for the time the HV earth fault lasts.'
 TOOLTIP_R = 'Reduction factor r: share of the earth fault current at this node that flows into the earth here.'
-TOOLTIP_UE_LIMIT = 'Highest UE that needs no touch voltage measures: 2 x UTp for the time the fault here lasts.'
+TOOLTIP_UE_LIMIT = 'Highest UE that needs no touch voltage measures: UTp for the time the fault here lasts.'
 TOOLTIP_U12_LIMIT = ('Highest permissible U1 or U2 here (U0: LV line to earth voltage).\n'
                      'Fault up to 5 s: U0 + 1200 V\n'
                      'Fault over 5 s: U0 + 250 V')
@@ -755,16 +756,17 @@ class EarthingModel:
         """Results of HV earth faults (ADR 0062) and the HV share of an LV
         L-G fault (C10):
 
-        * HV busbars: UE permissible (2 x UTp, rule E-14), next to UE;
+        * HV busbars: UE permissible (UTp, rule E-14), next to UE;
         * LV busbars in the substation: U1 and *U1/U2 permissible* (E-22);
         * other LV busbars: Uf with UTp (E-15), U2 and *U1/U2 permissible*
           (E-22);
-        * transformers: the worst Uf of their TN boards outside the
-          substation, with UTp (E-15), and the HV share of an LV fault.
+        * transformers: the worst U1 in their substation with *U1/U2
+          permissible*, and the HV share of an LV fault. Uf stays on the
+          boards, each with its own (owner 2026-12-21).
 
         The busbar values are also added to the node results, so node
         elements show them."""
-        from .earthingrules import board_checks, hv_earth_checks, tn_board_checks  # imports this module
+        from .earthingrules import board_checks, hv_earth_checks, source_u1_checks  # imports this module
         net = self.network
         busbars = net.busbars_by_node()
         node_results = getattr(self, 'node_results', None)
@@ -795,16 +797,12 @@ class EarthingModel:
                                                          tooltip=TOOLTIP_U2_BOARD))
             put(gnode, ekeys, 'u12_limit_v', get_field_dict('float', 'U1/U2 permissible', 'V', limit, decimal=0,
                                                             tooltip=TOOLTIP_U12_LIMIT))
-        # Step 3: E-15 on the transformers, the worst of their TN boards
-        for ekey, _source, voltage, limit, _t_f in tn_board_checks(self):
-            element = net.base_elements[ekey]
-            if element.code == 'element_busbar':
-                continue
-            res = element.res_fields
-            if 'uf_v' in res and res['uf_v']['value'] - res['u_tp_v']['value'] >= voltage - limit:
-                continue
-            res['uf_v'] = get_field_dict('float', 'Uf', 'V', voltage, decimal=0, tooltip=TOOLTIP_UF_RULE)
-            res['u_tp_v'] = get_field_dict('float', 'UTp', 'V', limit, decimal=0, tooltip=TOOLTIP_UTP)
+        # Step 3: the transformers: the worst U1 of their substation
+        for ekey, (u_1, limit, _t_f) in source_u1_checks(self).items():
+            res = net.base_elements[ekey].res_fields
+            res['u1_v'] = get_field_dict('float', 'U1', 'V', u_1, decimal=0, tooltip=TOOLTIP_U1_TRAFO)
+            res['u12_limit_v'] = get_field_dict('float', 'U1/U2 permissible', 'V', limit, decimal=0,
+                                                tooltip=TOOLTIP_U12_LIMIT)
         for ekey, element in net.base_elements.items():
             nodes = net.element_nodes(ekey)
             if element.code == 'element_transformer' and len(nodes) == 2 and nodes[1] in self.hv_side_factors:

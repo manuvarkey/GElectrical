@@ -136,6 +136,36 @@ def test_old_elements_load_with_their_earlier_defaults(code):
         assert loaded.fields[field]['value'] == value, field
 
 
+def _old_library_bus_trunking(**changes):
+    """A bus trunking as an earlier version stored the library item
+    400A-MR-CU: no temperature field, the hidden material Copper"""
+    bus = new('element_line_bus')
+    item = load_database(bus.database_path)['Legrand - Medium Rating - Cu']['400A-MR-CU']
+    for key, value in validate_database_item(bus.fields, item, bus.database_path).items():
+        bus.set_text_field_value(key, value)
+    for key, value in changes.items():
+        bus.set_text_field_value(key, value)
+    model = bus.get_model()
+    model['fields'].pop('r_temp_degree')
+    model['fields']['conductor_material']['value'] = 'Aluminium'
+    return model
+
+
+def test_stored_library_bus_trunking_takes_the_catalogue_temperature():
+    # Owner 2026-12-21: library values are 40 degC values, converted when
+    # calculated (as the A2XFY cables, ADR 0056)
+    fields = _migrated_element(_old_library_bus_trunking())['fields']
+    assert fields['r_temp_degree']['value'] == 40
+    assert fields['conductor_material']['value'] == 'Copper'
+    assert fields['r_ohm_per_km']['value'] == 0.129
+
+
+def test_edited_bus_trunking_keeps_20_degc():
+    fields = _migrated_element(_old_library_bus_trunking(r_ohm_per_km=0.2))['fields']
+    assert fields['r_temp_degree']['value'] == 20
+    assert fields['conductor_material']['value'] == 'Aluminium'
+
+
 def test_stored_elements_keep_their_values():
     for code in migrations.ELEMENT_V0_VALUES:
         model = new(code).get_model()

@@ -1172,11 +1172,26 @@ Analysis results
 | Z0 (L-G, min)
 | 0.05 + j2.43 Ohm
 | 14
+| L-G return path
+| Grid neutral earth
+| 15
 | Isc (L-G, max)
 | 44.83 kA
-| 15
+| 16
 | Isc (L-G, min)
 | 2.61 kA
+| 17
+| UE
+| 0.0 V
+| 18
+| IE
+| 44.825 kA
+| 19
+| r
+| 1.0
+| 20
+| UE permissible
+| 76.0 V
 2 - Network Node
 | Sl.No.
 | Description
@@ -1422,6 +1437,12 @@ Analysis results
 | 15
 | Isc (L-G, min)
 | 4.08 kA
+| 16
+| U1
+| 240.0 V
+| 17
+| U1/U2 permissible
+| 1440.0 V
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1474,6 +1495,12 @@ B1 - Bus Bar
 | 16
 | Earthing system
 | TN-S (from T1)
+| 17
+| U1
+| 240.0 V
+| 18
+| U1/U2 permissible
+| 1440.0 V
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1526,6 +1553,12 @@ T1 - Transformer
 | Earthing system
 | TN-S
 | 6
+| U1
+| 240.0 V
+| 7
+| U1/U2 permissible
+| 1440.0 V
+| 8
 | L-G fault current share on HV side
 | 0.577
 W1 - LV Cable (IEC)

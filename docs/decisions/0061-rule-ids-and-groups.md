@@ -46,7 +46,7 @@ per run, and CPE captions that name the case.
    earth fault at the line origin (let-through I²t)*; L-06 *Protective
    conductor withstands the minimum earth fault at the far end (longest
    clearing time)*, IEC 60364-5-54 543.1.2. The checks are unchanged.
-6. **Clauses** (owner to review): L-01 IS 732:2019 Tables 21 to 32; L-02
+6. **Clauses** (confirmed by the owner, 2026-12-21): L-01 IS 732:2019 Tables 21 to 32; L-02
    IEC 60364-4-43 433.1; L-04 433.1, 434.5.2; L-05 IEC 60364-5-54 543.1.2
    and 60364-4-43 434.5.2; L-06 543.1.2; L-07 431.2.3; L-08 IEC 61439-6;
    T-01 IEC 60076-7; T-02 IEC 60076-5, IEEE C57.109; P-01, P-02
