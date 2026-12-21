@@ -227,10 +227,11 @@ when the graph is built again, and are never saved or edited.
 ```python
 @dataclass(frozen=True)
 class FaultCurrent:
-    i_ka: float
+    i_abc_ka: tuple               # phase currents at the fault voltage
     vn_kv: float
     kind: str                     # '3ph', 'LL' or 'LG'
-    def seen_by(self, device): ...  # A, at the device's own voltage
+    def through(self, transformer): ...  # FaultCurrent on its HV side
+    largest, residual             # kA
 
 clearing_time(devices, fault)      # Duty(time, device, reason)
 operating_current(device, t, fault)
@@ -337,7 +338,7 @@ it is not only migration code.
 Rule(id='P-01', group='P', level=FAIL, caption=DISC_LINE, clause=...,
      codes=LINE_ELEMENT_CODES, when='not g.second_fault',
      for_each={'device': devices_above(NEAREST)},
-     check='device.trip_current(limit) < fault.seen_by(device)')
+     check='device.trip_current(limit) < fault.at(device).largest')
 ```
 
 The expression engine stays ([ADR 0011](0011-safe-expressions.md)): rules
@@ -516,7 +517,7 @@ The share is the one already shown on the transformer as *L-G fault
 current share on HV side* (`lg_hv_factor`: 1/√3 for Dyn and Yzn, 2/3 for
 Yyn, 1 for YNyn). No second value is made. The coordination chart, the
 transformer protection rule and selectivity use the same share today, by
-three routes; `FaultCurrent.seen_by(device)` becomes the only one.
+three routes; `FaultCurrent.through(transformer)` becomes the only one.
 
 The result field itself cannot be the source, for these reasons:
 
@@ -532,6 +533,44 @@ The result field itself cannot be the source, for these reasons:
    curve of a device if it has one. Behind a Dyn, Yzn or Yyn transformer
    the HV side carries no residual current, so an HV earth fault curve does
    not see the fault: the line curve must be used.
+
+**Class structure.** Each object does only the part it knows:
+
+| Object | Its part |
+| --- | --- |
+| `NetworkTopology` | `transformers_between(node, device)`: which transformers lie on the way |
+| `FaultCurrent` | The three phase currents and their voltage. `through(transformer)` returns a new `FaultCurrent` on the HV side; `largest` and `residual` read it |
+| Transformer element | `hv_phase_currents(i_abc)`: carries phase currents through its own vector group |
+| Protection device element | `clearing_time(fault)`: its earth fault curve with `residual` where there is one, else its line curve with `largest` |
+| `protectionduty` | Joins them, and takes the slowest of the devices that must trip |
+
+```python
+fault = node_faults(gnode).lg_min
+for transformer in topology.transformers_between(gnode, device_key):
+    fault = fault.through(transformer)
+duty = device.clearing_time(fault)
+```
+
+The vector group is one 3×3 matrix per type, in place of the table
+`EARTH_FAULT_HV_FACTOR`. Largest HV phase current as a share of the
+referred LV fault current, worked out from the matrices:
+
+| Vector group | L-G | L-L | Three phase | Residual on HV for L-G |
+| --- | --- | --- | --- | --- |
+| Dyn, Yzn | 1/√3 | 2/√3 | 1 | none |
+| Yyn | 2/3 | 1 | 1 | none |
+| YNyn | 1 | 1 | 1 | full |
+| Dyn and Dyn in series | 2/3 | 1 | 1 | none |
+
+The L-G column equals the present table, and the last row gives the 2/3
+of C21 without a special case. The L-L share of 2/√3 through one Dyn is
+not used today (it is taken as 1), so L-L values move too.
+
+In stage 1 `through` keeps today's behaviour, so no result moves. D2 then
+switches the rules to it. As today, the whole fault current is taken to
+flow through each device above; the split between parallel transformers is
+not modelled. Three-winding transformers have no share today and keep 1
+until they get a matrix of their own.
 
 ### D5. One return path model for every earth fault
 
