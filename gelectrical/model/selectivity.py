@@ -42,8 +42,10 @@ from typing import Optional
 from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
-from .earthing import LV_LIMIT_KV, device_model, device_scale
+from .earthing import LV_LIMIT_KV
+from .protectionduty import CLEARED, NO_CURVE, NO_TRIP_TIME, FaultCurrent, clearing_time, device_model, refer
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
+from .topology import LINE_CURVE
 
 # Curves that overlap at this time or longer: the pair is not selective
 CURVE_TIME_LIMIT = 0.1
@@ -56,8 +58,6 @@ INSTANTANEOUS_MARGIN = 0.02
 # Current search: log steps of this factor, then halving the last step
 GRID_FACTOR = 1.05
 REFINE_STEPS = 12
-# A device that does not trip within this time is taken as not tripping
-NO_TRIP_TIME = 1e5
 
 METHOD_CURVES = 'Curves'
 METHOD_ENERGY = 'Energy'
@@ -327,46 +327,14 @@ class ProtectionData:
 
     # Step 1: the nodes and devices of an element
 
-    def _sides(self, ekey):
-        """``(upstream gnodes, downstream gnodes)`` of an element"""
-        if ekey not in self.cache:
-            gnodes = set(self.network.element_nodes(ekey))
-            if len(gnodes) <= 1:
-                sides = (gnodes, gnodes)
-            else:
-                upstream = self.network.get_upstream_nodes(ekey) & gnodes
-                sides = (upstream, gnodes - upstream)
-            self.cache[ekey] = sides
-        return self.cache[ekey]
-
     def _node_value(self, gnodes, code):
         values = [_value(self.node_results.get(gnode), code) for gnode in gnodes]
         values = [v for v in values if v is not None]
         return max(values) if values else None
 
-    def _upstream_devices(self, ekey):
-        """Nearest upstream devices that have a protection curve.
-
-        A switch without a curve (isolator, contactor without relay) does
-        not clear a fault, so the search goes on above it to the next
-        device that does."""
-        key = ('up', ekey)
-        if key not in self.cache:
-            found, seen = dict(), {ekey}
-            pending = list(self.network.get_upstream_element(
-                ekey, constants.PROTECTION_ELEMENT_CODES).items())
-            while pending:
-                up_key, up_element = pending.pop()
-                if up_key in seen:
-                    continue
-                seen.add(up_key)
-                if getattr(up_element, 'line_protection_model', None) is not None:
-                    found[up_key] = up_element
-                else:
-                    pending.extend(self.network.get_upstream_element(
-                        up_key, constants.PROTECTION_ELEMENT_CODES).items())
-            self.cache[key] = found
-        return self.cache[key]
+    @property
+    def topology(self):
+        return self.network.topology
 
     @property
     def frequency_hz(self):
@@ -383,7 +351,7 @@ class ProtectionData:
     def _transformer_factor(self, ekey):
         """L-G share of the HV side of the transformer above ``ekey`` (1 if
         none or not a two-winding transformer)"""
-        found = self.network.get_upstream_element(ekey, constants.TRAFO_ELEMENT_CODES)
+        found = self.topology.nearest_above(ekey, constants.TRAFO_ELEMENT_CODES)
         factors = [getattr(t, 'earth_fault_factor', 1.0) for t in found.values()]
         return min(factors) if factors else 1.0
 
@@ -423,10 +391,10 @@ class ProtectionData:
             return None
         down = self._device(element)
         results = []
-        for up_key, up_element in sorted(self._upstream_devices(ekey).items()):
+        for up_key, up_element in sorted(self.topology.devices_above(ekey, LINE_CURVE).items()):
             up = self._device(up_element)
             vn_up = _value(up_element.res_fields, 'vn_kv')
-            ratio = vn_down/vn_up if vn_down and vn_up else 1.0
+            ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             if abs(ratio - 1) < 1e-9:
                 cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
             else:
@@ -461,13 +429,12 @@ class ProtectionData:
             return None
         # The same device as the line protection rule: the nearest one, even
         # a switch without curves (then no let-through)
-        devices = list(self.network.get_upstream_element(
-            ekey, constants.PROTECTION_ELEMENT_CODES).values())
+        devices = list(self.topology.devices_above(ekey).values())
         # With devices in parallel the share of each is not known: curves
         if len(devices) != 1:
             return None
         device = devices[0]
-        up_nodes, _down = self._sides(ekey)
+        up_nodes = self.topology.sides(ekey).source
         vn_line = self._node_value(up_nodes, 'vn_kv')
         vn_device = _value(device.res_fields, 'vn_kv')
         # Let-through is not referred across a transformer
@@ -532,19 +499,11 @@ class ProtectionData:
         transformer; each connected part is the zone of the device above
         it."""
         if 'zones' not in self.cache:
-            import networkx as nx  # lazy: keeps networkx off the backend start path
             net = self.network
-            graph = net.zone_graph(cut_codes=constants.TRAFO_ELEMENT_CODES)
-            zone_of = dict()
-            if graph is not None:
-                cut = {ekey for ekey, element in net.base_elements.items()
-                       if element.code in constants.PROTECTION_ELEMENT_CODES
-                       and getattr(element, 'line_protection_model', None) is not None}
-                graph.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(keys=True, data=True)
-                                         if data.get('key') in cut])
-                for nodes in nx.connected_components(graph):
-                    zone = frozenset(nodes)
-                    zone_of.update({node: zone for node in nodes})
+            cut = frozenset(ekey for ekey, element in net.base_elements.items()
+                            if element.code in constants.PROTECTION_ELEMENT_CODES
+                            and getattr(element, 'line_protection_model', None) is not None)
+            zone_of = {node: zone for zone in self.topology.zones(cut_keys=cut) for node in zone}
             self.cache['zones'] = zone_of
         return self.cache['zones']
 
@@ -557,7 +516,7 @@ class ProtectionData:
                 fields = element.fields
                 if (element.code == 'element_line_cable' and fields.get('cpe', {}).get('value') == 'None'
                         and not fields.get('neutral_xsec', {}).get('value')):
-                    nodes |= self._sides(ekey)[1]
+                    nodes |= self.topology.sides(ekey).load
             self.cache['three_wire'] = nodes
         return self.cache['three_wire']
 
@@ -599,7 +558,7 @@ class ProtectionData:
             found = dict()
             for ekey, (_i_max, i_min) in (getattr(earthing, 'line_faults', None) or {}).items():
                 if ekey in self.network.base_elements and i_min is not None:
-                    for gnode in self._sides(ekey)[1]:
+                    for gnode in self.topology.sides(ekey).load:
                         found[gnode] = min(i_min, found.get(gnode, i_min))
             self.cache['line_faults'] = found
         return self.cache['line_faults']
@@ -626,7 +585,7 @@ class ProtectionData:
         key = ('ikmin', ekey)
         if key not in self.cache:
             zone_of = self._zone_of()
-            _up, down_nodes = self._sides(ekey)
+            down_nodes = self.topology.sides(ekey).load
             # A device fed from both sides (no downstream side found): the
             # zones on all its terminals
             nodes = set()
@@ -647,7 +606,7 @@ class ProtectionData:
             return None
         element = self.network.base_elements[ekey]
         if element.code in constants.LINE_ELEMENT_CODES:
-            nodes = self._sides(ekey)[1]
+            nodes = self.topology.sides(ekey).load
         else:
             nodes = set(self.network.element_nodes(ekey))
         vn_element = self._node_value(nodes, 'vn_kv')
@@ -659,7 +618,7 @@ class ProtectionData:
             return None
         # Step 2: Ik min of each upstream device
         values = []
-        for dkey, device in self.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES).items():
+        for dkey, device in self.topology.devices_above(ekey).items():
             vn_device = _value(device.res_fields, 'vn_kv')
             if vn_device and vn_element and abs(vn_device/vn_element - 1) < 1e-6:
                 values.append(self.ik_min(dkey))
@@ -686,7 +645,7 @@ class ProtectionData:
             self.cache['second_fault'] = earthing.second_fault_elements()
         if ekey in self.cache['second_fault']:
             return None
-        devices = self.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+        devices = self.topology.devices_above(ekey)
         if not devices:
             return None, 'No protective device upstream'
         i_ka = self.disconnection_ik_min(ekey)
@@ -697,24 +656,16 @@ class ProtectionData:
         # Step 2: the clearing time of each device at that current, referred
         # to the device's own voltage
         element = self.network.base_elements[ekey]
-        nodes = self._sides(ekey)[1] if element.code in constants.LINE_ELEMENT_CODES \
+        nodes = self.topology.sides(ekey).load if element.code in constants.LINE_ELEMENT_CODES \
             else set(self.network.element_nodes(ekey))
         vn_kv = self._node_value(nodes, 'vn_kv')
         fault = 'Ik min %.3f kA' % i_ka
-        times = []
-        for dkey, device in sorted(devices.items()):
-            ref = device.fields['ref']['value']
-            model = device_model(device)
-            if model is None:
-                return None, '%s: no tripping curve for %s' % (fault, ref)
-            try:
-                times.append((max(model.get_time(i_ka*1000*device_scale(device, vn_kv))), ref))
-            except (TypeError, ValueError):
-                return None, '%s: below the curve of %s, not disconnected' % (fault, ref)
-        t_s, ref = max(times)
-        if t_s >= NO_TRIP_TIME:
-            return None, '%s: below the curve of %s, not disconnected' % (fault, ref)
-        return t_s, '%s, cleared by %s' % (fault, ref)
+        duty = clearing_time(devices, FaultCurrent(i_ka, vn_kv))
+        if duty.outcome == CLEARED:
+            return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
+        if duty.outcome == NO_CURVE:
+            return None, '%s: no tripping curve for %s' % (fault, duty.ref)
+        return None, '%s: below the curve of %s, not disconnected' % (fault, duty.ref)
 
     # Step 5: results
 

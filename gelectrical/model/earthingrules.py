@@ -43,10 +43,11 @@ import networkx as nx
 
 from ..core import constants, standards
 from ..core.expressions import ExpressionError
-from .earthing import LV_LIMIT_KV, device_model, device_scale, is_rcd
+from .earthing import LV_LIMIT_KV
 from .earthnetworks import BODY, linked, neutral_without_network
-from .networkmodel import edge_elements
+from .protectionduty import is_rcd, operating_current
 from .ruleinfo import RuleInfo
+from .topology import edge_elements
 
 # One limit check of an HV earth fault (ADR 0064): the voltage, its
 # permissible value, the fault duration tF (s) the limit is read for and a
@@ -514,9 +515,9 @@ def _second_fault_value(name):
 def _second_fault_operating_a(data, ekey, view):
     """Largest operating current Ia of the upstream devices (None if a device
     has none, or there is no device)"""
-    devices = data.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+    devices = data.network.topology.devices_above(ekey)
     limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
-    currents = [_operating_current(device, view.get('second_fault_vn_kv'), limit) for device in devices.values()]
+    currents = [operating_current(device, view.get('second_fault_vn_kv'), limit) for device in devices.values()]
     if not currents or None in currents:
         return None
     return max(currents)
@@ -608,7 +609,7 @@ def _tn_fed_tt_board(data, ekey, view):
         return None
     # Step 2: the nearest line on each path to the source. Without one the
     # TN and TT parts meet at the board itself: nothing to check here.
-    lines = data.network.get_upstream_element(ekey, constants.LINE_ELEMENT_CODES)
+    lines = data.network.topology.nearest_above(ekey, constants.LINE_ELEMENT_CODES)
     if not lines:
         return None
     # Step 3: an RCD between each line and the source covers the line and
@@ -686,8 +687,8 @@ def parallel_source_groups(network, earthing):
     Transformers and change-over switches separate the parts, since a
     change-over switch connects only one source at a time."""
     import networkx as nx  # lazy: keeps networkx off the backend start path
-    graph = network.zone_graph(ignore_disabled=True,
-                               cut_codes=constants.TRAFO_ELEMENT_CODES + ('element_co_switch',))
+    graph = network.topology.zone_graph(in_service=True,
+                                        cut_codes=constants.TRAFO_ELEMENT_CODES + ('element_co_switch',))
     if graph is None:
         return []
     groups = dict()
@@ -827,13 +828,13 @@ def _hv_fault_times(earthing):
     fault node, or of the transformer fed from that node
     (:meth:`EarthingModel.fault_duration`)."""
     net = earthing.network
-    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    busbar_at = net.topology.busbar_at
     fed_from = {hv_node: anchor.ekey for anchor, _element, hv_node, _suffix in _hv_fed_windings(earthing)}
     faults = {fault for values in earthing.transferred_by_fault.values() for fault in values}
     times = {}
     for fault in faults:
         i_ka = earthing.lg_fault_ka.get(fault)
-        ekey = busbar_at.get(fault, fed_from.get(fault))
+        ekey = busbar_at(fault) or fed_from.get(fault)
         times[fault] = earthing.fault_duration(ekey, fault, i_ka)
     return times
 
@@ -883,7 +884,7 @@ def tn_board_checks(earthing):
     and is covered by E-14, so a zone with no TN node outside the
     substation has no E-15 entry."""
     net = earthing.network
-    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    busbar_at = net.topology.busbar_at
     times = _hv_fault_times(earthing)
     results = []
     hv_node_of = {anchor.ekey: hv_node for anchor, _e, hv_node, _s in _hv_fed_windings(earthing)}
@@ -902,8 +903,8 @@ def tn_board_checks(earthing):
                 continue
             check = _worst_fault(voltages, times, _max_time(earthing), standards.permissible_touch_voltage,
                                  preferred=hv_node_of.get(anchor.ekey))[:3]
-            if node in busbar_at:
-                results.append((busbar_at[node], anchor.ekey, *check))
+            if busbar_at(node):
+                results.append((busbar_at(node), anchor.ekey, *check))
             if worst is None or check[0] - check[1] > worst[0] - worst[1]:
                 worst = check
         if worst is not None:
@@ -1006,7 +1007,7 @@ def board_checks(earthing):
     import math
     net = earthing.network
     graph = net.graph_with_status
-    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    busbar_at = net.topology.busbar_at
     in_service = net.in_service_keys()
     times = _hv_fault_times(earthing)
     model = net.earth_model(earthing.default_system).in_service_view(in_service)
@@ -1022,7 +1023,7 @@ def board_checks(earthing):
         substation = _substation_nodes(net, model, anchor)
         for node in sorted(zone_nodes, key=str):
             # Step 1: the busbars of the zone, and the nodes in the substation
-            ekey = busbar_at.get(node)
+            ekey = busbar_at(node)
             inside = node in substation
             vn_kv = earthing.node_voltage(node)
             if ekey is not None and ekey not in in_service:
@@ -1080,14 +1081,14 @@ def hv_earth_checks(earthing):
     ``ekey`` is the busbar at the node, else the element holding the
     electrode, else None."""
     net = earthing.network
-    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    busbar_at = net.topology.busbar_at
     entries = electrode_entries(net)
     results = {}
     for node, result in sorted(earthing.earth_potentials.items(), key=lambda item: str(item[0])):
         vn_kv = earthing.node_voltage(node)
         if vn_kv is None or vn_kv <= LV_LIMIT_KV or result['epr_v'] is None:
             continue
-        ekey = busbar_at.get(node) or (entries.get(node) or [None])[0]
+        ekey = busbar_at(node) or (entries.get(node) or [None])[0]
         epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
         # How long the fault at the node lasts (ADR 0064)
         t_f, basis = earthing.fault_duration(ekey, node, result.get('i_k1_ka'))
@@ -1189,13 +1190,13 @@ def _table_stress(earthing):
     uses U1 for the nodes in the substation."""
     import math
     net = earthing.network
-    busbar_at = {gnode: ekeys[0] for gnode, ekeys in net.busbars_by_node().items()}
+    busbar_at = net.topology.busbar_at
     checks = []
     for anchor, element, hv_node, suffix in _hv_fed_windings(earthing):
         # Step 1: potential of RE and how long the fault lasts
         result = earthing.earth_potentials[hv_node]
         epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
-        t_f, basis = earthing.fault_duration(busbar_at.get(hv_node, anchor.ekey), hv_node, result.get('i_k1_ka'))
+        t_f, basis = earthing.fault_duration(busbar_at(hv_node) or anchor.ekey, hv_node, result.get('i_k1_ka'))
         # Step 2: U1 and U2 of Table 44.A1 and the Table 44.A2 limit
         fields = element.fields
         on_re = linked(element, suffix)
@@ -1209,19 +1210,3 @@ def _table_stress(earthing):
         limit = standards.permissible_stress_voltage(t_f, u0_limit)
         checks.append((anchor.ekey, Check(u_1, limit, t_f, basis), u_2, anchor.node))
     return checks
-
-
-def _operating_current(device, vn_kv, limit):
-    """Ia (A): the current that makes the device trip in time. For an RCD
-    this is IΔn, else the upper-curve current at the time limit."""
-    if is_rcd(device):
-        return device.fields['I0']['value'] or None
-    model = device_model(device)
-    if model is None or limit is None:
-        return None
-    try:
-        # Ia on the device side, referred to the fault's voltage: a device
-        # at a higher voltage sees a smaller current (C69)
-        return max(model.get_current(limit))/device_scale(device, vn_kv)
-    except (TypeError, ValueError):
-        return None

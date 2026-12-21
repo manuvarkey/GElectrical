@@ -48,14 +48,16 @@ from collections import namedtuple
 from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
+from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, clearing_time
+from .topology import RCD
 
 log = logging.getLogger(__name__)
 
 PROTECTIVE_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
-RCD_SUBTYPES = ('RCCB', 'RCBO')
 FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
 LV_LIMIT_KV = 1.0  # IEC 60364 covers up to 1000 V AC
+NEVER_CLEARED_S = 1e6  # fault duration (s) where the devices do not trip
 
 # Tooltips of the earthing results. Captions are the symbols of the
 # standards (IEC 61936-1, IEC 60364-4-44); the tooltip says in plain words
@@ -110,24 +112,6 @@ Anchor = namedtuple('Anchor', 'node ekey system')
 # A busbar whose earthing system differs from the one it is fed with.
 # ``downstream`` holds the nodes that it sets the system for.
 Override = namedtuple('Override', 'ekey gnode system downstream')
-
-
-def is_rcd(element):
-    """True for a residual current device (RCCB or RCBO breaker)"""
-    return element.code == 'element_circuitbreaker' and element.fields['subtype']['value'] in RCD_SUBTYPES
-
-
-def device_model(device):
-    """Protection curve of a device used for earth faults: its earth-fault
-    model if it has one, else its line model"""
-    return getattr(device, 'ground_protection_model', None) or getattr(device, 'line_protection_model', None)
-
-
-def device_scale(device, vn_kv):
-    """Factor that converts a current at the fault node voltage ``vn_kv`` to
-    the device's own voltage (1 if either voltage is unknown)"""
-    device_vn = device.res_fields.get('vn_kv', {}).get('value')
-    return vn_kv/device_vn if vn_kv and device_vn else 1
 
 
 class EarthingModel:
@@ -193,7 +177,7 @@ class EarthingModel:
         """``[(ekey, gnode, system)]`` of the busbars that set their own system"""
         net = self.network
         overrides = []
-        for gnode, ekeys in net.busbars_by_node().items():
+        for gnode, ekeys in net.topology.busbars_by_node().items():
             for ekey in ekeys:
                 value = net.base_elements[ekey].fields['earthing_system']['value']
                 if value != constants.EARTHING_INHERIT:
@@ -207,12 +191,12 @@ class EarthingModel:
         Its system comes from its sources; busbar overrides change it below
         them."""
         net = self.network
-        graph = net.zone_graph()
+        graph = net.topology.zone_graph()
         if graph is None:
             return
         anchors = self.anchors()
         busbar_overrides = self.busbar_overrides()
-        for index, nodes in enumerate(net.zones()):
+        for index, nodes in enumerate(net.topology.zones()):
             # Step 1: the zone takes the system of its first source
             zone_anchors = [anchor for anchor in anchors if anchor.node in nodes]
             systems = set(anchor.system for anchor in zone_anchors)
@@ -293,9 +277,7 @@ class EarthingModel:
     def upstream_rcds(self, ekey):
         """All RCDs between an element and its sources, up to the first
         transformer"""
-        breakers = self.network.get_upstream_elements(ekey, ('element_circuitbreaker',),
-                                                      stop_codes=constants.TRAFO_ELEMENT_CODES)
-        return {key: element for key, element in breakers.items() if is_rcd(element)}
+        return self.network.topology.devices_above(ekey, RCD)
 
     @functools.cached_property
     def node_ra(self):
@@ -325,9 +307,9 @@ class EarthingModel:
             loads = {ekey: element}
             downstream_devices = {}
         else:
-            loads = net.get_downstream_element(ekey, constants.LOAD_ELEMENT_CODES)
-            downstream_devices = net.get_downstream_element(ekey, PROTECTIVE_DEVICE_CODES)
-        devices = net.get_upstream_element(ekey, PROTECTIVE_DEVICE_CODES)
+            loads = net.topology.nearest_below(ekey, constants.LOAD_ELEMENT_CODES)
+            downstream_devices = net.topology.nearest_below(ekey, PROTECTIVE_DEVICE_CODES)
+        devices = net.topology.nearest_above(ekey, PROTECTIVE_DEVICE_CODES)
         currents = [device.fields['In']['value'] for device in devices.values() if device.fields['In']['value']]
         i_n = min(currents) if currents else None
 
@@ -403,7 +385,7 @@ class EarthingModel:
         ``c_total_uf``, ``id_a`` (None: not verifiable), ``u_touch_v`` and ``r_a``."""
         net = self.network
         omega = 2*math.pi*frequency_hz
-        busbars = net.busbars_by_node()
+        busbars = net.topology.busbars_by_node()
         results = dict()
         for zone in self.zones:
             it_nodes = set(node for node in zone['nodes'] if self.node_system.get(node) == 'IT')
@@ -457,11 +439,6 @@ class EarthingModel:
 
     # Earth potential rise (ADR 0038 section 5)
 
-    def clearing_time(self, ekey, gnode, i_ka):
-        """How long (s) an earth fault of ``i_ka`` at ``gnode`` lasts
-        (:meth:`fault_duration` without its basis)"""
-        return self.fault_duration(ekey, gnode, i_ka)[0]
-
     def fault_duration(self, ekey, gnode, i_ka):
         """``(t_f, basis)``: how long (s) an HV earth fault of ``i_ka`` (kA)
         at ``gnode`` lasts, and a short text that says why (ADR 0064).
@@ -477,25 +454,16 @@ class EarthingModel:
 
         # Step 2: the nearest devices upstream. All of them must trip, so the
         # slowest upper-curve time counts. A device without a curve, or a
-        # current below its curve, never clears the fault (1e6 s).
+        # current below its curve, never clears the fault.
         fault = 'Earth fault at %s, %.2f kA' % (place, i_ka)
-        devices = self.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES) if ekey else {}
+        devices = self.network.topology.devices_above(ekey) if ekey else {}
         if devices:
-            vn_kv = self.node_voltage(gnode)
-            times = []
-            for dkey, device in sorted(devices.items()):
-                ref = device.fields['ref']['value']
-                model = device_model(device)
-                if model is None:
-                    return 1e6, '%s: no tripping curve for %s, not cleared' % (fault, ref)
-                try:
-                    times.append((max(model.get_time(i_ka*1000*device_scale(device, vn_kv))), ref))
-                except (TypeError, ValueError):
-                    return 1e6, '%s: below the curve of %s, not cleared' % (fault, ref)
-            t_f, ref = max(times)
-            if t_f >= 1e5:
-                return t_f, '%s: below the curve of %s, not cleared' % (fault, ref)
-            return t_f, '%s, cleared by %s' % (fault, ref)
+            duty = clearing_time(devices, FaultCurrent(i_ka, self.node_voltage(gnode)))
+            if duty.outcome == CLEARED:
+                return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
+            reason = 'no tripping curve for' if duty.outcome == NO_CURVE else 'below the curve of'
+            t_f = NEVER_CLEARED_S if duty.t_s is None else duty.t_s
+            return t_f, '%s: %s %s, not cleared' % (fault, reason, duty.ref)
 
         # Step 3: no device drawn: the utility's clearing time, the longest
         # of the grids feeding this part of the network
@@ -517,7 +485,7 @@ class EarthingModel:
         """Name of a fault place for the result texts: the busbar there, else
         the element given, else an element connected there, else the node"""
         net = self.network
-        busbars = net.busbars_by_node().get(gnode)
+        busbars = net.topology.busbars_by_node().get(gnode)
         keys = [busbars[0] if busbars else ekey]
         keys += sorted((key for key in net.base_elements if gnode in (net.element_nodes(key) or ())), key=str)
         for key in keys:
@@ -752,7 +720,7 @@ class EarthingModel:
                 continue
             if self.element_system(ekey) != 'IT':
                 continue
-            nodes = net.get_check_nodes(ekey)
+            nodes = net.topology.check_nodes(ekey)
             if nodes and all(node in self.second_fault for node in nodes):
                 results[ekey] = nodes
         return results
@@ -823,7 +791,7 @@ class EarthingModel:
         results, so node elements show them."""
         from .earthingrules import board_checks, hv_earth_checks  # imports this module
         net = self.network
-        busbars = net.busbars_by_node()
+        busbars = net.topology.busbars_by_node()
         node_results = getattr(self, 'node_results', None)
 
         def put(gnode, ekeys, code, field):

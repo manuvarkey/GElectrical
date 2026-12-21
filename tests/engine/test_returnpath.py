@@ -376,6 +376,7 @@ def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     # through the PE, so it counts less than in plain parallel
     net.base_elements[('0', 'b3')] = _busbar(net.project.earth_networks, 40)
     net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
+    net.build_graph_model()   # the lookups are remembered per graph
     r_a = returnpath.electrode_resistances(net, F, RHO)
     assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))
     assert r_a[2] > 1/(1/10 + 1/40)

@@ -28,18 +28,18 @@ def network(*elements):
 
 def above(net, keys, ref, codes=DEVICES):
     """References of the nearest elements of ``codes`` above ``ref``"""
-    found = net.model.get_upstream_element(keys[ref], codes)
+    found = net.model.topology.nearest_above(keys[ref], codes)
     return {element.fields['ref']['value'] for element in found.values()}
 
 
 def below(net, keys, ref, codes):
-    found = net.model.get_downstream_element(keys[ref], codes)
+    found = net.model.topology.nearest_below(keys[ref], codes)
     return {element.fields['ref']['value'] for element in found.values()}
 
 
 def sides(net, keys, ref):
     """``(source side, load side)`` nodes of an element"""
-    return tuple(set(side) for side in ProtectionData(net.model, {})._sides(keys[ref]))
+    return tuple(set(side) for side in net.model.topology.sides(keys[ref]))
 
 
 # Two devices in parallel

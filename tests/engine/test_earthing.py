@@ -712,32 +712,32 @@ def _parallel_feeders(w1=None, bypass=None):
 
 def test_parallel_lines_are_both_found():
     model, k = _parallel_feeders()
-    assert set(model.get_downstream_element(k['CB'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
-    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
-    assert set(model.get_upstream_elements(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
-    assert set(model.get_upstream_element(k['W1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
-    assert set(model.get_upstream_element(k['W2'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.topology.nearest_below(k['CB'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.topology.nearest_above(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.topology.all_above(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W1'], k['W2']}
+    assert set(model.topology.nearest_above(k['W1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.topology.nearest_above(k['W2'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
     # Each line is fed at node 2 (its far end, node 3, is where it is checked)
-    assert model.get_upstream_nodes(k['W1']) & {2, 3} == model.get_upstream_nodes(k['W2']) & {2, 3} == {2}
+    assert model.topology.nodes_above(k['W1']) & {2, 3} == model.topology.nodes_above(k['W2']) & {2, 3} == {2}
 
 
 def test_one_of_two_parallel_lines_out_of_service():
     model, k = _parallel_feeders(w1={'in_service': False})
     # W2 still feeds the load; only W1 leaves the in-service graph
-    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W2']}
-    assert set(model.get_upstream_element(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
-    assert set(model.get_upstream_element(k['X1'], constants.LINE_ELEMENT_CODES, ignore_disabled=False)) \
+    assert set(model.topology.nearest_above(k['X1'], constants.LINE_ELEMENT_CODES)) == {k['W2']}
+    assert set(model.topology.nearest_above(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.topology.nearest_above(k['X1'], constants.LINE_ELEMENT_CODES, in_service=False)) \
         == {k['W1'], k['W2']}
 
 
 def test_open_bypass_switch_keeps_the_breaker_in_service():
     # An open switch across the breaker must not cut the path through it
     model, k = _parallel_feeders(bypass={'closed': False})
-    assert set(model.get_upstream_element(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
-    assert set(model.get_downstream_element(k['CB'], constants.LOAD_ELEMENT_CODES)) == {k['X1']}
+    assert set(model.topology.nearest_above(k['X1'], constants.PROTECTION_ELEMENT_CODES)) == {k['CB']}
+    assert set(model.topology.nearest_below(k['CB'], constants.LOAD_ELEMENT_CODES)) == {k['X1']}
     # Closed, the bypass switch is a second way from the grid to the lines
     model, k = _parallel_feeders(bypass={'closed': True})
-    assert set(model.get_upstream_element(k['W1'], constants.SWITCH_ELEMENT_CODES)) == {k['CB'], k['SW']}
+    assert set(model.topology.nearest_above(k['W1'], constants.SWITCH_ELEMENT_CODES)) == {k['CB'], k['SW']}
 
 
 def test_zones_cut_only_the_transformer_of_a_parallel_pair():
@@ -750,7 +750,7 @@ def test_zones_cut_only_the_transformer_of_a_parallel_pair():
             code = 'element_transformer' if ref == 'T1' else 'element_line_cable'
             net.add(new(code, ref=ref), 1, 2)
         net.model.build_graph_model()
-        zone = next(nodes for nodes in net.model.zones() if 1 in nodes)
+        zone = next(nodes for nodes in net.model.topology.zones() if 1 in nodes)
         assert 2 in zone
 
 
@@ -768,8 +768,8 @@ def test_parallel_pairs_in_series_do_not_multiply_the_paths():
     model = net.model
     model.build_graph_model()
     start = time.perf_counter()
-    lines = model.get_upstream_elements(load, constants.LINE_ELEMENT_CODES)
-    nearest = model.get_upstream_element(load, constants.LINE_ELEMENT_CODES)
+    lines = model.topology.all_above(load, constants.LINE_ELEMENT_CODES)
+    nearest = model.topology.nearest_above(load, constants.LINE_ELEMENT_CODES)
     assert len(lines) == 40
     assert {model.base_elements[k].fields['ref']['value'] for k in nearest} == {'Wa19', 'Wb19'}
     assert time.perf_counter() - start < 2

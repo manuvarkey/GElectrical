@@ -44,10 +44,10 @@ def multisheet():
 def test_hv_device_referred_to_the_lv_circuit(multisheet):
     from gelectrical.core import constants
     from gelectrical.model import rulescheck
-    from gelectrical.model.earthing import device_model
+    from gelectrical.model.protectionduty import device_model
     network, refs, messages = multisheet
     load = network.base_elements[refs['X1']]
-    devices = network.get_upstream_element(refs['X1'], constants.PROTECTION_ELEMENT_CODES)
+    devices = network.topology.nearest_above(refs['X1'], constants.PROTECTION_ELEMENT_CODES)
     (device,) = devices.values()
     vn_device = device.res_fields['vn_kv']['value']
     vn_node = network.protection_data._node_value(set(network.element_nodes(refs['X1'])), 'vn_kv')

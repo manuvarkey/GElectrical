@@ -31,7 +31,7 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
 from . import selectivity
-from .earthing import device_model
+from .protectionduty import device_model, refer
 from .ruleinfo import RuleInfo, group_enabled, rule_message
 # Get logger object
 log = logging.getLogger(__name__)
@@ -96,8 +96,10 @@ def rules_element_attribute(obj, name):
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
-# let-through values (``p``, ADR 0059) and the protection model queries
+# let-through values (``p``, ADR 0059), the protection model queries, and
+# ``refer(current, from_kv, to_kv)`` for a current at another voltage
 RULES_POLICY = FIELD_POLICY.extend(
+    functions={'refer': refer},
     attributes={Element: rules_element_attribute,
                 ProtectionModel: protection_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
@@ -152,8 +154,8 @@ electrical_rules = {
 # where its curve reaches 0.1 s, and below that its let-through I²t at the
 # largest fault against k²S² (Icw² x 1 s for bus trunking)
 'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
-                    "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], p.lt_curve_i_max*arg2[2]/arg3[1]), "
-                    "scale=arg2[2]/arg3[1]) and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
+                    "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
+                    "scale=refer(1, arg2[2], arg3[1])) and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
@@ -168,7 +170,7 @@ electrical_rules = {
 # The device's trip current Ia is referred to the circuit's voltage with
 # vn_device/vn_node (a device on the HV side of a transformer sees the LV
 # fault current times vn_node/vn_device, C69)
-DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < "
+DISC_LINE: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < "
                     "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
@@ -178,14 +180,14 @@ DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < "
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
 # let-through I²t is tested against k²S² of the CPE instead of the
 # clearing time
-CPE_MAX: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0] "
+CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0] "
                     "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-CPE_MIN: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
+CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Minimum earth fault current at the far end: longest clearing time
@@ -213,23 +215,23 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0
 # for an LV line to earth fault the HV device sees only the
 # earth_fault_factor share (1/sqrt(3) for Dyn), so its curve shifts right
 # by 1/factor (backlog C10).
-'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=arg2[1]/arg1[1]) and "
-                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=arg2[1]/arg1[1]/arg1[2]))",
+'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg1[1])) and "
+                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg1[2]))",
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv, e.earth_fault_factor'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
-'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=arg2[1]/arg1[1])", 
+'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=refer(1, arg2[1], arg1[1]))", 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv')),
 # MOTORS
-'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=arg2[1]/arg3[1])", 
+'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1]))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
-'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=arg2[1]/arg3)", 
+'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=refer(1, arg2[1], arg3))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
@@ -251,7 +253,7 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('self', 'e.r.sel_result')),
 # LOADS
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-DISC_LOAD: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < p.ik_min_ka*1000",
+DISC_LOAD: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < p.ik_min_ka*1000",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv'),
@@ -405,11 +407,11 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
                         if arg[0] == 'upstream':
                             codes = arg[1]
                             expr = arg[2]
-                            arg_element_dict = network.get_upstream_element(eid, codes)
+                            arg_element_dict = network.topology.nearest_above(eid, tuple(codes))
                         elif arg[0] == 'downstream':
                             codes = arg[1]
                             expr = arg[2]
-                            arg_element_dict = network.get_downstream_element(eid, codes)
+                            arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
                         elif arg[0] == 'upstream_node':
                             expr = arg[1]
                             arg_element_dict = network.get_upstream_node_of_element(eid)

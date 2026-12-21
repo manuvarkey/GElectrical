@@ -592,7 +592,7 @@ def build_earth_model(network, default_system='TN-S'):
                                               record.get('notes', ''), owner=owner))
 
     # Step 1: busbar electrodes
-    for gnode, ekeys in network.busbars_by_node().items():
+    for gnode, ekeys in network.topology.busbars_by_node().items():
         for ekey in ekeys:
             uid = _network_value(elements[ekey], BUSBAR_NETWORK_CODE, listed)
             if uid and listed_network(uid, ekey):

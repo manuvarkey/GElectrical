@@ -1,6 +1,7 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Nothing here is implemented.
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stage 1 is implemented
+  ([as built](#stage-1-as-built)); the rest is proposed.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -175,6 +176,30 @@ need (D1 and D2 after stage 1, D5 after stage 4, D3 after stage 5).
 The sections P1 to P10 give the detail of each idea in full, including the
 parts that wait. Changes that do move results are listed apart in
 [Decisions for the owner](#decisions-for-the-owner).
+
+### Stage 1 as built
+
+*Current, 2026-12-21.* `model/topology.py` and `model/protectionduty.py`.
+The names differ from the sketches in P1 and P2 where the code asked for it:
+
+- `nearest_above`, `nearest_below`, `all_above`, `nodes_above`,
+  `nodes_between`, `sides`, `check_nodes`, `devices_above(ekey, role)`,
+  `busbar_at`, `zone_graph` and `zones` replace the search methods of
+  `NetworkModel`, which are removed. `fed_loads` is `nearest_below` with the
+  load codes. The node elements shown on a page stay with `NetworkModel`.
+- `devices_above` remembers the search but reads curves and types each
+  time, as these are inputs and not part of the graph.
+- `NetworkModel.topology` gives a new object once the elements or the graph
+  are built again, so answers cannot outlive them.
+- `refer(current, from_kv, to_kv)` is the one voltage ratio. The rule
+  expressions call it by name, in place of the planned `p.<name>`: with
+  several devices above, a value of the element could not say which device
+  is meant.
+- `FaultCurrent` holds one current and its voltage. The three phase
+  currents and `through(transformer)` come with D2, as nothing would use
+  them before.
+- `NodeFaults` is not built yet. It comes with stage 2, which rewrites the
+  code that would read it.
 
 ### P1. One lookup object: `NetworkTopology`
 
@@ -566,8 +591,8 @@ The L-G column equals the present table, and the last row gives the 2/3
 of C21 without a special case. The L-L share of 2/√3 through one Dyn is
 not used today (it is taken as 1), so L-L values move too.
 
-In stage 1 `through` keeps today's behaviour, so no result moves. D2 then
-switches the rules to it. As today, the whole fault current is taken to
+`through` and the phase currents are added with D2, which also switches
+the rules to them. As today, the whole fault current is taken to
 flow through each device above; the split between parallel transformers is
 not modelled. Three-winding transformers have no share today and keep 1
 until they get a matrix of their own.

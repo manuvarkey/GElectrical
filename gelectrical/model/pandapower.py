@@ -594,7 +594,7 @@ class PandaPowerModel:
                 #         gnode = self.node_mapping[lnode]
                 #         bus_index = self.power_nodes[gnode]
                 #         DF = element.fields['DF']['value']
-                #         lines = self.network_model.get_downstream_element(e_code, codes=constants.LINE_ELEMENT_CODES)
+                #         lines = self.network_model.topology.nearest_below(e_code, codes=constants.LINE_ELEMENT_CODES)
                 #         if lines:
                 #             for line_code in lines:
                 #                 (linecode, line_index) = self.power_elements[line_code]
@@ -630,7 +630,7 @@ class PandaPowerModel:
                         gnode_bus =  self.network_model.gnode_element_mapping_inverted[e_code][0]
                         bus_index = self.power_nodes[gnode_bus]
                         DF_bus = self.network_model.gnode_df_mapping[gnode_bus]
-                        loads = self.network_model.get_downstream_element(e_code, codes=constants.LOAD_ELEMENT_CODES)
+                        loads = self.network_model.topology.nearest_below(e_code, codes=constants.LOAD_ELEMENT_CODES)
                         if loads:
                             p_a_mw = 0
                             p_b_mw = 0
@@ -640,8 +640,7 @@ class PandaPowerModel:
                             q_c_mvar = 0
                             for load_code in loads:
                                 gnode_load = self.network_model.gnode_element_mapping_inverted[load_code][0]
-                                path_gnodes = self.network_model.get_nodes_between_gnodes(gnode_bus, gnode_load)
-                                path_gnodes.discard(gnode_bus)
+                                path_gnodes = self.network_model.topology.nodes_between(gnode_bus, gnode_load) - {gnode_bus}
                                 DF_downstream = [self.network_model.gnode_df_mapping[gnode] for gnode in path_gnodes]
                                 RF = np.prod(DF_downstream)*(1-DF_bus)
                                 (loadcode, load_index) = self.power_elements[load_code]
@@ -680,7 +679,7 @@ class PandaPowerModel:
                 #         gnode =  self.network_model.gnode_element_mapping_inverted[e_code][0]
                 #         bus_index = self.power_nodes[gnode]
                 #         DF = element.fields['DF']['value']
-                #         lines = self.network_model.get_downstream_element(e_code, codes=constants.LINE_ELEMENT_CODES)
+                #         lines = self.network_model.topology.nearest_below(e_code, codes=constants.LINE_ELEMENT_CODES)
                 #         if lines:
                 #             for line_code in lines:
                 #                 (linecode, line_index) = self.power_elements[line_code]
@@ -702,14 +701,13 @@ class PandaPowerModel:
                         gnode_bus =  self.network_model.gnode_element_mapping_inverted[e_code][0]
                         bus_index = self.power_nodes[gnode_bus]
                         DF_bus = self.network_model.gnode_df_mapping[gnode_bus]
-                        loads = self.network_model.get_downstream_element(e_code, codes=constants.LOAD_ELEMENT_CODES)
+                        loads = self.network_model.topology.nearest_below(e_code, codes=constants.LOAD_ELEMENT_CODES)
                         if loads:
                             p_mw = 0
                             q_mvar = 0
                             for load_code in loads:
                                 gnode_load = self.network_model.gnode_element_mapping_inverted[load_code][0]
-                                path_gnodes = self.network_model.get_nodes_between_gnodes(gnode_bus, gnode_load)
-                                path_gnodes.discard(gnode_bus)
+                                path_gnodes = self.network_model.topology.nodes_between(gnode_bus, gnode_load) - {gnode_bus}
                                 DF_downstream = [self.network_model.gnode_df_mapping[gnode] for gnode in path_gnodes]
                                 RF = np.prod(DF_downstream)*(1-DF_bus)
                                 (loadcode, load_index) = self.power_elements[load_code]
@@ -1891,12 +1889,12 @@ class PandaPowerModel:
             if len(gnodes) != 2:
                 continue
             try:
-                upstream = network.get_upstream_nodes(ekey) & set(gnodes)
+                upstream = network.topology.nodes_above(ekey) & set(gnodes)
             except Exception:
                 continue
             if len(upstream) != 1:
                 continue
-            node_a = upstream.pop()
+            (node_a,) = upstream
             bus = self.power_nodes.get(node_a)
             if bus is None or bus not in res_1ph_max['ikss_ka'] or node_a not in corrections:
                 continue
