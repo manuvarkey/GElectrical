@@ -1,0 +1,402 @@
+# 0065. Structure of network lookups, protection checks, the return path model and migrations
+
+- Status: Proposed (draft for owner review, 2026-12-21). Nothing here is implemented.
+- Date: 2026-12-21
+- Related: [ADR 0011](0011-safe-expressions.md),
+  [ADR 0038](0038-earth-fault-return-path-and-epr.md),
+  [ADR 0047](0047-earth-networks.md),
+  [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
+  [ADR 0061](0061-rule-ids-and-groups.md),
+  [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md),
+  [backlog](../backlog.md) C21, C46, C63, C66, C69
+
+Reviewed at `master` commit `12a5979`, which contains `fd646c3` and the
+later commits of `claude/great-clarke-m466fp`.
+
+## Context
+
+The owner asked whether architecture or OOP changes can simplify how the
+rules check, selectivity, earthing and results code finds network objects
+and their data. The scope was then extended to modularity, migrations, the
+return path model and special cases in the calculations.
+
+### Findings
+
+**F1. The same question is answered in several places.**
+
+| Question | Where it is answered now |
+| --- | --- |
+| Source side and load side of an element | `NetworkModel.get_upstream_node_of_element`, `get_downstream_node_of_element`, `get_check_nodes`; `ProtectionData._sides`; inline in `PandaPowerModel.return_conductor_faults` and `modern/backend/services/earthnetworks.py` |
+| Protective devices above an element | `get_upstream_element` with one of two code lists, called from the rules engine, `earthing.py`, `earthingrules.py` and `selectivity.py`; `ProtectionData._upstream_devices`; `EarthingModel.upstream_rcds` |
+| Busbar at a node | `busbars_by_node()` in 10 places; 5 of them rebuild the same `busbar_at` dictionary |
+| How long a device takes to clear a fault | `EarthingModel.fault_duration` and `ProtectionData.disconnection_time` have almost the same loop and messages; the CPE rules do it again as expressions |
+| Current referred to the device voltage | 10 rule expressions, `device_scale` (3 callers), the ratio in `_selectivity`, the scale in `coordination.py` |
+
+The last row has already cost a wrong result: C69 was one voltage ratio
+written upside down in some of these copies.
+
+**F2. "The device above" has two meanings.** The rules take the nearest
+breaker, fuse or contactor, even without a trip curve. Selectivity and the
+zones of Ik min go on to the next device with a line curve. They differ for
+7 circuits in the projects measured. Two of them matter:
+
+| Circuit | Rules use | Curve above | P-02 now | With the breaker above |
+| --- | --- | --- | --- | --- |
+| `sample` M1 | contactor A2-K1, no curve | A2-Q1 | Failed ("no tripping curve") | Failed: 1.22 s, limit 0.4 s |
+| `cov_advanced` M9 | contactor K9, no curve | Q8 | Failed ("no tripping curve") | **Passed**: 0.01 s, limit 5 s |
+
+Two more have no curve anywhere above and are right to fail. For the other
+three the nearest device is an RCCB: right for earth faults, passed over
+for selectivity.
+
+**F3. Rule arguments are positions, and errors are hidden.** A rule reads
+`arg1[0]`, `arg2[1]/arg3[1]`; the meaning is only in the order of a tuple.
+The caption is the rule's identity in three tables. `eval_` turns every
+exception into `None`, so missing data and a programming error both show as
+*Failed*.
+
+**F4. Results travel through changeable attributes.** `earthing` and
+`protection_data` are set on `NetworkModel` after the analysis and read back
+with `getattr(network, 'earthing', None)`. Step order in
+`ProjectModel.update_results` matters but nothing enforces it.
+`earthing.py` and `earthingrules.py` import each other.
+
+**F5. The return path model is rebuilt for each question.** Five entry
+functions each take `(network, f_hz, rho_ohm_m, default_system)`;
+`zone_earth_of` takes 8 arguments, `_attached_layers` 9. The section kind
+is tested in 12 functions. The rule for which
+return nodes are joined is written three times (`_earth_floating_parts`,
+`no_return_nodes`, `return_impedances`).
+
+**F6. Migration works, but the chain is spread out.** The page and element
+loop is written 5 times in `migrations.py`. The order of steps and the
+version tests are in `ProjectModel.set_model`. Clipboard text skips
+migration (C46, C66).
+
+**F7. Large functions.** `run_powerflow_timeseries` is 746 lines,
+`run_powerflow` 400, `LTCableIEC.calculate_parameters` 329. The diversity
+calculation is written once for balanced and once for three phase power
+flow, each below a commented-out earlier method.
+
+### Measurements
+
+Scratch scripts wrapped the engine; no repository code was changed. Single
+power flow, then the rules check. 16 of 21 projects ran. `cov_impedance`,
+`cov_trafo3w` and `cov_xward` stop in the short circuit or power flow, and
+`empty` and `islanded` stop at the diagnostics.
+
+| Measurement | Result |
+| --- | --- |
+| `get_upstream_element` | 1386 calls for 407 different questions |
+| `busbars_by_node` | 524 calls for 16 different answers (one per project) |
+| `board_checks` | 3 times per run, same answer |
+| Every lookup remembered (prototype) | Element results and rule messages identical on all 16 projects |
+| Update and rules check, `cov_earth_faults` (65 elements) | 382 ms, 128 ms with lookups remembered |
+| Whole analysis, same project | 2.4 s, mostly pandapower: **speed is not the reason for this change** |
+| Zones of the return path | Built 2 to 7 times per run, 1 or 2 different (9 projects) |
+| Return path parts shared between questions (prototype) | Element and node results and messages identical on those 9 projects |
+| Sides of an element, `_sides` against the `NetworkModel` pair | Same for every element |
+| P-01 and P-02 against the shown disconnection time | Same verdict for every line and load with a time |
+
+Meshed networks are the exception for speed. `all_simple_paths` lists every
+route, which doubles with each rung of a ladder network: 131 072 routes and
+2.0 s for one question at 36 nodes. The nodes on those routes can be found
+exactly from the biconnected parts of the graph in 0.2 ms. Both methods gave
+the same nodes in every case tried (all 16 projects and the ladders).
+
+**Test gap:** no project measured has a circuit with two protective devices
+feeding it in parallel. The baseline would not notice a change there.
+
+## Decision (proposed)
+
+Seven changes, each its own branch and each useful alone. P1 to P6 change
+no result. Changes that do are listed apart in
+[Decisions for the owner](#decisions-for-the-owner).
+
+| | Change | Gain | Risk | Size |
+| --- | --- | --- | --- | --- |
+| P1 | `NetworkTopology`: one cached lookup object | High | Low | Small |
+| P2 | `FaultCurrent` and one device duty module | High | Low to medium | Small |
+| P3 | `ReturnPathModel` with section classes | Medium to high | Medium | Medium |
+| P4 | Migration steps in one registry | Medium | Low | Small |
+| P5 | Named rule inputs and a `Rule` class | Medium to high | Medium | Medium |
+| P6 | Analysis context, modules without import cycles | Medium | Low | Small |
+| P7 | Path search for meshed networks | Low now, high for meshes | Medium | Small |
+
+### P1. One lookup object: `NetworkTopology`
+
+A read-only object, built with the graph and owned by `NetworkModel`. It
+answers each question once and remembers the answer.
+
+```python
+topology.sides(ekey)             # Sides(source, load): gnodes
+topology.busbar_at(gnode)        # ekey or None
+topology.devices_above(ekey, role)
+topology.fed_loads(ekey)
+topology.zone_of(gnode)
+```
+
+`role` names what F2 leaves unsaid: `NEAREST` (as the rules now),
+`LINE_CURVE` (as selectivity now), `RCD`. Each caller keeps its present
+role, so nothing moves, but the difference becomes visible.
+
+- **Gain:** one definition per question; removes `_sides`,
+  `_upstream_devices`, `get_check_nodes` and five `busbar_at` copies.
+- **Risk:** an answer outliving a change. `element_in_service` reads the
+  fields live while the graph is fixed when built. The object must live
+  exactly as long as its graph and return tuples or read-only mappings.
+- **Steps:**
+  1. Add tests that fix today's answers for parallel devices, a closed
+     bypass, two sources and a mesh (the test gap above).
+  2. Add the class; let the old `NetworkModel` methods call it.
+  3. Move callers one module at a time: selectivity, earthing, rules.
+  4. Remove the old methods with no callers left.
+
+### P2. Fault current with its voltage, and one device duty module
+
+```python
+@dataclass(frozen=True)
+class FaultCurrent:
+    i_ka: float
+    vn_kv: float
+    kind: str                     # '3ph', 'LL' or 'LG'
+    def seen_by(self, device): ...  # A, at the device's own voltage
+
+clearing_time(devices, fault)      # Duty(time, device, reason)
+operating_current(device, t, fault)
+```
+
+`NodeFaults` gives typed read access to one node (`ik3_max`, `ik1_min`,
+`kappa`, ...) in place of result code strings. It reads the existing
+result dictionaries, so the stored and shown results stay as they are.
+
+- **Gain:** the voltage ratio is written once, so an error like C69 cannot
+  sit in one copy only. `fault_duration` and `disconnection_time` keep
+  their own choice of current and share the rest. The Dyn share of an L-G
+  fault (C21) gets one place to be added later.
+- **Risk:** the two loops use different fallback times (1e6 s, or no
+  value) and texts; both must be kept. Multiplying in another order can
+  change the last digit.
+- **Steps:** add the module with tests at equal and unequal voltages; move
+  the two clearing time loops; then `_operating_current` and
+  `_selectivity`; the rule expressions follow with P5.
+
+### P3. Return path model as objects
+
+This is where OOP helps most. The physics is already generic: one nodal
+solve per zone. What is not object-like is how the data reaches it.
+
+```mermaid
+flowchart LR
+    M["ReturnPathModel<br/>network, f, rho, default system"] --> Z["ZoneModel<br/>one zone, one case"]
+    Z --> S["Section classes"]
+    Z --> E["ZoneEarth"]
+    Z --> N["NodalEquations"]
+```
+
+1. **`ReturnPathModel`** holds the four inputs and builds the earth model,
+   zones and groups once. The five entry functions become its methods:
+   `corrections()`, `electrode_resistances()`, `it_second_fault()`,
+   `worked_out_systems()`, `grids_inside_substations()`. The 8 and 9
+   argument helpers lose the arguments the object already holds.
+2. **`ZoneModel`** is one zone for one case ('max', 'min'). It joins the
+   layers once and answers `solve()`, `return_impedances()` and
+   `no_return_nodes()` from them. The join rule is then written once.
+3. **Section classes** replace the kind tests:
+
+   | Class | `join(layers)` | `stamp(equations)` | Metallic return |
+   | --- | --- | --- | --- |
+   | `CoupledSection` | nothing | 2×2 matrix | yes |
+   | `LoopSection` (PHASE) | return ends | loop Z | yes |
+   | `EarthReturnSection` | nothing | loop Z | no |
+   | `ClosedSwitch` | both layers | nothing | yes |
+   | `OpenSwitch` | return ends | nothing | yes |
+
+   A new kind, for example a separate neutral layer (C25 option B) or a
+   tower-earthed wire (C33), would be one class instead of edits in up to 12
+   functions.
+
+The Carson formulas, `ZoneEarth`, `EarthModel` and the solver stay as they
+are. They are already small and well bounded. Lines keep describing their
+own section (`return_path_section`), which is OOP used well today.
+
+- **Gain:** shorter signatures, one join rule, one build per run, and
+  zones testable without a project. The time saved is only a few ms.
+- **Risk:** medium, as this is safety-relevant code. The order of the
+  equations is fixed on purpose and must be kept, or the last digits move.
+  `corrections()` builds zones from nodes with a voltage, the other
+  questions from all nodes; `sample` has two different sets, so they must
+  not share one.
+- **Steps:**
+  1. Split the file into a package: `sections.py`, `solver.py`, `zones.py`,
+     `model.py`, with the old names imported in `__init__.py`.
+  2. Add `ReturnPathModel`; the old functions create one and call it.
+  3. Add `ZoneModel`, then the section classes, in separate commits.
+  4. Share one instance between the short circuit, `EarthingModel` and the
+     rules (with P6), then remove the wrappers.
+
+### P4. Migrations in one place
+
+`persistence/migrations/` with one registry and one walk over the elements.
+
+```python
+Step(id='line-data', adr='0056', scope=ELEMENT,
+     applies=lambda version: True, run=migrate_line)
+```
+
+Scopes: `ELEMENT` (one stored element), `DOCUMENT` (needs the network
+list), `LOADED` (needs the network nodes, today `finish_v0_to_v1`).
+`set_model` makes two calls: `migrate_stored(document, pages)` before
+loading and `finish_loaded(project, version)` after it.
+
+`earthnetworks.v1_networks` stays where it is: new elements use it too, so
+it is not only migration code.
+
+- **Gain:** order and versions readable in one table; five copies of the
+  loop become one; a new step is one function and one row. Clipboard text
+  could run the `ELEMENT` steps that look only at stored data, which would
+  fix C46 and C66 (owner decision D4).
+- **Risk:** low. Order matters and must be fixed by a test. No old step may
+  be dropped: every released file must keep loading.
+- **Steps:** add the walk and registry around the present functions; move
+  the calls out of `set_model`; compare the loaded model of every sample,
+  test and older-version file before and after; then the clipboard.
+
+### P5. Rules with named inputs
+
+```python
+Rule(id='P-01', group='P', level=FAIL, caption=DISC_LINE, clause=...,
+     codes=LINE_ELEMENT_CODES, when='not g.second_fault',
+     for_each={'device': devices_above(NEAREST)},
+     check='device.trip_current(limit) < fault.seen_by(device)')
+```
+
+The expression engine stays ([ADR 0011](0011-safe-expressions.md)): rules
+remain data, checked by the same allow-list. A rule with two devices is
+still checked for each. ID, clause and level move into the rule, so the
+caption is only text.
+
+- **Gain:** a rule can be read against its clause; voltage ratios leave the
+  expressions; one table instead of three.
+- **Risk:** medium: 50 rule entries are rewritten. *Missing data means Failed*
+  must be kept until D3 is decided.
+- **Steps:** add `Rule` and an adapter for the present tuples; convert one
+  group per commit (P and L first); after each, compare the pass and fail
+  sets of both forms on every project; remove the adapter.
+
+### P6. Analysis context and module borders
+
+An `AnalysisContext` holds the topology, node faults, return path model,
+earthing and protection data of one run. It is passed to the checks in
+place of the attributes on `NetworkModel` (F4).
+
+| Module | Content |
+| --- | --- |
+| `model/topology.py` | P1 |
+| `model/protectionduty.py` | P2, with `device_model`, `device_scale`, `is_rcd` |
+| `model/returnpath/` | P3 |
+| `model/hvfaultchecks.py` | `board_checks`, `hv_earth_checks`, `stress_checks`, computed once per run |
+| `model/earthing.py` | Earthing systems and time limits only |
+| `model/earthingrules.py`, `rulescheck.py` | Rule tables and engine only |
+
+- **Gain:** ends the import cycle; the order of the steps is visible in the
+  constructor; `board_checks` runs once instead of three times.
+- **Risk:** low; mostly moved code. The rules check can run alone after an
+  analysis, so the session must keep the context with its results.
+- **Steps:** move the HV fault checks out first (this alone ends the
+  cycle); add the context; remove the attributes last.
+
+### P7. Path search for meshed networks
+
+Replace `all_simple_paths` by the biconnected parts of the graph where only
+the *nodes* on the routes are needed (`get_upstream_nodes`,
+`get_nodes_between_gnodes`).
+
+- **Gain:** these two questions stay fast in a meshed network.
+- **Risk:** the *nearest device* search depends on single routes and has no
+  simple exact replacement. It keeps the present search, so a large mesh
+  stays slow there until that is solved separately.
+- **Steps:** after P1, replace the two methods; test against the old search
+  on random graphs.
+
+## Special cases against generic methods
+
+| Special case | Proposal |
+| --- | --- |
+| Balanced and three phase diversity written twice | **Make generic**: one function gives the reduction per phase; balanced uses the sum. Remove the commented-out method. No result change |
+| Three-node elements, winding suffixes `_mv`/`_lv` tested in several modules | **Make generic**: a `Winding` (node, element, suffix) from `source_windings()` with `.field(code)`. No result change |
+| `LV_LIMIT_KV` and transformer codes defined twice | **Make generic**: one constant each |
+| Zone with no electrodes returns before the solve | **Keep**: it also sets the basis shown and avoids rounding noise |
+| No return path, isolated neutral | **Keep**: they state a physical fact, not a shortcut |
+| IT second fault with solidly earthed sources | **Keep**: it already uses the generic solver with other inputs |
+| Estimate 3·RA where the solve fails | **Keep**: it is labelled in the results |
+| Fault at the grid bus (ADR 0060) | **Changes results** (D5, C63) |
+| Fault onto a return conductor open at the far end (ADR 0046) | **Changes results** (D5): leaves out other paths, on the safe side |
+| U1 floor from Table 44.A1 | **Keep**: it follows the standard's table |
+
+The long power flow functions (F7) can be split the same way, but they are
+stable and not part of the lookups. Do that when they next need a change.
+
+## Decisions for the owner
+
+Each of these moves results or verdicts. None is part of P1 to P7, and each
+needs before and after values and approval.
+
+| | Question | Recommendation |
+| --- | --- | --- |
+| D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | Yes. It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
+| D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | Yes, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
+| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | Yes, after P5 |
+| D4 | Run migrations on pasted elements (C46, C66)? | Yes, with P4 |
+| D5 | Use the generic zone model for the grid bus and the open return conductor? | Later, each with its own ADR |
+
+## Order
+
+1. P1 with its tests, then P2. They give most of the gain for the least risk.
+2. P4 at any time; it is independent.
+3. P6, first the part that ends the import cycle.
+4. P3, then P5.
+5. P7 when meshed networks matter to users.
+
+If only one step is wanted: P1 and P2.
+
+## Alternatives considered
+
+- **Links between element objects** (`element.upstream`). Rejected: elements
+  are the stored and undoable drawing; links would go stale on each edit and
+  would have to stay out of files and undo.
+- **pandapower tables or its topology module as the lookup.** Rejected:
+  they do not hold open devices' protective conductors, contactors or earth
+  networks.
+- **A graph database or query language.** Rejected: networks are small and
+  the questions are few.
+- **Rules as Python functions or one class per rule.** Rejected: a rule as
+  data can be listed, validated and switched by group. Python functions
+  stay behind the named values.
+- **Element subclasses for every role** in place of the code lists.
+  Rejected: the lists are clear and stable; the gain is small.
+- **Only add a cache to the present methods.** It saves the time but leaves
+  F1 to F4, which are the real cost.
+- **One large rewrite.** Rejected: a moved result could not be traced.
+
+## Consequences
+
+- Six new or split modules, and fewer places to edit per rule or element.
+- During the change old and new forms exist side by side; each proposal
+  ends by removing the old form.
+- The backend protocol, MCP tools, file format and frontend do not change.
+- `docs/architecture/backend.md` is updated with each step.
+
+## Verification
+
+For every step of P1 to P7:
+
+1. `pixi run -e test test` passes with `tests/baseline/` untouched.
+2. A baseline capture before and after is byte-identical, as in the earlier
+   refactors (S01 to S05). A last-digit difference is explained, not accepted
+   by default.
+3. The tests for the gaps named above are added first, on the old code.
+
+Not verified in this draft: time series and three phase runs of the
+prototypes, the three projects that stop in the calculation, and the effect
+of D1 and D2 beyond the circuits named.
