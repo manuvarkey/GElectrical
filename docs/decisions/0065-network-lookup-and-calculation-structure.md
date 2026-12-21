@@ -1,6 +1,6 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D4 agreed by the owner (2026-12-21); D5 open. Nothing here is implemented.
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Nothing here is implemented.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -161,8 +161,8 @@ holds them for a run. Rules and results never work out a value themselves.
 
 Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
 any order. Stage 5 was added when the owner agreed D3. No stage is meant to
-change a result; D1, D2 and D3 are separate commits after the stage they
-need (D1 and D2 after stage 1, D3 after stage 5).
+change a result; D1, D2, D3 and D5 are separate commits after the stage they
+need (D1 and D2 after stage 1, D5 after stage 4, D3 after stage 5).
 
 | Waits | Until |
 | --- | --- |
@@ -288,7 +288,7 @@ flowchart LR
    functions.
 
 The Carson formulas, `ZoneEarth`, `EarthModel` and the solver stay as they
-are. They are already small and well bounded. Lines keep describing their
+are in this stage. They are already small and well bounded. Lines keep describing their
 own section (`return_path_section`), which is OOP used well today.
 
 - **Gain:** shorter signatures, one join rule, one build per run, and
@@ -483,13 +483,14 @@ stays as it is.
 | Balanced and three phase diversity written twice | **Make generic**: one function gives the reduction per phase; balanced uses the sum. Remove the commented-out method. No result change |
 | Three-node elements, winding suffixes `_mv`/`_lv` tested in several modules | **Make generic**: a `Winding` (node, element, suffix) from `source_windings()` with `.field(code)`. No result change |
 | `LV_LIMIT_KV` and transformer codes defined twice | **Make generic**: one constant each |
-| Zone with no electrodes returns before the solve | **Keep**: it also sets the basis shown and avoids rounding noise |
-| No return path, isolated neutral | **Keep**: they state a physical fact, not a shortcut |
+| Zone with no electrodes returns before the solve | **Remove** (D5), if the solve gives the same values within rounding; else keep and say why |
+| No return path, isolated neutral, zone without a source | **Unavoidable**: there is no closed loop to solve. The cable capacitance that carries the small real current is not in the model |
+| IT first fault | **Unavoidable** for now: its current flows through capacitance to earth, which the return path model does not hold. RA already comes from the model |
 | IT second fault with solidly earthed sources | **Keep**: it already uses the generic solver with other inputs |
-| Estimate 3·RA where the solve fails | **Keep**: it is labelled in the results |
-| Fault at the grid bus (ADR 0060) | **Changes results** (D5a, C63) |
-| Fault onto a return conductor open at the far end (ADR 0046) | **Changes results** (D5b): leaves out other paths, on the safe side |
-| U1 floor from Table 44.A1 | **Keep**: it follows the standard's table |
+| Estimate 3·RA where the solve fails | **Remove** (D5): show no value and the reason. It occurs in no baseline project |
+| Fault at the grid bus (ADR 0060) | **Remove** (D5a, C63) |
+| Fault onto a return conductor open at the far end (ADR 0046) | **Remove** (D5b) |
+| U1 floor from Table 44.A1 | **Unavoidable**: it follows the standard's table |
 
 The long power flow functions (F7) can be split the same way, but they are
 stable and not part of the lookups. Do that when they next need a change.
@@ -503,11 +504,56 @@ changes. None is part of P1 to P10; each is a change of its own.
 | | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
-| D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
+| D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
 | D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
-| D5a | Fault at the grid bus: let part of the current return through cable screens or protective conductors bonded at both ends (C63)? Today all of it goes through the grid's own neutral earth ([ADR 0060](0060-grid-node-earthing.md)) | Open. Later, with its own ADR, when a project has such cables: UE falls and Ik1 rises at the grid bus only |
-| D5b | Fault onto a return conductor open at the far end: count other paths that also feed the far end? Today only the loop through the line itself counts ([ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md)) | Open. Leave: exact for a radial feed, and otherwise the lower current is on the safe side for disconnection |
+| D5a | Fault at the grid bus by the return path model (C63)? | **Agreed 2026-12-21**, after stage 4. See [D5](#d5-one-return-path-model-for-every-earth-fault) |
+| D5b | Fault onto a return conductor open at one end by the return path model? | **Agreed 2026-12-21**, after stage 4 |
+
+### D2. HV share of an LV earth fault
+
+The share is the one already shown on the transformer as *L-G fault
+current share on HV side* (`lg_hv_factor`: 1/√3 for Dyn and Yzn, 2/3 for
+Yyn, 1 for YNyn). No second value is made. The coordination chart, the
+transformer protection rule and selectivity use the same share today, by
+three routes; `FaultCurrent.seen_by(device)` becomes the only one.
+
+The result field itself cannot be the source, for these reasons:
+
+1. **It is missing in some networks.** It is set only where one two-winding
+   transformer feeds the zone. The share must come from the transformers
+   on the way from the fault to the device.
+2. **Two stages do not multiply** (C21). Two Dyn stages give 2/3, not
+   1/√3 × 1/√3 = 1/3. The phase currents must be carried through each
+   vector group.
+3. **It holds for L-G faults only.** Ik min is the lower of the L-L and L-G
+   fault. Each must be referred to the device first and compared then.
+4. **The device curve matters.** The clearing time uses the earth fault
+   curve of a device if it has one. Behind a Dyn, Yzn or Yyn transformer
+   the HV side carries no residual current, so an HV earth fault curve does
+   not see the fault: the line curve must be used.
+
+### D5. One return path model for every earth fault
+
+Each earth fault is described by its *place*: the phase side and the
+return side where it occurs. The same zone solve then serves all of them.
+
+| Fault | Return side of the fault |
+| --- | --- |
+| At a node (as now) | Return layer of the node |
+| At a grid bus | Frame of the utility substation, a point on the grid's neutral earth. It is joined to the outgoing protective conductors where the system is TN, and not where it is TT or IT |
+| Onto a conductor open at one end | The open end, a point of its own at the end of the conductor |
+
+[ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md) rejected
+the third row because it touched every part of the solver. With `ZoneModel`
+the open end is one more point in the list, so that reason falls away.
+
+Values expected to move: UE down and Ik1 up at grid buses with bonded
+screens or protective conductors; the fault onto a one-end conductor up
+where the far end has a second feed. A single radial feed must give the same
+values as the closed form of today, which is the test for this change. It
+gets its own ADR with before and after values, as it replaces decisions of
+ADR 0046 and ADR 0060.
 
 ## Alternatives considered
 
