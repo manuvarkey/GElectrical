@@ -1,6 +1,6 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Proposed (draft for owner review, 2026-12-21). Nothing here is implemented.
+- Status: Plan and D1 to D4 agreed by the owner (2026-12-21); D5 open. Nothing here is implemented.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -130,7 +130,7 @@ feeding it in parallel. The baseline would not notice a change there.
 
 ### Consolidated plan
 
-All ten ideas below were weighed again as one design. Four stages are
+All ten ideas below were weighed again as one design. Five stages are
 proposed now. The rest waits until a feature needs it, because without that
 feature it costs more in review and risk than it gives back.
 
@@ -157,16 +157,18 @@ holds them for a run. Rules and results never work out a value themselves.
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
+| 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
 
-Stage 1 comes first. Stages 2, 3 and 4 need only stage 1 and can be done in
-any order or left out. No stage is meant to change a result.
+Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
+any order. Stage 5 was added when the owner agreed D3. No stage is meant to
+change a result; D1, D2 and D3 are separate commits after the stage they
+need (D1 and D2 after stage 1, D3 after stage 5).
 
 | Waits | Until |
 | --- | --- |
 | Section classes of the return path (P3) | A new kind of section is added: separate neutral (C25 option B) or tower-earthed wire (C33) |
 | Selectivity method classes (P10) | Maker selectivity tables are added; two methods do not need classes |
 | Migration registry (P4) | The next file format change. Paste no longer needs it (D4), so today it only tidies working code |
-| `Rule` class with named inputs (P5) | Rules are extended or D3 is taken up. Stage 1 already takes the voltage ratio out of the expressions, through named values |
 | Path search for meshes (P7) | Meshed networks matter to users |
 | Further split of `EarthingModel` (P8), the generic diversity function and `Winding` | The code is changed for another reason |
 
@@ -485,8 +487,8 @@ stays as it is.
 | No return path, isolated neutral | **Keep**: they state a physical fact, not a shortcut |
 | IT second fault with solidly earthed sources | **Keep**: it already uses the generic solver with other inputs |
 | Estimate 3·RA where the solve fails | **Keep**: it is labelled in the results |
-| Fault at the grid bus (ADR 0060) | **Changes results** (D5, C63) |
-| Fault onto a return conductor open at the far end (ADR 0046) | **Changes results** (D5): leaves out other paths, on the safe side |
+| Fault at the grid bus (ADR 0060) | **Changes results** (D5a, C63) |
+| Fault onto a return conductor open at the far end (ADR 0046) | **Changes results** (D5b): leaves out other paths, on the safe side |
 | U1 floor from Table 44.A1 | **Keep**: it follows the standard's table |
 
 The long power flow functions (F7) can be split the same way, but they are
@@ -494,16 +496,18 @@ stable and not part of the lookups. Do that when they next need a change.
 
 ## Decisions for the owner
 
-Each of these moves results or verdicts. None is part of P1 to P10, and each
-needs before and after values and approval.
+Each of these moves results or verdicts. Agreed means the change is wanted;
+the values it moves are still shown for approval before the baseline
+changes. None is part of P1 to P10; each is a change of its own.
 
 | | Question | Recommendation |
 | --- | --- | --- |
-| D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | Yes. It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
-| D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | Yes, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
-| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | Yes, after P5 |
+| D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
+| D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
+| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
-| D5 | Use the generic zone model for the grid bus and the open return conductor? | Later, each with its own ADR |
+| D5a | Fault at the grid bus: let part of the current return through cable screens or protective conductors bonded at both ends (C63)? Today all of it goes through the grid's own neutral earth ([ADR 0060](0060-grid-node-earthing.md)) | Open. Later, with its own ADR, when a project has such cables: UE falls and Ik1 rises at the grid bus only |
+| D5b | Fault onto a return conductor open at the far end: count other paths that also feed the far end? Today only the loop through the line itself counts ([ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md)) | Open. Leave: exact for a radial feed, and otherwise the lower current is on the safe side for disconnection |
 
 ## Alternatives considered
 
@@ -526,7 +530,7 @@ needs before and after values and approval.
 
 ## Consequences
 
-- About eight new or split modules in the four stages, and fewer places to edit per rule or element.
+- About eight new or split modules in the stages, and fewer places to edit per rule or element.
 - During the change old and new forms exist side by side; each proposal
   ends by removing the old form.
 - The backend protocol, MCP tools, file format and frontend do not change.
