@@ -111,18 +111,21 @@ G1 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G1 (ideal)
 W1 - LV Cable (IEC)
@@ -798,9 +801,12 @@ Analysis results
 | Isc (L-L, min)
 | 6.02 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 13.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 6.96 kA
 B1 - Bus Bar
@@ -829,12 +835,15 @@ B1 - Bus Bar
 | Isc (L-L, min)
 | 6.02 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 13.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 6.96 kA
-| 10
+| 11
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid
@@ -888,8 +897,11 @@ W1 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 12
+| Disconnection time from
+| No protective device upstream
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -925,8 +937,11 @@ W2 - LV Cable (IEC)
 | Disconnection time limit
 | 5 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, distribution circuit: distribution time
+| 12
+| Disconnection time from
+| No protective device upstream
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -947,8 +962,11 @@ X1 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream
 X2 - Load 3ph
 | Sl.No.
 | Description
@@ -969,5 +987,8 @@ X2 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | no earthing system, TN times, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream

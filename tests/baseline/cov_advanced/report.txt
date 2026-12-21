@@ -181,18 +181,21 @@ G1 - External Grid
 | X0/X min
 | 1
 | 14
+| Earth fault clearing time
+| 0 s
+| 15
 | In Service ?
 | True
 |
 | Earthing
 |
-| 15
+| 16
 | Earthing system
 | Default
-| 16
+| 17
 | Neutral earthing
 | Solid
-| 17
+| 18
 | Neutral earth
 | RB G1 (ideal)
 K8 - Changeover switch
@@ -1964,9 +1967,12 @@ Analysis results
 | Isc (L-L, min)
 | 9.64 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 20.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 11.13 kA
 15 - Network Node
@@ -2274,12 +2280,15 @@ B1 - Bus Bar
 | Isc (L-L, min)
 | 9.64 kA
 | 8
+| L-G return path
+| Grid neutral earth
+| 9
 | Isc (L-G, max)
 | 20.91 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 11.13 kA
-| 10
+| 11
 | Earthing system
 | TN-S (from G1)
 C4 - Shunt Capacitor
@@ -2360,8 +2369,11 @@ M9 - Motor 3ph
 | Disconnection time limit
 | 5 s
 | 7
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 40 A: distribution time
+| 8
+| Disconnection time from
+| Ik min 9.638 kA: no tripping curve for K9
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2516,8 +2528,14 @@ W1 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 12
+| Disconnection time
+| 0.01 s
+| 13
+| Disconnection time from
+| Ik min 2.452 kA, cleared by Q1
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2553,8 +2571,14 @@ W2 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 12
+| Disconnection time
+| 0.01 s
+| 13
+| Disconnection time from
+| Ik min 3.546 kA, cleared by Q2
 W7 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2590,8 +2614,14 @@ W7 - LV Cable (IEC)
 | Disconnection time limit
 | 0.4 s
 | 11
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 12
+| Disconnection time
+| 0.01 s
+| 13
+| Disconnection time from
+| Ik min 2.452 kA, cleared by Q7
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -2612,8 +2642,14 @@ X1 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 7
+| Disconnection time
+| 0.01 s
+| 8
+| Disconnection time from
+| Ik min 2.452 kA, cleared by Q1
 X10 - Load 3ph
 | Sl.No.
 | Description
@@ -2634,8 +2670,11 @@ X10 - Load 3ph
 | Disconnection time limit
 | 0.4 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
+| 7
+| Disconnection time from
+| No fault current found for the check
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -2647,8 +2686,14 @@ X2 - Load 1ph
 | Disconnection time limit
 | 0.4 s
 | 3
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 4
+| Disconnection time
+| 0.01 s
+| 5
+| Disconnection time from
+| Ik min 3.546 kA, cleared by Q2
 X5 - Ward Equivalent
 | Sl.No.
 | Description
@@ -2685,8 +2730,11 @@ X6 - Load 3ph
 | Disconnection time limit
 | 5 s
 | 6
-| Disconnection time basis
+| Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
+| 7
+| Disconnection time from
+| No protective device upstream
 X7 - Load 3ph Asymmetric
 | Sl.No.
 | Description
@@ -2698,8 +2746,14 @@ X7 - Load 3ph Asymmetric
 | Disconnection time limit
 | 0.4 s
 | 3
-| Disconnection time basis
+| Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
+| 4
+| Disconnection time
+| 0.01 s
+| 5
+| Disconnection time from
+| Ik min 2.452 kA, cleared by Q7
 Z3 - Shunt
 | Sl.No.
 | Description

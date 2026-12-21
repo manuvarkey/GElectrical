@@ -5,6 +5,9 @@
     "caption": {
       "type": "string"
     },
+    "category": {
+      "type": "string"
+    },
     "code": {
       "type": "string"
     },

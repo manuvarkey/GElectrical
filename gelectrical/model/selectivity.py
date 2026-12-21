@@ -42,7 +42,7 @@ from typing import Optional
 from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
-from .earthing import LV_LIMIT_KV, device_model
+from .earthing import LV_LIMIT_KV, device_model, device_scale
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
 
 # Curves that overlap at this time or longer: the pair is not selective
@@ -86,6 +86,11 @@ TOOLTIP_IP_CUT = ('Peak current the upstream device lets through for the largest
                   ' at the start of the bus trunking.')
 TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase or line to earth,'
                   ' maximum case.')
+# Disconnection time of a line or load (ADR 0064): the time that rules P-01
+# and P-02 compare with the disconnection time limit
+TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the lowest earth fault in this circuit '
+                     '(Ik min), compared with the disconnection time limit.')
+TOOLTIP_DISC_TIME_FROM = 'Which fault current and which protective device give the disconnection time.'
 TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
                   ' protection device: line to line or line to earth, whichever can occur with the earthing,'
                   ' minimum case.')
@@ -664,6 +669,53 @@ class ProtectionData:
             return None
         return min(values)
 
+    def disconnection_time(self, ekey):
+        """``(t_s or None, basis)`` of a line or load: how long its upstream
+        devices take to clear the fault current of the disconnection rules
+        (the device's Ik min, or the lower fault onto a return conductor
+        connected at the source end only), or None where those rules do not
+        apply (no results, IT second fault).
+
+        All upstream devices must trip, so the slowest upper-curve time
+        counts, as in the rules."""
+        # Step 1: the fault current, as the disconnection rules take it
+        earthing = getattr(self.network, 'earthing', None)
+        if not self.node_results or earthing is None:
+            return None
+        if 'second_fault' not in self.cache:
+            self.cache['second_fault'] = earthing.second_fault_elements()
+        if ekey in self.cache['second_fault']:
+            return None
+        devices = self.network.get_upstream_element(ekey, constants.PROTECTION_ELEMENT_CODES)
+        if not devices:
+            return None, 'No protective device upstream'
+        i_ka = self.disconnection_ik_min(ekey)
+        if ekey in earthing.line_faults and i_ka is not None:
+            i_ka = min(i_ka, earthing.line_faults[ekey][1])
+        if not i_ka:
+            return None, 'No fault current found for the check'
+        # Step 2: the clearing time of each device at that current, referred
+        # to the device's own voltage
+        element = self.network.base_elements[ekey]
+        nodes = self._sides(ekey)[1] if element.code in constants.LINE_ELEMENT_CODES \
+            else set(self.network.element_nodes(ekey))
+        vn_kv = self._node_value(nodes, 'vn_kv')
+        fault = 'Ik min %.3f kA' % i_ka
+        times = []
+        for dkey, device in sorted(devices.items()):
+            ref = device.fields['ref']['value']
+            model = device_model(device)
+            if model is None:
+                return None, '%s: no tripping curve for %s' % (fault, ref)
+            try:
+                times.append((max(model.get_time(i_ka*1000*device_scale(device, vn_kv))), ref))
+            except (TypeError, ValueError):
+                return None, '%s: below the curve of %s, not disconnected' % (fault, ref)
+        t_s, ref = max(times)
+        if t_s >= NO_TRIP_TIME:
+            return None, '%s: below the curve of %s, not disconnected' % (fault, ref)
+        return t_s, '%s, cleared by %s' % (fault, ref)
+
     # Step 5: results
 
     def write_results(self):
@@ -687,7 +739,17 @@ class ProtectionData:
                         'str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
                     element.res_fields['sel_result'] = get_field_dict(
                         'str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
-            elif element.code in constants.LINE_ELEMENT_CODES:
+            if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
+                    and 'disc_time_limit' in element.res_fields:
+                result = self.disconnection_time(ekey)
+                if result is not None:
+                    t_s, basis = result
+                    if t_s is not None:
+                        element.res_fields['disc_time'] = get_field_dict(
+                            'float', 'Disconnection time', 's', t_s, decimal=3, tooltip=TOOLTIP_DISC_TIME)
+                    element.res_fields['disc_time_from'] = get_field_dict(
+                        'str', 'Disconnection time from', '', basis, tooltip=TOOLTIP_DISC_TIME_FROM)
+            if element.code in constants.LINE_ELEMENT_CODES:
                 values = self.let_through(ekey)
                 if values is None:
                     continue

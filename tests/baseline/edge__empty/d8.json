@@ -1,11 +1,17 @@
 {
  "added": [
   "/proj_fields/Earthing",
-  "/proj_fields/Information/drawing_field_logo"
+  "/proj_fields/Information/drawing_field_logo",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
  "changed": [],
  "counts": {
-  "added": 2,
+  "added": 8,
   "changed": 0,
   "removed": 0
  },

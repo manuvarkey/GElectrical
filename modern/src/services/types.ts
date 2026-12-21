@@ -474,6 +474,8 @@ export interface ResultField {
   graph_options?: GraphOptions | null;
   /** Short description of the result (shown as a tooltip). */
   tooltip?: string;
+  /** Heading the result is shown under (Load flow, Short circuit, ...). */
+  category?: string;
 }
 
 export interface NodeResult {

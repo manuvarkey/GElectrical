@@ -156,7 +156,7 @@ def test_cable_without_cpe_and_custom_earth_return_break_the_chain():
     line = new('element_line', return_distance_mm=0)  # no return conductor data
     section = line.return_path_section(F, RHO)
     assert section.kind == PHASE and section.z_cc == pytest.approx(line.loop_impedance('max'))
-    assert new('element_line_bus').return_path_section(F, RHO).kind == PHASE
+    assert new('element_line_bus', width_mm=0).return_path_section(F, RHO).kind == PHASE
 
 
 class _Simple:
@@ -407,8 +407,11 @@ def test_return_impedances_leave_out_an_unbonded_neutral():
 # Bus trunking earth return (ADR 0047 section 2d)
 
 def _trunking(**values):
+    # R at 20 degC and no outside size unless a test gives one, so that the
+    # published loop is the 20 degC loop (the conversion is tested in
+    # test_line_data.py)
     base = dict(r_ohm_per_km=0.084, x_ohm_per_km=0.023, r_pe_ohm_per_km=0.125, x_p_pe_ohm_per_km=0.1,
-                length_km=0.1)
+                length_km=0.1, r_temp_degree=20, width_mm=0, height_mm=0)
     return new('element_line_bus', **{**base, **values})
 
 

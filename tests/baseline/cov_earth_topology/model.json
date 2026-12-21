@@ -634,6 +634,86 @@
    }
   },
   "Rules Check": {
+   "check_earthing": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Earthing (E)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": true
+   },
+   "check_lines": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Lines (L)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": true
+   },
+   "check_protection": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Protection and selectivity (P)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": true
+   },
+   "check_transformers": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Transformers (T)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": true
+   },
+   "check_voltage_loads": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Voltage and loads (V)",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "bool",
+    "unit": "",
+    "value": true
+   },
    "line_max_loss": {
     "alter_structure": false,
     "alter_values_dict": {},
@@ -681,6 +761,22 @@
     "type": "float",
     "unit": "%",
     "value": 5
+   },
+   "sub_head_rule_groups": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Rule Groups",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "heading",
+    "unit": "",
+    "value": ""
    }
   },
   "Simulation": {
@@ -965,6 +1061,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,
@@ -9412,6 +9524,22 @@
        "unit": "",
        "value": "Default"
       },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
+      },
       "head_earthing": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -16087,6 +16215,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,
@@ -22873,6 +23017,22 @@
        "type": "str",
        "unit": "",
        "value": "Default"
+      },
+      "fault_clear_time": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Earth fault clearing time",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "s",
+       "value": 0
       },
       "head_earthing": {
        "alter_structure": false,

@@ -549,7 +549,15 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                              
                              'Rules Check':{'line_max_loss' : get_field_dict('float', 'Maximum line loss', '%', 3, status_inactivate=False),
                                             'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit above 1 kV AC (not covered by IEC 60364-4-41).'),
-                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False)}}
+                                            'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False),
+                                            # Rule groups run by the rules check (ADR 0061); the
+                                            # letter is the first letter of the rule ID
+                                            'sub_head_rule_groups' : get_field_dict('heading', 'Rule Groups', '', '', status_inactivate=False),
+                                            'check_lines' : get_field_dict('bool', 'Lines (L)', '', True, status_inactivate=False, tooltip='Line ratings, losses, line protection, protective and neutral conductors.'),
+                                            'check_transformers' : get_field_dict('bool', 'Transformers (T)', '', True, status_inactivate=False, tooltip='Transformer loading, protection and inrush.'),
+                                            'check_protection' : get_field_dict('bool', 'Protection and selectivity (P)', '', True, status_inactivate=False, tooltip='Disconnection times, breaking capacity and selectivity of the protective devices.'),
+                                            'check_voltage_loads' : get_field_dict('bool', 'Voltage and loads (V)', '', True, status_inactivate=False, tooltip='Voltage drop, motor protection and load connections.'),
+                                            'check_earthing' : get_field_dict('bool', 'Earthing (E)', '', True, status_inactivate=False, tooltip='Earthing systems, touch and stress voltages, RCDs and earth fault paths.')}}
 
 loadprofile_blank_fields = {'name': get_field_dict('str', 'Title', '', ''),
                             'name1': get_field_dict('str', 'Sub Title', '', '')}

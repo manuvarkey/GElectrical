@@ -74,6 +74,8 @@ SHEET = _obj({
 RESULT_FIELD = _obj({
     'code': STR, 'caption': STR, 'unit': _nullable(STR), 'type': _nullable(STR), 'value': ANY,
     'decimal': _nullable(INT), 'graph_options': {'type': 'object'}, 'tooltip': STR,
+    # Heading the result is shown under (ADR 0062)
+    'category': STR,
 }, required=('code', 'caption', 'value'))
 
 MESSAGE = _obj({

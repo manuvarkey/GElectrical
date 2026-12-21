@@ -2,7 +2,28 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "Automatic disconnection time of line < X s\nElements: W2, W4",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W4, W3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       14
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W2, W4",
     "type": "warning"
    },
    [
@@ -23,7 +44,66 @@
   ],
   [
    {
-    "message": "Automatic disconnection time of load < X s\nElements: M4, X2",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W2, W4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-08 Bus trunking peak withstand current > Peak fault current\nStandard: IEC 61439-6\nElements: W3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: M4, X2",
     "type": "warning"
    },
    [
@@ -44,7 +124,7 @@
   ],
   [
    {
-    "message": "Breaker short circuit current < Fault level\nElements: Q1, Q3, Q5, K4, Q6",
+    "message": "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q1, Q3, Q5, K4, Q6",
     "type": "warning"
    },
    [
@@ -77,7 +157,7 @@
   ],
   [
    {
-    "message": "Bus trunking peak withstand current > Peak fault current\nElements: W3",
+    "message": "T-02 Transformer protection by upstream breaker\nStandard: IEC 60076-5; IEEE C57.109\nElements: T1",
     "type": "warning"
    },
    [
@@ -86,7 +166,7 @@
      [
       [
        0,
-       11
+       2
       ]
      ]
     ]
@@ -94,7 +174,7 @@
   ],
   [
    {
-    "message": "CPE conductor sized for fault current\nElements: W2, W4",
+    "message": "T-03 Transformer inrush current coordination with upstream breaker\nElements: T1",
     "type": "warning"
    },
    [
@@ -103,11 +183,7 @@
      [
       [
        0,
-       8
-      ],
-      [
-       0,
-       14
+       2
       ]
      ]
     ]
@@ -115,49 +191,7 @@
   ],
   [
    {
-    "message": "CPE conductor sized for minimum fault current\nElements: W2, W4",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       8
-      ],
-      [
-       0,
-       14
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Line protection by upstream breaker\nElements: W4, W3",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       14
-      ],
-      [
-       0,
-       11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Motor inrush current coordination with upstream breaker\nElements: M4, M6",
+    "message": "V-02 Motor protection by upstream breaker\nStandard: IEC 60947-4-1\nElements: M4, M6",
     "type": "warning"
    },
    [
@@ -178,7 +212,7 @@
   ],
   [
    {
-    "message": "Motor protection by upstream breaker\nElements: M4, M6",
+    "message": "V-03 Motor inrush current coordination with upstream breaker\nStandard: IEC 60947-4-1\nElements: M4, M6",
     "type": "warning"
    },
    [
@@ -192,40 +226,6 @@
       [
        0,
        21
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Transformer inrush current coordination with upstream breaker\nElements: T1",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Transformer protection by upstream breaker\nElements: T1",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
       ]
      ]
     ]
@@ -234,7 +234,219 @@
  ],
  "Electrical Rules Check - Passed": [
   [
-   "Automatic disconnection time of line < X s\nElements: W5, W6, W1, W3",
+   "E-02 Sources of a zone have the same earthing system\nStandard: IEC 60364-1 312.2\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-03 TN-S zone fed by a single source at a time\nStandard: IEC 60364-4-44 444.4.7\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-14 Earth potential rise UE of the HV earth within UE permissible (UTp), with no touch voltage measures; if not, provide measures and verify the touch voltages\nStandard: IEC 61936-1 10.4; EN 50522 5.4.2\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-19 One earth electrode entry per node\nElements: T1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-20 Neutral earthing matches the earthing system\nStandard: IEC 60364-1 312.2\nElements: T1, G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-22 Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit\nStandard: IEC 60364-4-44 442.2, Table 44.A2\nElements: B1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       3
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-01 Current rating given by IS 732 for the size and method\nStandard: IS 732:2019 Tables 21 to 32\nElements: W6, W1, W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W6, W1, W2, W4, W3, W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ],
+      [
+       0,
+       11
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-03 Line loss % < X %\nElements: W6, W1, W2, W4, W3, W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ],
+      [
+       0,
+       11
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W2, W6, W1, W5",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W6, W1, W3",
    [
     [
      "element",
@@ -260,7 +472,59 @@
    ]
   ],
   [
-   "Automatic disconnection time of load < X s\nElements: X3, X5, M6, X1",
+   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W6, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W6, W1, W3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       5
+      ],
+      [
+       0,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X3, X5, M6, X1",
    [
     [
      "element",
@@ -286,7 +550,7 @@
    ]
   ],
   [
-   "Breaker short circuit current < Fault level\nElements: Q2",
+   "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q2",
    [
     [
      "element",
@@ -300,81 +564,7 @@
    ]
   ],
   [
-   "CPE conductor sized for fault current\nElements: W5, W6, W1, W3",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "CPE conductor sized for minimum fault current\nElements: W5, W6, W1, W3",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Current rating given by IS 732 for the size and method\nElements: W6, W1, W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Earth potential rise of the earth grid within the permissible touch voltage (E-14)\nElements: T1",
+   "T-01 Transformer loading % < 100%\nStandard: IEC 60076-7\nElements: T1",
    [
     [
      "element",
@@ -388,237 +578,7 @@
    ]
   ],
   [
-   "Line loading % < 100%\nElements: W6, W1, W2, W4, W3, W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       8
-      ],
-      [
-       0,
-       14
-      ],
-      [
-       0,
-       11
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Line loss % < X %\nElements: W6, W1, W2, W4, W3, W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       8
-      ],
-      [
-       0,
-       14
-      ],
-      [
-       0,
-       11
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Line protection by upstream breaker\nElements: W2, W6, W1, W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       8
-      ],
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Neutral earthing matches the earthing system (E-20)\nElements: T1, G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "One earth electrode entry per node (E-19)\nElements: T1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Sources of a zone have the same earthing system (E-02)\nElements: T1, G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "TN-S zone fed by a single source at a time (E-03)\nElements: T1, G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: T1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Three phase load connected to three phase line\nElements: X3, M4, X2, X1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Transformer loading % < 100%\nElements: T1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit (E-22)\nElements: T1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Voltage drop  < X %\nElements: X2, X1, X3, M4, M6, X5",
+   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, X3, M4, M6, X5",
    [
     [
      "element",
@@ -650,33 +610,38 @@
      ]
     ]
    ]
-  ]
- ],
- "Electrical Rules Check - Warnings": [
+  ],
   [
-   {
-    "message": "No earth fault current here: the earthing conductors reach no earth electrode or earthed source\nElements: W2, X2",
-    "type": "warning"
-   },
+   "V-04 Three phase load connected to three phase line\nElements: X3, M4, X2, X1",
    [
     [
      "element",
      [
       [
        0,
-       8
+       12
+      ],
+      [
+       0,
+       15
       ],
       [
        0,
        9
+      ],
+      [
+       0,
+       6
       ]
      ]
     ]
    ]
-  ],
+  ]
+ ],
+ "Electrical Rules Check - Warnings": [
   [
    {
-    "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X5",
+    "message": "E-13 Socket outlet circuit up to 32 A protected by a 30 mA RCD\nStandard: IEC 60364-4-41 411.3.3\nElements: X5",
     "type": "warning"
    },
    [
@@ -693,7 +658,7 @@
   ],
   [
    {
-    "message": "Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line (E-24)\nElements: T1",
+    "message": "E-24 Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line\nElements: T1",
     "type": "warning"
    },
    [

@@ -1,8 +1,16 @@
 {
- "added": [],
+ "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/fault_clear_time",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
+ ],
  "changed": [],
  "counts": {
-  "added": 0,
+  "added": 7,
   "changed": 0,
   "removed": 18
  },

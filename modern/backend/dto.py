@@ -13,6 +13,7 @@ import os
 import re
 
 from gelectrical.core import constants
+from gelectrical.elementmodel.resultcategories import ordered_codes, result_category
 
 from .document import stored_elements
 from .protocol import json_safe
@@ -159,11 +160,15 @@ def sheet(drawing_model, index, detail=False):
 
 
 def result_fields(res_fields):
-    """Result field records, captions and units from ``res_fields``"""
+    """Result field records, captions and units from ``res_fields``, in the
+    order of their categories (``category``: the heading they are shown
+    under, ADR 0062)"""
     out = []
-    for code, field in res_fields.items():
+    for code in ordered_codes(res_fields):
+        field = res_fields[code]
         record = {'code': code, 'caption': field.get('caption', ''), 'unit': field.get('unit', ''),
-                  'type': field.get('type'), 'value': field.get('value'), 'decimal': field.get('decimal')}
+                  'type': field.get('type'), 'value': field.get('value'), 'decimal': field.get('decimal'),
+                  'category': result_category(code)}
         if field.get('tooltip'):
             record['tooltip'] = plain_text(field['tooltip'])
         if field.get('graph_options'):

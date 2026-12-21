@@ -109,37 +109,39 @@ This module checks the scheme for violations of common wiring rules like loading
 
 Powerflow and shortcircuit (symmetric and line to ground) analysis functions should be run before running this module. Results of the rules check will be displayed in the messages tab of the right pane.
 
+Each rule has an ID by group: L lines, T transformers, P protection and selectivity, V voltage and loads, E earthing. A result shows the ID and the rule, the clause of the standard on its own line where there is one, then the elements. Each group can be switched off under `Project Settings` -> `Rules Check` -> `Rule Groups`; its rules are then not run.
+
 ### Rules for Lines 
 
 ```{list-table}
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - L-02
   - Line loading % < 100%
   - Checks whether lines are loaded within the permissible limit.
-* - 2
+* - L-03
   - Line loss % < X %
   - Checks whether the maximum line loss (as a percentage of power transmitted) is within the limit specified in `Project Settings` -> `Rules Check`.
-* - 3
+* - L-04
   - Line protection by upstream breaker
   - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
-* - 4
+* - P-01
   - Automatic disconnection time of line < X s
   - Checks whether the automatic disconnection of lines are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
-* - 5
-  - CPE conductor sized for fault current
+* - L-05
+  - Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
   - Checks whether the CPE (Circuit Protective Earthing) conductors of lines are adequetly sized to carry the maximum earth fault current, at the origin (upstream node) of the line.
-* - 6
-  - CPE conductor sized for minimum fault current
+* - L-06
+  - Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
   - Checks the CPE conductors for the minimum earth fault current at the far end (downstream node) of the line, where the clearing time is longest (IEC 60364-5-54 §543.1.2).
-* - 7
+* - L-08
   - Bus trunking peak withstand current > Peak fault current
   - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
-* - 8
+* - L-07
   - Neutral current < Neutral conductor rating
   - For IEC cables with a neutral conductor, when the power flow is run as a three-phase (asymmetric) power flow: checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).
 ```
@@ -150,16 +152,16 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - T-01
   - Transformer loading % < 100%
   - Checks whether tranformers are loaded within the permissible limit.
-* - 2
+* - T-02
   - Transformer protection by upstream breaker
   - Checks whether transformers are protected satifactorily by upstream breaker/ fuse elements. A transformer is considered as protected if the damage curve of the transformer is lying above the breaker operating curve upto the available value of fault current.
-* - 3
+* - T-03
   - Transformer inrush current coordination with upstream breaker
   - Checks whether the upstream breaker/ fuse element of tranformers do not operate during transformer startup. This is considered satisfied if the starting curve of the transformer is lying below the breaker operating curve.
 ```
@@ -170,13 +172,13 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - V-02
   - Motor protection by upstream breaker
   - Checks whether motors are protected satifactorily by upstream breaker/ fuse elements. A motor is considered as protected if the damage curve of the motor is lying above the breaker operating curve upto the available value of fault current.
-* - 2
+* - V-03
   - Motor inrush current coordination with upstream breaker
   - Checks whether the upstream breaker/ fuse element of motors do not operate during motor startup. This is considered satisfied if the starting curve of the motor is lying below the breaker operating curve.
 ```
@@ -187,13 +189,13 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - P-03
   - Breaker short circuit current < Fault level
   - Checks whether the short circuit current rating specified for breakers are less than the available fault current at the breaker downstream node.
-* - 2
+* - P-04
   - Selectivity with upstream device
   - Checks the selectivity of each breaker or fuse with the nearest protection device above it. Fails when the trip curves overlap at 0.1 s or more. The selectivity limit Is is shown in the results; where it is below the largest fault after the device, the warning *Partial selectivity with upstream device* lists the device. Above the instantaneous trip of the upstream device, Is uses the let-through data of the curve files where they have it (ADR 0059).
 ```
@@ -204,13 +206,13 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - P-02
   - Automatic disconnection time of load < X s
   - Checks whether the automatic disconnection of loads are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
-* - 2
+* - V-01
   - Voltage drop  < X %
   - Checks whether the maximum voltage drop at the load is within the limit specified in `Project Settings` -> `Rules Check`. The voltage drop is measured from the origin of the voltage level (the LV terminals of the feeding transformer, or the grid or generator bus), as a percentage of the nominal system voltage (IS 732 Annex Y, IEC 60364-5-52 §525). For installations fed from a private transformer, IS 732 Annex Y allows 6 % (lighting) and 8 % (other uses); from the public LV network, 3 % and 5 %.
 ```
@@ -221,10 +223,10 @@ Powerflow and shortcircuit (symmetric and line to ground) analysis functions sho
 :header-rows: 1
 :widths: 10 30 60
 
-* - Slno.
+* - ID
   - Rule
   - Description
-* - 1
+* - V-04
   - Three phase load connected to three phase line
   - Checks whether three phase load elements are connected to three phase lines.
 ```

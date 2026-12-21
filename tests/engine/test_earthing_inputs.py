@@ -544,9 +544,10 @@ def test_worst_fault_pairs_each_voltage_with_its_own_time():
     margin is kept, not the highest voltage"""
     from gelectrical.core import standards
     voltages = {'fast': 400.0, 'slow': 150.0}
-    times = {'fast': 0.1, 'slow': 5.0}
-    voltage, limit, t_f = er._worst_fault(voltages, times, 5.0, standards.permissible_touch_voltage)
-    assert (voltage, t_f) == (150.0, 5.0)
+    times = {'fast': (0.1, 'fast fault'), 'slow': (5.0, 'slow fault')}
+    voltage, limit, t_f, basis = er._worst_fault(voltages, times, (5.0, 'default'),
+                                                 standards.permissible_touch_voltage)
+    assert (voltage, t_f, basis) == (150.0, 5.0, 'slow fault')
     assert limit == pytest.approx(standards.permissible_touch_voltage(5.0))
 
 
@@ -554,14 +555,15 @@ def test_worst_fault_ignores_faults_that_raise_nothing():
     """With no voltage from any fault the limit is that of the preferred
     fault (the source's own HV node), not of the longest unrelated fault"""
     from gelectrical.core import standards
-    times = {'own': 0.2, 'other': 5.0}
-    voltage, limit, t_f = er._worst_fault({'own': 0.0, 'other': 0.0}, times, 5.0,
-                                          standards.permissible_touch_voltage, preferred='own')
-    assert (voltage, t_f) == (0.0, 0.2)
+    times = {'own': (0.2, 'own fault'), 'other': (5.0, 'other fault')}
+    voltage, limit, t_f, basis = er._worst_fault({'own': 0.0, 'other': 0.0}, times, (5.0, 'default'),
+                                                 standards.permissible_touch_voltage, preferred='own')
+    assert (voltage, t_f, basis) == (0.0, 0.2, 'own fault')
     assert limit == pytest.approx(standards.permissible_touch_voltage(0.2))
     # The offset (U0 of the stress voltage) is added to the voltages
-    voltage, _limit, t_f = er._worst_fault({'own': 0.0, 'other': 100.0}, times, 5.0,
-                                           standards.permissible_touch_voltage, offset=240.0, preferred='own')
+    voltage, _limit, t_f, _basis = er._worst_fault({'own': 0.0, 'other': 100.0}, times, (5.0, 'default'),
+                                                   standards.permissible_touch_voltage, offset=240.0,
+                                                   preferred='own')
     assert (voltage, t_f) == (340.0, 5.0)
 
 

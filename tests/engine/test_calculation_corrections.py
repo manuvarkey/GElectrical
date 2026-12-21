@@ -180,9 +180,9 @@ def test_line_rules_use_origin_and_far_end_fault_currents():
     rules = rulescheck.electrical_rules
     protection = rules['Line protection by upstream breaker']
     assert protection[4][0] == 'upstream_node'
-    cpe_max = rules['CPE conductor sized for fault current']
+    cpe_max = rules[rulescheck.CPE_MAX]
     assert cpe_max[3] == ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv')
-    cpe_min = rules['CPE conductor sized for minimum fault current']
+    cpe_min = rules[rulescheck.CPE_MIN]
     # Same clearing time check; at the maximum fault a limiting device with
     # let-through data is tested by its I2t instead (ADR 0059)
     assert cpe_max[0].startswith(cpe_min[0] + ' if p.lt_i2t_pe is None')

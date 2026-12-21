@@ -33,6 +33,9 @@ connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
    the fields of ADR 0056 and corrects the armour return of the IS 7098-2
    library cables. It looks at the stored data, not at the version, as
    development builds saved version 2 files before and after it.
+   :func:`migrate_element_defaults` (every version) gives other stored
+   elements without a field whose default changed (ADR 0063) its earlier
+   value.
 4. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
    moves a busbar electrode that sits at a source node to the source,
    which needs the network nodes.
@@ -351,6 +354,113 @@ def migrate_line_data(pages):
                              _value(fields, 'ref', ''))
             # Step 3b: fields a stored line does not have
             for code, (value, field_type) in LINE_V0_VALUES.items():
+                if code not in fields:
+                    _set(fields, code, value, field_type)
+    return pages
+
+
+# Element fields given new defaults by ADR 0063 (owner 2026-12-21), with the
+# value a stored element meant before. Stored files hold every field an
+# element had when saved, so only a field that was added later can be
+# missing; it gets its earlier default here instead of the new default of
+# a new element, so the stored results stay as they were.
+ELEMENT_V0_VALUES = {
+    'element_line_bus': {
+        'conductor_material': ('Copper', 'str'),
+        'r_ohm_per_km': (0.1, 'float'),
+        'x_ohm_per_km': (0.1, 'float'),
+        'r_n_ohm_per_km': (0.1, 'float'),
+        'x_n_ohm_per_km': (0.1, 'float'),
+        'r_pe_ohm_per_km': (0.1, 'float'),
+        'x_p_pe_ohm_per_km': (0.5, 'float'),
+        'i_cw': (1, 'float'),
+        'i_pk': (2, 'float'),
+        'max_i_ka': (0.1, 'float'),
+        # R values were taken as 20 degC values before the field existed
+        'r_temp_degree': (20, 'float'),
+        'width_mm': (0, 'float'),
+        'height_mm': (0, 'float'),
+    },
+    'element_grid': {
+        'rx_min': (0, 'float'),
+        'r0x0_min': (0, 'float'),
+        # Stored grids had no clearing time: 0 (not given) keeps the
+        # maximum disconnection time they were checked with (ADR 0064)
+        'fault_clear_time': (0, 'float'),
+    },
+    'element_staticgenerator': {
+        'k': (0.1, 'float'),
+    },
+    'element_single_phase_staticgenerator': {
+        'k': (0.1, 'float'),
+    },
+}
+
+
+# Fields of a bus trunking library row (line_busbar.csv) that must still
+# hold the library values for a stored element to count as that item
+BUS_TRUNKING_MATCH = ('r_ohm_per_km', 'x_ohm_per_km', 'r_n_ohm_per_km', 'x_n_ohm_per_km',
+                      'r_pe_ohm_per_km', 'x_p_pe_ohm_per_km')
+
+
+def _bus_trunking_library():
+    """``{designation: row}`` of the bundled bus trunking library: the
+    items earlier versions offered (the user library may differ)"""
+    from ..core.database import load_database
+    from ..core.paths import abs_path
+    rows = {}
+    for items in load_database(abs_path('database', 'line_busbar.csv')).values():
+        for row in items.values():
+            rows[row['designation']] = row
+    return rows
+
+
+def _library_bus_trunking(fields, library):
+    """The library row a stored bus trunking still holds unchanged, or None"""
+    row = library.get(_value(fields, 'designation'))
+    if row is None:
+        return None
+    try:
+        if all(float(_value(fields, code)) == float(row[code]) for code in BUS_TRUNKING_MATCH):
+            return row
+    except (TypeError, ValueError, KeyError):
+        return None
+    return None
+
+
+def migrate_element_defaults(pages):
+    """Step 3 (every version, ADR 0063): a stored element without a field
+    whose default changed gets the value it meant before
+    (ELEMENT_V0_VALUES). Returns new pages; the argument is not changed.
+    Fields that are stored keep their values.
+
+    A bus trunking stored before *Temperature of R values* existed that
+    still holds a library item (designation and R, X values as the library
+    gives them) gets the item's temperature (40 degC) and conductor
+    material instead: its R values are the catalogue's 40 degC values
+    (owner 2026-12-21, as ADR 0056 did for the A2XFY cables)."""
+    pages = copy.deepcopy(pages)
+    library = None
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            values = ELEMENT_V0_VALUES.get(element.get('code'))
+            if not values or not isinstance(fields, dict):
+                continue
+            # Step 3a: library bus trunking, R at the catalogue's 40 degC
+            if element.get('code') == 'element_line_bus' and 'r_temp_degree' not in fields:
+                if library is None:
+                    library = _bus_trunking_library()
+                row = _library_bus_trunking(fields, library)
+                if row is not None:
+                    _set(fields, 'r_temp_degree', float(row['r_temp_degree']), 'float')
+                    _set(fields, 'conductor_material', row['conductor_material'], 'str')
+                    log.info('migrate_element_defaults - library bus trunking %s: R at %s degC',
+                             _value(fields, 'ref', ''), row['r_temp_degree'])
+            # Step 3b: fields a stored element does not have
+            for code, (value, field_type) in values.items():
                 if code not in fields:
                     _set(fields, code, value, field_type)
     return pages

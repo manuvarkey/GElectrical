@@ -3572,3 +3572,188 @@ panel shows it under the network's row. Display only: no result changes.
   `status.json` kept. Every rule's element list checked against the old
   baseline: only the selectivity rules changed (2463 entries). 253 files
   in 18 projects. Full suite after the update: 1268 passed, 16 skipped, 24 xfailed, 0 failed.
+
+## 2026-12-21 — Grid node earthing, rule IDs and groups, earth fault result placement, bus trunking R temperature, element defaults (ADR 0060 to 0063, branch `claude/great-clarke-m466fp`)
+
+- Before the change, the clean `master` (9b973e7) in a separate worktree:
+  1268 passed, 16 skipped, 24 xfailed.
+- After: `pixi run -e test test`: 1219 passed, 68 failed, 16 skipped,
+  24 xfailed. Every failure is a comparison with stored data that this
+  change is meant to move, not taken in (owner approval pending,
+  backlog C67): `test_baseline.py` values (21) and wording (16),
+  `test_analysis_baseline.py` (16), `test_analysis_reports.py` report
+  text (13), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline`
+  (1) and `test_coordination.py::test_chart_fixtures_up_to_date` (1, the
+  *If min* marker of sample sheet 1, 5.24 → 4.74 kA). New tests:
+  `tests/engine/test_rule_ids.py`, bus trunking and migration tests in
+  `test_line_data.py`, the grid bus test in `test_mv_earth_potential.py`;
+  all pass.
+- Fresh capture of the 21 baseline projects compared with
+  `tests/baseline` by value (rule results compared per rule and element,
+  with the old and new captions matched):
+  - Grid bus earth fault (ADR 0060), at grid buses only; Ik1 at every
+    other node unchanged:
+    sample G1 bus Ik1 max 15.75 → 9.56 kA, Ik1 min 5.24 → 4.74 kA,
+    IE 0 → 9.56 kA, UE 0 → 4781 V;
+    kerala_inspectorate_sample grid bus 18.37 → 10.62 kA (min 18.37 →
+    9.99 kA), UE 0 → 5312 V;
+    cov_earth_cases B1 26.24 → 11.85 kA (min 5.25 → 4.85 kA), UE 0 →
+    5927 V. Grid buses with an ideal neutral earth (cov_earth_faults,
+    cov_earth_topology, cov_earthing, cov_multisheet, cov_radial_lv)
+    keep Ik1 and now show UE 0 and the basis *Grid neutral earth*.
+  - E-14: new entries on busbars at HV earths (cov_earth_cases B1, B2,
+    B6 fail with their electrode holders; kerala B1 fails) and on
+    transformers at grid buses with an ideal earth (pass). No E-14 entry
+    changed from failed to passed although the limit doubled (UTp →
+    2·UTp).
+  - E-15 and E-22 (ADR 0062): checked on busbars, no longer listed on
+    transformers for E-22. New findings in cov_earth_cases: B8 (TT board
+    tied back to the TN earth) fails E-15, Uf 1300 V against UTp 76 V;
+    B9 fails E-22, U2 1553 V against 1440 V. Other new board entries pass.
+  - E-28 lists busbars only: line and load entries gone in
+    cov_earth_faults (W4, X4), cov_earthing (W5, W6, X4, X5),
+    cov_radial_lv (W2, X2).
+  - Result fields moved as ADR 0062 says (UE, IE, r and UE permissible on
+    HV buses; U1 on substation busbars; U2, Uf, UTp on the other LV
+    busbars; none of U1, U2, U1/U2 permissible on transformers).
+  - Bus trunking (ADR 0063): stored trunking (sample W5) loads with
+    20 °C and keeps its values; no value moved.
+  - Rule messages: ID prefix, `Standard:` line, CPE and E-14/E-15
+    captions; project settings gain the five rule group switches.
+- Frontend: `npm ci`; `npm run check`: format, boundaries, licences,
+  tools, typecheck and the app unit tests (47) pass; the EngineeringUI
+  browser tests did not start (this machine has Chromium build 1243, the
+  pinned Playwright wants 1254; 149 non-browser tests passed);
+  `npm run build` and `npm run build-storybook` pass. `npm run e2e`
+  with the installed Chromium (temporary config, not committed): 30
+  passed, 5 failed: two compare the UI with the old baseline (the
+  transformer's *U1/U2 permissible* moved to busbars), one needs
+  gelectrical.readthedocs.io (blocked here), two label-fit checks on
+  transformer, line and breaker labels that this change does not touch
+  (likely the older Chromium build; not checked on `master` here).
+- Not run: Sphinx build (`docs/features.md` changed; no Sphinx in the
+  pixi environments), the packaged-app checks.
+
+## 2026-12-21 — Owner decisions on ADR 0060 to 0063 and baseline update (branch `claude/great-clarke-m466fp`)
+
+Owner answers to the open points of the entry above, applied:
+
+- E-14: UE permissible = UTp (not 2 × UTp), no touch voltage measures
+  assumed; caption, tooltip and ADR 0062 updated. The E-14 limit is
+  therefore as before; the earlier statement "limit doubled" no longer
+  applies.
+- Transformer: U1 and *U1/U2 permissible* shown on the transformer too,
+  the worst of its substation and at least the Table 44.A1 value
+  (`earthingrules.source_u1_checks`); its copy of Uf and UTp and its E-15
+  entry removed (each board shows its own). HV share of an LV fault kept.
+- U1 floor inside the substation (Table 44.A1) and the LV busbar
+  placement kept as built.
+- Stored library bus trunking (designation and R, X values still as the
+  bundled library gives them) migrated to *Temperature of R values*
+  40 °C and the item's material (`migrate_element_defaults`); an edited
+  trunking keeps 20 °C. sample W5: at its end Ik3 max 18.94 → 18.97 kA,
+  ip 38.99 → 39.26 kA, Ik1 max 17.07 → 17.15 kA, Ik1 min 13.64 →
+  13.75 kA, Ik2 min 12.90 → 12.92 kA; boards behind it Ik3 max 5.40 →
+  5.41 kA, Ik1 max 0.8535 → 0.8542 kA. No rule result changed.
+- Static generator k = 1.2 and the clauses of ADR 0061 confirmed.
+
+Rule changes against the old baseline beyond those of the entry above:
+E-15 and E-22 entries on transformers gone (cov_earth_cases T1, T2;
+cov_multisheet T1; cov_radial_lv T1; kerala and sample T1), each board
+keeping its own.
+
+Baseline update (approved by the owner 2026-12-21): fresh Linux capture of
+the 21 projects; only leaves differing beyond the tolerance taken in
+(334 files less the drawings: results, node results, rules, model, d8,
+undo, pp_input, sc, report text); values within tolerance, `status.json`
+and the PNG drawings (fonts differ on this machine) kept their stored
+form. Chart fixtures regenerated with `tools/charts/export.py fixtures`
+(`coordination-sample-s1.json`, `coordination-sample-s2.json`).
+
+Checks after the update:
+
+- `pixi run -e test test`: 1289 passed, 16 skipped, 24 xfailed, 0
+  failed. `tests/services/test_mcp.py` rerun after the skill text change:
+  23 passed.
+- `npm run e2e` with the installed Chromium (temporary config): 32
+  passed, 3 failed: the two label-fit checks of the entry above (labels
+  this change does not touch) and the help link (gelectrical.readthedocs.io
+  blocked here). The two result workflows that failed before now pass.
+- Frontend checks as in the entry above (no frontend change since).
+
+## 2026-12-21 — Fault durations with each limit, grid earth fault clearing time, disconnection time, U1 on the LV node (ADR 0064, branch `claude/great-clarke-m466fp`)
+
+Owner request and approval of the baseline update for the added and
+moved results (2026-12-21).
+
+- Grid *Earth fault clearing time* (`fault_clear_time`): 3 s on new
+  grids, 0 (not given) on stored grids by migration. All 30 grids of the
+  baseline projects load with 0, so their fault durations are unchanged.
+- Fault duration order (`EarthingModel.fault_duration`): device drawn
+  upstream, then the grid's clearing time in the fault node's zone, then
+  the maximum disconnection time. Checked by
+  `test_grid_clearing_time_sets_the_hv_fault_duration`: 0 → 5 s, 0.5 s →
+  0.5 s and UTp(0.5 s); in the MV test project a new grid gives 3 s
+  (UTp 77 V against 76 V at 5 s).
+- tF and its basis next to UE permissible, UTp and U1/U2 permissible
+  (`ue_limit_t_s`/`_basis`, `u_tp_t_s`/`_basis`, `u12_limit_t_s`/`_basis`).
+  Example, sample.gepro: T1 HV node *Earth fault at T1, 2.99 kA, cleared
+  by Q1* (0.01 s); grid bus G1 *Earth fault at G1, …: no protective
+  device upstream, maximum disconnection time* (5 s).
+- U1 and U1/U2 permissible on every LV node inside the substation, with or
+  without a busbar; none on the transformer. sample.gepro: T1's LV node
+  (no busbar drawn) now shows them; before, only T1 did.
+- Disconnection time (`disc_time`, `disc_time_from`) on lines and loads.
+  Checked against rules P-01/P-02 in sample.gepro (W1 to W5, X1, X2, M1)
+  and cov_earth_cases.gepro (W1 to W9, X1 to X5): every element fails
+  exactly where the time exceeds the limit or none can be given, and
+  passes otherwise. Test `test_disconnection_time_of_lines_and_loads`.
+- Result categories reviewed over every result code the 18 projects that
+  run in a plain analysis produce (cov_impedance, cov_trafo3w and
+  cov_xward stop in that run on the previous commit too): disconnection
+  results to *Protection and selectivity*, return-conductor and IT
+  second-fault currents to *Short circuit*, *Ratings and limits* renamed
+  *Ratings* (k²S² values only). Caption *Disconnection time basis* is
+  now *Disconnection time limit basis*.
+
+Capture of the 21 baseline projects against the stored baseline (pf_bal
+and pf_3ph, numeric tolerance 1e-6): no value moved and no rule status
+changed. Only result keys were added (tF, basis, disconnection time; U1
+on LV nodes) or removed (`u1_v`, `u12_limit_v` on the transformers, in 17
+project runs). Baseline merged as before (only leaves beyond the
+tolerance; PNG drawings kept); `model.json`, `d8.json` and `undo.json`
+gain the grid field. Chart fixtures regenerated: unchanged.
+
+Found, not changed (backlog C69): rules P-01, P-02 and E-17 scale the
+device trip current with vn_node/vn_device, the opposite of the CPE rules
+and the clearing times. The two disagree where the nearest upstream
+device is at another voltage than the circuit.
+
+Checks after the update: `pixi run -e test test`: 1292 passed, 16
+skipped, 24 xfailed, 0 failed. Backend docs and schemas regenerated:
+unchanged. No frontend code changed; the frontend checks were not rerun.
+
+## 2026-12-21 — Result column widths, E-22 for substation nodes without a busbar (C70), trip current across a transformer (C69) (branch `claude/great-clarke-m466fp`)
+
+- Inspector results: fixed table layout, caption column 42%, captions and
+  values wrap. Checked in the browser on the real backend (sample.gepro,
+  line W1, both themes): captions 159 px against values 220 px with the
+  longest basis text. `vue-tsc`, prettier and the app unit tests (47)
+  pass.
+- C70: E-22 on the transformer for substation LV nodes without a busbar,
+  when no busbar of that substation shows a U1 as bad or worse. Tests:
+  `test_substation_without_lv_busbar_reports_e22_on_the_transformer`,
+  `test_substation_with_lv_busbar_reports_e22_on_the_busbar_only`.
+- C69 (ADR 0064 addendum A1): P-01, P-02, E-17 and the E-18 operating
+  current refer Ia with vn_device/vn_node. Test
+  `test_disconnection_across_transformer.py` (cov_multisheet X1).
+
+Capture of the 21 projects against the baseline (all runs): only rule
+changes, no value moved. cov_earth_topology T6 and sample T1: new E-22
+*Passed*. cov_multisheet X1: P-02 *Passed* → *Failed* (Q0 needs 630 A at
+11 kV within 0.4 s; Ik min 6.026 kA at 0.415 kV gives it about 227 A;
+disconnection time 48 s). Baseline updated (owner approved 2026-12-21):
+the `rules.json` files of these three projects.
+
+Checks: `pixi run -e test test`: 1295 passed, 16 skipped, 24 xfailed, 0
+failed.

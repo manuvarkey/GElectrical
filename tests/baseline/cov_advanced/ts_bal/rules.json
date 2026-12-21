@@ -2,7 +2,24 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "Automatic disconnection time of load < X s\nElements: X10, X6, M9",
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X6, M9",
     "type": "warning"
    },
    [
@@ -27,7 +44,7 @@
   ],
   [
    {
-    "message": "Breaker short circuit current < Fault level\nElements: Q4, Q7, Q8, Q5, Q1, K9, Q3",
+    "message": "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q4, Q7, Q8, Q5, Q1, K9, Q3",
     "type": "warning"
    },
    [
@@ -68,58 +85,7 @@
   ],
   [
    {
-    "message": "CPE conductor sized for fault current\nElements: W2",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Motor inrush current coordination with upstream breaker\nElements: M9",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       22
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Motor protection by upstream breaker\nElements: M9",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       22
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "Voltage drop  < X %\nElements: X10",
+    "message": "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X10",
     "type": "warning"
    },
    [
@@ -133,11 +99,87 @@
      ]
     ]
    ]
+  ],
+  [
+   {
+    "message": "V-02 Motor protection by upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       22
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-03 Motor inrush current coordination with upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       22
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Passed": [
   [
-   "Automatic disconnection time of line < X s\nElements: W7, W1, W2",
+   "E-02 Sources of a zone have the same earthing system\nStandard: IEC 60364-1 312.2\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-03 TN-S zone fed by a single source at a time\nStandard: IEC 60364-4-44 444.4.7\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "E-20 Neutral earthing matches the earthing system\nStandard: IEC 60364-1 312.2\nElements: G1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-01 Current rating given by IS 732 for the size and method\nStandard: IS 732:2019 Tables 21 to 32\nElements: W7, W1, W2",
    [
     [
      "element",
@@ -159,7 +201,135 @@
    ]
   ],
   [
-   "Automatic disconnection time of load < X s\nElements: X7, X2, X1",
+   "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-03 Line loss % < X %\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W1, W7",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W7, W1, W2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X7, X2, X1",
    [
     [
      "element",
@@ -181,7 +351,7 @@
    ]
   ],
   [
-   "Breaker short circuit current < Fault level\nElements: Q2",
+   "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q2",
    [
     [
      "element",
@@ -195,203 +365,7 @@
    ]
   ],
   [
-   "CPE conductor sized for fault current\nElements: W1, W7",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "CPE conductor sized for minimum fault current\nElements: W7, W1, W2",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Current rating given by IS 732 for the size and method\nElements: W7, W1, W2",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Line loading % < 100%\nElements: W7, W1, W2",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Line loss % < X %\nElements: W7, W1, W2",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Line protection by upstream breaker\nElements: W7, W1, W2",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       17
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Neutral earthing matches the earthing system (E-20)\nElements: G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Sources of a zone have the same earthing system (E-02)\nElements: G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "TN-S zone fed by a single source at a time (E-03)\nElements: G1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       0
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Three phase load connected to three phase line\nElements: X6, X10, X1, M9",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       0,
-       4
-      ],
-      [
-       0,
-       22
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Voltage drop  < X %\nElements: X2, X1, M9, X6, X7",
+   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, M9, X6, X7",
    [
     [
      "element",
@@ -419,12 +393,38 @@
      ]
     ]
    ]
+  ],
+  [
+   "V-04 Three phase load connected to three phase line\nElements: X6, X10, X1, M9",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       15
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       22
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Warnings": [
   [
    {
-    "message": "Socket outlet circuit up to 32 A protected by a 30 mA RCD (E-13)\nElements: X7, X2, X1",
+    "message": "E-13 Socket outlet circuit up to 32 A protected by a 30 mA RCD\nStandard: IEC 60364-4-41 411.3.3\nElements: X7, X2, X1",
     "type": "warning"
    },
    [

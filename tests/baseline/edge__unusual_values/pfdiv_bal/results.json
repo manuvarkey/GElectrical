@@ -167,10 +167,26 @@
  },
  "0,10": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -182,6 +198,22 @@
    "type": "str",
    "unit": "",
    "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 6 A"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Ik min 3.499 kA, cleared by Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -394,6 +426,70 @@
    "unit": "kA",
    "value": 7.295047592779376
   },
+  "u12_limit_basis": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "tF basis (U1/U2 permissible)",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No HV earth fault found: maximum disconnection time"
+  },
+  "u12_limit_t_s": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "tF (U1/U2 permissible)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 5
+  },
+  "u12_limit_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1/U2 permissible",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 1439.6003617136946
+  },
+  "u1_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U1",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 239.6003617136947
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -544,7 +640,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -556,6 +652,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -707,7 +819,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -719,6 +831,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -822,7 +950,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -834,6 +962,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -985,7 +1129,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -997,6 +1141,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1100,7 +1260,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1112,6 +1272,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1263,7 +1439,7 @@
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "Disconnection time basis",
+   "caption": "Disconnection time limit basis",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -1275,6 +1451,22 @@
    "type": "str",
    "unit": "",
    "value": "TN, final circuit, socket outlets, no protective device: distribution time"
+  },
+  "disc_time_from": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time from",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,

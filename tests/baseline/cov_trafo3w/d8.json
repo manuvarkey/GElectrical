@@ -1,6 +1,7 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/earthing_system",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/head_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/imd_provided",
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/it_c_leak_uf",
@@ -34,11 +35,17 @@
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/12/fields/supply_type",
   "/proj_fields/Earthing",
-  "/proj_fields/Information/drawing_field_logo"
+  "/proj_fields/Information/drawing_field_logo",
+  "/proj_fields/Rules Check/check_earthing",
+  "/proj_fields/Rules Check/check_lines",
+  "/proj_fields/Rules Check/check_protection",
+  "/proj_fields/Rules Check/check_transformers",
+  "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
  "changed": [],
  "counts": {
-  "added": 35,
+  "added": 42,
   "changed": 0,
   "removed": 2
  },
