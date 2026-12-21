@@ -134,6 +134,11 @@
         Results are out of date; run the analysis again.
       </p>
       <table v-if="results.length" class="inspector__results" :aria-label="`Results of ${title}`" data-testid="results">
+        <!-- Fixed column widths: a long text value wraps instead of squeezing the captions -->
+        <colgroup>
+          <col class="inspector__caption-col" />
+          <col />
+        </colgroup>
         <tbody>
           <template v-for="(field, index) in results" :key="field.code">
             <!-- Category heading, where the category changes (the backend sends them in order) -->
@@ -446,7 +451,14 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 .inspector__results {
   width: 100%;
   border-collapse: collapse;
+  /* Column widths come from the colgroup, not from the longest value, so
+     a long text result cannot squeeze the captions (as in the property
+     inspector, whose captions also keep a fixed share) */
+  table-layout: fixed;
   font-variant-numeric: tabular-nums;
+}
+.inspector__caption-col {
+  width: 42%;
 }
 .inspector__results th,
 .inspector__results td {
@@ -461,6 +473,11 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 .inspector__results td {
   text-align: right;
 }
+/* Long captions and text values wrap within their column */
+.inspector__results th,
+.inspector__results td {
+  overflow-wrap: anywhere;
+}
 /* Result category headings: the look of the property headings */
 .inspector__results .inspector__category th {
   padding-top: var(--eui-space-3);
@@ -474,6 +491,7 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 }
 .inspector__result {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: var(--eui-space-2);
 }
