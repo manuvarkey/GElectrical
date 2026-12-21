@@ -128,22 +128,51 @@ feeding it in parallel. The baseline would not notice a change there.
 
 ## Decision (proposed)
 
-Ten changes, each its own branch and each useful alone. P1 to P10 are
-meant to change no result. Changes that do are listed apart in
-[Decisions for the owner](#decisions-for-the-owner).
+### Consolidated plan
 
-| | Change | Gain | Risk | Size |
+All ten ideas below were weighed again as one design. Four stages are
+proposed now. The rest waits until a feature needs it, because without that
+feature it costs more in review and risk than it gives back.
+
+```mermaid
+flowchart TD
+    N["NetworkModel: elements, node mapping, graphs"] --> T["NetworkTopology (P1)"]
+    T --> D["FaultCurrent, clearing time (P2)"]
+    T --> R["ReturnPathModel (P3)"]
+    D --> E["Earthing, IT faults (P8)"]
+    R --> E
+    E --> H["HvFaultStudy (P9)"]
+    D --> S["Fault zones, let-through, selectivity (P10)"]
+    E --> S
+    H --> C["Rules and results: read only"]
+    S --> C
+```
+
+Each part reads only from the parts above it. One `AnalysisContext` (P6)
+holds them for a run. Rules and results never work out a value themselves.
+
+| Stage | Content | From | Ends with | Risk |
 | --- | --- | --- | --- | --- |
-| P1 | `NetworkTopology`: one cached lookup object | High | Low | Small |
-| P2 | `FaultCurrent` and one device duty module | High | Low to medium | Small |
-| P3 | `ReturnPathModel` with section classes | Medium to high | Medium | Medium |
-| P4 | Migration steps in one registry | Medium | Low | Small |
-| P5 | Named rule inputs and a `Rule` class | Medium to high | Medium | Medium |
-| P6 | Analysis context, modules without import cycles | Medium | Low | Small |
-| P7 | Path search for meshed networks | Low now, high for meshes | Medium | Small |
-| P8 | `EarthingModel` split by job | Medium | Low to medium | Medium |
-| P9 | `HvFaultStudy` for UE, Uf, U1 and U2 | High | Low to medium | Small |
-| P10 | `ProtectionData` split, one class per selectivity method | Medium | Low | Small |
+| 1. Foundation | Tests for the gaps; `NetworkTopology`; `FaultCurrent` and one clearing time function | P1, P2 | One definition of "device above", source and load side, and voltage ratio | Low to medium |
+| 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | No import cycle; the value shown is the value checked | Low to medium |
+| 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | Disconnection rules free of selectivity code | Low |
+| 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
+
+Stage 1 comes first. Stages 2, 3 and 4 need only stage 1 and can be done in
+any order or left out. No stage is meant to change a result.
+
+| Waits | Until |
+| --- | --- |
+| Section classes of the return path (P3) | A new kind of section is added: separate neutral (C25 option B) or tower-earthed wire (C33) |
+| Selectivity method classes (P10) | Maker selectivity tables are added; two methods do not need classes |
+| Migration registry (P4) | The next file format change. Paste no longer needs it (D4), so today it only tidies working code |
+| `Rule` class with named inputs (P5) | Rules are extended or D3 is taken up. Stage 1 already takes the voltage ratio out of the expressions, through named values |
+| Path search for meshes (P7) | Meshed networks matter to users |
+| Further split of `EarthingModel` (P8), the generic diversity function and `Winding` | The code is changed for another reason |
+
+The sections P1 to P10 give the detail of each idea in full, including the
+parts that wait. Changes that do move results are listed apart in
+[Decisions for the owner](#decisions-for-the-owner).
 
 ### P1. One lookup object: `NetworkTopology`
 
@@ -218,7 +247,8 @@ result dictionaries, so the stored and shown results stay as they are.
   change the last digit.
 - **Steps:** add the module with tests at equal and unequal voltages; move
   the two clearing time loops; then `_operating_current` and
-  `_selectivity`; the rule expressions follow with P5.
+  `_selectivity`; then the 10 rule expressions with a voltage ratio read
+  a named value (`p.<name>`) in place of it.
 
 ### P3. Return path model as objects
 
@@ -475,17 +505,6 @@ needs before and after values and approval.
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5 | Use the generic zone model for the grid bus and the open return conductor? | Later, each with its own ADR |
 
-## Order
-
-1. P1 with its tests, then P2. They give most of the gain for the least risk.
-2. P4 at any time; it is independent.
-3. P9, which starts with the part of P6 that ends the import cycle.
-4. P10 and P8, then the rest of P6.
-5. P3, then P5.
-6. P7 when meshed networks matter to users.
-
-If only a part is wanted: P1, P2 and P9.
-
 ## Alternatives considered
 
 - **Links between element objects** (`element.upstream`). Rejected: elements
@@ -507,7 +526,7 @@ If only a part is wanted: P1, P2 and P9.
 
 ## Consequences
 
-- About ten new or split modules, and fewer places to edit per rule or element.
+- About eight new or split modules in the four stages, and fewer places to edit per rule or element.
 - During the change old and new forms exist side by side; each proposal
   ends by removing the old form.
 - The backend protocol, MCP tools, file format and frontend do not change.
@@ -515,7 +534,7 @@ If only a part is wanted: P1, P2 and P9.
 
 ## Verification
 
-For every step of P1 to P10:
+For every step of every stage:
 
 1. `pixi run -e test test` passes with `tests/baseline/` untouched.
 2. A baseline capture before and after is byte-identical, as in the earlier
