@@ -106,28 +106,6 @@
    ]
   ],
   [
-   "Breaker coordination with upstream\nElements: Q2, Q1, Q3",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       7
-      ],
-      [
-       0,
-       4
-      ],
-      [
-       0,
-       10
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
    "CPE conductor sized for fault current\nElements: W2, W1, W3",
    [
     [

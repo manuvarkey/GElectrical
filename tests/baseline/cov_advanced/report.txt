@@ -1806,9 +1806,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 10 - Network Node
@@ -1834,9 +1837,12 @@ Analysis results
 | Isc (pk, max)
 | 13.17 kA
 | 7
+| Isc (L-L, min)
+| 4.71 kA
+| 8
 | Isc (L-G, max)
 | 4.12 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.45 kA
 11 - Network Node
@@ -1862,9 +1868,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 12 - Network Node
@@ -1890,9 +1899,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 13 - Network Node
@@ -1918,9 +1930,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 14 - Network Node
@@ -1946,9 +1961,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 15 - Network Node
@@ -1974,9 +1992,12 @@ Analysis results
 | Isc (pk, max)
 | nan kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | nan kA
 | 8
+| Isc (L-G, max)
+| nan kA
+| 9
 | Isc (L-G, min)
 | nan kA
 2 - Network Node
@@ -2002,9 +2023,12 @@ Analysis results
 | Isc (pk, max)
 | 13.17 kA
 | 7
+| Isc (L-L, min)
+| 4.71 kA
+| 8
 | Isc (L-G, max)
 | 4.12 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.45 kA
 3 - Network Node
@@ -2030,9 +2054,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 4 - Network Node
@@ -2058,9 +2085,12 @@ Analysis results
 | Isc (pk, max)
 | 17.6 kA
 | 7
+| Isc (L-L, min)
+| 6.12 kA
+| 8
 | Isc (L-G, max)
 | 5.93 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.55 kA
 5 - Network Node
@@ -2086,9 +2116,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 6 - Network Node
@@ -2114,9 +2147,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 7 - Network Node
@@ -2142,9 +2178,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 8 - Network Node
@@ -2170,9 +2209,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 9 - Network Node
@@ -2198,9 +2240,12 @@ Analysis results
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
 B1 - Bus Bar
@@ -2226,12 +2271,15 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 51.61 kA
 | 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
 | Isc (L-G, max)
 | 20.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 11.13 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 C4 - Shunt Capacitor
@@ -2283,6 +2331,12 @@ K9 - Contactor
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 9.64 kA
 M9 - Motor 3ph
 | Sl.No.
 | Description
@@ -2318,6 +2372,12 @@ Q1 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 2.45 kA
 Q2 - Fuse
 | Sl.No.
 | Description
@@ -2328,6 +2388,12 @@ Q2 - Fuse
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 3.55 kA
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2338,6 +2404,12 @@ Q3 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 9.64 kA
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2348,6 +2420,12 @@ Q4 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 9.64 kA
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2358,6 +2436,12 @@ Q5 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 9.64 kA
 Q6 - Switch
 | Sl.No.
 | Description
@@ -2375,6 +2459,12 @@ Q7 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 2.45 kA
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
@@ -2385,6 +2475,12 @@ Q8 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G1)
+| 3
+| Ik max
+| 20.93 kA
+| 4
+| Ik min
+| 9.64 kA
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description

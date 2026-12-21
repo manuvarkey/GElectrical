@@ -1674,9 +1674,12 @@ Analysis results
 | Isc (pk, max)
 | 34.35 kA
 | 7
+| Isc (L-L, min)
+| 6.02 kA
+| 8
 | Isc (L-G, max)
 | 13.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 6.96 kA
 2 - Network Node
@@ -1702,9 +1705,12 @@ Analysis results
 | Isc (pk, max)
 | 21.05 kA
 | 7
+| Isc (L-L, min)
+| 5.53 kA
+| 8
 | Isc (L-G, max)
 | 9.68 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.46 kA
 2 - Network Node
@@ -1730,9 +1736,12 @@ Analysis results
 | Isc (pk, max)
 | 21.05 kA
 | 7
+| Isc (L-L, min)
+| 5.53 kA
+| 8
 | Isc (L-G, max)
 | 9.68 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.46 kA
 3 - Network Node
@@ -1758,9 +1767,12 @@ Analysis results
 | Isc (pk, max)
 | 15.07 kA
 | 7
+| Isc (L-L, min)
+| 4.73 kA
+| 8
 | Isc (L-G, max)
 | 6.56 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.86 kA
 3 - Network Node
@@ -1786,9 +1798,12 @@ Analysis results
 | Isc (pk, max)
 | 15.07 kA
 | 7
+| Isc (L-L, min)
+| 4.73 kA
+| 8
 | Isc (L-G, max)
 | 6.56 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.86 kA
 4 - Network Node
@@ -1814,9 +1829,12 @@ Analysis results
 | Isc (pk, max)
 | 11.73 kA
 | 7
+| Isc (L-L, min)
+| 3.96 kA
+| 8
 | Isc (L-G, max)
 | 4.83 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.87 kA
 4 - Network Node
@@ -1842,9 +1860,12 @@ Analysis results
 | Isc (pk, max)
 | 11.73 kA
 | 7
+| Isc (L-L, min)
+| 3.96 kA
+| 8
 | Isc (L-G, max)
 | 4.83 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.87 kA
 5 - Network Node
@@ -1870,9 +1891,12 @@ Analysis results
 | Isc (pk, max)
 | 9.58 kA
 | 7
+| Isc (L-L, min)
+| 3.34 kA
+| 8
 | Isc (L-G, max)
 | 3.79 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.25 kA
 5 - Network Node
@@ -1898,9 +1922,12 @@ Analysis results
 | Isc (pk, max)
 | 9.58 kA
 | 7
+| Isc (L-L, min)
+| 3.34 kA
+| 8
 | Isc (L-G, max)
 | 3.79 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.25 kA
 6 - Network Node
@@ -1926,9 +1953,12 @@ Analysis results
 | Isc (pk, max)
 | 8.09 kA
 | 7
+| Isc (L-L, min)
+| 2.86 kA
+| 8
 | Isc (L-G, max)
 | 3.11 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 1.85 kA
 6 - Network Node
@@ -1954,9 +1984,12 @@ Analysis results
 | Isc (pk, max)
 | 8.09 kA
 | 7
+| Isc (L-L, min)
+| 2.86 kA
+| 8
 | Isc (L-G, max)
 | 3.11 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 1.85 kA
 7 - Network Node
@@ -1982,9 +2015,12 @@ Analysis results
 | Isc (pk, max)
 | 6.98 kA
 | 7
+| Isc (L-L, min)
+| 2.48 kA
+| 8
 | Isc (L-G, max)
 | 2.63 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 1.56 kA
 B1 - Bus Bar
@@ -2010,12 +2046,15 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 34.35 kA
 | 7
+| Isc (L-L, min)
+| 6.02 kA
+| 8
 | Isc (L-G, max)
 | 13.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 6.96 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 B2 - Bus Bar
@@ -2041,12 +2080,15 @@ B2 - Bus Bar
 | Isc (pk, max)
 | 15.07 kA
 | 7
+| Isc (L-L, min)
+| 4.73 kA
+| 8
 | Isc (L-G, max)
 | 6.56 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.86 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 B3 - Bus Bar
@@ -2072,12 +2114,15 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 11.73 kA
 | 7
+| Isc (L-L, min)
+| 3.96 kA
+| 8
 | Isc (L-G, max)
 | 4.83 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.87 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 B4 - Bus Bar
@@ -2103,12 +2148,15 @@ B4 - Bus Bar
 | Isc (pk, max)
 | 9.58 kA
 | 7
+| Isc (L-L, min)
+| 3.34 kA
+| 8
 | Isc (L-G, max)
 | 3.79 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 2.25 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 B5 - Bus Bar
@@ -2134,12 +2182,15 @@ B5 - Bus Bar
 | Isc (pk, max)
 | 8.09 kA
 | 7
+| Isc (L-L, min)
+| 2.86 kA
+| 8
 | Isc (L-G, max)
 | 3.11 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 1.85 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 B6 - Bus Bar
@@ -2165,12 +2216,15 @@ B6 - Bus Bar
 | Isc (pk, max)
 | 6.98 kA
 | 7
+| Isc (L-L, min)
+| 2.48 kA
+| 8
 | Isc (L-G, max)
 | 2.63 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 1.56 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid

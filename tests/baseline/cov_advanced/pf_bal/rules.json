@@ -27,23 +27,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: K9",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       21
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: Q4, Q7, Q8, Q5, Q1, K9, Q3",
     "type": "warning"
    },
@@ -192,44 +175,6 @@
       [
        0,
        4
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q4, Q7, Q8, Q5, Q1, Q2, Q3",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       10
-      ],
-      [
-       0,
-       16
-      ],
-      [
-       0,
-       19
-      ],
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       2
-      ],
-      [
-       0,
-       5
-      ],
-      [
-       0,
-       8
       ]
      ]
     ]

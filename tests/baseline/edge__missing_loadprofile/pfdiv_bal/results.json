@@ -132,6 +132,22 @@
    "unit": "kA",
    "value": 6.956027339634046
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 6.024096385542169
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},

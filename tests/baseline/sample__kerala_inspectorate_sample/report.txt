@@ -949,21 +949,24 @@ Analysis results
 | Isc (pk, max)
 | 45.36 kA
 | 7
+| Isc (L-L, min)
+| 15.91 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 18.37 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 18.37 kA
-| 10
+| 11
 | UE
 | 0.0 V
-| 11
+| 12
 | IE
 | 0.0 kA
-| 12
+| 13
 | UE (other faults, max)
 | 1577.0 V
 2 - Network Node
@@ -989,21 +992,24 @@ Analysis results
 | Isc (pk, max)
 | 15.39 kA
 | 7
+| Isc (L-L, min)
+| 5.89 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 3.15 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 2.56 kA
-| 10
+| 11
 | UE
 | 3155.0 V
-| 11
+| 12
 | IE
 | 3.155 kA
-| 12
+| 13
 | UE (other faults, max)
 | 0.0 V
 3 - Network Node
@@ -1029,24 +1035,27 @@ Analysis results
 | Isc (pk, max)
 | 23.16 kA
 | 7
+| Isc (L-L, min)
+| 8.32 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 11.16 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 9.78 kA
-| 10
+| 11
 | UE
 | 0.0 V
-| 11
+| 12
 | IE
 | 0.0 kA
-| 12
+| 13
 | UE (other faults, max)
 | 0.0 V
-| 13
+| 14
 | Uf
 | 3155.0 V
 4 - Network Node
@@ -1072,15 +1081,18 @@ Analysis results
 | Isc (pk, max)
 | 22.36 kA
 | 7
+| Isc (L-L, min)
+| 8.14 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 9.69 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 8.02 kA
-| 10
+| 11
 | Uf
 | 3155.0 V
 5 - Network Node
@@ -1106,15 +1118,18 @@ Analysis results
 | Isc (pk, max)
 | 11.09 kA
 | 7
+| Isc (L-L, min)
+| 4.58 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 1.39 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Uf
 | 3155.0 V
 B1 - Bus Bar
@@ -1140,24 +1155,27 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 15.39 kA
 | 7
+| Isc (L-L, min)
+| 5.89 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 3.15 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 2.56 kA
-| 10
+| 11
 | UE
 | 3155.0 V
-| 11
+| 12
 | IE
 | 3.155 kA
-| 12
+| 13
 | UE (other faults, max)
 | 0.0 V
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
 B2 - Bus Bar
@@ -1183,27 +1201,30 @@ B2 - Bus Bar
 | Isc (pk, max)
 | 23.16 kA
 | 7
+| Isc (L-L, min)
+| 8.32 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 11.16 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 9.78 kA
-| 10
+| 11
 | UE
 | 0.0 V
-| 11
+| 12
 | IE
 | 0.0 kA
-| 12
+| 13
 | UE (other faults, max)
 | 0.0 V
-| 13
+| 14
 | Uf
 | 3155.0 V
-| 14
+| 15
 | Earthing system
 | TN-S (from T1)
 B3 - Bus Bar
@@ -1229,21 +1250,24 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 22.36 kA
 | 7
+| Isc (L-L, min)
+| 8.14 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 9.69 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 8.02 kA
-| 10
+| 11
 | Uf
 | 3155.0 V
-| 11
+| 12
 | Earthing system
 | TN-S (from T1)
-| 12
+| 13
 | UTp
 | 76.0 V
 B4 - Bus Bar
@@ -1269,21 +1293,24 @@ B4 - Bus Bar
 | Isc (pk, max)
 | 11.09 kA
 | 7
+| Isc (L-L, min)
+| 4.58 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 1.39 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Uf
 | 3155.0 V
-| 11
+| 12
 | Earthing system
 | TN-S (from T1)
-| 12
+| 13
 | UTp
 | 76.0 V
 G1 - External Grid

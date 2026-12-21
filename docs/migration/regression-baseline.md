@@ -125,28 +125,24 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**Pending owner approval: short-circuit selectivity
-([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md),
-2026-12-18).** Not yet taken into `tests/baseline/`. No existing value
-moves; the differences are (details in the validation log, same date):
+No pending update. The last one, short-circuit selectivity
+([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
+and its addendum), approved by the owner on 2026-12-21, was applied on
+2026-12-21 (validation log, same date). No existing value moved:
 
-- `rules.json`, all six analysis cases of the 11 projects with protection
-  devices: *Breaker coordination with upstream* is replaced by *Selectivity
-  with upstream device* and *Partial selectivity with upstream device*
-  (warning), with new pass/fail sets.
-- `results.json`: new results `sel_is_ka`, `sel_method`, `sel_result` on
-  every protection device with an upstream device and fault results
-  (6 projects).
-- `report.txt`: selectivity table and the three new result rows
-  (cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing,
-  cov_multisheet, sample).
+- `rules.json`: *Breaker coordination with upstream* replaced by
+  *Selectivity with upstream device* and *Partial selectivity with
+  upstream device* (warning), with new pass/fail sets; every other rule's
+  element list unchanged (2463 rule entries compared).
+- `results.json`: new results `sel_is_ka`, `sel_method`, `sel_result`,
+  `ik_max_ka`, `ik_min_ka` on protection devices; node results gain
+  `ikss_ka_2ph_min` (*Isc (L-L, min)*).
+- `report.txt`: selectivity table, the new result rows and the
+  *Isc (L-L, min)* row (later rows renumbered).
 
-The previous pending update was applied on 2026-12-18. The last pending changes (changeover *Arrangement* and insert-time
-field, Simulation captions, result units, all approved 2026-12-18) were
-applied on 2026-12-18: the wording with the section 6.2 tool
-(`tests/baseline/wording-log.md`), then the line data change of
-[ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)
-(validation log, same date). List new approved value changes here until the
+Only those leaves were taken from the Linux capture; values within the
+baseline tolerance and `status.json` (GTK warnings of the Windows capture)
+kept their stored form. List new approved value changes here until the
 next baseline update.
 
 ### 6.2 Wording changes (current)

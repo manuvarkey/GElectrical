@@ -96,6 +96,22 @@
    "unit": "kA",
    "value": 14.37281582054548
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 12.656817747179193
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -321,6 +337,22 @@
    "type": "float",
    "unit": "kA",
    "value": 1.5131398331544508
+  },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 3.213078375425132
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -548,6 +580,22 @@
    "unit": "kA",
    "value": 14.37281582054548
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 12.656817747179193
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -773,6 +821,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.4852775681679997
+  },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 5.010803730684929
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1000,6 +1064,22 @@
    "unit": "kA",
    "value": 14.37281582054548
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 12.656817747179193
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1225,6 +1305,22 @@
    "type": "float",
    "unit": "kA",
    "value": 3.638948371886031
+  },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 6.787879021677933
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -1452,6 +1548,22 @@
    "unit": "kA",
    "value": 14.37281582054548
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 12.656817747179193
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1678,6 +1790,22 @@
    "unit": "kA",
    "value": 1.8820579188449376
   },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 3.925924413092868
+  },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1903,6 +2031,22 @@
    "type": "float",
    "unit": "kA",
    "value": 14.37281582054548
+  },
+  "ikss_ka_2ph_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-L, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 12.656817747179193
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,

@@ -702,9 +702,12 @@ Analysis results
 | Isc (pk, max)
 | 15.07 kA
 | 7
+| Isc (L-L, min)
+| 4.73 kA
+| 8
 | Isc (L-G, max)
 | 6.56 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.86 kA
 2 - Network Node
@@ -730,9 +733,12 @@ Analysis results
 | Isc (pk, max)
 | 15.07 kA
 | 7
+| Isc (L-L, min)
+| 4.73 kA
+| 8
 | Isc (L-G, max)
 | 6.56 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 3.86 kA
 3 - Network Node
@@ -758,9 +764,12 @@ Analysis results
 | Isc (pk, max)
 | nan kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | nan kA
 | 8
+| Isc (L-G, max)
+| nan kA
+| 9
 | Isc (L-G, min)
 | nan kA
 4 - Network Node
@@ -786,9 +795,12 @@ Analysis results
 | Isc (pk, max)
 | 34.35 kA
 | 7
+| Isc (L-L, min)
+| 6.02 kA
+| 8
 | Isc (L-G, max)
 | 13.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 6.96 kA
 B1 - Bus Bar
@@ -814,12 +826,15 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 34.35 kA
 | 7
+| Isc (L-L, min)
+| 6.02 kA
+| 8
 | Isc (L-G, max)
 | 13.91 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 6.96 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid

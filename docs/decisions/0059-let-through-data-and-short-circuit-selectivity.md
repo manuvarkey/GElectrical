@@ -1,8 +1,8 @@
 # 0059. Let-through data in the curve files and short-circuit selectivity
 
-- Status: Proposed (owner design decisions of 2026-12-18; implemented on
-  branch `claude/laughing-newton-zqud0r`, awaiting owner approval of the
-  baseline changes)
+- Status: Accepted (2026-12-21; owner design decisions of 2026-12-18 and
+  the addendum of 2026-12-21; baseline update approved by the owner
+  2026-12-21 and applied)
 - Date: 2026-12-18
 - Related: backlog C03, [ADR 0044](0044-transformer-protection-and-core-return-x0.md)
   (HV side share of an LV earth fault),

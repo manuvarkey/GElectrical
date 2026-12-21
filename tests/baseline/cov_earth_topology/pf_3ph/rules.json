@@ -27,27 +27,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: Q8, Q5",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       39
-      ],
-      [
-       0,
-       22
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: Q3, Q4, Q7",
     "type": "warning"
    },
@@ -173,6 +152,27 @@
   ],
   [
    {
+    "message": "Selectivity with upstream device\nElements: Q8, Q5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       39
+      ],
+      [
+       0,
+       22
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Transformer inrush current coordination with upstream breaker\nElements: T5, T3, T2, T1, T6",
     "type": "warning"
    },
@@ -290,28 +290,6 @@
       [
        0,
        14
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q3, Q4, Q7",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       19
-      ],
-      [
-       0,
-       31
       ]
      ]
     ]

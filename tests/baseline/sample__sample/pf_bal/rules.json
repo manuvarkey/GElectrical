@@ -52,43 +52,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: A1-Q1, A1-Q2, A2-K1, A1-Q4, A2-Q1, A1-Q3",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       4
-      ],
-      [
-       0,
-       16
-      ],
-      [
-       1,
-       5
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       1,
-       3
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: A2-K1",
     "type": "warning"
    },
@@ -233,6 +196,23 @@
   ],
   [
    {
+    "message": "Selectivity with upstream device\nElements: A2-Q1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       3
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: A1-B1, T1",
     "type": "warning"
    },
@@ -294,20 +274,6 @@
       [
        0,
        15
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q1",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       1
       ]
      ]
     ]
@@ -550,6 +516,46 @@
    ]
   ],
   [
+   "Partial selectivity with upstream device\nElements: A1-Q1",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Selectivity with upstream device\nElements: A1-Q4, A1-Q1, A1-Q2, A1-Q3",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       18
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       16
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
    "Sources of a zone have the same earthing system (E-02)\nElements: G1, T1",
    [
     [
@@ -662,6 +668,33 @@
       [
        1,
        4
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Warnings": [
+  [
+   {
+    "message": "Partial selectivity with upstream device\nElements: A1-Q4, A1-Q2, A1-Q3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       18
+      ],
+      [
+       0,
+       16
+      ],
+      [
+       0,
+       17
       ]
      ]
     ]

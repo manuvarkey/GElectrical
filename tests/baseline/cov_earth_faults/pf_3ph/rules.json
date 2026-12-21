@@ -68,47 +68,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: Q5, Q8, Q11, Q3, Q6, Q13, Q9",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       26
-      ],
-      [
-       0,
-       35
-      ],
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       21
-      ],
-      [
-       0,
-       40
-      ],
-      [
-       0,
-       27
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: Q7, Q14, Q1, Q10, Q2, Q17, Q15, Q16, Q12, Q4",
     "type": "warning"
    },
@@ -372,6 +331,39 @@
   ],
   [
    {
+    "message": "Selectivity with upstream device\nElements: Q11, Q3, Q6, Q13, Q9",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       35
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       0,
+       21
+      ],
+      [
+       0,
+       40
+      ],
+      [
+       0,
+       27
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "Sources of a zone have the same earthing system (E-02)\nElements: G21, G22",
     "type": "warning"
    },
@@ -591,56 +583,6 @@
       [
        0,
        5
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q7, Q14, Q1, Q10, Q2, Q17, Q15, Q16, Q12, Q4",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       23
-      ],
-      [
-       0,
-       45
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       32
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       62
-      ],
-      [
-       0,
-       51
-      ],
-      [
-       0,
-       57
-      ],
-      [
-       0,
-       37
-      ],
-      [
-       0,
-       17
       ]
      ]
     ]

@@ -52,27 +52,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: Q6, Q2",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       22
-      ],
-      [
-       0,
-       6
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: Q1, Q3, Q6, Q7, Q8, Q4, Q5",
     "type": "warning"
    },
@@ -207,6 +186,23 @@
       [
        0,
        16
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "Selectivity with upstream device\nElements: Q2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       6
       ]
      ]
     ]
@@ -350,40 +346,6 @@
       [
        0,
        11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q1, Q3, Q7, Q8, Q4, Q5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       25
-      ],
-      [
-       0,
-       31
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       21
       ]
      ]
     ]

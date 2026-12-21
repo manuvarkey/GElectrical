@@ -210,20 +210,6 @@
    ]
   ],
   [
-   "Breaker coordination with upstream\nElements: Q4",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       9
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
    "Breaker short circuit current < Fault level\nElements: Q4",
    [
     [

@@ -3556,7 +3556,7 @@ panel shows it under the network's row. Display only: no result changes.
 - The L-L minimum fault run goes first in the short-circuit study, so
   the stored three phase results (`res_bus_sc`, with `ip_ka`) are
   unchanged.
-- Regression baseline, not updated (awaiting owner approval): the
+- Regression baseline (before the update): the
   comparisons for `cov_advanced`, `cov_radial_lv`, `edge__many_sheets`,
   `edge__missing_loadprofile`, `edge__unconnected`,
   `edge__unusual_values`, `sample__kerala_inspectorate_sample` and
@@ -3565,3 +3565,10 @@ panel shows it under the network's row. Display only: no result changes.
   text only adds the *Isc (L-L, min)* row (later rows renumbered). The
   rule-list length differences in `cov_advanced`, `cov_radial_lv` and
   `edge__unusual_values` were already failing before this change.
+- Baseline update approved by the owner on 2026-12-21 and applied, with
+  the pending update of 2026-12-18 (regression baseline §6.1). Fresh
+  capture of all 21 projects; only differing leaves taken in (new keys,
+  changed rule lists, report text), values within tolerance and
+  `status.json` kept. Every rule's element list checked against the old
+  baseline: only the selectivity rules changed (2463 entries). 253 files
+  in 18 projects. Full suite after the update: 1268 passed, 16 skipped, 24 xfailed, 0 failed.

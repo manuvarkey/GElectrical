@@ -48,35 +48,6 @@
   ],
   [
    {
-    "message": "Breaker coordination with upstream\nElements: Q8, Q6, Q4, Q2",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       32
-      ],
-      [
-       0,
-       27
-      ],
-      [
-       0,
-       22
-      ],
-      [
-       0,
-       17
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "Breaker short circuit current < Fault level\nElements: Q7, Q3, Q5, Q1, Q9",
     "type": "warning"
    },
@@ -222,6 +193,35 @@
   ],
   [
    {
+    "message": "Selectivity with upstream device\nElements: Q8, Q6, Q4, Q2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       32
+      ],
+      [
+       0,
+       27
+      ],
+      [
+       0,
+       22
+      ],
+      [
+       0,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "TN: voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage (E-15)\nElements: T2",
     "type": "warning"
    },
@@ -345,36 +345,6 @@
       [
        0,
        28
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Breaker coordination with upstream\nElements: Q7, Q3, Q5, Q1, Q9",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       29
-      ],
-      [
-       0,
-       19
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       0,
-       14
-      ],
-      [
-       0,
-       11
       ]
      ]
     ]

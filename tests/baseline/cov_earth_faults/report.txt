@@ -81,6 +81,7 @@ Flat
 Analysis
 Analysis options
 Earthing systems
+Selectivity
 Analysis results
 1 - Network Node
 10 - Network Node
@@ -5195,6 +5196,14 @@ Earthing systems
 | 13 | TN-S | T12 | - | -
 | 14 | TN-S | G23 | - | -
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
+Selectivity
+| Sl.No. | Device | Upstream device | Ik max (kA) | Ik min (kA) | Prospective peak (kA) | Prospective I²t (A²s) | Is (kA) | Is from | Selectivity
+| 1 | Q11 | Q10 | 4.31 | 2.21 | 8.96 | 185,700 | 0.04 | Curves | Not selective
+| 2 | Q13 | Q12 | 4.31 | 2.21 | 8.96 | 185,700 | 0.04 | Curves | Not selective
+| 3 | Q3 | Q2 | 4.31 | 1.30 | 8.96 | 185,700 | 0.04 | Curves | Not selective
+| 4 | Q6 | Q4 | 4.31 | 0.00 | 8.96 | 185,700 | 0.04 | Curves | Not selective
+| 5 | Q9 | Q7 | 4.31 | 0.00 | 8.96 | 185,700 | 0.04 | Curves | Not selective
+Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s) are what the fault would let through with no limiting device; no let-through value used in the checks exceeds them.
 Analysis results
 1 - Network Node
 | Sl.No.
@@ -5219,9 +5228,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 10 - Network Node
@@ -5247,12 +5259,15 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 11 - Network Node
@@ -5278,12 +5293,15 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 26.89 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 21.45 kA
 12 - Network Node
@@ -5309,12 +5327,15 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | No earth return path
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 13 - Network Node
@@ -5340,12 +5361,15 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | No earth return path
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 14 - Network Node
@@ -5371,9 +5395,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 15 - Network Node
@@ -5399,18 +5426,21 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 16 - Network Node
@@ -5436,18 +5466,21 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 0.01 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
 17 - Network Node
@@ -5473,18 +5506,21 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 18 - Network Node
@@ -5510,18 +5546,21 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 2.04 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
 19 - Network Node
@@ -5547,9 +5586,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 2 - Network Node
@@ -5575,9 +5617,12 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
 20 - Network Node
@@ -5603,18 +5648,21 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 21 - Network Node
@@ -5640,18 +5688,21 @@ Analysis results
 | Isc (pk, max)
 | 0.16 kA
 | 7
+| Isc (L-L, min)
+| 0.06 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 0.03 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 22 - Network Node
@@ -5677,9 +5728,12 @@ Analysis results
 | Isc (pk, max)
 | 57.18 kA
 | 7
+| Isc (L-L, min)
+| 19.26 kA
+| 8
 | Isc (L-G, max)
 | 0.0 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 0.0 kA
 23 - Network Node
@@ -5705,9 +5759,12 @@ Analysis results
 | Isc (pk, max)
 | 2.57 kA
 | 7
+| Isc (L-L, min)
+| 0.9 kA
+| 8
 | Isc (L-G, max)
 | 0.0 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 0.0 kA
 24 - Network Node
@@ -5733,9 +5790,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 25 - Network Node
@@ -5761,12 +5821,15 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 26 - Network Node
@@ -5792,12 +5855,15 @@ Analysis results
 | Isc (pk, max)
 | 2.57 kA
 | 7
+| Isc (L-L, min)
+| 0.9 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 27 - Network Node
@@ -5823,12 +5889,15 @@ Analysis results
 | Isc (pk, max)
 | 28.59 kA
 | 7
+| Isc (L-L, min)
+| 9.63 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 28 - Network Node
@@ -5854,12 +5923,15 @@ Analysis results
 | Isc (pk, max)
 | 2.52 kA
 | 7
+| Isc (L-L, min)
+| 0.89 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 29 - Network Node
@@ -5885,9 +5957,12 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
 3 - Network Node
@@ -5913,9 +5988,12 @@ Analysis results
 | Isc (pk, max)
 | 2.57 kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | 0.9 kA
 | 8
+| Isc (L-G, max)
+| 0.9 kA
+| 9
 | Isc (L-G, min)
 | 0.52 kA
 30 - Network Node
@@ -5941,9 +6019,12 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
 31 - Network Node
@@ -5969,9 +6050,12 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | 2.21 kA
 | 8
+| Isc (L-G, max)
+| 2.21 kA
+| 9
 | Isc (L-G, min)
 | 1.3 kA
 32 - Network Node
@@ -5997,21 +6081,24 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 26.89 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 21.45 kA
-| 10
+| 11
 | UE
 | 0.0 V
-| 11
+| 12
 | IE
 | 0.0 kA
-| 12
+| 13
 | UE (other faults, max)
 | 12.0 V
 33 - Network Node
@@ -6037,21 +6124,24 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | UE
 | 240.0 V
-| 11
+| 12
 | IE
 | 0.001 kA
-| 12
+| 13
 | UE (other faults, max)
 | 240.0 V
 34 - Network Node
@@ -6077,12 +6167,15 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | No earth return path
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 35 - Network Node
@@ -6108,18 +6201,21 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 36 - Network Node
@@ -6145,18 +6241,21 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 0.01 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
 37 - Network Node
@@ -6182,18 +6281,21 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 2.04 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
 38 - Network Node
@@ -6219,18 +6321,21 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
 39 - Network Node
@@ -6256,9 +6361,12 @@ Analysis results
 | Isc (pk, max)
 | 57.18 kA
 | 7
+| Isc (L-L, min)
+| 19.26 kA
+| 8
 | Isc (L-G, max)
 | 0.0 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 0.0 kA
 4 - Network Node
@@ -6284,9 +6392,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 40 - Network Node
@@ -6312,12 +6423,15 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 41 - Network Node
@@ -6343,12 +6457,15 @@ Analysis results
 | Isc (pk, max)
 | 28.59 kA
 | 7
+| Isc (L-L, min)
+| 9.63 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 5 - Network Node
@@ -6374,9 +6491,12 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
 6 - Network Node
@@ -6402,9 +6522,12 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | 2.21 kA
 | 8
+| Isc (L-G, max)
+| 2.21 kA
+| 9
 | Isc (L-G, min)
 | 1.3 kA
 7 - Network Node
@@ -6430,9 +6553,12 @@ Analysis results
 | Isc (pk, max)
 | 64.8 kA
 | 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
 | Isc (L-G, max)
 | 26.24 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 5.25 kA
 8 - Network Node
@@ -6458,12 +6584,15 @@ Analysis results
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 26.89 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 21.45 kA
 9 - Network Node
@@ -6489,12 +6618,15 @@ Analysis results
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
 B1 - Bus Bar
@@ -6520,12 +6652,15 @@ B1 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
-| 9
+| 10
 | Earthing system
 | TN-C (from T1)
 B10 - Bus Bar
@@ -6551,30 +6686,33 @@ B10 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
-| 12
+| 13
 | Earthing system
 | IT (from T10)
-| 13
+| 14
 | IT: capacitance to earth
 | 50.0 uF
-| 14
+| 15
 | IT: first fault current Id
 | 10.213657 A
-| 15
+| 16
 | IT: touch voltage RA x Id
 | 102.136566 V
 B11 - Bus Bar
@@ -6600,12 +6738,15 @@ B11 - Bus Bar
 | Isc (pk, max)
 | 57.18 kA
 | 7
+| Isc (L-L, min)
+| 19.26 kA
+| 8
 | Isc (L-G, max)
 | 0.0 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 0.0 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from G21)
 B12 - Bus Bar
@@ -6631,15 +6772,18 @@ B12 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Earthing system
 | TN-S (from T12)
 B13 - Bus Bar
@@ -6665,15 +6809,18 @@ B13 - Bus Bar
 | Isc (pk, max)
 | 28.59 kA
 | 7
+| Isc (L-L, min)
+| 9.63 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Earthing system
 | TN-S (from G23)
 B2 - Bus Bar
@@ -6699,12 +6846,15 @@ B2 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | Isc (L-G, max)
 | 26.89 kA
-| 8
+| 9
 | Isc (L-G, min)
 | 21.45 kA
-| 9
+| 10
 | Earthing system
 | TN-S (from T2)
 B3 - Bus Bar
@@ -6730,12 +6880,15 @@ B3 - Bus Bar
 | Isc (pk, max)
 | 6.22 kA
 | 7
-| Isc (L-G, max)
+| Isc (L-L, min)
 | 2.21 kA
 | 8
+| Isc (L-G, max)
+| 2.21 kA
+| 9
 | Isc (L-G, min)
 | 1.3 kA
-| 9
+| 10
 | Earthing system
 | TN-C-S
 B4 - Bus Bar
@@ -6761,24 +6914,27 @@ B4 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 26.89 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 21.45 kA
-| 10
+| 11
 | UE
 | 0.0 V
-| 11
+| 12
 | IE
 | 0.0 kA
-| 12
+| 13
 | UE (other faults, max)
 | 12.0 V
-| 13
+| 14
 | Earthing system
 | TT (from T4)
 B5 - Bus Bar
@@ -6804,24 +6960,27 @@ B5 - Bus Bar
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Return path model
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | UE
 | 240.0 V
-| 11
+| 12
 | IE
 | 0.001 kA
-| 12
+| 13
 | UE (other faults, max)
 | 240.0 V
-| 13
+| 14
 | Earthing system
 | TT (from T4)
 B6 - Bus Bar
@@ -6847,15 +7006,18 @@ B6 - Bus Bar
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | No earth return path
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Earthing system
 | TT (from T4)
 B7 - Bus Bar
@@ -6881,27 +7043,30 @@ B7 - Bus Bar
 | Isc (pk, max)
 | 60.99 kA
 | 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 18.58 kA
-| 11
+| 12
 | IT exposed parts
 | Interconnected
-| 12
+| 13
 | Earthing system
 | IT (from T7)
-| 13
+| 14
 | IT: capacitance to earth
 | 0.0 uF
-| 14
+| 15
 | IT: first fault current Id
 | Not verifiable A
 B8 - Bus Bar
@@ -6927,27 +7092,30 @@ B8 - Bus Bar
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 0.01 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
-| 12
+| 13
 | Earthing system
 | IT (from T7)
-| 13
+| 14
 | IT: capacitance to earth
 | 0.0 uF
-| 14
+| 15
 | IT: first fault current Id
 | Not verifiable A
 B9 - Bus Bar
@@ -6973,27 +7141,30 @@ B9 - Bus Bar
 | Isc (pk, max)
 | 6.22 kA
 | 7
+| Isc (L-L, min)
+| 2.21 kA
+| 8
 | L-G return path
 | Isolated neutral
-| 8
+| 9
 | Isc (L-G, max)
 | 0.0 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.0 kA
-| 10
+| 11
 | Isc (IT 2nd fault, min)
 | 2.04 kA
-| 11
+| 12
 | IT exposed parts
 | In groups
-| 12
+| 13
 | Earthing system
 | IT (from T7)
-| 13
+| 14
 | IT: capacitance to earth
 | 0.0 uF
-| 14
+| 15
 | IT: first fault current Id
 | Not verifiable A
 G1 - External Grid
@@ -7168,6 +7339,12 @@ Q1 - Circuit Breaker
 | 2
 | Earthing system
 | TN-C (from T1)
+| 3
+| Ik max
+| 26.89 kA
+| 4
+| Ik min
+| 0.52 kA
 Q10 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7178,6 +7355,12 @@ Q10 - Circuit Breaker
 | 2
 | Earthing system
 | IT (from T7)
+| 3
+| Ik max
+| 26.5 kA
+| 4
+| Ik min
+| 2.21 kA
 Q11 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7188,6 +7371,21 @@ Q11 - Circuit Breaker
 | 2
 | Earthing system
 | IT (from T7)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 2.21 kA
+| 5
+| Is
+| 0.04 kA
+| 6
+| Is from
+| Curves
+| 7
+| Selectivity
+| Not selective
 Q12 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7198,6 +7396,12 @@ Q12 - Circuit Breaker
 | 2
 | Earthing system
 | IT (from T7)
+| 3
+| Ik max
+| 26.5 kA
+| 4
+| Ik min
+| 2.21 kA
 Q13 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7208,6 +7412,21 @@ Q13 - Circuit Breaker
 | 2
 | Earthing system
 | IT (from T7)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 2.21 kA
+| 5
+| Is
+| 0.04 kA
+| 6
+| Is from
+| Curves
+| 7
+| Selectivity
+| Not selective
 Q14 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7218,6 +7437,12 @@ Q14 - Circuit Breaker
 | 2
 | Earthing system
 | IT (from T10)
+| 3
+| Ik max
+| 26.5 kA
+| 4
+| Ik min
+| 0.06 kA
 Q15 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7228,6 +7453,12 @@ Q15 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G21)
+| 3
+| Ik max
+| 24.58 kA
+| 4
+| Ik min
+| 0.0 kA
 Q16 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7238,6 +7469,12 @@ Q16 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from T12)
+| 3
+| Ik max
+| 26.5 kA
+| 4
+| Ik min
+| 0.0 kA
 Q17 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7248,6 +7485,12 @@ Q17 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from G23)
+| 3
+| Ik max
+| 12.29 kA
+| 4
+| Ik min
+| 0.0 kA
 Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7258,6 +7501,12 @@ Q2 - Circuit Breaker
 | 2
 | Earthing system
 | TN-S (from T2)
+| 3
+| Ik max
+| 26.89 kA
+| 4
+| Ik min
+| 1.3 kA
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7268,6 +7517,21 @@ Q3 - Circuit Breaker
 | 2
 | Earthing system
 | TN-C-S (from B3)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 1.3 kA
+| 5
+| Is
+| 0.04 kA
+| 6
+| Is from
+| Curves
+| 7
+| Selectivity
+| Not selective
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7278,6 +7542,12 @@ Q4 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 26.89 kA
+| 4
+| Ik min
+| 0.0 kA
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7288,6 +7558,12 @@ Q5 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 0.0 kA
 Q6 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7298,6 +7574,21 @@ Q6 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 0.0 kA
+| 5
+| Is
+| 0.04 kA
+| 6
+| Is from
+| Curves
+| 7
+| Selectivity
+| Not selective
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7308,6 +7599,12 @@ Q7 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 26.89 kA
+| 4
+| Ik min
+| 0.0 kA
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7318,6 +7615,12 @@ Q8 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 0.0 kA
 Q9 - Circuit Breaker
 | Sl.No.
 | Description
@@ -7328,6 +7631,21 @@ Q9 - Circuit Breaker
 | 2
 | Earthing system
 | TT (from T4)
+| 3
+| Ik max
+| 4.31 kA
+| 4
+| Ik min
+| 0.0 kA
+| 5
+| Is
+| 0.04 kA
+| 6
+| Is from
+| Curves
+| 7
+| Selectivity
+| Not selective
 T1 - Transformer
 | Sl.No.
 | Description
