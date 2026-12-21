@@ -468,7 +468,7 @@
    ]
   ],
   [
-   "E-22 Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit\nStandard: IEC 60364-4-44 442.2, Table 44.A2\nElements: B1, B2, B7, B4, B5, B3",
+   "E-22 Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit\nStandard: IEC 60364-4-44 442.2, Table 44.A2\nElements: B1, B2, B7, B4, T6, B5, B3",
    [
     [
      "element",
@@ -488,6 +488,10 @@
       [
        0,
        21
+      ],
+      [
+       0,
+       34
       ],
       [
        0,

@@ -100,12 +100,9 @@ results it belongs to.
   gains the new result keys, and the transformers lose `u1_v` and
   `u12_limit_v`. A new grid gives 3 s, so UE permissible at a grid bus
   with no device drawn becomes UTp(3 s) = 77 V, against 76 V at 5 s.
-- Found while doing this, not changed (backlog C69): P-01, P-02 and E-17
-  refer the device's trip current to the fault node with the factor
-  vn_node/vn_device. The CPE rules and the clearing time use
-  I_device = I_node·vn_node/vn_device. The two disagree when the
-  nearest upstream device is at another voltage than the circuit. The
-  new disconnection time uses the second form.
+- Found while doing this (backlog C69): P-01, P-02 and E-17 referred
+  the device's trip current the wrong way across a transformer. Fixed by
+  the addendum below (owner approved).
 
 ## Alternatives considered
 
@@ -116,3 +113,23 @@ results it belongs to.
 - **A grid default equal to the maximum disconnection time.** That
   would only repeat the 5 s fallback; 3 s is still conservative and
   closer to utility practice.
+
+## Addendum A1: trip current referred across a transformer (C69, owner approved 2026-12-21)
+
+A device at vn_device sees the fault current of a circuit at vn_node as
+I_node·vn_node/vn_device (power balance; the CPE rules, line protection
+and the clearing times already used this). Its trip current Ia is
+therefore referred to the circuit with vn_device/vn_node. P-01, P-02 and
+E-17 used vn_node/vn_device, and the E-18 operating current
+(`earthingrules._operating_current`) did the same. That made the check
+lenient by (vn_device/vn_node)², about 700 for 11/0.415 kV. All four now
+use vn_device/vn_node.
+
+Effect in the baseline projects: cov_multisheet X1 (0.415 kV load, only
+the 11 kV breaker Q0 upstream, limit 0.4 s), P-02 *Passed* → *Failed*.
+Q0 needs 630 A (11 kV side) to trip within 0.4 s; Ik min 6.026 kA at
+0.415 kV gives Q0 about 227 A, and its disconnection time is 48 s.
+sample W5 (5 s limit) passes as before. No other rule result moves.
+
+Still open (backlog C21): the HV share of an LV earth fault (1/√3 for
+Dyn) is applied neither here nor in the clearing times.

@@ -3732,3 +3732,28 @@ device is at another voltage than the circuit.
 Checks after the update: `pixi run -e test test`: 1292 passed, 16
 skipped, 24 xfailed, 0 failed. Backend docs and schemas regenerated:
 unchanged. No frontend code changed; the frontend checks were not rerun.
+
+## 2026-12-21 — Result column widths, E-22 for substation nodes without a busbar (C70), trip current across a transformer (C69) (branch `claude/great-clarke-m466fp`)
+
+- Inspector results: fixed table layout, caption column 42%, captions and
+  values wrap. Checked in the browser on the real backend (sample.gepro,
+  line W1, both themes): captions 159 px against values 220 px with the
+  longest basis text. `vue-tsc`, prettier and the app unit tests (47)
+  pass.
+- C70: E-22 on the transformer for substation LV nodes without a busbar,
+  when no busbar of that substation shows a U1 as bad or worse. Tests:
+  `test_substation_without_lv_busbar_reports_e22_on_the_transformer`,
+  `test_substation_with_lv_busbar_reports_e22_on_the_busbar_only`.
+- C69 (ADR 0064 addendum A1): P-01, P-02, E-17 and the E-18 operating
+  current refer Ia with vn_device/vn_node. Test
+  `test_disconnection_across_transformer.py` (cov_multisheet X1).
+
+Capture of the 21 projects against the baseline (all runs): only rule
+changes, no value moved. cov_earth_topology T6 and sample T1: new E-22
+*Passed*. cov_multisheet X1: P-02 *Passed* → *Failed* (Q0 needs 630 A at
+11 kV within 0.4 s; Ik min 6.026 kA at 0.415 kV gives it about 227 A;
+disconnection time 48 s). Baseline updated (owner approved 2026-12-21):
+the `rules.json` files of these three projects.
+
+Checks: `pixi run -e test test`: 1295 passed, 16 skipped, 24 xfailed, 0
+failed.

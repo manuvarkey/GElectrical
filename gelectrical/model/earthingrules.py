@@ -178,7 +178,8 @@ E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
       ('self', 'g.stress_e22')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
-E17: ('max(arg1[0].get_current(arg2[1]))*(arg2[2]/arg1[1]) < arg2[0]',
+# Ia is referred to the fault's voltage with vn_device/vn_fault (C69)
+E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2]) < arg2[0]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
       ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
       ('self', 'g.second_fault_i_a, e.r.disc_time_limit, g.second_fault_vn_kv')),
@@ -1219,6 +1220,8 @@ def _operating_current(device, vn_kv, limit):
     if model is None or limit is None:
         return None
     try:
-        return max(model.get_current(limit))*device_scale(device, vn_kv)
+        # Ia on the device side, referred to the fault's voltage: a device
+        # at a higher voltage sees a smaller current (C69)
+        return max(model.get_current(limit))/device_scale(device, vn_kv)
     except (TypeError, ValueError):
         return None

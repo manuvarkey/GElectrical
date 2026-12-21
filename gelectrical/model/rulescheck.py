@@ -165,7 +165,10 @@ electrical_rules = {
 # the earthing allows. A return conductor connected at the source end only
 # is not joined at the far node: the earth fault of the line is then the
 # fault onto that conductor, where it is lower (ADR 0046).
-DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < "
+# The device's trip current Ia is referred to the circuit's voltage with
+# vn_device/vn_node (a device on the HV side of a transformer sees the LV
+# fault current times vn_node/vn_device, C69)
+DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < "
                     "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
@@ -248,7 +251,7 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('self', 'e.r.sel_result')),
 # LOADS
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-DISC_LOAD: ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < p.ik_min_ka*1000",
+DISC_LOAD: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < p.ik_min_ka*1000",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv'),
