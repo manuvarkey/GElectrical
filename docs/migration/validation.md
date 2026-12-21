@@ -3572,3 +3572,64 @@ panel shows it under the network's row. Display only: no result changes.
   `status.json` kept. Every rule's element list checked against the old
   baseline: only the selectivity rules changed (2463 entries). 253 files
   in 18 projects. Full suite after the update: 1268 passed, 16 skipped, 24 xfailed, 0 failed.
+
+## 2026-12-21 — Grid node earthing, rule IDs and groups, earth fault result placement, bus trunking R temperature, element defaults (ADR 0060 to 0063, branch `claude/great-clarke-m466fp`)
+
+- Before the change, the clean `master` (9b973e7) in a separate worktree:
+  1268 passed, 16 skipped, 24 xfailed.
+- After: `pixi run -e test test`: 1219 passed, 68 failed, 16 skipped,
+  24 xfailed. Every failure is a comparison with stored data that this
+  change is meant to move, not taken in (owner approval pending,
+  backlog C67): `test_baseline.py` values (21) and wording (16),
+  `test_analysis_baseline.py` (16), `test_analysis_reports.py` report
+  text (13), `test_mcp.py::test_assistant_builds_voltage_test_and_reproduces_baseline`
+  (1) and `test_coordination.py::test_chart_fixtures_up_to_date` (1, the
+  *If min* marker of sample sheet 1, 5.24 → 4.74 kA). New tests:
+  `tests/engine/test_rule_ids.py`, bus trunking and migration tests in
+  `test_line_data.py`, the grid bus test in `test_mv_earth_potential.py`;
+  all pass.
+- Fresh capture of the 21 baseline projects compared with
+  `tests/baseline` by value (rule results compared per rule and element,
+  with the old and new captions matched):
+  - Grid bus earth fault (ADR 0060), at grid buses only; Ik1 at every
+    other node unchanged:
+    sample G1 bus Ik1 max 15.75 → 9.56 kA, Ik1 min 5.24 → 4.74 kA,
+    IE 0 → 9.56 kA, UE 0 → 4781 V;
+    kerala_inspectorate_sample grid bus 18.37 → 10.62 kA (min 18.37 →
+    9.99 kA), UE 0 → 5312 V;
+    cov_earth_cases B1 26.24 → 11.85 kA (min 5.25 → 4.85 kA), UE 0 →
+    5927 V. Grid buses with an ideal neutral earth (cov_earth_faults,
+    cov_earth_topology, cov_earthing, cov_multisheet, cov_radial_lv)
+    keep Ik1 and now show UE 0 and the basis *Grid neutral earth*.
+  - E-14: new entries on busbars at HV earths (cov_earth_cases B1, B2,
+    B6 fail with their electrode holders; kerala B1 fails) and on
+    transformers at grid buses with an ideal earth (pass). No E-14 entry
+    changed from failed to passed although the limit doubled (UTp →
+    2·UTp).
+  - E-15 and E-22 (ADR 0062): checked on busbars, no longer listed on
+    transformers for E-22. New findings in cov_earth_cases: B8 (TT board
+    tied back to the TN earth) fails E-15, Uf 1300 V against UTp 76 V;
+    B9 fails E-22, U2 1553 V against 1440 V. Other new board entries pass.
+  - E-28 lists busbars only: line and load entries gone in
+    cov_earth_faults (W4, X4), cov_earthing (W5, W6, X4, X5),
+    cov_radial_lv (W2, X2).
+  - Result fields moved as ADR 0062 says (UE, IE, r and UE permissible on
+    HV buses; U1 on substation busbars; U2, Uf, UTp on the other LV
+    busbars; none of U1, U2, U1/U2 permissible on transformers).
+  - Bus trunking (ADR 0063): stored trunking (sample W5) loads with
+    20 °C and keeps its values; no value moved.
+  - Rule messages: ID prefix, `Standard:` line, CPE and E-14/E-15
+    captions; project settings gain the five rule group switches.
+- Frontend: `npm ci`; `npm run check`: format, boundaries, licences,
+  tools, typecheck and the app unit tests (47) pass; the EngineeringUI
+  browser tests did not start (this machine has Chromium build 1243, the
+  pinned Playwright wants 1254; 149 non-browser tests passed);
+  `npm run build` and `npm run build-storybook` pass. `npm run e2e`
+  with the installed Chromium (temporary config, not committed): 30
+  passed, 5 failed: two compare the UI with the old baseline (the
+  transformer's *U1/U2 permissible* moved to busbars), one needs
+  gelectrical.readthedocs.io (blocked here), two label-fit checks on
+  transformer, line and breaker labels that this change does not touch
+  (likely the older Chromium build; not checked on `master` here).
+- Not run: Sphinx build (`docs/features.md` changed; no Sphinx in the
+  pixi environments), the packaged-app checks.

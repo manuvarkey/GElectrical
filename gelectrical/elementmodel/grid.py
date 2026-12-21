@@ -54,9 +54,9 @@ External grids represent the higher level power grid connection and are modelled
                        's_sc_max_mva':      self.get_field_dict('float', 'Ssc_max', 'MVA', 500),
                        's_sc_min_mva':      self.get_field_dict('float', 'Ssc_min', 'MVA', 100),
                        'rx_max':  self.get_field_dict('float', 'R/X max', '', 0.1),
-                       'rx_min':      self.get_field_dict('float', 'R/X min', '',0),
+                       'rx_min':      self.get_field_dict('float', 'R/X min', '',0.1),
                        'r0x0_max':  self.get_field_dict('float', 'R0/X0 max', '', 0.1),
-                       'r0x0_min':  self.get_field_dict('float', 'R0/X0 min', '', 0),
+                       'r0x0_min':  self.get_field_dict('float', 'R0/X0 min', '', 0.1),
                        'x0x_max':  self.get_field_dict('float', 'X0/X max', '', 1),
                        'x0x_min':  self.get_field_dict('float', 'X0/X min', '', 1),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}

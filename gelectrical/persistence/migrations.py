@@ -33,6 +33,9 @@ connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
    the fields of ADR 0056 and corrects the armour return of the IS 7098-2
    library cables. It looks at the stored data, not at the version, as
    development builds saved version 2 files before and after it.
+   :func:`migrate_element_defaults` (every version) gives other stored
+   elements without a field whose default changed (ADR 0063) its earlier
+   value.
 4. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
    moves a busbar electrode that sits at a source node to the source,
    which needs the network nodes.
@@ -351,6 +354,61 @@ def migrate_line_data(pages):
                              _value(fields, 'ref', ''))
             # Step 3b: fields a stored line does not have
             for code, (value, field_type) in LINE_V0_VALUES.items():
+                if code not in fields:
+                    _set(fields, code, value, field_type)
+    return pages
+
+
+# Element fields given new defaults by ADR 0063 (owner 2026-12-21), with the
+# value a stored element meant before. Stored files hold every field an
+# element had when saved, so only a field that was added later can be
+# missing; it gets its earlier default here instead of the new default of
+# a new element, so the stored results stay as they were.
+ELEMENT_V0_VALUES = {
+    'element_line_bus': {
+        'conductor_material': ('Copper', 'str'),
+        'r_ohm_per_km': (0.1, 'float'),
+        'x_ohm_per_km': (0.1, 'float'),
+        'r_n_ohm_per_km': (0.1, 'float'),
+        'x_n_ohm_per_km': (0.1, 'float'),
+        'r_pe_ohm_per_km': (0.1, 'float'),
+        'x_p_pe_ohm_per_km': (0.5, 'float'),
+        'i_cw': (1, 'float'),
+        'i_pk': (2, 'float'),
+        'max_i_ka': (0.1, 'float'),
+        # R values were taken as 20 degC values before the field existed
+        'r_temp_degree': (20, 'float'),
+        'width_mm': (0, 'float'),
+        'height_mm': (0, 'float'),
+    },
+    'element_grid': {
+        'rx_min': (0, 'float'),
+        'r0x0_min': (0, 'float'),
+    },
+    'element_staticgenerator': {
+        'k': (0.1, 'float'),
+    },
+    'element_single_phase_staticgenerator': {
+        'k': (0.1, 'float'),
+    },
+}
+
+
+def migrate_element_defaults(pages):
+    """Step 3 (every version, ADR 0063): a stored element without a field
+    whose default changed gets the value it meant before
+    (ELEMENT_V0_VALUES). Returns new pages; the argument is not changed.
+    Fields that are stored keep their values."""
+    pages = copy.deepcopy(pages)
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            values = ELEMENT_V0_VALUES.get(element.get('code'))
+            if not values or not isinstance(fields, dict):
+                continue
+            for code, (value, field_type) in values.items():
                 if code not in fields:
                     _set(fields, code, value, field_type)
     return pages

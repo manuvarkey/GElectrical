@@ -978,6 +978,8 @@ class ProjectModel:
                 pages = migrations.migrate_v2_grids(document, pages, networks)
             # Line data of ADR 0056, from the stored values (every version)
             pages = migrations.migrate_line_data(pages)
+            # Earlier defaults of fields added later (ADR 0063, every version)
+            pages = migrations.migrate_element_defaults(pages)
             self.earth_networks = networks
             self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
             slno = 0

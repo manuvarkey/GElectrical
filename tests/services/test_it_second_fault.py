@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
 from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
+from gelectrical.model.ruleinfo import split_message  # noqa: E402
 
 CPE_CORE = 'As an additional core\nin cable/ conduit'
 C_MIN = 0.95  # IEC 60909-0 Table 1, LV with 6 % tolerance
@@ -80,7 +81,7 @@ def _rules(messages):
     for category, items in messages.items():
         for message, _elements in items:
             text = message['message'] if isinstance(message, dict) else message
-            caption, refs = text.split('\nElements: ')
+            caption, refs = split_message(text)
             rules.setdefault(caption, []).append((category, set(refs.split(', '))))
     return rules
 
@@ -92,8 +93,8 @@ def _status(rules, caption, ref):
     return None
 
 
-E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected (E-17)'
-E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups (E-18)'
+E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected'
+E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups'
 DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
 

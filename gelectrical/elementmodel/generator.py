@@ -126,7 +126,7 @@ If you want to model a voltage controlled generator, use the generator element i
                        'name':     self.get_field_dict('str', 'Name', '', 'S.GENERATOR'),
                        'p_mw':    self.get_field_dict('float', 'P', 'MW', 0.5),
                        'q_mvar':    self.get_field_dict('float', 'Q', 'MVAr', 0),
-                       'k':    self.get_field_dict('float', 'In/Isc', '', 0.1),
+                       'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 0, status_inactivate=True ) }
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
@@ -192,7 +192,7 @@ Static generators are modelled as positive and constant PQ power. This element i
                        'name':     self.get_field_dict('str', 'Name', '', 'S.GENERATOR'),
                        'p_kw':    self.get_field_dict('float', 'P', 'kW', 5),
                        'q_kvar':    self.get_field_dict('float', 'Q', 'kVAr', 0),
-                       'k':    self.get_field_dict('float', 'In/Isc', '', 0.1),
+                       'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'phase':          self.get_field_dict('str', 'Phase', '', 'A', selection_list=['A','B','C']),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 0, status_inactivate=True ) }

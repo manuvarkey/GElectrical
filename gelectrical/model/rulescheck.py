@@ -32,6 +32,7 @@ from .protection import ProtectionModel
 from . import earthingrules
 from . import selectivity
 from .earthing import device_model
+from .ruleinfo import RuleInfo, group_enabled, rule_message
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -54,9 +55,10 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
     """
     def get_message(results_dict, warning=False):
         message_list = []
-        for caption, result_eids in results_dict.items():
+        # Sorted by rule ID, so the results read group by group (ADR 0061)
+        for caption, result_eids in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
             ref_eid = ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in result_eids])
-            message = caption + '\nElements: ' + ref_eid
+            message = rule_message(caption, RULE_INFO.get(caption), ref_eid)
             element_list = [['element', tuple(result_eids)]]
             if warning:
                 message_list.append(({'message': message, 'type': 'warning'}, element_list))
@@ -102,9 +104,17 @@ RULES_POLICY = FIELD_POLICY.extend(
                 selectivity.ProtectionView: selectivity.protection_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
 
-# Rule captions used in more than one place
+# Rule captions used in more than one place. The rule ID and the standard
+# clause are not part of the caption: see RULE_INFO (ADR 0061).
 SELECTIVITY = 'Selectivity with upstream device'
 PARTIAL_SELECTIVITY = 'Partial selectivity with upstream device'
+# The two protective conductor checks: the largest earth fault (at the line
+# origin, where a current-limiting device lets through its I²t) and the
+# smallest (at the far end, where the device takes longest to clear)
+CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)'
+CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
+DISC_LINE = 'Automatic disconnection time of line < X s'
+DISC_LOAD = 'Automatic disconnection time of load < X s'
 # Electrical rules shown as warnings, not failures
 WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
 
@@ -155,7 +165,7 @@ electrical_rules = {
 # the earthing allows. A return conductor connected at the source end only
 # is not joined at the far node: the earth fault of the line is then the
 # fault onto that conductor, where it is lower (ADR 0046).
-'Automatic disconnection time of line < X s': ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < "
+DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < "
                     "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
@@ -165,14 +175,14 @@ electrical_rules = {
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
 # let-through I²t is tested against k²S² of the CPE instead of the
 # clearing time
-'CPE conductor sized for fault current': ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0] "
+CPE_MAX: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0] "
                     "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-'CPE conductor sized for minimum fault current': ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
+CPE_MIN: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     # Minimum earth fault current at the far end: longest clearing time
@@ -238,7 +248,7 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('self', 'e.r.sel_result')),
 # LOADS
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-'Automatic disconnection time of load < X s': ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < p.ik_min_ka*1000",
+DISC_LOAD: ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < p.ik_min_ka*1000",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv'),
@@ -253,6 +263,55 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.f.poles')),
 
 }
+
+# ID, group and standard clause of each electrical rule (ADR 0061). The
+# earthing rules have theirs in earthingrules.RULE_INFO.
+_IEC_43 = 'IEC 60364-4-43 '
+ELECTRICAL_RULE_INFO = {
+    # Lines
+    'Current rating given by IS 732 for the size and method': RuleInfo('L-01', 'L', 'IS 732:2019 Tables 21 to 32'),
+    'Line loading % < 100%': RuleInfo('L-02', 'L', _IEC_43 + '433.1'),
+    'Line loss % < X %': RuleInfo('L-03', 'L', None),
+    'Line protection by upstream breaker': RuleInfo('L-04', 'L', _IEC_43 + '433.1, 434.5.2'),
+    CPE_MAX: RuleInfo('L-05', 'L', 'IEC 60364-5-54 543.1.2; ' + _IEC_43 + '434.5.2'),
+    CPE_MIN: RuleInfo('L-06', 'L', 'IEC 60364-5-54 543.1.2'),
+    'Neutral current < Neutral conductor rating': RuleInfo('L-07', 'L', _IEC_43 + '431.2.3'),
+    'Bus trunking peak withstand current > Peak fault current': RuleInfo('L-08', 'L', 'IEC 61439-6'),
+    # Transformers
+    'Transformer loading % < 100%': RuleInfo('T-01', 'T', 'IEC 60076-7'),
+    'Transformer protection by upstream breaker': RuleInfo('T-02', 'T', 'IEC 60076-5; IEEE C57.109'),
+    'Transformer inrush current coordination with upstream breaker': RuleInfo('T-03', 'T', None),
+    # Protection and selectivity
+    DISC_LINE: RuleInfo('P-01', 'P', 'IEC 60364-4-41 411.3.2, Table 41.1'),
+    DISC_LOAD: RuleInfo('P-02', 'P', 'IEC 60364-4-41 411.3.2, Table 41.1'),
+    'Breaker short circuit current < Fault level': RuleInfo('P-03', 'P', _IEC_43 + '434.5.1'),
+    SELECTIVITY: RuleInfo('P-04', 'P', 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'),
+    PARTIAL_SELECTIVITY: RuleInfo('P-05', 'P', 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'),
+    # Voltage and loads
+    'Voltage drop  < X %': RuleInfo('V-01', 'V', 'IEC 60364-5-52 525'),
+    'Motor protection by upstream breaker': RuleInfo('V-02', 'V', 'IEC 60947-4-1'),
+    'Motor inrush current coordination with upstream breaker': RuleInfo('V-03', 'V', 'IEC 60947-4-1'),
+    'Three phase load connected to three phase line': RuleInfo('V-04', 'V', None),
+}
+RULE_INFO = dict(ELECTRICAL_RULE_INFO, **earthingrules.RULE_INFO)
+
+
+def _sort_key(caption):
+    """Order of the rules in the results: by group (L, T, P, V, E), then
+    number, then caption"""
+    info = RULE_INFO.get(caption)
+    if info is None:
+        return (9, 999, caption)
+    group, number = info.id.split('-')
+    return ('LTPVE'.index(group) if group in 'LTPVE' else 9, int(number), caption)
+
+
+def enabled_rules(rules, rules_settings):
+    """``rules`` without those of the groups switched off in the *Rules
+    Check* settings (ADR 0061)"""
+    return {caption: rule for caption, rule in rules.items()
+            if group_enabled(RULE_INFO.get(caption), rules_settings)}
+
 
 def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
     """
@@ -430,7 +489,7 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
 def electrical_rules_check(network, sim_settings, rules_settings):
     """Run the electrical and earthing rules; return the messages for the
     diagnostics view"""
-    rules = dict(electrical_rules, **earthingrules.earthing_rules)
+    rules = enabled_rules(dict(electrical_rules, **earthingrules.earthing_rules), rules_settings)
     passed, failed = rules_check(network, sim_settings, rules_settings, rules)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)

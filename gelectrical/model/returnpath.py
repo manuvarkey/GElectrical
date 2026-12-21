@@ -98,6 +98,7 @@ BASIS_MODEL = 'Return path model'
 BASIS_NO_RETURN = 'No earth return path'  # ADR 0043 decision 6
 BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
 BASIS_ESTIMATE = 'Estimate 3·RA (return path not solved)'  # model could not be solved
+BASIS_GRID = 'Grid neutral earth'          # fault at a supply grid's own node (ADR 0060)
 
 LV_LIMIT_KV = 1.0
 
@@ -917,6 +918,55 @@ def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m, default_system='TN-S'):
         def earth_for(case, index=index):
             return zone_earth_of(network, model, zones, index, groups, f_hz, rho_ohm_m, case)
         results.update(_zone_corrections(network, zone, r_a, f_hz, rho_ohm_m, earth_for))
+    # A fault at a supply grid's own node returns through the grid's neutral
+    # earth, whatever earthing system the grid sets downstream (ADR 0060)
+    results.update(grid_node_corrections(network, model, known_nodes))
+    return results
+
+
+def grid_node_corrections(network, model, nodes):
+    """Corrections of the faults at the nodes of supply grids (ADR 0060).
+
+    The grid bus stands for the utility substation: the HV frame and the
+    source neutral share one earth there (IEC 61936-1). An earth fault at
+    the bus therefore returns through that earth RE, whatever earthing
+    system the grid sets for the network downstream (the system, TT for
+    example, applies downstream only). The fault loop is the grid's own
+    zero-sequence impedance plus 3*RE, and all of the fault current flows
+    into RE (reduction factor 1).
+
+    RE is the grid's neutral earth (its ``neutral_network``), in parallel
+    with the busbar electrodes at the node, which are on the same common
+    earth. Nodes also fed by a transformer or generator, and grids with an
+    isolated neutral, are left to the return path model.
+
+    ``model`` is the :func:`analysis_earth_model`; ``nodes`` the nodes with
+    a known voltage. Returns ``{gnode: correction}``."""
+    in_service = network.in_service_keys()
+    # Step 1: the source windings at each node, and the grid neutral earths
+    # (an isolated neutral has no connection, so it is left out here)
+    feeders, grid_earths = {}, {}
+    for gnode, ekey, _suffix in network.source_windings():
+        if ekey not in in_service or gnode not in nodes:
+            continue
+        element = network.base_elements[ekey]
+        feeders.setdefault(gnode, []).append(element.code)
+        if element.code != 'element_grid':
+            continue
+        for c in model.at_node(gnode, NEUTRAL):
+            if c.ekey == ekey:
+                grid_earths.setdefault(gnode, []).append(model.resistance(c.network))
+    results = {}
+    for gnode, earths in grid_earths.items():
+        if any(code != 'element_grid' for code in feeders[gnode]):
+            continue
+        # Step 2: the common earth: grid neutral earths and busbar electrodes
+        # (the grid's own connections are local, the busbar ones are not)
+        values = earths + [model.resistance(c.network) for c in model.at_node(gnode, BODY) if not c.local]
+        r_e = _parallel(values)
+        # Step 3: dz0 = 3*RE; per unit of fault current RE rises by RE
+        dz = complex(3*r_e, 0)
+        results[gnode] = _correction(dz, dz, BASIS_GRID, split={gnode: complex(r_e, 0)}, earth={gnode: r_e})
     return results
 
 
@@ -1015,7 +1065,10 @@ def earth_potentials(corrections, fault_ka):
             result = results.setdefault(node, {'epr_v': None, 'i_e_ka': None, 'epr_received_v': None})
             if node == fault:
                 result['epr_v'] = epr
-                result['i_e_ka'] = abs(voltage)/entry['earth'][node]*i_ka
+                r_earth = entry['earth'][node]
+                # An ideal earth (0 Ohm, a grid's neutral earth) takes all of
+                # the fault current at its own node (ADR 0060)
+                result['i_e_ka'] = abs(voltage)/r_earth*i_ka if r_earth else i_ka
             else:
                 result['epr_received_v'] = max(result['epr_received_v'] or 0.0, epr)
     return results

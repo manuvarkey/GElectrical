@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
 from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
+from gelectrical.model.ruleinfo import split_message  # noqa: E402
 
 TREFOIL = 'UG cable - \n1 core with screen\nTrefoil'
 RE = 1.0
@@ -117,7 +118,7 @@ def _status(messages, caption, ref):
     for category, items in messages.items():
         for message, _elements in items:
             text = message['message'] if isinstance(message, dict) else message
-            head, refs = text.split('\nElements: ')
+            head, refs = split_message(text)
             if head == caption and ref in refs.split(', '):
                 return category.rsplit(' - ', 1)[1]
     return None
@@ -190,32 +191,40 @@ def test_tt_board_insulation_stress(runs):
     from gelectrical.model import earthingrules
     model, network, refs, gnode, res, messages = runs['Not connected']
     earthing = network.earthing
-    checks = {network.base_elements[ekey].fields['ref']['value']: (u_2, limit, t_f)
-              for ekey, u_2, limit, t_f in earthingrules.board_stress_checks(earthing)}
+    checks = {network.base_elements[ekey].fields['ref']['value']: us
+              for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing)}
     u_2, limit, t_f = checks['B4']
     # Faults at B2 (the HV side of T1) and at B1 (the grid); the one at B1
-    # returns through RB and leaves RE at 0
+    # returns through the grid's neutral earth and leaves RE at 0 (ADR 0060)
     neutral = earthing.transferred_by_fault[gnode('B3')]
-    assert neutral[gnode('B1')] == pytest.approx(0, abs=1e-6)
+    assert neutral.get(gnode('B1'), 0) == pytest.approx(0, abs=1e-6)
     assert u_2 == pytest.approx(neutral[gnode('B2')] + U0, rel=1e-9)
     assert u_2 == pytest.approx(2033, abs=1)
     assert limit == pytest.approx(standards.permissible_stress_voltage(t_f, U0))
     assert res('B4')['u2_v']['value'] == pytest.approx(u_2)
     assert res('B4')['u12_limit_v']['value'] == pytest.approx(limit)
     assert _status(messages, earthingrules.E22, 'B4') == 'Failed'
-    assert _status(messages, earthingrules.E22, 'T1') == 'Passed'
-    assert res('T1')['u2_v']['value'] == pytest.approx(U0)
+    # The substation board B3 (TN-a) has U1 = U0; the transformer shows none
+    assert checks['B3'][0] == pytest.approx(U0)
+    assert _status(messages, earthingrules.E22, 'B3') == 'Passed'
+    assert res('B3')['u1_v']['value'] == pytest.approx(U0)
+    assert 'u2_v' not in res('T1')
 
 
 def test_no_e15_without_tn_boards_outside_the_substation(runs):
-    """The only TN board is B3, inside the substation (E-14 covers it): E-15
-    has no entry, where it used to fall back to the voltage of RE"""
+    """The only TN board is B3, inside the substation (E-14 covers it): the
+    transformer has no E-15 entry, where it used to fall back to the
+    voltage of RE. The TT board B4 outside gets its own (ADR 0062)."""
     from gelectrical.model import earthingrules
     _model, network, refs, _gnode, res, messages = runs['Not connected']
     assert earthingrules.tn_board_checks(network.earthing) == []
-    assert not any(check[0] == earthingrules.E15 for check in earthingrules.epr_checks(network.earthing))
+    listed = {ekey for check in earthingrules.epr_checks(network.earthing) if check[0] == earthingrules.E15
+              for ekey in [check[1]]}
+    assert listed == {refs['B4']}
     assert _status(messages, earthingrules.E15, 'T1') is None
+    assert _status(messages, earthingrules.E15, 'B3') is None
     assert 'u_tp_v' not in res('T1')
+    assert 'uf_v' not in res('B3')
 
 
 def test_e15_on_each_tn_board(tmp_path):
@@ -239,7 +248,8 @@ def test_e15_on_each_tn_board(tmp_path):
     assert res('B5')['u_tp_v']['value'] == pytest.approx(limit)
     expected = 'Passed' if u_f <= limit else 'Failed'
     assert _status(messages, earthingrules.E15, 'B5') == expected
-    assert _status(messages, earthingrules.E15, 'B4') is None
+    # The TT board B4 is checked too, on its own electrode (ADR 0062)
+    assert _status(messages, earthingrules.E15, 'B4') == 'Passed'
 
 
 def test_no_e15_on_a_tn_board_on_the_substation_earth(tmp_path):
@@ -263,8 +273,8 @@ def test_tt_board_neutral_after_a_pen_split(tmp_path):
     graph = network.graph_with_status
     zone = earthing.zones[earthing.node_zone[gnode('B4')]]['nodes']
     assert earthingrules._neutral_node(network, graph, zone, gnode('B4'), gnode('B3')) == gnode('B6')
-    (ekey, u_2, _limit, _t_f), = earthingrules.board_stress_checks(earthing)
-    assert ekey == refs['B4']
+    checks = {ekey: us for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing)}
+    u_2 = checks[refs['B4']][0]
     assert u_2 == pytest.approx(earthing.transferred[gnode('B6')] + U0, rel=1e-9)
     assert earthing.transferred[gnode('B6')] < earthing.transferred[gnode('B3')]
 
@@ -275,7 +285,8 @@ def test_tt_board_joined_to_tn_by_the_armour(tmp_path):
     from gelectrical.model import earthingrules
     network, refs, gnode, res, messages = _run(_project(tmp_path, armour='Connected at both ends'))
     earthing = network.earthing
-    (ekey, u_2, _limit, _t_f), = earthingrules.board_stress_checks(earthing)
+    checks = {ekey: us for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing)}
+    u_2 = checks[refs['B4']][0]
     fault = gnode('B2')
     difference = earthing.transferred_by_fault[gnode('B3')][fault] - earthing.transferred_by_fault[gnode('B4')][fault]
     assert u_2 == pytest.approx(abs(difference) + U0, rel=1e-9)

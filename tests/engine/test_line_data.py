@@ -10,7 +10,7 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.elementmodel import registry
-from gelectrical.elementmodel.line import GENERIC_LINE_DEFAULTS
+from gelectrical.elementmodel.line import BUS_TRUNKING_DEFAULTS, GENERIC_LINE_DEFAULTS
 from gelectrical.persistence import migrations
 
 UG_MULTICORE = 'UG cable - \n3 phase multicore with armour'
@@ -58,10 +58,93 @@ def test_copper_uses_its_own_temperature_coefficient():
     assert line.sc_resistances()['r'] == pytest.approx(0.1*(234.5 + 20)/(234.5 + 90))
 
 
-def test_only_the_generic_line_has_the_field():
-    assert 'r_temp_degree' in new('element_line').fields
-    for code in ('element_line_cable', 'element_line_custom', 'element_line_bus'):
+def test_generic_line_and_bus_trunking_have_the_field():
+    # Bus trunking has it too (catalogue R at 40 degC, ADR 0063); the
+    # computed cables give 20 degC values
+    for code in ('element_line', 'element_line_bus'):
+        assert 'r_temp_degree' in new(code).fields
+    for code in ('element_line_cable', 'element_line_custom'):
         assert 'r_temp_degree' not in new(code).fields
+
+
+# Bus trunking: temperature of the R values and defaults (ADR 0063)
+
+K_AL_40 = (228 + 40)/(228 + 20)  # R(40 degC)/R(20 degC), aluminium
+
+
+def test_bus_trunking_resistances_are_brought_to_20_degc():
+    bus = new('element_line_bus', conductor_material='Aluminium', r_temp_degree=40, width_mm=0, height_mm=0,
+              r_ohm_per_km=0.084, r_n_ohm_per_km=0.077, r_pe_ohm_per_km=0.125)
+    r = bus.sc_resistances()
+    assert r['r'] == pytest.approx(0.084/K_AL_40)
+    assert r['r0n'] == pytest.approx(round(0.084 + 3*0.077, 3)/K_AL_40)
+    assert r['r0g'] == pytest.approx(round(0.084 + 3*0.125, 3)/K_AL_40)
+    # The loop of the maximum case is the 20 degC loop
+    z = bus.loop_impedance('max')
+    assert z.real == pytest.approx((2*0.084 + 0.084 + 3*0.125)/3/K_AL_40*bus.fields['length_km']['value'], rel=1e-3)
+    # Load flow keeps the catalogue values
+    model = bus.get_power_model('W', constants.POWER_MODEL_POWERFLOW)[0][2]
+    assert model['r_ohm_per_km'] == 0.084
+
+
+def test_bus_trunking_earth_return_converts_only_the_conductor():
+    bus = new('element_line_bus', r_temp_degree=40, width_mm=130, height_mm=130, return_conductor='Not connected')
+    r_1 = bus.fields['r_ohm_per_km']['value']
+    earth = bus.fields['r0g_ohm_per_km']['value'] - r_1
+    assert bus.sc_resistances()['r0g'] == pytest.approx(r_1/K_AL_40 + earth)
+
+
+def test_bus_trunking_at_20_degc_is_used_as_entered():
+    bus = new('element_line_bus', r_temp_degree=20, r_ohm_per_km=0.1, r_pe_ohm_per_km=0.2, width_mm=130,
+              height_mm=130, return_conductor='Connected at source end only')
+    r = bus.sc_resistances()
+    assert r == {'r': 0.1, 'r0n': bus.fields['r0n_ohm_per_km']['value'], 'r0g': bus.fields['r0g_ohm_per_km']['value']}
+    assert bus.metallic_values[0] == 0.1
+
+
+def test_new_bus_trunking_is_the_library_item():
+    bus = new('element_line_bus')
+    item = load_database(bus.database_path)['Legrand - SCP - Al (PE1)']['630A-SCP-AL']
+    values = validate_database_item(bus.fields, item, bus.database_path)
+    for code, value in BUS_TRUNKING_DEFAULTS.items():
+        assert bus.fields[code]['value'] == value, code
+        if code not in ('width_mm', 'height_mm'):
+            assert values[code] == value, code
+    # 50 x 100 mm: the protective conductor choice shows
+    assert bus.has_dimensions() and bus.fields['return_conductor']['status_enable']
+
+
+def test_bus_trunking_library_items_give_material_and_temperature():
+    bus = new('element_line_bus')
+    for category, items in load_database(bus.database_path).items():
+        for name, item in items.items():
+            values = validate_database_item(bus.fields, item, bus.database_path)
+            assert values['r_temp_degree'] == 40, name
+            assert values['conductor_material'] == ('Aluminium' if '-AL' in name else 'Copper'), name
+
+
+@pytest.mark.parametrize('code', sorted(migrations.ELEMENT_V0_VALUES))
+def test_old_elements_load_with_their_earlier_defaults(code):
+    # An element stored before a field existed gets the value it meant then
+    element = new(code)
+    model = element.get_model()
+    for field in migrations.ELEMENT_V0_VALUES[code]:
+        model['fields'].pop(field)
+    loaded = new(code)
+    loaded.set_model(_migrated_element(model))
+    for field, (value, _type) in migrations.ELEMENT_V0_VALUES[code].items():
+        assert loaded.fields[field]['value'] == value, field
+
+
+def test_stored_elements_keep_their_values():
+    for code in migrations.ELEMENT_V0_VALUES:
+        model = new(code).get_model()
+        assert _migrated_element(model)['fields'] == model['fields'], code
+
+
+def _migrated_element(model):
+    pages = {'proj_drawing_page_0': [{}, {'elements': [model]}]}
+    return migrations.migrate_element_defaults(pages)['proj_drawing_page_0'][1]['elements'][0]
 
 
 # Defaults of a new generic line

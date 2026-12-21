@@ -135,7 +135,11 @@
       </p>
       <table v-if="results.length" class="inspector__results" :aria-label="`Results of ${title}`" data-testid="results">
         <tbody>
-          <template v-for="field in results" :key="field.code">
+          <template v-for="(field, index) in results" :key="field.code">
+            <!-- Category heading, where the category changes (the backend sends them in order) -->
+            <tr v-if="field.category && field.category !== results[index - 1]?.category" class="inspector__category">
+              <th colspan="2" scope="colgroup">{{ field.category }}</th>
+            </tr>
             <tr :data-result="field.code">
               <th
                 scope="row"
@@ -456,6 +460,17 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 }
 .inspector__results td {
   text-align: right;
+}
+/* Result category headings: the look of the property headings */
+.inspector__results .inspector__category th {
+  padding-top: var(--eui-space-3);
+  padding-bottom: var(--eui-space-1);
+  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+  font-size: var(--eui-font-size-small);
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 .inspector__result {
   display: inline-flex;

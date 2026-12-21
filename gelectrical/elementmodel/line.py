@@ -58,6 +58,26 @@ GENERIC_LINE_DEFAULTS = {
     'return_distance_mm': 34.42,
 }
 
+# Values of a new bus trunking (owner 2026-12-21): the library item
+# 630A-SCP-AL of line_busbar.csv (Legrand, aluminium, R at 40 degC), with an
+# outside size of 50 x 100 mm so that the protective conductor choice shows.
+# Ti, Tf and the PE rating 0 (= Icw) stay as before.
+BUS_TRUNKING_DEFAULTS = {
+    'conductor_material': 'Aluminium',
+    'r_ohm_per_km': 0.084,
+    'x_ohm_per_km': 0.023,
+    'r_n_ohm_per_km': 0.077,
+    'x_n_ohm_per_km': 0.023,
+    'r_pe_ohm_per_km': 0.125,
+    'x_p_pe_ohm_per_km': 0.1,
+    'i_cw': 22,
+    'i_pk': 48,
+    'max_i_ka': 0.63,
+    'r_temp_degree': 40,
+    'width_mm': 50,
+    'height_mm': 100,
+}
+
 
 class Line(ElementModel):
     
@@ -1961,7 +1981,8 @@ Creates a bus trunking element with known parameters.
         Line.__init__(self, cordinates, calculate=False, **kwargs)
         self.database_path = open_library('line_busbar.csv')
         # Modify existing fields
-        self.fields['conductor_material']['status_enable'] = False
+        # Conductor material: it sets the temperature factor of R
+        # (Temperature of R values), so it stays visible
         self.fields['insulation_material']['status_enable'] = False
         self.fields['c_nf_per_km']['status_enable'] = False
         self.fields['g_us_per_km']['status_enable'] = False
@@ -2013,8 +2034,22 @@ Creates a bus trunking element with known parameters.
                            [(4,None), "${designation}", True],
                            [(4,None), "${int(length_km*1000)}m", True],
                            [(4,None), "${name}", True]]
+        # Temperature of the catalogue R values, as on the generic line
+        # (owner 2026-12-21): the Legrand data of line_busbar.csv is at 40 degC
+        self.add_resistance_temperature_field()
+        self.set_bus_trunking_defaults()
         self.calculate_parameters()
         self.assign_tootltips()
+
+    def set_bus_trunking_defaults(self):
+        """Start a new bus trunking with the data of a library item instead of
+        placeholder values (owner 2026-12-21): 630A-SCP-AL of line_busbar.csv
+        (aluminium, R at 40 degC), with an outside size of 50 x 100 mm so that
+        the protective conductor choice shows. Stored bus trunking keeps its
+        values: migrations.migrate_element_defaults gives one stored without
+        a field the value it meant before."""
+        for code, value in BUS_TRUNKING_DEFAULTS.items():
+            self.fields[code]['value'] = value
                 
     def has_own_earth_resistivity(self):
         """Bus trunking runs inside a building: the project value applies"""
@@ -2057,12 +2092,14 @@ Creates a bus trunking element with known parameters.
         if self.earth_return():
             return Section(EARTH, self.loop_impedance(case))
         # Step 1: resistances at the temperature of the case, as loop_impedance
+        # (catalogue R brought to 20 degC first, as sc_resistances does)
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
-        r_1 = self.fields['r_ohm_per_km']['value']
+        k_r = self.resistance_temperature_factor()
+        r_1 = self.fields['r_ohm_per_km']['value']/k_r
         x_1 = self.fields['x_ohm_per_km']['value']
         # Step 2: the PE's own impedance; its reactance is the loop reactance less the phase's
         z_ph = complex(r_1*k_t, x_1)
-        z_pe = complex(self.fields['r_pe_ohm_per_km']['value']*k_t, self.fields['x_p_pe_ohm_per_km']['value'] - x_1)
+        z_pe = complex(self.fields['r_pe_ohm_per_km']['value']/k_r*k_t, self.fields['x_p_pe_ohm_per_km']['value'] - x_1)
         # Step 3: coupled section (bus trunking has no parallel runs)
         return section_from_split(z_ph, z_pe, self.return_distance_mm(), self.fields['length_km']['value'],
                                   f_hz, self.soil_resistivity(rho_ohm_m))
@@ -2072,6 +2109,30 @@ Creates a bus trunking element with known parameters.
         resistivity and frequency"""
         Line.project_settings_changed(self, project_settings)
         self.calculate_parameters()
+
+    def sc_resistances(self):
+        """Resistances (Ohm/km) at 20 degC for the short circuit models,
+        as :meth:`Line.sc_resistances`. The conductor resistances (R, Rn,
+        Rpe) are catalogue values at the temperature of R values; an earth
+        return part of R0g is not a conductor and is not converted."""
+        k = self.resistance_temperature_factor()
+        r_1 = self.fields['r_ohm_per_km']['value']
+        r_0g = self.fields['r0g_ohm_per_km']['value']
+        if self.return_bonding() == 'both':
+            # R0g = R + 3*Rpe, all conductors
+            r_0g = r_0g/k
+        else:
+            # Earth return: R0g = R + 3*Re(Z_cs), only R is a conductor
+            r_0g = r_0g - r_1 + r_1/k
+        return {'r': r_1/k, 'r0n': self.fields['r0n_ohm_per_km']['value']/k, 'r0g': r_0g}
+
+    def _earth_coupling(self):
+        """Earth coupling Z_cs (Ohm/km) of the bus trunking for the project
+        frequency and earth resistivity (ADR 0047 2d)"""
+        from ..model.returnpath import earth_coupling_per_km
+        f_hz = self._project_value('Simulation', 'grid_frequency', 50)
+        rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
+        return earth_coupling_per_km(f_hz, rho, self.return_distance_mm())
 
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
@@ -2090,15 +2151,16 @@ Creates a bus trunking element with known parameters.
         x_0 = x_1 + 3*(x_p_pe - x_1)
         # PE connected at one end only: its metallic values are kept for a
         # fault onto it (ADR 0046); faults at the nodes return through earth
+        # (metallic_loop_impedance expects resistances at 20 degC)
         bonding = self.return_bonding()
-        self.metallic_values = (r_1, x_1, r_0, x_0) if bonding in ('source', 'load') else None
+        k_r = self.resistance_temperature_factor()
+        self.metallic_values = (r_1/k_r, x_1, r_0/k_r, x_0) if bonding in ('source', 'load') else None
         if bonding != 'both':
             # Earth return zero sequence from the same split (ADR 0047 2d):
-            # the phase to earth loop is Z_cc = Z1 + Z_cs, so Z0 = 3*Z_cc - 2*Z1 = Z1 + 3*Z_cs
-            from ..model.returnpath import earth_coupling_per_km
-            f_hz = self._project_value('Simulation', 'grid_frequency', 50)
-            rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
-            z_cs = earth_coupling_per_km(f_hz, rho, self.return_distance_mm())
+            # the phase to earth loop is Z_cc = Z1 + Z_cs, so Z0 = 3*Z_cc - 2*Z1 = Z1 + 3*Z_cs.
+            # The R0g field shows it with R at the temperature of R values;
+            # sc_resistances converts only the conductor part.
+            z_cs = self._earth_coupling()
             r_0 = r_1 + 3*z_cs.real
             x_0 = x_1 + 3*z_cs.imag
         # Update fields

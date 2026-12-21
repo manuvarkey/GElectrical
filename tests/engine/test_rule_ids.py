@@ -1,0 +1,76 @@
+"""Rule IDs, groups and clauses (ADR 0061) and result categories (ADR 0062)"""
+
+import re
+
+from gelectrical.core import fields
+from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import earthingrules, rulescheck
+from gelectrical.model.ruleinfo import GROUPS, RuleInfo, group_enabled, rule_message, split_message
+from gelectrical.elementmodel import resultcategories
+
+
+ALL_RULES = dict(rulescheck.electrical_rules, **earthingrules.earthing_rules)
+
+
+def test_every_rule_has_one_id_of_its_group():
+    assert set(rulescheck.RULE_INFO) == set(ALL_RULES)
+    for caption, info in rulescheck.RULE_INFO.items():
+        assert re.fullmatch(r'[LTPVE]-\d\d', info.id), caption
+        assert info.group == info.id[0], caption
+        # The clause is kept apart from the caption
+        assert '(E-' not in caption and not re.search(r'\b[LTPVE]-\d\d\b', caption), caption
+
+
+def test_ids_are_unique_except_rule_variants():
+    by_id = {}
+    for caption, info in rulescheck.RULE_INFO.items():
+        by_id.setdefault(info.id, []).append(caption)
+    shared = {rule_id for rule_id, captions in by_id.items() if len(captions) > 1}
+    # Variants of one check (a second wording, TN and TT) share their ID
+    assert shared <= {'E-08', 'E-11', 'E-18', 'E-23'}
+    # Retired numbers stay unused
+    assert not {'E-07', 'E-09', 'E-16'} & set(by_id)
+
+
+def test_cpe_rules_say_which_case_they_check():
+    assert rulescheck.RULE_INFO[rulescheck.CPE_MAX].id == 'L-05'
+    assert rulescheck.RULE_INFO[rulescheck.CPE_MIN].id == 'L-06'
+    assert 'maximum' in rulescheck.CPE_MAX and 'origin' in rulescheck.CPE_MAX
+    assert 'minimum' in rulescheck.CPE_MIN and 'far end' in rulescheck.CPE_MIN
+
+
+def test_message_round_trip():
+    info = RuleInfo('E-14', 'E', 'IEC 61936-1 10.4')
+    text = rule_message('Caption of the check', info, 'B1, T1')
+    assert text == 'E-14 Caption of the check\nStandard: IEC 61936-1 10.4\nElements: B1, T1'
+    assert split_message(text) == ('Caption of the check', 'B1, T1')
+    assert split_message(rule_message('Other', RuleInfo('E-19', 'E', None), 'X1')) == ('Other', 'X1')
+
+
+def test_groups_are_switched_on_by_default_and_can_be_switched_off():
+    settings = fields.new_project_settings()['Rules Check']
+    for _letter, code, _title in GROUPS:
+        assert settings[code]['value'] is True
+    assert rulescheck.enabled_rules(ALL_RULES, settings) == ALL_RULES
+    settings['check_earthing']['value'] = False
+    enabled = rulescheck.enabled_rules(ALL_RULES, settings)
+    assert enabled and all(rulescheck.RULE_INFO[caption].group != 'E' for caption in enabled)
+    assert set(ALL_RULES) - set(enabled) == {c for c, i in rulescheck.RULE_INFO.items() if i.group == 'E'}
+    # A missing setting (older settings) counts as on
+    assert group_enabled(RuleInfo('L-01', 'L', None), {})
+
+
+def test_no_return_rule_reports_the_busbar_only():
+    _check, (codes, _match, _type), *_args = earthingrules.earthing_rules[earthingrules.NO_RETURN]
+    assert list(codes) == ['element_busbar']
+
+
+def test_result_categories():
+    cat = resultcategories.result_category
+    assert cat('vm_pu') == resultcategories.LOAD_FLOW
+    assert cat('ikss_ka_1ph_max') == resultcategories.SHORT_CIRCUIT
+    for code in ('epr_v', 'i_e_ka', 'r_reduction', 'ue_limit_v', 'uf_v', 'u_tp_v', 'u1_v', 'u2_v', 'u12_limit_v'):
+        assert cat(code) == resultcategories.EARTH_FAULT, code
+    assert cat('sel_status') == resultcategories.PROTECTION
+    assert cat('something_else') == resultcategories.RATINGS
+    assert resultcategories.ordered_codes(['u1_v', 'vm_pu', 'x', 'ikss_ka_max']) == ['vm_pu', 'ikss_ka_max', 'u1_v', 'x']

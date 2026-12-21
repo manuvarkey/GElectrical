@@ -454,7 +454,7 @@ def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, f
         {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}]), xsec)
     w2 = net.model.base_elements[k['W2']]
     w2.res_fields = {}
-    caption = 'CPE conductor sized for fault current'
+    caption = rulescheck.CPE_MAX
     _passed, failed = _rules_on(net, nodes, [caption])
     assert (k['W2'] in failed.get(caption, set())) == fails
     k2s2_pe = (w2.fields['cpe_sc_current_rating']['value']*1000)**2

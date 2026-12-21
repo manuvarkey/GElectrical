@@ -1,6 +1,7 @@
 # 0058. HV earth fault voltages on every LV board: one calculation for Uf and the stress voltage
 
-- Status: Proposed (owner request, 2026-12-18)
+- Status: Implemented by [ADR 0062](0062-earth-fault-result-placement-and-categories.md) with amendments (2026-12-21): U1 on substation busbars instead of the transformer, the Table 44.A1 value as a floor inside the substation, E-15 on every outside busbar
+- Proposed: owner request, 2026-12-18
 - Date: 2026-12-18
 - Related: [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),
   [ADR 0046](0046-tn-to-tt-boards-and-one-end-return-conductors.md),
