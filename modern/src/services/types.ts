@@ -420,7 +420,9 @@ export interface CoordinationItem {
     /** Level lines of the let-through graphs: withstand of a line, fuse pre-arcing I²t, breaker peak threshold. */
     | "withstand"
     | "pre-arcing"
-    | "peak-threshold";
+    | "peak-threshold"
+    /** Prospective (non-limiting) reference line of the let-through graphs: Ik² × 0.01 s, n × √2 × Ik. */
+    | "prospective";
   uid: string | null;
   curve: string | null;
   model: GraphModel;

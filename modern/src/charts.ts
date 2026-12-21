@@ -106,6 +106,9 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
     else if (item.role === "let-through") {
       if (model.xval.length)
         series.push({ id: key, label: model.title, role: "curve", points: modelPoints(model), showPoints: true });
+    } else if (item.role === "prospective") {
+      // Reference line of what a fault lets through with no limiting device, drawn dotted
+      if (model.xval.length) series.push({ id: key, label: model.title, role: "starting", points: modelPoints(model) });
     } else if (item.role === "damage" || item.role === "starting") {
       // The legacy view adds empty curves with no title
       if (model.xval.length)

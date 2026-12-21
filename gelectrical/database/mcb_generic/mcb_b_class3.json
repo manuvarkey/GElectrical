@@ -68,79 +68,18 @@
       ]
     ]
   },
-  "graph_model": [],
   "let_through": {
     "version": 1,
-    "source": "EN 60898-1 Annex ZA, energy class 3, B curve (values to be entered)",
+    "source": "BEAMA guide to low voltage circuit-breakers 3.4.9 (from EN 60898-1): energy class 3, B curve, maximum let-through I²t by rated short-circuit capacity Icn",
     "limiting": true,
     "icw": null,
     "ii_min": null,
     "charts": [
-      {
-        "in_a": [
-          1,
-          2,
-          3,
-          4,
-          6,
-          10,
-          13,
-          16
-        ],
-        "un_kv": [
-          0.23,
-          0.415
-        ],
-        "i2t": [
-          [
-            3,
-            null
-          ],
-          [
-            4.5,
-            null
-          ],
-          [
-            6,
-            null
-          ],
-          [
-            10,
-            null
-          ]
-        ],
-        "ipk": []
-      },
-      {
-        "in_a": [
-          20,
-          25,
-          32
-        ],
-        "un_kv": [
-          0.23,
-          0.415
-        ],
-        "i2t": [
-          [
-            3,
-            null
-          ],
-          [
-            4.5,
-            null
-          ],
-          [
-            6,
-            null
-          ],
-          [
-            10,
-            null
-          ]
-        ],
-        "ipk": []
-      }
+      {"in_a": [1, 2, 3, 4, 6, 10, 13, 16], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 15000], [4.5, 25000], [6, 35000], [10, 70000]]},
+      {"in_a": [20, 25, 32], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 18000], [4.5, 32000], [6, 45000], [10, 90000]]},
+      {"in_a": [40], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 21600], [4.5, 38400], [6, 54000], [10, 108000]]},
+      {"in_a": [50, 63], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 28000], [4.5, 48000], [6, 65000], [10, 135000]]}
     ]
-  }
+  },
+  "graph_model": []
 }

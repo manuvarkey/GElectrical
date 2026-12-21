@@ -142,6 +142,29 @@ describe("coordination curve list", () => {
     ]);
   });
 
+  it("draws the prospective reference line as a dotted series", () => {
+    const peak = {
+      title: "Cut-off peak",
+      x_limits: [10, 200000],
+      y_limits: [10, 500000],
+      x_label: "PROSPECTIVE CURRENT IN AMPERES",
+      y_label: "PEAK CURRENT IN AMPERES",
+      items: [
+        {
+          role: "prospective",
+          uid: null,
+          curve: null,
+          model: { mode: 0, title: "Prospective peak (n × √2 × Ik)", xval: [10, 200000], yval: [19.9, 622254] },
+        },
+      ],
+    } as unknown as CoordinationGraph;
+    const data = coordinationData(peak);
+    expect(data.series.map((s) => [s.label, s.role, s.points.length])).toEqual([
+      ["Prospective peak (n × √2 × Ik)", "starting", 2],
+    ]);
+    expect(data.markers).toEqual([]);
+  });
+
   it("leaves hidden curves out of the plot", () => {
     const all = coordinationData(graph);
     expect([all.bands.length, all.series.length, all.markers.length]).toEqual([1, 1, 3]);

@@ -23,6 +23,14 @@ Sources:
   400 A line.
 - The makers give no operating I²t, so there is no I²t chart. The
   Schneider NH catalogue in hand has no cut-off chart.
+- L&T fuses, minimum pre-arcing and maximum operating I²t (ADR 0059
+  addendum A4): IS 13703 (Part 2/Sec 2):1993 = IEC 60269-2-1:1987,
+  Section I Table H (fuses with blade contacts, system A: L&T Type HN).
+  Section III (cylindrical fuses, system F: L&T Type HF) refers to Section
+  I for these values. Tested at 1.1 x Un/sqrt 3; gG fuses only (the
+  standard gives no aM values). Both are taken as constant over the
+  current-limiting range: ``i2t_prearc`` and ``i2t_operating`` of each
+  chart. Table H replaces the IEC 60269-1 Table 6 minimum in these files.
 
 The charts give no voltage (the fuses are rated 415 V), so ``un_kv`` is
 null: the values are used at any system voltage.
@@ -56,7 +64,20 @@ DATABASE = os.path.join(ROOT, 'gelectrical', 'database')
 
 SOURCE_TABLE6 = 'IEC 60269-1 Table 6, gG fuse minimum pre-arcing I²t at 0.01 s (the maker gives no I²t)'
 SOURCE_LNT = ('L&T HRC fuse-links catalogue, cut-off current characteristics, %s (read from the vector '
-              'chart, about 3 %%); pre-arcing I²t: IEC 60269-1 Table 6 minimum (the maker gives no I²t)')
+              'chart, about 3 %%); minimum pre-arcing and maximum operating I²t: IS 13703 (Part 2/Sec 2):1993 '
+              '= IEC 60269-2-1:1987, %s, gG, tested at 1.1 x Un/sqrt 3, taken as constant over the '
+              'current-limiting range (the maker gives no I²t)')
+SECTION_A = 'Section I Table H (fuses with blade contacts, system A)'
+SECTION_F = 'Section III (cylindrical fuses, system F), values of Section I Table H'
+
+# IS 13703 (Part 2/Sec 2) Section I Table H, gG: (minimum pre-arcing I²t,
+# maximum operating I²t) in A²s by rated current (A)
+TABLE_H = {2: (0.67, 16.4), 4: (4.90, 67.6), 6: (16.4, 193.6), 8: (40, 390), 10: (67.6, 640), 12: (130, 820),
+           16: (291, 1210), 20: (640, 2500), 25: (1210, 4000), 32: (2500, 5750), 40: (4000, 9000),
+           50: (5750, 13700), 63: (9000, 21200), 80: (13700, 36000), 100: (21200, 64000),
+           125: (36000, 104000), 160: (64000, 185000), 200: (104000, 302000), 250: (185000, 557000),
+           315: (302000, 900000), 400: (557000, 1600000), 500: (900000, 2700000), 630: (1600000, 5470000),
+           800: (2700000, 10000000), 1000: (5470000, 17400000), 1250: (10000000, 33100000)}
 
 # Table 6, minimum pre-arcing I²t at 0.01 s, A²s, by rated current (A)
 PREARC_MIN = {16: 300, 20: 500, 25: 1000, 32: 1800, 40: 3000, 50: 5000, 63: 9000, 80: 16000,
@@ -89,16 +110,19 @@ REPOINT = {'gG-DIN-NH': ('fuse_schneider', 'params_gG.json'),
            'gG-DIN-HN': ('fuse_lnt', 'params_HN.json')}
 
 
-def block(source, ipk=None):
+def block(source, ipk=None, table_h=False):
     """One chart per rating: the cut-off line where given, and the Table 6
-    pre-arcing I²t where the rating is in the table"""
+    pre-arcing I²t where the rating is in the table, or with ``table_h``
+    the Table H pre-arcing and operating I²t"""
     ratings = sorted(set(PREARC_MIN) if ipk is None else set(ipk))
     charts = []
     for rating in ratings:
         chart = {'in_a': [rating], 'un_kv': None}
         if ipk is not None:
             chart['ipk'] = ipk[rating]
-        if rating in PREARC_MIN:
+        if table_h:
+            chart['i2t_prearc'], chart['i2t_operating'] = TABLE_H[rating]
+        elif rating in PREARC_MIN:
             chart['i2t_prearc'] = PREARC_MIN[rating]
         charts.append(chart)
     return {'version': 1, 'source': source, 'limiting': True, 'icw': None, 'ii_min': None,
@@ -152,8 +176,8 @@ def wanted():
     """``{path: text}`` each file should hold"""
     lnt = base_of(LNT_HF)
     schneider = base_of(SCHNEIDER_SHARED)
-    return {LNT_HF: render(lnt, block(SOURCE_LNT % 'Type HF (page 10)', LNT_HF_IPK)),
-            LNT_HN: render(lnt, block(SOURCE_LNT % 'Type HN (page 11)', LNT_HN_IPK)),
+    return {LNT_HF: render(lnt, block(SOURCE_LNT % ('Type HF (page 10)', SECTION_F), LNT_HF_IPK, True)),
+            LNT_HN: render(lnt, block(SOURCE_LNT % ('Type HN (page 11)', SECTION_A), LNT_HN_IPK, True)),
             SCHNEIDER_GG: render(schneider, block(SOURCE_TABLE6)),
             CSV: csv_text()}
 

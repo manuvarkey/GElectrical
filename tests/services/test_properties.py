@@ -451,9 +451,11 @@ def test_curve_field_shows_the_let_through_data(runtime, tmp_path):
     rows = {row['label']: row['value'] for row in view['rows']}
     assert rows['Source'] == 'Test catalogue, page 1' and rows['Current limiting'] == 'Yes'
     assert rows['Ii min'] == 'From the trip curve' and rows['Icw'] == '-'
-    # Only the chart for the breaker's rating is drawn, in A and A2s
+    # Only the chart for the breaker's rating is drawn, in A and A2s, with
+    # the prospective reference line (ADR 0059 addendum A1)
     energy = view['graphs']['energy']['items']
-    assert len(energy) == 1 and energy[0]['model']['title'].startswith('I²t 380-415 V')
+    assert [item['role'] for item in energy] == ['let-through', 'prospective']
+    assert energy[0]['model']['title'].startswith('I²t 380-415 V')
     assert energy[0]['model']['xval'] == [1000, 10000] and energy[0]['model']['yval'] == [1e4, 1e5]
     assert view['graphs']['peak']['items'][0]['model']['yval'] == [1200, 6000]
     assert view['graphs']['energy']['axes']['y']['unit'] == 'A²s'

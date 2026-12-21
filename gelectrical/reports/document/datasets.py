@@ -33,6 +33,7 @@ from ...core import constants
 from ...core.logo import logo_data
 from ...core.fields import get_field_dict
 from ..tables import fields_to_table
+from ...model.shortcircuitdata import prospective_i2t, prospective_peak_ka
 
 
 def now_iso():
@@ -198,25 +199,34 @@ def selectivity_table(project):
             continue
         upstream = networkmodel.base_elements.get(result.upstream)
         method = result.method if not result.note else '%s, %s' % (result.method, result.note)
+        # Prospective (non-limiting) values at Ik max, for reference (ADR 0059
+        # addendum A1): peak n x sqrt 2 x Ik, I2t = Ik2 x 0.01 s
+        ik_ka = result.ik_max_a/1000
+        ik_min = data.ik_min(ekey)
         rows.append((element.fields['ref']['value'], upstream.fields['ref']['value'] if upstream else '-',
-                     '%.2f' % (result.ik_max_a/1000), '%.2f' % (result.is_a/1000), method, result.result))
+                     '%.2f' % ik_ka, '-' if ik_min is None else '%.2f' % ik_min,
+                     '%.2f' % prospective_peak_ka(ik_ka), '{:,.0f}'.format(prospective_i2t(ik_ka)),
+                     '%.2f' % (result.is_a/1000), method, result.result))
     if not rows:
         return None
     rows.sort(key=lambda row: row[0])
     head = ''.join('<th>%s</th>' % html.escape(h) for h in
-                   ('Sl.No.', 'Device', 'Upstream device', 'Largest fault (kA)', 'Is (kA)', 'Is from',
-                    'Selectivity'))
+                   ('Sl.No.', 'Device', 'Upstream device', 'Ik max (kA)', 'Ik min (kA)',
+                    'Prospective peak (kA)', 'Prospective I²t (A²s)', 'Is (kA)', 'Is from', 'Selectivity'))
     body = ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % html.escape(str(v)) for v in (number, *row))
                    for number, row in enumerate(rows, 1))
     return Markup('<table class="dataframe"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (head, body))
 
 
 SELECTIVITY_NOTE = ('Is is the largest fault current at which a device opens and the protection device above it '
-                    'stays closed. Selectivity is total when Is is at least the largest fault after the device '
-                    '(capped at its breaking capacity), partial otherwise. Is comes from the trip curves, or above '
-                    'the instantaneous trip of the upstream device from the let-through energy (upstream fuse), '
-                    'the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have '
-                    'that data.')
+                    'stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the '
+                    'device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in '
+                    'the circuit the device protects, line to line or line to earth as the earthing allows. Is '
+                    'comes from the trip curves, or above the instantaneous trip of the upstream device from the '
+                    'let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time '
+                    'withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC '
+                    '60947-2) and I²t (Ik max² × 0.01 s) are what the fault would let through with no limiting '
+                    'device; no let-through value used in the checks exceeds them.')
 
 
 def analysis_results(project, graphs):

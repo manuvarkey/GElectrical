@@ -156,6 +156,217 @@ values are placeholders** (`null`) until the owner enters them from the
 standard; until then the files give the curves alone. They have no library
 rows yet.
 
+## Addendum 2026-12-21: prospective limits, zone fault currents, fuse limits and MCB classes
+
+Owner decisions of 2026-12-21 (current; implemented on the same branch,
+baseline not updated until the owner approves it).
+
+### A1. Prospective (non-limiting) reference
+
+- A device cannot let through more than the fault itself. The prospective
+  values are: peak n·√2·Ik with n from IEC 60947-2 Table 2 (ratio of
+  making to breaking capacity by current), and I²t = Ik² × 0.01 s.
+- They are drawn as a dotted reference line on the let-through energy and
+  cut-off peak graphs (coordination view and curve field dialog), and the
+  selectivity table of the report gives them at the largest fault after
+  each device.
+- In the checks every let-through value is clamped to min(chart,
+  prospective). The peak uses κ of the short-circuit result at the node
+  (κ = ip / (√2 · I"k3) of the three phase maximum case) instead of n;
+  where the node has no peak result, n is used. Clamped: the downstream
+  device's I²t and peak in the energy and peak methods, the I²t of the
+  line let-through tests (phase and protective conductor), and the cut-off
+  peak of the bus trunking test (which was already limited to the
+  prospective peak).
+
+### A2. Ik max and Ik min of each protection device
+
+- Each protection device with fault results gets two results: **Ik max**,
+  the largest fault at its terminals (three phase or L-G maximum), and
+  **Ik min**, the lowest fault in its zone: from the device down to the far
+  ends of its zone, which ends at the next downstream protection device
+  with a trip curve, a transformer or a load.
+- Ik min is the lowest fault that can occur for the earthing at each node:
+  TN and TT min(L-L, L-G); IT, 3-wire feeders and MV with high-impedance
+  earthing L-L. The L-L minimum comes from a new pandapower run (fault
+  `2ph`, minimum case), kept as the node result *Isc (L-L, min)*.
+  - 3-wire feeder: a node reached through a cable with neither a
+    protective conductor nor a neutral (CPE *None*, neutral size 0).
+  - MV with high-impedance earthing: a node above 1 kV whose source
+    winding neutral is earthed through an impedance or isolated.
+- Selectivity compares Is with the downstream device's own Ik max (capped
+  at its breaking capacity, as before). The disconnection time rules of
+  lines and loads read Ik min from the row of the upstream device (a fault
+  onto a line's own return conductor, ADR 0046, still counts where it is
+  lower).
+
+### A3. Fuse under fuse
+
+- A fuse below a fuse is selective when the downstream fuse's operating
+  I²t is below the upstream fuse's pre-arcing I²t (both referred to one
+  voltage). This is the energy method of §3, unchanged: selective while
+  the downstream I²t(I) stays below the upstream `i2t_prearc`. As the
+  downstream device a fuse's I²t(I) is its maximum operating I²t (A4); a
+  breaker's is its chart value.
+
+### A4. Fuse pre-arcing and operating I²t (generic chart values)
+
+Owner addendum of 2026-12-21, replacing the first form of this item (a
+separate standards file per fuse system and a `fuse_system` key): generic
+fields only, no special fields or special-cased device types.
+
+- A let-through chart carries two generic scalars per rating:
+  `i2t_prearc`, the minimum pre-arcing I²t, and `i2t_operating`, the
+  maximum operating I²t (A²s). Both are taken as constant over the
+  current-limiting range: from the start of the cut-off chart (where there
+  is none, from where Ik² × 0.01 s reaches the value) up to the breaking
+  capacity. Without a breaking capacity the operating value is not used.
+- Values: IS 13703 (Part 2/Sec 2):1993 = IEC 60269-2-1:1987, Section I
+  Table H (fuses with blade contacts, system A: L&T Type HN,
+  `fuse_lnt/params_HN.json`) and Section III (cylindrical fuses, system F:
+  L&T Type HF, `fuse_lnt/params.json`), which refers to Section I. Tested
+  at 1.1 × Un/√3; gG only (the standard has no aM data, so aM stays
+  without values). Each file records the source. Table H replaces the IEC
+  60269-1 Table 6 pre-arcing minimum in these two files; the Schneider gG
+  rows keep Table 6.
+
+  | In (A) | min pre-arc (A²s) | max operating (A²s) | In (A) | min pre-arc (A²s) | max operating (A²s) |
+  | --- | --- | --- | --- | --- | --- |
+  | 2 | 0.67 | 16.4 | 80 | 13,700 | 36,000 |
+  | 4 | 4.90 | 67.6 | 100 | 21,200 | 64,000 |
+  | 6 | 16.4 | 193.6 | 125 | 36,000 | 104,000 |
+  | 8 | 40 | 390 | 160 | 64,000 | 185,000 |
+  | 10 | 67.6 | 640 | 200 | 104,000 | 302,000 |
+  | 12 | 130 | 820 | 250 | 185,000 | 557,000 |
+  | 16 | 291 | 1,210 | 315 | 302,000 | 900,000 |
+  | 20 | 640 | 2,500 | 400 | 557,000 | 1,600,000 |
+  | 25 | 1,210 | 4,000 | 500 | 900,000 | 2,700,000 |
+  | 32 | 2,500 | 5,750 | 630 | 1,600,000 | 5,470,000 |
+  | 40 | 4,000 | 9,000 | 800 | 2,700,000 | 10,000,000 |
+  | 50 | 5,750 | 13,700 | 1000 | 5,470,000 | 17,400,000 |
+  | 63 | 9,000 | 21,200 | 1250 | 10,000,000 | 33,100,000 |
+
+- Known limitation: IS 13703-2-2 Table E gives a lower minimum pre-arcing
+  I²t (16 to 200 A, 15 % to 80 % below Table H) for a circuit-breaker
+  downstream of a gG fuse. It is not used, to keep the fields generic, so
+  breaker-under-fuse results for 16 to 200 A gG fuses can be optimistic.
+
+### A5. Pre-arcing I²t derived from the cut-off chart
+
+- Where a fuse has a cut-off peak chart but no `i2t_prearc`, the
+  pre-arcing I²t is derived at run time with the sine
+  rise of IEC 60269-1 Annex C: Ic = Ips·√2·sin(ω·ts) gives the pre-arcing
+  time ts at each chart point, and I²t = 2·Ips²·∫0..ts sin²(ωt) dt =
+  2·Ips²·(ts/2 − sin(2ω·ts)/(4ω)).
+- Only chart points with ts from 1 ms to 5 ms are used (the range where the
+  sine rise holds); the pre-arcing I²t is the lowest of them, the safe side
+  for the upstream fuse. Points below 1 ms keep the value at 1 ms, so they
+  do not lower it. With no point in the range there is no value and the
+  curves are used.
+- Derived data is never written to files. Results that use it say so
+  (*Is from*: "Energy, pre-arcing I²t derived from the cut-off chart"), and
+  the coordination view marks its level line as derived.
+
+### A6. No estimated operating I²t
+
+- A fuse with neither an I²t chart nor `i2t_operating` has no operating
+  I²t, and the selectivity falls back to the curves. Nothing
+  estimates it from the pre-arcing I²t or the curves. (The generic aM fuse
+  keeps the IEC 60269-2 Table C maximum operating I²t: a standard limit,
+  not an estimate.)
+
+### A7. MCB energy class 3 (EN 60898-1, from the BEAMA guide)
+
+- Maximum let-through I²t in A²s of class 3 (BEAMA guide to low voltage
+  circuit-breakers 3.4.9 and 3.4.10, from EN 60898-1), rows by rated
+  short-circuit capacity Icn, columns by rated current:
+
+  | Type | Icn (A) | ≤ 16 A | 20-32 A | 40 A | 50-63 A |
+  | --- | --- | --- | --- | --- | --- |
+  | B | 3000 | 15000 | 18000 | 21600 | 28000 |
+  | B | 4500 | 25000 | 32000 | 38400 | 48000 |
+  | B | 6000 | 35000 | 45000 | 54000 | 65000 |
+  | B | 10000 | 70000 | 90000 | 108000 | 135000 |
+  | C | 3000 | 17000 | 20000 | 24000 | 30000 |
+  | C | 4500 | 28000 | 37000 | 45000 | 55000 |
+  | C | 6000 | 40000 | 52000 | 63000 | 75000 |
+  | C | 10000 | 80000 | 100000 | 120000 | 145000 |
+
+- Each row limits a breaker of that Icn up to its Icn: the MCB uses the
+  flat value of its own Icn row (its *Isc* field) at every prospective
+  current up to Icn. No interpolation across rows, and no value for an Icn
+  that is not a row.
+- Format: the chart points of §1 are values against prospective current,
+  so they cannot express "the row of the breaker's own Icn, flat up to
+  Icn" (the class files of §6 put the Icn rows on the current axis, which
+  log-log interpolation then joins). A new chart key `i2t_max_by_icn`
+  (`[[Icn kA, A²s], ...]`) holds the rows; the row equal to the element's
+  Icn gives a flat I²t up to Icn.
+- Class 1: no let-through data (the class files have no charts). Class 2:
+  placeholder (`null`) rows. Class 3: the table above, in
+  `mcb_generic/mcb_{b,c}_class3.json`, and in the curve files of the L&T
+  and Legrand DX3 B and C MCBs, which the catalogues state as class 3.
+
+### A8. Open points for the owner
+
+- IEC 60947-2 Table 2 n factor below 4.5 kA: the table starts at 4.5 kA;
+  below it the values of IEC 60947-1 Table 16 are used (1.41 up to 1.5 kA,
+  1.42 up to 3 kA, 1.47 up to 4.5 kA). Values taken from a secondary
+  source (Schneider FAQ FA22993); the standard text was not in hand.
+- "MV with high-impedance earthing": the model has *Impedance* neutral
+  earthing without a value class, so every impedance-earthed MV neutral
+  counts as high impedance. A low-resistance earthed MV system (L-G
+  current of hundreds of amperes) then also uses L-L.
+- I²t clamp to Ik² × 0.01 s in the conductor tests: a device that does not
+  limit and clears in more than 10 ms lets through more than Ik² × 0.01 s,
+  so for the conductor tests the clamp can be on the unsafe side where a
+  chart point lies above it.
+- The zone of a device ends at a transformer, so an HV device's Ik min
+  leaves out faults on the LV side.
+- MCB energy class: Icn not equal to a row (for example 15 kA) gives no
+  value, and the curves are used.
+- The Schneider NH gG rows (`fuse_schneider/params_gG.json`) are system A
+  too, but only the L&T files were named: they keep the Table 6 pre-arcing
+  I²t and have no operating I²t.
+- Table H was tested at 1.1 × Un/√3; the charts carry no voltage
+  (`un_kv` null), so the values are used at any system voltage.
+- A 3-wire feeder marks only the far node of the cable; nodes further
+  down (fed through 4-wire cables below it) keep the L-L and L-G minimum.
+
+### A9. Implementation notes (2026-12-21, current)
+
+- `model/shortcircuitdata.py`: `n_factor`, `prospective_peak_ka`,
+  `prospective_i2t`; `ShortCircuitData` takes the breaking capacity
+  (*Isc*), whether the device is a fuse (only a fuse gets a derived
+  pre-arcing I²t) and the frequency, and gives `i2t_limited`,
+  `ipk_limited`, `i2t_source` (`chart`, `class`, `operating`) and
+  `prearc_source` (`chart`, `derived`). A flat class or operating I²t is
+  limited to Ik² × 0.01 s like every other value; it is drawn from where
+  the two meet.
+- The peak method: above the instantaneous pickup Ii the prospective peak
+  (κ ≥ 1) is above √2 × Ii, so the limit to the prospective peak never
+  moves Is there; only a cut-off chart does. The limit matters for the
+  energy method and the conductor tests.
+- `model/selectivity.py`: results `ik_max_ka` (*Ik max*) and `ik_min_ka`
+  (*Ik min*) on every protection device with fault results. The zones are
+  the parts of the network cut at transformers and at the protection
+  devices that have a trip curve (a switch without curves does not end a
+  zone). Ik max is the largest of the three phase and L-G maximum at any
+  terminal of the device; selectivity uses those (each part referred on
+  its own across a transformer, as before).
+- The disconnection rules of lines and loads read `p.ik_min_ka`: the Ik
+  min of the upstream device; where that device is across a transformer
+  (its zone does not reach the element), the lowest fault at the element's
+  own nodes by the same earthing rule.
+- New node result `ikss_ka_2ph_min` (*Isc (L-L, min)*) from pandapower
+  (`fault='2ph'`, `case='min'`); on the sample project it is √3/2 of the
+  three phase minimum at every node.
+- Report: the selectivity table has *Ik max*, *Ik min*, *Prospective peak*
+  and *Prospective I²t* columns (the last two at Ik max, with n).
+- MCB class files are written by `tools/standards/let_through_mcb_class.py`;
+  the Legrand DX3 80-125 A file (`params_c_2.json`) is outside the table
+  (up to 63 A) and has no class data.
+
 ## Alternatives considered
 
 - A separate `sc_data` field with a library link and a refresh command:

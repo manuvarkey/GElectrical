@@ -3524,3 +3524,44 @@ panel shows it under the network's row. Display only: no result changes.
   old code at 415 and 690 V). No sample or test project has a generic aM
   fuse or picks a library ACB after this change, so no baseline value
   moves.
+
+## 2026-12-21 — Prospective limits, Ik max/min, fuse I²t, MCB class 3 (ADR 0059 addendum)
+
+- Owner decisions of 2026-12-21, items 1 to 7 (ADR 0059 addendum A1 to
+  A9, backlog C56 to C62), on `claude/laughing-newton-zqud0r`. Tests:
+  `tests/engine/test_selectivity.py` (n factor, prospective limits,
+  Annex C derivation checked by hand at a 2 ms point, 48,620 A²s, Table H
+  values, fuse under fuse, MCB class rows by Icn, Ik max/min per
+  earthing case, a 0 L-G fault kept, disconnection rules) and
+  `tests/engine/test_coordination.py` (on `sample.gepro`: the L-L
+  minimum is √3/2 of the three phase minimum at every node; every device
+  has 0 ≤ Ik min ≤ Ik max; one prospective line per let-through graph).
+- Before/after on `sample_files/` and `tests/projects/` (selectivity
+  results Is, method, result; line let-through values; every rule's
+  failed elements), run with the analysis pipeline on HEAD and on the
+  change: no value moved and no rule result changed in
+  `sample.gepro`, `cov_advanced`, `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`, `cov_generation`,
+  `cov_multisheet`, `cov_radial_lv`, `cov_static_generation`. New
+  results only: *Ik max* and *Ik min* on protection devices, *Isc (L-L,
+  min)* at nodes, prospective lines on the let-through graphs, new
+  columns of the report's selectivity table. (`cov_impedance`,
+  `cov_trafo3w`, `cov_xward` did not run in that script, before or
+  after; the regression baseline covers them.)
+- Found and fixed while comparing: a 0 L-G fault (no return path) must
+  stay in Ik min; an element whose own node has no fault result gets no
+  value (as before); the ADR 0046 return-conductor fault replaces the
+  node's L-G fault inside Ik min; a device with no downstream side takes
+  the zones on all its terminals.
+- The L-L minimum fault run goes first in the short-circuit study, so
+  the stored three phase results (`res_bus_sc`, with `ip_ka`) are
+  unchanged.
+- Regression baseline, not updated (awaiting owner approval): the
+  comparisons for `cov_advanced`, `cov_radial_lv`, `edge__many_sheets`,
+  `edge__missing_loadprofile`, `edge__unconnected`,
+  `edge__unusual_values`, `sample__kerala_inspectorate_sample` and
+  `sample__voltage_test` (engine, service and MCP) report only the new
+  keys `ikss_ka_2ph_min`, `ik_max_ka` and `ik_min_ka`, and the report
+  text only adds the *Isc (L-L, min)* row (later rows renumbered). The
+  rule-list length differences in `cov_advanced`, `cov_radial_lv` and
+  `edge__unusual_values` were already failing before this change.

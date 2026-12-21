@@ -105,5 +105,18 @@
       ]
     ]
   },
+  "let_through": {
+    "version": 1,
+    "source": "BEAMA guide to low voltage circuit-breakers 3.4.10 (from EN 60898-1): energy class 3, C curve, maximum let-through I²t by rated short-circuit capacity Icn; the maker states energy class 3",
+    "limiting": true,
+    "icw": null,
+    "ii_min": null,
+    "charts": [
+      {"in_a": [1, 2, 3, 4, 6, 10, 13, 16], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 17000], [4.5, 28000], [6, 40000], [10, 80000]]},
+      {"in_a": [20, 25, 32], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 20000], [4.5, 37000], [6, 52000], [10, 100000]]},
+      {"in_a": [40], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 24000], [4.5, 45000], [6, 63000], [10, 120000]]},
+      {"in_a": [50, 63], "un_kv": [0.23, 0.415], "i2t_max_by_icn": [[3, 30000], [4.5, 55000], [6, 75000], [10, 145000]]}
+    ]
+  },
   "graph_model": []
 }

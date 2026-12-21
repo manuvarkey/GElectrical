@@ -725,6 +725,8 @@ RESULT_TOOLTIPS = {
                         'minimum case (IEC 60909).', None),
     'ipss_ka_3ph_max': ('Peak short-circuit current ip for a three-phase fault at {el}, maximum case (IEC 60909).',
                         None),
+    'ikss_ka_2ph_min': ('Initial short-circuit current I"k2 for a line to line fault at {el}, minimum case '
+                        '(IEC 60909).', None),
     'ikss_ka_1ph_max': ('Initial short-circuit current I"k1 for a line to earth fault at {el}, maximum case, '
                         'through the earth return path.', None),
     'ikss_ka_1ph_min': ('Initial short-circuit current I"k1 for a line to earth fault at {el}, minimum case, '

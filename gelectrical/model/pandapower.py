@@ -1729,6 +1729,15 @@ class PandaPowerModel:
     def run_sym_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False):
         """Run symmetric short circuit calculation"""
 
+        # Line to line fault, minimum case: the lowest fault where no L-G
+        # fault can occur (IT, 3-wire feeders, MV with high-impedance
+        # earthing), used for Ik min of the protection devices (ADR 0059
+        # addendum A2). Run first, so that res_bus_sc keeps the three phase
+        # results of the runs below.
+        sc.calc_sc(self.power_model_lf, fault='2ph', case='min', lv_tol_percent=lv_tol_percent,
+                   check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
+        res_2ph_min = self.power_model_lf.res_bus_sc.to_dict()
+
         sc.calc_sc(self.power_model_lf, fault='3ph', case='max', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm,
                    ip=True)
@@ -1758,6 +1767,8 @@ class PandaPowerModel:
                 'float', 'Isc (sym, min)', 'kA', res_3ph_min['ikss_ka'][bus], decimal=2)
             node_result['ipss_ka_3ph_max'] = get_field_dict(
                 'float', 'Isc (pk, max)', 'kA', res_3ph_max['ip_ka'][bus], decimal=2)
+            node_result['ikss_ka_2ph_min'] = get_field_dict(
+                'float', 'Isc (L-L, min)', 'kA', res_2ph_min['ikss_ka'][bus], decimal=2)
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
 
     def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,

@@ -68,79 +68,13 @@
       ]
     ]
   },
-  "graph_model": [],
   "let_through": {
     "version": 1,
-    "source": "EN 60898-1 Annex ZA, energy class 1, C curve (values to be entered)",
-    "limiting": true,
+    "source": "EN 60898-1 energy class 1, C curve: the standard states no let-through limit",
+    "limiting": false,
     "icw": null,
     "ii_min": null,
-    "charts": [
-      {
-        "in_a": [
-          1,
-          2,
-          3,
-          4,
-          6,
-          10,
-          13,
-          16
-        ],
-        "un_kv": [
-          0.23,
-          0.415
-        ],
-        "i2t": [
-          [
-            3,
-            null
-          ],
-          [
-            4.5,
-            null
-          ],
-          [
-            6,
-            null
-          ],
-          [
-            10,
-            null
-          ]
-        ],
-        "ipk": []
-      },
-      {
-        "in_a": [
-          20,
-          25,
-          32
-        ],
-        "un_kv": [
-          0.23,
-          0.415
-        ],
-        "i2t": [
-          [
-            3,
-            null
-          ],
-          [
-            4.5,
-            null
-          ],
-          [
-            6,
-            null
-          ],
-          [
-            10,
-            null
-          ]
-        ],
-        "ipk": []
-      }
-    ]
-  }
+    "charts": []
+  },
+  "graph_model": []
 }

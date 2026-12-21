@@ -150,14 +150,16 @@ electrical_rules = {
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
 # In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
-'Automatic disconnection time of line < X s': ("max(arg1[0].get_current(arg3))*(arg2[1]/arg1[1]) < arg2[0]",
+# The fault current is Ik min of the upstream device (p.ik_min_ka, ADR 0059
+# addendum A2): the lowest fault in the circuit it protects, L-L or L-G as
+# the earthing allows. A return conductor connected at the source end only
+# is not joined at the far node: the earth fault of the line is then the
+# fault onto that conductor, where it is lower (ADR 0046).
+'Automatic disconnection time of line < X s': ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < "
+                    "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
-                    # A return conductor connected at the source end only
-                    # is not joined at the far node: the earth fault of the
-                    # line is the fault onto that conductor (ADR 0046)
-                    ('downstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min if g.line_fault_ka is None'
-                                        ' else g.line_fault_ka)*1000, e.r.vn_kv'),
+                    ('downstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
                     ('self', 'e.r.disc_time_limit')),
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
@@ -235,10 +237,11 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     (constants.PROTECTION_ELEMENT_CODES, "e.r.sel_result in ('Total', 'Partial')", 'all'),
                     ('self', 'e.r.sel_result')),
 # LOADS
-'Automatic disconnection time of load < X s': ("max(arg1[0].get_current(arg3))*(arg2[1]/arg1[1]) < arg2[0]",
+# Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
+'Automatic disconnection time of load < X s': ("max(arg1[0].get_current(arg3))*(arg2/arg1[1]) < p.ik_min_ka*1000",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'min(e.r.ikss_ka_3ph_min, e.r.ikss_ka_1ph_min)*1000, e.r.vn_kv'),
+                    ('upstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
                     ('self', 'e.r.disc_time_limit')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 

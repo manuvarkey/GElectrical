@@ -3,22 +3,22 @@
     "data"          : {"curve_u": [], "curve_l": []},
     "let_through"   : {
         "version": 1,
-        "source": "L&T HRC fuse-links catalogue, cut-off current characteristics, Type HF (page 10) (read from the vector chart, about 3 %); pre-arcing I²t: IEC 60269-1 Table 6 minimum (the maker gives no I²t)",
+        "source": "L&T HRC fuse-links catalogue, cut-off current characteristics, Type HF (page 10) (read from the vector chart, about 3 %); minimum pre-arcing and maximum operating I²t: IS 13703 (Part 2/Sec 2):1993 = IEC 60269-2-1:1987, Section III (cylindrical fuses, system F), values of Section I Table H, gG, tested at 1.1 x Un/sqrt 3, taken as constant over the current-limiting range (the maker gives no I²t)",
         "limiting": true,
         "icw": null,
         "ii_min": null,
         "charts": [
-            {"in_a": [2], "un_kv": null, "ipk": [[0.03, 0.07], [79.3, 0.945]]},
-            {"in_a": [4], "un_kv": null, "ipk": [[0.043, 0.102], [79.2, 1.22]]},
-            {"in_a": [6], "un_kv": null, "ipk": [[0.06, 0.142], [80.1, 1.5]]},
-            {"in_a": [10], "un_kv": null, "ipk": [[0.143, 0.34], [79.4, 2.77]]},
-            {"in_a": [16], "un_kv": null, "ipk": [[0.2, 0.477], [80.2, 3.46]], "i2t_prearc": 300},
-            {"in_a": [20], "un_kv": null, "ipk": [[0.3, 0.723], [79.2, 4.49]], "i2t_prearc": 500},
-            {"in_a": [25], "un_kv": null, "ipk": [[0.33, 0.802], [80.3, 4.98]], "i2t_prearc": 1000},
-            {"in_a": [32], "un_kv": null, "ipk": [[0.372, 0.901], [80.6, 5.21]], "i2t_prearc": 1800},
-            {"in_a": [40], "un_kv": null, "ipk": [[0.446, 1.09], [80.2, 5.84]], "i2t_prearc": 3000},
-            {"in_a": [50], "un_kv": null, "ipk": [[0.5, 1.22], [80.4, 6.27]], "i2t_prearc": 5000},
-            {"in_a": [63], "un_kv": null, "ipk": [[0.6, 1.47], [80.6, 7.31]], "i2t_prearc": 9000}
+            {"in_a": [2], "un_kv": null, "ipk": [[0.03, 0.07], [79.3, 0.945]], "i2t_prearc": 0.67, "i2t_operating": 16.4},
+            {"in_a": [4], "un_kv": null, "ipk": [[0.043, 0.102], [79.2, 1.22]], "i2t_prearc": 4.9, "i2t_operating": 67.6},
+            {"in_a": [6], "un_kv": null, "ipk": [[0.06, 0.142], [80.1, 1.5]], "i2t_prearc": 16.4, "i2t_operating": 193.6},
+            {"in_a": [10], "un_kv": null, "ipk": [[0.143, 0.34], [79.4, 2.77]], "i2t_prearc": 67.6, "i2t_operating": 640},
+            {"in_a": [16], "un_kv": null, "ipk": [[0.2, 0.477], [80.2, 3.46]], "i2t_prearc": 291, "i2t_operating": 1210},
+            {"in_a": [20], "un_kv": null, "ipk": [[0.3, 0.723], [79.2, 4.49]], "i2t_prearc": 640, "i2t_operating": 2500},
+            {"in_a": [25], "un_kv": null, "ipk": [[0.33, 0.802], [80.3, 4.98]], "i2t_prearc": 1210, "i2t_operating": 4000},
+            {"in_a": [32], "un_kv": null, "ipk": [[0.372, 0.901], [80.6, 5.21]], "i2t_prearc": 2500, "i2t_operating": 5750},
+            {"in_a": [40], "un_kv": null, "ipk": [[0.446, 1.09], [80.2, 5.84]], "i2t_prearc": 4000, "i2t_operating": 9000},
+            {"in_a": [50], "un_kv": null, "ipk": [[0.5, 1.22], [80.4, 6.27]], "i2t_prearc": 5750, "i2t_operating": 13700},
+            {"in_a": [63], "un_kv": null, "ipk": [[0.6, 1.47], [80.6, 7.31]], "i2t_prearc": 9000, "i2t_operating": 21200}
         ]
     },
     "graph_model"   : []

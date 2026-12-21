@@ -269,9 +269,10 @@ def test_combine_takes_the_worst_result():
 
 # Network values and rules
 
-def _radial_mcbs(down_block=None):
+def _radial_mcbs(down_block=None, w2_xsec=None):
     """Grid - T1 - B1 (2) - Q1 - W1 - B2 (4) - Q2 - W2 - X1, with the
-    analysis results set by hand"""
+    analysis results set by hand. ``w2_xsec`` sets the phase and CPE
+    cross-section of W2 (mm²), with the CPE a core of the cable."""
     net = Net()
     k = {}
     k['G1'] = net.add(new('element_grid', ref='G1'), 1)
@@ -290,7 +291,9 @@ def _radial_mcbs(down_block=None):
         q2.fields['pcurve_l']['value'] = data
         q2.calculate_parameters()
     k['Q2'] = net.add(q2, 4, 5)
-    k['W2'] = net.add(new('element_line_cable', ref='W2'), 5, 6)
+    w2_values = {} if w2_xsec is None else {'conductor_cross_section': w2_xsec, 'cpe_cross_section': w2_xsec,
+                                            'cpe': 'As an additional core\nin cable/ conduit'}
+    k['W2'] = net.add(new('element_line_cable', ref='W2', **w2_values), 5, 6)
     k['X1'] = net.add(new('element_load', ref='X1'), 6)
     net.build()
     for key in ('Q1', 'Q2', 'W1', 'W2'):
@@ -397,13 +400,16 @@ def _rules_on(net, nodes, captions):
     return rulescheck.rules_check(net.model, {}, {}, rules, earthing=None)
 
 
-@pytest.mark.parametrize('i2t_at_1ka, fails', [(None, False), (10, False), (1e8, True)])
-def test_line_rule_uses_the_let_through_of_a_limiting_device(i2t_at_1ka, fails):
+@pytest.mark.parametrize('i2t_at_1ka, fails, xsec', [(None, False, None), (10, False, None), (3e4, True, 1.5)])
+def test_line_rule_uses_the_let_through_of_a_limiting_device(i2t_at_1ka, fails, xsec):
     # Q2 (16 A, C curve) clears 6 kA in 10 ms; its let-through at 6 kA is
-    # 6 x i2t_at_1ka against k2S2 of the default cable W2
+    # 6 x i2t_at_1ka against k2S2 of W2. The values stay below the
+    # prospective I2t at 6 kA (360,000 A2s), so the limit to the prospective
+    # value (addendum A1) does not change them; to fail, W2 is a 1.5 mm²
+    # cable whose k2S2 is below that.
     down_block = None if i2t_at_1ka is None else block(charts=[
         {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}])
-    net, k, nodes = _radial_mcbs(down_block)
+    net, k, nodes = _radial_mcbs(down_block, xsec)
     w2 = net.model.base_elements[k['W2']]
     w2.res_fields = {}
     caption = 'Line protection by upstream breaker'
@@ -439,11 +445,13 @@ def test_bus_trunking_rule_uses_the_cut_off_peak():
     assert k2['W3'] in failed.get(caption, set())
 
 
-@pytest.mark.parametrize('i2t_at_1ka, fails', [(10, False), (1e8, True)])
-def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, fails):
-    # Largest L-G fault at the start of W2: 4.8 kA, cleared by Q2 in 10 ms
+@pytest.mark.parametrize('i2t_at_1ka, fails, xsec', [(10, False, None), (3e4, True, 1.5)])
+def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, fails, xsec):
+    # Largest L-G fault at the start of W2: 4.8 kA, cleared by Q2 in 10 ms.
+    # The let-through stays below the prospective I2t at 4.8 kA (230,400
+    # A2s); to fail, W2 has a 1.5 mm² CPE.
     net, k, nodes = _radial_mcbs(block(charts=[
-        {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}]))
+        {'in_a': [16], 'un_kv': None, 'i2t': [[1, i2t_at_1ka], [10, 10*i2t_at_1ka]], 'ipk': []}]), xsec)
     w2 = net.model.base_elements[k['W2']]
     w2.res_fields = {}
     caption = 'CPE conductor sized for fault current'
@@ -547,8 +555,8 @@ def test_every_library_let_through_block_is_valid():
     assert found >= 6  # the generic MCB energy class files
 
 
-@pytest.mark.parametrize('name, curve', [('mcb_b_class3', 'B Curve'), ('mcb_c_class2', 'C Curve')])
-def test_generic_mcb_class_files_have_the_generic_curves(name, curve):
+@pytest.mark.parametrize('name, curve, i2t_at_6ka', [('mcb_b_class3', 'B Curve', 35000), ('mcb_c_class2', 'C Curve', None)])
+def test_generic_mcb_class_files_have_the_generic_curves(name, curve, i2t_at_6ka):
     import json
     import os
     path = next(p for p in _curve_files() if os.path.basename(p) == name + '.json')
@@ -564,9 +572,57 @@ def test_generic_mcb_class_files_have_the_generic_curves(name, curve):
     import numpy as np
     assert np.allclose(np.array(library.line_protection_model.polygon.exterior.coords),
                        np.array(generic.line_protection_model.polygon.exterior.coords))
-    # Placeholders: no let-through values until the class limits are entered
+    # Class 3 (BEAMA guide 3.4.9): 35,000 A2s for 16 A at Icn 6 kA; class 2
+    # holds placeholders, so no value until the limits are entered
+    library.fields['Isc']['value'] = 6
     sc = device_sc_data(library, 0.415)
-    assert sc is not None and sc.chart is not None and sc.i2t(6) is None
+    assert sc is not None and sc.chart is not None and sc.i2t(6) == i2t_at_6ka
+
+
+def _class_mcb(curve, energy_class, in_a, icn_ka):
+    import json
+    import os
+    name = 'mcb_%s_class%d' % (curve[0].lower(), energy_class)
+    path = next(p for p in _curve_files() if os.path.basename(p) == name + '.json')
+    with open(path, encoding='utf-8') as fp:
+        data = json.load(fp)
+    mcb = new('element_circuitbreaker', ref='Q1', type='LV breakers', subtype='MCB', prot_curve_type=curve)
+    mcb.set_text_field_value('In', in_a)
+    mcb.fields['custom']['value'] = True
+    mcb.fields['pcurve_l']['value'] = data
+    mcb.fields['Isc']['value'] = icn_ka
+    mcb.calculate_parameters()
+    return mcb
+
+
+@pytest.mark.parametrize('curve, in_a, icn_ka, value', [
+    # One value per (Icn row, rated current band), as given by the owner
+    ('B Curve', 10, 3, 15000), ('B Curve', 25, 4.5, 32000), ('B Curve', 40, 6, 54000), ('B Curve', 63, 10, 135000),
+    ('C Curve', 16, 3, 17000), ('C Curve', 32, 4.5, 37000), ('C Curve', 40, 6, 63000), ('C Curve', 50, 10, 145000)])
+def test_mcb_energy_class_3_uses_the_row_of_its_own_icn(curve, in_a, icn_ka, value):
+    sc = device_sc_data(_class_mcb(curve, 3, in_a, icn_ka), 0.415)
+    assert sc.i2t_source == 'class'
+    # Flat up to Icn, nothing above it
+    assert sc.i2t(icn_ka/2) == value and sc.i2t(icn_ka) == value
+    assert sc.i2t(icn_ka*1.01) is None
+    # Limited to the prospective I2t (Ik2 x 0.01 s) where that is lower
+    assert sc.i2t_limited(1) == pytest.approx(min(value, 1e4))
+
+
+def test_mcb_energy_class_has_no_value_between_rows_or_for_class_1():
+    # Icn 8 kA is not a row of the table: no interpolation between rows
+    assert not device_sc_data(_class_mcb('B Curve', 3, 16, 8), 0.415).has_i2t
+    # Class 1 states no limit
+    sc = device_sc_data(_class_mcb('C Curve', 1, 16, 6), 0.415)
+    assert sc is None or not sc.has_i2t
+
+
+def test_library_mcbs_of_class_3_carry_the_class_limits():
+    for category, item, value in (('MCB - L&T', '16A, C Curve', 80000), ('MCB - Legrand DX3', '32A, B Curve', 90000)):
+        mcb = _library_pick('element_circuitbreaker', category, item)
+        assert mcb.fields['Isc']['value'] == 10
+        sc = device_sc_data(mcb, 0.415)
+        assert sc.i2t_source == 'class' and sc.i2t(10) == value
 
 
 def _library_pick(code, category, item):
@@ -589,17 +645,18 @@ def test_library_nsx_breaker_carries_the_catalogue_let_through():
     assert sc.ipk(25) == pytest.approx(15.9)
 
 
-@pytest.mark.parametrize('category, item, prearc', [
-    ('gG fuse - HF - L&T', '25A, gG-HF', 1000),
-    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 27000),
-    ('gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH', 27000),
-    ('gG fuse - DIN - NH - Schneider', '1250A, gG-DIN-NH', 13.7e6),
+@pytest.mark.parametrize('category, item, prearc, operating', [
+    # L&T: IS 13703 (Part 2/Sec 2) Table H; Schneider: IEC 60269-1 Table 6
+    ('gG fuse - HF - L&T', '25A, gG-HF', 1210, True),
+    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 21200, True),
+    ('gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH', 27000, False),
+    ('gG fuse - DIN - NH - Schneider', '1250A, gG-DIN-NH', 13.7e6, False),
 ])
-def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prearc):
+def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prearc, operating):
     fuse = _library_pick('element_fuse', category, item)
     sc = device_sc_data(fuse, 0.415)
     assert sc.i2t_prearc == pytest.approx(prearc)
-    assert not sc.has_i2t
+    assert sc.has_i2t == operating
 
 
 def test_library_fuses_outside_table_6_have_no_pre_arcing_i2t():
@@ -609,9 +666,12 @@ def test_library_fuses_outside_table_6_have_no_pre_arcing_i2t():
     sc = device_sc_data(fuse, 0.415)
     assert sc is None or (sc.i2t_prearc is None and not sc.has_i2t and not sc.has_ipk)
     # Table 6 starts at 16 A: a 10 A L&T fuse has its cut-off line only
+    # ... but IS 13703-2-2 Table H covers it (addendum A4): 67.6 A2s minimum
+    # pre-arcing, 640 A2s maximum operating I2t
     fuse = _library_pick('element_fuse', 'gG fuse - HF - L&T', '10A, gG-HF')
     sc = device_sc_data(fuse, 0.415)
-    assert sc.i2t_prearc is None and not sc.has_i2t
+    assert sc.prearc_source == 'chart' and sc.i2t_prearc == pytest.approx(67.6)
+    assert sc.i2t_source == 'operating' and sc.i2t(10) == pytest.approx(640)
     assert sc.ipk(79.4) == pytest.approx(2.77)
 
 
@@ -720,7 +780,280 @@ def test_generic_am_fuse_gives_its_maximum_operating_i2t():
 def test_library_tools_are_up_to_date():
     import subprocess, sys
     for tool in ('let_through_schneider.py', 'let_through_gg_fuses.py', 'let_through_acb.py',
-                 'let_through_legrand.py'):
+                 'let_through_legrand.py', 'let_through_mcb_class.py'):
         path = os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'standards', tool)
         result = subprocess.run([sys.executable, path, '--check'], capture_output=True, text=True)
         assert result.returncode == 0, result.stdout
+
+
+# ADR 0059 addendum (2026-12-21)
+
+# A1: prospective values and the limit to them
+
+@pytest.mark.parametrize('i_ka, n', [(1, 1.41), (1.5, 1.41), (3, 1.42), (4.5, 1.47), (5, 1.5), (10, 1.7),
+                                     (15, 2.0), (25, 2.1), (60, 2.2)])
+def test_n_factor_by_fault_current(i_ka, n):
+    from gelectrical.model.shortcircuitdata import n_factor, prospective_peak_ka
+    assert n_factor(i_ka) == n
+    assert prospective_peak_ka(i_ka) == pytest.approx(n*math.sqrt(2)*i_ka)
+    # kappa of the node result replaces n
+    assert prospective_peak_ka(i_ka, kappa=1.8) == pytest.approx(1.8*math.sqrt(2)*i_ka)
+
+
+def test_let_through_is_limited_to_the_prospective_values():
+    from gelectrical.model.shortcircuitdata import prospective_i2t
+    sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'i2t': [[1, 1e5], [10, 1e6]],
+                                         'ipk': [[1, 5], [10, 50]]}]), 16, 0.415)
+    # I2t at 1 kA: Ik2 x 0.01 s = 10,000 A2s, below the chart's 100,000
+    assert prospective_i2t(1) == pytest.approx(1e4)
+    assert sc.i2t(1) == pytest.approx(1e5) and sc.i2t_limited(1) == pytest.approx(1e4)
+    # Peak at 1 kA: n x sqrt 2 x Ik = 1.994 kA, or kappa x sqrt 2 x Ik
+    assert sc.ipk_limited(1) == pytest.approx(1.41*math.sqrt(2))
+    assert sc.ipk_limited(1, kappa=1.8) == pytest.approx(1.8*math.sqrt(2))
+    # A chart below the prospective values is used as it is
+    sc = ShortCircuitData(block(), 16, 0.415)
+    assert sc.i2t_limited(6) == pytest.approx(sc.i2t(6)) and sc.ipk_limited(6) == pytest.approx(sc.ipk(6))
+
+
+def test_kappa_of_the_node_result():
+    # kappa = ip / (sqrt 2 x I"k3): the nodes of _radial_mcbs have ip = 2 x Ik
+    net, k, nodes = _radial_mcbs()
+    data = ProtectionData(net.model, nodes)
+    assert data._kappa({4, 5}) == pytest.approx(2/math.sqrt(2))
+    assert data._kappa({99}) is None
+    # Above Ii the prospective peak is above sqrt 2 x Ii (kappa >= 1), so the
+    # limit never moves Is of the peak method: only a cut-off chart does
+    sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'ipk': [[1, 2.5], [10, 25]]}]), 16, 0.415)
+    result = selectivity_limit(Device(model(*MCB_C16), sc, isc_a=10000), Device(model(*MCCB_250)), 6000, kappa=1.02)
+    assert result.method == 'Curves' and result.is_a == pytest.approx(2000, rel=0.01)
+
+
+def test_prospective_reference_lines_on_the_let_through_graphs():
+    from gelectrical.model import coordination
+    items = coordination.prospective_items()
+    energy, peak = items['energy'], items['peak']
+    assert energy['yval'][0] == pytest.approx(energy['xval'][0]**2*0.01)
+    assert energy['yval'][-1] == pytest.approx(energy['xval'][-1]**2*0.01)
+    # A step at each change of n, rising throughout
+    assert all(b >= a for a, b in zip(peak['xval'], peak['xval'][1:]))
+    assert all(b > a for a, b in zip(peak['yval'], peak['yval'][1:]))
+    assert peak['yval'][-1] == pytest.approx(2.2*math.sqrt(2)*peak['xval'][-1])
+
+
+# A5: pre-arcing I2t derived from the cut-off chart
+
+def test_derived_pre_arcing_i2t_of_a_point_at_2_ms():
+    from gelectrical.model.shortcircuitdata import derived_prearc_i2t
+    # A cut-off of 8.31 kA at 10 kA prospective (50 Hz) is reached 2 ms after
+    # the fault starts: I2t = 2 Ips2 (ts/2 - sin(2 w ts)/(4 w)) = 48,600 A2s
+    w = 2*math.pi*50
+    ic = math.sqrt(2)*10*math.sin(w*0.002)
+    expected = 2*1e4**2*(0.001 - math.sin(2*w*0.002)/(4*w))
+    assert expected == pytest.approx(48620, rel=0.001)
+    assert derived_prearc_i2t([[10, ic]], 50) == pytest.approx(expected)
+    # Below 1 ms the sine rise is not used (at 50 Hz a cut-off below the
+    # prospective peak is reached within 5 ms, a quarter period)
+    assert derived_prearc_i2t([[10, math.sqrt(2)*10*math.sin(w*0.0005)]], 50) is None
+    # At or above the prospective peak there is no cut-off
+    assert derived_prearc_i2t([[10, 15]], 50) is None
+
+
+def test_derived_pre_arcing_i2t_is_the_lowest_value_from_1_to_5_ms():
+    from gelectrical.model.shortcircuitdata import _annex_c, derived_prearc_i2t, log_interpolate
+    points = [[0.6, 1.47], [80.6, 7.31]]  # L&T HF 63 A cut-off line
+    value = derived_prearc_i2t(points, 50)
+    w = 2*math.pi*50
+    # Every chart current with ts in 1 to 5 ms gives at least that value
+    samples = [0.6*(80.6/0.6)**(k/2000) for k in range(2001)]
+    cutoffs = [(i, log_interpolate(points, i)) for i in samples]
+    found = [r for r in (_annex_c(i, ic, w) for i, ic in cutoffs if ic is not None) if r]
+    valid = [i2t for ts, i2t in found if 1e-3 <= ts <= 5e-3]
+    assert valid and value <= min(valid)*(1 + 1e-6) and value >= min(valid)*0.99
+
+
+def test_derived_pre_arcing_i2t_is_marked_and_used_only_without_other_data():
+    sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'ipk': [[10, 8.31]]}]), 100, 0.415,
+                          fuse=True)
+    assert sc.prearc_source == 'derived' and sc.i2t_prearc == pytest.approx(48620, rel=0.002)
+    # Not for a breaker, and not where the maker gives a value
+    assert ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'ipk': [[10, 8.31]]}]),
+                            100, 0.415).i2t_prearc is None
+    sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'ipk': [[10, 8.31]], 'i2t_prearc': 9000}]),
+                          100, 0.415, fuse=True)
+    assert sc.prearc_source == 'chart' and sc.i2t_prearc == 9000
+
+
+def test_selectivity_names_a_derived_pre_arcing_i2t():
+    fuse = model([(400, 3600), (2000, 1), (6000, 0.01), (100000, 0.004)],
+                 [(250, 3600), (1000, 1), (3000, 0.01), (100000, 0.001)])
+    fuse_sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'ipk': [[10, 8.31]]}]), 100, 0.415,
+                               fuse=True)
+    sc = ShortCircuitData(block(), 16, 0.415)
+    result = selectivity_limit(Device(model(*MCB_C16), sc, isc_a=10000), Device(fuse, fuse_sc, fuse=True), 8000)
+    assert result.method == 'Energy, pre-arcing I²t derived from the cut-off chart'
+
+
+# A3, A4, A6: operating I2t of fuses and fuse under fuse
+
+@pytest.mark.parametrize('category, item, prearc, operating', [
+    # IS 13703 (Part 2/Sec 2) Section I Table H, gG
+    ('gG fuse - HF - L&T', '32A, gG-HF', 2500, 5750),
+    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 21200, 64000),
+    ('gG fuse - DIN - HN - L&T', '800A, gG-DIN-HN', 2700000, 10000000)])
+def test_lnt_fuses_carry_table_h_i2t(category, item, prearc, operating):
+    fuse = _library_pick('element_fuse', category, item)
+    block = fuse.fields['pcurve_l']['value']['let_through']
+    assert 'IS 13703' in block['source'] and 'Table H' in block['source']
+    sc = device_sc_data(fuse, 0.415)
+    assert sc.i2t_prearc == prearc and sc.i2t_source == 'operating'
+    # Constant over the current-limiting range: from the start of the
+    # cut-off chart up to the breaking capacity
+    start = sc.chart['ipk'][0][0]
+    assert sc.i2t(start) == operating and sc.i2t(sc.icn_ka) == operating
+    assert sc.i2t(start*0.9) is None and sc.i2t(sc.icn_ka*1.01) is None
+
+
+def test_operating_i2t_is_a_generic_chart_value():
+    # Any device with the scalar lets it through; an I2t chart comes first
+    lt = block(charts=[{'in_a': [32], 'un_kv': None, 'i2t_operating': 2000}])
+    sc = ShortCircuitData(lt, 32, 0.415, icn_ka=80)
+    # Without a cut-off chart the range starts where Ik2 x 0.01 s = 2,000 A2s
+    assert sc.i2t_source == 'operating' and sc.i2t(50) == 2000 and sc.i2t(81) is None
+    assert sc.i2t(0.4) is None and sc.i2t(0.45) == 2000
+    # The breaking capacity bounds the range: without it, no value
+    assert ShortCircuitData(lt, 32, 0.415).i2t_source is None
+    lt['charts'][0]['i2t'] = [[1, 900], [80, 1500]]
+    assert ShortCircuitData(lt, 32, 0.415, icn_ka=80).i2t_source == 'chart'
+    assert validate_let_through(block(charts=[{'in_a': [32], 'i2t_operating': -1}]))
+
+
+def _fuse_pair(operating):
+    upper = model([(400, 3600), (2000, 1), (6000, 0.01), (100000, 0.004)],
+                  [(250, 3600), (1000, 1), (3000, 0.01), (100000, 0.001)])
+    upper_sc = ShortCircuitData(block(charts=[{'in_a': [100], 'un_kv': None, 'i2t_prearc': 50000}]), 100, 0.415,
+                                fuse=True)
+    chart = {'in_a': [16], 'un_kv': None}
+    if operating is not None:
+        chart['i2t_operating'] = operating
+    lower_sc = ShortCircuitData(block(charts=[chart]), 16, 0.415, icn_ka=50, fuse=True)
+    lower = Device(model(*MCB_C16), lower_sc, fuse=True, isc_a=50000)
+    return selectivity_limit(lower, Device(upper, upper_sc, fuse=True), 20000)
+
+
+def test_fuse_under_fuse_compares_operating_with_pre_arcing_i2t():
+    # Lower fuse: operating I2t 20,000 A2s below the upper fuse's pre-arcing
+    # 50,000 A2s up to its breaking capacity: total
+    result = _fuse_pair(20000)
+    assert result.method == 'Energy' and result.result == 'Total'
+    # 60,000 A2s: above the pre-arcing I2t once the prospective I2t passes
+    # 50,000 A2s (Ik = 2.24 kA), below the overlap of the curves: curves
+    result = _fuse_pair(60000)
+    assert result.method == 'Curves' and result.result == 'Partial'
+
+
+def test_no_operating_i2t_is_estimated():
+    # No operating I2t in the data: the curves alone
+    result = _fuse_pair(None)
+    assert result.method == 'Curves'
+    # The Schneider gG fuses carry the Table 6 pre-arcing I2t only
+    fuse = _library_pick('element_fuse', 'gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH')
+    sc = device_sc_data(fuse, 0.415)
+    assert sc.i2t_prearc == 27000 and not sc.has_i2t
+
+
+# A2: Ik max and Ik min of each device
+
+class _Earthing:
+    """Earthing model with node systems only"""
+
+    def __init__(self, node_system=None, zones=None, node_zone=None):
+        self.node_system = node_system or {}
+        self.zones = zones or []
+        self.node_zone = node_zone or {}
+        self.frequency_hz = 50
+
+
+def _zone_network(node_values=None):
+    """``_radial_mcbs`` with L-L and L-G minimum faults: L-L 0.78 x Ik,
+    L-G 0.5 x Ik at each node, changed by ``node_values`` ({gnode: {code: kA}})"""
+    net, k, nodes = _radial_mcbs()
+    for gnode, results in nodes.items():
+        ik = results['ikss_ka_3ph_max']['value']
+        results['ikss_ka_2ph_min'] = {'value': 0.78*ik}
+        results['ikss_ka_1ph_min'] = {'value': 0.5*ik}
+        for code, value in (node_values or {}).get(gnode, {}).items():
+            results[code] = {'value': value}
+    return net, k, nodes
+
+
+def test_ik_max_and_ik_min_of_each_device():
+    net, k, nodes = _zone_network()
+    data = ProtectionData(net.model, nodes)
+    # Q2 (nodes 4, 5): Ik max 6 kA; its zone is W2 and X1 (nodes 5, 6), the
+    # lowest fault the L-G fault at node 6: 0.5 x 2 = 1.0 kA
+    assert data.ik_max(k['Q2']) == pytest.approx(6)
+    assert data.ik_min(k['Q2']) == pytest.approx(1.0)
+    # Q1's zone ends at Q2: nodes 3 and 4, lowest 0.5 x 6 = 3.0 kA
+    assert data.ik_min(k['Q1']) == pytest.approx(3.0)
+    data.write_results()
+    res = net.model.base_elements[k['Q2']].res_fields
+    assert res['ik_max_ka']['value'] == pytest.approx(6) and res['ik_min_ka']['value'] == pytest.approx(1.0)
+    assert res['ik_max_ka']['tooltip'] and res['ik_min_ka']['tooltip'] != res['ik_max_ka']['tooltip']
+
+
+def test_ik_min_is_line_to_line_in_it_systems():
+    net, k, nodes = _zone_network()
+    net.model.earthing = _Earthing({5: 'IT', 6: 'IT'})
+    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    # TN and TT: the lower of L-L and L-G
+    net.model.earthing = _Earthing({5: 'TT', 6: 'TT'})
+    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(1.0)
+
+
+def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
+    net, k, nodes = _zone_network()
+    w2 = net.model.base_elements[k['W2']]
+    w2.fields['cpe']['value'] = 'None'
+    w2.fields['neutral_xsec']['value'] = 0
+    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+
+
+@pytest.mark.parametrize('neutral, ll_only', [('Impedance', True), ('Isolated', True), ('Solid', False)])
+def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
+    from gelectrical.model.earthing import Anchor
+    net, k, nodes = _zone_network({g: {'vn_kv': 11} for g in (5, 6)})
+    net.model.base_elements[k['T1']].fields['neutral_earthing']['value'] = neutral
+    zone = {'anchors': [Anchor(2, k['T1'], 'TN-S')]}
+    net.model.earthing = _Earthing({5: 'TN-S', 6: 'TN-S'}, [zone], {5: 0, 6: 0})
+    value = ProtectionData(net.model, nodes).ik_min(k['Q2'])
+    assert value == pytest.approx(0.78*2 if ll_only else 1.0)
+
+
+def test_disconnection_check_reads_ik_min_of_the_upstream_device():
+    net, k, nodes = _zone_network()
+    data = ProtectionData(net.model, nodes)
+    assert data.disconnection_ik_min(k['W2']) == pytest.approx(data.ik_min(k['Q2']))
+    assert data.disconnection_ik_min(k['X1']) == pytest.approx(data.ik_min(k['Q2']))
+    assert data.view(k['W2']).get('ik_min_ka') == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])
+def test_disconnection_rules_use_ik_min_of_the_zone(lg_at_6, fails):
+    # Q2 (16 A, C curve) clears in 0.4 s from 160 A at the latest: a lowest
+    # fault of 100 A at the end of its zone fails both W2 and X1
+    net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': lg_at_6}})
+    for key in ('W2', 'X1'):
+        net.model.base_elements[k[key]].res_fields['disc_time_limit'] = {'value': 0.4}
+    captions = ['Automatic disconnection time of line < X s', 'Automatic disconnection time of load < X s']
+    _passed, failed = _rules_on(net, nodes, captions)
+    assert (k['W2'] in failed.get(captions[0], set())) == fails
+    assert (k['X1'] in failed.get(captions[1], set())) == fails
+
+
+def test_ik_min_keeps_a_zero_line_to_earth_fault():
+    # No earth return path at node 6: the L-G fault current is 0 and the
+    # fault is not cleared, so Ik min is 0 (a missing result is left out)
+    net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': 0.0}})
+    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == 0
+    net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': float('nan')}})
+    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
