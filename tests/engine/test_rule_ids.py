@@ -72,5 +72,10 @@ def test_result_categories():
     for code in ('epr_v', 'i_e_ka', 'r_reduction', 'ue_limit_v', 'uf_v', 'u_tp_v', 'u1_v', 'u2_v', 'u12_limit_v'):
         assert cat(code) == resultcategories.EARTH_FAULT, code
     assert cat('sel_status') == resultcategories.PROTECTION
+    for code in ('i2t_lt_3ph', 'i2t_lt_1ph', 'ip_cut_ka'):
+        assert cat(code) == resultcategories.PROTECTION, code
+    assert cat('unbalance_perc') == resultcategories.LOAD_FLOW
+    for code in ('disc_time_limit', 'disc_time_basis', 'k2s2_ph', 'k2s2_pe'):
+        assert cat(code) == resultcategories.RATINGS, code
     assert cat('something_else') == resultcategories.RATINGS
     assert resultcategories.ordered_codes(['u1_v', 'vm_pu', 'x', 'ikss_ka_max']) == ['vm_pu', 'ikss_ka_max', 'u1_v', 'x']

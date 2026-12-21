@@ -63,7 +63,11 @@ inspector listed results in one long table.
    potentials*, *Protection and selectivity*, *Ratings and limits*. The
    category follows from the result code (`elementmodel/resultcategories.py`);
    the backend sends it with each result (`ResultField.category`) in that
-   order.
+   order. The let-through values of the upstream device shown on a line
+   (`i2t_lt_3ph`, `i2t_lt_1ph`, `ip_cut_ka`) are under *Protection and
+   selectivity*, the voltage unbalance (`unbalance_perc`) under *Load
+   flow*. *Ratings and limits* holds the disconnection time limit and its
+   basis and the k²S² values of the conductors.
 
 ## Alternatives considered
 

@@ -50,6 +50,11 @@ _EXACT = {
     'it_exposed_parts': EARTH_FAULT,
     'ik_max_ka': PROTECTION,
     'ik_min_ka': PROTECTION,
+    # Let-through values of the upstream device, shown on the line
+    'i2t_lt_3ph': PROTECTION,
+    'i2t_lt_1ph': PROTECTION,
+    'ip_cut_ka': PROTECTION,
+    'unbalance_perc': LOAD_FLOW,
     'disc_time_limit': RATINGS,
     'disc_time_basis': RATINGS,
 }
