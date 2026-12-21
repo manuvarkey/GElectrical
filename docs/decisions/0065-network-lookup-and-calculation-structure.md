@@ -1,4 +1,4 @@
-# 0065. Structure of network lookups, protection checks, the return path model and migrations
+# 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
 - Status: Proposed (draft for owner review, 2026-12-21). Nothing here is implemented.
 - Date: 2026-12-21
@@ -78,6 +78,25 @@ migration (C46, C66).
 calculation is written once for balanced and once for three phase power
 flow, each below a commented-out earlier method.
 
+**F8. The earthing, fault voltage and selectivity modules mix several jobs.**
+
+| Module | Lines | State |
+| --- | --- | --- |
+| `earthing.py` | 881 | One class, `EarthingModel`, resolves earthing systems, sets time limits, works out fault durations, IT first and second faults and earth potentials, and writes results. It is filled in three stages; an attribute read too early is empty, not an error |
+| `earthingrules.py` | 1227 | HV fault voltages (UE, Uf, U1, U2) and the rule table in one file. The "keep the smallest margin" test is written 8 times in 5 functions, the IT factor √3 on U0 in two, the higher of the two EPR values in three. `tn_board_checks` is called only by tests |
+| `selectivity.py` | 821 | The comparison of two devices is clean and needs no network. `ProtectionData` mixes network search, selectivity, let-through, Ik min zones, disconnection time and results, with one cache keyed by strings and tuples |
+| `shortcircuitdata.py` | 551 | Good: one job, no network |
+| `earthnetworks.py` | 660 | Good. Its version 1 mapping also serves new elements |
+| `core/standards.py` | 185 | Good: tables and lookups only |
+| `coordination.py` | 546 | Graph data only; no change needed for this ADR |
+| `protection.py` | 1077 | Trip curves; only its function list was reviewed |
+
+One difference was found on the way: selectivity derives a fuse's
+pre-arcing I²t at the grid frequency, the let-through graph and the curve
+dialog always at 50 Hz. At 60 Hz the graph would show 20 % more than the
+check uses. No fuse file supplied with the application needs a derived
+value, so only a user's own data is affected.
+
 ### Measurements
 
 Scratch scripts wrapped the engine; no repository code was changed. Single
@@ -109,8 +128,8 @@ feeding it in parallel. The baseline would not notice a change there.
 
 ## Decision (proposed)
 
-Seven changes, each its own branch and each useful alone. P1 to P6 change
-no result. Changes that do are listed apart in
+Ten changes, each its own branch and each useful alone. P1 to P10 are
+meant to change no result. Changes that do are listed apart in
 [Decisions for the owner](#decisions-for-the-owner).
 
 | | Change | Gain | Risk | Size |
@@ -122,6 +141,9 @@ no result. Changes that do are listed apart in
 | P5 | Named rule inputs and a `Rule` class | Medium to high | Medium | Medium |
 | P6 | Analysis context, modules without import cycles | Medium | Low | Small |
 | P7 | Path search for meshed networks | Low now, high for meshes | Medium | Small |
+| P8 | `EarthingModel` split by job | Medium | Low to medium | Medium |
+| P9 | `HvFaultStudy` for UE, Uf, U1 and U2 | High | Low to medium | Small |
+| P10 | `ProtectionData` split, one class per selectivity method | Medium | Low | Small |
 
 ### P1. One lookup object: `NetworkTopology`
 
@@ -295,8 +317,9 @@ place of the attributes on `NetworkModel` (F4).
 | `model/topology.py` | P1 |
 | `model/protectionduty.py` | P2, with `device_model`, `device_scale`, `is_rcd` |
 | `model/returnpath/` | P3 |
-| `model/hvfaultchecks.py` | `board_checks`, `hv_earth_checks`, `stress_checks`, computed once per run |
-| `model/earthing.py` | Earthing systems and time limits only |
+| `model/hvfaultchecks.py` | P9 |
+| `model/earthing.py`, `model/itfaults.py`, `model/earthingresults.py` | P8 |
+| `model/selectivity.py`, `model/faultzones.py`, `model/letthrough.py` | P10 |
 | `model/earthingrules.py`, `rulescheck.py` | Rule tables and engine only |
 
 - **Gain:** ends the import cycle; the order of the steps is visible in the
@@ -319,6 +342,93 @@ the *nodes* on the routes are needed (`get_upstream_nodes`,
 - **Steps:** after P1, replace the two methods; test against the old search
   on random graphs.
 
+### P8. Earthing model split by job
+
+| Part | Takes over |
+| --- | --- |
+| `EarthingSystems` | `resolve`, overrides, zones, `system_label`; fixed once built |
+| `DisconnectionLimits` | `circuit_class`, `disconnection_limit` |
+| `ItFaults` | First and second fault, with their inputs |
+| `EarthPotentials` | EPR, voltages passed on, HV share; built from a short circuit run |
+| `clearing_time` of P2 | The device loop of `fault_duration`; the grid clearing time stays in earthing |
+| `earthingresults.py` | All result fields, captions and tooltips |
+
+Each part gets its inputs in the constructor, so it cannot be read before
+it is ready. The calculations return plain values; only the last part knows
+result codes.
+
+- **Gain:** each calculation can be tested without a full analysis; the
+  three filling stages become visible; wording changes touch one file.
+- **Risk:** low to medium. Some results go to elements and node results in
+  a fixed order, which must stay.
+- **Steps:** move the result writing out; then IT faults; then earth
+  potentials; `EarthingModel` stays as a thin front until the callers have
+  moved (rules, reports, overlay).
+
+### P9. HV fault voltages: `HvFaultStudy`
+
+```python
+class Check:                       # value, limit, t_f, basis (as now)
+    margin                         # limit - value
+def worst(checks): ...             # smallest margin, first one on a tie
+
+study = HvFaultStudy(earthing, node_voltage)
+study.fault_times                  # {fault node: (tF, basis)}
+study.hv_earths                    # UE against UE permissible
+study.boards                       # Uf, U1 and U2 at the LV nodes
+study.table_stress                 # Table 44.A1 values
+```
+
+A small `FedWinding` object (node, HV node, suffix, system) answers what is
+now asked again in each function: `u_system`, `u0_limit`, `neutral_on_re`,
+`substation_nodes`. Each value is worked out once, on first use. The rules
+E-14, E-15 and E-22 and the results read the same object.
+
+- **Gain:** the value shown and the value checked cannot differ; one margin
+  rule instead of eight copies. These rules were revised by three recent
+  ADRs (0058, 0062, 0064), so they are likely to change again.
+- **Risk:** low to medium. On equal margins the first entry wins today, and
+  this must stay; one comparison (busbar against node, C70) also has a
+  small tolerance. The fault time at an HV node without a busbar is taken
+  from one transformer in `_hv_fault_times` and from each transformer in
+  `_table_stress`; these may differ where several transformers share the
+  node, so they must not be merged without a decision.
+- **Steps:** move the functions to `hvfaultchecks.py` unchanged (first part
+  of P6); add `margin` and `worst`; add the object and let the old functions
+  read it; remove `tn_board_checks` after moving its tests to
+  `board_checks`.
+
+### P10. Selectivity and let-through
+
+```python
+class SelectivityMethod:
+    name
+    def applies(self, down, up, ratio, i_curve): ...
+    def holds(self, current): ...
+
+METHODS = (EnergyMethod, PeakMethod)   # the first that applies is used
+```
+
+`selectivity_limit` keeps its steps. The Icw limit stays a cap after the
+method, as it is not an alternative to it. `ProtectionData` is split into
+`FaultZones` (Ik max, Ik min, zones), `LetThrough` (lines) and
+`Selectivity` (pairs), with the results written in one place. Network
+searches come from P1 and clearing times from P2.
+
+- **Gain:** a new method, for example a maker's selectivity table, is one
+  class and one row. The zones serve the disconnection rules without
+  carrying selectivity code.
+- **Risk:** low. The device comparison is already tested by itself. The
+  let-through uses the nearest device and selectivity the nearest with a
+  curve; both must be kept (F2).
+- **Steps:** after P1 and P2: split `ProtectionData`; then the method
+  classes; then the result writing. Pass the grid frequency to the graph
+  and the curve dialog as a separate fix with its own test.
+
+`shortcircuitdata.py` has three I²t sources tested by name in a few
+methods. Classes for them would add more code than they remove, so it
+stays as it is.
+
 ## Special cases against generic methods
 
 | Special case | Proposal |
@@ -339,7 +449,7 @@ stable and not part of the lookups. Do that when they next need a change.
 
 ## Decisions for the owner
 
-Each of these moves results or verdicts. None is part of P1 to P7, and each
+Each of these moves results or verdicts. None is part of P1 to P10, and each
 needs before and after values and approval.
 
 | | Question | Recommendation |
@@ -347,18 +457,19 @@ needs before and after values and approval.
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | Yes. It does not clear faults. Moves P-02 of `cov_advanced` M9 to Passed; the line and motor rules need a full comparison |
 | D2 | Apply the Dyn share (1/√3) of an LV earth fault where the clearing device is on the HV side? | Yes, with C21. For an L-G fault the rules are lenient without it. Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
 | D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | Yes, after P5 |
-| D4 | Run migrations on pasted elements (C46, C66)? | Yes, with P4 |
+| D4 | Run migrations on elements inserted with Paste (C46, C66)? Matters only when they were copied in an older GElectrical version and pasted into a newer one: fields added since then take the default for new elements, not the older meaning | Yes, with P4 |
 | D5 | Use the generic zone model for the grid bus and the open return conductor? | Later, each with its own ADR |
 
 ## Order
 
 1. P1 with its tests, then P2. They give most of the gain for the least risk.
 2. P4 at any time; it is independent.
-3. P6, first the part that ends the import cycle.
-4. P3, then P5.
-5. P7 when meshed networks matter to users.
+3. P9, which starts with the part of P6 that ends the import cycle.
+4. P10 and P8, then the rest of P6.
+5. P3, then P5.
+6. P7 when meshed networks matter to users.
 
-If only one step is wanted: P1 and P2.
+If only a part is wanted: P1, P2 and P9.
 
 ## Alternatives considered
 
@@ -381,7 +492,7 @@ If only one step is wanted: P1 and P2.
 
 ## Consequences
 
-- Six new or split modules, and fewer places to edit per rule or element.
+- About ten new or split modules, and fewer places to edit per rule or element.
 - During the change old and new forms exist side by side; each proposal
   ends by removing the old form.
 - The backend protocol, MCP tools, file format and frontend do not change.
@@ -389,7 +500,7 @@ If only one step is wanted: P1 and P2.
 
 ## Verification
 
-For every step of P1 to P7:
+For every step of P1 to P10:
 
 1. `pixi run -e test test` passes with `tests/baseline/` untouched.
 2. A baseline capture before and after is byte-identical, as in the earlier
@@ -399,4 +510,5 @@ For every step of P1 to P7:
 
 Not verified in this draft: time series and three phase runs of the
 prototypes, the three projects that stop in the calculation, and the effect
-of D1 and D2 beyond the circuits named.
+of D1 and D2 beyond the circuits named. P8 to P10 come from reading the
+code; they were not prototyped.
