@@ -10,6 +10,7 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.selectivity import ProtectionData
+from gelectrical.model.topology import LINE_CURVE
 
 from .test_earthing import Net, new
 
@@ -166,3 +167,38 @@ def test_a_device_that_does_not_trip_is_named():
     assert ProtectionData(model, nodes).disconnection_time(k['X1']) == (None, 'Ik min 0.030 kA: no tripping curve for Q1')
     assert earthing.fault_duration(k['X1'], 3, 0.35) \
         == (1e6, 'Earth fault at X1, 0.35 kA: no tripping curve for Q1, not cleared')
+
+
+# Remembered answers
+
+def test_answers_are_remembered_and_read_only():
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('B1', 'busbar', [2]), ('X1', 'load', [2]))
+    topology = net.model.topology
+    assert net.model.topology is topology
+    found = topology.nearest_above(k['X1'], DEVICES)
+    assert topology.nearest_above(k['X1'], DEVICES) is found
+    # Shared between callers, so no caller can change them
+    with pytest.raises(TypeError):
+        found['x'] = None
+    with pytest.raises(TypeError):
+        topology.busbars_by_node()[9] = ()
+    assert isinstance(topology.sides(k['Q1']).source, frozenset)
+
+
+def test_answers_do_not_outlive_the_graph():
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('S1', 'switch', [2, 3]), ('X1', 'load', [3]))
+    assert above(net, k, 'X1') == {'Q1'}
+    old = net.model.topology
+    net.model.base_elements[k['S1']].fields['closed']['value'] = False
+    net.model.build_graph_model()
+    assert net.model.topology is not old
+    assert above(net, k, 'X1') == set()
+
+
+def test_the_curve_of_a_device_is_read_each_time():
+    # A curve is an input of the device, not part of the graph
+    model, _earthing, k, _nodes = _two_breakers()
+    assert set(model.topology.devices_above(k['X1'], LINE_CURVE)) == {k['Q1'], k['Q2']}
+    model.base_elements[k['Q1']].line_protection_model = None
+    assert set(model.topology.devices_above(k['X1'], LINE_CURVE)) == {k['Q2']}
+    assert set(model.topology.devices_above(k['X1'])) == {k['Q1'], k['Q2']}

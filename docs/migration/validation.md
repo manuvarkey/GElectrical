@@ -3757,3 +3757,23 @@ the `rules.json` files of these three projects.
 
 Checks: `pixi run -e test test`: 1295 passed, 16 skipped, 24 xfailed, 0
 failed.
+
+## 2026-12-21 — Network lookups and device clearing times in one place (ADR 0065 stage 1, branch `claude/adr-0065-stage-1`)
+
+`NetworkTopology` (`model/topology.py`) and `model/protectionduty.py` replace
+the search methods of `NetworkModel` and the copies in selectivity, the
+earthing model and the rules. No result was meant to change, and the baseline
+is untouched.
+
+- Capture of the 21 projects before and after, all runs (power flow balanced
+  and three phase, with and without diversity, time series): all 817 files
+  byte-identical, including the lookups of every element (`topology.json`).
+- New tests, `tests/engine/test_network_lookup.py`: parallel devices, a closed
+  bypass, two sources, a ring, clearing times with parallel devices and at
+  another voltage (these ten passed on the old code first), and the
+  lifetime of remembered answers.
+- `pixi run -e test test` before the change: 1295 passed, 16 skipped, 24
+  xfailed, 0 failed. After: 1305 passed, 16 skipped, 24 xfailed, 0 failed;
+  the three lifetime tests were added after that run and pass on their own.
+- No frontend, protocol or file format change; the frontend checks and the
+  sidecar bundle were not run.

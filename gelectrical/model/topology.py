@@ -75,8 +75,9 @@ def node_graph(graph):
 
 
 def remembered(method):
-    """Keep the answers of a :class:`NetworkTopology` method. The arguments
-    must be given by position or name in one way, and be hashable."""
+    """Keep each answer of a :class:`NetworkTopology` method for the next
+    call with the same arguments. The arguments must be hashable (code lists
+    as tuples)."""
     name = method.__name__
 
     @functools.wraps(method)
