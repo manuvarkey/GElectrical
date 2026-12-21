@@ -68,8 +68,11 @@ results it belongs to.
    the nodes joined to it by switching devices only, and the busbars
    whose exposed parts are on RE. They show on the node results and on
    the busbar there. The transformer no longer carries a copy; it keeps
-   the HV share of an LV fault (`lg_hv_factor`). Rules E-15 and E-22
-   still list busbars only (backlog C70).
+   the HV share of an LV fault (`lg_hv_factor`). E-15 lists busbars
+   only. E-22 lists the busbars and, for the nodes of a substation with
+   no busbar, the transformer, with the worst such node, unless a busbar
+   of that substation already shows a U1 as bad or worse (backlog C70,
+   2026-12-21).
 6. **Disconnection time.** Lines and loads with a disconnection time
    limit get *Disconnection time* (`disc_time`, s), the slowest
    upper-curve time of the upstream devices at the fault current of rules

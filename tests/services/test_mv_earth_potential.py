@@ -23,7 +23,8 @@ def _electrode(r):
     return {'earth_electrode': 'Local electrode', 'r_electrode': r} if r else {}
 
 
-def _project(tmp_path, return_conductor='Connected at both ends', lv_board_electrode=0, transformer=None, grid=None):
+def _project(tmp_path, return_conductor='Connected at both ends', lv_board_electrode=0, transformer=None, grid=None,
+             lv_busbar=True):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     from gelectrical import persistence, undo
@@ -45,7 +46,7 @@ def _project(tmp_path, return_conductor='Connected at both ends', lv_board_elect
             # the HV node B2 and, linked, the LV neutral
             ('element_transformer', dict(dict(ref='T1', earthing_system='TN-S', re_earth='Electrode', re_ohm=RE),
                                          **(transformer or {}))),
-            ('element_busbar', dict(ref='B3', n_btm=1)),
+            *([('element_busbar', dict(ref='B3', n_btm=1))] if lv_busbar else []),
             mcb('Q1', 63, poles='TPN'),
             cable('W2', 16, cpe='As an additional core\nin cable/ conduit', cpe_cross_section=16),
             ('element_busbar', dict(ref='B4', n_btm=1, **_electrode(lv_board_electrode))),
@@ -299,3 +300,25 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
 def earthingrules_disc(ref):
     from gelectrical.model import rulescheck
     return rulescheck.DISC_LOAD if ref.startswith('X') else rulescheck.DISC_LINE
+
+
+def test_substation_without_lv_busbar_reports_e22_on_the_transformer(tmp_path):
+    """C70: with no busbar at the transformer's LV side, U1 shows on its LV
+    node and rule E-22 reports it on the transformer"""
+    from gelectrical.model import earthingrules
+    network, refs, node, messages = _run(_project(tmp_path, lv_busbar=False,
+                                                  transformer=dict(neutral_body='Separate', rb_earth='Electrode',
+                                                                   rb_ohm=5)))
+    lv = network.earthing.node_results[network.element_nodes(refs['T1'])[1]]
+    u_1, limit = lv['u1_v']['value'], lv['u12_limit_v']['value']
+    assert _status(messages, earthingrules.E22, 'T1') == ('Passed' if u_1 <= limit else 'Failed')
+    assert _status(messages, earthingrules.E22, 'T1') is not None
+
+
+def test_substation_with_lv_busbar_reports_e22_on_the_busbar_only(tmp_path):
+    """C70: where a busbar of the substation already shows the worst U1, the
+    transformer gets no E-22 entry of its own"""
+    from gelectrical.model import earthingrules
+    _network, _refs, _node, messages = _run(_project(tmp_path))
+    assert _status(messages, earthingrules.E22, 'B3') is not None
+    assert _status(messages, earthingrules.E22, 'T1') is None

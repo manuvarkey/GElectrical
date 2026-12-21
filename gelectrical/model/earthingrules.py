@@ -174,7 +174,7 @@ E15: ('arg1[0] <= arg1[1]',
 # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
 # U2 elsewhere, as (U, U, permissible limit)
 E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
-      (['element_busbar'], 'g.stress_e22 is not None', 'all'),
+      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_e22 is not None', 'all'),
       ('self', 'g.stress_e22')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
@@ -368,10 +368,35 @@ class RuleData:
 
     @functools.cached_property
     def stress(self):
-        """``{busbar ekey: (U1 or U2, U1 or U2, limit)}`` of E-22, from the
-        LV busbar checks (ADR 0062): U1 inside the substation, U2 elsewhere"""
-        return {ekey: (us.value, us.value, us.limit)
-                for ekey, _node, _inside, _uf, us in board_checks(self.earthing) if ekey is not None}
+        """``{busbar or transformer ekey: (U1 or U2, U1 or U2, limit)}`` of
+        E-22, from the LV board checks (ADR 0062): U1 inside the
+        substation, U2 elsewhere.
+
+        A node inside the substation with no busbar (the transformer's LV
+        terminals, nodes behind its switching devices) is reported on the
+        transformer, with the worst such node, where no busbar of that
+        substation already shows a U1 as bad or worse (C70)."""
+        results = {}
+        entries = board_checks(self.earthing)
+        sources = substation_sources(self.earthing)
+        worst_busbar, worst_node = {}, {}
+        for ekey, node, inside, _uf, us in entries:
+            if ekey is not None:
+                results[ekey] = (us.value, us.value, us.limit)
+            if not inside:
+                continue
+            # The worst U1 of each transformer's substation, busbars and
+            # nodes without a busbar apart
+            target = worst_busbar if ekey is not None else worst_node
+            for source in sources.get(node, ()):
+                old = target.get(source)
+                if old is None or us.value - us.limit > old.value - old.limit:
+                    target[source] = us
+        for source, us in worst_node.items():
+            busbar = worst_busbar.get(source)
+            if busbar is None or us.value - us.limit > busbar.value - busbar.limit + 1e-9:
+                results[source] = (us.value, us.value, us.limit)
+        return results
 
     @functools.cached_property
     def source_nodes(self):
@@ -927,6 +952,19 @@ def _neutral_voltages(earthing, net, graph, zone_nodes, board, anchor, element, 
     if linked(element, suffix):
         return earthing.transferred_by_fault.get(anchor.node, {})
     return {}
+
+
+def substation_sources(earthing):
+    """``{gnode: {transformer ekey}}``: the LV nodes inside the substation
+    of each transformer winding fed from an HV node with an earth potential
+    result (:func:`_substation_nodes`)"""
+    net = earthing.network
+    model = net.earth_model(earthing.default_system).in_service_view(net.in_service_keys())
+    results = {}
+    for anchor, _element, _hv_node, _suffix in _hv_fed_windings(earthing):
+        for node in _substation_nodes(net, model, anchor):
+            results.setdefault(node, set()).add(anchor.ekey)
+    return results
 
 
 def _max_time(earthing):
