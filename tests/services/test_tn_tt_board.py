@@ -195,12 +195,18 @@ def test_tt_board_insulation_stress(runs):
     checks = {network.base_elements[ekey].fields['ref']['value']: us
               for ekey, _gnode, _inside, _uf, us in network.project.analysis.hv_faults.boards if ekey is not None}
     u_2, limit, t_f, _basis = checks['B4']
-    # Faults at B2 (the HV side of T1) and at B1 (the grid); the one at B1
-    # returns through the grid's neutral earth and leaves RE at 0 (ADR 0060)
+    # Faults at B2 (the HV side of T1) and at B1 (the grid bus). The fault at
+    # B1 enters the substation earth of the grid; W1's screen, connected at
+    # both ends, takes the share RB/(RB + Z_ss + RE) of it to RE (ADR 0066)
     neutral = earthing.transferred_by_fault[gnode('B3')]
-    assert neutral.get(gnode('B1'), 0) == pytest.approx(0, abs=1e-6)
-    assert u_2 == pytest.approx(neutral[gnode('B2')] + U0, rel=1e-9)
-    assert u_2 == pytest.approx(2033, abs=1)
+    w1 = network.base_elements[refs['W1']].return_path_section(50, 100, 'max')
+    i_b1 = model.powermodel.node_results[gnode('B1')]['ikss_ka_1ph_max']['value']
+    assert neutral[gnode('B1')] == pytest.approx(abs(i_b1*0.5/(0.5 + w1.z_ss + RE))*RE*1000, rel=1e-9)
+    assert neutral[gnode('B2')] + U0 == pytest.approx(2033, abs=1)
+    # E-22 checks each fault against the limit for its own duration and
+    # keeps the one with the least margin
+    assert u_2 in (pytest.approx(neutral[gnode('B1')] + U0, rel=1e-9),
+                   pytest.approx(neutral[gnode('B2')] + U0, rel=1e-9))
     assert limit == pytest.approx(standards.permissible_stress_voltage(t_f, U0))
     assert res('B4')['u2_v']['value'] == pytest.approx(u_2)
     assert res('B4')['u12_limit_v']['value'] == pytest.approx(limit)
@@ -286,9 +292,14 @@ def test_tt_board_joined_to_tn_by_the_armour(tmp_path):
     earthing = network.project.analysis.earthing
     checks = {ekey: us for ekey, _gnode, _inside, _uf, us in network.project.analysis.hv_faults.boards}
     u_2 = checks[refs['B4']][0]
-    fault = gnode('B2')
-    difference = earthing.transferred_by_fault[gnode('B3')][fault] - earthing.transferred_by_fault[gnode('B4')][fault]
-    assert u_2 == pytest.approx(abs(difference) + U0, rel=1e-9)
+    # One of the two HV faults (at B2, or at the grid bus B1 through W1's
+    # screen) gives the least margin
+    expected = []
+    for fault in (gnode('B1'), gnode('B2')):
+        difference = (earthing.transferred_by_fault[gnode('B3')][fault]
+                      - earthing.transferred_by_fault[gnode('B4')][fault])
+        expected.append(pytest.approx(abs(difference) + U0, rel=1e-9))
+    assert u_2 in expected
     assert earthing.transferred[gnode('B4')] > 1000
     assert _status(messages, earthingrules.E22, 'B4') == 'Passed'
 

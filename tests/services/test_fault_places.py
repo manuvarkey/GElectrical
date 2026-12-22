@@ -167,7 +167,6 @@ def test_bus_electrode_on_the_grid_network_counts_once(tmp_path):
     assert node('B1')['epr_v']['value'] == pytest.approx(i_k1*1000*RB, rel=1e-6)
 
 
-@CHANGED
 @pytest.mark.parametrize('system', ['Default', 'TT'])
 def test_outgoing_screen_shares_the_grid_bus_fault(tmp_path, system):
     """W1's screen connected at both ends joins the bus to T1's substation

@@ -257,7 +257,7 @@ cables and overhead lines already support PEN. Backlog C79.
 
 | Earlier decision | Now |
 | --- | --- |
-| ADR 0060 decisions 1 to 3 (3·RE at a node fed only by grids, RE from the grid's own earth and the bus electrodes) | Grid fault place (2a): the return layer solve from the bus. Decisions 4 (*Grid neutral earth* label) and 5 (ideal earth takes all the current) stay |
+| ADR 0060 decisions 1 to 3 (3·RE at a node fed only by grids, RE from the grid's own earth and the bus electrodes) | Grid fault place (2a): the return layer solve from the bus. Decision 5 (ideal earth takes all the current) stays. Decision 4: the *L-G return path* now reads *Grid substation earth*, since the outgoing conductors take a share too (wording only) |
 | ADR 0060 alternative "share the grid bus fault with earths linked through screens or PE" (C63) | Done by 2a |
 | ADR 0046 §1, fault onto the conductor itself, *source end only* (closed form) | Open-end place (2b). The *load end only* part is unchanged |
 | ADR 0046 alternative "model the open end as its own node" (rejected) | Taken up: with `ZoneModel` the open end is one more point |

@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ..earthnetworks import BODY, NEUTRAL
 from .sections import BOND, PHASE, ZERO
-from .solver import ZoneModel, _parallel, node_earths
+from .solver import ZoneModel, node_earths
 from .zones import ZoneSet, analysis_earth_model
 
 log = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ BASIS_MODEL = 'Return path model'
 BASIS_NO_RETURN = 'No earth return path'  # ADR 0043 decision 6
 BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
 BASIS_ESTIMATE = 'Estimate 3·RA (return path not solved)'  # model could not be solved
-BASIS_GRID = 'Grid neutral earth'          # fault at a supply grid's own node (ADR 0060)
+BASIS_GRID = 'Grid substation earth'       # grid fault place: into the return layer at the grid bus (ADR 0066)
 
 # Answers of ReturnPathModel.worked_out_systems
 WORKED_TN = 'TN'
@@ -142,55 +142,66 @@ class ReturnPathModel:
         zone_set = self.zone_set(known_nodes)
         for index in range(len(zone_set.zones)):
             results.update(_zone_corrections(zone_set, index, r_a))
-        # A fault at a supply grid's own node returns through the grid's neutral
-        # earth, whatever earthing system the grid sets downstream (ADR 0060)
-        results.update(self._grid_node_corrections(known_nodes))
+        # A fault at a supply grid's own node is the grid fault place: its
+        # current enters the return layer at the bus (ADR 0066)
+        results.update(self._grid_fault_places(known_nodes))
         return results
 
-    def _grid_node_corrections(self, nodes):
-        """Corrections of the faults at the nodes of supply grids (ADR 0060).
+    def _grid_fault_places(self, nodes):
+        """Corrections of the faults at the nodes of supply grids: the *grid
+        fault place* (ADR 0066 section 2a, replacing ADR 0060 decisions 1-3).
 
-        The grid bus stands for the utility substation: the HV frame and the
-        source neutral share one earth there (IEC 61936-1). An earth fault at
-        the bus therefore returns through that earth RE, whatever earthing
-        system the grid sets for the network downstream (the system, TT for
-        example, applies downstream only). The fault loop is the grid's own
-        zero-sequence impedance plus 3*RE, and all of the fault current flows
-        into RE (reduction factor 1).
+        The grid bus stands for the utility substation. The grid's data (Z1,
+        Z0) already holds the utility network behind it with its neutral, so
+        a fault to the substation frame sends its current into the return
+        layer at the bus, through the earth and back to that network. Only the
+        return layer is solved (:meth:`ZoneModel.return_layer_fault`): the
+        grid's neutral earth RB, the busbar electrodes at the bus, and the
+        return conductors that leave the bus with the electrodes they reach.
+        The correction is dz0 = 3*Z_RE. Without conductors leaving the bus,
+        Z_RE is RB in parallel with the busbar electrodes, as in ADR 0060.
 
-        RE is the grid's neutral earth (its ``neutral_network``), in parallel
-        with the busbar electrodes at the node, which are on the same common
-        earth. Nodes also fed by a transformer or generator, and grids with an
-        isolated neutral, are left to the return path model.
+        A node also fed by a transformer or generator stays a normal node
+        (owner, option A; backlog C76), and so does a node whose grids all
+        have an isolated neutral: there is no earth for the fault to enter.
 
         ``nodes`` are the nodes with a known voltage. Returns ``{gnode:
         correction}``."""
         network, model = self.network, self.earth_model
         in_service = network.in_service_keys()
-        # Step 1: the source windings at each node, and the grid neutral earths
-        # (an isolated neutral has no connection, so it is left out here)
-        feeders, grid_earths = {}, {}
+        # Step 1: the source windings at each node, and the nodes with a grid
+        # whose neutral is earthed (an isolated neutral has no connection)
+        feeders, grid_nodes = {}, set()
         for gnode, ekey, _suffix in network.source_windings():
             if ekey not in in_service or gnode not in nodes:
                 continue
             element = network.base_elements[ekey]
             feeders.setdefault(gnode, []).append(element.code)
-            if element.code != 'element_grid':
-                continue
-            for c in model.at_node(gnode, NEUTRAL):
-                if c.ekey == ekey:
-                    grid_earths.setdefault(gnode, set()).add(c.network)
+            if element.code == 'element_grid' and any(c.ekey == ekey for c in model.at_node(gnode, NEUTRAL)):
+                grid_nodes.add(gnode)
+
+        # Step 2: solve the return layer of the zone from each such node, for
+        # the largest and the smallest fault (cold and hot conductors)
+        zone_set = self.zone_set(nodes)
+        zone_of = {node: index for index, zone in enumerate(zone_set.zones) for node in zone.nodes}
         results = {}
-        for gnode, earths in grid_earths.items():
+        for gnode in sorted(grid_nodes, key=str):
             if any(code != 'element_grid' for code in feeders[gnode]):
                 continue
-            # Step 2: the common earth: the grid neutral earths and the busbar
-            # electrodes, each network once (one network is one body of earth)
-            uids = earths | {c.network for c in model.at_node(gnode, BODY)}
-            r_e = _parallel([model.resistance(uid) for uid in sorted(uids)])
-            # Step 3: dz0 = 3*RE; per unit of fault current RE rises by RE
-            dz = complex(3*r_e, 0)
-            results[gnode] = _correction(dz, dz, BASIS_GRID, split={gnode: complex(r_e, 0)}, earth={gnode: r_e})
+            zone_max = zone_set.model(zone_of[gnode], 'max')
+            solved_max = zone_max.return_layer_fault(gnode)
+            solved_min = zone_set.model(zone_of[gnode], 'min').return_layer_fault(gnode)
+            if solved_max is None or solved_min is None:
+                log.warning('returnpath - grid fault place at node %s not solved', gnode)
+                continue
+            # Step 3: dz0 = 3*Z_RE, with the earthed nodes for the earth current
+            # (the bus itself: RB in parallel with its busbar electrodes)
+            electrodes, sources, unbonded = node_earths(zone_max.earth)
+            earth = {g: r for g, r in electrodes.items() if r and (g not in sources or g in unbonded)}
+            earth.update({g: r for g, r in sources.items() if r and g not in earth})
+            earth.setdefault(gnode, sources.get(gnode, 0))
+            results[gnode] = _correction(3*solved_max.dz[gnode], 3*solved_min.dz[gnode], BASIS_GRID,
+                                         solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode))
         return results
 
     # Earth resistance of the exposed parts (ADR 0042)
