@@ -3901,3 +3901,37 @@ their results. No result was meant to change, and the baseline is untouched.
   skipped, 24 xfailed, 0 failed.
 - No frontend, protocol or file format change; the frontend checks and the
   sidecar bundle were not run.
+
+## 2026-12-22 — Return path model as objects (ADR 0065 stage 4, branch `claude/adr-0065-stage-4-57af70`)
+
+`returnpath.py` is split into the package `returnpath/`. `ReturnPathModel`
+builds the zones once, `ZoneModel` holds one zone for one case, and the short
+circuit run, the earthing model, the IT faults and the rules use the same
+model. No result was meant to change, and the baseline is untouched.
+
+- New tests, passed on the old code first:
+  `tests/engine/test_returnpath_model.py` (52: zones, joined layers, lines in
+  parallel, and the five questions on one network).
+- The move into the package changed no code: all 65 definitions are the same as
+  before it.
+- Capture of the 21 projects before and after, all runs, on Windows: all 817
+  files byte-identical, after each step and at the end.
+- After each step, a second snapshot of the direct answers of the return path
+  model at full precision, byte-identical each time: corrections, earth
+  resistance RA, IT second fault, worked out systems and grids inside
+  substations. At 50 and 60 Hz, with switches open and closed, and with
+  different default earthing systems. For `cov_impedance`, `cov_trafo3w`,
+  `cov_xward`, `edge/empty` and `edge/islanded` the whole run stops before the
+  results, on the old code too.
+- To test the snapshot itself, the order of the equations was reversed on
+  purpose in a copy. 1030 of its 5156 lines changed.
+- `tests/engine/test_analysis_context.py`: the modules of the package import
+  each other in one direction only, nothing imports in a circle, and one return
+  path model serves the whole run.
+- The packaged backend was built on Windows and passed the smoke test (start,
+  analysis, report, drawing), so it finds the modules of the package. The
+  sidecar spec needed no change.
+- Whole suite with the untouched baseline, run in three parts: 1410 passed, 17
+  skipped, 24 xfailed, 0 failed.
+- No frontend, protocol or file format change; the frontend checks were not
+  run.

@@ -1,8 +1,9 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b, 2
-  and 3 are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built),
-  [stage 3](#stage-3-as-built)), and so are D1 and D2; the rest is proposed.
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b, 2,
+  3 and 4 are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built),
+  [stage 3](#stage-3-as-built), [stage 4](#stage-4-as-built)), and so are D1 and
+  D2; the rest is proposed.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -159,7 +160,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | 1b. Hidden rule errors (F3) and C72 | A program error in a rule is reported, not read as a result; rated current in L-04 referred to the line voltage | P5, D2 | *Done 2026-12-22* (moved ahead of stage 2 by the owner) | Low |
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | *Done 2026-12-22.* Disconnection rules free of selectivity code | Low |
-| 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
+| 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and 4, and `ZoneModel` of step 3 | *Done 2026-12-22.* One build per run and node set; short signatures | Medium |
 | 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
 
 Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
@@ -219,7 +220,7 @@ Where it differs from the sketches in P2, P6, P8 and P9:
 
 - `AnalysisContext` holds `earthing`, `it_faults`, `hv_faults` and
   `protection`, made in this order. The topology stays with the network. The
-  return path model joins it with stage 4.
+  return path model joined it with stage 4.
 - `ProjectModel.analysis` is the context of the current network, and None
   once the network is built again. `NetworkModel` has no analysis values any
   more.
@@ -291,6 +292,60 @@ Where it differs from the sketch in P10:
 `tests/engine/test_analysis_context.py` checks that the new modules import
 nothing in a circle, and that disconnection, fault zones and let-through do
 not reach the selectivity code, directly or through another module.
+
+### Stage 4 as built
+
+*Current, 2026-12-22.* No result changed. `model/returnpath.py` is now the
+package `model/returnpath/`. Each module uses only the ones above it in this
+table:
+
+| Module | Content |
+| --- | --- |
+| `sections.py` | `Section`: one line or switching device. The Carson formulas |
+| `solver.py` | `ZoneEarth`, `ZoneModel` and the nodal equations of one zone. Knows no network |
+| `zones.py` | `Zone`, `ZoneSet`: the zones of a network, their groups and what the solver needs for each |
+| `model.py` | `ReturnPathModel`: the five questions. Voltages of an earth fault from its results |
+
+- `ReturnPathModel(network, f_hz, rho_ohm_m, default_system)` answers
+  `corrections()`, `electrode_resistances()`, `it_second_fault()`,
+  `worked_out_systems()` and `grids_inside_substations()`. It builds the earth
+  model once.
+- `ZoneSet` is not in the sketch of P3. It holds the zones and groups for one
+  set of nodes. `corrections()` uses the nodes with a voltage and the other
+  questions use all nodes. The model keeps one `ZoneSet` for each different set,
+  so each is built once and the two never share one. In `sample` they differ by
+  one node, which only a reference symbol is connected to.
+- `ZoneModel` is one zone for one case ('max' or 'min'). It joins the layers and
+  finds the return parts when it is made. `solve()`, `no_return_nodes()` and
+  `return_impedances()` read them. The rule for which return nodes are joined was
+  written three times and is now written once.
+- The nodes that the solver ties to earth, only so that the equations can be
+  solved, are added for `solve()` alone. They must not count as an earth for the
+  other two questions.
+- Questions about the same nodes and the same case share the zone models. Only
+  the IT second fault makes zone models of its own, because it takes the sources
+  as solidly earthed.
+
+**How it is shared.** The line to earth run makes the model
+(`PandaPowerModel.return_path`). `EarthingModel` takes it over if it was made
+for the same network with the same frequency, resistivity and default system.
+Otherwise it makes its own, for example in the services that need earthing
+systems without an analysis. The IT faults, the HV fault checks, the earthing
+rules and the overlay read `earthing.return_path`, and
+`AnalysisContext.return_path` is the same object.
+
+A consequence: the elements are read once, at the line to earth run. Before,
+some rules read them again during the rules check. This makes no difference in
+the application, which analyses a copy of the project that nobody edits.
+
+The functions `lg_corrections`, `electrode_resistances`, `it_second_fault`,
+`worked_out_systems`, `grids_inside_substations`, `solve_zone`,
+`no_return_nodes` and `return_impedances` are removed. Only tests and the
+baseline capture still called them, and these now use the classes.
+
+Not changed: the Carson formulas, `ZoneEarth`, `EarthModel`, the nodal
+equations and their order, and the time limits of HV earth faults. The section
+classes wait for a new kind of section.
 
 ### Program errors in rules
 
@@ -392,6 +447,8 @@ flowchart LR
     Z --> E["ZoneEarth"]
     Z --> N["NodalEquations"]
 ```
+
+*Stage 4 has built items 1 and 2 ([as built](#stage-4-as-built)). Item 3 waits.*
 
 1. **`ReturnPathModel`** holds the four inputs and builds the earth model,
    zones and groups once. The five entry functions become its methods:

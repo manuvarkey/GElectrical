@@ -12,7 +12,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
 from gelectrical.model import returnpath
-from gelectrical.model.returnpath import BOND, COUPLED, EARTH, ZERO, Section, no_return_nodes, solve_zone, zone_earth
+from gelectrical.model.returnpath import BOND, COUPLED, EARTH, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.persistence import migrations
 
 from gelectrical.model import earthnetworks
@@ -169,35 +169,35 @@ def test_overhead_line_with_pen_is_coupled():
 
 def test_tt_without_electrode_has_no_return_and_with_ra_has():
     branches = [(0, 1, earth())]
-    assert no_return_nodes([0, 1], branches, zone_earth([0, 1], {}, {0: 0})) == {1}
-    assert no_return_nodes([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 0})) == set()
+    assert ZoneModel([0, 1], branches, zone_earth([0, 1], {}, {0: 0})).no_return_nodes() == {1}
+    assert ZoneModel([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 0})).no_return_nodes() == set()
 
 
 def test_connected_return_never_has_no_return():
     branches = [(0, 1, coupled()), (1, 2, Section(ZERO))]
-    assert no_return_nodes([0, 1, 2], branches, zone_earth([0, 1, 2], {}, {0: 0})) == set()
+    assert ZoneModel([0, 1, 2], branches, zone_earth([0, 1, 2], {}, {0: 0})).no_return_nodes() == set()
 
 
 def test_electrode_beyond_a_switch():
     # 0 -earth line- 1 -switch- 2 (electrode): 1 and 2 share the electrode
     branches = [(0, 1, earth()), (1, 2, Section(ZERO))]
-    assert no_return_nodes([0, 1, 2], branches, zone_earth([0, 1, 2], {2: 10}, {0: 0})) == set()
-    assert no_return_nodes([0, 1, 2], branches, zone_earth([0, 1, 2], {}, {0: 0})) == {1, 2}
+    assert ZoneModel([0, 1, 2], branches, zone_earth([0, 1, 2], {2: 10}, {0: 0})).no_return_nodes() == set()
+    assert ZoneModel([0, 1, 2], branches, zone_earth([0, 1, 2], {}, {0: 0})).no_return_nodes() == {1, 2}
 
 
 def test_electrode_beyond_an_open_switch():
     # ADR 0048: the PE runs through an open switch, so board 1 still
     # reaches the electrode of board 2
     branches = [(0, 1, earth()), (1, 2, Section(BOND))]
-    assert no_return_nodes([0, 1, 2], branches, zone_earth([0, 1, 2], {2: 10}, {0: 0})) == set()
+    assert ZoneModel([0, 1, 2], branches, zone_earth([0, 1, 2], {2: 10}, {0: 0})).no_return_nodes() == set()
 
 
 def test_tie_of_a_part_without_return_carries_no_current_for_faults_elsewhere():
     # 0 (source) -coupled- 1 (electrode) -earth- 2 -coupled- 3: part {2, 3}
     # has no earth return path. Faults at 0 and 1 see no change from it.
-    full = solve_zone([0, 1, 2, 3], [(0, 1, coupled()), (1, 2, earth()), (2, 3, coupled())],
-                      zone_earth([0, 1, 2, 3], {1: 5}, {0: 0})).dz
-    alone = solve_zone([0, 1], [(0, 1, coupled())], zone_earth([0, 1], {1: 5}, {0: 0})).dz
+    full = ZoneModel([0, 1, 2, 3], [(0, 1, coupled()), (1, 2, earth()), (2, 3, coupled())],
+                     zone_earth([0, 1, 2, 3], {1: 5}, {0: 0})).solve().dz
+    alone = ZoneModel([0, 1], [(0, 1, coupled())], zone_earth([0, 1], {1: 5}, {0: 0})).solve().dz
     assert full[0] == pytest.approx(alone[0], abs=1e-12)
     assert full[1] == pytest.approx(alone[1], abs=1e-12)
 
@@ -450,20 +450,20 @@ def test_e19_counts_the_substation_earth_at_the_hv_node():
 def test_unbonded_neutral_loop_goes_through_rb_and_ra():
     # TT source 0 with RB 3; board 1 behind an earth-return line with RA 20
     branches = [(0, 1, earth())]
-    dz = solve_zone([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 3}, {0})).dz
+    dz = ZoneModel([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 3}, {0})).solve().dz
     assert dz[1] == pytest.approx(3 + 20)
     # A board at the source node with its own RA 5: loop RB + RA
-    dz = solve_zone([0, 1], branches, zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0})).dz
+    dz = ZoneModel([0, 1], branches, zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0})).solve().dz
     assert dz[0] == pytest.approx(3 + 5)
     # Bonded (TN): a fault at the source node is metallic
-    assert solve_zone([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 3})).dz[0] == pytest.approx(0)
+    assert ZoneModel([0, 1], branches, zone_earth([0, 1], {1: 20}, {0: 3})).solve().dz[0] == pytest.approx(0)
 
 
 def test_zone_fed_by_isolated_neutrals_has_no_earth_fault_current():
     net, k = radial(trafo_system='IT')
     net.model.base_elements[k['T1']].set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     net.build()
-    result = returnpath.lg_corrections(net.model, {1: 11, 2: 0.4, 3: 0.4, 4: 0.4}, 50, 100)
+    result = returnpath.ReturnPathModel(net.model, 50, 100).corrections({1: 11, 2: 0.4, 3: 0.4, 4: 0.4})
     for node in (2, 3, 4):
         assert result[node]['no_return'] and result[node]['basis'] == returnpath.BASIS_ISOLATED
     assert not result[1]['no_return']  # the HV side has an earthed source

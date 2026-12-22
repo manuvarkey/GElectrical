@@ -182,11 +182,6 @@ class HvFaultStudy:
                                           self._substation_nodes(anchor, element, suffix)))
         return results
 
-    @functools.cached_property
-    def _earth_model(self):
-        net = self.network
-        return net.earth_model(self.earthing.default_system).in_service_view(net.in_service_keys())
-
     def _substation_nodes(self, anchor, element, suffix):
         """The LV nodes inside the substation of a transformer winding (ADR 0047
         phase 3). These are
@@ -202,7 +197,7 @@ class HvFaultStudy:
         substation_earth = element.fields.get('body_network' + suffix, {}).get('value')
         seeds = {anchor.node}
         if substation_earth:
-            seeds |= {c.gnode for c in self._earth_model.connections
+            seeds |= {c.gnode for c in self.earthing.return_path.earth_model.connections
                       if c.kind == BODY and c.network == substation_earth and not c.local}
         nodes = set()
         for seed in seeds:

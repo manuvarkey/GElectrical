@@ -344,11 +344,11 @@ def topology(session):
         return sorted(set(names))
 
     # Earth electrode resistance RA seen from each node (ADR 0042)
-    from gelectrical.model import returnpath
+    from gelectrical.model.returnpath import ReturnPathModel
     settings = project.get_project_fields(full=True)
-    r_a = returnpath.electrode_resistances(nm, settings['Simulation']['grid_frequency']['value'],
-                                           settings['Earthing']['soil_resistivity']['value'],
-                                           settings['Earthing']['default_earthing_system']['value'])
+    r_a = ReturnPathModel(nm, settings['Simulation']['grid_frequency']['value'],
+                          settings['Earthing']['soil_resistivity']['value'],
+                          settings['Earthing']['default_earthing_system']['value']).electrode_resistances()
 
     nodes = []
     for gnode in sorted(nm.global_nodes, key=lambda g: keys[g]):

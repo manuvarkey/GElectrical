@@ -6,7 +6,7 @@ from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
 from gelectrical.model.earthnetworks import BODY, NEUTRAL
-from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, node_earths, solve_zone, zone_earth
+from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, ZoneModel, node_earths, zone_earth
 
 from gelectrical.model import earthingrules as er
 
@@ -109,7 +109,7 @@ def test_parallel_transformers_both_count():
     assert sorted(zones[lv].sources[2]) == sorted([k['T1'], k['T2']])
     # Both neutrals on their RE: RE1 || RE2 at the LV node; both REs join the HV and LV zones
     groups = returnpath.zone_groups(model, zones)
-    earth = returnpath.zone_earth_of(net.model, model, zones, lv, groups, 50, 100, 'min')
+    earth = returnpath.ReturnPathModel(net.model, 50, 100).zone_set().model(lv, 'min').earth
     _electrodes, sources, unbonded = node_earths(earth)
     assert sources[2] == pytest.approx(1) and not unbonded
     assert len(groups[lv]) == 2
@@ -165,7 +165,7 @@ def test_per_node_earths_give_one_network_each():
     earth = zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0})
     assert earth.networks == {'S:0': 3, 'E:0': 5, 'E:1': 20}
     assert set(earth.body) == {(0, 'E:0'), (1, 'E:1')} and earth.neutral == ((0, 'S:0'),)
-    dz = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], earth).dz
+    dz = ZoneModel([0, 1], [(0, 1, Section(EARTH, Z_CC))], earth).solve().dz
     assert dz[1] == pytest.approx(3 + 20)
 
 
@@ -180,8 +180,8 @@ def test_two_boards_sharing_one_electrode():
     apart = ZoneEarth(nodes, {'S': 1, 'A': 10, 'B': 10}, ((0, 'S'), (1, 'A'), (2, 'B')), ((0, 'S'),))
     shared = ZoneEarth(nodes, {'S': 1, 'X': 10}, ((0, 'S'), (1, 'X'), (2, 'X')), ((0, 'S'),))
     # Apart: RA of board 1 in series with RB, parallel to RA of board 2 (on the source by its PE)
-    assert solve_zone(nodes, branches, apart).dz[1] == pytest.approx(10 + 1/(1/1 + 1/10))
-    assert solve_zone(nodes, branches, shared).dz[1] == pytest.approx(0, abs=1e-9)
+    assert ZoneModel(nodes, branches, apart).solve().dz[1] == pytest.approx(10 + 1/(1/1 + 1/10))
+    assert ZoneModel(nodes, branches, shared).solve().dz[1] == pytest.approx(0, abs=1e-9)
 
 
 def test_changeover_switch_joins_the_terminal_of_its_position():

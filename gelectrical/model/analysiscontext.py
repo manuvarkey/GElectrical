@@ -27,13 +27,16 @@
 :class:`AnalysisContext` holds the parts of one run. Each part uses only parts
 that are made before it, in this order:
 
-1. the earthing model: earthing systems, and the earth potentials of the
+1. the return path model: how the current of an earth fault flows back through
+   the protective conductors and the earth. The line to earth run makes it, and
+   parts 2 to 4 and the earthing rules use the same one,
+2. the earthing model: earthing systems, and the earth potentials of the
    line to earth run,
-2. the IT faults,
-3. the voltages of HV earth faults,
-4. the fault zones: Ik max and Ik min of the protection devices,
-5. the let-through of the lines and the selectivity of the devices,
-6. the disconnection of the lines and loads, which uses parts 1, 2 and 4.
+3. the IT faults,
+4. the voltages of HV earth faults,
+5. the fault zones: Ik max and Ik min of the protection devices,
+6. the let-through of the lines and the selectivity of the devices,
+7. the disconnection of the lines and loads, which uses parts 2, 3 and 5.
 
 The results, the rules check and the report all read the same context, so they
 always show the same values. ``ProjectModel.update_results`` makes a new context
@@ -61,8 +64,8 @@ class AnalysisContext:
     """The parts of one analysis of ``network``.
 
     ``earthing`` is the :class:`EarthingModel` with the values of the short
-    circuit run, or None; the IT faults and HV fault voltages are then None
-    too.
+    circuit run, or None; the return path model, the IT faults and the HV
+    fault voltages are then None too.
     ``powermodel`` is the power model after its runs, or None.
     ``node_results`` (``{gnode: result fields}``) are the node results the
     protection parts are worked out from; by default those shown on the node
@@ -71,6 +74,9 @@ class AnalysisContext:
     def __init__(self, network, earthing=None, powermodel=None, node_results=None):
         self.network = network
         self.powermodel = powermodel
+        # The one return path model of the run. The earthing model holds it,
+        # because the services also make an earthing model without an analysis
+        self.return_path = earthing.return_path if earthing is not None else None
         self.earthing = earthing
         self.it_faults = ItFaults(earthing, powermodel) if earthing is not None else None
         self.hv_faults = HvFaultStudy(earthing) if earthing is not None else None
@@ -91,7 +97,8 @@ class AnalysisContext:
         def node_voltage(gnode):
             return NodeFaults(run_results.get(gnode)).vn_kv
 
-        earthing = EarthingModel(network, project_fields, node_voltage)
+        return_path = powermodel.return_path if powermodel is not None else None
+        earthing = EarthingModel(network, project_fields, node_voltage, return_path)
         earthing.apply_short_circuit(powermodel)
         return cls(network, earthing, powermodel, node_results)
 

@@ -9,7 +9,7 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthnetworks, returnpath
 from gelectrical.model.networkmodel import NetworkModel
-from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, solve_zone, zone_earth
+from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.elementmodel import registry
 
 F = 50
@@ -27,8 +27,8 @@ def chain(sections, electrodes, r_b):
     """Radial zone: source at node 0, fault at the last node"""
     n = len(sections)
     nodes = range(n + 1)
-    result = solve_zone(nodes, [(k, k + 1, sec) for k, sec in enumerate(sections)],
-                        zone_earth(nodes, {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b}))
+    result = ZoneModel(nodes, [(k, k + 1, sec) for k, sec in enumerate(sections)],
+                       zone_earth(nodes, {k + 1: r for k, r in enumerate(electrodes) if r}, {0: r_b})).solve()
     return result.dz[n]
 
 
@@ -101,20 +101,21 @@ def test_phase_sections_join_return_ends():
 def test_parallel_routes_equal_one_route_of_half_impedance():
     # Two identical routes 0-a-2 and 0-b-2 against one route of half impedance
     nodes = ['s', 'a', 'b', 'f']
-    meshed = solve_zone(nodes,
-                        [('s', 'a', coupled()), ('a', 'f', coupled()), ('s', 'b', coupled()), ('b', 'f', coupled())],
-                        zone_earth(nodes, {'f': 10, 'a': 30, 'b': 30}, {'s': 1})).dz
+    meshed = ZoneModel(nodes,
+                       [('s', 'a', coupled()), ('a', 'f', coupled()), ('s', 'b', coupled()), ('b', 'f', coupled())],
+                       zone_earth(nodes, {'f': 10, 'a': 30, 'b': 30}, {'s': 1})).solve().dz
     nodes = ['s', 'm', 'f']
-    single = solve_zone(nodes, [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
-                        zone_earth(nodes, {'f': 10, 'm': 15}, {'s': 1})).dz
+    single = ZoneModel(nodes, [('s', 'm', coupled(0.5)), ('m', 'f', coupled(0.5))],
+                       zone_earth(nodes, {'f': 10, 'm': 15}, {'s': 1})).solve().dz
     assert meshed['f'] == pytest.approx(single['f'])
     assert meshed['a'] == pytest.approx(meshed['b'])
 
 
 def test_parallel_sources_equal_one_source():
     # Fault midway between two identical sources = one source feeding half impedance
-    both = solve_zone([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())], zone_earth([0, 1, 2], {1: 10}, {0: 4, 2: 4})).dz
-    one = solve_zone([0, 1], [(0, 1, coupled(0.5))], zone_earth([0, 1], {1: 10}, {0: 2})).dz
+    both = ZoneModel([0, 1, 2], [(0, 1, coupled()), (2, 1, coupled())],
+                     zone_earth([0, 1, 2], {1: 10}, {0: 4, 2: 4})).solve().dz
+    one = ZoneModel([0, 1], [(0, 1, coupled(0.5))], zone_earth([0, 1], {1: 10}, {0: 2})).solve().dz
     assert both[1] == pytest.approx(one[1])
     assert both[0] == both[2] == 0
 
@@ -193,7 +194,7 @@ def _network(cables, r_grid_board=10, system='Default'):
 
 def test_radial_network_through_corrections():
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
-    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415}, F, RHO)[2]
+    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415})[2]
     assert result['basis'] == returnpath.BASIS_MODEL
     assert result['max'] == pytest.approx(3*10)
 
@@ -203,7 +204,7 @@ def test_meshed_network_uses_the_model():
     net = _network([(1, 2, new('element_line_cable', cpe='None')),
                     (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
                     (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
-    result = returnpath.lg_corrections(net, {1: 0.415, 2: 0.415, 3: 0.415}, F, RHO)
+    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415, 3: 0.415})
     assert result[2]['basis'] == returnpath.BASIS_MODEL
     # The PE route returns most of the current: far below 3*RA in series
     assert abs(result[2]['min']) < 3
@@ -213,7 +214,7 @@ def test_mv_nodes_use_the_model():
     # ADR 0038 step 2: MV zones are solved like LV zones (cable without
     # metallic return: RA in series)
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
-    result = returnpath.lg_corrections(net, {1: 11, 2: 11}, F, RHO)[2]
+    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 11, 2: 11})[2]
     assert result['basis'] == returnpath.BASIS_MODEL and result['max'] == pytest.approx(30)
 
 
@@ -221,7 +222,7 @@ def test_mv_nodes_use_the_model():
 
 @pytest.mark.parametrize('r_e, r_b', [(1, 0.5), (10, 0), (0.2, 2)])
 def test_single_section_earth_current_matches_closed_form(r_e, r_b):
-    voltages = solve_zone([0, 1], [(0, 1, coupled())], zone_earth([0, 1], {1: r_e}, {0: r_b})).voltages
+    voltages = ZoneModel([0, 1], [(0, 1, coupled())], zone_earth([0, 1], {1: r_e}, {0: r_b})).solve().voltages
     r = r_e + r_b
     i_earth = (Z_SS - Z_CS)/(Z_SS + r)  # I - I_s for I = 1 (ADR 0038 §2)
     assert abs(voltages[1][1]) == pytest.approx(abs(i_earth)*r_e, rel=1e-9)
@@ -230,7 +231,7 @@ def test_single_section_earth_current_matches_closed_form(r_e, r_b):
 
 
 def test_earth_return_only_puts_the_whole_current_through_the_electrode():
-    voltages = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], zone_earth([0, 1], {1: 5}, {0: 1})).voltages
+    voltages = ZoneModel([0, 1], [(0, 1, Section(EARTH, Z_CC))], zone_earth([0, 1], {1: 5}, {0: 1})).solve().voltages
     assert abs(voltages[1][1]) == pytest.approx(5)
     assert abs(voltages[1][0]) == pytest.approx(1)
 
@@ -364,36 +365,37 @@ def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     # TT grid: its neutral earth is not on the exposed parts. Without a PE
     # the source node reaches no earth; the board has its own electrode.
     net = _network([(1, 2, new('element_line_cable', cpe='None'))], system='TT')
-    r_a = returnpath.electrode_resistances(net, F, RHO)
+    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[1] is None and r_a[2] == pytest.approx(10)
     # With a PE the source node reaches the board electrode through the PE
     cable = new('element_line_cable', cpe=pe, cpe_cross_section=16)
     z_ss = cable.return_path_section(F, RHO, 'min').z_ss
     net = _network([(1, 2, cable)], system='TT')
-    r_a = returnpath.electrode_resistances(net, F, RHO)
+    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[1] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
     # A second electrode at the source node, 40 Ohm: the board sees it
     # through the PE, so it counts less than in plain parallel
     net.base_elements[('0', 'b3')] = _busbar(net.project.earth_networks, 40)
     net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
     net.build_graph_model()   # the lookups are remembered per graph
-    r_a = returnpath.electrode_resistances(net, F, RHO)
+    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))
     assert r_a[2] > 1/(1/10 + 1/40)
     # TN: the PE starts at the solidly earthed neutral
     net = _network([(1, 2, cable)], system='TN-S')
-    r_a = returnpath.electrode_resistances(net, F, RHO)
+    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss)))
 
 
 def test_return_impedances_ignore_parts_without_earth():
     sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
     nodes = [0, 1, 2, 3]
-    result = returnpath.return_impedances(nodes, [(0, 1, sec), (2, 3, Section(ZERO))], zone_earth(nodes, {1: 5}, {}))
+    result = returnpath.ZoneModel(nodes, [(0, 1, sec), (2, 3, Section(ZERO))],
+                                  zone_earth(nodes, {1: 5}, {})).return_impedances()
     assert result[0] == pytest.approx(abs(5 + sec.z_ss)) and result[1] == pytest.approx(5)
     assert result[2] is None and result[3] is None
     # An ideal earth is 0
-    assert returnpath.return_impedances([0, 1], [(0, 1, sec)], zone_earth([0, 1], {0: 0}, {}))[0] == 0
+    assert returnpath.ZoneModel([0, 1], [(0, 1, sec)], zone_earth([0, 1], {0: 0}, {})).return_impedances()[0] == 0
 
 
 def test_return_impedances_leave_out_an_unbonded_neutral():
@@ -401,7 +403,7 @@ def test_return_impedances_leave_out_an_unbonded_neutral():
     # end of a PE: RB is not on the exposed parts
     sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
     earth = zone_earth([0, 1], {1: 20}, {0: 3}, {0})
-    result = returnpath.return_impedances([0, 1], [(0, 1, sec)], earth)
+    result = returnpath.ZoneModel([0, 1], [(0, 1, sec)], earth).return_impedances()
     assert result[1] == pytest.approx(20) and result[0] == pytest.approx(abs(20 + sec.z_ss))
 
 
@@ -474,13 +476,13 @@ def test_bus_trunking_earth_return_follows_the_project_resistivity():
 
 def test_bus_trunking_with_pe_connected_shares_the_fault_with_the_ground():
     # PHASE (no dimensions): the PE has no drop of its own, no earth current
-    joined = solve_zone([0, 1], [(0, 1, _trunking().return_path_section(F, RHO))],
-                        zone_earth([0, 1], {1: 10}, {0: 1}))
+    joined = ZoneModel([0, 1], [(0, 1, _trunking().return_path_section(F, RHO))],
+                       zone_earth([0, 1], {1: 10}, {0: 1})).solve()
     assert abs(joined.voltages[1][1]) == pytest.approx(0, abs=1e-12)
     # COUPLED: the board earth rises by about the PE drop shared with RA + RB
     bus = _trunking(width_mm=130, height_mm=130)
     section = bus.return_path_section(F, RHO)
-    coupled_ = solve_zone([0, 1], [(0, 1, section)], zone_earth([0, 1], {1: 10}, {0: 1}))
+    coupled_ = ZoneModel([0, 1], [(0, 1, section)], zone_earth([0, 1], {1: 10}, {0: 1})).solve()
     i_earth = (section.z_ss - section.z_cs)/(section.z_ss + 11)
     assert abs(coupled_.voltages[1][1]) == pytest.approx(abs(i_earth)*10, rel=1e-9)
     assert coupled_.dz[1] == pytest.approx(0, abs=1e-3*abs(section.z_loop))
@@ -596,7 +598,7 @@ def test_generic_line_return_at_one_end_keeps_its_metallic_loop():
 def test_generic_line_with_return_connected_shares_the_fault_with_the_ground():
     line = _line(return_distance_mm=100)
     section = line.return_path_section(F, RHO)
-    result = solve_zone([0, 1], [(0, 1, section)], zone_earth([0, 1], {1: 10}, {0: 1}))
+    result = ZoneModel([0, 1], [(0, 1, section)], zone_earth([0, 1], {1: 10}, {0: 1})).solve()
     i_earth = (section.z_ss - section.z_cs)/(section.z_ss + 11)
     assert abs(result.voltages[1][1]) == pytest.approx(abs(i_earth)*10, rel=1e-9)
 
@@ -622,12 +624,12 @@ def test_earth_link_puts_two_electrodes_in_parallel_through_its_impedance():
     earth = zone_earth([0, 1], {1: 10}, {0: 5}, {0})
     linked = _with_links(earth, ('E:1', 'X', 2, 20))
     sec = Section(EARTH, Z_CC)
-    assert returnpath.return_impedances([0, 1], [(0, 1, sec)], linked)[1] == pytest.approx(1/(1/10 + 1/22))
+    assert returnpath.ZoneModel([0, 1], [(0, 1, sec)], linked).return_impedances()[1] == pytest.approx(1/(1/10 + 1/22))
     # The fault loop: RA || (link + 20) in series with RB
-    result = solve_zone([0, 1], [(0, 1, sec)], linked)
+    result = ZoneModel([0, 1], [(0, 1, sec)], linked).solve()
     assert result.dz[1] == pytest.approx(5 + 1/(1/10 + 1/22))
     # Without the link: RA + RB
-    assert solve_zone([0, 1], [(0, 1, sec)], earth).dz[1] == pytest.approx(15)
+    assert ZoneModel([0, 1], [(0, 1, sec)], earth).solve().dz[1] == pytest.approx(15)
 
 
 def test_earth_link_to_an_ideal_network_and_with_reactance():
@@ -635,7 +637,7 @@ def test_earth_link_to_an_ideal_network_and_with_reactance():
     sec = Section(EARTH, Z_CC)
     # A link to an ideal earth (0 V reference): RA || Z_link
     z = complex(1, 0.5)
-    result = solve_zone([0, 1], [(0, 1, sec)], _with_links(earth, ('E:1', 'G', z, 0)))
+    result = ZoneModel([0, 1], [(0, 1, sec)], _with_links(earth, ('E:1', 'G', z, 0))).solve()
     assert result.dz[1] == pytest.approx(5 + 1/(1/10 + 1/z))
 
 
@@ -644,7 +646,7 @@ def test_earth_link_from_a_board_electrode_to_the_source_neutral_earth():
     # conductor of 1 Ohm from RA to RB: the fault current at the board
     # returns through it in parallel with RA + RB through the ground
     earth = zone_earth([0, 1], {1: 50}, {0: 5}, {0})
-    result = solve_zone([0, 1], [(0, 1, Section(EARTH, Z_CC))], _with_links(earth, ('E:1', 'S:0', 1)))
+    result = ZoneModel([0, 1], [(0, 1, Section(EARTH, Z_CC))], _with_links(earth, ('E:1', 'S:0', 1))).solve()
     assert result.dz[1] == pytest.approx(1/(1/1 + 1/(50 + 5)))
 
 
@@ -658,7 +660,7 @@ def test_project_earth_links_join_zones_and_networks():
     net.project.earth_links = {'L1': earthnetworks.link_record(ra, rung, 2, 0)}
     model = returnpath.analysis_earth_model(net)
     assert rung in model.networks and [(l.a, l.b, l.z) for l in model.links] == [(ra, rung, 2)]
-    r_a = returnpath.electrode_resistances(net, F, RHO)
+    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(1/(1/10 + 1/22))
 
 

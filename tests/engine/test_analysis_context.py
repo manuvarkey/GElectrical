@@ -8,8 +8,10 @@ import networkx as nx
 import pytest
 
 from gelectrical import analysis, persistence, undo
+from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.protectionduty import NodeFaults, largest
+from gelectrical.model.returnpath import ReturnPathModel, model, zones
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODEL = os.path.join(ROOT, 'gelectrical', 'model')
@@ -17,18 +19,25 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # and the project are left out: they put the parts together.
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
-           'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck')
+           'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
+           'returnpath.sections', 'returnpath.solver', 'returnpath.zones', 'returnpath.model')
 
 
 def _imports(name):
     """Modules of ``gelectrical.model`` imported by a module, also inside its
-    functions"""
-    with open(os.path.join(MODEL, name + '.py'), encoding='utf-8') as fp:
+    functions. A module in a package is written as ``package.module``."""
+    path = os.path.join(MODEL, *name.split('.'))
+    is_package = os.path.isdir(path)
+    with open(os.path.join(path, '__init__.py') if is_package else path + '.py', encoding='utf-8') as fp:
         tree = ast.parse(fp.read())
+    # The package that ``from . import`` means: [] is gelectrical.model
+    package = name.split('.') if is_package else name.split('.')[:-1]
     found = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.level == 1:
-            found |= {node.module} if node.module else {alias.name for alias in node.names}
+        if isinstance(node, ast.ImportFrom) and 1 <= node.level <= len(package) + 1:
+            base = package[:len(package) + 1 - node.level]
+            names = [node.module] if node.module else [alias.name for alias in node.names]
+            found |= {'.'.join(base + [module]) for module in names}
     return found
 
 
@@ -40,6 +49,17 @@ def test_the_calculation_modules_do_not_import_each_other_in_a_circle():
     graph = _import_graph()
     assert set(graph) == set(MODULES)
     assert list(nx.simple_cycles(graph)) == []
+
+
+def test_the_modules_of_the_return_path_build_on_each_other():
+    # A section knows no zone, and the solver knows no network (ADR 0065 P3)
+    graph = _import_graph()
+    assert set(graph['returnpath']) >= {'returnpath.sections', 'returnpath.solver', 'returnpath.zones',
+                                        'returnpath.model'}
+    assert nx.descendants(graph, 'returnpath.sections') == set()
+    assert nx.descendants(graph, 'returnpath.solver') == {'returnpath.sections'}
+    assert nx.descendants(graph, 'returnpath.zones') == {'returnpath.sections', 'returnpath.solver', 'earthnetworks'}
+    assert 'returnpath' not in nx.descendants(graph, 'returnpath.model')
 
 
 def test_the_disconnection_rules_do_not_depend_on_selectivity_code():
@@ -68,6 +88,39 @@ def test_the_context_belongs_to_the_network_it_was_worked_out_for(analysed):
     # A network built again has no analysis yet
     analysed.setup_base_model()
     assert analysed.analysis is None
+
+
+@pytest.mark.parametrize('name, node_sets', [('tests/projects/cov_multisheet', None), ('sample_files/sample', 2)])
+def test_one_return_path_model_serves_the_whole_run(monkeypatch, name, node_sets):
+    zones_built, earth_models = [], []
+    earth_zones, earth_model = zones.earth_zones, zones.analysis_earth_model
+    monkeypatch.setattr(zones, 'earth_zones', lambda network, nodes: (
+        zones_built.append(frozenset(nodes)) or earth_zones(network, nodes)))
+    monkeypatch.setattr(model, 'analysis_earth_model', lambda *args: (
+        earth_models.append(args) or earth_model(*args)))
+    project = ProjectModel(stack=undo.Stack())
+    persistence.load_project(project, os.path.join(ROOT, *name.split('/')) + '.gepro')
+    analysis.run_analysis(project)
+    analysis.run_rules_check(project)
+    project.analysis.earthing.network_potentials()
+    context = project.analysis
+    assert context.return_path is project.powermodel.return_path is context.earthing.return_path
+    # The zones are built once for each set of nodes, and the earth networks once
+    assert len(zones_built) == len(set(zones_built)) and len(earth_models) == 1
+    # In "sample" the nodes with a voltage are not all nodes
+    assert node_sets is None or len(zones_built) == node_sets
+
+
+def test_a_return_path_model_of_other_settings_is_not_shared(analysed):
+    settings = analysed.get_project_fields(full=True)
+    analysed.setup_base_model()
+    network = analysed.networkmodel
+    same = EarthingModel(network, settings).return_path
+    assert EarthingModel(network, settings, return_path=same).return_path is same
+    other = ReturnPathModel(network, same.f_hz, same.rho_ohm_m + 1, same.default_system)
+    assert EarthingModel(network, settings, return_path=other).return_path is not other
+    # The power model of the last run belongs to the network before this one
+    assert EarthingModel(network, settings, return_path=analysed.powermodel.return_path).return_path.network is network
 
 
 def test_the_rules_check_runs_without_an_analysis():
