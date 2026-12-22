@@ -3824,8 +3824,10 @@ Dyn transformer from an 11 kV device:
 The new times were checked by hand from the node results, the voltage ratio,
 1/√3 and the device curves. The text *Disconnection time from* names the
 deciding fault and what the device sees of it, where a transformer lies
-between. **The baseline is not updated: it awaits owner approval.**
+between. Baseline updated (owner approved 2026-12-22): only the moved values
+of these two projects.
 
 Checks (whole suite): 1315 passed, 16 skipped, 24 xfailed, 7 failed. The seven
-are the baseline and report comparisons of `sample` and `cov_multisheet`.
+were the baseline and report comparisons of `sample` and `cov_multisheet`,
+which pass after the baseline update.
 Frontend checks and the sidecar bundle were not run.

@@ -3860,10 +3860,10 @@ Q: [0.0006 | μ: 0.0017 | 0.003]
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A
 | 6
 | Disconnection time
-| 48.137 s
+| 135.081 s
 | 7
 | Disconnection time from
-| Ik min 6.026 kA, cleared by Q0
+| L-G fault 7.082 kA (0.154 kA at Q0), cleared by Q0
 X12 - Load 3ph
 | Sl.No.
 | Description

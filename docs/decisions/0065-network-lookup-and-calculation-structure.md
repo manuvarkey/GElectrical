@@ -530,7 +530,7 @@ changes. None is part of P1 to P10; each is a change of its own.
 | | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. *Implemented and baseline updated 2026-12-22, owner approved.* Only a contactor without a curve is passed over (`devices_above(ekey, CLEARING)`); a breaker or fuse without a curve still fails, as its curve is missing data. Moves P-02 and V-03 of `cov_advanced` M9 to Passed; no other verdict moves |
-| D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). *Implemented 2026-12-22 ([as built](#d2-as-built)), baseline update awaits owner approval.* Circuits moved: `sample` W5 and `cov_multisheet` X1 |
+| D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). *Implemented 2026-12-22 ([as built](#d2-as-built)), baseline updated, owner approved.* Circuits moved: `sample` W5 and `cov_multisheet` X1 |
 | D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5a | Fault at the grid bus by the return path model (C63)? | **Agreed 2026-12-21**, after stage 4. See [D5](#d5-one-return-path-model-for-every-earth-fault) |

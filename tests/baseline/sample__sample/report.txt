@@ -3263,10 +3263,10 @@ Pc: [0.011 | μ: 0.0179 | 0.0264]
 | TN, distribution circuit, In 80 A: distribution time
 | 20
 | Disconnection time
-| 1.775 s
+| 41.474 s
 | 21
 | Disconnection time from
-| Ik min 12.925 kA, cleared by Q1
+| L-G fault 13.753 kA (0.300 kA at Q1), cleared by Q1
 X1 - Load 3ph
 | Sl.No.
 | Description
