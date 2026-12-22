@@ -17,7 +17,7 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # and the project are left out: they put the parts together.
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
-           'analysiscontext', 'earthingrules', 'rulescheck')
+           'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck')
 
 
 def _imports(name):
@@ -32,9 +32,22 @@ def _imports(name):
     return found
 
 
+def _import_graph():
+    return nx.DiGraph((name, other) for name in MODULES for other in _imports(name) if other in MODULES)
+
+
 def test_the_calculation_modules_do_not_import_each_other_in_a_circle():
-    graph = nx.DiGraph((name, other) for name in MODULES for other in _imports(name) if other in MODULES)
+    graph = _import_graph()
+    assert set(graph) == set(MODULES)
     assert list(nx.simple_cycles(graph)) == []
+
+
+def test_the_disconnection_rules_do_not_depend_on_selectivity_code():
+    # Not through another module either (ADR 0065 P10)
+    graph = _import_graph()
+    for name in ('disconnection', 'faultzones', 'letthrough'):
+        assert 'selectivity' not in nx.descendants(graph, name)
+    assert 'selectivity' not in graph['rulescheck']
 
 
 @pytest.fixture(scope='module')

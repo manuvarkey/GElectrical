@@ -12,8 +12,12 @@ import pytest
 
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import protectionresults
+from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.earthing import EarthingModel
-from gelectrical.model.selectivity import ProtectionData
+from gelectrical.model.faultzones import FaultZones
+from gelectrical.model.letthrough import LetThrough
+from gelectrical.model.selectivity import Selectivity
 
 from .test_earthing import new, project_settings
 from .test_network_lookup import network
@@ -24,11 +28,13 @@ ENERGY = {'in_a': [16], 'un_kv': None, 'i2t': [[1, 1e4], [10, 1e5]]}
 
 def parts(net, nodes, earthing=None, it_faults=None):
     """The questions of these tests"""
-    data = ProtectionData(net.model, nodes, earthing, it_faults)
+    zones, lines = FaultZones(net.model, nodes, earthing), LetThrough(net.model, nodes)
+    pairs = Selectivity(net.model, nodes, earthing.frequency_hz if earthing is not None else 50)
+    disconnection = Disconnection(net.model, zones, earthing, it_faults)
     return SimpleNamespace(
-        ik_min=data.fault_zones.ik_min, node_min_faults=data.fault_zones.node_min_faults, selectivity=data.selectivity,
-        let_through=data.lines.values, faults=data.disconnection.faults, time=data.disconnection.time,
-        trip=data.disconnection.trip_check, write=data.write_results)
+        ik_min=zones.ik_min, node_min_faults=zones.node_min_faults, selectivity=pairs.result, let_through=lines.values,
+        faults=disconnection.faults, time=disconnection.time, trip=disconnection.trip_check,
+        write=lambda: protectionresults.write_element_results(net.model, zones, pairs, disconnection, lines))
 
 
 def earthing_of(net, **settings):

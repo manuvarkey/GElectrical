@@ -293,7 +293,7 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
     from gelectrical.model.protectionduty import device_model
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
-    disconnection = network.project.analysis.protection.disconnection
+    disconnection = network.project.analysis.disconnection
     for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
         res = network.base_elements[refs[line]].res_fields
         ((fault,),) = disconnection.faults(refs[line]).values()

@@ -376,8 +376,6 @@ def rules_check(context, sim_settings, rules_settings, rules):
 
     # Earthing values of each element (``g`` in the expressions)
     earthing_data = earthingrules.RuleData(context)
-    # Let-through values and what the devices see of the faults (ADR 0059)
-    protection_data = context.protection
 
     def check_rule(rule, eid, element, g, p):
         """Result of one rule for one element: True (passed), False (failed)
@@ -422,7 +420,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
                             e = Element(arg_element)
                             variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
                             if arg[0] == 'clearing_device':
-                                variables['d'] = disconnection.DeviceView(protection_data.disconnection, eid, arg_key)
+                                variables['d'] = disconnection.DeviceView(context.disconnection, eid, arg_key)
                             args_eval_sub.append(eval_(expr, variables))
                         args_eval.append(args_eval_sub)
                     else:
@@ -483,7 +481,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
 
     for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
-        p = protection_data.lines.view(eid)
+        p = context.let_through.view(eid)
         for rule_caption, rule in rules.items():
             try:
                 passed = check_rule(rule, eid, element, g, p)

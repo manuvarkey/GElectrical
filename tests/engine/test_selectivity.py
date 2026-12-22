@@ -19,7 +19,7 @@ from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.protectionduty import largest, node_faults
-from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
+from gelectrical.model.selectivity import Device, Selectivity, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
 
@@ -310,10 +310,13 @@ def _radial_mcbs(down_block=None, w2_xsec=None):
     return net, k, nodes
 
 
+def _write_results(net, nodes):
+    AnalysisContext(net.model, node_results=nodes).write_protection_results()
+
+
 def test_network_pair_gets_selectivity_results():
     net, k, nodes = _radial_mcbs()
-    data = ProtectionData(net.model, nodes)
-    data.write_results()
+    _write_results(net, nodes)
     res = net.model.base_elements[k['Q2']].res_fields
     assert res['sel_result']['value'] in ('Total', 'Partial', 'Not selective')
     assert res['sel_method']['value'] == 'Curves'
@@ -342,10 +345,10 @@ def test_search_goes_past_a_switch_without_curves():
         elements[k[key]].res_fields = {'vn_kv': fields.get_field_dict('float', 'Vn', 'kV', 0.415)}
     nodes = {gnode: {code: {'value': value} for code, value in (
         ('vn_kv', 0.415), ('ikss_ka_3ph_max', 6), ('ikss_ka_1ph_max', 5))} for gnode in (2, 3, 4, 5)}
-    data = ProtectionData(net.model, nodes)
-    assert data.selectivity(k['Q2']).upstream == k['Q1']
+    data = Selectivity(net.model, nodes)
+    assert data.result(k['Q2']).upstream == k['Q1']
     # The contactor itself does not clear a fault: no result
-    assert data.selectivity(k['K1']) is None
+    assert data.result(k['K1']) is None
 
 
 def test_line_let_through_from_the_upstream_device():
@@ -363,7 +366,7 @@ def test_line_let_through_from_the_upstream_device():
     assert view.get('lt_i2t') == pytest.approx(60000)
     # W1 is fed by Q1, a breaker without data: curves alone
     assert data.values(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
     assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'
 
@@ -378,7 +381,7 @@ def test_rules_have_the_new_names_and_levels():
 
 def test_rules_read_the_results():
     net, k, nodes = _radial_mcbs()
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     q2 = net.model.base_elements[k['Q2']]
     rules = {caption: rulescheck.electrical_rules[caption]
              for caption in (rulescheck.SELECTIVITY, rulescheck.PARTIAL_SELECTIVITY)}
@@ -469,7 +472,7 @@ def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, f
 def test_coordination_view_marks_is():
     from gelectrical.model import coordination
     net, k, nodes = _radial_mcbs()
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     q1, q2 = net.model.base_elements[k['Q1']], net.model.base_elements[k['Q2']]
     graphs = coordination.coordination_dataset([q1, q2], 5, voltages=[0.415, 0.415])
     marks = [item for item in graphs['line']['items'] if item['role'] == coordination.ROLE_SELECTIVITY]
@@ -999,7 +1002,7 @@ def test_ik_max_and_ik_min_of_each_device():
     assert data.ik_min(k['Q2']) == pytest.approx(1.0)
     # Q1's zone ends at Q2: nodes 3 and 4, lowest 0.5 x 6 = 3.0 kA
     assert data.ik_min(k['Q1']) == pytest.approx(3.0)
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     res = net.model.base_elements[k['Q2']].res_fields
     assert res['ik_max_ka']['value'] == pytest.approx(6) and res['ik_min_ka']['value'] == pytest.approx(1.0)
     assert res['ik_max_ka']['tooltip'] and res['ik_min_ka']['tooltip'] != res['ik_max_ka']['tooltip']

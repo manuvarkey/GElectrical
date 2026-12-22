@@ -1,49 +1,31 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Short-circuit selectivity and let-through checks (ADR 0059).
+"""Short-circuit selectivity of two protection devices (ADR 0059).
 
-Two checks use the maker's short-circuit data of each device
-(``model/shortcircuitdata.py``) and nothing else:
+:func:`selectivity_limit` compares a device with the one above it. It finds
+the selectivity limit Is, says whether selectivity is total or partial, and
+names the method that found Is. It uses the trip curves and the maker's
+short-circuit data (``model/shortcircuitdata.py``) and nothing else, and is
+the one place that decides Is, so that maker selectivity tables can later be
+looked up in front of it.
 
-- **Selectivity.** For each protection device and the nearest protection
-  device above it, :func:`selectivity_limit` finds the selectivity limit
-  Is, says whether selectivity is total or partial, and names the method
-  that found Is. It is the one place that decides Is, so that maker
-  selectivity tables can later be looked up in front of it.
-- **Let-through.** The energy (I²t) a current-limiting device lets through
-  for the largest fault at the start of a line is compared with what the
-  conductors withstand (k²S², or Icw² × 1 s for bus trunking), and the
-  cut-off peak is used for the bus trunking peak check.
-- **Fault currents of each device** (addendum A2). Ik max is the largest
-  fault at the device's terminals; Ik min the lowest fault in the zone it
-  protects, for the earthing at each node. Selectivity uses Ik max, the
-  disconnection time rules Ik min.
-
-Every let-through value is limited to the prospective value of the fault
-(addendum A1): I²t to Ik² × 0.01 s, the peak to kappa × sqrt 2 × Ik with
-kappa of the short-circuit result at the node.
+:class:`Selectivity` finds the pairs of a network: each protection device
+with the nearest one above it that has a trip curve (``topology.LINE_CURVE``).
+A device without a curve is passed over here, but not by the let-through and
+disconnection checks (ADR 0065, F2).
 
 All currents are in A unless the name says kA. Values of two devices on
 both sides of a transformer are referred to one voltage: a current by the
 voltage ratio, I²t by its square, and an L-G fault also by the share of the
 fault current the HV side carries (1/sqrt(3) for Dyn, see
 :class:`protectionduty.FaultCurrent`).
-
-:class:`ProtectionData` works the values out for a whole network: the
-analysis writes them as element results, and the rules check reads them as
-``p`` in its rule expressions.
 """
 
 import math
 from dataclasses import dataclass
 from typing import Optional
 
-from ..core import constants
-from ..core.fields import get_field_dict
-from .disconnection import Disconnection
-from .faultzones import FaultZones
-from .letthrough import LetThrough
 from .protectionduty import NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults, refer, result_value
 from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC, device_sc_data
 from .topology import LINE_CURVE
@@ -68,31 +50,6 @@ RESULT_PARTIAL = 'Partial'
 RESULT_NONE = 'Not selective'
 _SEVERITY = {RESULT_TOTAL: 0, RESULT_PARTIAL: 1, RESULT_NONE: 2}
 
-TOOLTIP_IS = 'Largest fault current at which this device opens and the upstream device stays closed.'
-TOOLTIP_METHOD = ('How Is was found: from the trip curves, the let-through energy (I²t), the cut-off peak,'
-                  ' or the short-time withstand (Icw) of the upstream device.')
-TOOLTIP_RESULT = ('Selectivity with the upstream device for the largest fault after this device:'
-                  ' total when Is is at least that fault current, otherwise partial.')
-TOOLTIP_I2T_3PH = ('Energy (I²t) the upstream device lets through for the largest three phase fault'
-                   ' at the start of the line.')
-TOOLTIP_I2T_1PH = ('Energy (I²t) the upstream device lets through for the largest line to ground fault'
-                   ' at the start of the line.')
-TOOLTIP_K2S2_PH = 'Energy (k²S²) the phase conductors withstand.'
-TOOLTIP_ICW2_PH = 'Energy (Icw² × 1 s) the bus trunking withstands.'
-TOOLTIP_K2S2_PE = 'Energy (k²S²) the protective conductor withstands.'
-TOOLTIP_LT_NOTE = 'Let-through chart of the upstream device used for a voltage below the system voltage.'
-TOOLTIP_IP_CUT = ('Peak current the upstream device lets through for the largest three phase fault'
-                  ' at the start of the bus trunking.')
-TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase or line to earth,'
-                  ' maximum case.')
-# Disconnection time of a line or load (ADR 0064): the time that rules P-01
-# and P-02 compare with the disconnection time limit
-TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the lowest earth fault in this circuit '
-                     '(Ik min), compared with the disconnection time limit.')
-TOOLTIP_DISC_TIME_FROM = 'Which fault current and which protective device give the disconnection time.'
-TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
-                  ' protection device: line to line or line to earth, whichever can occur with the earthing,'
-                  ' minimum case.')
 
 @dataclass
 class Device:
@@ -282,42 +239,19 @@ def combine(results):
 
 # Network values
 
-class ProtectionData:
-    """Selectivity and let-through values of a network.
+class Selectivity:
+    """Selectivity of the protection devices of a network with the devices
+    above them.
 
-    ``node_results`` is ``{gnode: result fields}`` of the analysis,
-    ``earthing`` its earthing model and ``it_faults`` its
-    :class:`itfaults.ItFaults` (None: not known). Values are worked out on
-    first use; :meth:`write_results` adds them to the elements as results."""
+    ``node_results`` is ``{gnode: result fields}`` of the analysis.
+    ``frequency_hz`` is the grid frequency, for the pre-arcing I²t derived
+    from a cut-off chart. Values are worked out on first use."""
 
-    def __init__(self, network, node_results, earthing=None, it_faults=None):
+    def __init__(self, network, node_results, frequency_hz=50):
         self.network = network
-        self.earthing = earthing
-        self.it_faults = it_faults
-        self.node_results = node_results or {}
-        self.cache = dict()
-        self.fault_zones = FaultZones(network, self.node_results, earthing)
-        self.lines = LetThrough(network, self.node_results)
-        self.disconnection = Disconnection(network, self.fault_zones, earthing, it_faults)
-
-    @classmethod
-    def from_node_elements(cls, network, earthing=None, it_faults=None):
-        """Data from the node elements' results (rules check after an
-        analysis)"""
-        node_elements = getattr(network, 'node_elements', None) or {}
-        node_results = {gnode: element.res_fields for (_k1, gnode), element in node_elements.items()
-                        if element.res_fields}
-        return cls(network, node_results, earthing, it_faults)
-
-    # Step 1: the nodes and devices of an element
-
-    @property
-    def topology(self):
-        return self.network.topology
-
-    @property
-    def frequency_hz(self):
-        return getattr(self.earthing, 'frequency_hz', None) or 50
+        self.node_results = node_results
+        self.frequency_hz = frequency_hz
+        self._results = dict()
 
     def _device(self, element):
         vn_kv = result_value(element.res_fields, 'vn_kv')
@@ -326,19 +260,17 @@ class ProtectionData:
         return Device(getattr(element, 'line_protection_model', None), sc,
                       element.code == 'element_fuse', isc*1000)
 
-    # Step 2: selectivity
-
-    def selectivity(self, ekey):
+    def result(self, ekey):
         """``SelectivityResult`` of a protection device with its nearest
         upstream device (the worst of several), or None"""
-        key = ('sel', ekey)
         if not self.node_results:
             return None
-        if key not in self.cache:
-            self.cache[key] = self._selectivity(ekey)
-        return self.cache[key]
+        if ekey not in self._results:
+            self._results[ekey] = self._work_out(ekey)
+        return self._results[ekey]
 
-    def _selectivity(self, ekey):
+    def _work_out(self, ekey):
+        topology = self.network.topology
         element = self.network.base_elements[ekey]
         # Step 1: Ik max at the terminals of the device, as three phase and
         # L-G parts (they are referred differently across a transformer)
@@ -351,11 +283,11 @@ class ProtectionData:
             return None
         down = self._device(element)
         results = []
-        for up_key, up_element in sorted(self.topology.devices_above(ekey, LINE_CURVE).items()):
+        for up_key, up_element in sorted(topology.devices_above(ekey, LINE_CURVE).items()):
             up = self._device(up_element)
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
-            share = earth_fault_at(self.topology, ekey, up_key).share
+            share = earth_fault_at(topology, ekey, up_key).share
             if abs(ratio - 1) < 1e-9 and share == 1:
                 cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
             else:
@@ -369,62 +301,3 @@ class ProtectionData:
                         result.upstream = up_key
                     results.append(result)
         return combine(results)
-
-    # Step 5: results
-
-    def write_results(self):
-        """Add the selectivity, fault current and let-through results to the
-        elements"""
-        for ekey, element in self.network.base_elements.items():
-            if element.code in constants.PROTECTION_ELEMENT_CODES:
-                ik_max, ik_min = self.fault_zones.ik_max(ekey), self.fault_zones.ik_min(ekey)
-                if ik_max is not None:
-                    element.res_fields['ik_max_ka'] = get_field_dict(
-                        'float', 'Ik max', 'kA', ik_max, decimal=2, tooltip=TOOLTIP_IK_MAX)
-                if ik_min is not None:
-                    element.res_fields['ik_min_ka'] = get_field_dict(
-                        'float', 'Ik min', 'kA', ik_min, decimal=2, tooltip=TOOLTIP_IK_MIN)
-                result = self.selectivity(ekey)
-                if result is not None:
-                    method = result.method if not result.note else '%s, %s' % (result.method, result.note)
-                    element.res_fields['sel_is_ka'] = get_field_dict(
-                        'float', 'Is', 'kA', result.is_a/1000, decimal=2, tooltip=TOOLTIP_IS)
-                    element.res_fields['sel_method'] = get_field_dict(
-                        'str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
-                    element.res_fields['sel_result'] = get_field_dict(
-                        'str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
-            if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
-                    and 'disc_time_limit' in element.res_fields:
-                result = self.disconnection.time(ekey)
-                if result is not None:
-                    t_s, basis = result
-                    if t_s is not None:
-                        element.res_fields['disc_time'] = get_field_dict(
-                            'float', 'Disconnection time', 's', t_s, decimal=3, tooltip=TOOLTIP_DISC_TIME)
-                    element.res_fields['disc_time_from'] = get_field_dict(
-                        'str', 'Disconnection time from', '', basis, tooltip=TOOLTIP_DISC_TIME_FROM)
-            if element.code in constants.LINE_ELEMENT_CODES:
-                values = self.lines.values(ekey)
-                if values is None:
-                    continue
-                res = element.res_fields
-                bus = element.code == 'element_line_bus'
-                if values.get('i2t_3ph') is not None:
-                    res['i2t_lt_3ph'] = get_field_dict('float', 'I²t let-through 3ph', 'A²s', values['i2t_3ph'],
-                                                       decimal=0, tooltip=TOOLTIP_I2T_3PH)
-                if values.get('i2t_1ph') is not None:
-                    res['i2t_lt_1ph'] = get_field_dict('float', 'I²t let-through L-G', 'A²s', values['i2t_1ph'],
-                                                       decimal=0, tooltip=TOOLTIP_I2T_1PH)
-                if values.get('k2s2_phase') is not None:
-                    res['k2s2_ph'] = get_field_dict('float', 'Icw² t' if bus else 'k²S² phase', 'A²s',
-                                                    values['k2s2_phase'], decimal=0,
-                                                    tooltip=TOOLTIP_ICW2_PH if bus else TOOLTIP_K2S2_PH)
-                if values.get('k2s2_pe') is not None:
-                    res['k2s2_pe'] = get_field_dict('float', 'k²S² CPE', 'A²s', values['k2s2_pe'],
-                                                    decimal=0, tooltip=TOOLTIP_K2S2_PE)
-                if values.get('ip_cut') is not None:
-                    res['ip_cut_ka'] = get_field_dict('float', 'Ip cut-off', 'kA', values['ip_cut']/1000,
-                                                      decimal=2, tooltip=TOOLTIP_IP_CUT)
-                if values.get('note'):
-                    res['lt_note'] = get_field_dict('str', 'Let-through chart', '', values['note'],
-                                                    tooltip=TOOLTIP_LT_NOTE)
