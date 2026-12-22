@@ -3871,3 +3871,33 @@ change, and the baseline is untouched.
   skipped, 24 xfailed, 0 failed.
 - No frontend, protocol or file format change; the frontend checks and the
   sidecar bundle were not run.
+
+## 2026-12-22 — Fault zones, let-through, selectivity and disconnection (ADR 0065 stage 3, branch `claude/adr-0065-stage-3-a68a79`)
+
+`ProtectionData` is split into `FaultZones`, `LetThrough`, `Selectivity` and
+`Disconnection`, held by `AnalysisContext`; `protectionresults.py` writes
+their results. No result was meant to change, and the baseline is untouched.
+
+- New tests, passed on the old code first: `tests/engine/test_protection_parts.py`
+  (13: the device each part uses, borders of the Ik min zones, fault onto a
+  conductor joined at one end, texts of the disconnection time, trip check,
+  grid frequency in selectivity, order of the result fields).
+- Capture of the 21 projects before and after, all runs, on Windows: all 817
+  files byte-identical.
+- After each step, a second snapshot of what the capture does not hold,
+  byte-identical each time: Ik max, Ik min, lowest faults of each node,
+  selectivity, let-through, disconnection faults and times, the values the
+  rules read as `p` and `d`, all result fields in order with their captions
+  and tooltips, rule messages, and the selectivity table of the report. At 50
+  and 60 Hz; `cov_impedance`, `cov_trafo3w`, `cov_xward`, `edge/empty` and
+  `edge/islanded` stop before the results, on the old code too.
+- The same questions with random values (fault currents, voltages, missing
+  curves and results, let-through data, faults onto return conductors), 20
+  rounds on each of the 21 networks: identical. A change of one part in 10⁹ in
+  one fault current, made on purpose in a copy, was found by the snapshot.
+- `tests/engine/test_analysis_context.py`: the new modules are in the import
+  circle test, and disconnection does not reach the selectivity code.
+- Whole suite with the untouched baseline, run in four parts: 1354 passed, 17
+  skipped, 24 xfailed, 0 failed.
+- No frontend, protocol or file format change; the frontend checks and the
+  sidecar bundle were not run.
