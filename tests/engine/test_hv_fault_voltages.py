@@ -11,11 +11,20 @@ import pytest
 
 from gelectrical import analysis, persistence, undo
 from gelectrical.model.project import ProjectModel
+from gelectrical.model.hvfaultchecks import Check, worst
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PROJECTS = [os.path.join(ROOT, 'sample_files', 'sample.gepro')] + [
     os.path.join(ROOT, 'tests', 'projects', name + '.gepro')
     for name in ('cov_earth_cases', 'cov_earth_faults', 'cov_earth_topology', 'cov_earthing', 'cov_multisheet')]
+
+
+def test_the_smallest_margin_counts_and_the_first_on_a_tie():
+    slow, fast = Check(150, 100, 5, 'slow'), Check(400, 600, 0.1, 'fast')
+    assert (slow.margin, fast.margin) == (-50, 200)
+    assert worst([fast, slow]) is slow
+    first, second = Check(10, 80, 5, 'first'), Check(20, 90, 5, 'second')
+    assert worst([first, second]) is first and worst([second, first]) is second
 
 
 def _verdicts(messages, rule_id):

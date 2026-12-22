@@ -48,7 +48,7 @@ from collections import namedtuple
 from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
-from .hvfaultchecks import board_checks, hv_earth_checks
+from .hvfaultchecks import HvFaultStudy
 from .protectionduty import CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, FaultCurrent, carried_to, clearing_time, fault_of
 from .topology import CLEARING, RCD
 
@@ -145,6 +145,7 @@ class EarthingModel:
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
         self._node_voltage = None  # function gnode -> kV, set by update_results
+        self.hv_faults = None  # HvFaultStudy, set by update_results
 
         self.resolve()
 
@@ -608,7 +609,7 @@ class EarthingModel:
             # exposed parts. Only where it has none (a source neutral earthed
             # alone) is it the voltage of the neutral's network.
             connections = model.at_node(gnode, returnpath.BODY) or model.at_node(gnode, returnpath.NEUTRAL)
-            epr = max(result['epr_v'] or 0.0, result['epr_received_v'] or 0.0)
+            epr = returnpath.highest_epr(result)
             # Step 2: keep the highest value of each listed network. A grid's
             # neutral earth is on a copy of its network (C20): it counts for
             # the listed network it stands for.
@@ -750,6 +751,7 @@ class EarthingModel:
         Returns ``{ekey: limit_s}`` of the lines and loads."""
         net = self.network
         self._node_voltage = node_voltage
+        self.hv_faults = HvFaultStudy(self)
         limits = dict()
 
         # Step 1: system of every element, time limit of lines and loads
@@ -823,14 +825,14 @@ class EarthingModel:
                                                               tooltip=tooltips[1]))
 
         # Step 1: UE permissible on the HV nodes that show UE
-        for gnode, (check, _ekey) in hv_earth_checks(self).items():
+        for gnode, (check, _ekey) in self.hv_faults.hv_earths.items():
             ekeys = busbars.get(gnode, [])
             put(gnode, ekeys, 'ue_limit_v',
                 get_field_dict('float', 'UE permissible', 'V', check.limit, decimal=0, tooltip=TOOLTIP_UE_LIMIT))
             put_time(gnode, ekeys, 'ue_limit', 'UE permissible', check, (TOOLTIP_TF_UE, TOOLTIP_TF_UE_BASIS))
         # Step 2: the LV busbars and the LV nodes in the substation: U1
         # inside the substation, Uf, UTp and U2 elsewhere
-        for ekey, gnode, inside, uf, us in board_checks(self):
+        for ekey, gnode, inside, uf, us in self.hv_faults.boards:
             ekeys = busbars.get(gnode, [ekey] if ekey is not None else [])
             if inside:
                 put(gnode, ekeys, 'u1_v', get_field_dict('float', 'U1', 'V', us.value, decimal=0,

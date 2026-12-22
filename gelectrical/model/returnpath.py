@@ -1072,6 +1072,12 @@ def earth_potentials(corrections, fault_ka):
     return results
 
 
+def highest_epr(result):
+    """The highest earth potential rise (V) in an entry of
+    :func:`earth_potentials`: for a fault at the node or at another one"""
+    return max(result['epr_v'] or 0.0, result['epr_received_v'] or 0.0)
+
+
 # IT second fault (ADR 0039)
 
 def metallic_groups(nodes, branches):

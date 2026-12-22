@@ -41,7 +41,7 @@ import logging
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
-from .hvfaultchecks import board_checks, hv_earth_checks, substation_sources
+from .hvfaultchecks import HvFaultStudy
 from .protectionduty import is_rcd, operating_current
 from .ruleinfo import RuleInfo
 from .topology import CLEARING
@@ -159,16 +159,16 @@ E11_NV: ('False',
          ('constant', 0)),
 # Earth potential rise: (voltage, permissible limit)
 E14: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *SOURCE_CODES), 'g.epr_e14 is not None', 'all'),
-      ('self', 'g.epr_e14')),
+      (('element_busbar', *SOURCE_CODES), 'g.ue_check is not None', 'all'),
+      ('self', 'g.ue_check')),
 E15: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.epr_e15 is not None', 'all'),
-      ('self', 'g.epr_e15')),
+      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.uf_check is not None', 'all'),
+      ('self', 'g.uf_check')),
 # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
-# U2 elsewhere, as (U, U, permissible limit)
-E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_e22 is not None', 'all'),
-      ('self', 'g.stress_e22')),
+# U2 elsewhere, as (voltage, permissible limit)
+E22: ('arg1[0] <= arg1[1]',
+      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_check is not None', 'all'),
+      ('self', 'g.stress_check')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
 # Ia is referred to the fault's voltage with vn_device/vn_fault (C69) and to
@@ -351,47 +351,9 @@ class RuleData:
         return bonded_source_ties(self.network, self.earthing)
 
     @functools.cached_property
-    def epr(self):
-        """``{caption: {ekey: (voltage, limit)}}`` of E-14 and E-15; the worst
-        case if an element is checked more than once"""
-        results = {E14: {}, E15: {}}
-        for caption, ekey, voltage, limit, _t_f in epr_checks(self.earthing):
-            old = results[caption].get(ekey)
-            if old is None or voltage - limit > old[0] - old[1]:
-                results[caption][ekey] = (voltage, limit)
-        return results
-
-    @functools.cached_property
-    def stress(self):
-        """``{busbar or transformer ekey: (U1 or U2, U1 or U2, limit)}`` of
-        E-22, from the LV board checks (ADR 0062): U1 inside the
-        substation, U2 elsewhere.
-
-        A node inside the substation with no busbar (the transformer's LV
-        terminals, nodes behind its switching devices) is reported on the
-        transformer, with the worst such node, where no busbar of that
-        substation already shows a U1 as bad or worse (C70)."""
-        results = {}
-        entries = board_checks(self.earthing)
-        sources = substation_sources(self.earthing)
-        worst_busbar, worst_node = {}, {}
-        for ekey, node, inside, _uf, us in entries:
-            if ekey is not None:
-                results[ekey] = (us.value, us.value, us.limit)
-            if not inside:
-                continue
-            # The worst U1 of each transformer's substation, busbars and
-            # nodes without a busbar apart
-            target = worst_busbar if ekey is not None else worst_node
-            for source in sources.get(node, ()):
-                old = target.get(source)
-                if old is None or us.value - us.limit > old.value - old.limit:
-                    target[source] = us
-        for source, us in worst_node.items():
-            busbar = worst_busbar.get(source)
-            if busbar is None or us.value - us.limit > busbar.value - busbar.limit + 1e-9:
-                results[source] = (us.value, us.value, us.limit)
-        return results
+    def hv_faults(self):
+        """The :class:`HvFaultStudy` that the results show"""
+        return self.earthing.hv_faults or HvFaultStudy(self.earthing)
 
     @functools.cached_property
     def source_nodes(self):
@@ -517,6 +479,10 @@ def _second_fault_operating_a(data, ekey, view):
     return max(currents)
 
 
+def _voltage_limit(check):
+    return None if check is None else (check.value, check.limit)
+
+
 def _neutral_without_network(data, ekey):
     """:func:`earthnetworks.neutral_without_network` of an element"""
     networks = getattr(data.network.project, 'earth_networks', None) or {}
@@ -640,9 +606,10 @@ VIEW_VALUES = {
     'joins_bonded_sources': lambda d, k, v: k in d.bonded_source_ties,
     'it_checked': lambda d, k, v: k in d.earthing.it_results,
     'it_u_touch_v': _it_u_touch_v,
-    'epr_e14': lambda d, k, v: d.epr[E14].get(k),
-    'epr_e15': lambda d, k, v: d.epr[E15].get(k),
-    'stress_e22': lambda d, k, v: d.stress.get(k),
+    # HV earth faults: (voltage, permissible limit), None where not checked
+    'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),
+    'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
+    'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),
     'second_fault': _second_fault,
     'second_fault_i_a': _second_fault_value('second_fault_i_a'),
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
@@ -744,33 +711,3 @@ def bonded_source_ties(network, earthing):
                     and systems <= {'TN-S', 'TN-C-S'}:
                 results.add(ekey)
     return results
-
-
-def epr_checks(earthing):
-    """Values of rules E-14 and E-15 as ``[(caption, ekey, voltage, limit, t_f)]``.
-
-    E-14 compares UE of an HV earth with UE permissible, UTp
-    (:func:`hv_earth_checks`); E-15 compares Uf of each LV busbar outside
-    the substation with UTp, for the time the fault lasts (``t_f``, s).
-    Each board carries its own E-15 entry; the transformer has none
-    (owner 2026-12-21)."""
-    entries = electrode_entries(earthing.network)
-    checks = []
-
-    # E-14: earth grids above 1 kV, on the elements that hold the electrode
-    # and on the busbar at the node (which shows UE and UE permissible)
-    for node, (check, busbar) in hv_earth_checks(earthing).items():
-        ekeys = set(entries.get(node, []))
-        if not ekeys:
-            continue
-        if busbar is not None:
-            ekeys.add(busbar)
-        for ekey in sorted(ekeys):
-            checks.append((E14, ekey, check.value, check.limit, check.t_f))
-
-    # E-15: the LV busbars outside the substation, whatever their system
-    # (ADR 0062, after ADR 0058)
-    for ekey, _node, inside, uf, _stress in board_checks(earthing):
-        if ekey is not None and not inside:
-            checks.append((E15, ekey, uf.value, uf.limit, uf.t_f))
-    return checks

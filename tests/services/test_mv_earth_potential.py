@@ -76,6 +76,14 @@ def _run(model):
     return network, refs, node, messages
 
 
+def _hv_fault_checks(network):
+    """``{(rule number, reference): (voltage, limit, tF)}`` of E-14 and E-15"""
+    study = network.earthing.hv_faults
+    return {(rule, network.base_elements[ekey].fields['ref']['value']): check[:3]
+            for rule, checks in (('E-14', study.ue_by_element), ('E-15', study.uf_by_element))
+            for ekey, check in checks.items()}
+
+
 def _status(messages, caption, ref):
     for category, items in messages.items():
         for message, _elements in items:
@@ -114,8 +122,7 @@ def test_epr_rules(tmp_path):
     from gelectrical.model import earthingrules
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
-    checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
-              for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
+    checks = _hv_fault_checks(network)
     # No protective device upstream: the earth fault clearing time of the
     # grid (3 s for a new grid, ADR 0064); UE permissible is UTp, no touch
     # voltage measures assumed (ADR 0062), on the electrode holder and the
@@ -164,10 +171,9 @@ def test_lv_electrodes_share_the_substation_earth(tmp_path):
     assert node('B4')['uf_v']['value'] == pytest.approx(u_b4, rel=1e-6)
 
     # E-15 takes the fault voltage of each board outside the substation
-    checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): voltage
-              for rule, ekey, voltage, _limit, _t_f in earthingrules.epr_checks(network.earthing)}
-    assert checks[('E-15', 'B4')] == pytest.approx(u_b4, rel=1e-6)
-    assert checks[('E-15', 'B4')] < b2['epr_v']['value']
+    u_f, _limit, _t_f = _hv_fault_checks(network)[('E-15', 'B4')]
+    assert u_f == pytest.approx(u_b4, rel=1e-6)
+    assert u_f < b2['epr_v']['value']
 
 
 def test_stress_voltage_rule(tmp_path):
@@ -186,7 +192,7 @@ def test_stress_voltage_rule(tmp_path):
         model = _project(tmp_path / str(len(runs)), **kwargs)
         network, refs, node, messages = _run(model)
         checks = {network.base_elements[ekey].fields['ref']['value']: (inside, us)
-                  for ekey, _gnode, inside, _uf, us in earthingrules.board_checks(network.earthing)
+                  for ekey, _gnode, inside, _uf, us in network.earthing.hv_faults.boards
                   if ekey is not None}
         b2 = node('B2')
         epr = max(b2['epr_v']['value'], b2.get('epr_received_v', {'value': 0})['value'])
