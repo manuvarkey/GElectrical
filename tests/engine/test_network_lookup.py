@@ -9,7 +9,8 @@ import pytest
 
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model.selectivity import ProtectionData
+from gelectrical.model.disconnection import Disconnection
+from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.topology import CLEARING, LINE_CURVE
 
 from .test_earthing import Net, new
@@ -130,6 +131,10 @@ def _two_breakers(vn_device=0.415):
     return net.model, earthing, keys, nodes
 
 
+def _disconnection_time(model, nodes, earthing, ekey):
+    return Disconnection(model, FaultZones(model, nodes, earthing), earthing).time(ekey)
+
+
 def _upper_time(element, current):
     return max(element.line_protection_model.get_time(current))
 
@@ -140,7 +145,7 @@ def test_the_slowest_of_two_parallel_devices_sets_the_clearing_time():
     # At 350 A the 20 A breaker trips at once and the 63 A one on its slow part
     slow = _upper_time(q2, 350)
     assert slow > 1 > _upper_time(q1, 350)
-    t_s, basis = ProtectionData(model, nodes, earthing).disconnection_time(k['X1'])
+    t_s, basis = _disconnection_time(model, nodes, earthing, k['X1'])
     assert t_s == slow and basis == 'Ik min 0.350 kA, cleared by Q2'
     t_f, basis = earthing.fault_duration(k['X1'], 3, 0.35)
     assert t_f == slow and basis == 'Earth fault at X1, 0.35 kA, cleared by Q2'
@@ -157,13 +162,13 @@ def test_a_device_that_does_not_trip_is_named():
     model, earthing, k, nodes = _two_breakers()
     for results in nodes.values():
         results['ikss_ka_1ph_min'] = {'value': 0.03}
-    t_s, basis = ProtectionData(model, nodes, earthing).disconnection_time(k['X1'])
+    t_s, basis = _disconnection_time(model, nodes, earthing, k['X1'])
     assert t_s is None and basis.startswith('Ik min 0.030 kA: below the curve of Q') and basis.endswith('not disconnected')
     t_f, basis = earthing.fault_duration(k['X1'], 3, 0.03)
     assert t_f >= 1e5 and basis.endswith('not cleared')
     # A device without a curve never clears the fault
     model.base_elements[k['Q1']].line_protection_model = None
-    assert ProtectionData(model, nodes, earthing).disconnection_time(k['X1']) == (None, 'Ik min 0.030 kA: no tripping curve for Q1')
+    assert _disconnection_time(model, nodes, earthing, k['X1']) == (None, 'Ik min 0.030 kA: no tripping curve for Q1')
     assert earthing.fault_duration(k['X1'], 3, 0.35) \
         == (1e6, 'Earth fault at X1, 0.35 kA: no tripping curve for Q1, not cleared')
 

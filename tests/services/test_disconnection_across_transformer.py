@@ -44,19 +44,19 @@ def multisheet():
 def test_hv_device_referred_to_the_lv_circuit(multisheet):
     from gelectrical.core import constants
     from gelectrical.model import rulescheck
-    from gelectrical.model.protectionduty import device_model
+    from gelectrical.model.protectionduty import device_model, node_faults
     network, refs, messages = multisheet
     load = network.base_elements[refs['X1']]
     devices = network.topology.nearest_above(refs['X1'], constants.PROTECTION_ELEMENT_CODES)
     (device,) = devices.values()
     vn_device = device.res_fields['vn_kv']['value']
     vn_node = max(model_node.vn_kv for model_node in
-                  network.project.analysis.protection._nodes(network.element_nodes(refs['X1'])))
+                  node_faults(network.project.analysis.fault_zones.node_results, network.element_nodes(refs['X1'])))
     assert vn_device > 1 > vn_node
     # Ia at the 0.4 s limit, referred to 0.415 kV, is far above Ik min
     limit = load.res_fields['disc_time_limit']['value']
     i_a = max(device_model(device).get_current(limit))*vn_device/vn_node
-    faults = network.project.analysis.protection.disconnection_faults(refs['X1'])[refs['Q0']]
+    faults = network.project.analysis.disconnection.faults(refs['X1'])[refs['Q0']]
     assert all(i_a > fault.i_ka*1000 for fault in faults)
     assert _status(messages, rulescheck.DISC_LOAD, 'X1') == 'Failed'
     # The disconnection time shown agrees: well above the limit
@@ -70,7 +70,7 @@ def test_the_l_g_fault_through_dyn_decides(multisheet):
     network, refs, _messages = multisheet
     device, res = network.base_elements[refs['Q0']], network.base_elements[refs['X1']].res_fields
     (node,) = network.element_nodes(refs['X1'])
-    values = network.project.analysis.protection.node_results[node]
+    values = network.project.analysis.fault_zones.node_results[node]
     ratio = values['vn_kv']['value']/device.res_fields['vn_kv']['value']
     l_g = values['ikss_ka_1ph_min']['value']*1000*ratio/3**0.5
     l_l = values['ikss_ka_2ph_min']['value']*1000*ratio*2/3**0.5

@@ -193,6 +193,12 @@ class NodeFaults:
         return ip/(math.sqrt(2)*ik) if ip and ik else None
 
 
+def node_faults(node_results, gnodes):
+    """:class:`NodeFaults` of each of the nodes ``gnodes``, from
+    ``node_results`` (``{gnode: result fields}``)"""
+    return [NodeFaults(node_results.get(gnode)) for gnode in gnodes]
+
+
 def carried_to(topology, fault, gnodes, device_key):
     """``fault`` at the nodes ``gnodes`` as it flows at a device, through the
     transformers between them. If there are several ways to the device, the
@@ -209,7 +215,21 @@ def carried_to(topology, fault, gnodes, device_key):
     return min(seen, key=lambda current: current.share) if seen else fault
 
 
+def earth_fault_at(topology, ekey, device_key):
+    """An L-G fault of a circuit as it flows at a device above it. Only its
+    share in the phases and the curve it is cleared by are of use: the
+    current is left at 0."""
+    return carried_to(topology, FaultCurrent(0, None), topology.fault_nodes(ekey), device_key)
+
+
 # Clearing and operating
+
+def curve_clearing_time(model, current):
+    """Upper curve time (s) of a protection model at ``current`` (A); None
+    where the device does not trip"""
+    t = model.clearing_time(current)
+    return None if t is None or t >= NO_TRIP_TIME else t
+
 
 @dataclass(frozen=True)
 class Duty:

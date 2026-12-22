@@ -30,29 +30,41 @@ before it:
    line to earth run,
 2. the IT faults,
 3. the voltages of HV earth faults,
-4. the protection data: fault zones, selectivity and let-through.
+4. the fault zones: Ik max and Ik min of the protection devices,
+5. the let-through of the lines, the selectivity of the devices, and the
+   disconnection of the lines and loads, which needs 1, 2 and 4.
 
 The results, the rules check and the report read the same context, so they
 cannot differ. It is made by ``ProjectModel.update_results`` and lives as long
 as the network it was worked out for.
 """
 
-from . import earthingresults
+from . import earthingresults, protectionresults
+from .disconnection import Disconnection
 from .earthing import EarthingModel
+from .faultzones import FaultZones
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
+from .letthrough import LetThrough
 from .protectionduty import NodeFaults
-from .selectivity import ProtectionData
+from .selectivity import Selectivity
+
+
+def _shown_node_results(network):
+    """``{gnode: result fields}`` of the node elements"""
+    node_elements = getattr(network, 'node_elements', None) or {}
+    return {gnode: element.res_fields for (_k1, gnode), element in node_elements.items() if element.res_fields}
 
 
 class AnalysisContext:
     """The parts of one analysis of ``network``.
 
     ``earthing`` is the :class:`EarthingModel` with the values of the short
-    circuit run, or None; the parts made from it are then None too.
+    circuit run, or None; the IT faults and HV fault voltages are then None
+    too.
     ``powermodel`` is the power model after its runs, or None.
     ``node_results`` (``{gnode: result fields}``) are the node results the
-    protection data is worked out from; by default those shown on the node
+    protection parts are worked out from; by default those shown on the node
     elements."""
 
     def __init__(self, network, earthing=None, powermodel=None, node_results=None):
@@ -62,9 +74,11 @@ class AnalysisContext:
         self.it_faults = ItFaults(earthing, powermodel) if earthing is not None else None
         self.hv_faults = HvFaultStudy(earthing) if earthing is not None else None
         if node_results is None:
-            self.protection = ProtectionData.from_node_elements(network, earthing, self.it_faults)
-        else:
-            self.protection = ProtectionData(network, node_results, earthing, self.it_faults)
+            node_results = _shown_node_results(network)
+        self.fault_zones = FaultZones(network, node_results, earthing)
+        self.let_through = LetThrough(network, node_results)
+        self.selectivity = Selectivity(network, node_results, earthing.frequency_hz if earthing is not None else 50)
+        self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
 
     @classmethod
     def of_run(cls, network, project_fields, powermodel, node_results=None):
@@ -99,4 +113,5 @@ class AnalysisContext:
     def write_protection_results(self):
         """Selectivity, let-through and disconnection times (ADR 0059), on the
         elements. They need the disconnection time limits."""
-        self.protection.write_results()
+        protectionresults.write_element_results(self.network, self.fault_zones, self.selectivity, self.disconnection,
+                                                self.let_through)

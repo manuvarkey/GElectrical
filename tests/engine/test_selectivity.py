@@ -15,8 +15,11 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.protectionduty import largest
-from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
+from gelectrical.model.disconnection import Disconnection
+from gelectrical.model.faultzones import FaultZones
+from gelectrical.model.letthrough import LetThrough
+from gelectrical.model.protectionduty import largest, node_faults
+from gelectrical.model.selectivity import Device, Selectivity, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
 
@@ -307,10 +310,13 @@ def _radial_mcbs(down_block=None, w2_xsec=None):
     return net, k, nodes
 
 
+def _write_results(net, nodes):
+    AnalysisContext(net.model, node_results=nodes).write_protection_results()
+
+
 def test_network_pair_gets_selectivity_results():
     net, k, nodes = _radial_mcbs()
-    data = ProtectionData(net.model, nodes)
-    data.write_results()
+    _write_results(net, nodes)
     res = net.model.base_elements[k['Q2']].res_fields
     assert res['sel_result']['value'] in ('Total', 'Partial', 'Not selective')
     assert res['sel_method']['value'] == 'Curves'
@@ -339,18 +345,18 @@ def test_search_goes_past_a_switch_without_curves():
         elements[k[key]].res_fields = {'vn_kv': fields.get_field_dict('float', 'Vn', 'kV', 0.415)}
     nodes = {gnode: {code: {'value': value} for code, value in (
         ('vn_kv', 0.415), ('ikss_ka_3ph_max', 6), ('ikss_ka_1ph_max', 5))} for gnode in (2, 3, 4, 5)}
-    data = ProtectionData(net.model, nodes)
-    assert data.selectivity(k['Q2']).upstream == k['Q1']
+    data = Selectivity(net.model, nodes)
+    assert data.result(k['Q2']).upstream == k['Q1']
     # The contactor itself does not clear a fault: no result
-    assert data.selectivity(k['K1']) is None
+    assert data.result(k['K1']) is None
 
 
 def test_line_let_through_from_the_upstream_device():
     # Q2 lets through 1e4 x (I/1 kA) A2s: 60,000 A2s at 6 kA (3ph), 48,000 at 4.8 kA (L-G)
     net, k, nodes = _radial_mcbs(down_block=block(charts=[
         {'in_a': [16], 'un_kv': [0.38, 0.415], 'i2t': [[1, 1e4], [10, 1e5]], 'ipk': []}]))
-    data = ProtectionData(net.model, nodes)
-    values = data.let_through(k['W2'])
+    data = LetThrough(net.model, nodes)
+    values = data.values(k['W2'])
     assert values['i2t_3ph'] == pytest.approx(60000)
     assert values['i2t_1ph'] == pytest.approx(48000)
     w2 = net.model.base_elements[k['W2']]
@@ -359,8 +365,8 @@ def test_line_let_through_from_the_upstream_device():
     view = data.view(k['W2'])
     assert view.get('lt_i2t') == pytest.approx(60000)
     # W1 is fed by Q1, a breaker without data: curves alone
-    assert data.let_through(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
-    data.write_results()
+    assert data.values(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
+    _write_results(net, nodes)
     assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
     assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'
 
@@ -375,7 +381,7 @@ def test_rules_have_the_new_names_and_levels():
 
 def test_rules_read_the_results():
     net, k, nodes = _radial_mcbs()
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     q2 = net.model.base_elements[k['Q2']]
     rules = {caption: rulescheck.electrical_rules[caption]
              for caption in (rulescheck.SELECTIVITY, rulescheck.PARTIAL_SELECTIVITY)}
@@ -434,8 +440,7 @@ def test_bus_trunking_rule_uses_the_cut_off_peak():
     caption = 'Bus trunking peak withstand current > Peak fault current'
     _passed, failed = _rules_on(net, nodes, [caption])
     assert k['W3'] not in failed.get(caption, set())
-    data = ProtectionData(net.model, nodes)
-    assert data.let_through(k['W3'])['ip_cut'] == pytest.approx(3600)
+    assert LetThrough(net.model, nodes).values(k['W3'])['ip_cut'] == pytest.approx(3600)
     # Without data the prospective peak fails it
     net2, k2, nodes2 = _radial_mcbs()
     bus2 = new('element_line_bus', ref='W3')
@@ -460,14 +465,14 @@ def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, f
     _passed, failed = _rules_on(net, nodes, [caption])
     assert (k['W2'] in failed.get(caption, set())) == fails
     k2s2_pe = (w2.fields['cpe_sc_current_rating']['value']*1000)**2
-    assert ProtectionData(net.model, nodes).view(k['W2']).get('lt_i2t_pe') == pytest.approx(4.8*i2t_at_1ka)
+    assert LetThrough(net.model, nodes).view(k['W2']).get('lt_i2t_pe') == pytest.approx(4.8*i2t_at_1ka)
     assert (4.8*i2t_at_1ka > k2s2_pe) == fails
 
 
 def test_coordination_view_marks_is():
     from gelectrical.model import coordination
     net, k, nodes = _radial_mcbs()
-    ProtectionData(net.model, nodes).write_results()
+    _write_results(net, nodes)
     q1, q2 = net.model.base_elements[k['Q1']], net.model.base_elements[k['Q2']]
     graphs = coordination.coordination_dataset([q1, q2], 5, voltages=[0.415, 0.415])
     marks = [item for item in graphs['line']['items'] if item['role'] == coordination.ROLE_SELECTIVITY]
@@ -820,9 +825,8 @@ def test_let_through_is_limited_to_the_prospective_values():
 def test_kappa_of_the_node_result():
     # kappa = ip / (sqrt 2 x I"k3): the nodes of _radial_mcbs have ip = 2 x Ik
     net, k, nodes = _radial_mcbs()
-    data = ProtectionData(net.model, nodes)
-    assert largest(node.kappa for node in data._nodes({4, 5})) == pytest.approx(2/math.sqrt(2))
-    assert largest(node.kappa for node in data._nodes({99})) is None
+    assert largest(node.kappa for node in node_faults(nodes, {4, 5})) == pytest.approx(2/math.sqrt(2))
+    assert largest(node.kappa for node in node_faults(nodes, {99})) is None
     # Above Ii the prospective peak is above sqrt 2 x Ii (kappa >= 1), so the
     # limit never moves Is of the peak method: only a cut-off chart does
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'ipk': [[1, 2.5], [10, 25]]}]), 16, 0.415)
@@ -973,6 +977,7 @@ class _Earthing:
         self.zones = zones or []
         self.node_zone = node_zone or {}
         self.frequency_hz = 50
+        self.line_faults = {}
 
 
 def _zone_network(node_values=None):
@@ -990,14 +995,14 @@ def _zone_network(node_values=None):
 
 def test_ik_max_and_ik_min_of_each_device():
     net, k, nodes = _zone_network()
-    data = ProtectionData(net.model, nodes)
+    data = FaultZones(net.model, nodes)
     # Q2 (nodes 4, 5): Ik max 6 kA; its zone is W2 and X1 (nodes 5, 6), the
     # lowest fault the L-G fault at node 6: 0.5 x 2 = 1.0 kA
     assert data.ik_max(k['Q2']) == pytest.approx(6)
     assert data.ik_min(k['Q2']) == pytest.approx(1.0)
     # Q1's zone ends at Q2: nodes 3 and 4, lowest 0.5 x 6 = 3.0 kA
     assert data.ik_min(k['Q1']) == pytest.approx(3.0)
-    data.write_results()
+    _write_results(net, nodes)
     res = net.model.base_elements[k['Q2']].res_fields
     assert res['ik_max_ka']['value'] == pytest.approx(6) and res['ik_min_ka']['value'] == pytest.approx(1.0)
     assert res['ik_max_ka']['tooltip'] and res['ik_min_ka']['tooltip'] != res['ik_max_ka']['tooltip']
@@ -1006,10 +1011,10 @@ def test_ik_max_and_ik_min_of_each_device():
 def test_ik_min_is_line_to_line_in_it_systems():
     net, k, nodes = _zone_network()
     earthing = _Earthing({5: 'IT', 6: 'IT'})
-    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(0.78*2)
     # TN and TT: the lower of L-L and L-G
     earthing = _Earthing({5: 'TT', 6: 'TT'})
-    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(1.0)
+    assert FaultZones(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(1.0)
 
 
 def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
@@ -1017,7 +1022,7 @@ def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
     w2 = net.model.base_elements[k['W2']]
     w2.fields['cpe']['value'] = 'None'
     w2.fields['neutral_xsec']['value'] = 0
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
 
 
 @pytest.mark.parametrize('neutral, ll_only', [('Impedance', True), ('Isolated', True), ('Solid', False)])
@@ -1027,16 +1032,16 @@ def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
     net.model.base_elements[k['T1']].fields['neutral_earthing']['value'] = neutral
     zone = {'anchors': [Anchor(2, k['T1'], 'TN-S')]}
     earthing = _Earthing({5: 'TN-S', 6: 'TN-S'}, [zone], {5: 0, 6: 0})
-    value = ProtectionData(net.model, nodes, earthing).ik_min(k['Q2'])
+    value = FaultZones(net.model, nodes, earthing).ik_min(k['Q2'])
     assert value == pytest.approx(0.78*2 if ll_only else 1.0)
 
 
 def test_disconnection_check_reads_ik_min_of_the_upstream_device():
     net, k, nodes = _zone_network()
-    data = ProtectionData(net.model, nodes)
+    zones = FaultZones(net.model, nodes)
     for ref in ('W2', 'X1'):
-        ((fault,),) = data.disconnection_faults(k[ref]).values()
-        assert fault.i_ka == pytest.approx(data.ik_min(k['Q2'])) == pytest.approx(1.0)
+        ((fault,),) = Disconnection(net.model, zones).faults(k[ref]).values()
+        assert fault.i_ka == pytest.approx(zones.ik_min(k['Q2'])) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])
@@ -1056,6 +1061,6 @@ def test_ik_min_keeps_a_zero_line_to_earth_fault():
     # No earth return path at node 6: the L-G fault current is 0 and the
     # fault is not cleared, so Ik min is 0 (a missing result is left out)
     net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': 0.0}})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == 0
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == 0
     net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': float('nan')}})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)

@@ -347,7 +347,9 @@ fields only, no special fields or special-cased device types.
   (κ ≥ 1) is above √2 × Ii, so the limit to the prospective peak never
   moves Is there; only a cut-off chart does. The limit matters for the
   energy method and the conductor tests.
-- `model/selectivity.py`: results `ik_max_ka` (*Ik max*) and `ik_min_ka`
+- `model/faultzones.py` (split from `selectivity.py` by
+  [ADR 0065](0065-network-lookup-and-calculation-structure.md) stage 3):
+  results `ik_max_ka` (*Ik max*) and `ik_min_ka`
   (*Ik min*) on every protection device with fault results. The zones are
   the parts of the network cut at transformers and at the protection
   devices that have a trip curve (a switch without curves does not end a

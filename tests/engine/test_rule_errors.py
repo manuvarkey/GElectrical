@@ -10,7 +10,7 @@ import re
 import pytest
 
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import earthingrules, rulescheck, selectivity
+from gelectrical.model import disconnection, earthingrules, letthrough, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protection import ProtectionModel
 
@@ -40,8 +40,8 @@ def test_a_program_error_is_reported_and_not_a_result(monkeypatch, place):
         monkeypatch.setattr(ProtectionModel, 'get_time', broken)
         argument = 'e.damage_model.get_time(1)'
     else:
-        monkeypatch.setitem(selectivity.VIEW_VALUES, 'lt_i2t', broken)
-        monkeypatch.setattr(selectivity.ProtectionData, 'let_through', lambda self, ekey: {'note': None})
+        monkeypatch.setitem(letthrough.VIEW_VALUES, 'lt_i2t', broken)
+        monkeypatch.setattr(letthrough.LetThrough, 'values', lambda self, ekey: {'note': None})
         if place == 'match':
             match = 'p.lt_i2t'
         else:
@@ -67,7 +67,7 @@ def test_the_program_error_is_shown_in_the_messages():
 
 def test_every_value_name_in_the_rules_exists():
     # An unknown name reads as missing data when a rule runs
-    known = {'g': earthingrules.VIEW_VALUES, 'p': selectivity.VIEW_VALUES, 'd': selectivity.DEVICE_VALUES}
+    known = {'g': earthingrules.VIEW_VALUES, 'p': letthrough.VIEW_VALUES, 'd': disconnection.DEVICE_VALUES}
     names = {pair for expression in rulescheck.rule_expressions(ALL_RULES)
              for pair in re.findall(r'\b([gpd])\.(\w+)', expression)}
     assert {view for view, _name in names} == set(known)

@@ -1,8 +1,8 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b and 2
-  are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built)), and so are D1 and D2;
-  the rest is proposed.
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b, 2
+  and 3 are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built),
+  [stage 3](#stage-3-as-built)), and so are D1 and D2; the rest is proposed.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -158,7 +158,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | 1. Foundation | Tests for the gaps; `NetworkTopology`; `FaultCurrent` and one clearing time function | P1, P2 | One definition of "device above", source and load side, and voltage ratio | Low to medium |
 | 1b. Hidden rule errors (F3) and C72 | A program error in a rule is reported, not read as a result; rated current in L-04 referred to the line voltage | P5, D2 | *Done 2026-12-22* (moved ahead of stage 2 by the owner) | Low |
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
-| 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | Disconnection rules free of selectivity code | Low |
+| 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | *Done 2026-12-22.* Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
 | 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
 
@@ -239,6 +239,58 @@ Where it differs from the sketches in P2, P6, P8 and P9:
   modules do not import each other in a circle, and
   `tests/engine/test_hv_fault_voltages.py` that the voltages shown are the
   ones checked.
+
+### Stage 3 as built
+
+*Current, 2026-12-22.* No result changed. `ProtectionData` is gone.
+
+| Module | Content | Constructor |
+| --- | --- | --- |
+| `model/faultzones.py` | `FaultZones`: Ik max, Ik min, zones | network, node results, earthing model |
+| `model/letthrough.py` | `LetThrough`: let-through of the lines, read by the rules as `p` | network, node results |
+| `model/selectivity.py` | `selectivity_limit` for two devices; `Selectivity`: the pairs of a network | network, node results, grid frequency |
+| `model/disconnection.py` | `Disconnection`: faults to clear, disconnection time, trip check, read by the rules as `d` | network, fault zones, earthing model, IT faults |
+| `model/protectionresults.py` | All their result fields, captions and tooltips | |
+
+`AnalysisContext` makes them in this order after the earthing parts and holds
+them as `fault_zones`, `let_through`, `selectivity` and `disconnection`.
+
+**Where the disconnection checks belong.** `disconnection_faults`,
+`disconnection_time` and `trip_check` have a class of their own,
+`Disconnection`. The other places were weighed and rejected:
+
+- *In `FaultZones`.* It knows fault currents only. The disconnection checks
+  also need the time limit, the device curves, the transformers on the way
+  and the IT second fault. Selectivity would then depend on a class that
+  holds a rule.
+- *In `EarthingModel`.* It is made first, and the zones of Ik min need its
+  result. The two would need each other. Its `fault_duration` asks another
+  question: how long one given fault lasts.
+- *In `protectionduty.py`.* It knows devices and faults, not the network.
+- *In the rules file.* The time shown would then come from other code than
+  the time checked.
+
+The device view `d` moved with them. Its L-G share is also used by the line
+protection and transformer rules, but it is what one device sees of a fault
+of the circuit, the same question.
+
+Where it differs from the sketch in P10:
+
+- No selectivity method classes. They wait for maker selectivity tables. The
+  Icw limit stays a cap after the method.
+- Let-through keeps the nearest device that clears a fault (`CLEARING`),
+  selectivity the nearest with a curve (`LINE_CURVE`) (F2). A test holds
+  both.
+- What two parts share has one place: the L-G fault seen at a device
+  (`earth_fault_at`) and the clearing time of a curve
+  (`curve_clearing_time`) in `protectionduty.py`, the 0.1 s limit between
+  curves and let-through data in `shortcircuitdata.py`.
+- The grid frequency of the let-through graph and the curve dialog is not
+  part of this stage, as it changes what is shown at 60 Hz (backlog C74).
+
+`tests/engine/test_analysis_context.py` checks that the new modules import
+nothing in a circle, and that disconnection, fault zones and let-through do
+not reach the selectivity code, directly or through another module.
 
 ### Program errors in rules
 
