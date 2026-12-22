@@ -3777,3 +3777,28 @@ is untouched.
   the three lifetime tests were added after that run and pass on their own.
 - No frontend, protocol or file format change; the frontend checks and the
   sidecar bundle were not run.
+
+## 2026-12-22 — A contactor without a curve does not clear faults (ADR 0065 D1, branch `claude/adr-0065-stage-1`)
+
+The rules, the disconnection time, the let-through values and the HV fault
+duration now look above a contactor without a tripping curve for the device
+that clears the fault. Before, they stopped at the contactor and failed. A
+breaker or fuse without a curve is still found and still fails.
+
+Capture of the 21 projects before and after, all runs. Three projects move:
+
+| Project, element | Before | After |
+| --- | --- | --- |
+| `cov_advanced` M9, P-02 and V-03 | Failed | Passed |
+| `cov_advanced` M9, disconnection time | none ("no tripping curve for K9") | 0.01 s, cleared by Q8 (limit 5 s) |
+| `sample` element 1,4 (motor behind A2-K1), disconnection time | none ("no tripping curve for A2-K1") | 1.221 s, cleared by A2-Q1 (limit 0.4 s; P-02 stays Failed) |
+| `cov_radial_lv` elements 0,14 and 0,15 (behind K4), text only | "no tripping curve for K4" | "No protective device upstream" (rules stay Failed) |
+
+No other rule verdict or value moves. **The baseline is not updated: it
+awaits owner approval.** Until then nine tests fail, the baseline and report
+comparisons of these three projects (`test_project_matches_baseline`,
+`test_service_analysis_matches_baseline`, `test_report_text_equals_baseline`).
+
+Checks: `tests/engine` 960 passed, 24 xfailed; `tests/services` 271 passed,
+16 skipped, 6 failed; `tests/test_*.py` 73 passed, 3 failed (the nine above).
+Frontend checks and the sidecar bundle were not run.

@@ -62,6 +62,13 @@ def device_model(device):
     return getattr(device, 'ground_protection_model', None) or getattr(device, 'line_protection_model', None)
 
 
+def only_switches(device):
+    """True for a contactor without a tripping curve (no overload relay): it
+    switches the circuit but does not clear a fault. The device above it
+    does."""
+    return device.code == 'element_contactor' and device_model(device) is None
+
+
 # Currents at different voltages
 
 def refer(current, from_kv, to_kv):

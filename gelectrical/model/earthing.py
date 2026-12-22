@@ -49,7 +49,7 @@ from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, clearing_time
-from .topology import RCD
+from .topology import CLEARING, RCD
 
 log = logging.getLogger(__name__)
 
@@ -452,11 +452,11 @@ class EarthingModel:
         if not i_ka:
             return self.max_disc_time, 'No earth fault current at %s: maximum disconnection time' % place
 
-        # Step 2: the nearest devices upstream. All of them must trip, so the
-        # slowest upper-curve time counts. A device without a curve, or a
+        # Step 2: the nearest devices upstream that clear a fault. All of them
+        # must trip, so the slowest upper-curve time counts. A device without a curve, or a
         # current below its curve, never clears the fault.
         fault = 'Earth fault at %s, %.2f kA' % (place, i_ka)
-        devices = self.network.topology.devices_above(ekey) if ekey else {}
+        devices = self.network.topology.devices_above(ekey, CLEARING) if ekey else {}
         if devices:
             duty = clearing_time(devices, FaultCurrent(i_ka, self.node_voltage(gnode)))
             if duty.outcome == CLEARED:

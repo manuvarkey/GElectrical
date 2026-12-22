@@ -32,6 +32,7 @@ from .protection import ProtectionModel
 from . import earthingrules
 from . import selectivity
 from .protectionduty import device_model, refer
+from .topology import CLEARING
 from .ruleinfo import RuleInfo, group_enabled, rule_message
 # Get logger object
 log = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def rule_expressions(rules):
         check_expression, (match_codes, match_expression, match_type), *args = rule
         expressions += [check_expression, match_expression]
         for arg in args:
-            if arg[0] in ('self', 'upstream_node', 'downstream_node'):
+            if arg[0] in ('self', 'clearing_device', 'upstream_node', 'downstream_node'):
                 expressions.append(arg[1])
             elif arg[0] in ('upstream', 'downstream'):
                 expressions.append(arg[2])
@@ -158,7 +159,7 @@ electrical_rules = {
                     "scale=refer(1, arg2[2], arg3[1])) and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
 # In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
@@ -173,7 +174,7 @@ electrical_rules = {
 DISC_LINE: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < "
                     "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
                     ('self', 'e.r.disc_time_limit')),
@@ -183,13 +184,13 @@ DISC_LINE: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < "
 CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0] "
                     "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
 CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
                     # Minimum earth fault current at the far end: longest clearing time
                     # (IEC 60364-5-54 543.1.2)
                     ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
@@ -219,22 +220,22 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 >
                     "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg1[2]))",
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv, e.earth_fault_factor'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
                     ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
 'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=refer(1, arg2[1], arg1[1]))", 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv')),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv')),
 # MOTORS
 'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1]))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
 'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=refer(1, arg2[1], arg3))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv')),
 # BREAKERS
 'Breaker short circuit current < Fault level': ("arg1 > arg2", 
@@ -255,7 +256,7 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
 DISC_LOAD: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < p.ik_min_ka*1000",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
                     ('self', 'e.r.disc_time_limit')),
@@ -339,6 +340,7 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
         <match_criterion>  : ([code1, code2 ...], <bool_expression>, <'all'|'all_ifexist'|'any'|'any_ifexist'>)
         <argn>             : ('self', <expression>)
                                 ('upstream', [code1, code2 ...], <expression>)
+                                ('clearing_device', <expression>)   the devices above that clear a fault
                                 ('downstream', [code1, code2 ...], <expression>)
                                 ('upstream_node', <expression>)
                                 ('downstream_node', <expression>)
@@ -403,7 +405,7 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
                         expr = arg[1]
                         args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
 
-                    elif arg[0] in ('upstream', 'downstream', 'upstream_node', 'downstream_node'):
+                    elif arg[0] in ('upstream', 'downstream', 'clearing_device', 'upstream_node', 'downstream_node'):
                         if arg[0] == 'upstream':
                             codes = arg[1]
                             expr = arg[2]
@@ -412,6 +414,10 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
                             codes = arg[1]
                             expr = arg[2]
                             arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
+                        elif arg[0] == 'clearing_device':
+                            # The devices above that clear a fault here
+                            expr = arg[1]
+                            arg_element_dict = network.topology.devices_above(eid, CLEARING)
                         elif arg[0] == 'upstream_node':
                             expr = arg[1]
                             arg_element_dict = network.get_upstream_node_of_element(eid)

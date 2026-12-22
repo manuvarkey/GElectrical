@@ -10,7 +10,7 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.selectivity import ProtectionData
-from gelectrical.model.topology import LINE_CURVE
+from gelectrical.model.topology import CLEARING, LINE_CURVE
 
 from .test_earthing import Net, new
 
@@ -202,3 +202,44 @@ def test_the_curve_of_a_device_is_read_each_time():
     model.base_elements[k['Q1']].line_protection_model = None
     assert set(model.topology.devices_above(k['X1'], LINE_CURVE)) == {k['Q2']}
     assert set(model.topology.devices_above(k['X1'])) == {k['Q1'], k['Q2']}
+
+
+# The device that clears a fault (ADR 0065 D1)
+
+def clearing(net, keys, ref):
+    found = net.model.topology.devices_above(keys[ref], CLEARING)
+    return {element.fields['ref']['value'] for element in found.values()}
+
+
+def test_a_contactor_without_a_curve_is_passed_over():
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('K1', 'contactor', [2, 3]),
+                     ('K2', 'contactor', [3, 4]), ('X1', 'load', [4]))
+    for ref in ('K1', 'K2'):
+        net.model.base_elements[k[ref]].line_protection_model = None
+    assert above(net, k, 'X1') == {'K2'}
+    assert clearing(net, k, 'X1') == {'Q1'}
+    # With an overload relay the contactor has a curve of its own
+    net.model.base_elements[k['K1']].line_protection_model = object()
+    assert clearing(net, k, 'X1') == {'K1'}
+
+
+def test_nothing_clears_the_fault_above_a_lone_contactor():
+    net, k = network(('G1', 'grid', [1]), ('K1', 'contactor', [1, 2]), ('X1', 'load', [2]))
+    net.model.base_elements[k['K1']].line_protection_model = None
+    assert clearing(net, k, 'X1') == set()
+
+
+@pytest.mark.parametrize('code', ['circuitbreaker', 'fuse'])
+def test_a_breaker_or_fuse_without_a_curve_is_not_passed_over(code):
+    # Its curve is missing data: the checks must fail, not look further up
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('F1', code, [2, 3]), ('X1', 'load', [3]))
+    device = net.model.base_elements[k['F1']]
+    device.line_protection_model = device.ground_protection_model = None
+    assert clearing(net, k, 'X1') == {'F1'}
+
+
+def test_a_contactor_beside_a_breaker_leaves_both_ways_covered():
+    net, k = network(('G1', 'grid', [1]), ('Q0', 'circuitbreaker', [1, 2]), ('K1', 'contactor', [2, 3]),
+                     ('Q1', 'circuitbreaker', [2, 3]), ('X1', 'load', [3]))
+    net.model.base_elements[k['K1']].line_protection_model = None
+    assert clearing(net, k, 'X1') == {'Q0', 'Q1'}

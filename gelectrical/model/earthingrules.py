@@ -47,7 +47,7 @@ from .earthing import LV_LIMIT_KV
 from .earthnetworks import BODY, linked, neutral_without_network
 from .protectionduty import is_rcd, operating_current
 from .ruleinfo import RuleInfo
-from .topology import edge_elements
+from .topology import CLEARING, edge_elements
 
 # One limit check of an HV earth fault (ADR 0064): the voltage, its
 # permissible value, the fault duration tF (s) the limit is read for and a
@@ -182,7 +182,7 @@ E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
 # Ia is referred to the fault's voltage with vn_device/vn_fault (C69)
 E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2]) < arg2[0]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
-      ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+      ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
       ('self', 'g.second_fault_i_a, e.r.disc_time_limit, g.second_fault_vn_kv')),
 E18: ('arg1[0]*arg1[1] <= arg1[2]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
@@ -515,7 +515,7 @@ def _second_fault_value(name):
 def _second_fault_operating_a(data, ekey, view):
     """Largest operating current Ia of the upstream devices (None if a device
     has none, or there is no device)"""
-    devices = data.network.topology.devices_above(ekey)
+    devices = data.network.topology.devices_above(ekey, CLEARING)
     limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
     currents = [operating_current(device, view.get('second_fault_vn_kv'), limit) for device in devices.values()]
     if not currents or None in currents:

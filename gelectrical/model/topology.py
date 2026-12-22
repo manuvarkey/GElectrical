@@ -43,7 +43,7 @@ from collections import namedtuple
 from types import MappingProxyType
 
 from ..core import constants
-from .protectionduty import is_rcd
+from .protectionduty import is_rcd, only_switches
 
 # Nodes of an element towards the source and towards the loads. An element
 # fed from both ends has both nodes on the source side and none on the other
@@ -51,6 +51,7 @@ Sides = namedtuple('Sides', 'source load')
 
 # What :meth:`NetworkTopology.devices_above` looks for
 NEAREST = 'nearest'          # the next device, even one without a tripping curve
+CLEARING = 'clearing'        # the next device that is there to clear a fault
 LINE_CURVE = 'line curve'    # the next device that has a line protection curve
 RCD = 'rcd'                  # every RCD up to the first transformer
 
@@ -308,6 +309,10 @@ class NetworkTopology:
 
         * :data:`NEAREST`: the next one on each way to a source. It may have
           no tripping curve (a contactor without a relay).
+        * :data:`CLEARING`: the next one that is there to clear a fault. A
+          contactor without a relay only switches, so the search goes on above
+          it. A breaker or fuse without a curve is still found: its curve is
+          missing data, and the checks must say so.
         * :data:`LINE_CURVE`: the next one with a line protection curve. A
           device without one does not clear a short circuit, so the search
           goes on above it.
@@ -322,17 +327,23 @@ class NetworkTopology:
         nearest = self.nearest_above(ekey, constants.PROTECTION_ELEMENT_CODES)
         if role == NEAREST:
             return nearest
+        # The other two roles pass over some devices and go on above them
+        if role == CLEARING:
+            passed_over = only_switches
+        else:
+            def passed_over(element):
+                return getattr(element, 'line_protection_model', None) is None
         found, seen = dict(), {ekey}
         pending = list(nearest.items())
         while pending:
-            key, element = pending.pop()
+            key, element = pending.pop(0)
             if key in seen:
                 continue
             seen.add(key)
-            if getattr(element, 'line_protection_model', None) is not None:
-                found[key] = element
-            else:
+            if passed_over(element):
                 pending.extend(self.nearest_above(key, constants.PROTECTION_ELEMENT_CODES).items())
+            else:
+                found[key] = element
         return found
 
     # Zones

@@ -45,7 +45,7 @@ from ..core.fields import get_field_dict
 from .earthing import LV_LIMIT_KV
 from .protectionduty import CLEARED, NO_CURVE, NO_TRIP_TIME, FaultCurrent, clearing_time, device_model, refer
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
-from .topology import LINE_CURVE
+from .topology import CLEARING, LINE_CURVE
 
 # Curves that overlap at this time or longer: the pair is not selective
 CURVE_TIME_LIMIT = 0.1
@@ -427,9 +427,9 @@ class ProtectionData:
         element = self.network.base_elements[ekey]
         if element.code not in constants.LINE_ELEMENT_CODES:
             return None
-        # The same device as the line protection rule: the nearest one, even
-        # a switch without curves (then no let-through)
-        devices = list(self.topology.devices_above(ekey).values())
+        # The same device as the line protection rule: the nearest one that
+        # clears a fault, even without a curve (then no let-through)
+        devices = list(self.topology.devices_above(ekey, CLEARING).values())
         # With devices in parallel the share of each is not known: curves
         if len(devices) != 1:
             return None
@@ -618,7 +618,7 @@ class ProtectionData:
             return None
         # Step 2: Ik min of each upstream device
         values = []
-        for dkey, device in self.topology.devices_above(ekey).items():
+        for dkey, device in self.topology.devices_above(ekey, CLEARING).items():
             vn_device = _value(device.res_fields, 'vn_kv')
             if vn_device and vn_element and abs(vn_device/vn_element - 1) < 1e-6:
                 values.append(self.ik_min(dkey))
@@ -645,7 +645,7 @@ class ProtectionData:
             self.cache['second_fault'] = earthing.second_fault_elements()
         if ekey in self.cache['second_fault']:
             return None
-        devices = self.topology.devices_above(ekey)
+        devices = self.topology.devices_above(ekey, CLEARING)
         if not devices:
             return None, 'No protective device upstream'
         i_ka = self.disconnection_ik_min(ekey)
