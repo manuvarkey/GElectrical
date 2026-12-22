@@ -22,7 +22,7 @@
 #  
 # 
 
-import logging, math
+import itertools, logging, math
 
 # local files import
 from ..core import constants
@@ -34,7 +34,8 @@ from . import disconnection
 from . import letthrough
 from .protectionduty import refer
 from .topology import CLEARING
-from .ruleinfo import RuleInfo, group_enabled, rule_message
+from .ruleinfo import (CLEARING_DEVICE, CONSTANT, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE,
+                       WARNING, RuleInfo, from_tuple, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -87,17 +88,33 @@ def protection_attribute(obj, name):
         return getattr(obj, name)
     raise ExpressionNotAllowed('Protection model attribute %r is not allowed' % name)
 
+
+class InputValues:
+    """The named values of one rule input for one element, read in the check
+    as ``<input>.<name>`` (see :class:`ruleinfo.Each`)"""
+
+    def __init__(self, values):
+        self.values = values
+
+
+def input_values_attribute(obj, name):
+    """Attribute resolver of :class:`InputValues` for rule expressions"""
+    if name in obj.values:
+        return obj.values[name]
+    raise ExpressionError('Unknown rule input value %r' % name)
+
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
 # let-through values (``p``, ADR 0059), the faults of the element as a device
 # above it sees them (``d``, only in clearing_device arguments), the protection
-# model queries, and ``refer(current, from_kv, to_kv)``, which converts a current
-# to another voltage
+# model queries, ``refer(current, from_kv, to_kv)``, which converts a current
+# to another voltage, and the named values of the rule inputs (``line.rating_a``)
 RULES_POLICY = FIELD_POLICY.extend(
     functions={'refer': refer},
     attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
+                InputValues: input_values_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
@@ -120,21 +137,13 @@ PROGRAM_ERROR = 'Not checked because of a program error: %s'
 WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
 
 def rule_expressions(rules):
-    """All expressions of ``rules`` (for validation)"""
+    """All expressions of ``rules`` (``{caption: Rule}``, for validation)"""
     expressions = []
     for rule in rules.values():
-        check_expression, (match_codes, match_expression, match_type), *args = rule
-        expressions += [check_expression, match_expression]
-        for arg in args:
-            if arg[0] in ('self', 'clearing_device', 'upstream_node', 'downstream_node'):
-                expressions.append(arg[1])
-            elif arg[0] in ('upstream', 'downstream'):
-                expressions.append(arg[2])
-            elif arg[0] == 'match':
-                expressions += [arg[2], arg[3]]
+        expressions += rule.expressions()
     return expressions
 
-electrical_rules = {
+_electrical_rule_tuples = {
 # LINES
 # The cable size and installation method have a published rating (IS 732:2019
 # Tables 21 to 32, ADR 0041); without one the line has no current rating
@@ -298,7 +307,12 @@ ELECTRICAL_RULE_INFO = {
     'Motor inrush current coordination with upstream breaker': RuleInfo('V-03', 'V', 'IEC 60947-4-1'),
     'Three phase load connected to three phase line': RuleInfo('V-04', 'V', None),
 }
-RULE_INFO = dict(ELECTRICAL_RULE_INFO, **earthingrules.RULE_INFO)
+# The rules in the old tuple form, made into Rule objects (adapter, ADR 0065 P5)
+electrical_rules = {caption: from_tuple(caption, rule, ELECTRICAL_RULE_INFO[caption],
+                                        WARNING if caption in WARNING_RULES else FAIL)
+                    for caption, rule in _electrical_rule_tuples.items()}
+# Every rule by caption: its ID, group, clause and level
+RULE_INFO = dict(electrical_rules, **earthingrules.earthing_rules)
 
 
 def _sort_key(caption):
@@ -319,8 +333,8 @@ def enabled_rules(rules, rules_settings):
 
 
 def rules_check(context, sim_settings, rules_settings, rules):
-    """
-    Conduct rules check as per defined rules.
+    """Run the ``rules`` (``{caption: Rule}``, see :class:`ruleinfo.Rule`) on
+    every element of the network.
 
     INPUT:
     context        : AnalysisContext (network and what the analysis worked out)
@@ -328,31 +342,14 @@ def rules_check(context, sim_settings, rules_settings, rules):
     rules_settings : Rules check settings
 
     OUTPUT:
-    results_dict  : Rules check result
-        Format: {caption1: set(eid1, eid2 ...), caption2:}
+    (passed, failed): ``{caption: set(eid, ...)}`` each. An element that could
+    not be checked because of an error in the code is listed in ``failed``
+    under :data:`PROGRAM_ERROR`.
 
-    Rules are added to the rules dict with <rule caption> as key
-    Rules are defined in the following format
-        (<check_expression>, <match_criterion>, <arg1>, <arg2>)
-    Where:
-        <check_expression> : Same as <bool_expression> below with arg1, arg2, ... corresponding to arguments
-        <match_criterion>  : ([code1, code2 ...], <bool_expression>, <'all'|'all_ifexist'|'any'|'any_ifexist'>)
-        <argn>             : ('self', <expression>)
-                                ('upstream', [code1, code2 ...], <expression>)
-                                ('clearing_device', <expression>)   the devices above that clear a fault
-                                ('downstream', [code1, code2 ...], <expression>)
-                                ('upstream_node', <expression>)
-                                ('downstream_node', <expression>)
-                                ('constant', <constant>)
-                                ('match', [code1, code2 ...], <bool_expression>, <expression>)
-        <bool_expression>  : Conditional expression using class notation to access elements
-            ex: "e.f.i_ka < e.r.i_ka_max"
-        <expression>       : Expression using class notation to access elements
-            ex: "e.f.i_ka + e.f.i_ka_max"
-
-    Every expression can also read ``g``, the earthing values of the element
-    being checked (see ``earthingrules.EarthingView``), and ``p``, its
-    let-through values (see ``letthrough.LetThroughView``).
+    Every expression can read ``sr`` and ``ss`` (rules and simulation
+    settings), ``g``, the earthing values of the element being checked (see
+    ``earthingrules.EarthingView``), and ``p``, its let-through values (see
+    ``letthrough.LetThroughView``).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -370,6 +367,20 @@ def rules_check(context, sim_settings, rules_settings, rules):
         except ExpressionError:
             return None
 
+    def read_values(values, variables):
+        """Values of one input for one element: one value, or
+        :class:`InputValues`. Missing data gives None; with several values the
+        whole input is None, as one value missing makes the input unusable."""
+        if not isinstance(values, dict):
+            return eval_(values, variables)
+        result = dict()
+        for name, expression in values.items():
+            try:
+                result[name] = evaluate(expression, variables, RULES_POLICY)
+            except ExpressionError:
+                return None
+        return InputValues(result)
+
     network = context.network
     results_dict_pass = dict()
     results_dict_fail = dict()
@@ -379,107 +390,56 @@ def rules_check(context, sim_settings, rules_settings, rules):
     # Earthing values of each element (``g`` in the expressions)
     earthing_data = earthingrules.RuleData(context)
 
+    def input_elements(each, eid):
+        """``{ekey: element}`` that one input runs over"""
+        if each.over == SELF:
+            return {eid: network.base_elements[eid]}
+        if each.over == UPSTREAM:
+            return network.topology.nearest_above(eid, tuple(each.codes))
+        if each.over == DOWNSTREAM:
+            return network.topology.nearest_below(eid, tuple(each.codes))
+        if each.over == CLEARING_DEVICE:
+            return network.topology.devices_above(eid, CLEARING)
+        if each.over == UPSTREAM_NODE:
+            return network.get_upstream_node_of_element(eid)
+        if each.over == DOWNSTREAM_NODE:
+            return network.get_downstream_node_of_element(eid)
+        raise ValueError('Unknown kind of rule input %r' % (each.over,))
+
     def check_rule(rule, eid, element, g, p):
         """Result of one rule for one element: True (passed), False (failed)
         or None where the rule does not apply"""
-        cur_element_var = Element(element)
-        failure_flag = False  # Tracks rule failure
-        run_evaluation = True  # Tracks if <check_expression> evalation can be run
-        check_expression, (match_codes, match_expression, match_type), *args = rule
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p}
 
-        # Check if match_criterion satisfied
-        if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-            args_eval = []
+        # Step 1: does the rule apply to the element?
+        if element.code not in rule.codes or not eval_(rule.when, dict(base, e=Element(element))):
+            return None
 
-            # Fill arguments from rule
-            for arg in args:
-                if arg[0] == 'self':
-                    expr = arg[1]
-                    args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
+        # Step 2: the values of each input, for each element it runs over. An
+        # input that finds no element decides the rule at once (fails, or
+        # passes for a rule with if_none_found 'pass'); later inputs are not read.
+        names, value_lists = [], []
+        for name, each in rule.inputs.items():
+            if each.over == CONSTANT:
+                values = [each.values]
+            else:
+                found = input_elements(each, eid)
+                if not found:
+                    return rule.if_none_found != FAIL
+                values = []
+                for key, found_element in found.items():
+                    variables = dict(base, e=Element(found_element))
+                    if each.over == CLEARING_DEVICE:
+                        variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
+                    values.append(read_values(each.values, variables))
+            names.append(name)
+            value_lists.append(values)
 
-                elif arg[0] in ('upstream', 'downstream', 'clearing_device', 'upstream_node', 'downstream_node'):
-                    if arg[0] == 'upstream':
-                        codes = arg[1]
-                        expr = arg[2]
-                        arg_element_dict = network.topology.nearest_above(eid, tuple(codes))
-                    elif arg[0] == 'downstream':
-                        codes = arg[1]
-                        expr = arg[2]
-                        arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
-                    elif arg[0] == 'clearing_device':
-                        # The devices above that clear a fault here
-                        expr = arg[1]
-                        arg_element_dict = network.topology.devices_above(eid, CLEARING)
-                    elif arg[0] == 'upstream_node':
-                        expr = arg[1]
-                        arg_element_dict = network.get_upstream_node_of_element(eid)
-                    elif arg[0] == 'downstream_node':
-                        expr = arg[1]
-                        arg_element_dict = network.get_downstream_node_of_element(eid)
-                    if arg_element_dict:
-                        args_eval_sub = []
-                        for arg_key, arg_element in arg_element_dict.items():
-                            e = Element(arg_element)
-                            variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
-                            if arg[0] == 'clearing_device':
-                                variables['d'] = disconnection.DeviceView(context.disconnection, eid, arg_key)
-                            args_eval_sub.append(eval_(expr, variables))
-                        args_eval.append(args_eval_sub)
-                    else:
-                        if match_type in ('all', 'any'):
-                            failure_flag = True
-                        run_evaluation = False
-                        break
-
-                elif arg[0] == 'constant':
-                    const = arg[1]
-                    args_eval.append([const])
-
-                elif arg[0] in ('match'):
-                    codes = arg[1]
-                    cond_expr = arg[2]
-                    expr = arg[3]
-                    arg_element_dict = dict()
-                    for eid_sub, element_sub in network.base_elements.items():
-                        sub_element_var = Element(element_sub)
-                        if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-                            arg_element_dict[eid_sub] = sub_element_var
-                    if arg_element_dict:
-                        args_eval_sub = []
-                        for arg_element in arg_element_dict.values():
-                            args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g,'p':p}))
-                        args_eval.append(args_eval_sub)
-                    else:
-                        if match_type in ('all', 'any'):
-                            failure_flag = True
-                        run_evaluation = False
-                        break
-
-            # Run evaluation of check expression
-            if run_evaluation:
-                # Setup argument pairs for evaluation
-                args_eval_pair = []
-                for arg1 in  args_eval[0]:
-                    if len(args) == 3:
-                        for arg2 in  args_eval[1]:
-                            for arg3 in  args_eval[2]:
-                                args_eval_pair.append((arg1, arg2, arg3))
-                    elif len(args) == 2:
-                        for arg2 in  args_eval[1]:
-                            args_eval_pair.append((arg1, arg2, 0))
-                    else:
-                        args_eval_pair.append((arg1, 0, 0))
-                # Evaluate argument pairs
-                for (arg1, arg2, arg3) in args_eval_pair:
-                    if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g, 'p':p}):
-                        if match_type in ('any', 'any_ifexist'):
-                            break
-                    else:
-                        if match_type in ('all', 'all_ifexist'):
-                            failure_flag = True
-                            break
-            return not failure_flag
-        return None
+        # Step 3: the check must hold for every combination of the values
+        for combination in itertools.product(*value_lists):
+            if not eval_(rule.check, dict(base, **dict(zip(names, combination)))):
+                return False
+        return True
 
     for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
@@ -512,8 +472,7 @@ def earthing_rules_check(context):
     results = dict()
     for caption in earthingrules.earthing_rules:
         if caption in passed or caption in failed:
-            level = earthingrules.WARNING if caption in earthingrules.WARNING_RULES else earthingrules.FAIL
-            results[caption] = {'level': level, 'pass': passed.get(caption, set()),
+            results[caption] = {'level': earthingrules.earthing_rules[caption].level, 'pass': passed.get(caption, set()),
                                 'fail': failed.get(caption, set())}
     return results
 
@@ -525,5 +484,5 @@ def electrical_rules_check(context, sim_settings, rules_settings):
     passed, failed = rules_check(context, sim_settings, rules_settings, rules)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
-                if caption in earthingrules.WARNING_RULES or caption in WARNING_RULES}
+                if caption in RULE_INFO and RULE_INFO[caption].level == WARNING}
     return get_message_data_struct(context.network, passed, failed, warnings)

@@ -61,8 +61,7 @@ def test_groups_are_switched_on_by_default_and_can_be_switched_off():
 
 
 def test_no_return_rule_reports_the_busbar_only():
-    _check, (codes, _match, _type), *_args = earthingrules.earthing_rules[earthingrules.NO_RETURN]
-    assert list(codes) == ['element_busbar']
+    assert earthingrules.earthing_rules[earthingrules.NO_RETURN].codes == ('element_busbar',)
 
 
 def test_result_categories():

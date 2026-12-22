@@ -42,7 +42,7 @@ from ..core import constants
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
 from .protectionduty import is_rcd, operating_current
-from .ruleinfo import RuleInfo
+from .ruleinfo import FAIL, WARNING, RuleInfo, from_tuple
 from .topology import CLEARING, switched_nodes
 
 log = logging.getLogger(__name__)
@@ -95,15 +95,13 @@ NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
 # Rule levels: a failed rule is an error, unless its caption is listed here
-FAIL = 'fail'
-WARNING = 'warning'
 WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E19, E21, E23_TN, E23_TT, E24, E25, E26, E27,
                            NO_RETURN, NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
 # fails is written with the check ``False``: it only lists the elements its
 # match finds (for example "RA not given").
-earthing_rules = {
+_earthing_rule_tuples = {
 # Zone and source rules
 E01: ('arg1',
       (['element_busbar'], 'g.override_allowed is not None', 'all'),
@@ -279,6 +277,11 @@ RULE_INFO = {
     NO_RETURN: RuleInfo('E-28', 'E', _IEC_41 + '411.3.1.1'),
     NO_NETWORK: RuleInfo('E-29', 'E', None),
 }
+
+# The rules in the old tuple form, made into Rule objects (adapter, ADR 0065 P5)
+earthing_rules = {caption: from_tuple(caption, rule, RULE_INFO[caption],
+                                      WARNING if caption in WARNING_RULES else FAIL)
+                  for caption, rule in _earthing_rule_tuples.items()}
 
 
 # Values read by the rule expressions

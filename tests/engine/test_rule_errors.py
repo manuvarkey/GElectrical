@@ -13,6 +13,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import disconnection, earthingrules, letthrough, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protection import ProtectionModel
+from gelectrical.model.ruleinfo import SELF, Each, Rule
 
 from .test_network_lookup import network
 from .test_selectivity import _rules_on
@@ -46,7 +47,9 @@ def test_a_program_error_is_reported_and_not_a_result(monkeypatch, place):
             match = 'p.lt_i2t'
         else:
             argument = 'p.lt_i2t'
-    passes, fails = _check(net, {'Rule': (check, (['element_line_cable'], match, 'all'), ('self', argument))})
+    rule = Rule(id='L-99', caption='Rule', clause=None, codes=['element_line_cable'], when=match, check=check,
+                inputs={'arg1': Each(SELF, argument)})
+    passes, fails = _check(net, {'Rule': rule})
     assert passes == {} and fails == {rulescheck.PROGRAM_ERROR % 'Rule': {k['W1']}}
 
 
