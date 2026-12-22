@@ -179,15 +179,15 @@ class ReturnPathModel:
                 continue
             for c in model.at_node(gnode, NEUTRAL):
                 if c.ekey == ekey:
-                    grid_earths.setdefault(gnode, []).append(model.resistance(c.network))
+                    grid_earths.setdefault(gnode, set()).add(c.network)
         results = {}
         for gnode, earths in grid_earths.items():
             if any(code != 'element_grid' for code in feeders[gnode]):
                 continue
-            # Step 2: the common earth: grid neutral earths and busbar electrodes
-            # (the grid's own connections are local, the busbar ones are not)
-            values = earths + [model.resistance(c.network) for c in model.at_node(gnode, BODY) if not c.local]
-            r_e = _parallel(values)
+            # Step 2: the common earth: the grid neutral earths and the busbar
+            # electrodes, each network once (one network is one body of earth)
+            uids = earths | {c.network for c in model.at_node(gnode, BODY)}
+            r_e = _parallel([model.resistance(uid) for uid in sorted(uids)])
             # Step 3: dz0 = 3*RE; per unit of fault current RE rises by RE
             dz = complex(3*r_e, 0)
             results[gnode] = _correction(dz, dz, BASIS_GRID, split={gnode: complex(r_e, 0)}, earth={gnode: r_e})

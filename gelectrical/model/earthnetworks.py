@@ -56,10 +56,11 @@ node). The body of a generator or of a three-winding transformer winding
 counts only where it is also the network of the protective conductors;
 the separate body earth of these is not modelled (backlog E07, C07).
 
-A grid's neutral is on the network named by its ``neutral_network``, but
-the connection counts in the grid's own zone only until C20 (phase 3), as
-before: the network gives the resistance RB, and the grid is not joined to
-other elements on the same network.
+A grid's neutral is on the network named by its ``neutral_network``, and
+so are the exposed parts and protective conductors at its node, whatever
+earthing system the grid declares (ADR 0066 decision 1). Within the grid's
+zone the network is one body of earth with every other element on it; the
+grid's connections count in its own zone only (C20).
 
 *Earth links* (phase 3c, section 6) join two networks through an
 impedance: buried bonding conductors that belong to no line, such as the
@@ -106,7 +107,6 @@ class EarthNetwork:
     basis: str = BASIS_ENTERED
     notes: str = ''
     owner: str = None    # element whose inputs created the network (phase 1)
-    copy_of: str = None  # listed network this one stands for (a grid's own copy, C20)
 
     @property
     def ideal(self):
@@ -603,7 +603,7 @@ def build_earth_model(network, default_system='TN-S'):
         element = elements[ekey]
         fields = element.fields
         if element.code == 'element_grid':
-            _grid_connections(model, element, ekey, gnode, default_system, listed)
+            _grid_connections(model, element, ekey, gnode, listed)
             continue
         isolated = fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
         neutral = None if isolated else _network_value(element, 'neutral_network' + suffix, listed)
@@ -632,21 +632,35 @@ def build_earth_model(network, default_system='TN-S'):
     return model
 
 
-def _grid_connections(model, element, ekey, gnode, default_system, listed):
-    """A grid's neutral earth (the resistance of its ``neutral_network``),
-    with its exposed parts on it in TN. Counted in the grid's own zone only
-    and on a network of its own (C20)."""
+def _grid_connections(model, element, ekey, gnode, listed):
+    """A grid's neutral earth: the network named by ``neutral_network`` (RB),
+    with the return layer at its node on it too (ADR 0066 decision 1).
+
+    The grid bus stands for the utility substation, where the frame and the
+    source neutral share one earth. So the exposed parts and protective
+    conductors at the bus join the grid's neutral earth whatever earthing
+    system the grid declares: whether an installation further down is TN or
+    TT follows only from each line's return conductor option and the
+    electrodes downstream. An isolated neutral has no connection.
+
+    The connections count in the grid's own zone only (``local``, C20): for
+    faults in other zones the supply neutral is earthed at its own source.
+    Without this, a transformer drawn right at the grid bus would have its
+    substation earth tied to the grid's (often ideal) earth for LV faults
+    too, and the LV touch voltage checks would pass on an earth that exists
+    only because the supply line is not drawn (owner, 2026-12-23)."""
     fields = element.fields
     if fields['neutral_earthing']['value'] == constants.NEUTRAL_ISOLATED:
         return
     uid = _network_value(element, 'neutral_network', listed)
     if not uid:
         return   # earthed neutral on no network: rules check warning
-    r_b = listed[uid]['r_earth']
-    uid = model.add_network(EarthNetwork(f'RB:{ekey}', f'RB {_ref(element, ekey)}', r_b, owner=ekey, copy_of=uid))
+    # The network the user named, like every other element: an electrode on
+    # the same network is the same body of earth and counts once
+    model.add_network(EarthNetwork(uid, listed[uid]['name'], listed[uid]['r_earth'],
+                                   listed[uid].get('basis', BASIS_ENTERED), listed[uid].get('notes', ''), owner=ekey))
     model.connect(uid, NEUTRAL, gnode, ekey, local=True)
-    if winding_system(element, '', default_system) in constants.EARTHING_TN_SYSTEMS:
-        model.connect(uid, BODY, gnode, ekey, local=True)
+    model.connect(uid, BODY, gnode, ekey, local=True)
 
 
 def linked(element, suffix=''):

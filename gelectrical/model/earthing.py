@@ -485,12 +485,9 @@ class EarthingModel:
             # alone) is it the voltage of the neutral's network.
             connections = model.at_node(gnode, returnpath.BODY) or model.at_node(gnode, returnpath.NEUTRAL)
             epr = returnpath.highest_epr(result)
-            # Step 2: keep the highest value of each listed network. A grid's
-            # neutral earth is on a copy of its network (C20): it counts for
-            # the listed network it stands for.
+            # Step 2: keep the highest value of each network
             for connection in connections:
-                network = model.networks.get(connection.network)
-                uid = network.copy_of if network is not None and network.copy_of else connection.network
+                uid = connection.network
                 results[uid] = max(results.get(uid, 0.0), epr)
         return results
 

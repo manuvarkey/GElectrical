@@ -158,10 +158,9 @@ def test_bus_electrode_on_its_own_network_is_in_parallel(tmp_path):
     assert node('B1')['epr_v']['value'] == pytest.approx(i_k1*1000*z_re, rel=1e-6)
 
 
-@CHANGED
 def test_bus_electrode_on_the_grid_network_counts_once(tmp_path):
     """The busbar on the same earth network as the grid neutral: one body of
-    earth, Z_RE = RB (the old code counted it twice: RB/2)"""
+    earth, Z_RE = RB (before ADR 0066 it was counted twice: RB/2)"""
     network, refs, node = _run(_project(tmp_path, screen='Not connected', bus_electrode='grid'))
     i_k1 = _grid_fault_ka(network, refs, RB)
     assert node('B1')['ikss_ka_1ph_max']['value'] == pytest.approx(i_k1, rel=1e-6)
@@ -197,11 +196,10 @@ def test_isolated_grid_neutral_drives_no_earth_fault_current(tmp_path):
 
 # Grid earthing: the declared system sets no connection
 
-@CHANGED
 def test_declared_grid_system_does_not_change_fault_currents(tmp_path):
     """The return layer at the grid bus is on the grid neutral earth for TN
-    and TT alike, so every L-G fault current is the same. The old code left
-    a TT grid's return layer off RB, so faults at B2 returned through RE,
+    and TT alike, so every L-G fault current is the same. Before ADR 0066 a
+    TT grid's return layer was off RB, so faults at B2 returned through RE,
     the earth and RB"""
     results = {}
     for system in ('TN-S', 'TT'):

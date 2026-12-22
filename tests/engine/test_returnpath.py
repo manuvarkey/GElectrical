@@ -362,29 +362,35 @@ def test_custom_line_uses_project_resistivity_and_follows_changes():
 
 def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     pe = 'As an additional core\nin cable/ conduit'
-    # TT grid: its neutral earth is not on the exposed parts. Without a PE
-    # the source node reaches no earth; the board has its own electrode.
-    net = _network([(1, 2, new('element_line_cable', cpe='None'))], system='TT')
+    # The grid bus is on the grid's neutral earth (ideal here) whatever
+    # system the grid declares (ADR 0066). Node 3 is fed by a cable without
+    # a PE, so it reaches no earth of its own; the board B2 has its own
+    # electrode.
+    net = _network([(1, 3, new('element_line_cable', cpe='None')), (3, 2, new('element_line_cable', cpe='None'))],
+                   system='TT')
     r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
-    assert r_a[1] is None and r_a[2] == pytest.approx(10)
-    # With a PE the source node reaches the board electrode through the PE
+    assert r_a[1] == 0 and r_a[3] is None and r_a[2] == pytest.approx(10)
+    # With a PE from node 3 to the board, node 3 reaches the board electrode
+    # through the PE
     cable = new('element_line_cable', cpe=pe, cpe_cross_section=16)
     z_ss = cable.return_path_section(F, RHO, 'min').z_ss
-    net = _network([(1, 2, cable)], system='TT')
+    net = _network([(1, 3, new('element_line_cable', cpe='None')), (3, 2, cable)], system='TT')
     r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
-    assert r_a[1] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
-    # A second electrode at the source node, 40 Ohm: the board sees it
-    # through the PE, so it counts less than in plain parallel
+    assert r_a[3] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
+    # A second electrode at node 3, 40 Ohm: the board sees it through the PE,
+    # so it counts less than in plain parallel
     net.base_elements[('0', 'b3')] = _busbar(net.project.earth_networks, 40)
-    net.gnode_element_mapping_inverted[('0', 'b3')] = [1]
+    net.gnode_element_mapping_inverted[('0', 'b3')] = [3]
     net.build_graph_model()   # the lookups are remembered per graph
     r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))
     assert r_a[2] > 1/(1/10 + 1/40)
-    # TN: the PE starts at the solidly earthed neutral
-    net = _network([(1, 2, cable)], system='TN-S')
-    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
-    assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss)))
+    # The PE straight from the grid bus starts at the solidly earthed neutral,
+    # for a TN and a TT grid alike
+    for system in ('TN-S', 'TT'):
+        net = _network([(1, 2, cable)], system=system)
+        r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+        assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss))), system
 
 
 def test_return_impedances_ignore_parts_without_earth():

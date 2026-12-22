@@ -40,11 +40,15 @@ def test_networks_of_a_radial_network():
     model = net.model.earth_model()
     g1 = k['G1']
     re_t1, ra_b1 = _uid(model, 'RE T1'), _uid(model, 'RA B1')
-    assert model.networks[f'RB:{g1}'].r_earth == 0     # grid *Solid*: ideal earth
+    rb_g1 = _uid(model, 'RB G1')
+    assert model.networks[rb_g1].r_earth == 0           # grid *Solid*: ideal earth
     assert model.networks[re_t1].r_earth == 2
     assert model.networks[ra_b1].r_earth == 10
-    # The grid's connections count in its own zone only
-    assert all(c.local for c in model.members(f'RB:{g1}'))
+    # The grid's neutral and the exposed parts at its node are on the
+    # network the user named (ADR 0066 decision 1)
+    assert {(c.kind, c.ekey) for c in model.members(rb_g1)} == {(NEUTRAL, g1), (BODY, g1)}
+    # and count in the grid's own zone only (C20)
+    assert all(c.local for c in model.members(rb_g1))
     # RE holds the HV earth, the LV neutral and the LV exposed parts (Linked)
     assert {(c.kind, c.gnode) for c in model.members(re_t1)} == {(BODY, 1), (NEUTRAL, 2), (BODY, 2)}
 
