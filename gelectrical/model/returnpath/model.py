@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ..earthnetworks import BODY, NEUTRAL
 from .sections import BOND, PHASE, ZERO
-from .solver import _parallel, no_return_nodes, node_earths, return_impedances, solve_zone
+from .solver import ZoneModel, _parallel, node_earths
 from .zones import ZoneSet, analysis_earth_model
 
 log = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ class ReturnPathModel:
           be solved and 3*RA is used instead (shown with the result, so that
           the estimate is not taken for a solved value).
         * ``split``: return-layer voltages of the maximum case for a unit fault
-          current at the node (see :func:`solve_zone`).
+          current at the node (see :class:`ZoneSolution`).
         * ``earth``: the electrode (or source RE/RB) of each earthed node.
         * ``no_return``: True if the node has no earth return path or an
           isolated neutral; its earth-fault current is 0.
@@ -121,7 +121,7 @@ class ReturnPathModel:
           fault current at the node (ADR 0045).
 
         Zones that share an earth network are solved with each other's return
-        layer attached (:meth:`ZoneSet.earth`, ADR 0047).
+        layer attached (:meth:`ZoneSet.model`, ADR 0047).
 
         A node without a voltage, or in a zone without a source or that cannot
         be solved, gets the simple 3*RA correction instead (RA of
@@ -213,10 +213,8 @@ class ReturnPathModel:
     def _electrode_resistances(self):
         zone_set = self.zone_set()
         results = {}
-        for index, zone in enumerate(zone_set.zones):
-            # The zone's own networks, and the return layers of the zones that
-            # share a network with it (ADR 0045, 0047)
-            results.update(return_impedances(zone.nodes, zone_set.sections(index, 'min'), zone_set.earth(index, 'min')))
+        for index in range(len(zone_set.zones)):
+            results.update(zone_set.model(index, 'min').return_impedances())
         return results
 
     # IT second fault (ADR 0039)
@@ -235,7 +233,7 @@ class ReturnPathModel:
         * ``r_a``: otherwise the exposed parts are earthed in a group, and this
           is its RA (:meth:`electrode_resistances`; None: no earth).
 
-        The earths are those of the line-to-earth fault (:meth:`ZoneSet.earth`):
+        The earths are those of the line-to-earth fault (:meth:`ZoneSet.model`):
         an electrode shared by several boards counts once, and the return
         layers attached through shared networks or open switching devices
         count too (ADR 0048)."""
@@ -249,9 +247,9 @@ class ReturnPathModel:
                 continue
 
             # Step 1: solve the zone with its sources solidly earthed
-            branches = zone_set.sections(index, 'min')
-            earth = _solidly_earthed(zone_set.earth(index, 'min'), zone.sources)
-            solved = solve_zone(zone.nodes, branches, earth)
+            zone_min = zone_set.model(index, 'min')
+            earth = _solidly_earthed(zone_min.earth, zone.sources)
+            solved = ZoneModel(zone.nodes, zone_min.sections, earth).solve()
             if solved is None:
                 # No result rather than one without the electrodes
                 log.warning('returnpath - it_second_fault - zone of nodes %s not solved', sorted(zone.nodes)[:5])
@@ -260,7 +258,7 @@ class ReturnPathModel:
             # Step 2: group the nodes by metallic return; a group with a source
             # has its exposed parts interconnected, otherwise they are earthed
             # through the group's electrodes
-            metallic = metallic_groups(zone.nodes, branches)
+            metallic = metallic_groups(zone.nodes, zone_min.sections)
             source_roots = {metallic[node] for node in zone.sources}
             for g in targets:
                 interconnected = metallic[g] in source_roots
@@ -414,17 +412,17 @@ def _zone_corrections(zone_set, index, r_a):
     # electrodes elsewhere. Without an earthed source (isolated neutrals
     # only) a fault has no return path: the first fault of an IT system,
     # whose small capacitive current is not modelled here.
-    earth_max = zone_set.earth(index, 'max')
+    zone_max = zone_set.model(index, 'max')
+    earth_max = zone_max.earth
     electrodes, sources, unbonded = node_earths(earth_max)
     if not sources:
         return {g: _no_return_correction(BASIS_ISOLATED) for g in zone.nodes}
     zone_electrodes = {g: r for g, r in electrodes.items() if g not in sources or g in unbonded}
-    branches_max = zone_set.sections(index, 'max')
 
     # Step 3: nodes whose return part reaches no earth network, in the
     # zone or through the attached return layers (an unbonded neutral earth
     # is reached only through the earth)
-    no_return = no_return_nodes(zone.nodes, branches_max, earth_max)
+    no_return = zone_max.no_return_nodes()
     results = {g: _no_return_correction() for g in no_return}
 
     # Step 4: no electrode in the zone and ideal sources: the metallic return
@@ -439,8 +437,8 @@ def _zone_corrections(zone_set, index, r_a):
     # Step 5: solve the maximum case (with the earth current split) and the
     # minimum case, with the return layers of the zones that share an earth
     # network or an open switching device attached
-    solved_max = solve_zone(zone.nodes, branches_max, earth_max)
-    solved_min = solve_zone(zone.nodes, zone_set.sections(index, 'min'), zone_set.earth(index, 'min'))
+    solved_max = zone_max.solve()
+    solved_min = zone_set.model(index, 'min').solve()
     if solved_max is None or solved_min is None:
         log.warning('returnpath - corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
         results.update({g: _simple_correction(r_a.get(g), BASIS_ESTIMATE) for g in zone.nodes if g not in no_return})

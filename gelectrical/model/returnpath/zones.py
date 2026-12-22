@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
 from .sections import BOND_SECTION, COUPLED, EARTH, line_section
-from .solver import ZoneEarth, _network_key
+from .solver import ZoneEarth, ZoneModel, _network_key
 
 
 # Zones of the network
@@ -184,7 +184,7 @@ class ZoneSet:
         self.zones = earth_zones(network, nodes)
         self.groups = zone_groups(earth_model, self.zones)
         self._sections = {}  # (zone index, case) -> sections
-        self._earths = {}  # (zone index, case) -> ZoneEarth
+        self._models = {}  # (zone index, case) -> ZoneModel
 
     def sections(self, index, case):
         """``[(u, w, Section)]`` of the branches of a zone, with the open
@@ -197,20 +197,23 @@ class ZoneSet:
             self._sections[key] = sections + [(u, w, BOND_SECTION) for u, w, _ekey in zone.inner_bonds()]
         return self._sections[key]
 
-    def earth(self, index, case):
+    def model(self, index, case):
+        """The :class:`ZoneModel` of a zone, with its own earth networks and the
+        return layers of the other zones of its group attached"""
+        key = (index, case)
+        if key not in self._models:
+            self._models[key] = ZoneModel(self.zones[index].nodes, self.sections(index, case), self._earth(index, case))
+        return self._models[key]
+
+    def _earth(self, index, case):
         """:class:`ZoneEarth` of a zone: its own earth networks, and the return
         layers of the other zones of its group.
 
         In an attached zone only the return layer counts: the exposed-parts
         connections, and the neutrals of bonded source nodes (whose phase and
-        return nodes are joined). A grid's connections are left out there
-        (C20)."""
-        key = (index, case)
-        if key not in self._earths:
-            self._earths[key] = self._zone_earth(index, case)
-        return self._earths[key]
-
-    def _zone_earth(self, index, case):
+        return nodes are joined). A grid's connections are left out there, as
+        the neutral of the supply network is earthed at its own source and not
+        here (C20)."""
         model = self.earth_model
         zone = self.zones[index]
         body, neutral = _own_connections(model, zone)
@@ -225,7 +228,7 @@ class ZoneSet:
 
     def _attached_layers(self, index, zone_body, case):
         """``(nodes, branches, joins, body)`` of the return layers of the zones
-        attached to zone ``index`` (see :meth:`earth`):
+        attached to zone ``index`` (see :meth:`_earth`):
 
         * ``nodes``: the attached nodes that have a connection to the zone,
         * ``branches``: ``(a, b, Z)`` of their return conductors (Ohm),

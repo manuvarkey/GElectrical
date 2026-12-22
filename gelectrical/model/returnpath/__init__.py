@@ -96,6 +96,6 @@ from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SEC
                        earth_coupling_per_km, earth_resistance_per_km, earth_return_depth, line_section,
                        parallel_mutual_per_km, reactance_per_km, section_from_loop, section_from_split,
                        with_parallel_mutual)
-from .solver import (ZoneEarth, ZoneSolution, no_return_nodes, node_earths, return_impedances,  # noqa: F401
+from .solver import (ZoneEarth, ZoneModel, ZoneSolution, no_return_nodes, node_earths, return_impedances,  # noqa: F401
                      solve_zone, zone_earth)
 from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, zone_groups  # noqa: F401
