@@ -155,6 +155,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | Stage | Content | From | Ends with | Risk |
 | --- | --- | --- | --- | --- |
 | 1. Foundation | Tests for the gaps; `NetworkTopology`; `FaultCurrent` and one clearing time function | P1, P2 | One definition of "device above", source and load side, and voltage ratio | Low to medium |
+| 1b. Hidden rule errors (F3) and C72 | A program error in a rule is reported, not read as a result; rated current in L-04 referred to the line voltage | P5, D2 | *Done 2026-12-22* (moved ahead of stage 2 by the owner) | Low |
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
@@ -200,6 +201,17 @@ The names differ from the sketches in P1 and P2 where the code asked for it:
   them before.
 - `NodeFaults` is not built yet. It comes with stage 2, which rewrites the
   code that would read it.
+
+### Program errors in rules
+
+*Current, 2026-12-22.* Missing data reaches the rule engine as an
+`ExpressionError` and fails the rule, as before (until D3). Any other
+exception is a fault in the program. It is logged with its traceback, and the
+element is listed under *Failed* as "Not checked because of a program
+error: ...". Before, it was read as missing data: a failed rule, or, in the
+condition that selects the elements, a rule missing from the results.
+`tests/engine/test_rule_errors.py` also checks that every `g`, `p` and `d`
+name used in a rule exists.
 
 ### P1. One lookup object: `NetworkTopology`
 
@@ -618,9 +630,9 @@ until they get a matrix of their own.
   neutral where that is distributed, and is carried as such.
 
 Left open, in the backlog: the coordination chart marker through two
-stages (C21), selectivity for an L-L fault through Dyn (C71), the rated
-current in L-04 across a transformer (C72), and the earth fault curve used
-for an L-L Ik min in the same circuit (C73).
+stages (C21), selectivity for an L-L fault through Dyn (C71), and the earth fault curve
+used for an L-L Ik min in the same circuit (C73). The rated current in L-04
+across a transformer (C72) was fixed on the same day.
 
 ### D5. One return path model for every earth fault
 

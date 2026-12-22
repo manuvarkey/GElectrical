@@ -26,7 +26,7 @@ import logging, math
 
 # local files import
 from ..core import constants
-from ..core.expressions import ExpressionNotAllowed, compile_expression, evaluate
+from ..core.expressions import ExpressionError, ExpressionNotAllowed, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
@@ -112,6 +112,8 @@ CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line o
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
 DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
+# Heading for elements whose check stopped at a fault in the program
+PROGRAM_ERROR = 'Not checked because of a program error: %s'
 # Electrical rules shown as warnings, not failures
 WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
 
@@ -357,10 +359,12 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
 
     def eval_(expression_, dict_file):
         """Fail safe evaluation: ``None`` when evaluation fails (missing
-        upstream data, results not available ...)"""
+        upstream data, results not available ...). Those arrive as
+        ``ExpressionError``. Any other exception is a fault in the program
+        and is passed on (see the loop at the end)."""
         try:
             return evaluate(expression_, dict_file, RULES_POLICY)
-        except Exception:
+        except ExpressionError:
             return None
 
     results_dict_pass = dict()
@@ -377,119 +381,124 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
     protection_data = (getattr(network, 'protection_data', None)
                        or selectivity.ProtectionData.from_node_elements(network))
 
-    for eid, element in network.base_elements.items():
+    def check_rule(rule, eid, element, g, p):
+        """Result of one rule for one element: True (passed), False (failed)
+        or None where the rule does not apply"""
         cur_element_var = Element(element)
+        failure_flag = False  # Tracks rule failure
+        run_evaluation = True  # Tracks if <check_expression> evalation can be run
+        check_expression, (match_codes, match_expression, match_type), *args = rule
+
+        # Check if match_criterion satisfied
+        if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
+            args_eval = []
+
+            # Fill arguments from rule
+            for arg in args:
+                if arg[0] == 'self':
+                    expr = arg[1]
+                    args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
+
+                elif arg[0] in ('upstream', 'downstream', 'clearing_device', 'upstream_node', 'downstream_node'):
+                    if arg[0] == 'upstream':
+                        codes = arg[1]
+                        expr = arg[2]
+                        arg_element_dict = network.topology.nearest_above(eid, tuple(codes))
+                    elif arg[0] == 'downstream':
+                        codes = arg[1]
+                        expr = arg[2]
+                        arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
+                    elif arg[0] == 'clearing_device':
+                        # The devices above that clear a fault here
+                        expr = arg[1]
+                        arg_element_dict = network.topology.devices_above(eid, CLEARING)
+                    elif arg[0] == 'upstream_node':
+                        expr = arg[1]
+                        arg_element_dict = network.get_upstream_node_of_element(eid)
+                    elif arg[0] == 'downstream_node':
+                        expr = arg[1]
+                        arg_element_dict = network.get_downstream_node_of_element(eid)
+                    if arg_element_dict:
+                        args_eval_sub = []
+                        for arg_key, arg_element in arg_element_dict.items():
+                            e = Element(arg_element)
+                            variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
+                            if arg[0] == 'clearing_device':
+                                variables['d'] = selectivity.DeviceView(protection_data, eid, arg_key)
+                            args_eval_sub.append(eval_(expr, variables))
+                        args_eval.append(args_eval_sub)
+                    else:
+                        if match_type in ('all', 'any'):
+                            failure_flag = True
+                        run_evaluation = False
+                        break
+
+                elif arg[0] == 'constant':
+                    const = arg[1]
+                    args_eval.append([const])
+
+                elif arg[0] in ('match'):
+                    codes = arg[1]
+                    cond_expr = arg[2]
+                    expr = arg[3]
+                    arg_element_dict = dict()
+                    for eid_sub, element_sub in network.base_elements.items():
+                        sub_element_var = Element(element_sub)
+                        if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
+                            arg_element_dict[eid_sub] = sub_element_var
+                    if arg_element_dict:
+                        args_eval_sub = []
+                        for arg_element in arg_element_dict.values():
+                            args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g,'p':p}))
+                        args_eval.append(args_eval_sub)
+                    else:
+                        if match_type in ('all', 'any'):
+                            failure_flag = True
+                        run_evaluation = False
+                        break
+
+            # Run evaluation of check expression
+            if run_evaluation:
+                # Setup argument pairs for evaluation
+                args_eval_pair = []
+                for arg1 in  args_eval[0]:
+                    if len(args) == 3:
+                        for arg2 in  args_eval[1]:
+                            for arg3 in  args_eval[2]:
+                                args_eval_pair.append((arg1, arg2, arg3))
+                    elif len(args) == 2:
+                        for arg2 in  args_eval[1]:
+                            args_eval_pair.append((arg1, arg2, 0))
+                    else:
+                        args_eval_pair.append((arg1, 0, 0))
+                # Evaluate argument pairs
+                for (arg1, arg2, arg3) in args_eval_pair:
+                    if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g, 'p':p}):
+                        if match_type in ('any', 'any_ifexist'):
+                            break
+                    else:
+                        if match_type in ('all', 'all_ifexist'):
+                            failure_flag = True
+                            break
+            return not failure_flag
+        return None
+
+    for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
         p = protection_data.view(eid)
-
-        # Evaluate each rule for selected element
         for rule_caption, rule in rules.items():
-            failure_flag = False  # Tracks rule failure
-            run_evaluation = True  # Tracks if <check_expression> evalation can be run
-            check_expression, (match_codes, match_expression, match_type), *args = rule
-            
-            # Check if match_criterion satisfied
-            if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-                args_eval = []
-
-                # Fill arguments from rule
-                for arg in args:
-                    if arg[0] == 'self':
-                        expr = arg[1]
-                        args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
-
-                    elif arg[0] in ('upstream', 'downstream', 'clearing_device', 'upstream_node', 'downstream_node'):
-                        if arg[0] == 'upstream':
-                            codes = arg[1]
-                            expr = arg[2]
-                            arg_element_dict = network.topology.nearest_above(eid, tuple(codes))
-                        elif arg[0] == 'downstream':
-                            codes = arg[1]
-                            expr = arg[2]
-                            arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
-                        elif arg[0] == 'clearing_device':
-                            # The devices above that clear a fault here
-                            expr = arg[1]
-                            arg_element_dict = network.topology.devices_above(eid, CLEARING)
-                        elif arg[0] == 'upstream_node':
-                            expr = arg[1]
-                            arg_element_dict = network.get_upstream_node_of_element(eid)
-                        elif arg[0] == 'downstream_node':
-                            expr = arg[1]
-                            arg_element_dict = network.get_downstream_node_of_element(eid)
-                        if arg_element_dict:
-                            args_eval_sub = []
-                            for arg_key, arg_element in arg_element_dict.items():
-                                e = Element(arg_element)
-                                variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
-                                if arg[0] == 'clearing_device':
-                                    variables['d'] = selectivity.DeviceView(protection_data, eid, arg_key)
-                                args_eval_sub.append(eval_(expr, variables))
-                            args_eval.append(args_eval_sub)
-                        else:
-                            if match_type in ('all', 'any'):
-                                failure_flag = True
-                            run_evaluation = False
-                            break
-
-                    elif arg[0] == 'constant':
-                        const = arg[1]
-                        args_eval.append([const])
-
-                    elif arg[0] in ('match'):
-                        codes = arg[1]
-                        cond_expr = arg[2]
-                        expr = arg[3]
-                        arg_element_dict = dict()
-                        for eid_sub, element_sub in network.base_elements.items():
-                            sub_element_var = Element(element_sub)
-                            if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-                                arg_element_dict[eid_sub] = sub_element_var
-                        if arg_element_dict:
-                            args_eval_sub = []
-                            for arg_element in arg_element_dict.values():
-                                args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g,'p':p}))
-                            args_eval.append(args_eval_sub)
-                        else:
-                            if match_type in ('all', 'any'):
-                                failure_flag = True
-                            run_evaluation = False
-                            break
-
-                # Run evaluation of check expression
-                if run_evaluation:
-                    # Setup argument pairs for evaluation
-                    args_eval_pair = []
-                    for arg1 in  args_eval[0]:
-                        if len(args) == 3:
-                            for arg2 in  args_eval[1]:
-                                for arg3 in  args_eval[2]:
-                                    args_eval_pair.append((arg1, arg2, arg3))
-                        elif len(args) == 2:
-                            for arg2 in  args_eval[1]:
-                                args_eval_pair.append((arg1, arg2, 0))
-                        else:
-                            args_eval_pair.append((arg1, 0, 0))
-                    # Evaluate argument pairs
-                    for (arg1, arg2, arg3) in args_eval_pair:
-                        if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g, 'p':p}):
-                            if match_type in ('any', 'any_ifexist'):
-                                break
-                        else:
-                            if match_type in ('all', 'all_ifexist'):
-                                failure_flag = True
-                                break
-
-                # If failure add to result
-                if failure_flag:
-                    if rule_caption not in results_dict_fail:
-                        results_dict_fail[rule_caption] = set()
-                    results_dict_fail[rule_caption].add(eid)
-                else:
-                    if rule_caption not in results_dict_pass:
-                        results_dict_pass[rule_caption] = set()
-                    results_dict_pass[rule_caption].add(eid)
-
+            try:
+                passed = check_rule(rule, eid, element, g, p)
+            except Exception:
+                # A fault in the program, not missing data. The element is
+                # listed under a heading of its own, so that the check can
+                # neither go missing nor look like a real result.
+                log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
+                results_dict_fail.setdefault(PROGRAM_ERROR % rule_caption, set()).add(eid)
+                continue
+            if passed is not None:
+                results = results_dict_pass if passed else results_dict_fail
+                results.setdefault(rule_caption, set()).add(eid)
 
     return results_dict_pass, results_dict_fail
 
