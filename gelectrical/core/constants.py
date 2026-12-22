@@ -97,6 +97,8 @@ GRAPH_COLORS = ('#ef2929', '#F7BD03', '#729fcf', '#a40000', '#CF9033', '#204a87'
 POWER_MODEL_POWERFLOW = 0
 POWER_MODEL_LINEFAULT = 1
 POWER_MODEL_GROUNDFAULT = 2
+# Low voltage limit (kV): IEC 60364 covers up to 1000 V AC
+LV_LIMIT_KV = 1.0
 # Classification of elements
 ADVANCED_ELEMENTS = ('element_asymmetric_load', 'element_ward', 'element_xward',
                      'element_transformer3w', 'element_impedance', 'element_shunt')

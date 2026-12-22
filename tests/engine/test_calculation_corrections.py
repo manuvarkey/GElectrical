@@ -151,6 +151,7 @@ def test_bus_trunking_thermal_ratings_from_icw():
 @pytest.mark.parametrize('ip_ka, passed', [(29.9, True), (30.1, False)])
 def test_bus_trunking_peak_withstand_rule(ip_ka, passed):
     from gelectrical.model import rulescheck
+    from gelectrical.model.analysiscontext import AnalysisContext
 
     bus = new('element_line_bus')
     set_values(bus, i_cw=15, i_pk=30)
@@ -167,7 +168,7 @@ def test_bus_trunking_peak_withstand_rule(ip_ka, passed):
 
     caption = 'Bus trunking peak withstand current > Peak fault current'
     rules = {caption: rulescheck.electrical_rules[caption]}
-    passes, fails = rulescheck.rules_check(Network(), {}, {}, rules)
+    passes, fails = rulescheck.rules_check(AnalysisContext(Network()), {}, {}, rules)
     assert (caption in passes) is passed
     assert (caption in fails) is not passed
 

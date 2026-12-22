@@ -29,6 +29,7 @@ the selectivity ask about the devices that clear a fault:
 * the fault current as the device sees it, at its own voltage and on its
   side of the transformers between (:class:`FaultCurrent`,
   :func:`carried_to`, :func:`refer`),
+* the fault currents worked out at a node (:class:`NodeFaults`),
 * how long the devices take to clear it (:func:`clearing_time`),
 * the current that makes a device trip in a given time
   (:func:`operating_current`).
@@ -36,6 +37,7 @@ the selectivity ask about the devices that clear a fault:
 Which devices lie above a circuit is answered by :mod:`topology`.
 """
 
+import math
 from dataclasses import dataclass, replace
 from typing import Optional
 
@@ -141,6 +143,54 @@ def fault_of(phases, i_ka, vn_kv):
     """:class:`FaultCurrent` of a type of fault (:data:`LINE_EARTH` or
     :data:`LINE_LINE`)"""
     return FaultCurrent(i_ka, vn_kv, phases, earth_fault=phases == LINE_EARTH)
+
+
+# Fault currents at a node
+
+def result_value(results, code):
+    """Number of a result (``results`` is ``{code: field}``), or None where
+    it is missing or not a number"""
+    field = results.get(code) if results else None
+    value = field.get('value') if isinstance(field, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        return None
+    return value
+
+
+def largest(values):
+    """The largest of the values that are known, or None"""
+    return max((value for value in values if value is not None), default=None)
+
+
+class NodeFaults:
+    """The voltage and the fault currents (kA) of one node, by name.
+
+    It only reads the node's results, so what is checked is what is shown. A
+    value is None where it was not worked out, for example at a node without a
+    source. The numbers are the phases in the fault: ``ik3`` three phase,
+    ``ik2`` line to line, ``ik1`` line to earth."""
+
+    def __init__(self, results):
+        self._results = results
+
+    def _value(code):
+        return property(lambda self: result_value(self._results, code))
+
+    vn_kv = _value('vn_kv')
+    ik3_max = _value('ikss_ka_3ph_max')
+    ik3_min = _value('ikss_ka_3ph_min')
+    ik2_min = _value('ikss_ka_2ph_min')
+    ik1_max = _value('ikss_ka_1ph_max')
+    ik1_min = _value('ikss_ka_1ph_min')
+    ip3_max = _value('ipss_ka_3ph_max')
+    del _value
+
+    @property
+    def kappa(self):
+        """Peak factor kappa = ip / (sqrt 2 x I"k3) of the three phase maximum
+        case"""
+        ip, ik = self.ip3_max, self.ik3_max
+        return ip/(math.sqrt(2)*ik) if ip and ik else None
 
 
 def carried_to(topology, fault, gnodes, device_key):

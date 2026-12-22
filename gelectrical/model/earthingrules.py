@@ -37,22 +37,13 @@ E-23, worked out from the earth connections (ADR 0047).
 
 import functools
 import logging
-from collections import namedtuple
 
-import networkx as nx
-
-from ..core import constants, standards
+from ..core import constants
 from ..core.expressions import ExpressionError
-from .earthing import LV_LIMIT_KV
-from .earthnetworks import BODY, linked, neutral_without_network
+from .earthnetworks import electrode_entries, neutral_without_network
 from .protectionduty import is_rcd, operating_current
 from .ruleinfo import RuleInfo
-from .topology import CLEARING, edge_elements
-
-# One limit check of an HV earth fault (ADR 0064): the voltage, its
-# permissible value, the fault duration tF (s) the limit is read for and a
-# text naming the fault and the device that gives tF
-Check = namedtuple('Check', 'value limit t_f basis')
+from .topology import CLEARING
 
 log = logging.getLogger(__name__)
 
@@ -167,16 +158,16 @@ E11_NV: ('False',
          ('constant', 0)),
 # Earth potential rise: (voltage, permissible limit)
 E14: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *SOURCE_CODES), 'g.epr_e14 is not None', 'all'),
-      ('self', 'g.epr_e14')),
+      (('element_busbar', *SOURCE_CODES), 'g.ue_check is not None', 'all'),
+      ('self', 'g.ue_check')),
 E15: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.epr_e15 is not None', 'all'),
-      ('self', 'g.epr_e15')),
+      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.uf_check is not None', 'all'),
+      ('self', 'g.uf_check')),
 # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
-# U2 elsewhere, as (U, U, permissible limit)
-E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_e22 is not None', 'all'),
-      ('self', 'g.stress_e22')),
+# U2 elsewhere, as (voltage, permissible limit)
+E22: ('arg1[0] <= arg1[1]',
+      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_check is not None', 'all'),
+      ('self', 'g.stress_check')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
 # Ia is referred to the fault's voltage with vn_device/vn_fault (C69) and to
@@ -288,22 +279,6 @@ RULE_INFO = {
 }
 
 
-def earthing_rules_check(network, earthing):
-    """Run only the earthing rules (for tests and checks of one model).
-
-    Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey),
-    'fail': set(ekey)}}``. A caption appears only if the rule applied to at
-    least one element."""
-    from .rulescheck import rules_check  # rulescheck imports this module
-    passed, failed = rules_check(network, {}, {}, earthing_rules, earthing=earthing)
-    results = dict()
-    for caption in earthing_rules:
-        if caption in passed or caption in failed:
-            results[caption] = {'level': WARNING if caption in WARNING_RULES else FAIL,
-                                'pass': passed.get(caption, set()), 'fail': failed.get(caption, set())}
-    return results
-
-
 # Values read by the rule expressions
 
 class RuleData:
@@ -312,9 +287,11 @@ class RuleData:
     Network wide values (zones, earth potential checks) are worked out once
     on first use and shared by all elements."""
 
-    def __init__(self, network, earthing):
-        self.network = network
-        self.earthing = earthing
+    def __init__(self, context):
+        self.network = context.network
+        self.earthing = context.earthing
+        self.it_faults = context.it_faults
+        self.hv_faults = context.hv_faults  # the study that the results show
 
     def view(self, ekey):
         """The ``g`` object of the rule expressions of element ``ekey``"""
@@ -359,49 +336,6 @@ class RuleData:
         return bonded_source_ties(self.network, self.earthing)
 
     @functools.cached_property
-    def epr(self):
-        """``{caption: {ekey: (voltage, limit)}}`` of E-14 and E-15; the worst
-        case if an element is checked more than once"""
-        results = {E14: {}, E15: {}}
-        for caption, ekey, voltage, limit, _t_f in epr_checks(self.earthing):
-            old = results[caption].get(ekey)
-            if old is None or voltage - limit > old[0] - old[1]:
-                results[caption][ekey] = (voltage, limit)
-        return results
-
-    @functools.cached_property
-    def stress(self):
-        """``{busbar or transformer ekey: (U1 or U2, U1 or U2, limit)}`` of
-        E-22, from the LV board checks (ADR 0062): U1 inside the
-        substation, U2 elsewhere.
-
-        A node inside the substation with no busbar (the transformer's LV
-        terminals, nodes behind its switching devices) is reported on the
-        transformer, with the worst such node, where no busbar of that
-        substation already shows a U1 as bad or worse (C70)."""
-        results = {}
-        entries = board_checks(self.earthing)
-        sources = substation_sources(self.earthing)
-        worst_busbar, worst_node = {}, {}
-        for ekey, node, inside, _uf, us in entries:
-            if ekey is not None:
-                results[ekey] = (us.value, us.value, us.limit)
-            if not inside:
-                continue
-            # The worst U1 of each transformer's substation, busbars and
-            # nodes without a busbar apart
-            target = worst_busbar if ekey is not None else worst_node
-            for source in sources.get(node, ()):
-                old = target.get(source)
-                if old is None or us.value - us.limit > old.value - old.limit:
-                    target[source] = us
-        for source, us in worst_node.items():
-            busbar = worst_busbar.get(source)
-            if busbar is None or us.value - us.limit > busbar.value - busbar.limit + 1e-9:
-                results[source] = (us.value, us.value, us.limit)
-        return results
-
-    @functools.cached_property
     def source_nodes(self):
         return {node for node, _ekey, _suffix in self.source_windings}
 
@@ -420,10 +354,6 @@ class RuleData:
         earthing = self.earthing
         return grids_inside_substations(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
                                         earthing.default_system)
-
-    @functools.cached_property
-    def second_fault_elements(self):
-        return self.earthing.second_fault_elements()
 
     @functools.cached_property
     def source_windings(self):
@@ -486,7 +416,7 @@ def _r_a(data, ekey, view):
 
 
 def _it_u_touch_v(data, ekey, view):
-    result = data.earthing.it_results.get(ekey)
+    result = data.it_faults.first.get(ekey)
     return result['u_touch_v'] if result and result['id_a'] is not None else None
 
 
@@ -494,10 +424,10 @@ def _second_fault(data, ekey, view):
     """Second fault values of an IT line or load, over all its check nodes:
     'interconnected' only if every node is, the smallest fault current and
     the largest RA (None if any node has no electrode)"""
-    nodes = data.second_fault_elements.get(ekey)
+    nodes = data.it_faults.second_elements.get(ekey)
     if not nodes:
         return None
-    faults = [data.earthing.second_fault[node] for node in nodes]
+    faults = [data.it_faults.second[node] for node in nodes]
     currents = [min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka'])*1000 for f in faults]
     r_as = [f['r_a'] for f in faults]
     view.cache['second_fault_i_a'] = min(currents)
@@ -518,11 +448,15 @@ def _second_fault_operating_a(data, ekey, view):
     has none, or there is no device)"""
     devices = data.network.topology.devices_above(ekey, CLEARING)
     limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
-    currents = [operating_current(device, data.earthing.second_fault_at(ekey, key), limit)
+    currents = [operating_current(device, data.it_faults.second_at(ekey, key), limit)
                 for key, device in devices.items()]
     if not currents or None in currents:
         return None
     return max(currents)
+
+
+def _voltage_limit(check):
+    return None if check is None else (check.value, check.limit)
 
 
 def _neutral_without_network(data, ekey):
@@ -570,7 +504,7 @@ def _grid_inside_substation(data, ekey, view):
         return False
     nodes = data.network.element_nodes(ekey)
     voltage = data.earthing.node_voltage(nodes[0])
-    return voltage is not None and voltage > LV_LIMIT_KV
+    return voltage is not None and voltage > constants.LV_LIMIT_KV
 
 
 def _circuit_spacing_missing(data, ekey, view):
@@ -587,7 +521,7 @@ def _worked_out_mismatch(data, ekey, view):
     node = data.earthing.element_node(ekey)
     declared = data.earthing.node_system.get(node)
     voltage = data.earthing.node_voltage(node)
-    if declared is None or declared == 'IT' or voltage is None or voltage > LV_LIMIT_KV:
+    if declared is None or declared == 'IT' or voltage is None or voltage > constants.LV_LIMIT_KV:
         return None
     # A source terminal node is the substation itself: its LV exposed parts
     # may share the neutral's earth in every system (IEC 60364-4-44 442)
@@ -646,11 +580,12 @@ VIEW_VALUES = {
     'it_imd': lambda d, k, v: d.it_imd.get(k),
     'parallel_sources': lambda d, k, v: d.parallel_sources.get(k),
     'joins_bonded_sources': lambda d, k, v: k in d.bonded_source_ties,
-    'it_checked': lambda d, k, v: k in d.earthing.it_results,
+    'it_checked': lambda d, k, v: k in d.it_faults.first,
     'it_u_touch_v': _it_u_touch_v,
-    'epr_e14': lambda d, k, v: d.epr[E14].get(k),
-    'epr_e15': lambda d, k, v: d.epr[E15].get(k),
-    'stress_e22': lambda d, k, v: d.stress.get(k),
+    # HV earth faults: (voltage, permissible limit), None where not checked
+    'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),
+    'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
+    'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),
     'second_fault': _second_fault,
     'second_fault_i_a': _second_fault_value('second_fault_i_a'),
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
@@ -752,463 +687,3 @@ def bonded_source_ties(network, earthing):
                     and systems <= {'TN-S', 'TN-C-S'}:
                 results.add(ekey)
     return results
-
-
-def electrode_entries(network):
-    """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
-    (a resistance, not an ideal earth) at each node: busbar electrodes,
-    source neutral earths RE or RB, and the substation earth RE of a
-    transformer at its HV node. Each element counts once per earth network
-    it is on at the node (:meth:`EarthModel.entries`, ADR 0047); elements
-    out of service are left out."""
-    results = dict()
-    for gnode, entries in network.earth_model().in_service_view(network.in_service_keys()).entries().items():
-        for ekey, r in entries:
-            if r:
-                results.setdefault(gnode, []).append(ekey)
-    return results
-
-
-def _winding_suffix(network, anchor):
-    """Field suffix of the transformer winding an anchor stands for"""
-    element = network.base_elements[anchor.ekey]
-    if element.code != 'element_transformer3w':
-        return ''
-    return '_mv' if network.element_nodes(anchor.ekey)[1] == anchor.node else '_lv'
-
-
-def epr_checks(earthing):
-    """Values of rules E-14 and E-15 as ``[(caption, ekey, voltage, limit, t_f)]``.
-
-    E-14 compares UE of an HV earth with UE permissible, UTp
-    (:func:`hv_earth_checks`); E-15 compares Uf of each LV busbar outside
-    the substation with UTp, for the time the fault lasts (``t_f``, s).
-    Each board carries its own E-15 entry; the transformer has none
-    (owner 2026-12-21)."""
-    entries = electrode_entries(earthing.network)
-    checks = []
-
-    # E-14: earth grids above 1 kV, on the elements that hold the electrode
-    # and on the busbar at the node (which shows UE and UE permissible)
-    for node, (check, busbar) in hv_earth_checks(earthing).items():
-        ekeys = set(entries.get(node, []))
-        if not ekeys:
-            continue
-        if busbar is not None:
-            ekeys.add(busbar)
-        for ekey in sorted(ekeys):
-            checks.append((E14, ekey, check.value, check.limit, check.t_f))
-
-    # E-15: the LV busbars outside the substation, whatever their system
-    # (ADR 0062, after ADR 0058)
-    for ekey, _node, inside, uf, _stress in board_checks(earthing):
-        if ekey is not None and not inside:
-            checks.append((E15, ekey, uf.value, uf.limit, uf.t_f))
-    return checks
-
-
-def _linked_tn_sources(earthing):
-    """``[anchor]``: the LV transformer windings fed from an HV node with an
-    earth potential result, in a TN system, whose neutral is on the
-    substation earth RE (*Linked*, TN-a of IEC 60364-4-44 442). An HV earth
-    fault raises the LV neutral and protective conductors of these."""
-    results = []
-    for anchor, element, _hv_node, suffix in _hv_fed_windings(earthing):
-        if anchor.system not in constants.EARTHING_TN_SYSTEMS:
-            continue
-        if linked(element, suffix):
-            results.append(anchor)
-    return results
-
-
-def _hv_fault_times(earthing):
-    """``{HV fault gnode: (t_f, basis)}``: how long (s) each HV earth fault
-    that raises LV nodes lasts (the faults of
-    ``earthing.transferred_by_fault``), and why (ADR 0064).
-
-    The fault is cleared by the devices upstream of the busbar at the
-    fault node, or of the transformer fed from that node
-    (:meth:`EarthingModel.fault_duration`)."""
-    net = earthing.network
-    busbar_at = net.topology.busbar_at
-    fed_from = {hv_node: anchor.ekey for anchor, _element, hv_node, _suffix in _hv_fed_windings(earthing)}
-    faults = {fault for values in earthing.transferred_by_fault.values() for fault in values}
-    times = {}
-    for fault in faults:
-        i_ka = earthing.lg_fault_ka.get(fault)
-        ekey = busbar_at(fault) or fed_from.get(fault)
-        times[fault] = earthing.fault_duration(ekey, fault, i_ka)
-    return times
-
-
-def _worst_fault(voltages, times, default_time, limit_of, offset=0.0, preferred=None):
-    """:class:`Check` of the HV fault with the smallest margin.
-
-    ``voltages`` is ``{fault gnode: V}``, the voltage each fault raises;
-    ``times`` is ``{fault gnode: (t_f, basis)}`` and ``default_time`` the
-    ``(t_f, basis)`` of a fault not in it; ``offset`` is added to the
-    voltage (U0 for the stress voltage). Each fault is
-    checked with the time it lasts, since a short fault is allowed a higher
-    voltage. Faults that raise nothing are left out. If none raises
-    anything, the result is ``offset`` with the time of the ``preferred``
-    fault (the source's own HV node), so that the limit shown belongs to
-    that fault and not to an unrelated one."""
-    worst = None
-    for fault, voltage in sorted(voltages.items(), key=lambda item: str(item[0])):
-        if voltage <= 1e-6:
-            continue
-        t_f, basis = times.get(fault, default_time)
-        limit = limit_of(t_f)
-        if worst is None or voltage + offset - limit > worst.value - worst.limit:
-            worst = Check(voltage + offset, limit, t_f, basis)
-    if worst is None:
-        t_f, basis = times.get(preferred, default_time)
-        worst = Check(offset, limit_of(t_f), t_f, basis)
-    return worst
-
-
-def tn_board_checks(earthing):
-    """Values of rule E-15 as ``[(ekey, source ekey, Uf, limit, t_f)]``
-    (ADR 0045, 0046).
-
-    With the LV neutral on RE (see :func:`_linked_tn_sources`), an HV earth
-    fault raises the protective conductors of the TN system. The coupled
-    return path model gives the voltage Uf at every LV node, for each HV
-    fault: the PEN and the LV electrodes in parallel with RE lower it, and
-    it falls along the PEN away from the substation.
-
-    Every TN busbar of the zone outside the substation (see
-    :func:`_substation_nodes`) is checked against the permissible touch
-    voltage UTp for the time its fault lasts. The transformer gets the
-    worst of all TN nodes outside the substation, busbar or not. Busbars
-    of other systems (a TT board keeps its enclosures on its own
-    electrode) are left out. Equipment inside the substation stands on RE
-    and is covered by E-14, so a zone with no TN node outside the
-    substation has no E-15 entry."""
-    net = earthing.network
-    busbar_at = net.topology.busbar_at
-    times = _hv_fault_times(earthing)
-    results = []
-    hv_node_of = {anchor.ekey: hv_node for anchor, _e, hv_node, _s in _hv_fed_windings(earthing)}
-    model = net.earth_model(earthing.default_system).in_service_view(net.in_service_keys())
-    for anchor in _linked_tn_sources(earthing):
-        if anchor.node not in earthing.node_zone:
-            continue
-        zone = earthing.zones[earthing.node_zone[anchor.node]]
-        substation = _substation_nodes(net, model, anchor)
-        worst = None
-        for node in sorted(zone['nodes'], key=str):
-            if node in substation or earthing.node_system.get(node) not in constants.EARTHING_TN_SYSTEMS:
-                continue
-            voltages = earthing.transferred_by_fault.get(node)
-            if not voltages:
-                continue
-            check = _worst_fault(voltages, times, _max_time(earthing), standards.permissible_touch_voltage,
-                                 preferred=hv_node_of.get(anchor.ekey))[:3]
-            if busbar_at(node):
-                results.append((busbar_at(node), anchor.ekey, *check))
-            if worst is None or check[0] - check[1] > worst[0] - worst[1]:
-                worst = check
-        if worst is not None:
-            results.append((anchor.ekey, anchor.ekey, *worst))
-    return results
-
-
-def _neutral_node(network, graph, zone_nodes, board, source):
-    """Node whose return-layer voltage is the neutral voltage of a board,
-    or None if the board is not connected to the source.
-
-    The neutral carries no earth fault current where it runs apart from
-    the protective conductor, so it keeps the voltage of the point where it
-    was last joined to it: the downstream end of the nearest line with a
-    PEN on the way to the source (where TN-C-S splits), else the source
-    itself (TN-S, joined at the star point)."""
-    import networkx as nx  # lazy: keeps networkx off the backend start path
-    if graph is None or board not in graph or source not in graph:
-        return None
-    try:
-        path = nx.shortest_path(graph.subgraph(zone_nodes), board, source)
-    except (nx.NetworkXNoPath, nx.NodeNotFound):
-        return None
-    for here, upstream in zip(path, path[1:]):
-        # Any of the elements in parallel between the two nodes may carry the PEN
-        for data in edge_elements(graph, here, upstream):
-            element = network.base_elements.get(data.get('key'))
-            if element is not None and element.code in constants.LINE_ELEMENT_CODES and element.has_pen():
-                return here
-    return source
-
-
-def _neutral_voltages(earthing, net, graph, zone_nodes, board, anchor, element, suffix):
-    """``{HV fault gnode: V}``: the voltage of the LV neutral at a board for
-    each HV earth fault, from one source winding (ADR 0062, ADR 0058 §3).
-
-    * TN: the neutral is joined to the protective conductor where the PEN
-      ends (:func:`_neutral_node`), and has the voltage of that node.
-    * TT and IT with the neutral on the substation earth RE (*Linked*): the
-      voltage of RE, which is the voltage at the winding's own node.
-    * A neutral on an earth of its own (*Separate*) or isolated: 0, the
-      neutral taken at remote earth as IEC 60364-4-44 Table 44.A1 does.
-      A neutral earth joined to RE by an earth link is not followed."""
-    if anchor.system in constants.EARTHING_TN_SYSTEMS:
-        node = _neutral_node(net, graph, zone_nodes, board, anchor.node)
-        return earthing.transferred_by_fault.get(node, {}) if node is not None else {}
-    if linked(element, suffix):
-        return earthing.transferred_by_fault.get(anchor.node, {})
-    return {}
-
-
-def substation_sources(earthing):
-    """``{gnode: {transformer ekey}}``: the LV nodes inside the substation
-    of each transformer winding fed from an HV node with an earth potential
-    result (:func:`_substation_nodes`)"""
-    net = earthing.network
-    model = net.earth_model(earthing.default_system).in_service_view(net.in_service_keys())
-    results = {}
-    for anchor, _element, _hv_node, _suffix in _hv_fed_windings(earthing):
-        for node in _substation_nodes(net, model, anchor):
-            results.setdefault(node, set()).add(anchor.ekey)
-    return results
-
-
-def _max_time(earthing):
-    """``(t_f, basis)`` of an HV fault with no clearing time worked out"""
-    return earthing.max_disc_time, 'No HV earth fault found: maximum disconnection time'
-
-
-def board_checks(earthing):
-    """HV earth fault voltages on the LV busbars and on the LV nodes in the
-    substation (ADR 0062, ADR 0064, after ADR 0058).
-
-    Returns ``[(busbar ekey or None, gnode, inside, uf, us)]``, with ``uf``
-    the :class:`Check` of Uf against UTp and ``us`` that of the stress
-    voltage against Table 44.A2. There is one entry per in-service LV
-    busbar in a zone fed by a transformer winding whose HV node has an
-    earth potential result, and one per LV node inside the substation
-    with no busbar (the busbar ekey is then None). The worst case
-    (smallest margin) over the HV faults and the zone's sources is kept.
-
-    For each HV fault f and source winding s:
-
-    * Uf(f) is the voltage of the enclosures at the node (the return layer
-      voltage of the coupled return path model, 0 where the fault passes
-      no voltage there).
-    * The stress voltage is |V_N(f, s) - Uf(f)| + U0 (sqrt(3)*U0 in IT),
-      with V_N from :func:`_neutral_voltages`. Inside the substation it is
-      U1 (LV equipment in the substation), at least the winding's U1 of
-      Table 44.A1 (:func:`stress_checks`); elsewhere U2
-      (IEC 60364-4-44 442.2, Table 44.A1).
-
-    ``inside`` is True for a node inside the substation of any of its
-    sources (:func:`_substation_nodes`): the winding's LV node, the nodes
-    joined to it by switching devices only and the busbars on RE. Its Uf
-    is not a touch voltage (the ground there rises with the enclosures;
-    E-14 covers it), so the entry still carries the Uf check, but the
-    rules check and the results use it only outside. The limits are UTp
-    and Table 44.A2 for the time each fault lasts."""
-    import math
-    net = earthing.network
-    graph = net.graph_with_status
-    busbar_at = net.topology.busbar_at
-    in_service = net.in_service_keys()
-    times = _hv_fault_times(earthing)
-    model = net.earth_model(earthing.default_system).in_service_view(in_service)
-    # U1 of Table 44.A1 for each winding: the LV equipment of the substation
-    # stands on RE even where its protective conductor is earthed apart
-    # (TN-b), which the node's own return layer voltage does not show
-    table_u1 = {node: check for _ekey, check, _u_2, node in _table_stress(earthing)}
-    per_node = {}
-    for anchor, element, hv_node, suffix in _hv_fed_windings(earthing):
-        if anchor.node not in earthing.node_zone:
-            continue
-        zone_nodes = earthing.zones[earthing.node_zone[anchor.node]]['nodes']
-        substation = _substation_nodes(net, model, anchor)
-        for node in sorted(zone_nodes, key=str):
-            # Step 1: the busbars of the zone, and the nodes in the substation
-            ekey = busbar_at(node)
-            inside = node in substation
-            vn_kv = earthing.node_voltage(node)
-            if ekey is not None and ekey not in in_service:
-                ekey = None
-            if (ekey is None and not inside) or not vn_kv or vn_kv > LV_LIMIT_KV:
-                continue
-            # Step 2: system voltage and the stress limit's U0 at the node
-            u0 = vn_kv*1000/math.sqrt(3)
-            it = earthing.node_system.get(node) == 'IT'
-            u_system = math.sqrt(3)*u0 if it else u0
-            neutral = element.fields.get('neutral_distributed', {}).get('value', False)
-            u0_limit = math.sqrt(3)*u0 if it and not neutral else u0
-            # Step 3: enclosure and neutral voltages for each HV fault
-            enclosure = earthing.transferred_by_fault.get(node, {})
-            neutral_v = _neutral_voltages(earthing, net, graph, zone_nodes, node, anchor, element, suffix)
-            faults = set(enclosure) | set(neutral_v)
-            stress = {f: abs(neutral_v.get(f, 0.0) - enclosure.get(f, 0.0)) for f in faults}
-            # Step 4: worst fault of this source for each check
-            uf = _worst_fault(enclosure, times, _max_time(earthing), standards.permissible_touch_voltage,
-                              preferred=hv_node)
-            us = _worst_fault(stress, times, _max_time(earthing),
-                              lambda t_f, u=u0_limit: standards.permissible_stress_voltage(t_f, u),
-                              offset=u_system, preferred=hv_node)
-            # Step 5: inside the substation U1 is at least that of Table 44.A1
-            if inside and anchor.node in table_u1:
-                u_1 = table_u1[anchor.node]
-                if u_1.value - u_1.limit > us.value - us.limit:
-                    us = u_1
-            # Step 6: keep the worst over the sources of the node
-            old = per_node.get(node)
-            if old is None:
-                per_node[node] = [ekey, inside, uf, us]
-                continue
-            old[1] = old[1] or inside
-            if uf.value - uf.limit > old[2].value - old[2].limit:
-                old[2] = uf
-            if us.value - us.limit > old[3].value - old[3].limit:
-                old[3] = us
-    # Busbars first, in key order (the order of the rule messages), then the
-    # substation nodes without a busbar
-    entries = sorted(per_node.items(), key=lambda item: (item[1][0] is None, item[1][0] or (), str(item[0])))
-    return [(ekey, node, inside, uf, us) for node, (ekey, inside, uf, us) in entries]
-
-
-def hv_earth_checks(earthing):
-    """``{gnode: (check, ekey)}`` of the HV nodes with an earth potential
-    result (ADR 0062): ``check`` is the :class:`Check` of UE against UE
-    permissible.
-
-    UE is the higher of the EPR for a fault at the node and for faults
-    elsewhere. UE permissible is UTp for the time the node's own fault
-    lasts (IEC 61936-1 10.4, EN 50522 5.4.2; owner 2026-12-21): with no
-    touch voltage measures assumed, the touch voltage can reach UE. A higher UE asks for measures
-    (for example potential grading) and a check of the touch voltages.
-    ``ekey`` is the busbar at the node, else the element holding the
-    electrode, else None."""
-    net = earthing.network
-    busbar_at = net.topology.busbar_at
-    entries = electrode_entries(net)
-    results = {}
-    for node, result in sorted(earthing.earth_potentials.items(), key=lambda item: str(item[0])):
-        vn_kv = earthing.node_voltage(node)
-        if vn_kv is None or vn_kv <= LV_LIMIT_KV or result['epr_v'] is None:
-            continue
-        ekey = busbar_at(node) or (entries.get(node) or [None])[0]
-        epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
-        # How long the fault at the node lasts (ADR 0064)
-        t_f, basis = earthing.fault_duration(ekey, node, result.get('i_k1_ka'))
-        results[node] = (Check(epr, standards.permissible_touch_voltage(t_f), t_f, basis), ekey)
-    return results
-
-
-def _substation_nodes(network, model, anchor):
-    """Nodes inside the substation of a source winding (ADR 0047 phase 3):
-    the nodes whose exposed parts are on the substation earth RE (the
-    winding's body network), and the nodes joined to these or to the
-    winding's own node by switching devices only.
-
-    Equipment there stands on RE, so an HV earth fault raises it together
-    with the ground around it (E-14 covers it). A board fed by a line is
-    inside when its exposed parts are on RE (one network: the user's choice
-    that it lies within the substation earth grid, section 6); a board with
-    its own electrode, or with none, is outside."""
-    element = network.base_elements[anchor.ekey]
-    suffix = _winding_suffix(network, anchor)
-    substation_earth = element.fields.get('body_network' + suffix, {}).get('value')
-    seeds = {anchor.node}
-    if substation_earth:
-        seeds |= {c.gnode for c in model.connections
-                  if c.kind == BODY and c.network == substation_earth and not c.local}
-    nodes = set()
-    for seed in seeds:
-        if seed not in nodes:
-            nodes |= _switched_nodes(network, seed)
-    return nodes
-
-
-def _switched_nodes(network, gnode):
-    """Nodes joined to ``gnode`` through switching devices only (no line):
-    the LV board of the substation, at the potential of RE"""
-    graph = network.graph_with_status
-    if graph is None or gnode not in graph:
-        return {gnode}
-    # The edges of the switching devices (two-node elements other than
-    # lines and transformers); one of several elements in parallel is enough
-    switched = nx.Graph((u, w) for u, w, data in graph.edges(data=True)
-                        if data.get('code') not in constants.LINE_ELEMENT_CODES
-                        and data.get('code') not in constants.TRAFO_ELEMENT_CODES
-                        and len(network.element_nodes(data.get('key'))) == 2)
-    switched.add_node(gnode)
-    return set(nx.node_connected_component(switched, gnode))
-
-
-def _hv_fed_windings(earthing):
-    """``[(anchor, element, hv_node, suffix)]``: the LV (up to 1 kV)
-    transformer windings whose HV node has an earth potential result"""
-    net = earthing.network
-    potentials = earthing.earth_potentials
-    results = []
-    for zone in earthing.zones:
-        for anchor in zone['anchors']:
-            element = net.base_elements[anchor.ekey]
-            if element.code not in constants.TRAFO_ELEMENT_CODES:
-                continue
-            vn_lv = earthing.node_voltage(anchor.node)
-            if vn_lv is None or vn_lv > LV_LIMIT_KV:
-                continue
-            hv_node = net.element_nodes(anchor.ekey)[0]
-            if hv_node not in potentials or potentials[hv_node]['epr_v'] is None:
-                continue
-            results.append((anchor, element, hv_node, _winding_suffix(net, anchor)))
-    return results
-
-
-def stress_checks(earthing, with_node=False):
-    """Values of rule E-22 as ``[(ekey, U1, U2, limit, t_f)]`` (ADR 0045),
-    from :func:`_table_stress`. With ``with_node`` each entry also ends
-    with the winding's LV node."""
-    checks = []
-    for anchor, u_1, u_2, node in _table_stress(earthing):
-        check = (anchor, u_1.value, u_2, u_1.limit, u_1.t_f)
-        checks.append(check + (node,) if with_node else check)
-    return checks
-
-
-def _table_stress(earthing):
-    """``[(transformer ekey, U1 check, U2, LV node)]``: the stress voltages
-    of IEC 60364-4-44 Table 44.A1 for an HV earth fault at the substation
-    (442.2), with R*IE the potential of RE (the earth potential rise of the
-    HV node, from the coupled return path model):
-
-    * U1, on the LV equipment in the substation (exposed parts on RE):
-      R*IE + U0 where the LV neutral is not on RE (*Separate*, "b", or
-      isolated), else U0;
-    * U2, on the LV equipment of the installation: R*IE + U0 in TT and IT
-      with the neutral on RE (*Linked*, "a"; the exposed parts are on
-      their own electrodes), else U0.
-
-    In IT, U0 becomes sqrt(3)*U0 (a first fault may be present). The
-    limit is U0 + 250 V above 5 s and U0 + 1200 V up to 5 s (Table 44.A2),
-    with the line-to-line voltage as U0 where the neutral is not
-    distributed. The fault is the one at the transformer's HV node, cleared
-    as :meth:`EarthingModel.fault_duration` gives it. :func:`board_checks`
-    uses U1 for the nodes in the substation."""
-    import math
-    net = earthing.network
-    busbar_at = net.topology.busbar_at
-    checks = []
-    for anchor, element, hv_node, suffix in _hv_fed_windings(earthing):
-        # Step 1: potential of RE and how long the fault lasts
-        result = earthing.earth_potentials[hv_node]
-        epr = max(result['epr_v'] or 0, result['epr_received_v'] or 0)
-        t_f, basis = earthing.fault_duration(busbar_at(hv_node) or anchor.ekey, hv_node, result.get('i_k1_ka'))
-        # Step 2: U1 and U2 of Table 44.A1 and the Table 44.A2 limit
-        fields = element.fields
-        on_re = linked(element, suffix)
-        u0 = earthing.node_voltage(anchor.node)*1000/math.sqrt(3)
-        it = anchor.system == 'IT'
-        u_system = math.sqrt(3)*u0 if it else u0
-        u_1 = u_system if on_re else epr + u_system
-        u_2 = epr + u_system if on_re and anchor.system in ('TT', 'IT') else u_system
-        neutral = fields.get('neutral_distributed', {}).get('value', False)
-        u0_limit = math.sqrt(3)*u0 if it and not neutral else u0
-        limit = standards.permissible_stress_voltage(t_f, u0_limit)
-        checks.append((anchor.ekey, Check(u_1, limit, t_f, basis), u_2, anchor.node))
-    return checks

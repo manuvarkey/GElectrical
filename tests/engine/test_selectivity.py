@@ -14,6 +14,8 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
+from gelectrical.model.analysiscontext import AnalysisContext
+from gelectrical.model.protectionduty import largest
 from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
@@ -381,7 +383,7 @@ def test_rules_read_the_results():
                           ('Not selective', {rulescheck.SELECTIVITY})):
         q2.res_fields['sel_result']['value'] = value
         net.model.node_elements = {}
-        _passed, fails = rulescheck.rules_check(net.model, {}, {}, rules, earthing=None)
+        _passed, fails = rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
         assert {caption for caption, keys in fails.items() if k['Q2'] in keys} == failed
 
 
@@ -397,7 +399,7 @@ class _Node:
 def _rules_on(net, nodes, captions):
     net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
     rules = {caption: rulescheck.electrical_rules[caption] for caption in captions}
-    return rulescheck.rules_check(net.model, {}, {}, rules, earthing=None)
+    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
 
 
 @pytest.mark.parametrize('i2t_at_1ka, fails, xsec', [(None, False, None), (10, False, None), (3e4, True, 1.5)])
@@ -819,8 +821,8 @@ def test_kappa_of_the_node_result():
     # kappa = ip / (sqrt 2 x I"k3): the nodes of _radial_mcbs have ip = 2 x Ik
     net, k, nodes = _radial_mcbs()
     data = ProtectionData(net.model, nodes)
-    assert data._kappa({4, 5}) == pytest.approx(2/math.sqrt(2))
-    assert data._kappa({99}) is None
+    assert largest(node.kappa for node in data._nodes({4, 5})) == pytest.approx(2/math.sqrt(2))
+    assert largest(node.kappa for node in data._nodes({99})) is None
     # Above Ii the prospective peak is above sqrt 2 x Ii (kappa >= 1), so the
     # limit never moves Is of the peak method: only a cut-off chart does
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'ipk': [[1, 2.5], [10, 25]]}]), 16, 0.415)
@@ -1003,11 +1005,11 @@ def test_ik_max_and_ik_min_of_each_device():
 
 def test_ik_min_is_line_to_line_in_it_systems():
     net, k, nodes = _zone_network()
-    net.model.earthing = _Earthing({5: 'IT', 6: 'IT'})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    earthing = _Earthing({5: 'IT', 6: 'IT'})
+    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(0.78*2)
     # TN and TT: the lower of L-L and L-G
-    net.model.earthing = _Earthing({5: 'TT', 6: 'TT'})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(1.0)
+    earthing = _Earthing({5: 'TT', 6: 'TT'})
+    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(1.0)
 
 
 def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
@@ -1024,8 +1026,8 @@ def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
     net, k, nodes = _zone_network({g: {'vn_kv': 11} for g in (5, 6)})
     net.model.base_elements[k['T1']].fields['neutral_earthing']['value'] = neutral
     zone = {'anchors': [Anchor(2, k['T1'], 'TN-S')]}
-    net.model.earthing = _Earthing({5: 'TN-S', 6: 'TN-S'}, [zone], {5: 0, 6: 0})
-    value = ProtectionData(net.model, nodes).ik_min(k['Q2'])
+    earthing = _Earthing({5: 'TN-S', 6: 'TN-S'}, [zone], {5: 0, 6: 0})
+    value = ProtectionData(net.model, nodes, earthing).ik_min(k['Q2'])
     assert value == pytest.approx(0.78*2 if ll_only else 1.0)
 
 

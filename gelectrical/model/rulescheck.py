@@ -315,12 +315,12 @@ def enabled_rules(rules, rules_settings):
             if group_enabled(RULE_INFO.get(caption), rules_settings)}
 
 
-def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
+def rules_check(context, sim_settings, rules_settings, rules):
     """
     Conduct rules check as per defined rules.
 
     INPUT:
-    network        : Network model
+    context        : AnalysisContext (network and what the analysis worked out)
     sim_settings   : Simulation settings
     rules_settings : Rules check settings
 
@@ -349,8 +349,7 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
 
     Every expression can also read ``g``, the earthing values of the element
     being checked (see ``earthingrules.EarthingView``), and ``p``, its
-    let-through values (see ``selectivity.ProtectionView``). ``earthing`` is
-    the earthing model to use; by default ``network.earthing``.
+    let-through values (see ``selectivity.ProtectionView``).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -368,19 +367,16 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
         except ExpressionError:
             return None
 
+    network = context.network
     results_dict_pass = dict()
     results_dict_fail = dict()
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
 
     # Earthing values of each element (``g`` in the expressions)
-    if earthing is None:
-        earthing = getattr(network, 'earthing', None)
-    earthing_data = earthingrules.RuleData(network, earthing)
-    # Let-through values of the analysis (ADR 0059): those of the last
-    # results update, else from the node results
-    protection_data = (getattr(network, 'protection_data', None)
-                       or selectivity.ProtectionData.from_node_elements(network))
+    earthing_data = earthingrules.RuleData(context)
+    # Let-through values and what the devices see of the faults (ADR 0059)
+    protection_data = context.protection
 
     def check_rule(rule, eid, element, g, p):
         """Result of one rule for one element: True (passed), False (failed)
@@ -503,12 +499,30 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
 
     return results_dict_pass, results_dict_fail
 
-def electrical_rules_check(network, sim_settings, rules_settings):
-    """Run the electrical and earthing rules; return the messages for the
+
+def earthing_rules_check(context):
+    """Run only the earthing rules on an :class:`AnalysisContext` (for tests
+    and checks of one model).
+
+    Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey),
+    'fail': set(ekey)}}``. A caption appears only if the rule applied to at
+    least one element."""
+    passed, failed = rules_check(context, {}, {}, earthingrules.earthing_rules)
+    results = dict()
+    for caption in earthingrules.earthing_rules:
+        if caption in passed or caption in failed:
+            level = earthingrules.WARNING if caption in earthingrules.WARNING_RULES else earthingrules.FAIL
+            results[caption] = {'level': level, 'pass': passed.get(caption, set()),
+                                'fail': failed.get(caption, set())}
+    return results
+
+
+def electrical_rules_check(context, sim_settings, rules_settings):
+    """Run the electrical and earthing rules on an analysis; return the messages for the
     diagnostics view"""
     rules = enabled_rules(dict(electrical_rules, **earthingrules.earthing_rules), rules_settings)
-    passed, failed = rules_check(network, sim_settings, rules_settings, rules)
+    passed, failed = rules_check(context, sim_settings, rules_settings, rules)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
                 if caption in earthingrules.WARNING_RULES or caption in WARNING_RULES}
-    return get_message_data_struct(network, passed, failed, warnings)
+    return get_message_data_struct(context.network, passed, failed, warnings)

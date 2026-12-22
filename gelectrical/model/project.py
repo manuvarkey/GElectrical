@@ -34,8 +34,7 @@ from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
-from .selectivity import ProtectionData
-from .earthing import EarthingModel
+from .analysiscontext import AnalysisContext
 from . import earthnetworks
 from ..persistence import migrations
 
@@ -108,6 +107,7 @@ class ProjectModel:
         self.clear_status()
         self.networkmodel = None
         self.powermodel = None
+        self._analysis = None  # see the analysis property
         # Initialise tab
         self.add_page_vanilla()
 
@@ -594,29 +594,13 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
 
-    def new_earthing_model(self):
-        """Earthing model of the current network, with the earth potential
-        rise and IT second fault results of the last short circuit run"""
-        earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
-        earthing.apply_short_circuit(self.powermodel)
-        return earthing
-
-    def update_earthing_results(self, earthing=None):
-        """Add the earthing results (system, disconnection time limit, IT
-        first fault) to the elements. Builds a new earthing model unless
-        ``earthing`` is given."""
-        settings = self.get_project_fields(full=True)
-        node_results = self.powermodel.node_results if self.powermodel else {}
-
-        def node_voltage(gnode):
-            field = node_results.get(gnode, {}).get('vn_kv')
-            return field['value'] if field else None
-
-        if earthing is None:
-            earthing = self.new_earthing_model()
-        earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
-        self.networkmodel.earthing = earthing
-        return earthing
+    @property
+    def analysis(self):
+        """:class:`AnalysisContext` of the last results update; None without
+        one, or once the network was built again"""
+        if self._analysis is not None and self._analysis.network is not self.networkmodel:
+            self._analysis = None
+        return self._analysis
 
     def run_rulescheck(self):
         """Run electrical rules check and report errors in diagnostic view"""
@@ -624,9 +608,14 @@ class ProjectModel:
         settings = self.get_project_fields(full=True)
         sim_settings = settings['Simulation']
         rules_settings = settings['Rules Check']
-        if self.networkmodel.earthing is None:
-            self.update_earthing_results()
-        diagnostic_results = electrical_rules_check(self.networkmodel, sim_settings, rules_settings)
+        if self.analysis is None:
+            # No results update for this network: the earthing rules need the
+            # earthing systems and time limits all the same
+            context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel)
+            context.write_node_results()
+            context.write_earthing_results()
+            self._analysis = context
+        diagnostic_results = electrical_rules_check(self.analysis, sim_settings, rules_settings)
         self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)
         log.info('ProjectModel - run_rulescheck - rulescheck run')
         
@@ -634,20 +623,20 @@ class ProjectModel:
         """ Update analysis results"""
 
         if self.status['power_model']:
-            # Step 1: earthing model first, as it adds node results (earth
-            # potential rise, IT second fault) that must be copied below
-            earthing = self.new_earthing_model()
+            # Step 1: the earthing values first, as they add node results
+            # (earth potential rise, IT second fault) that must be copied below
+            context = AnalysisContext.of_run(self.networkmodel, self.get_project_fields(full=True), self.powermodel,
+                                             self.powermodel.node_results)
+            context.write_node_results()
             # Step 2: copy the power model results to the elements
             self.powermodel.update_results()
             # Step 3: earthing results of the elements (system, time limits,
             # IT first fault)
-            self.update_earthing_results(earthing)
+            context.write_earthing_results()
             # Step 3b: selectivity with the upstream device and let-through
             # values of lines (ADR 0059), from the node fault currents
-            if self.networkmodel is not None:
-                protection_data = ProtectionData(self.networkmodel, self.powermodel.node_results)
-                protection_data.write_results()
-                self.networkmodel.protection_data = protection_data
+            context.write_protection_results()
+            self._analysis = context
             # Step 4: tooltips of the results, which the calculations leave
             # out (the inspector shows them on each result row)
             for node_result in self.powermodel.node_results.values():

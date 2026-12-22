@@ -73,9 +73,6 @@ class NetworkModel:
         self.gnode_element_mapping = dict()  # Maps global_node -> [element1, ..]
         self.gnode_element_mapping_inverted = dict()  # Maps element -> [global_node1, ..]
         self.gnode_df_mapping = dict()  # Maps global_node -> DF
-        self.earthing = None  # EarthingModel of the last results update (ADR 0037)
-        # Selectivity and let-through values of the last analysis (ADR 0059)
-        self.protection_data = None
         self.node_mapping = dict()  # Maps local_node -> global_node i.e. ('(page,element):port') -> global_node
         self.port_mapping = dict()  # Maps (page,x,y) -> global_node
         self.port_mapping_inverted = dict()  # Maps global_node -> (page,x,y)

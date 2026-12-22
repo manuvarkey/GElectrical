@@ -100,8 +100,6 @@ BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
 BASIS_ESTIMATE = 'Estimate 3·RA (return path not solved)'  # model could not be solved
 BASIS_GRID = 'Grid neutral earth'          # fault at a supply grid's own node (ADR 0060)
 
-LV_LIMIT_KV = 1.0
-
 # Section kinds (see the module docstring)
 COUPLED = 'coupled'   # metallic return with conductor data
 PHASE = 'phase'       # metallic return without data: loop Z_m, return ends joined
@@ -1074,6 +1072,12 @@ def earth_potentials(corrections, fault_ka):
     return results
 
 
+def highest_epr(result):
+    """The highest earth potential rise (V) in an entry of
+    :func:`earth_potentials`: for a fault at the node or at another one"""
+    return max(result['epr_v'] or 0.0, result['epr_received_v'] or 0.0)
+
+
 # IT second fault (ADR 0039)
 
 def metallic_groups(nodes, branches):
@@ -1186,7 +1190,7 @@ def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes, default_syst
     an electrode shared by several boards counts once, and the return
     layers attached through shared networks or open switching devices
     count too (ADR 0048)."""
-    lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= LV_LIMIT_KV}
+    lv_nodes = {g for g, vn in node_vn_kv.items() if vn is not None and vn <= constants.LV_LIMIT_KV}
     model = analysis_earth_model(network, default_system)
     r_a_by_node = electrode_resistances(network, f_hz, rho_ohm_m, default_system, model)
     zones = earth_zones(network, set(network.global_nodes))

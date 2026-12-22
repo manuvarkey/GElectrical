@@ -272,7 +272,8 @@ rules of `rulescheck`, reading per-element values through `EarthingView`
 as `g`; split out on 2026-12-09, with the generic graph queries `zones`, `zone_graph`,
 `busbars_by_node`, `node_electrodes`, `get_upstream_elements` and
 `get_check_nodes` moved to `NetworkModel`), fields in `core/fields.py` and the element classes,
-results added in `ProjectModel.update_earthing_results` after
+results added by `earthingresults.py` (since
+[ADR 0065](0065-network-lookup-and-calculation-structure.md) stage 2) after
 `PandaPowerModel.update_results`, rules merged in
 `rulescheck.electrical_rules_check`. Tests: `tests/engine/test_earthing.py`.
 Details fixed during implementation:

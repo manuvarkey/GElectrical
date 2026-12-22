@@ -658,3 +658,18 @@ def linked(element, suffix=''):
         return False
     neutral = fields.get('neutral_network' + suffix, {}).get('value')
     return bool(neutral) and neutral == fields.get('body_network' + suffix, {}).get('value')
+
+
+def electrode_entries(network):
+    """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
+    (a resistance, not an ideal earth) at each node: busbar electrodes,
+    source neutral earths RE or RB, and the substation earth RE of a
+    transformer at its HV node. Each element counts once per earth network
+    it is on at the node (:meth:`EarthModel.entries`, ADR 0047); elements
+    out of service are left out."""
+    results = dict()
+    for gnode, entries in network.earth_model().in_service_view(network.in_service_keys()).entries().items():
+        for ekey, r in entries:
+            if r:
+                results.setdefault(gnode, []).append(ekey)
+    return results

@@ -72,8 +72,18 @@ def _run(model):
     refs = {e.fields['ref']['value']: k for k, e in network.base_elements.items() if 'ref' in e.fields}
 
     def node(ref):
-        return model.powermodel.node_results[network.gnode_element_mapping_inverted[refs[ref]][0]]
+        # The node of an element, by reference, or a node number
+        gnode = network.element_nodes(refs[ref])[0] if ref in refs else ref
+        return model.powermodel.node_results[gnode]
     return network, refs, node, messages
+
+
+def _hv_fault_checks(network):
+    """``{(rule number, reference): (voltage, limit, tF)}`` of E-14 and E-15"""
+    study = network.project.analysis.hv_faults
+    return {(rule, network.base_elements[ekey].fields['ref']['value']): check[:3]
+            for rule, checks in (('E-14', study.ue_by_element), ('E-15', study.uf_by_element))
+            for ekey, check in checks.items()}
 
 
 def _status(messages, caption, ref):
@@ -114,8 +124,7 @@ def test_epr_rules(tmp_path):
     from gelectrical.model import earthingrules
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
-    checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): (voltage, limit, t_f)
-              for rule, ekey, voltage, limit, t_f in earthingrules.epr_checks(network.earthing)}
+    checks = _hv_fault_checks(network)
     # No protective device upstream: the earth fault clearing time of the
     # grid (3 s for a new grid, ADR 0064); UE permissible is UTp, no touch
     # voltage measures assumed (ADR 0062), on the electrode holder and the
@@ -164,10 +173,9 @@ def test_lv_electrodes_share_the_substation_earth(tmp_path):
     assert node('B4')['uf_v']['value'] == pytest.approx(u_b4, rel=1e-6)
 
     # E-15 takes the fault voltage of each board outside the substation
-    checks = {(earthingrules.RULE_INFO[rule].id, network.base_elements[ekey].fields['ref']['value']): voltage
-              for rule, ekey, voltage, _limit, _t_f in earthingrules.epr_checks(network.earthing)}
-    assert checks[('E-15', 'B4')] == pytest.approx(u_b4, rel=1e-6)
-    assert checks[('E-15', 'B4')] < b2['epr_v']['value']
+    u_f, _limit, _t_f = _hv_fault_checks(network)[('E-15', 'B4')]
+    assert u_f == pytest.approx(u_b4, rel=1e-6)
+    assert u_f < b2['epr_v']['value']
 
 
 def test_stress_voltage_rule(tmp_path):
@@ -186,7 +194,7 @@ def test_stress_voltage_rule(tmp_path):
         model = _project(tmp_path / str(len(runs)), **kwargs)
         network, refs, node, messages = _run(model)
         checks = {network.base_elements[ekey].fields['ref']['value']: (inside, us)
-                  for ekey, _gnode, inside, _uf, us in earthingrules.board_checks(network.earthing)
+                  for ekey, _gnode, inside, _uf, us in network.project.analysis.hv_faults.boards
                   if ekey is not None}
         b2 = node('B2')
         epr = max(b2['epr_v']['value'], b2.get('epr_received_v', {'value': 0})['value'])
@@ -221,7 +229,7 @@ def test_transformer_results(tmp_path):
     assert not {'uf_v', 'u_tp_v', 'u2_v', 'u1_v', 'u12_limit_v'} & set(res)
     assert res['lg_hv_factor']['value'] == pytest.approx(3**-0.5)
     lv_node = network.element_nodes(refs['T1'])[1]
-    lv = network.earthing.node_results[lv_node]
+    lv = node(lv_node)
     assert lv['u1_v']['value'] == pytest.approx(node('B3')['u1_v']['value'])
     assert lv['u12_limit_v']['value'] == pytest.approx(node('B3')['u12_limit_v']['value'])
     assert node('B3')['u12_limit_t_s']['value'] == node('B2')['ue_limit_t_s']['value']
@@ -285,7 +293,7 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
     from gelectrical.model.protectionduty import device_model
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
-    protection = network.protection_data
+    protection = network.project.analysis.protection
     for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
         res = network.base_elements[refs[line]].res_fields
         ((fault,),) = protection.disconnection_faults(refs[line]).values()
@@ -310,7 +318,7 @@ def test_substation_without_lv_busbar_reports_e22_on_the_transformer(tmp_path):
     network, refs, node, messages = _run(_project(tmp_path, lv_busbar=False,
                                                   transformer=dict(neutral_body='Separate', rb_earth='Electrode',
                                                                    rb_ohm=5)))
-    lv = network.earthing.node_results[network.element_nodes(refs['T1'])[1]]
+    lv = node(network.element_nodes(refs['T1'])[1])
     u_1, limit = lv['u1_v']['value'], lv['u12_limit_v']['value']
     assert _status(messages, earthingrules.E22, 'T1') == ('Passed' if u_1 <= limit else 'Failed')
     assert _status(messages, earthingrules.E22, 'T1') is not None
