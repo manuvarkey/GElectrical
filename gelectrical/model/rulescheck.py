@@ -32,7 +32,6 @@ from .protection import ProtectionModel
 from . import earthingrules
 from . import disconnection
 from . import letthrough
-from .protectionduty import refer
 from .topology import CLEARING
 from .ruleinfo import (CLEARING_DEVICE, CONSTANT, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE,
                        WARNING, Each, Rule, RuleInfo, from_tuple, group_enabled, rule_message)
@@ -107,11 +106,11 @@ def input_values_attribute(obj, name):
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
 # let-through values (``p``, ADR 0059), the faults of the element as a device
-# above it sees them (``d``, only in clearing_device arguments), the protection
-# model queries, ``refer(current, from_kv, to_kv)``, which converts a current
-# to another voltage, and the named values of the rule inputs (``line.rating_a``)
+# above it sees them and the voltage ratios (``d``, only in clearing device
+# inputs), the protection model queries, and the named values of the rule
+# inputs (``line.rating_a``). No rule works out a voltage ratio itself
+# (ADR 0065 P5): it reads one from ``d``.
 RULES_POLICY = FIELD_POLICY.extend(
-    functions={'refer': refer},
     attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
                 InputValues: input_values_attribute,
@@ -180,41 +179,45 @@ ELECTRICAL_RULES = (
     # If a transformer lies between the device and the line, the device sees
     # only a part of an L-G fault current (lg_share). It then takes longer to
     # trip, so its curve is also checked with the currents divided by that part.
-    # The rated current of the device is converted to the voltage of the line
-    # before it is compared.
+    # The device currents (its curve, its rated current and the current up to
+    # which its curve is checked) are converted to the voltage of the line by
+    # the factor to_line before they are compared.
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
                  'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'rated_a': 'e.f.In',
-                                                  'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
+                                                  'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
                  # Fault at the origin of the line: largest current
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
-                                               'vn_kv': 'e.r.vn_kv', 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+                                               'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
          check="device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, refer(p.lt_curve_i_max, device.vn_kv, fault.vn_kv)), "
-               "scale=refer(1, device.vn_kv, fault.vn_kv)) "
+               "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
+               "scale=device.to_line) "
                "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, fault.vn_kv)/device.lg_share)) "
-               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= refer(device.rated_a, device.vn_kv, fault.vn_kv)"),
+               "i_max=fault.ik1_max_a, scale=device.to_line/device.lg_share)) "
+               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line"),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing in
     # under 0.1 s (ADR 0059) the let-through I²t is tested against k²S² of the
     # protective conductor instead of the clearing time. L-06 at the smallest
     # earth fault, at the far end, where the device takes longest to clear
-    # (IEC 60364-5-54 543.1.2). The device reads the current at its own voltage,
-    # and the part of it (lg_share) that it sees through a transformer.
+    # (IEC 60364-5-54 543.1.2). The device reads the current at its own voltage
+    # (factors from_origin and from_far_end), and the part of it (lg_share) that
+    # it sees through a transformer.
     Rule('L-05', CPE_MAX, 'IEC 60364-5-54 543.1.2; ' + _IEC_43 + '434.5.2', constants.LINE_ELEMENT_CODES,
-         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
-                 'fault': Each(UPSTREAM_NODE, {'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000', 'vn_kv': 'e.r.vn_kv'}),
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'from_origin': 'd.from_origin',
+                                                  'lg_share': 'd.lg_share'}),
+                 'fault': Each(UPSTREAM_NODE, {'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
-         check="cpe_rating_a / max(device.curve.get_time(refer(fault.ik1_max_a, fault.vn_kv, device.vn_kv)*device.lg_share))**0.5 > fault.ik1_max_a "
+         check="cpe_rating_a / max(device.curve.get_time(fault.ik1_max_a*device.from_origin*device.lg_share))**0.5 > fault.ik1_max_a "
                "if p.lt_i2t_pe is None else p.lt_i2t_pe <= cpe_rating_a**2"),
     Rule('L-06', CPE_MIN, 'IEC 60364-5-54 543.1.2', constants.LINE_ELEMENT_CODES,
-         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
-                 'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000', 'vn_kv': 'e.r.vn_kv'}),
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'from_far_end': 'd.from_far_end',
+                                                  'lg_share': 'd.lg_share'}),
+                 'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
-         check="cpe_rating_a / max(device.curve.get_time(refer(fault.ik1_min_a, fault.vn_kv, device.vn_kv)*device.lg_share))**0.5 > fault.ik1_min_a"),
+         check="cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a"),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
     # (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
@@ -240,21 +243,20 @@ ELECTRICAL_RULES = (
     # (lg_share, 1/sqrt(3) for Dyn), so its curve shifts right by 1/share
     # (backlog C10).
     Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
-         inputs={'transformer': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log', 'vn_lv_kv': 'e.f.vn_lv_kv'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv',
+         inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log'}),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_lv': 'd.to_lv',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
                                                  'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
-         check="device.curve.contains(transformer.curve, curve='upper', direction='right', i_max=fault.ik3_max_a, "
-               "scale=refer(1, device.vn_kv, transformer.vn_lv_kv)) and "
-               "(not fault.ik1_max_a > 0 or device.curve.contains(transformer.curve, curve='upper', direction='right', "
-               "i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, transformer.vn_lv_kv)/device.lg_share))"),
+         check="device.curve.contains(transformer.damage_curve, curve='upper', direction='right', i_max=fault.ik3_max_a, "
+               "scale=device.to_lv) and "
+               "(not fault.ik1_max_a > 0 or device.curve.contains(transformer.damage_curve, curve='upper', direction='right', "
+               "i_max=fault.ik1_max_a, scale=device.to_lv/device.lg_share))"),
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
-         inputs={'transformer': Each(SELF, {'curve': 'e.damage_model.linestring_lower_log', 'vn_lv_kv': 'e.f.vn_lv_kv'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv'})},
-         check="device.curve.contains(transformer.curve, curve='lower', direction='left', "
-               "scale=refer(1, device.vn_kv, transformer.vn_lv_kv))"),
+         inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_lv': 'd.to_lv'})},
+         check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
 
     # PROTECTION AND SELECTIVITY
     # P-01, P-02: the clearing device trips within the time limit of the circuit
@@ -302,21 +304,20 @@ ELECTRICAL_RULES = (
     # the device sees through a transformer, as in L-04
     Rule('V-02', 'Motor protection by upstream breaker', 'IEC 60947-4-1', constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv',
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_line': 'd.to_line',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
-                                               'vn_kv': 'e.r.vn_kv', 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+                                               'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
-               "scale=refer(1, device.vn_kv, fault.vn_kv)) "
+               "scale=device.to_line) "
                "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
-               "direction='right', i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, fault.vn_kv)/device.lg_share))"),
+               "direction='right', i_max=fault.ik1_max_a, scale=device.to_line/device.lg_share))"),
     # V-03: the starting current of the motor does not trip the device
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_lower_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv'}),
-                 'node_kv': Each(UPSTREAM_NODE, 'e.r.vn_kv')},
-         check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=refer(1, device.vn_kv, node_kv))"),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_line': 'd.to_line'})},
+         check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=device.to_line)"),
     # V-04: a three phase load is fed through a three phase device. Without a
     # device above, there is nothing to check and the rule passes.
     Rule('V-04', 'Three phase load connected to three phase line', None, ('element_load', 'element_async_motor_3ph'),

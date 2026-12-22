@@ -46,7 +46,7 @@ import math
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, FaultCurrent, carried_to, clearing_time, earth_fault_at,
-                             fault_of, largest, node_faults, result_value)
+                             fault_of, largest, node_faults, refer, result_value)
 from .topology import CLEARING
 
 
@@ -229,6 +229,58 @@ class DeviceView:
         """The IT second fault of the element, at the device"""
         return self.disconnection.it_faults.second_at(self.ekey, self.device_key)
 
+    # Voltage ratios (ADR 0065 P5). The rules read these factors by name, so
+    # that no rule works out a voltage ratio itself: once one was written upside
+    # down (C69). Missing data raises ExpressionError, so that the rule fails
+    # as it did with the ratio written in the rule.
+
+    def device_kv(self):
+        """Voltage of the device (its ``vn_kv`` result)"""
+        return rule_result(self.device, 'vn_kv')
+
+    def side_kv(self, load_side):
+        """Voltage of the nodes on the source side (or the load side) of the
+        element. The nodes of one side of a line have one voltage; if they
+        differ, the voltage is not clear and is taken as missing."""
+        network = self.disconnection.network
+        nodes = (network.get_downstream_node_of_element if load_side else
+                 network.get_upstream_node_of_element)(self.ekey)
+        voltages = set(rule_result(node, 'vn_kv') for node in nodes.values())
+        if len(voltages) != 1:
+            raise ExpressionError('No single voltage on the %s side of the element'
+                                  % ('load' if load_side else 'source'))
+        return voltages.pop()
+
+    def rated_lv_kv(self):
+        """Rated LV voltage of a transformer (its *vn_lv_kv* input)"""
+        fields = self.disconnection.network.base_elements[self.ekey].fields
+        if 'vn_lv_kv' not in fields:
+            raise ExpressionError('Unknown field %r' % 'vn_lv_kv')
+        return fields['vn_lv_kv']['value']
+
+    def second_fault_kv(self):
+        """Voltage of the IT second fault of the element (None if it has none)"""
+        it_faults = self.disconnection.it_faults
+        return it_faults.second_vn_kv(self.ekey) if it_faults is not None else None
+
+
+def rule_result(element, code):
+    """A result of an element as a rule expression reads it (``e.r.<code>``).
+    ExpressionError where the element has no such result."""
+    if code not in element.res_fields:
+        raise ExpressionError('Unknown field %r' % code)
+    return element.res_fields[code]['value']
+
+
+def voltage_ratio(from_kv, to_kv):
+    """``refer(1, from_kv, to_kv)``: the factor that converts a current at
+    ``from_kv`` to the current at ``to_kv``. A missing or zero voltage is
+    missing data (ExpressionError)."""
+    try:
+        return refer(1, from_kv, to_kv)
+    except (TypeError, ArithmeticError) as e:
+        raise ExpressionError('No voltage ratio: %s: %s' % (type(e).__name__, e)) from None
+
 
 DEVICE_VALUES = {
     # L-G fault: the curve of the device that clears it, and the part of the
@@ -243,6 +295,17 @@ DEVICE_VALUES = {
     # IT second fault: the same two values as for the L-G fault
     'second_fault_model': lambda v: v.second_fault().curve_of(v.device),
     'second_fault_share': lambda v: v.second_fault().share,
+    # Voltage ratios: multiply a current at the first voltage by the factor to
+    # get the current at the second. Line and motor rules: device to the
+    # source side of the circuit, and the fault at the origin (source side) or
+    # far end (load side) of a line to the device. Transformer rules: device to
+    # the rated LV voltage, at which the damage curve is given. IT second fault:
+    # device to the voltage of the fault.
+    'to_line': lambda v: voltage_ratio(v.device_kv(), v.side_kv(load_side=False)),
+    'from_origin': lambda v: voltage_ratio(v.side_kv(load_side=False), v.device_kv()),
+    'from_far_end': lambda v: voltage_ratio(v.side_kv(load_side=True), v.device_kv()),
+    'to_lv': lambda v: voltage_ratio(v.device_kv(), v.rated_lv_kv()),
+    'to_second_fault': lambda v: voltage_ratio(v.device_kv(), v.second_fault_kv()),
 }
 
 

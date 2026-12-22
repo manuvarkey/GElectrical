@@ -87,3 +87,57 @@ def test_every_combination_must_pass():
     net.model.node_elements = {}
     # No node elements: the node input finds nothing and fails the rule
     assert _run(net, rule) == ({}, {'Test rule': {k['W1']}})
+
+
+# Voltage ratios read by name (ADR 0065 P5)
+
+def test_no_rule_works_out_a_voltage_ratio():
+    for rule in ALL_RULES.values():
+        for expression in rule.expressions():
+            assert 'refer(' not in expression, rule.id
+        # Voltages are read only by the device values in Python
+        assert 'vn_kv' not in rule.check, rule.id
+    assert 'refer' not in rulescheck.RULES_POLICY.functions
+
+
+class _Node:
+    def __init__(self, vn_kv):
+        self.code = 'element_display_node'
+        self.fields = {}
+        self.res_fields = {} if vn_kv is None else {'vn_kv': {'value': vn_kv}}
+
+
+def _device_view(device_kv, source_kv, load_kv):
+    from gelectrical.model.disconnection import DeviceView
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer', [2, 3]),
+                     ('W1', 'line_cable', [3, 4]), ('X1', 'load', [4]))
+    net.model.node_elements = {(0, 3): _Node(source_kv), (0, 4): _Node(load_kv)}
+    net.model.base_elements[k['Q1']].res_fields = {'vn_kv': {'value': device_kv}}
+    context = AnalysisContext(net.model)
+    return DeviceView(context.disconnection, k['W1'], k['Q1'])
+
+
+def test_voltage_ratios_of_a_device_beyond_a_transformer():
+    from gelectrical.model.protectionduty import refer
+    view = _device_view(11, 0.415, 0.41)
+    # A current at the device (11 kV) is larger at the line (0.415 kV), and
+    # exactly the value refer() gives
+    assert view.get('to_line') == refer(1, 11, 0.415)
+    assert view.get('from_origin') == refer(1, 0.415, 11)
+    assert view.get('from_far_end') == refer(1, 0.41, 11)
+
+
+@pytest.mark.parametrize('device_kv, source_kv', [(None, 0.415), (11, None), (11, 0), ('11', 0.415)])
+def test_a_missing_voltage_is_missing_data(device_kv, source_kv):
+    from gelectrical.core.expressions import ExpressionError
+    view = _device_view(device_kv, source_kv, 0.415)
+    with pytest.raises(ExpressionError):
+        view.get('to_line')
+
+
+def test_no_device_voltage_result_is_missing_data():
+    from gelectrical.core.expressions import ExpressionError
+    view = _device_view(11, 0.415, 0.415)
+    view.device.res_fields = {}
+    with pytest.raises(ExpressionError):
+        view.get('to_line')

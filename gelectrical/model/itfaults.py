@@ -210,6 +210,13 @@ class ItFaults:
                 results[ekey] = nodes
         return results
 
+    def second_vn_kv(self, ekey):
+        """The voltage (kV) of the second fault of an element in
+        :attr:`second_elements`: that of its first fault node. None for any
+        other element."""
+        nodes = self.second_elements.get(ekey)
+        return self.second[nodes[0]]['vn_kv'] if nodes else None
+
     def second_at(self, ekey, device_key):
         """The second fault of an element in :attr:`second_elements`, as a device
         above it sees it (:class:`FaultCurrent`).

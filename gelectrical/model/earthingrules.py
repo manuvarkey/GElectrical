@@ -175,15 +175,14 @@ RULES = (
     # IT second fault. E-17: every upstream device trips at the fault current
     # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
     # The trip current Ia is read at the device. It is converted to the current at
-    # the fault: by the voltage ratio vn_device/vn_fault, and by the part of the fault
-    # current that the device sees through a transformer.
+    # the fault: by the voltage ratio (to_second_fault), and by the part of the
+    # fault current that the device sees through a transformer.
     Rule('E-17', E17, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'interconnected'",
-         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.second_fault_model', 'vn_kv': 'e.r.vn_kv',
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.second_fault_model', 'to_fault': 'd.to_second_fault',
                                                   'share': 'd.second_fault_share'}),
-                 'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit',
-                                        'vn_kv': 'g.second_fault_vn_kv'})},
-         check='max(device.curve.get_current(circuit.limit_s))*(device.vn_kv/circuit.vn_kv)/device.share < circuit.fault_a'),
+                 'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit'})},
+         check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a'),
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'groups' and g.second_fault_r_a is not None",
          inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'ia_a': 'g.second_fault_operating_a',
@@ -401,7 +400,7 @@ def _second_fault(data, ekey, view):
     currents = [min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka'])*1000 for f in faults]
     r_as = [f['r_a'] for f in faults]
     view.cache['second_fault_i_a'] = min(currents)
-    view.cache['second_fault_vn_kv'] = faults[0]['vn_kv']
+    view.cache['second_fault_vn_kv'] = data.it_faults.second_vn_kv(ekey)
     view.cache['second_fault_r_a'] = None if None in r_as else max(r_as)
     return 'interconnected' if all(f['interconnected'] for f in faults) else 'groups'
 

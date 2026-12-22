@@ -187,7 +187,8 @@ def test_line_rules_use_origin_and_far_end_fault_currents():
     cpe_min = rules[rulescheck.CPE_MIN]
     # Same clearing time check; at the maximum fault a limiting device with
     # let-through data is tested by its I2t instead (ADR 0059)
-    assert cpe_max.check.startswith(cpe_min.check.replace('ik1_min_a', 'ik1_max_a') + ' if p.lt_i2t_pe is None')
+    assert cpe_max.check.startswith(cpe_min.check.replace('ik1_min_a', 'ik1_max_a').replace('from_far_end', 'from_origin')
+                                    + ' if p.lt_i2t_pe is None')
     assert cpe_min.inputs['fault'].over == 'downstream_node'
     assert cpe_min.inputs['fault'].values['ik1_min_a'] == 'e.r.ikss_ka_1ph_min*1000'
 
