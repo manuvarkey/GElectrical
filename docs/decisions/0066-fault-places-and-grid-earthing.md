@@ -70,10 +70,19 @@ solved, and the shortcut for a zone without electrodes.
   *Return conductor* option and the electrodes downstream. The declared
   system on the grid still sets the disconnection times. Rule E-23 warns
   where the declared and the worked-out systems differ.
-- The grid neutral is connected to the earth network the user names, like
-  every other element: no private copy, and its connections are no longer
-  kept to the grid's own zone (the `copy_of` and `local` marks of C20 are
-  removed). The same network is one body of earth wherever it is named.
+- The grid neutral is connected to the earth network the user names, not to
+  a private copy (the `copy_of` mark of C20 is removed). Within the grid's
+  zone the network is one body of earth with every other element on it.
+- The grid's connections still count in the grid's own zone only (the
+  `local` mark of C20; owner, 2026-12-23). Many drawings put a transformer
+  right at the grid bus, without the supply line. Joining the grid's earth to
+  the other zones would tie the transformer's substation earth RE to the
+  grid's earth, often ideal, for LV faults too: RA would become 0 and the LV
+  touch voltage checks would pass on an earth that exists only because the
+  supply line is not drawn (measured: IT touch voltage 102 V to 0 V in
+  `cov_earth_faults`, 2.26 V to 0 V in `cov_earthing`, Ik1 of TT boards in
+  `cov_earth_cases`, five projects in all). Rule E-24 warns where a grid
+  reaches a transformer's HV terminal without a supply line.
 - An isolated grid neutral has no connection: a fault has no earth return
   through the grid (the first fault of an IT system). This follows from the
   connections; no rule is needed.
@@ -265,7 +274,9 @@ cables and overhead lines already support PEN. Backlog C79.
 - TT-declared grids and bus electrodes on the grid neutral's network: none
   in the test projects.
 - No grid neutral network is shared with another element in the test
-  projects, so removing the copy moves nothing there.
+  projects, and no grid there is TT, so decision 1 moves nothing there
+  (measured after the step: no value moves at 50 and 60 Hz and with eight
+  random switch states).
 - Rule E-19 verdicts: Failed becomes Warning where it fires.
 
 ## Alternatives considered
@@ -277,6 +288,9 @@ cables and overhead lines already support PEN. Backlog C79.
 - **Series path RA, soil, RB for a TT grid with a bus electrode on another
   network** (0.4 Ohm becoming 2.5 Ohm in the example of the earlier
   discussion). Dropped with the TN/TT condition.
+- **Let the grid's connections count in every zone** (no `local` mark).
+  Consistent, but with the transformer drawn at the grid bus it gives RA = 0
+  on the LV side; see decision 1. Rejected (owner, 2026-12-23).
 - **Keep the grid neutral on a copy of its network.** Counts a bus electrode
   on the same network twice (0.5 Ohm becoming 0.25 Ohm). Rejected.
 - **Grid fault place for every grid bus, also with a local source**
