@@ -2,7 +2,8 @@
 <!-- Diagnostics and rules-check messages of the active project (C06, E02,
      E11). Every message has the same layout: icon, category, text, count.
      The icon and category carry the severity colour: errors and failed
-     rules red, warnings amber, passed rules green, information neutral.
+     rules red, warnings amber, passed rules green, information and rules
+     not checked (missing data) neutral.
      Selecting a message selects its elements, the elements at its nodes and
      the node markers in the warning colour (B26). -->
 <template>

@@ -75,6 +75,9 @@ two-tone icon grammar, used as references only).
 - **Right inspector**: Properties, Results and Messages tabs; context-sensitive
   to selection.
 - **Bottom panel** (collapsible): messages, diagnostics, rules check, analysis log.
+  Rules check messages come in four groups, in this order: Failed (red),
+  Warnings (amber), Not checked (neutral; the message names the missing
+  data) and Passed (green). *Current.*
 - All panels collapse and resize; layout state is remembered per user.
 - Start page when no project is open: New, Open, recent projects, recovery
   checkpoints.
