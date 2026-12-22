@@ -164,7 +164,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | *Done 2026-12-22.* Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and 4, and `ZoneModel` of step 3 | *Done 2026-12-22.* One build per run and node set; short signatures | Medium |
-| 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
+| 5. Rules | `Rule` class with named inputs; then D3 | P5 | *Done 2026-12-23* ([as built](#stage-5-as-built)). A rule can tell missing data from a failed check | Medium |
 
 Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
 any order. Stage 5 was added when the owner agreed D3. No stage is meant to
@@ -349,6 +349,69 @@ baseline capture still called them, and these now use the classes.
 Not changed: the Carson formulas, `ZoneEarth`, `EarthModel`, the nodal
 equations and their order, and the time limits of HV earth faults. The section
 classes wait for a new kind of section.
+
+### Stage 5 as built
+
+*Current, 2026-12-23.* No result changed. Every rule is a `Rule` object
+(`model/ruleinfo.py`) in one of two tables: `rulescheck.ELECTRICAL_RULES`
+(groups L, T, P, V) and `earthingrules.RULES` (group E). `rulescheck.RULES`
+maps each caption to its rule. The separate tables of IDs and clauses
+(`RULE_INFO`) and of warning rules (`WARNING_RULES`) are gone.
+
+```python
+Rule('P-01', DISC_LINE, 'IEC 60364-4-41 411.3.2, Table 41.1', LINE_ELEMENT_CODES,
+     when='not g.second_fault',
+     inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
+     check='device.trip_a < device.fault_a')
+```
+
+| Field | Content |
+| --- | --- |
+| `id`, `caption`, `clause` | The ID (its letter is the group), the check in words, the clause of the standard. The caption is only text |
+| `codes`, `when` | The element codes, and a condition on the element |
+| `inputs` | `{name: Each(kind, values, codes)}`. Kind: `SELF`, `UPSTREAM`, `DOWNSTREAM` (nearest element with one of `codes`), `CLEARING_DEVICE`, `UPSTREAM_NODE`, `DOWNSTREAM_NODE`. Values: one expression, read under the name of the input, or `{name: expression}`, read as `<input>.<name>` |
+| `check` | Expression over the inputs that holds when the element passes; it must hold for every combination of their elements |
+| `level` | `FAIL` or `WARNING` |
+| `if_none_found` | An input that finds no element fails the rule, or (V-04) passes it |
+
+How a rule is run did not change. As with the tuples, an input whose values
+cannot all be read is None as a whole, so a check that uses any part of it
+fails; a single value that cannot be read is None. An input that finds no
+element decides the rule at once, and the inputs after it are not read. The
+expressions are checked by the allow-list of `core/expressions.py`
+(ADR 0011), and *missing data means Failed* is kept until D3.
+
+**Voltage ratios.** No rule works out a voltage ratio any more, and `refer` is
+no longer a function of the rule expressions. The clearing device input reads
+the factor from `d` (`disconnection.DeviceView`):
+
+| Value | Factor | Rules |
+| --- | --- | --- |
+| `d.to_line` | device voltage to the voltage of the nodes on the source side of the line or motor | L-04, V-02, V-03 |
+| `d.from_origin`, `d.from_far_end` | voltage of the source side (or load side) nodes of the line to the device voltage | L-05, L-06 |
+| `d.to_lv` | device voltage to the rated LV voltage of the transformer, at which its damage curve is given | T-02, T-03 |
+| `d.to_second_fault` | device voltage to the voltage of the IT second fault | E-17 |
+
+Each factor is `refer(1, from_kv, to_kv)`, so with the same order of
+multiplication every value is the same to the last bit. A missing result or a
+zero voltage raises `ExpressionError`, which is missing data, as before. If the
+nodes on one side of a line have different voltages, the factor is also
+missing data. Before, each node was checked with its own voltage. A line joins
+nodes of one voltage, so this cannot happen in a valid network; it did not
+happen in any run of the 21 projects. The voltage of the IT second fault now has
+one source, `ItFaults.second_vn_kv`, read by both `g.second_fault_vn_kv` and
+`d.to_second_fault`.
+
+**Steps.** One commit for the class and an adapter (`from_tuple`) that turned
+the tuples into `Rule` objects, one per group (P, L, T, V, E), one for the
+voltage ratios, and one to remove the adapter. After each, the rules check of
+the 21 projects was compared with that of `master` (Passed, Failed and
+Warnings, message text and elements) at 50 and 60 Hz, balanced and three
+phase, with the stored switch states and 8 random ones: 798 runs, no
+difference. A script also mapped every converted rule back to `arg1[0]` ... and
+compared it with the tuple text of `master`. The only differences were those
+intended: L-02 reads its limit 100 directly, and E-14, E-15 and E-22 read the
+voltage and its limit by name.
 
 ### Program errors in rules
 
@@ -540,6 +603,7 @@ caption is only text.
 - **Steps:** add `Rule` and an adapter for the present tuples; convert one
   group per commit (P and L first); after each, compare the pass and fail
   sets of both forms on every project; remove the adapter.
+  *Done 2026-12-23*, see [Stage 5 as built](#stage-5-as-built).
 
 ### P6. Analysis context and module borders
 

@@ -3982,3 +3982,30 @@ kept their stored form. Chart fixtures checked with
 
 Checks after the update, in three parts: engine and schematic 1066 passed,
 24 xfailed; services 288 passed, 16 skipped; baseline 76 passed. 0 failed.
+
+## 2026-12-23 — Rules with named inputs (ADR 0065 stage 5, branch `claude/adr-0065-stage-5-rules`)
+
+Every rule is a `Rule` object with an ID, caption, clause, level, element
+codes, condition, named inputs and check; the voltage ratios are read by name
+from the device view. No result was meant to change, and the baseline is
+untouched.
+
+- New tests: `tests/engine/test_rules.py` (the `Rule` class, how inputs are
+  read and combined, missing values, inputs that find nothing, no voltage
+  ratio in any rule, the device voltage ratios and their missing data).
+  Tests that read the old tuples by position now read the named inputs.
+- After each of the 8 commits, the rules check of the 21 projects was
+  compared with `master`: Passed, Failed and Warnings, full message text and
+  elements, at 50 and 60 Hz, balanced and three phase power flow, with the
+  stored switch states and 8 random ones (798 runs; where the analysis stops,
+  the rules check runs without results, as in the application). No
+  difference after any commit. Two captures of `master` were identical, so
+  the comparison is repeatable.
+- A script mapped every converted rule back to the positional form and
+  compared it with the tuple text of `master`. Only the intended differences
+  remained (L-02 reads 100 directly; E-14, E-15 and E-22 read the voltage and
+  its limit by name).
+- Before each commit: engine tests, services tests and `test_baseline.py`
+  (byte-identical baseline). Last run: engine 1081 passed, 24 xfailed;
+  services and baseline 356 passed, 16 skipped; 0 failed.
+- No frontend, protocol or file format change.
