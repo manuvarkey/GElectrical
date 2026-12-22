@@ -204,6 +204,58 @@ class ReturnPathModel:
                                          solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode))
         return results
 
+    # Fault onto a return conductor open at the far end (ADR 0066 section 2b)
+
+    def open_end_corrections(self, node_vn_kv, lines):
+        """Corrections of the *open-end fault place*: a phase touches, at the
+        far end, a return conductor (armour, screen, CPE) that is connected
+        at the source end only.
+
+        ``lines`` is ``{ekey: (source end node, far node)}``, ``node_vn_kv`` as
+        in :meth:`corrections`. For each line a zone model of its own is made:
+        the zone of the line with one more node, the open end of the
+        conductor. The line becomes a coupled section from the source end to
+        the open end, as if its conductor were connected; the open end has the
+        phase of the far node and no other connection. The other faults use
+        their own models, so they do not change.
+
+        Returns ``{ekey: {'max', 'min'}}``: the correction to add to
+        pandapower's loop (2*Z1 + Z0)/3 at the source end (Ohm). A line whose
+        zone cannot be solved is left out: it gets no value."""
+        known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
+        zone_set = self.zone_set(known_nodes)
+        zone_of = {node: index for index, zone in enumerate(zone_set.zones) for node in zone.nodes}
+        results = {}
+        for ekey, (source_end, far) in sorted(lines.items(), key=lambda item: str(item[0])):
+            index = zone_of.get(source_end)
+            if index is None or zone_of.get(far) != index:
+                continue
+            zone = zone_set.zones[index]
+            element = self.network.base_elements[ekey]
+            end = ('open end', ekey)
+            entry = {}
+            for case in ('max', 'min'):
+                # Step 1: the zone's sections with the line from the source end
+                # to the open end, as if its conductor were connected there
+                sections = list(zone_set.sections(index, case))
+                branch = next((i for i, (_u, _w, key) in enumerate(zone.branches) if key == ekey), None)
+                if branch is None:
+                    break
+                section = element.return_path_section(self.f_hz, self.rho_ohm_m, case, connected=True)
+                sections[branch] = (source_end, end, section)
+                # Step 2: the open end is a node of its own with the phase of the
+                # far node; its return layer touches nothing but the conductor
+                earth = zone_set.model(index, case).earth
+                earth = replace(earth, nodes=earth.nodes | {end})
+                model = ZoneModel(list(zone.nodes) + [end], sections, earth, phase_joins=((end, far),))
+                entry[case] = model.open_end_correction(end, source_end)
+                if entry[case] is None:
+                    log.warning('returnpath - open end of line %s not solved', ekey)
+                    break
+            else:
+                results[ekey] = entry
+        return results
+
     # Earth resistance of the exposed parts (ADR 0042)
 
     def electrode_resistances(self):

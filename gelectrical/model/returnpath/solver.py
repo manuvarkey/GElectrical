@@ -228,6 +228,11 @@ class ZoneModel:
     ``earth``    : :class:`ZoneEarth`, the earth networks of the zone and the
                    return layers of other zones joined to it (ADR 0045, 0047);
                    :func:`zone_earth` builds one from earths given per node
+    ``phase_joins``: (a, b) pairs of nodes whose phase layers are one point
+                   while their return layers are apart. The open-end fault
+                   place uses it: the far end of a return conductor that is
+                   connected at the source end only is a node of its own,
+                   with the phase of the far node (ADR 0066)
 
     A node of the zone is in the equations twice, once in each layer. These
     layer nodes are named ('p', node) in the phase layer, ('r', node) in the
@@ -244,10 +249,11 @@ class ZoneModel:
       either way are one return part. ``earthed`` holds the return parts that
       reach an earth network. In the others an earth fault has no way back."""
 
-    def __init__(self, nodes, sections, earth):
+    def __init__(self, nodes, sections, earth, phase_joins=()):
         self.nodes = list(nodes)
         self.sections = sections
         self.earth = earth
+        self.phase_joins = tuple(phase_joins)
 
         # Step 1: merge the layer nodes that are joined without impedance,
         # earth networks included
@@ -297,6 +303,8 @@ class ZoneModel:
             layers.union(earth.key(node), _network_key(uid))
         for node, uid in earth.neutral:
             layers.union(('p', node), _network_key(uid))
+        for a, b in self.phase_joins:
+            layers.union(('p', a), ('p', b))
         return layers
 
     def _earth_connections(self):
@@ -334,23 +342,10 @@ class ZoneModel:
         Returns a :class:`ZoneSolution`, or None if the zone has no earthed
         source or the network cannot be solved."""
         nodes, layers, earth = self.nodes, self.layers, self.earth
-        electrodes, sources, unbonded = node_earths(earth)
-        if not sources:
+        loops = self._loops()
+        if loops is None:
             return None
-
-        # Step 1: tie each part of the return layer that has no earth (no earth
-        # return path) to earth at one node, so that the equations can be solved
-        ground = self.ground | self._floating_ties(sources)
-
-        # Step 2: actual network, unit fault current at each node
-        actual, x = self._solve_actual(ground)
-        if x is None:
-            return None
-
-        # Step 3: pandapower's network: one layer of fault loops, sources solidly earthed
-        reference, reference_nodes, x_ref = self._solve_reference(sources)
-        if x_ref is None:
-            return None
+        electrodes, sources, unbonded, actual, x, reference, reference_nodes, x_ref = loops
 
         # Step 4: correction = actual loop - pandapower's loop
         dz = {}
@@ -375,6 +370,54 @@ class ZoneModel:
                 transfer[node] = {k: complex(actual.voltage(x, col, layers[earth.key(k)]))
                                   for k in sorted(earth.attached, key=str)}
         return ZoneSolution(dz, voltages, transfer)
+
+    def _loops(self):
+        """Steps 1 to 3 of :meth:`solve`: ``(electrodes, sources, unbonded,
+        actual, x, reference, reference_nodes, x_ref)``, or None if the zone
+        has no earthed source or a network cannot be solved"""
+        electrodes, sources, unbonded = node_earths(self.earth)
+        if not sources:
+            return None
+
+        # Step 1: tie each part of the return layer that has no earth (no earth
+        # return path) to earth at one node, so that the equations can be solved
+        ground = self.ground | self._floating_ties(sources)
+
+        # Step 2: actual network, unit fault current at each node
+        actual, x = self._solve_actual(ground)
+        if x is None:
+            return None
+
+        # Step 3: pandapower's network: one layer of fault loops, sources solidly earthed
+        reference, reference_nodes, x_ref = self._solve_reference(sources)
+        if x_ref is None:
+            return None
+        return electrodes, sources, unbonded, actual, x, reference, reference_nodes, x_ref
+
+    def open_end_correction(self, end, source_end):
+        """Correction of the open-end fault place (ADR 0066 section 2b).
+
+        ``end`` is the open end of a return conductor connected at
+        ``source_end`` only: a node of its own, whose phase layer is that of
+        the far node (``phase_joins``). A unit current goes from the open end
+        into the phase there. The result is that loop minus pandapower's loop
+        at the source end, so that pandapower's loop at the source end plus
+        this gives the loop of the fault. For a single radial feed this is the
+        corrected loop at the source end plus the line's metallic loop: the
+        closed form of ADR 0046.
+
+        Returns the correction (complex, Ohm), or None if the zone cannot be
+        solved."""
+        loops = self._loops()
+        if loops is None:
+            return None
+        _electrodes, _sources, _unbonded, actual, x, reference, reference_nodes, x_ref = loops
+        layers = self.layers
+        col = self.nodes.index(end)
+        p, r = layers[('p', end)], layers[('r', end)]
+        z_actual = actual.voltage(x, col, p) - actual.voltage(x, col, r)
+        z_ref = reference.voltage(x_ref, self.nodes.index(source_end), reference_nodes[source_end])
+        return complex(z_actual - z_ref)
 
     def _floating_ties(self, sources):
         """One layer node of each return part that has no earth connection: the
@@ -442,6 +485,9 @@ class ZoneModel:
         for u, w, sec in sections:
             if sec.kind == ZERO:
                 merged.union(u, w)
+        # pandapower has no open end: there the line reaches the far node
+        for a, b in self.phase_joins:
+            merged.union(a, b)
         ground = {merged[node] for node in sources}
         equations = _NodalEquations([rep for rep in dict.fromkeys(merged[node] for node in nodes)
                                      if rep not in ground])

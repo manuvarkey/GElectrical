@@ -36,7 +36,6 @@ RA = 2.0   # electrode of the grid busbar B1 on a network of its own
 C_MAX, C_MIN = 1.1, 1.0   # voltage factors above 1 kV (IEC 60909-0)
 
 # The old code gives other values for these cases; ADR 0066 changes them
-CHANGED = pytest.mark.xfail(strict=True, reason='intended change of ADR 0066, not yet built')
 
 
 def _project(tmp_path, screen='Connected at both ends', system='Default', neutral='Electrode', bus_electrode=None):
@@ -211,7 +210,6 @@ def test_declared_grid_system_does_not_change_fault_currents(tmp_path):
 
 # Open-end place
 
-@CHANGED
 def test_screen_open_at_far_end_from_the_grid_bus_has_no_rb_in_the_loop(tmp_path):
     """W1's screen connected at the grid bus only: a phase touching it at
     the far end returns on the screen to the substation earth bar, where the

@@ -525,7 +525,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         r_0g = self.fields['r0g_ohm_per_km']['value']
         return self.fields['return_distance_mm']['value'] > 0 and r_0g - r_1 > 0
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """Return path section of the generic line (ADR 0038, ADR 0047
         section 2e).
 
@@ -536,11 +536,16 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
           earth return worked out from D (:meth:`earth_fault_z0`).
         * Otherwise COUPLED: the return conductor (from Z0g) and the earth
           path in parallel, coupled at D. The return path model solves the
-          two together."""
+          two together.
+
+        With ``connected`` a return conductor connected at one end only
+        gives its COUPLED section as if it were connected at both ends: the
+        open-end fault place puts the open end on a node of its own
+        (ADR 0066)."""
         from ..model.returnpath import EARTH, PHASE, Section, section_from_split
         if not self.has_return_data():
             return Section(PHASE, self.loop_impedance(case))
-        if self.return_bonding() != 'both':
+        if self.return_bonding() != 'both' and not (connected and self.return_bonding() in ('source', 'load')):
             return Section(EARTH, self.loop_impedance(case))
         # Parallel circuits divide every impedance of the section, and are
         # coupled to each other through the earth they share (C30)
@@ -1091,25 +1096,37 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """Return path section of the cable (ADR 0038 section 4).
 
         Without a CPE the cable has no metallic return (EARTH). Otherwise it is
         COUPLED: the metallic loop is the short circuit loop (2*Z1 + Z0)/3,
         and the earth coupling uses Carson terms with an estimated core
         spacing. The spacing need not be exact, because at LV the resistance
-        dominates."""
+        dominates.
+
+        With ``connected`` a CPE connected at one end only gives its COUPLED
+        section as if it were connected at both ends, from its metallic loop
+        (``metallic_values``), for the open-end fault place (ADR 0066)."""
         from ..model.returnpath import EARTH, Section, section_from_loop
         code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
-        if self.earth_return():
+        one_end = (connected and self.return_bonding() in ('source', 'load')
+                   and getattr(self, 'metallic_values', None) is not None)
+        if self.earth_return() and not one_end:
             return Section(EARTH, self.loop_impedance(case))
 
-        # Step 1: metallic fault loop per km (same as loop_impedance)
+        # Step 1: metallic fault loop per km (same as loop_impedance, or as
+        # metallic_loop_impedance for a CPE connected at one end only)
         r = self.sc_resistances()
         k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
-        x_1 = self.fields['x_ohm_per_km']['value']
-        x_0 = self.fields['x0g_ohm_per_km']['value']
-        z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
+        if one_end:
+            r_1, x_1, r_0, x_0 = self.metallic_values
+            r = {'r': r_1}
+            z_m = complex((2*r_1 + r_0)/3*k_t, (2*x_1 + x_0)/3)
+        else:
+            x_1 = self.fields['x_ohm_per_km']['value']
+            x_0 = self.fields['x0g_ohm_per_km']['value']
+            z_m = complex((2*r['r'] + r['r0g'])/3*k_t, (2*x_1 + x_0)/3)
 
         # Step 2: estimated distance from the phase core to the return
         # conductor (mm), by where the return conductor is
@@ -1665,7 +1682,7 @@ Use this element for overhead lines where parameters of the line are not known b
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """Return path section of the line (ADR 0038, 0043).
 
         * EARTH (earth return only): the earth return geometries, overhead
@@ -1674,13 +1691,18 @@ Use this element for overhead lines where parameters of the line are not known b
         * COUPLED: the PEN of an overhead line, the armour of the 3-core
           cable and the screens of single core cables. The phase to return
           distance is the phase to neutral distance, the armour radius, or
-          the mean distance to the three screens."""
+          the mean distance to the three screens.
+
+        With ``connected`` armour or screens connected at one end only give
+        their COUPLED section as if they were connected at both ends, from
+        the metallic loop, for the open-end fault place (ADR 0066)."""
         from ..model.returnpath import EARTH, Section, section_from_loop
         code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
-        z_m = self.loop_impedance(case)
+        one_end = connected and self.return_bonding() in ('source', 'load')
+        z_m = self.metallic_loop_impedance(case) if one_end else self.loop_impedance(case)
 
         # Step 1: lines with only an earth return
-        if self.earth_return():
+        if self.earth_return() and not one_end:
             return Section(EARTH, z_m)
 
         # Step 2: phase to return distance (mm)
@@ -2078,7 +2100,7 @@ Creates a bus trunking element with known parameters.
         is not connected at both ends (ADR 0043, 0046)"""
         return self.return_bonding() != 'both'
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max'):
+    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """Return path section of the bus trunking (ADR 0047 section 2d).
 
         * Without the outside dimensions: PHASE, as before (the loop between
