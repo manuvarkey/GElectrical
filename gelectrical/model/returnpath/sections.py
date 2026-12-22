@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 from ...core import constants
 
-# Section kinds (see the module docstring)
+# Section kinds (the package docstring explains them)
 COUPLED = 'coupled'   # metallic return with conductor data
 PHASE = 'phase'       # metallic return without data: loop Z_m, return ends joined
 EARTH = 'earth'       # no metallic return: loop with earth return
