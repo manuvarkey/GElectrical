@@ -1,7 +1,8 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stage 1 is implemented
-  ([as built](#stage-1-as-built)); the rest is proposed.
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b and 2
+  are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built)), and so are D1 and D2;
+  the rest is proposed.
 - Date: 2026-12-21
 - Related: [ADR 0011](0011-safe-expressions.md),
   [ADR 0038](0038-earth-fault-return-path-and-epr.md),
@@ -156,7 +157,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | --- | --- | --- | --- | --- |
 | 1. Foundation | Tests for the gaps; `NetworkTopology`; `FaultCurrent` and one clearing time function | P1, P2 | One definition of "device above", source and load side, and voltage ratio | Low to medium |
 | 1b. Hidden rule errors (F3) and C72 | A program error in a rule is reported, not read as a result; rated current in L-04 referred to the line voltage | P5, D2 | *Done 2026-12-22* (moved ahead of stage 2 by the owner) | Low |
-| 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | No import cycle; the value shown is the value checked | Low to medium |
+| 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and part of 3 | One build per run and node set; short signatures | Medium |
 | 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
@@ -199,8 +200,45 @@ The names differ from the sketches in P1 and P2 where the code asked for it:
 - `FaultCurrent` holds one current and its voltage. The three phase
   currents and `through(transformer)` come with D2, as nothing would use
   them before.
-- `NodeFaults` is not built yet. It comes with stage 2, which rewrites the
-  code that would read it.
+- `NodeFaults` came with stage 2, which rewrote the code that reads it.
+
+### Stage 2 as built
+
+*Current, 2026-12-22.* No result changed.
+
+| Module | Content |
+| --- | --- |
+| `model/hvfaultchecks.py` | `HvFaultStudy`, `FedWinding`, `Check` with `margin`, `worst` |
+| `model/itfaults.py` | `ItFaults`: first and second fault of the IT parts |
+| `model/earthingresults.py` | All earthing result fields, captions and tooltips |
+| `model/analysiscontext.py` | `AnalysisContext`: the parts of one run |
+| `model/earthing.py` | `EarthingModel`: earthing systems, time limits, fault durations, earth potentials |
+| `model/earthingrules.py` | The earthing rule table and the values its expressions read |
+
+Where it differs from the sketches in P2, P6, P8 and P9:
+
+- `AnalysisContext` holds `earthing`, `it_faults`, `hv_faults` and
+  `protection`, made in this order. The topology stays with the network. The
+  return path model joins it with stage 4.
+- `ProjectModel.analysis` is the context of the current network, and None
+  once the network is built again. `NetworkModel` has no analysis values any
+  more.
+- `HvFaultStudy(earthing)` takes the node voltage from the earthing model.
+  U1 and U2 of a board come with `boards`. `table_u1` has the U1 of Table
+  44.A1 only: its U2 was worked out but never shown or checked, so it is
+  removed. The results and rules E-14, E-15 and E-22 read `ue_by_element`,
+  `uf_by_element` and `stress_by_element`.
+- The fault time at an HV node without a busbar is still taken from one
+  transformer in `fault_times` and from each transformer in `table_u1`. To
+  merge them needs a decision (see the risk under P9).
+- `NodeFaults` is in `protectionduty.py`. Selectivity, the IT second fault and
+  the node voltage of the earthing model read it. The rule expressions still
+  use result codes, until stage 5.
+- `earthing_rules_check` moved to `rulescheck.py`, as it ran the rule engine
+  from the rule table. `tests/engine/test_analysis_context.py` checks that the
+  modules do not import each other in a circle, and
+  `tests/engine/test_hv_fault_voltages.py` that the voltages shown are the
+  ones checked.
 
 ### Program errors in rules
 

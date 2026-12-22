@@ -3844,3 +3844,30 @@ Frontend checks and the sidecar bundle were not run.
 
 Checks: whole suite with the untouched baseline: 1330 passed, 16 skipped, 24
 xfailed, 0 failed. Frontend checks and the sidecar bundle were not run.
+
+## 2026-12-22 — HV fault voltages, IT faults and the analysis context (ADR 0065 stage 2, branch `claude/adr-0065-stage-2-3b460b`)
+
+The HV earth fault checks (`hvfaultchecks.py`), the IT faults (`itfaults.py`)
+and the earthing results (`earthingresults.py`) have their own modules, and
+one `AnalysisContext` holds the values of a run. No result was meant to
+change, and the baseline is untouched.
+
+- Capture of the 21 projects before and after, all runs (power flow balanced
+  and three phase, with and without diversity, time series), on Windows: all
+  817 files byte-identical.
+- After each step from the first move on, a second snapshot of what the
+  capture does not hold (earth potentials of the overlay, HV share of L-G
+  faults, order of the result fields, rule messages): byte-identical.
+  `cov_impedance`, `cov_trafo3w`, `cov_xward`, `edge/empty` and
+  `edge/islanded` stop before it, on the old code too.
+- Old and new HV fault checks compared with random node voltages, fault times
+  and hidden busbars, 60 rounds on each of 12 projects, when `HvFaultStudy`
+  was added: equal.
+- New tests: `tests/engine/test_hv_fault_voltages.py` (the voltages shown are
+  the ones checked; passed on the old code first) and
+  `tests/engine/test_analysis_context.py` (no import circle, lifetime of the
+  context, `NodeFaults`).
+- Whole suite with the untouched baseline, run in five parts: 1340 passed, 17
+  skipped, 24 xfailed, 0 failed.
+- No frontend, protocol or file format change; the frontend checks and the
+  sidecar bundle were not run.
