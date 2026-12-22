@@ -544,30 +544,3 @@ def highest_epr(result):
     """The highest earth potential rise (V) in an entry of
     :func:`earth_potentials`: for a fault at the node or at another one"""
     return max(result['epr_v'] or 0.0, result['epr_received_v'] or 0.0)
-
-
-# The questions as functions. Each makes a model of its own
-
-def lg_corrections(network, node_vn_kv, f_hz, rho_ohm_m, default_system='TN-S'):
-    """:meth:`ReturnPathModel.corrections`"""
-    return ReturnPathModel(network, f_hz, rho_ohm_m, default_system).corrections(node_vn_kv)
-
-
-def electrode_resistances(network, f_hz, rho_ohm_m, default_system='TN-S'):
-    """:meth:`ReturnPathModel.electrode_resistances`"""
-    return ReturnPathModel(network, f_hz, rho_ohm_m, default_system).electrode_resistances()
-
-
-def it_second_fault(network, node_vn_kv, f_hz, rho_ohm_m, it_nodes, default_system='TN-S'):
-    """:meth:`ReturnPathModel.it_second_fault`"""
-    return ReturnPathModel(network, f_hz, rho_ohm_m, default_system).it_second_fault(node_vn_kv, it_nodes)
-
-
-def worked_out_systems(network, f_hz, rho_ohm_m, default_system='TN-S'):
-    """:meth:`ReturnPathModel.worked_out_systems`"""
-    return ReturnPathModel(network, f_hz, rho_ohm_m, default_system).worked_out_systems()
-
-
-def grids_inside_substations(network, f_hz, rho_ohm_m, default_system='TN-S'):
-    """:meth:`ReturnPathModel.grids_inside_substations`"""
-    return ReturnPathModel(network, f_hz, rho_ohm_m, default_system).grids_inside_substations()

@@ -13,8 +13,7 @@ import pytest
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
-from gelectrical.model.returnpath import (BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, no_return_nodes,
-                                          return_impedances, solve_zone)
+from gelectrical.model.returnpath import BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
 
@@ -26,23 +25,23 @@ PE = 'As an additional core\nin cable/ conduit'
 # The five questions that the return path model answers for a network
 
 def corrections(net, node_vn_kv, system='TN-S'):
-    return returnpath.lg_corrections(net.model, node_vn_kv, F, RHO, system)
+    return returnpath.ReturnPathModel(net.model, F, RHO, system).corrections(node_vn_kv)
 
 
 def electrode_resistances(net, system='TN-S'):
-    return returnpath.electrode_resistances(net.model, F, RHO, system)
+    return returnpath.ReturnPathModel(net.model, F, RHO, system).electrode_resistances()
 
 
 def it_second_fault(net, node_vn_kv, it_nodes, system='TN-S'):
-    return returnpath.it_second_fault(net.model, node_vn_kv, F, RHO, it_nodes, system)
+    return returnpath.ReturnPathModel(net.model, F, RHO, system).it_second_fault(node_vn_kv, it_nodes)
 
 
 def worked_out_systems(net, system='TN-S'):
-    return returnpath.worked_out_systems(net.model, F, RHO, system)
+    return returnpath.ReturnPathModel(net.model, F, RHO, system).worked_out_systems()
 
 
 def grids_inside_substations(net, system='TN-S'):
-    return returnpath.grids_inside_substations(net.model, F, RHO, system)
+    return returnpath.ReturnPathModel(net.model, F, RHO, system).grids_inside_substations()
 
 
 def feeder(trafo_system='TN-S', q2_closed=True, r_board=10, r_re=2, **w2):
@@ -146,24 +145,24 @@ def test_all_answers_of_a_zone_use_the_same_joins(seed):
     # A node without an earth return path is a node without an earth
     # resistance. Both come from the return conductors that are joined
     nodes, sections, earth = _random_zone(seed)
-    no_return = no_return_nodes(nodes, sections, earth)
-    r_a = return_impedances(nodes, sections, earth)
+    zone = ZoneModel(nodes, sections, earth)
+    no_return = zone.no_return_nodes()
+    r_a = zone.return_impedances()
     assert no_return == {node for node in nodes if r_a[node] is None}
-    # The voltage of an earthed node is the same however often it is asked for,
-    # and asking for the other answers first changes nothing
-    first = solve_zone(nodes, sections, earth)
-    return_impedances(nodes, sections, earth)
-    again = solve_zone(nodes, sections, earth)
-    assert (first is None) == (again is None)
-    if first is not None:
-        assert (first.dz, first.voltages, first.transfer) == (again.dz, again.voltages, again.transfer)
+    # One answer must not change the next, as they share the joins: a new zone
+    # model that solves first gives the same values
+    solved, alone = zone.solve(), ZoneModel(nodes, sections, earth).solve()
+    assert (solved is None) == (alone is None)
+    if solved is not None:
+        assert (solved.dz, solved.voltages, solved.transfer) == (alone.dz, alone.voltages, alone.transfer)
+    assert zone.return_impedances() == r_a and zone.no_return_nodes() == no_return
 
 
 def test_the_joins_of_each_kind_of_section():
     # Source 0 and board 1, with the only electrode at the board
     earth = ZoneEarth(frozenset({0, 1}), {'S': 0, 'E': 10}, ((1, 'E'),), ((0, 'S'),))
     z = complex(0.1, 0.05)
-    r_a = {kind: return_impedances([0, 1], [(0, 1, Section(kind, z, z, z/4))], earth)[0]
+    r_a = {kind: ZoneModel([0, 1], [(0, 1, Section(kind, z, z, z/4))], earth).return_impedances()[0]
            for kind in (COUPLED, PHASE, EARTH, ZERO, BOND)}
     assert r_a[EARTH] is None                                # no metallic return to the electrode
     assert r_a[PHASE] == r_a[ZERO] == r_a[BOND] == pytest.approx(10)    # return ends joined
@@ -252,11 +251,11 @@ def test_grid_drawn_at_the_transformer_or_behind_a_cable(line, inside):
 def test_zone_that_cannot_be_solved_gets_the_estimate(monkeypatch):
     net, _k = feeder()
     r_a = electrode_resistances(net)
-    module = getattr(returnpath, 'solver', returnpath)
-    solve = module._NodalEquations.solve
+    equations = returnpath.solver._NodalEquations
+    solve = equations.solve
     # Let every solve with more than one injected current per case fail: these
     # are the faults of the actual network. RA has one current per case
-    monkeypatch.setattr(module._NodalEquations, 'solve', lambda self, injections: (
+    monkeypatch.setattr(equations, 'solve', lambda self, injections: (
         None if any(len(case) > 1 for case in injections) else solve(self, injections)))
     result = corrections(net, FEEDER_KV)[6]
     assert result['basis'] == returnpath.BASIS_ESTIMATE and result['max'] == complex(3*r_a[6], 0)

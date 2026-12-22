@@ -511,20 +511,3 @@ def _parallel(values):
     if 0 in values:
         return 0
     return 1/sum(1/v for v in values)
-
-
-# The answers of a zone as functions. Each makes a zone model of its own
-
-def solve_zone(nodes, branches, earth):
-    """:meth:`ZoneModel.solve`"""
-    return ZoneModel(nodes, branches, earth).solve()
-
-
-def no_return_nodes(nodes, branches, earth):
-    """:meth:`ZoneModel.no_return_nodes`"""
-    return ZoneModel(nodes, branches, earth).no_return_nodes()
-
-
-def return_impedances(nodes, branches, earth):
-    """:meth:`ZoneModel.return_impedances`"""
-    return ZoneModel(nodes, branches, earth).return_impedances()
