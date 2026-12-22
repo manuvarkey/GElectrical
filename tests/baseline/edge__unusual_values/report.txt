@@ -295,6 +295,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 (ideal)
+| 31
+| LV return earth
+| Automatic
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1176,7 +1179,7 @@ Analysis results
 | 0.05 + j2.43 Ohm
 | 14
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 15
 | Isc (L-G, max)
 | 44.83 kA

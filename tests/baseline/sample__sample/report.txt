@@ -779,6 +779,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 (1 Ω)
+| 31
+| LV return earth
+| Automatic
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2297,7 +2300,7 @@ Analysis results
 | 4.55 kA
 | 9
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 10
 | Isc (L-G, max)
 | 9.56 kA

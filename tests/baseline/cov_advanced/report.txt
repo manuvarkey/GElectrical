@@ -1968,7 +1968,7 @@ Analysis results
 | 9.64 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 20.91 kA
@@ -2281,7 +2281,7 @@ B1 - Bus Bar
 | 9.64 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 20.91 kA

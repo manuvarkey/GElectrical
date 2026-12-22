@@ -3970,3 +3970,15 @@ a warning. Results change; the baseline update awaits owner approval.
 - `npm run check` passed (mark type `return` in the earthing overlay).
   `npm run build-storybook` and `npm run e2e` were not run; EngineeringUI is
   unchanged.
+
+Baseline update (approved by the owner 2026-12-23): fresh Linux capture of
+the 21 projects. Four report texts with no moved number went through
+`baseline-accept-wording` (logged in `tests/baseline/wording-log.md`). For the
+rest only leaves differing beyond the tolerance, or with changed structure,
+were taken in (228 files: results, node results, rules, model, d8, undo,
+report text); values within tolerance, `status.json` and the PNG drawings
+kept their stored form. Chart fixtures checked with
+`tools/charts/export.py fixtures --check`: 6 checked, 0 problems.
+
+Checks after the update, in three parts: engine and schematic 1066 passed,
+24 xfailed; services 288 passed, 16 skipped; baseline 76 passed. 0 failed.

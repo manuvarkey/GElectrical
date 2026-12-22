@@ -1,6 +1,8 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/return_network",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/return_network",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -10,7 +12,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 7,
+  "added": 9,
   "changed": 0,
   "removed": 35
  },

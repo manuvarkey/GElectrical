@@ -2823,6 +2823,40 @@
        "unit": "",
        "value": "T1"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (10 Ω)",
+         10.0
+        ],
+        "N4": [
+         "RA B3 (100 Ω)",
+         100.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},

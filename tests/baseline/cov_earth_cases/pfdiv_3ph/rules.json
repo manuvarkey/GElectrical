@@ -465,7 +465,7 @@
    ]
   ],
   [
-   "E-19 One earth electrode entry per node\nElements: T1, B8, B4, G1, T2, B9, B5",
+   "E-19 One earth electrode per node, or per group of nodes joined by switching devices\nElements: T1, B8, B4, G1, T2, B9, B5",
    [
     [
      "element",

@@ -3580,6 +3580,68 @@
        "unit": "",
        "value": "T1"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RA B9 (20 Ω)",
+         20.0
+        ],
+        "N2": [
+         "RB G1 2 (0.5 Ω)",
+         0.5
+        ],
+        "N3": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T1 2 (1 Ω)",
+         1.0
+        ],
+        "N5": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T2 2 (2 Ω)",
+         2.0
+        ],
+        "N7": [
+         "RA B4 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (10 Ω)",
+         10.0
+        ],
+        "N9": [
+         "RA B8 (10 Ω)",
+         10.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -6227,6 +6289,68 @@
        "type": "str",
        "unit": "",
        "value": "T2"
+      },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RA B9 (20 Ω)",
+         20.0
+        ],
+        "N2": [
+         "RB G1 2 (0.5 Ω)",
+         0.5
+        ],
+        "N3": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T1 2 (1 Ω)",
+         1.0
+        ],
+        "N5": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T2 2 (2 Ω)",
+         2.0
+        ],
+        "N7": [
+         "RA B4 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (10 Ω)",
+         10.0
+        ],
+        "N9": [
+         "RA B8 (10 Ω)",
+         10.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
       },
       "rn_ohm": {
        "alter_structure": false,

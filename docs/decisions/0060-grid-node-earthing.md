@@ -2,7 +2,7 @@
 
 - Status: Accepted (owner request, 2026-12-21; baseline update approved 2026-12-21).
   Decisions 1 to 3 are replaced by the grid fault place of [ADR 0066](0066-fault-places-and-grid-earthing.md) (built
-  2026-12-23, awaiting owner approval): the fault current enters the return
+  2026-12-23, baseline update approved 2026-12-23): the fault current enters the return
   layer at the grid bus, and the return conductors that leave the bus take
   their share (C63). Without such conductors the value is the same. The
   TN-only condition is gone: the return layer at the grid bus always joins

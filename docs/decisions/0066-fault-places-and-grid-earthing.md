@@ -1,7 +1,8 @@
 # 0066. Places of an earth fault, grid earthing without special handling, and the transformer LV return earth
 
-- Status: Built 2026-12-23 on `claude/adr-0066-fault-places` (owner decisions of
-  2026-12-23); the baseline update awaits owner approval. See [As built](#as-built)
+- Status: Accepted (owner decisions of 2026-12-23). Built 2026-12-23 on
+  `claude/adr-0066-fault-places`; baseline update approved by the owner and
+  applied 2026-12-23. See [As built](#as-built)
 - Date: 2026-12-23
 - Related: [ADR 0038](0038-earth-fault-return-path-and-epr.md),
   [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),

@@ -4,7 +4,7 @@
   3 and 4 are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built),
   [stage 3](#stage-3-as-built), [stage 4](#stage-4-as-built)), and so are D1 and
   D2; the rest is proposed. D5 is carried out by
-  [ADR 0066](0066-fault-places-and-grid-earthing.md) (built 2026-12-23, awaiting owner approval): grid bus and
+  [ADR 0066](0066-fault-places-and-grid-earthing.md) (built 2026-12-23, baseline update approved 2026-12-23): grid bus and
   open end as fault places, no value where a zone cannot be solved, and the
   zone-without-electrodes shortcut kept with its reason.
 - Date: 2026-12-21

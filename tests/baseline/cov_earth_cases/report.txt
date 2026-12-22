@@ -1028,6 +1028,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 2 (1 Ω)
+| 31
+| LV return earth
+| Automatic
 T2 - Transformer
 | Sl.No.
 | Description
@@ -1135,6 +1138,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T2 2 (2 Ω)
+| 31
+| LV return earth
+| Automatic
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2646,8 +2652,8 @@ Nodes
 | 26.24
 | 5.25
 | 64.80
-| 11.85
-| 4.85
+| 12.73
+| 4.78
 | 12
 | 11.000
 | 0.01
@@ -2883,22 +2889,22 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
-| 11.85 kA
+| 12.73 kA
 | 10
 | Isc (L-G, min)
-| 4.85 kA
+| 4.78 kA
 | 11
 | UE
-| 5927.0 V
+| 5283.0 V
 | 12
 | IE
-| 11.853 kA
+| 10.566 kA
 | 13
 | r
-| 1.0
+| 0.83
 | 14
 | UE (other faults, max)
 | 990.0 V
@@ -2910,7 +2916,7 @@ Analysis results
 | 5 s
 | 17
 | tF basis (UE permissible)
-| Earth fault at B1, 11.85 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 12 - Network Node
 | Sl.No.
 | Description
@@ -2956,7 +2962,7 @@ Analysis results
 | 0.149
 | 14
 | UE (other faults, max)
-| 699.0 V
+| 1922.0 V
 | 15
 | UE permissible
 | 76.0 V
@@ -3057,7 +3063,7 @@ Analysis results
 | 0.139
 | 14
 | UE (other faults, max)
-| 1102.0 V
+| 1613.0 V
 | 15
 | UE permissible
 | 76.0 V
@@ -3161,7 +3167,7 @@ Analysis results
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
-| 1553.0 V
+| 2162.0 V
 | 16
 | U1/U2 permissible
 | 1440.0 V
@@ -3170,7 +3176,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 17 - Network Node
 | Sl.No.
 | Description
@@ -3219,7 +3225,7 @@ Analysis results
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
-| 1553.0 V
+| 2162.0 V
 | 16
 | U1/U2 permissible
 | 1440.0 V
@@ -3228,7 +3234,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 18 - Network Node
 | Sl.No.
 | Description
@@ -3265,7 +3271,7 @@ Analysis results
 | 1.05 kA
 | 11
 | Uf
-| 1300.0 V
+| 1902.0 V
 | 12
 | UTp
 | 76.0 V
@@ -3274,10 +3280,10 @@ Analysis results
 | 5 s
 | 14
 | tF basis (UTp)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
-| 253.0 V
+| 260.0 V
 | 16
 | U1/U2 permissible
 | 1440.0 V
@@ -3286,7 +3292,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 19 - Network Node
 | Sl.No.
 | Description
@@ -3335,7 +3341,7 @@ Analysis results
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
-| 1553.0 V
+| 2162.0 V
 | 16
 | U1/U2 permissible
 | 1440.0 V
@@ -3344,7 +3350,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 2 - Network Node
 | Sl.No.
 | Description
@@ -3692,22 +3698,22 @@ B1 - Bus Bar
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
-| 11.85 kA
+| 12.73 kA
 | 10
 | Isc (L-G, min)
-| 4.85 kA
+| 4.78 kA
 | 11
 | UE
-| 5927.0 V
+| 5283.0 V
 | 12
 | IE
-| 11.853 kA
+| 10.566 kA
 | 13
 | r
-| 1.0
+| 0.83
 | 14
 | UE (other faults, max)
 | 990.0 V
@@ -3722,7 +3728,7 @@ B1 - Bus Bar
 | 5 s
 | 18
 | tF basis (UE permissible)
-| Earth fault at B1, 11.85 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -3768,7 +3774,7 @@ B2 - Bus Bar
 | 0.149
 | 14
 | UE (other faults, max)
-| 699.0 V
+| 1922.0 V
 | 15
 | Earthing system
 | TN-S (from G1)
@@ -3881,7 +3887,7 @@ B4 - Bus Bar
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
-| 1553.0 V
+| 2162.0 V
 | 17
 | U1/U2 permissible
 | 1440.0 V
@@ -3890,7 +3896,7 @@ B4 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -3942,7 +3948,7 @@ B5 - Bus Bar
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
-| 1553.0 V
+| 2162.0 V
 | 17
 | U1/U2 permissible
 | 1440.0 V
@@ -3951,7 +3957,7 @@ B5 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 B6 - Bus Bar
 | Sl.No.
 | Description
@@ -3997,7 +4003,7 @@ B6 - Bus Bar
 | 0.139
 | 14
 | UE (other faults, max)
-| 1102.0 V
+| 1613.0 V
 | 15
 | Earthing system
 | TN-S (from G1)
@@ -4098,7 +4104,7 @@ B8 - Bus Bar
 | TT
 | 12
 | Uf
-| 1300.0 V
+| 1902.0 V
 | 13
 | UTp
 | 76.0 V
@@ -4107,10 +4113,10 @@ B8 - Bus Bar
 | 5 s
 | 15
 | tF basis (UTp)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
-| 253.0 V
+| 260.0 V
 | 17
 | U1/U2 permissible
 | 1440.0 V
@@ -4119,7 +4125,7 @@ B8 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 B9 - Bus Bar
 | Sl.No.
 | Description
@@ -4171,7 +4177,7 @@ B9 - Bus Bar
 | Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
-| 1553.0 V
+| 2162.0 V
 | 17
 | U1/U2 permissible
 | 1440.0 V
@@ -4180,7 +4186,7 @@ B9 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time
+| Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time
 G1 - External Grid
 | Sl.No.
 | Description

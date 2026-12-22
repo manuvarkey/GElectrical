@@ -125,23 +125,22 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No pending update. The last one, ADR 0060 to 0063 (grid bus earthing,
-rule IDs and groups, earth fault result placement, bus trunking R
-temperature), approved by the owner on 2026-12-21, was applied on
-2026-12-21 (validation log, same date):
+No pending update. The last one, ADR 0066 (places of an earth fault, grid
+earthing, transformer *LV return earth*, E-19 as a warning), approved by the
+owner on 2026-12-23, was applied on 2026-12-23 (validation log, same date):
 
-- `results.json`, `node_results.json`: grid bus Ik1, IE and UE
-  (sample, kerala_inspectorate_sample, cov_earth_cases); fault levels
-  behind the library bus trunking W5 of sample (R read at 40 °C); earth
-  fault results moved between nodes, busbars and transformers (ADR 0062);
-  the *Return path* label *Grid neutral earth*.
-- `rules.json`: rule IDs, `Standard:` lines and captions; E-14, E-15,
-  E-22 and E-28 element lists (ADR 0062); no other rule's element list
-  changed.
-- `model.json`, `d8.json`, `undo.json`,
-  `pp_input.json`, `sc.json`: the five rule group settings, the bus
-  trunking temperature field and its R conversion.
-- `report.txt`: the same results and rule text.
+- `results.json`, `node_results.json`: `cov_earth_cases` grid bus B1 Ik1,
+  IE, UE and reduction factor, and the voltages its fault passes to B2, B4,
+  B5, B6, B8, B9 (UE received, U2, Uf) with their limit basis; limit basis
+  texts naming a grid bus fault (`cov_earth_faults`, `cov_earthing`); *UE
+  received* 0 V at grid buses; the *L-G return path* label *Grid substation
+  earth*.
+- `rules.json`: E-19 caption; E-19 at T1, T2 of `cov_earth_topology`
+  Failed to Warning; no element list changed.
+- `model.json`, `d8.json`, `undo.json`: the transformer field
+  `return_network` (*LV return earth*, *Automatic*).
+- `report.txt`: the same results, label and field; four report texts
+  whose numbers did not move went through `baseline-accept-wording`.
 
 Only leaves that differ beyond the tolerance were taken from the Linux
 capture; values within tolerance, `status.json` and the drawings (other

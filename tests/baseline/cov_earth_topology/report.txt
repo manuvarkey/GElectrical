@@ -1027,6 +1027,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 2 (2 Ω)
+| 31
+| LV return earth
+| Automatic
 T2 - Transformer
 | Sl.No.
 | Description
@@ -1134,6 +1137,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T2 2 (2 Ω)
+| 31
+| LV return earth
+| Automatic
 T3 - Transformer
 | Sl.No.
 | Description
@@ -1241,6 +1247,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T3 2 (2 Ω)
+| 31
+| LV return earth
+| Automatic
 T5 - Transformer
 | Sl.No.
 | Description
@@ -1348,6 +1357,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T5 2 (2 Ω)
+| 31
+| LV return earth
+| Automatic
 T6 - Transformer
 | Sl.No.
 | Description
@@ -1455,6 +1467,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T6 2 (4 Ω)
+| 31
+| LV return earth
+| Automatic
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -3397,7 +3412,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -3551,7 +3566,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -3995,7 +4010,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -4161,7 +4176,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -4623,7 +4638,7 @@ BH1 - Bus Bar
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA

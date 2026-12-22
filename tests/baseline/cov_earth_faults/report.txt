@@ -2064,6 +2064,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 (ideal)
+| 31
+| LV return earth
+| Automatic
 T10 - Transformer
 | Sl.No.
 | Description
@@ -2180,6 +2183,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 33
 | Substation earth RE
 | RE T10 2 (10 Ω)
+| 34
+| LV return earth
+| Automatic
 T12 - Transformer
 | Sl.No.
 | Description
@@ -2284,6 +2290,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 29
 | Substation earth RE
 | RE T12 2 (2 Ω)
+| 30
+| LV return earth
+| Automatic
 T2 - Transformer
 | Sl.No.
 | Description
@@ -2391,6 +2400,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T2 (ideal)
+| 31
+| LV return earth
+| Automatic
 T4 - Transformer
 | Sl.No.
 | Description
@@ -2498,6 +2510,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T4 2 (10 Ω)
+| 31
+| LV return earth
+| Automatic
 T7 - Transformer
 | Sl.No.
 | Description
@@ -2614,6 +2629,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 33
 | Substation earth RE
 | RE T7 2 (10 Ω)
+| 34
+| LV return earth
+| Automatic
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -5250,7 +5268,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -5354,7 +5372,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 12 - Network Node
 | Sl.No.
 | Description
@@ -5450,7 +5468,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -5526,7 +5544,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 16 - Network Node
 | Sl.No.
 | Description
@@ -5618,7 +5636,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 18 - Network Node
 | Sl.No.
 | Description
@@ -5686,7 +5704,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -5805,7 +5823,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T10, 26.24 kA: no protective device upstream, maximum disconnection time
 21 - Network Node
 | Sl.No.
 | Description
@@ -5935,7 +5953,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -6005,7 +6023,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T12, 26.24 kA: no protective device upstream, maximum disconnection time
 26 - Network Node
 | Sl.No.
 | Description
@@ -6325,7 +6343,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 33 - Network Node
 | Sl.No.
 | Description
@@ -6371,7 +6389,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
 | 240.0 V
@@ -6383,7 +6401,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 34 - Network Node
 | Sl.No.
 | Description
@@ -6429,7 +6447,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 | 15
 | U2
 | 240.0 V
@@ -6441,7 +6459,7 @@ Analysis results
 | 5 s
 | 18
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 35 - Network Node
 | Sl.No.
 | Description
@@ -6493,7 +6511,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 36 - Network Node
 | Sl.No.
 | Description
@@ -6545,7 +6563,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 | 17
 | U2
 | 415.0 V
@@ -6557,7 +6575,7 @@ Analysis results
 | 5 s
 | 20
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 37 - Network Node
 | Sl.No.
 | Description
@@ -6609,7 +6627,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 | 17
 | U2
 | 415.0 V
@@ -6621,7 +6639,7 @@ Analysis results
 | 5 s
 | 20
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 38 - Network Node
 | Sl.No.
 | Description
@@ -6673,7 +6691,7 @@ Analysis results
 | 5 s
 | 16
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T10, 26.24 kA: no protective device upstream, maximum disconnection time
 39 - Network Node
 | Sl.No.
 | Description
@@ -6732,7 +6750,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -6802,7 +6820,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T12, 26.24 kA: no protective device upstream, maximum disconnection time
 41 - Network Node
 | Sl.No.
 | Description
@@ -6938,7 +6956,7 @@ Analysis results
 | 4.55 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 26.24 kA
@@ -7008,7 +7026,7 @@ Analysis results
 | 5 s
 | 14
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 9 - Network Node
 | Sl.No.
 | Description
@@ -7152,7 +7170,7 @@ B10 - Bus Bar
 | 5 s
 | 20
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T10, 26.24 kA: no protective device upstream, maximum disconnection time
 B11 - Bus Bar
 | Sl.No.
 | Description
@@ -7235,7 +7253,7 @@ B12 - Bus Bar
 | 5 s
 | 15
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T12, 26.24 kA: no protective device upstream, maximum disconnection time
 B13 - Bus Bar
 | Sl.No.
 | Description
@@ -7425,7 +7443,7 @@ B4 - Bus Bar
 | 5 s
 | 15
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -7474,7 +7492,7 @@ B5 - Bus Bar
 | 5 s
 | 15
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
 | 240.0 V
@@ -7486,7 +7504,7 @@ B5 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 B6 - Bus Bar
 | Sl.No.
 | Description
@@ -7535,7 +7553,7 @@ B6 - Bus Bar
 | 5 s
 | 15
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 | 16
 | U2
 | 240.0 V
@@ -7547,7 +7565,7 @@ B6 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T4, 26.24 kA: no protective device upstream, maximum disconnection time
 B7 - Bus Bar
 | Sl.No.
 | Description
@@ -7608,7 +7626,7 @@ B7 - Bus Bar
 | 5 s
 | 19
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 B8 - Bus Bar
 | Sl.No.
 | Description
@@ -7669,7 +7687,7 @@ B8 - Bus Bar
 | 5 s
 | 19
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 | 20
 | U2
 | 415.0 V
@@ -7681,7 +7699,7 @@ B8 - Bus Bar
 | 5 s
 | 23
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 B9 - Bus Bar
 | Sl.No.
 | Description
@@ -7742,7 +7760,7 @@ B9 - Bus Bar
 | 5 s
 | 19
 | tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 | 20
 | U2
 | 415.0 V
@@ -7754,7 +7772,7 @@ B9 - Bus Bar
 | 5 s
 | 23
 | tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
+| Earth fault at T7, 26.24 kA: no protective device upstream, maximum disconnection time
 G1 - External Grid
 | Sl.No.
 | Description

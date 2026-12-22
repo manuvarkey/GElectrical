@@ -2,27 +2,6 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "E-19 One earth electrode entry per node\nElements: T1, T2",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       0,
-       3
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W1, W2, W4",
     "type": "warning"
    },
@@ -384,7 +363,7 @@
    ]
   ],
   [
-   "E-19 One earth electrode entry per node\nElements: T5, T3, B2, B7, B4, T6",
+   "E-19 One earth electrode per node, or per group of nodes joined by switching devices\nElements: T5, T3, B2, B7, B4, T6",
    [
     [
      "element",
@@ -932,6 +911,27 @@
       [
        0,
        14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "E-19 One earth electrode per node, or per group of nodes joined by switching devices\nElements: T1, T2",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
       ]
      ]
     ]
