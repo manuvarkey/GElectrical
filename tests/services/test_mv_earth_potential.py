@@ -72,7 +72,9 @@ def _run(model):
     refs = {e.fields['ref']['value']: k for k, e in network.base_elements.items() if 'ref' in e.fields}
 
     def node(ref):
-        return model.powermodel.node_results[network.gnode_element_mapping_inverted[refs[ref]][0]]
+        # The node of an element, by reference, or a node number
+        gnode = network.element_nodes(refs[ref])[0] if ref in refs else ref
+        return model.powermodel.node_results[gnode]
     return network, refs, node, messages
 
 
@@ -227,7 +229,7 @@ def test_transformer_results(tmp_path):
     assert not {'uf_v', 'u_tp_v', 'u2_v', 'u1_v', 'u12_limit_v'} & set(res)
     assert res['lg_hv_factor']['value'] == pytest.approx(3**-0.5)
     lv_node = network.element_nodes(refs['T1'])[1]
-    lv = network.earthing.node_results[lv_node]
+    lv = node(lv_node)
     assert lv['u1_v']['value'] == pytest.approx(node('B3')['u1_v']['value'])
     assert lv['u12_limit_v']['value'] == pytest.approx(node('B3')['u12_limit_v']['value'])
     assert node('B3')['u12_limit_t_s']['value'] == node('B2')['ue_limit_t_s']['value']
@@ -316,7 +318,7 @@ def test_substation_without_lv_busbar_reports_e22_on_the_transformer(tmp_path):
     network, refs, node, messages = _run(_project(tmp_path, lv_busbar=False,
                                                   transformer=dict(neutral_body='Separate', rb_earth='Electrode',
                                                                    rb_ohm=5)))
-    lv = network.earthing.node_results[network.element_nodes(refs['T1'])[1]]
+    lv = node(network.element_nodes(refs['T1'])[1])
     u_1, limit = lv['u1_v']['value'], lv['u12_limit_v']['value']
     assert _status(messages, earthingrules.E22, 'T1') == ('Passed' if u_1 <= limit else 'Failed')
     assert _status(messages, earthingrules.E22, 'T1') is not None

@@ -35,7 +35,9 @@ from .drawing import DrawingModel
 from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
 from .selectivity import ProtectionData
+from . import earthingresults
 from .earthing import EarthingModel
+from .hvfaultchecks import HvFaultStudy
 from . import earthnetworks
 from ..persistence import migrations
 
@@ -597,24 +599,26 @@ class ProjectModel:
     def new_earthing_model(self):
         """Earthing model of the current network, with the earth potential
         rise and IT second fault results of the last short circuit run"""
-        earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True))
-        earthing.apply_short_circuit(self.powermodel)
-        return earthing
-
-    def update_earthing_results(self, earthing=None):
-        """Add the earthing results (system, disconnection time limit, IT
-        first fault) to the elements. Builds a new earthing model unless
-        ``earthing`` is given."""
-        settings = self.get_project_fields(full=True)
         node_results = self.powermodel.node_results if self.powermodel else {}
 
         def node_voltage(gnode):
             field = node_results.get(gnode, {}).get('vn_kv')
             return field['value'] if field else None
 
+        earthing = EarthingModel(self.networkmodel, self.get_project_fields(full=True), node_voltage)
+        earthing.apply_short_circuit(self.powermodel)
+        earthingresults.write_node_results(node_results, earthing, earthing.it_faults)
+        return earthing
+
+    def update_earthing_results(self, earthing=None):
+        """Add the earthing results (system, disconnection time limit, IT
+        first fault) to the elements. Builds a new earthing model unless
+        ``earthing`` is given."""
+        node_results = self.powermodel.node_results if self.powermodel else {}
         if earthing is None:
             earthing = self.new_earthing_model()
-        earthing.update_results(node_voltage, settings['Simulation']['grid_frequency']['value'])
+        earthing.hv_faults = HvFaultStudy(earthing)
+        earthingresults.write_element_results(node_results, earthing, earthing.it_faults, earthing.hv_faults)
         self.networkmodel.earthing = earthing
         return earthing
 

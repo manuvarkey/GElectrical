@@ -25,18 +25,19 @@
 
 This module works on a built :class:`NetworkModel` and imports no GUI code.
 
-:class:`EarthingModel` answers four questions:
+:class:`EarthingModel` answers these questions:
 
 * Which earthing system (TN-S, TN-C, TN-C-S, TT, IT) applies at each node?
   A source (grid, generator or transformer winding) sets the system of its
   zone, and a busbar can override it for everything downstream.
 * What is the disconnection time limit of a line or load
   (IEC 60364-4-41 Table 41.1)?
-* What are the IT first-fault current and touch voltage at each IT busbar?
-* Which nodes and inputs do the IT second-fault checks use, and how long
-  does an earth fault last (for the earth potential rise checks)?
+* How high does the earth potential rise in an HV earth fault, and how
+  long does the fault last?
 
-The earthing rules (E-01 to E-27) that use these answers are in
+The IT faults are in :mod:`itfaults`, the checks on HV earth faults in
+:mod:`hvfaultchecks`, the results made from all of them in
+:mod:`earthingresults` and the rules (E-01 to E-27) in
 :mod:`earthingrules`.
 """
 
@@ -46,9 +47,7 @@ import math
 from collections import namedtuple
 
 from ..core import constants
-from ..core.fields import get_field_dict
 from . import returnpath
-from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
 from .topology import CLEARING, RCD
@@ -59,43 +58,6 @@ PROTECTIVE_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
 FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
 NEVER_CLEARED_S = 1e6  # fault duration (s) where the devices do not trip
-
-# Tooltips of the earthing results. Captions are the symbols of the
-# standards (IEC 61936-1, IEC 60364-4-44); the tooltip says in plain words
-# what the value is. HV: above 1 kV, LV: up to 1 kV.
-TOOLTIP_UE = 'Voltage of the earth electrode here against remote earth, for an earth fault at this node.'
-TOOLTIP_IE = 'Part of the earth fault current at this node that flows into the earth electrode here.'
-TOOLTIP_UE_RECEIVED = 'Highest voltage of the earth electrode here, for an earth fault at another node of the same voltage.'
-TOOLTIP_UTP = 'Permissible touch voltage for the time the HV earth fault lasts.'
-TOOLTIP_R = 'Reduction factor r: share of the earth fault current at this node that flows into the earth here.'
-TOOLTIP_UE_LIMIT = 'Highest UE that needs no touch voltage measures: UTp for the time the fault here lasts.'
-TOOLTIP_U12_LIMIT = ('Highest permissible U1 or U2 here (U0: LV line to earth voltage).\n'
-                     'Fault up to 5 s: U0 + 1200 V\n'
-                     'Fault over 5 s: U0 + 250 V')
-# Fault durations tF of the permissible values (ADR 0064): each limit shows
-# the time it was read for, and which fault and device give that time
-TOOLTIP_TF_UE = 'How long the earth fault at this node lasts: the time UE permissible is read for.'
-TOOLTIP_TF_UE_BASIS = 'Which fault and which protective device give the time tF (UE permissible).'
-TOOLTIP_TF_UTP = 'How long the HV earth fault used for UTp here lasts: the time UTp is read for.'
-TOOLTIP_TF_UTP_BASIS = 'Which HV fault and which protective device give the time tF (UTp).'
-TOOLTIP_TF_U12 = 'How long the HV earth fault used for U1/U2 permissible here lasts: the time the limit is read for.'
-TOOLTIP_TF_U12_BASIS = 'Which HV fault and which protective device give the time tF (U1/U2 permissible).'
-# The return conductor is connected at the source end only, so the fault
-# current comes back on it (ADR 0046); max and min each get their own text
-TOOLTIP_RETURN_FAULT_MAX = ('Fault current for a phase touching the return conductor (armour, screens) at the far end '
-                            'of the cable, maximum case. The conductor is earthed at the source end only.')
-TOOLTIP_RETURN_FAULT_MIN = ('Fault current for a phase touching the return conductor (armour, screens) at the far end '
-                            'of the cable, minimum case, used for the disconnection check. The conductor is earthed '
-                            'at the source end only.')
-TOOLTIP_UF_BOARD = 'Voltage on the metal enclosures of LV equipment here, for the worst HV earth fault.'
-TOOLTIP_U1_BOARD = ('Voltage between live parts and enclosure of the LV equipment here, in the substation, for the '
-                    'worst HV earth fault: the rise of the neutral against the enclosures, plus U0.')
-TOOLTIP_U2_BOARD = ('Voltage between live parts and enclosure of the LV equipment here, for the worst HV earth fault: '
-                    'the rise of the neutral against the enclosures, plus U0.')
-TOOLTIP_HV_SHARE = ('Part of an LV earth fault current that the HV protection sees, after the voltage ratio.\n'
-                    '<i>Dyn, Yzn</i>: 0.577\n'
-                    '<i>Yyn</i>: 0.667\n'
-                    '<i>YNyn</i>: 1')
 
 # Upper U0 limit of each Table 41.1 row (U0 = Un/sqrt(3)).
 # - 120 V and 400 V get 1 % extra: U0 of the IEC 60038 voltages 120/208 V
@@ -118,11 +80,14 @@ Override = namedtuple('Override', 'ekey gnode system downstream')
 class EarthingModel:
     """Earthing system of every node of a network (ADR 0037 section 2)"""
 
-    def __init__(self, network, project_fields):
+    def __init__(self, network, project_fields, node_voltage=None):
         """``project_fields`` holds all project settings pages. The Earthing
         page gives the default system, UL and the Table 41.1 times. The Rules
-        Check page gives the time limit for circuits above 1 kV."""
+        Check page gives the time limit for circuits above 1 kV.
+        ``node_voltage(gnode)`` gives the nominal voltage (kV) of a node, or
+        None; without it no voltage is known (topology only)."""
         self.network = network
+        self.node_voltage = node_voltage or (lambda gnode: None)
         self.settings = {code: field['value'] for code, field in project_fields['Earthing'].items()}
         self.max_disc_time = project_fields['Rules Check']['max_disc_time']['value']
         self.frequency_hz = project_fields['Simulation']['grid_frequency']['value']
@@ -143,8 +108,7 @@ class EarthingModel:
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
-        self._node_voltage = None  # function gnode -> kV, set by update_results
-        self.hv_faults = None  # HvFaultStudy, set by update_results
+        self.hv_faults = None  # HvFaultStudy, set with the results
 
         self.resolve()
         self.it_faults = ItFaults(self)  # first and second faults of the IT parts
@@ -287,10 +251,6 @@ class EarthingModel:
         :func:`returnpath.electrode_resistances`)"""
         return returnpath.electrode_resistances(self.network, self.frequency_hz, self.settings['soil_resistivity'],
                                                 self.default_system)
-
-    def node_voltage(self, gnode):
-        """Nominal voltage (kV) of a node from the last results update"""
-        return self._node_voltage(gnode) if self._node_voltage else None
 
     # Disconnection time limit (ADR 0037 section 3)
 
@@ -439,14 +399,12 @@ class EarthingModel:
 
     def apply_short_circuit(self, powermodel):
         """Earth potential rise and IT second fault from the last line to
-        earth run of ``powermodel``. Both are added to its node results.
+        earth run of ``powermodel``.
 
         IT nodes get no earth potential rise: a first fault in IT drives
         almost no earth current."""
         if powermodel is None:
             return
-        # The busbar results of HV earth faults go to these node results too
-        self.node_results = powermodel.node_results
         it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
         # Nodes with no earth return path, whose L-G current was set to 0.
         # Zones fed only by isolated neutrals (IT first fault) are expected
@@ -462,12 +420,6 @@ class EarthingModel:
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
         self.it_faults = ItFaults(self, powermodel)
-        for node, fault in self.it_faults.second.items():
-            node_result = powermodel.node_results.setdefault(node, dict())
-            node_result['ikss_ka_2nd_min'] = get_field_dict(
-                'float', 'Isc (IT 2nd fault, min)', 'kA', fault['i_ka'], decimal=2)
-            node_result['it_exposed_parts'] = get_field_dict(
-                'str', 'IT exposed parts', '', 'Interconnected' if fault['interconnected'] else 'In groups')
 
     def add_hv_side_factors(self, powermodel):
         """``hv_side_factors``: for the nodes fed by one two-winding
@@ -500,8 +452,6 @@ class EarthingModel:
         through RB. The values come from the return path current split for
         the maximum L-G current. Nodes in ``exclude`` get no results.
 
-        Adds the node results ``epr_v``, ``i_e_ka``, ``r_reduction`` and
-        ``epr_received_v`` to the HV nodes.
         Returns ``{gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}``."""
         corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in exclude}
         results = returnpath.earth_potentials(corrections, powermodel.lg_fault_ka)
@@ -510,29 +460,6 @@ class EarthingModel:
                 del results[node]
                 continue
             result['i_k1_ka'] = powermodel.lg_fault_ka.get(node)
-            # Shown on HV nodes only (ADR 0062): an LV earth is checked by the
-            # LV rules (RA, touch voltage), the values here are for HV earths
-            vn_field = powermodel.node_results.get(node, {}).get('vn_kv')
-            if not vn_field or vn_field['value'] is None or vn_field['value'] <= constants.LV_LIMIT_KV:
-                continue
-            node_result = powermodel.node_results.setdefault(node, dict())
-            # Shown at every earthed node, 0 included: a fault whose current
-            # returns only through metallic conductors gives UE = 0
-            if result['epr_v'] is not None:
-                node_result['epr_v'] = get_field_dict('float', 'UE', 'V', result['epr_v'], decimal=0,
-                                                      tooltip=TOOLTIP_UE)
-                node_result['i_e_ka'] = get_field_dict('float', 'IE', 'kA', result['i_e_ka'], decimal=3,
-                                                       tooltip=TOOLTIP_IE)
-                # Reduction factor r = IE / 3I0: the share of the fault
-                # current that flows into the earth here (IEC 61936-1)
-                if result['i_k1_ka']:
-                    node_result['r_reduction'] = get_field_dict('float', 'r', '', result['i_e_ka']/result['i_k1_ka'],
-                                                                decimal=3, tooltip=TOOLTIP_R)
-            # Shown where faults at other nodes of the level were computed
-            if result['epr_received_v'] is not None:
-                node_result['epr_received_v'] = get_field_dict('float', 'UE (other faults, max)', 'V',
-                                                               result['epr_received_v'], decimal=0,
-                                                               tooltip=TOOLTIP_UE_RECEIVED)
         return results
 
     def network_potentials(self):
@@ -562,136 +489,14 @@ class EarthingModel:
                 results[uid] = max(results.get(uid, 0.0), epr)
         return results
 
-    @staticmethod
-    def run_transferred_voltages(powermodel):
+    def run_transferred_voltages(self, powermodel):
         """Voltage that HV earth faults pass on to the LV return conductors
         through a shared substation earth RE (ADR 0045).
 
         Only faults above 1 kV count. Returns ``{gnode: {fault gnode: V}}``."""
-        def vn_kv(node):
-            field = powermodel.node_results.get(node, {}).get('vn_kv')
-            return field['value'] if field else None
-
         corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
-                       if (vn_kv(g) or 0) > constants.LV_LIMIT_KV}
-        # Uf is shown on the LV busbars outside the substation, from the
-        # busbar checks of update_results (ADR 0062)
+                       if (self.node_voltage(g) or 0) > constants.LV_LIMIT_KV}
         return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka, per_fault=True)
-
-    # Results shown in the inspector and the report
-
-    def update_results(self, node_voltage, frequency_hz):
-        """Add the earthing results to the elements' ``res_fields``.
-
-        Every element gets its earthing system, lines and loads their
-        disconnection time limit, and IT busbars their first-fault result.
-        Returns ``{ekey: limit_s}`` of the lines and loads."""
-        net = self.network
-        self._node_voltage = node_voltage
-        self.hv_faults = HvFaultStudy(self)
-        limits = dict()
-
-        # Step 1: system of every element, time limit of lines and loads
-        for ekey, element in net.base_elements.items():
-            if element.code in constants.NON_ELEMENT_CODES or self.element_node(ekey) is None:
-                continue
-            res = element.res_fields
-            res['earthing_system'] = get_field_dict('str', 'Earthing system', '', self.system_label(ekey))
-            if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES:
-                limit, basis = self.disconnection_limit(ekey, node_voltage(self.element_node(ekey)))
-                limits[ekey] = limit
-                res['disc_time_limit'] = get_field_dict('float', 'Disconnection time limit', 's', limit)
-                res['disc_time_basis'] = get_field_dict('str', 'Disconnection time limit basis', '', basis)
-            # Fault onto a return conductor connected at the source end only
-            # (ADR 0046): the disconnection check of the line uses it
-            if ekey in self.line_faults:
-                i_max, i_min = self.line_faults[ekey]
-                res['ikss_ka_1ph_ret_max'] = get_field_dict('float', 'Isc (L-G onto return conductor, max)', 'kA',
-                                                            i_max, decimal=2, tooltip=TOOLTIP_RETURN_FAULT_MAX)
-                res['ikss_ka_1ph_ret_min'] = get_field_dict('float', 'Isc (L-G onto return conductor, min)', 'kA',
-                                                            i_min, decimal=2, tooltip=TOOLTIP_RETURN_FAULT_MIN)
-
-        # Step 2: IT first fault at the IT check points
-        for ekey, result in self.it_faults.first.items():
-            res = net.base_elements[ekey].res_fields
-            res['it_c_total_uf'] = get_field_dict('float', 'IT: capacitance to earth', 'uF', round(result['c_total_uf'], 6))
-            if result['id_a'] is not None:
-                res['it_id_a'] = get_field_dict('float', 'IT: first fault current Id', 'A', round(result['id_a'], 6))
-                res['it_u_touch_v'] = get_field_dict('float', 'IT: touch voltage RA x Id', 'V', round(result['u_touch_v'], 6))
-            else:
-                res['it_id_a'] = get_field_dict('str', 'IT: first fault current Id', 'A', 'Not verifiable')
-
-        # Step 3: transformer results of an HV earth fault (ADR 0045) and the
-        # HV share of an LV earth fault (C10)
-        self.add_transformer_results()
-        return limits
-
-    def add_transformer_results(self):
-        """Results of HV earth faults (ADR 0062, ADR 0064) and the HV share
-        of an LV L-G fault (C10):
-
-        * HV nodes: UE permissible (UTp, rule E-14), next to UE;
-        * LV nodes in the substation (the transformer's LV node, the nodes
-          joined to it by switching devices and the busbars on RE): U1 and
-          *U1/U2 permissible* (E-22);
-        * other LV busbars: Uf with UTp (E-15), U2 and *U1/U2 permissible*
-          (E-22);
-        * each permissible value with its fault duration tF and the fault
-          and device that give it;
-        * transformers: the HV share of an LV fault only.
-
-        The values go on the busbar at the node, if any, and on the node
-        results, so node elements show them."""
-        net = self.network
-        busbars = net.topology.busbars_by_node()
-        node_results = getattr(self, 'node_results', None)
-
-        def put(gnode, ekeys, code, field):
-            for ekey in ekeys:
-                net.base_elements[ekey].res_fields[code] = dict(field)
-            if node_results is not None and gnode in node_results:
-                node_results[gnode][code] = dict(field)
-
-        def put_time(gnode, ekeys, code, caption, check, tooltips):
-            # The fault duration a limit is read for, and which fault and
-            # device give it (ADR 0064)
-            put(gnode, ekeys, code + '_t_s', get_field_dict('float', 'tF (%s)' % caption, 's', check.t_f,
-                                                            decimal=2, tooltip=tooltips[0]))
-            put(gnode, ekeys, code + '_basis', get_field_dict('str', 'tF basis (%s)' % caption, '', check.basis,
-                                                              tooltip=tooltips[1]))
-
-        # Step 1: UE permissible on the HV nodes that show UE
-        for gnode, (check, _ekey) in self.hv_faults.hv_earths.items():
-            ekeys = busbars.get(gnode, [])
-            put(gnode, ekeys, 'ue_limit_v',
-                get_field_dict('float', 'UE permissible', 'V', check.limit, decimal=0, tooltip=TOOLTIP_UE_LIMIT))
-            put_time(gnode, ekeys, 'ue_limit', 'UE permissible', check, (TOOLTIP_TF_UE, TOOLTIP_TF_UE_BASIS))
-        # Step 2: the LV busbars and the LV nodes in the substation: U1
-        # inside the substation, Uf, UTp and U2 elsewhere
-        for ekey, gnode, inside, uf, us in self.hv_faults.boards:
-            ekeys = busbars.get(gnode, [ekey] if ekey is not None else [])
-            if inside:
-                put(gnode, ekeys, 'u1_v', get_field_dict('float', 'U1', 'V', us.value, decimal=0,
-                                                         tooltip=TOOLTIP_U1_BOARD))
-            else:
-                put(gnode, ekeys, 'uf_v', get_field_dict('float', 'Uf', 'V', uf.value, decimal=0,
-                                                         tooltip=TOOLTIP_UF_BOARD))
-                put(gnode, ekeys, 'u_tp_v', get_field_dict('float', 'UTp', 'V', uf.limit, decimal=0,
-                                                           tooltip=TOOLTIP_UTP))
-                put_time(gnode, ekeys, 'u_tp', 'UTp', uf, (TOOLTIP_TF_UTP, TOOLTIP_TF_UTP_BASIS))
-                put(gnode, ekeys, 'u2_v', get_field_dict('float', 'U2', 'V', us.value, decimal=0,
-                                                         tooltip=TOOLTIP_U2_BOARD))
-            put(gnode, ekeys, 'u12_limit_v', get_field_dict('float', 'U1/U2 permissible', 'V', us.limit, decimal=0,
-                                                            tooltip=TOOLTIP_U12_LIMIT))
-            put_time(gnode, ekeys, 'u12_limit', 'U1/U2 permissible', us, (TOOLTIP_TF_U12, TOOLTIP_TF_U12_BASIS))
-        # Step 3: the transformers: the HV share of an LV earth fault. U1 is
-        # on the LV node of the substation, not on the transformer (ADR 0064)
-        for ekey, element in net.base_elements.items():
-            nodes = net.element_nodes(ekey)
-            if element.code == 'element_transformer' and len(nodes) == 2 and nodes[1] in self.hv_side_factors:
-                element.res_fields['lg_hv_factor'] = get_field_dict(
-                    'float', 'L-G fault current share on HV side', '', self.hv_side_factors[nodes[1]], decimal=3,
-                    tooltip=TOOLTIP_HV_SHARE)
 
 
 def _nearest(overrides):

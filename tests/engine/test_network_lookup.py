@@ -125,7 +125,7 @@ def _two_breakers(vn_device=0.415):
     keys['X1'] = net.add(new('element_load', ref='X1'), 3)
     earthing = net.build()
     net.model.earthing = earthing
-    earthing.update_results(lambda gnode: 0.415, 50)
+    earthing.node_voltage = lambda gnode: 0.415
     nodes = {gnode: {code: {'value': value} for code, value in (
         ('vn_kv', 0.415), ('ikss_ka_2ph_min', ik), ('ikss_ka_1ph_min', ik))} for gnode, ik in ((1, 5), (2, 3), (3, 0.35))}
     return net.model, earthing, keys, nodes
