@@ -153,11 +153,14 @@ def set_networks(ctx, networks, links=None):
 
 # Connection point of each network field, as shown on the overlay marks:
 # neutral earth, body earth (substation earth RE, generator frame), busbar
-POINT_OF_FIELD = {'neutral_network': 'neutral', 'body_network': 'body', 'earth_network': 'busbar'}
+POINT_OF_FIELD = {'neutral_network': 'neutral', 'body_network': 'body', 'earth_network': 'busbar',
+                  'return_network': 'return'}
 # Standard designation of each point (IEC 60364-4-44 442): RB the system
 # (neutral) earth, RE the substation earth, RA the earth of the exposed
 # parts of an LV installation. A busbar above 1 kV is on a substation earth (RE).
-DESIGNATION = {'neutral': 'RB', 'body': 'RE'}
+# The LV return earth of a transformer (ADR 0066) is where the LV protective
+# conductors (PE) are earthed.
+DESIGNATION = {'neutral': 'RB', 'body': 'RE', 'return': 'PE'}
 # Rated voltage field of each winding of a source, in node order
 WINDING_VOLTAGE_CODES = {'element_transformer': ('vn_hv_kv', 'vn_lv_kv'),
                          'element_transformer3w': ('vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv')}

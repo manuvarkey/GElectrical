@@ -8,9 +8,10 @@ const POINT_NAMES: Record<EarthNetworkMark["point"], string> = {
   neutral: "System earth (neutral)",
   body: "Substation earth (body)",
   busbar: "Busbar earth",
+  return: "LV return earth",
 };
 
-/** Badge designation from the backend: RB, RE or RA; "E" when the voltage is unknown. A three-winding transformer adds the winding (`LV RB`). */
+/** Badge designation from the backend: RB, RE, RA or PE; "E" when the voltage is unknown. A three-winding transformer adds the winding (`LV RB`). */
 export function networkPointLabel(mark: EarthNetworkMark): string {
   const label = mark.designation ?? "E";
   return mark.winding ? `${mark.winding.toUpperCase()} ${label}` : label;

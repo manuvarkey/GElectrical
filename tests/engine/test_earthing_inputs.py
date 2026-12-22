@@ -375,6 +375,33 @@ def test_e19_one_electrode_entry_per_node():
     assert k['T1'] in result['fail'] and k['B1'] in result['fail']
 
 
+def test_e19_is_a_warning():
+    assert er.E19 in er.WARNING_RULES
+
+
+def test_e19_counts_one_network_once():
+    """Two entries at one node on the same earth network are one body of
+    earth: no warning (ADR 0066 decision 7)"""
+    net, k = radial(trafo_system='TN-S')
+    trafo = net.model.base_elements[k['T1']]
+    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    earthing = net.build(r_grid={2: 10})
+    net.model.base_elements[k['B1']].fields['earth_network']['value'] = trafo.fields['body_network']['value']
+    result = rules(net, earthing)[er.E19]
+    assert k['T1'] in result['pass'] and k['B1'] in result['pass']
+
+
+def test_e19_flags_nodes_joined_by_a_switching_device():
+    """An electrode at node 3, joined to the transformer node 2 by the
+    breaker Q1 (no impedance), on another network: a warning for both"""
+    net, k = radial(trafo_system='TN-S')
+    trafo = net.model.base_elements[k['T1']]
+    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    b2 = net.add(new('element_busbar', ref='B2'), 3)
+    result = rules(net, net.build(r_grid={3: 10}))[er.E19]
+    assert k['T1'] in result['fail'] and b2 in result['fail']
+
+
 @pytest.mark.parametrize('system, neutral, ok', [('IT', 'Isolated', True), ('IT', 'Impedance', True),
                                                  ('IT', 'Solid', False), ('TT', 'Isolated', False),
                                                  ('TN-S', 'Solid', True), ('TN-C', 'Impedance', True)])

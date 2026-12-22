@@ -211,6 +211,8 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'rn_ohm': 'Resistance of the neutral earthing impedance.',
 'xn_ohm': 'Reactance of the neutral earthing impedance.',
 **source_neutral_tooltips(impedance=True),
+'return_network': """Earth network the LV protective conductors are connected to at the transformer.
+<i>Automatic</i>: the neutral earth in TN, otherwise the substation earth RE""",
 'dcurve': '',
 'earthing_system': """Earthing system of the supplied installation.
 <i>Default</i>: project setting

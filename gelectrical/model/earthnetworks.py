@@ -86,7 +86,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ..core import constants
-from ..core.fields import BUSBAR_NETWORK_CODE, WINDING_NETWORK_CODES
+from ..core.fields import BUSBAR_NETWORK_CODE, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
 
 log = logging.getLogger(__name__)
 
@@ -322,7 +322,7 @@ def network_choices(networks):
 
 
 NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
-                                                     for suffix in ('', '_mv', '_lv'))
+                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
 
 
 def network_field_codes(element):
@@ -334,10 +334,13 @@ def refresh_network_fields(elements, networks):
     """Set the selection list of the network fields of ``elements`` from the
     project list, and redraw busbars (their text shows the resistance)"""
     choices = network_choices(networks)
+    # *LV return earth*: empty is *Automatic*, not *None*
+    return_choices = dict(choices)
+    return_choices[constants.EARTH_NETWORK_NONE] = ['Automatic', None]
     for element in elements:
         codes = network_field_codes(element)
         for code in codes:
-            element.fields[code]['selection_list'] = choices
+            element.fields[code]['selection_list'] = return_choices if code == RETURN_NETWORK_CODE else choices
         if codes and element.code == 'element_busbar':
             element.update_symbol()
 
@@ -487,6 +490,10 @@ def assign_networks(networks, element, default_system='TN-S'):
             uid = fields[code]['value']
             if uid:
                 fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[1]]['value'] else prefix, tail)
+    # *LV return earth* of a two-winding transformer: a network it names is
+    # copied with the others (the same copy where it shares one of them)
+    if fields.get(RETURN_NETWORK_CODE, {}).get('value'):
+        fields[RETURN_NETWORK_CODE]['value'] = copy_of(fields[RETURN_NETWORK_CODE]['value'], 'RE', ' LV')
 
 
 # Presets of the declared earthing system (ADR 0047 section 4a) ----------
@@ -566,10 +573,15 @@ def neutral_without_network(element, networks):
 
 def pe_network_of(element, suffix, networks, default_system):
     """Network the protective conductors at a source winding's node are
-    earthed on (a winding has no field for it): the neutral's network in TN
-    with an earthed neutral (the PE starts at the neutral), otherwise the
-    body network (the LV exposed parts of the substation, IEC 60364-4-44
-    442). None if that field names no listed network."""
+    earthed on. A two-winding transformer may name it (*LV return earth*,
+    ADR 0066 decision 5). Otherwise (*Automatic*) it is the neutral's
+    network in TN with an earthed neutral (the PE starts at the neutral),
+    else the body network (the LV exposed parts of the substation, IEC
+    60364-4-44 442). None if that field names no listed network."""
+    if not suffix and RETURN_NETWORK_CODE in element.fields:
+        chosen = _network_value(element, RETURN_NETWORK_CODE, networks)
+        if chosen:
+            return chosen
     isolated = element.fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
     if not isolated and winding_system(element, suffix, default_system) in constants.EARTHING_TN_SYSTEMS:
         return _network_value(element, 'neutral_network' + suffix, networks)

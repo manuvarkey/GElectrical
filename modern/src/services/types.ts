@@ -321,11 +321,11 @@ export interface EarthNetwork {
 
 /** Connection point of an element on an earth network (ADR 0047 §7). */
 export interface EarthNetworkMark {
-  /** neutral: neutral earth; body: body earth (transformer tank, generator frame); busbar: busbar earth. */
-  point: "neutral" | "body" | "busbar";
+  /** neutral: neutral earth; body: body earth (transformer tank, generator frame); busbar: busbar earth; return: earth of the LV protective conductors at a transformer. */
+  point: "neutral" | "body" | "busbar" | "return";
   /** Winding of a three-winding transformer ("mv" or "lv"); "" otherwise. */
   winding: string;
-  /** Standard designation of the earth: RB system earth, RE substation earth, RA installation earth; null if the voltage is unknown. */
+  /** Standard designation of the earth: RB system earth, RE substation earth, RA installation earth, PE the LV return earth of a transformer; null if the voltage is unknown. */
   designation: string | null;
   network: string;
 }

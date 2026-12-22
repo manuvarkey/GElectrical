@@ -201,3 +201,38 @@ def test_changeover_switch_joins_the_terminal_of_its_position():
     assert branches() == {(2, 5)}
     co.set_text_field_value('position', 2)
     assert branches() == {(2, 6)}
+
+
+# LV return earth of a transformer (ADR 0066 decision 5)
+
+def test_lv_return_earth_automatic_follows_the_system():
+    """*Automatic* (the default, also for files without the field): TT with
+    a separate neutral earth RB puts the LV protective conductors on RE, as
+    before the field existed"""
+    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
+                      rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    trafo = net.model.base_elements[k['T1']]
+    assert trafo.fields['return_network']['value'] == constants.EARTH_NETWORK_NONE
+    net.build()
+    model = net.model.earth_model()
+    re_t1 = _uid(model, 'RE T1')
+    assert {(c.kind, c.gnode) for c in model.members(re_t1)} == {(BODY, 1), (BODY, 2)}
+
+
+def test_lv_return_earth_chosen_network():
+    """A network chosen as *LV return earth* takes the LV protective
+    conductors at the transformer node; the HV earth stays on RE"""
+    from gelectrical.model import earthnetworks
+    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
+                      rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    trafo = net.model.base_elements[k['T1']]
+    pe = earthnetworks.add_network(net.networks, 'PE T1', 3)
+    trafo.fields['return_network']['value'] = pe
+    net.build()
+    model = net.model.earth_model()
+    assert {(c.kind, c.gnode) for c in model.members(pe)} == {(BODY, 2)}
+    assert {(c.kind, c.gnode) for c in model.members(_uid(model, 'RE T1'))} == {(BODY, 1)}
+    # The project list offers it, with *Automatic* for the empty value
+    earthnetworks.refresh_network_fields([trafo], net.networks)
+    choices = trafo.fields['return_network']['selection_list']
+    assert choices[constants.EARTH_NETWORK_NONE][0] == 'Automatic' and pe in choices

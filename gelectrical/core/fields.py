@@ -195,6 +195,11 @@ SIDE_CAPTIONS = {'': '', '_mv': ' (MV)', '_lv': ' (LV)'}
 # no longer used.
 WINDING_NETWORK_CODES = ('neutral_network', 'body_network')
 BUSBAR_NETWORK_CODE = 'earth_network'
+# The earth network the LV protective conductors join at a two-winding
+# transformer (ADR 0066 decision 5). Empty (EARTH_NETWORK_NONE) is
+# *Automatic*: the rule of ``earthnetworks.pe_network_of``. A new code: the
+# version 2 field ``pe_network`` is not reused, so a stale value cannot come back.
+RETURN_NETWORK_CODE = 'return_network'
 
 def network_field(caption):
     """A connection to an earth network of the project list (none by default).
@@ -204,6 +209,14 @@ def network_field(caption):
                            selection_list={constants.EARTH_NETWORK_NONE: ['None', None]},
                            status_inactivate=False)
     field['project_list'] = 'earth_networks'
+    return field
+
+def return_network_field():
+    """*LV return earth* of a two-winding transformer: *Automatic* (the
+    default, also for files that do not have the field) or a network of the
+    project list. Its selection list is set by the project."""
+    field = network_field('LV return earth')
+    field['selection_list'] = {constants.EARTH_NETWORK_NONE: ['Automatic', None]}
     return field
 
 def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):

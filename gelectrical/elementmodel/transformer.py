@@ -23,7 +23,7 @@ import math
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, source_neutral_fields
+from ..core.fields import earthing_source_fields, return_network_field, source_neutral_fields
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
@@ -156,6 +156,8 @@ Creates a two-winding transformer.
         self.fields['rn_ohm'] = self.get_field_dict('float', 'Neutral resistance RN', 'Ohm', 0, status_enable=False)
         self.fields['xn_ohm'] = self.get_field_dict('float', 'Neutral reactance XN', 'Ohm', 0, status_enable=False)
         self.fields.update(neutral)
+        # Where the LV protective conductors are earthed (ADR 0066 decision 5)
+        self.fields['return_network'] = return_network_field()
         self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
                                                     constants.GRAPH_PROT_TIME_LIMITS, 
                                                     'CURRENT IN AMPERES', 
