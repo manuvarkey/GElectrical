@@ -45,7 +45,7 @@ from typing import Any
 from ..core import constants, standards
 from .earthnetworks import BODY, electrode_entries, linked
 from .returnpath import highest_epr
-from .topology import edge_elements
+from .topology import edge_elements, switched_nodes
 
 # An HV fault that raises an LV node by this voltage (V) or less is ignored
 NO_VOLTAGE = 1e-6
@@ -202,7 +202,7 @@ class HvFaultStudy:
         nodes = set()
         for seed in seeds:
             if seed not in nodes:
-                nodes |= _switched_nodes(self.network, seed)
+                nodes |= switched_nodes(self.network, seed)
         return frozenset(nodes)
 
     @functools.cached_property
@@ -467,21 +467,3 @@ def _neutral_node(network, graph, zone_nodes, board, source):
             if element is not None and element.code in constants.LINE_ELEMENT_CODES and element.has_pen():
                 return here
     return source
-
-
-def _switched_nodes(network, gnode):
-    """The nodes connected to ``gnode`` by switching devices only, without a line
-    or transformer between. For a transformer this is the LV board in the
-    substation."""
-    import networkx as nx  # lazy: keeps networkx off the backend start path
-    graph = network.graph_with_status
-    if graph is None or gnode not in graph:
-        return {gnode}
-    # Keep only the connections made by switching devices, which are the elements
-    # with two nodes that are not lines or transformers
-    switched = nx.Graph((u, w) for u, w, data in graph.edges(data=True)
-                        if data.get('code') not in constants.LINE_ELEMENT_CODES
-                        and data.get('code') not in constants.TRAFO_ELEMENT_CODES
-                        and len(network.element_nodes(data.get('key'))) == 2)
-    switched.add_node(gnode)
-    return set(nx.node_connected_component(switched, gnode))

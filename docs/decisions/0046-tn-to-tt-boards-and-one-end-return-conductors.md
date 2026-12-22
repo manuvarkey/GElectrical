@@ -3,6 +3,12 @@
 - Status: Accepted (owner, 2026-12-14); implemented 2026-12-11 on
   `claude/tn-tt-board-earthing-415fb2`, on top of `feat/earthing-inputs`
   (ADR 0045); baseline updated 2026-12-11 (owner approval).
+  The closed form of section 1 for a fault onto a conductor connected at the
+  source end only is replaced by the open-end fault place of
+  [ADR 0066](0066-fault-places-and-grid-earthing.md) (built 2026-12-23): the open end is one more node of the
+  zone model. It gives the same values for a single radial feed (the 21
+  test projects move only in the last digit); at a grid bus RB is no longer
+  in the loop.
 - Date: 2026-12-11
 - Related: [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
   [ADR 0045](0045-shared-substation-earth-and-stress-voltages.md),

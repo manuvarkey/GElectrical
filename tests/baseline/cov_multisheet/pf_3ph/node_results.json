@@ -206,7 +206,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -416,6 +416,22 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
+   "value": 0.0
+  },
+  "epr_received_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "UE (other faults, max)",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
    "value": 0.0
   },
   "epr_v": {

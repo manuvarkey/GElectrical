@@ -2227,6 +2227,60 @@
        "unit": "",
        "value": "T1"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE G5 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N6": [
+         "RB G3 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N9": [
+         "RE G4 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -10088,6 +10142,60 @@
        "unit": "",
        "value": "T2"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE G5 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N6": [
+         "RB G3 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N9": [
+         "RE G4 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13917,6 +14025,60 @@
        "type": "str",
        "unit": "",
        "value": "T3"
+      },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE G5 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (10 Ω)",
+         10.0
+        ],
+        "N6": [
+         "RB G3 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T3 (50 Ω)",
+         50.0
+        ],
+        "N9": [
+         "RE G4 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
       },
       "rn_ohm": {
        "alter_structure": false,

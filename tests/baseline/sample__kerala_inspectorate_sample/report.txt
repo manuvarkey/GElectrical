@@ -344,6 +344,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 (1 Ω)
+| 31
+| LV return earth
+| Automatic
 W1 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -956,7 +959,7 @@ Analysis results
 | 15.91 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 10.62 kA
@@ -1028,12 +1031,15 @@ Analysis results
 | r
 | 1.0
 | 14
+| UE (other faults, max)
+| 0.0 V
+| 15
 | UE permissible
 | 76.0 V
-| 15
+| 16
 | tF (UE permissible)
 | 5 s
-| 16
+| 17
 | tF basis (UE permissible)
 | Earth fault at B1, 3.15 kA: no protective device upstream, maximum disconnection time
 3 - Network Node
@@ -1242,15 +1248,18 @@ B1 - Bus Bar
 | r
 | 1.0
 | 14
+| UE (other faults, max)
+| 0.0 V
+| 15
 | Earthing system
 | TN-S (from G1)
-| 15
+| 16
 | UE permissible
 | 76.0 V
-| 16
+| 17
 | tF (UE permissible)
 | 5 s
-| 17
+| 18
 | tF basis (UE permissible)
 | Earth fault at B1, 3.15 kA: no protective device upstream, maximum disconnection time
 B2 - Bus Bar

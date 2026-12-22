@@ -114,6 +114,7 @@ class EarthingModel:
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
+        self.unsolved_nodes = set()  # gnodes whose return path could not be solved: no L-G value (ADR 0066)
 
         self.resolve()
 
@@ -418,6 +419,8 @@ class EarthingModel:
         self.no_return_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
                                 if entry.get('basis') == returnpath.BASIS_NO_RETURN
                                 and powermodel.lg_fault_ka.get(node) == 0}
+        self.unsolved_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
+                               if entry.get('unsolved')}
         self.line_faults = dict(getattr(powermodel, 'line_fault_ka', {}))
         self.lg_fault_ka = dict(powermodel.lg_fault_ka)
         if powermodel.lg_fault_ka:
@@ -485,12 +488,9 @@ class EarthingModel:
             # alone) is it the voltage of the neutral's network.
             connections = model.at_node(gnode, returnpath.BODY) or model.at_node(gnode, returnpath.NEUTRAL)
             epr = returnpath.highest_epr(result)
-            # Step 2: keep the highest value of each listed network. A grid's
-            # neutral earth is on a copy of its network (C20): it counts for
-            # the listed network it stands for.
+            # Step 2: keep the highest value of each network
             for connection in connections:
-                network = model.networks.get(connection.network)
-                uid = network.copy_of if network is not None and network.copy_of else connection.network
+                uid = connection.network
                 results[uid] = max(results.get(uid, 0.0), epr)
         return results
 

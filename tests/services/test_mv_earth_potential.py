@@ -170,12 +170,20 @@ def test_lv_electrodes_share_the_substation_earth(tmp_path):
 
     # The board gets RE's potential divided by its electrode and the PE
     u_b4 = abs(i_e*re_eq*lv_r/z_lv)*1000
-    assert node('B4')['uf_v']['value'] == pytest.approx(u_b4, rel=1e-6)
 
-    # E-15 takes the fault voltage of each board outside the substation
+    # A fault at the grid bus B1 (grid fault place, ADR 0066) sends part of
+    # its current along W1's screen to RE: the current divides between RB and
+    # the screen with RE' behind it, and B4 again gets RE's potential divided
+    w1_max = network.base_elements[refs['W1']].return_path_section(F, RHO, 'max')
+    i_screen = node('B1')['ikss_ka_1ph_max']['value']*RB/(RB + w1_max.z_ss + re_eq)
+    u_b4_grid = abs(i_screen*re_eq*lv_r/z_lv)*1000
+    # The board shows the higher of the two
+    assert node('B4')['uf_v']['value'] == pytest.approx(max(u_b4, u_b4_grid), rel=1e-6)
+
+    # E-15 checks each HV fault against the limit for its own duration and
+    # reports the one with the least margin, so its voltage is one of the two
     u_f, _limit, _t_f = _hv_fault_checks(network)[('E-15', 'B4')]
-    assert u_f == pytest.approx(u_b4, rel=1e-6)
-    assert u_f < b2['epr_v']['value']
+    assert u_f in (pytest.approx(u_b4, rel=1e-6), pytest.approx(u_b4_grid, rel=1e-6))
 
 
 def test_stress_voltage_rule(tmp_path):
@@ -247,9 +255,11 @@ def test_transformer_results(tmp_path):
 def test_grid_bus_earth_fault_returns_through_the_grid_neutral_earth(tmp_path, system):
     """ADR 0060: the grid bus stands for the utility substation, so a fault
     there returns through the grid's own neutral earth RB whatever earthing
-    system the grid gives downstream: Ik1 = sqrt(3)*c*Un/|2*Z1 + Z0 + 3*RB|."""
+    system the grid gives downstream: Ik1 = sqrt(3)*c*Un/|2*Z1 + Z0 + 3*RB|.
+    W1's screen is not connected here, so no conductor leaving the bus takes
+    a share (with one, see tests/services/test_fault_places.py, ADR 0066)."""
     import math
-    model = _project(tmp_path)
+    model = _project(tmp_path, return_conductor='Not connected')
     if system != 'Default':
         grid = next(e for e in model.drawing_models[0].elements if e.code == 'element_grid')
         grid.set_text_field_value('earthing_system', system)

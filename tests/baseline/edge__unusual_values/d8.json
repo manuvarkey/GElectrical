@@ -36,6 +36,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_distributed",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_earthing",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/neutral_network",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/return_network",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/rn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/vn_lv_sys_kv",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/z_imd_ohm",
@@ -133,7 +134,7 @@
   }
  ],
  "counts": {
-  "added": 64,
+  "added": 65,
   "changed": 13,
   "removed": 5
  },

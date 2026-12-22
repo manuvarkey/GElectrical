@@ -565,7 +565,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 5926.671954339236
+   "value": 5283.098774834201
   },
   "i_e_ka": {
    "alter_structure": false,
@@ -581,7 +581,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 11.853343908678474
+   "value": 10.566197549668402
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -597,7 +597,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 11.853343908678474
+   "value": 12.7341561843668
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -613,7 +613,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 4.850806829438262
+   "value": 4.777763134262107
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -693,7 +693,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -709,7 +709,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "",
-   "value": 1.0
+   "value": 0.8297524701825228
   },
   "ue_limit_basis": {
    "alter_structure": false,
@@ -725,7 +725,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B1, 11.85 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "ue_limit_t_s": {
    "alter_structure": false,
@@ -3552,7 +3552,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -3600,7 +3600,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1552.981409038879
+   "value": 2161.640921265241
   },
   "u_tp_basis": {
    "alter_structure": false,
@@ -6039,7 +6039,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -6087,7 +6087,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1552.981409038879
+   "value": 2161.640921265241
   },
   "u_tp_basis": {
    "alter_structure": false,
@@ -7746,7 +7746,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -7794,7 +7794,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 253.24980664129006
+   "value": 259.5753619770479
   },
   "u_tp_basis": {
    "alter_structure": false,
@@ -7810,7 +7810,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "u_tp_t_s": {
    "alter_structure": false,
@@ -7858,7 +7858,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1299.731602397589
+   "value": 1902.065559288193
   },
   "vn_kv": {
    "alter_structure": false,
@@ -8545,7 +8545,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 698.6584424501689
+   "value": 1922.0405595515463
   },
   "epr_v": {
    "alter_structure": false,
@@ -9905,7 +9905,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at B2, 8.81 kA: no protective device upstream, maximum disconnection time"
+   "value": "Earth fault at B1, 12.73 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -9953,7 +9953,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1552.981409038879
+   "value": 2161.640921265241
   },
   "u_tp_basis": {
    "alter_structure": false,
@@ -12309,7 +12309,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 1102.2652262593042
+   "value": 1613.087440669524
   },
   "epr_v": {
    "alter_structure": false,

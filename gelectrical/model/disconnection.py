@@ -86,6 +86,10 @@ class Disconnection:
         else:
             nodes = set(self.network.element_nodes(ekey))
         vn_kv = largest(node.vn_kv for node in node_faults(zones.node_results, nodes))
+        # An L-G fault that counts here but was not solved: nothing to check,
+        # since the L-L fault alone may not be the smallest (ADR 0066)
+        if any(zones.lg_unknown(gnode) for gnode in nodes):
+            return {}
         own = dict()
         for gnode in nodes:
             for phases, i_ka in zones.node_min_faults(gnode).items():
@@ -144,6 +148,8 @@ class Disconnection:
         faults = self.faults(ekey)
         i_ka = min((fault.i_ka for seen in faults.values() for fault in seen), default=None)
         if not i_ka:
+            if self._lg_unknown(ekey):
+                return None, 'Earth fault current not solved: not checked'
             return None, 'No fault current found for the check'
         # Step 2: how long the devices take to clear them
         duty = clearing_time(devices, faults)
@@ -159,6 +165,22 @@ class Disconnection:
         if duty.outcome == NO_CURVE:
             return None, '%s: no tripping curve for %s' % (fault, duty.ref)
         return None, '%s: below the curve of %s, not disconnected' % (fault, duty.ref)
+
+    def _lg_unknown(self, ekey):
+        """True if an L-G fault that the devices above must clear has no value
+        (:meth:`faultzones.FaultZones.lg_unknown`): at the element's own
+        nodes, or in the zone of a device above on the same circuit"""
+        topology, zones = self.network.topology, self.fault_zones
+        element = self.network.base_elements[ekey]
+        nodes = topology.sides(ekey).load if element.code in constants.LINE_ELEMENT_CODES \
+            else set(self.network.element_nodes(ekey))
+        if any(zones.lg_unknown(gnode) for gnode in nodes):
+            return True
+        for dkey in topology.devices_above(ekey, CLEARING):
+            for gnode in topology.sides(dkey).load or set(self.network.element_nodes(dkey)):
+                if any(zones.lg_unknown(node) for node in zones.zone_of.get(gnode, {gnode})):
+                    return True
+        return False
 
     def trip_check(self, ekey, device_key):
         """The two currents the disconnection rules compare, in A: ``(Ia, If)``.

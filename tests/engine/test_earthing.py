@@ -349,27 +349,32 @@ def test_e05_pen_switching_and_e06_rcd():
 # TT rules E-08, E-10
 
 def tt_net(device):
-    """TT grid G1 (neutral earthed apart from the exposed parts) - B1
-    (gnode 1) - Q1 - W1 (no PE) - X1. RA at Q1 comes from B1 only."""
+    """TT grid G1 - W0 (no PE) - B1 (gnode 2) - Q1 - W1 (no PE) - X1. RA at
+    Q1 comes from B1 only.
+
+    The TT installation is behind a supply cable without a protective
+    conductor: at the grid bus itself the exposed parts are on the grid's
+    neutral earth whatever system the grid declares (ADR 0066)."""
     net = Net()
     keys = {}
     keys['G1'] = net.add(new('element_grid', ref='G1', earthing_system='TT'), 1)
-    keys['B1'] = net.add(new('element_busbar', ref='B1'), 1)
-    keys['Q1'] = net.add(device, 1, 2)
-    keys['W1'] = net.add(new('element_line_cable', ref='W1', cpe='None'), 2, 3)
-    keys['X1'] = net.add(new('element_load', ref='X1'), 3)
+    keys['W0'] = net.add(new('element_line_cable', ref='W0', cpe='None'), 1, 2)
+    keys['B1'] = net.add(new('element_busbar', ref='B1'), 2)
+    keys['Q1'] = net.add(device, 2, 3)
+    keys['W1'] = net.add(new('element_line_cable', ref='W1', cpe='None'), 3, 4)
+    keys['X1'] = net.add(new('element_load', ref='X1'), 4)
     return net, keys
 
 
 def test_e08_touch_voltage_and_e10_rcd():
     net, k = tt_net(rccb('Q1', 0.3))
-    earthing = net.build(r_grid={1: 100})
+    earthing = net.build(r_grid={2: 100})
     result = rules(net, earthing)
     assert k['Q1'] in result[er.E08]['pass']  # 100 x 0.3 = 30 V
     assert k['X1'] in result[er.E10]['pass']
-    earthing = net.build(r_grid={1: 200})
+    earthing = net.build(r_grid={2: 200})
     assert k['Q1'] in rules(net, earthing)[er.E08]['fail']  # 60 V
-    earthing = net.build(r_grid={1: 200}, touch_voltage_limit=25)
+    earthing = net.build(r_grid={2: 200}, touch_voltage_limit=25)
     assert k['Q1'] in rules(net, earthing)[er.E08]['fail']
     assert k['Q1'] in rules(net, net.build())[er.E08_NV]['fail']  # exposed parts reach no earth
 

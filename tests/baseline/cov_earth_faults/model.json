@@ -2461,6 +2461,112 @@
        "unit": "",
        "value": "T1"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -6595,6 +6701,112 @@
        "type": "str",
        "unit": "",
        "value": "T2"
+      },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
       },
       "rn_ohm": {
        "alter_structure": false,
@@ -11563,6 +11775,112 @@
        "type": "str",
        "unit": "",
        "value": "T4"
+      },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
       },
       "rn_ohm": {
        "alter_structure": false,
@@ -20344,6 +20662,112 @@
        "unit": "",
        "value": "T7"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -28202,6 +28626,112 @@
        "unit": "",
        "value": "T10"
       },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
+      },
       "rn_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -35480,6 +36010,112 @@
        "type": "str",
        "unit": "",
        "value": "T12"
+      },
+      "return_network": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "LV return earth",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "project_list": "earth_networks",
+       "selection_image_list": null,
+       "selection_list": {
+        "": [
+         "Automatic",
+         null
+        ],
+        "N1": [
+         "RB G1 (ideal)",
+         0.0
+        ],
+        "N10": [
+         "RE T7 (ideal)",
+         0.0
+        ],
+        "N11": [
+         "RE T7 2 (10 Ω)",
+         10.0
+        ],
+        "N12": [
+         "RA B8 (20 Ω)",
+         20.0
+        ],
+        "N13": [
+         "RB G10 (ideal)",
+         0.0
+        ],
+        "N14": [
+         "RE T10 (ideal)",
+         0.0
+        ],
+        "N15": [
+         "RE T10 2 (10 Ω)",
+         10.0
+        ],
+        "N16": [
+         "RE G21 (ideal)",
+         0.0
+        ],
+        "N17": [
+         "RE G22 (ideal)",
+         0.0
+        ],
+        "N18": [
+         "RB G12 (ideal)",
+         0.0
+        ],
+        "N19": [
+         "RE T12 (ideal)",
+         0.0
+        ],
+        "N2": [
+         "RE T1 (ideal)",
+         0.0
+        ],
+        "N20": [
+         "RE T12 2 (2 Ω)",
+         2.0
+        ],
+        "N21": [
+         "RE G23 (ideal)",
+         0.0
+        ],
+        "N3": [
+         "RB G2 (ideal)",
+         0.0
+        ],
+        "N4": [
+         "RE T2 (ideal)",
+         0.0
+        ],
+        "N5": [
+         "RB G4 (ideal)",
+         0.0
+        ],
+        "N6": [
+         "RE T4 (ideal)",
+         0.0
+        ],
+        "N7": [
+         "RE T4 2 (10 Ω)",
+         10.0
+        ],
+        "N8": [
+         "RA B5 (200 Ω)",
+         200.0
+        ],
+        "N9": [
+         "RB G7 (ideal)",
+         0.0
+        ]
+       },
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": ""
       },
       "rn_ohm": {
        "alter_structure": false,

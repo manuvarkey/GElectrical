@@ -43,7 +43,7 @@ from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
 from .protectionduty import is_rcd, operating_current
 from .ruleinfo import RuleInfo
-from .topology import CLEARING
+from .topology import CLEARING, switched_nodes
 
 log = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ E15 = 'Voltage on LV equipment enclosures (Uf) from a high voltage earth fault w
 E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected'
 E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups'
 E18_NV = 'IT: earth electrode resistance RA given for exposed parts earthed in groups'
-E19 = 'One earth electrode entry per node'
+E19 = 'One earth electrode per node, or per group of nodes joined by switching devices'
 E20 = 'Neutral earthing matches the earthing system'
 E21 = 'Line with a PEN conductor feeds a TN-C or TN-C-S system'
 E22 = 'Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit'
@@ -97,7 +97,7 @@ NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its ne
 # Rule levels: a failed rule is an error, unless its caption is listed here
 FAIL = 'fail'
 WARNING = 'warning'
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E21, E23_TN, E23_TT, E24, E25, E26, E27,
+WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E19, E21, E23_TN, E23_TT, E24, E25, E26, E27,
                            NO_RETURN, NO_NETWORK})
 
 # The rules, in the format of ``rulescheck.rules_check``. A rule that never
@@ -185,8 +185,9 @@ E18_NV: ('False',
          (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
           "g.second_fault == 'groups' and g.second_fault_r_a is None", 'all'),
          ('constant', 0)),
-# Earthing inputs (ADR 0043). E-19: an element with an electrode entry
-# shares its node with no other entry. E-20: the neutral earthing of each
+# Earthing inputs (ADR 0043). E-19 (a warning, ADR 0066): an element with an
+# electrode entry shares its node, and the nodes joined to it by switching
+# devices, with no electrode on another earth network. E-20: the neutral earthing of each
 # source winding suits its system. E-21: a PEN line ends in TN-C or TN-C-S.
 E19: ('arg1 <= 1',
       (('element_busbar', *SOURCE_CODES), 'g.electrode_entries is not None', 'all'),
@@ -360,6 +361,17 @@ class RuleData:
         each node, one item per entry (E-19)"""
         return electrode_entries(self.network)
 
+    @functools.cached_property
+    def electrode_networks(self):
+        """``{gnode: {network uid}}``: the earth networks with a resistance
+        (not ideal) that elements in service connect at each node (E-19)"""
+        model = self.network.earth_model().in_service_view(self.network.in_service_keys())
+        results = dict()
+        for c in model.connections:
+            if model.resistance(c.network):
+                results.setdefault(c.gnode, set()).add(c.network)
+        return results
+
 
 class EarthingView:
     """Earthing values of one element, read in rule expressions as ``g``.
@@ -461,14 +473,27 @@ def _neutral_without_network(data, ekey):
 
 
 def _electrode_entries(data, ekey, view):
-    """Number of electrode entries at the node of a busbar or source winding
-    that has one itself (the largest over a transformer's windings), else
-    None (E-19)"""
-    entries = data.electrode_entries
-    own = [node for node, ekeys in entries.items() if ekey in ekeys]
+    """E-19: number of earth networks with electrodes at the node of a
+    busbar or source winding that has an electrode entry itself, and at the
+    nodes joined to it by switching devices (no impedance between them). The
+    largest over a transformer's windings; None without an entry.
+
+    Entries on one network count once: they are one body of earth. Two
+    networks at points joined without impedance are a warning, not a fault:
+    the model puts them in parallel at once, which may not be what was
+    meant (ADR 0066 decision 7). Electrodes joined through an impedance are
+    modelled by earth links."""
+    own = [node for node, ekeys in data.electrode_entries.items() if ekey in ekeys]
     if not own:
         return None
-    return max(len(entries[node]) for node in own)
+    networks = data.electrode_networks
+    counts = []
+    for node in own:
+        joined = set()
+        for gnode in switched_nodes(data.network, node):
+            joined |= networks.get(gnode, set())
+        counts.append(len(joined))
+    return max(counts)
 
 
 def _neutral_matches_system(data, ekey, view):

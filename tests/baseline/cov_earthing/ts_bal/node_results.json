@@ -224,7 +224,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -1248,7 +1248,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -1572,7 +1572,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T2, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -1880,7 +1880,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T2, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -2416,7 +2416,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -2708,7 +2708,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -2984,7 +2984,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -3260,7 +3260,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,
@@ -3748,7 +3748,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No HV earth fault found: maximum disconnection time"
+   "value": "Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "u12_limit_t_s": {
    "alter_structure": false,

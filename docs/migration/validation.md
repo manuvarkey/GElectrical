@@ -3935,3 +3935,50 @@ model. No result was meant to change, and the baseline is untouched.
   skipped, 24 xfailed, 0 failed.
 - No frontend, protocol or file format change; the frontend checks were not
   run.
+
+## 2026-12-23 — Places of an earth fault and grid earthing (ADR 0066, backlog C63, C80, C81, branch `claude/adr-0066-fault-places`)
+
+Grid bus and open end of a return conductor as fault places of the return
+path model, the grid neutral on its named network (no copy), no value where
+a zone cannot be solved, the transformer *LV return earth* field and E-19 as
+a warning. Results change; the baseline update awaits owner approval.
+
+- Tests written on the old code first, expected values from hand
+  calculations: `tests/services/test_fault_places.py` (grid bus with and
+  without an outgoing screen, bus electrode on its own and on the grid
+  network, TT and Default grids, isolated neutral, open end at the grid bus,
+  unsolved return path), `tests/engine/test_returnpath_model.py`
+  (`return_layer_fault`), `tests/engine/test_earth_networks.py` (*LV return
+  earth*), `tests/engine/test_earthing_inputs.py` (E-19). The open end at
+  the grid bus failed on the old code as expected and passes now.
+- `test_armour_at_source_end_clears_a_fault_onto_it` (closed form of ADR
+  0046, rel 1e-9) passes with the open-end place.
+- Capture of the 21 projects before and after each step on Linux, at 50 and
+  60 Hz and with eight random switch states. Moved values and verdicts are
+  listed in ADR 0066, [Measured changes](../decisions/0066-fault-places-and-grid-earthing.md#measured-changes).
+  Decision 1, the open-end place and decision 3 move nothing beyond the last
+  digit (rel 4e-16). Apart from E-19 at T1 and T2 of `cov_earth_topology`
+  (Failed to Warning), no rule verdict moves.
+- Whole Python suite in three parts: engine and schematic 1066 passed, 24
+  xfailed; services 259 passed, 16 skipped, 29 failed; baseline 57 passed, 19
+  failed. All 48 failures are baseline comparisons (analysis, report text,
+  wording, MCP reproduction) that differ only by the intended changes: the
+  values above, *Grid substation earth*, the limit basis texts, *UE received*
+  0 V at grid buses, the E-19 caption and level, and the new *LV return earth:
+  Automatic* row in the transformer inputs of the reports. They stay failing
+  until the owner approves the baseline update.
+- `npm run check` passed (mark type `return` in the earthing overlay).
+  `npm run build-storybook` and `npm run e2e` were not run; EngineeringUI is
+  unchanged.
+
+Baseline update (approved by the owner 2026-12-23): fresh Linux capture of
+the 21 projects. Four report texts with no moved number went through
+`baseline-accept-wording` (logged in `tests/baseline/wording-log.md`). For the
+rest only leaves differing beyond the tolerance, or with changed structure,
+were taken in (228 files: results, node results, rules, model, d8, undo,
+report text); values within tolerance, `status.json` and the PNG drawings
+kept their stored form. Chart fixtures checked with
+`tools/charts/export.py fixtures --check`: 6 checked, 0 problems.
+
+Checks after the update, in three parts: engine and schematic 1066 passed,
+24 xfailed; services 288 passed, 16 skipped; baseline 76 passed. 0 failed.

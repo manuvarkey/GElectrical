@@ -248,9 +248,11 @@ def test_grid_drawn_at_the_transformer_or_behind_a_cable(line, inside):
     assert grids_inside_substations(net) == ({t1: [g1]} if inside else {})
 
 
-def test_zone_that_cannot_be_solved_gets_the_estimate(monkeypatch):
+def test_zone_that_cannot_be_solved_gets_no_value(monkeypatch):
+    """A zone whose equations cannot be solved gets no correction value but
+    the reason, and no IT second fault (ADR 0066 section 3; before, an
+    estimate 3*RA stood in its place)"""
     net, _k = feeder()
-    r_a = electrode_resistances(net)
     equations = returnpath.solver._NodalEquations
     solve = equations.solve
     # Let every solve with more than one injected current per case fail: these
@@ -258,5 +260,57 @@ def test_zone_that_cannot_be_solved_gets_the_estimate(monkeypatch):
     monkeypatch.setattr(equations, 'solve', lambda self, injections: (
         None if any(len(case) > 1 for case in injections) else solve(self, injections)))
     result = corrections(net, FEEDER_KV)[6]
-    assert result['basis'] == returnpath.BASIS_ESTIMATE and result['max'] == complex(3*r_a[6], 0)
+    assert result['basis'] == returnpath.BASIS_UNSOLVED and result['unsolved']
+    assert not result['no_return'] and not result['split'] and not result['transfer']
     assert it_second_fault(net, FEEDER_KV, {6}) == {}
+
+
+# Grid fault place: a fault into the return layer at a node (ADR 0066)
+
+def test_return_layer_fault_takes_no_phase_current():
+    """Two sources with 0.5 Ohm earths, joined by a line with earth return
+    only (EARTH, no return conductor). A fault into the return layer at node
+    0 sees only its own earth: Z_RE = 0.5 Ohm. The phase conductor of the
+    line carries nothing (a plain two-layer solve lets the second source
+    feed through it)."""
+    from gelectrical.model.returnpath import EARTH, Section
+    nodes = [0, 1]
+    line = Section(EARTH, 0.2+0.4j)
+    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    solved = model.return_layer_fault(0)
+    assert solved.dz[0] == pytest.approx(0.5)
+    assert solved.voltages[0] == {0: pytest.approx(0.5), 1: pytest.approx(0)}
+
+
+def test_return_layer_fault_shares_with_a_return_conductor():
+    """Joined by a return conductor instead: Z_RE = 0.5 || (Z_ss + 0.5), and
+    the far earth rises by its share"""
+    from gelectrical.model.returnpath import COUPLED, Section
+    nodes = [0, 1]
+    line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
+    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    solved = model.return_layer_fault(0)
+    z_far = line.z_ss + 0.5
+    z_re = 0.5*z_far/(0.5 + z_far)
+    assert solved.dz[0] == pytest.approx(z_re)
+    # The far earth gets the share through the conductor times its 0.5 Ohm
+    assert solved.voltages[0][1] == pytest.approx(z_re/z_far*0.5)
+
+
+def test_return_layer_fault_on_an_ideal_earth():
+    """An ideal earth at the node takes the whole current at 0 V; the node
+    still reports, so that its earth current is the fault current"""
+    from gelectrical.model.returnpath import COUPLED, Section
+    nodes = [0, 1]
+    line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
+    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {1: 2}, {0: 0}))
+    solved = model.return_layer_fault(0)
+    assert solved.dz[0] == 0 and solved.voltages[0] == {0: 0, 1: 0}
+
+
+def test_return_layer_fault_without_earth():
+    """A return part with no earth: no place to enter, no result"""
+    from gelectrical.model.returnpath import ZERO_SECTION
+    nodes = [0, 1, 2]
+    model = returnpath.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], returnpath.zone_earth(nodes, {}, {0: 0.5}))
+    assert model.return_layer_fault(2) is None

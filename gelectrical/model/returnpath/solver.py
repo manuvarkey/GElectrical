@@ -228,6 +228,11 @@ class ZoneModel:
     ``earth``    : :class:`ZoneEarth`, the earth networks of the zone and the
                    return layers of other zones joined to it (ADR 0045, 0047);
                    :func:`zone_earth` builds one from earths given per node
+    ``phase_joins``: (a, b) pairs of nodes whose phase layers are one point
+                   while their return layers are apart. The open-end fault
+                   place uses it: the far end of a return conductor that is
+                   connected at the source end only is a node of its own,
+                   with the phase of the far node (ADR 0066)
 
     A node of the zone is in the equations twice, once in each layer. These
     layer nodes are named ('p', node) in the phase layer, ('r', node) in the
@@ -244,10 +249,11 @@ class ZoneModel:
       either way are one return part. ``earthed`` holds the return parts that
       reach an earth network. In the others an earth fault has no way back."""
 
-    def __init__(self, nodes, sections, earth):
+    def __init__(self, nodes, sections, earth, phase_joins=()):
         self.nodes = list(nodes)
         self.sections = sections
         self.earth = earth
+        self.phase_joins = tuple(phase_joins)
 
         # Step 1: merge the layer nodes that are joined without impedance,
         # earth networks included
@@ -297,6 +303,8 @@ class ZoneModel:
             layers.union(earth.key(node), _network_key(uid))
         for node, uid in earth.neutral:
             layers.union(('p', node), _network_key(uid))
+        for a, b in self.phase_joins:
+            layers.union(('p', a), ('p', b))
         return layers
 
     def _earth_connections(self):
@@ -334,7 +342,40 @@ class ZoneModel:
         Returns a :class:`ZoneSolution`, or None if the zone has no earthed
         source or the network cannot be solved."""
         nodes, layers, earth = self.nodes, self.layers, self.earth
-        electrodes, sources, unbonded = node_earths(earth)
+        loops = self._loops()
+        if loops is None:
+            return None
+        electrodes, sources, unbonded, actual, x, reference, reference_nodes, x_ref = loops
+
+        # Step 4: correction = actual loop - pandapower's loop
+        dz = {}
+        for col, node in enumerate(nodes):
+            p, r = layers[('p', node)], layers[('r', node)]
+            z_actual = actual.voltage(x, col, p) - actual.voltage(x, col, r) if p != r else 0j
+            z_ref = reference.voltage(x_ref, col, reference_nodes[node])
+            dz[node] = complex(z_actual - z_ref)
+
+        # Step 5: voltage at each earthed node, for the earth current split
+        observed = _observed_earths(electrodes, sources, unbonded)
+        voltages = {}
+        for col, node in enumerate(nodes):
+            voltages[node] = {k: complex(actual.voltage(x, col, layers[key]))
+                              for k, key in sorted(observed.items(), key=lambda item: str(item[0]))}
+
+        # Step 6: return-layer voltage at every attached node (the voltage an
+        # HV earth fault passes on to the LV exposed parts)
+        transfer = {}
+        if earth.attached:
+            for col, node in enumerate(nodes):
+                transfer[node] = {k: complex(actual.voltage(x, col, layers[earth.key(k)]))
+                                  for k in sorted(earth.attached, key=str)}
+        return ZoneSolution(dz, voltages, transfer)
+
+    def _loops(self):
+        """Steps 1 to 3 of :meth:`solve`: ``(electrodes, sources, unbonded,
+        actual, x, reference, reference_nodes, x_ref)``, or None if the zone
+        has no earthed source or a network cannot be solved"""
+        electrodes, sources, unbonded = node_earths(self.earth)
         if not sources:
             return None
 
@@ -351,36 +392,32 @@ class ZoneModel:
         reference, reference_nodes, x_ref = self._solve_reference(sources)
         if x_ref is None:
             return None
+        return electrodes, sources, unbonded, actual, x, reference, reference_nodes, x_ref
 
-        # Step 4: correction = actual loop - pandapower's loop
-        dz = {}
-        for col, node in enumerate(nodes):
-            p, r = layers[('p', node)], layers[('r', node)]
-            z_actual = actual.voltage(x, col, p) - actual.voltage(x, col, r) if p != r else 0j
-            z_ref = reference.voltage(x_ref, col, reference_nodes[node])
-            dz[node] = complex(z_actual - z_ref)
+    def open_end_correction(self, end, source_end):
+        """Correction of the open-end fault place (ADR 0066 section 2b).
 
-        # Step 5: voltage at each earthed node, for the earth current split. A
-        # node with an electrode on the exposed parts reports that one; an
-        # unbonded neutral earth RB elsewhere reports the neutral.
-        observed = {node: ('r', node) for node, r_e in electrodes.items()
-                    if r_e and (node not in sources or node in unbonded)}
-        for node, r_b in sources.items():
-            if r_b and node not in observed:
-                observed[node] = ('p', node) if node in unbonded else ('r', node)
-        voltages = {}
-        for col, node in enumerate(nodes):
-            voltages[node] = {k: complex(actual.voltage(x, col, layers[key]))
-                              for k, key in sorted(observed.items(), key=lambda item: str(item[0]))}
+        ``end`` is the open end of a return conductor connected at
+        ``source_end`` only: a node of its own, whose phase layer is that of
+        the far node (``phase_joins``). A unit current goes from the open end
+        into the phase there. The result is that loop minus pandapower's loop
+        at the source end, so that pandapower's loop at the source end plus
+        this gives the loop of the fault. For a single radial feed this is the
+        corrected loop at the source end plus the line's metallic loop: the
+        closed form of ADR 0046.
 
-        # Step 6: return-layer voltage at every attached node (the voltage an
-        # HV earth fault passes on to the LV exposed parts)
-        transfer = {}
-        if earth.attached:
-            for col, node in enumerate(nodes):
-                transfer[node] = {k: complex(actual.voltage(x, col, layers[earth.key(k)]))
-                                  for k in sorted(earth.attached, key=str)}
-        return ZoneSolution(dz, voltages, transfer)
+        Returns the correction (complex, Ohm), or None if the zone cannot be
+        solved."""
+        loops = self._loops()
+        if loops is None:
+            return None
+        _electrodes, _sources, _unbonded, actual, x, reference, reference_nodes, x_ref = loops
+        layers = self.layers
+        col = self.nodes.index(end)
+        p, r = layers[('p', end)], layers[('r', end)]
+        z_actual = actual.voltage(x, col, p) - actual.voltage(x, col, r)
+        z_ref = reference.voltage(x_ref, self.nodes.index(source_end), reference_nodes[source_end])
+        return complex(z_actual - z_ref)
 
     def _floating_ties(self, sources):
         """One layer node of each return part that has no earth connection: the
@@ -448,6 +485,9 @@ class ZoneModel:
         for u, w, sec in sections:
             if sec.kind == ZERO:
                 merged.union(u, w)
+        # pandapower has no open end: there the line reaches the far node
+        for a, b in self.phase_joins:
+            merged.union(a, b)
         ground = {merged[node] for node in sources}
         equations = _NodalEquations([rep for rep in dict.fromkeys(merged[node] for node in nodes)
                                      if rep not in ground])
@@ -460,6 +500,30 @@ class ZoneModel:
 
     # Impedance of the return layer to earth
 
+    def _return_layer_equations(self):
+        """``(unknown, equations)``: the nodal equations of the return layer
+        alone, with no current in the phase conductors.
+
+        Only the earthed return parts are in them; ideal earths are the 0 V
+        reference. ``unknown`` lists the merged nodes that have an equation,
+        in a fixed order (as in :meth:`_solve_actual`)."""
+        # Step 1: the merged nodes of the return layer, in a fixed order
+        earth, layers, ground = self.earth, self.layers, self.ground
+        keys = [('r', node) for node in self.nodes] + [earth.key(node) for node in earth.attached]
+        keys += [_network_key(uid) for uid in earth.networks]
+        reps = list(dict.fromkeys(layers[key] for key in keys))
+
+        # Step 2: return conductors (self impedance Z_ss with the earth return
+        # terms) and the shunts of the earth networks
+        unknown = [rep for rep in reps if self.parts[rep] in self.earthed and rep not in ground]
+        equations = _NodalEquations(unknown)
+        for a, b, z in self.conductors:
+            if a != b:
+                equations.add_branch(a, b, z)
+        for rep, g in self.shunts.items():
+            equations.add_shunt(rep, g)
+        return unknown, equations
+
     def return_impedances(self):
         """``{node: |Z|}``: impedance from the return node of each node to
         remote earth through the return layer, or None where the return part
@@ -469,25 +533,12 @@ class ZoneModel:
         return conductor (with its earth return terms) is all that matters. A
         source neutral earthed apart from the exposed parts (TT, IT) is joined
         to the phase side only, so it is not part of the result."""
-        # Step 1: the merged nodes of the return layer, in a fixed order as in
-        # _solve_actual
-        earth, layers, ground = self.earth, self.layers, self.ground
-        keys = [('r', node) for node in self.nodes] + [earth.key(node) for node in earth.attached]
-        keys += [_network_key(uid) for uid in earth.networks]
-        reps = list(dict.fromkeys(layers[key] for key in keys))
-
-        # Step 2: nodal equations of the earthed parts; ideal earths are the
-        # 0 V reference
-        unknown = [rep for rep in reps if self.parts[rep] in self.earthed and rep not in ground]
-        equations = _NodalEquations(unknown)
-        for a, b, z in self.conductors:
-            if a != b:
-                equations.add_branch(a, b, z)
-        for rep, g in self.shunts.items():
-            equations.add_shunt(rep, g)
+        # Step 1: the equations of the return layer, one current per node
+        layers, ground = self.layers, self.ground
+        unknown, equations = self._return_layer_equations()
         x = equations.solve([[(rep, 1)] for rep in unknown])
 
-        # Step 3: the driving point impedance of each node
+        # Step 2: the driving point impedance of each node
         impedance = {rep: 0.0 for rep in ground}
         if x is None:
             log.warning('returnpath - return_impedances - return layer of nodes %s not solved', sorted(self.nodes)[:5])
@@ -495,6 +546,69 @@ class ZoneModel:
             for col, rep in enumerate(unknown):
                 impedance[rep] = float(abs(equations.voltage(x, col, rep)))
         return {node: impedance.get(layers[('r', node)]) for node in self.nodes}
+
+
+    # Fault into the return layer at a node (grid fault place, ADR 0066)
+
+    def return_layer_fault(self, node):
+        """A fault that drives its current straight into the return layer at
+        ``node`` and back through remote earth, with no current in the phase
+        conductors of the zone.
+
+        This is the *grid fault place* of ADR 0066: the grid bus stands for the
+        utility substation, and the grid's own data (Z1, Z0) already holds the
+        network behind it with its neutral. So only the return layer is
+        solved: the return conductors leaving the node, the earth networks and
+        the return layers attached to the zone.
+
+        Returns a :class:`ZoneSolution` for this one node, or None if the
+        return part of the node has no earth or the equations cannot be
+        solved. ``dz[node]`` is the impedance Z_RE from the node's return
+        layer to remote earth (the loop correction; the zero-sequence one is
+        3*Z_RE), ``voltages[node]`` the voltage of each earthed node and
+        ``transfer[node]`` that of each attached node, per ampere."""
+        layers, earth = self.layers, self.earth
+        source = layers[('r', node)]
+        if self.parts[source] not in self.earthed:
+            return None
+
+        # Step 1: a unit current into the return layer at the node. An ideal
+        # earth there takes it all at 0 V.
+        unknown, equations = self._return_layer_equations()
+        if source in self.ground:
+            x = equations.solve([[]])
+        else:
+            x = equations.solve([[(source, 1)]])
+        if x is None:
+            return None
+
+        def voltage(key):
+            return complex(equations.voltage(x, 0, layers[key]))
+
+        # Step 2: the voltages for the earth current split and for the other
+        # zones, as in solve()
+        electrodes, sources, unbonded = node_earths(earth)
+        observed = _observed_earths(electrodes, sources, unbonded)
+        voltages = {k: voltage(key) for k, key in sorted(observed.items(), key=lambda item: str(item[0]))}
+        # The node itself always reports, also on an ideal earth (0 V): its
+        # earth current is then the whole fault current (ADR 0060)
+        voltages.setdefault(node, voltage(('r', node)))
+        transfer = {k: voltage(earth.key(k)) for k in sorted(earth.attached, key=str)} if earth.attached else None
+        return ZoneSolution({node: voltage(('r', node))}, {node: voltages},
+                            {node: transfer} if transfer is not None else {})
+
+
+def _observed_earths(electrodes, sources, unbonded):
+    """``{node: layer key}``: the layer node whose voltage gives the earth
+    current at each node earthed through a resistance. A node with an
+    electrode on the exposed parts reports that one; an unbonded neutral
+    earth RB elsewhere reports the neutral."""
+    observed = {node: ('r', node) for node, r_e in electrodes.items()
+                if r_e and (node not in sources or node in unbonded)}
+    for node, r_b in sources.items():
+        if r_b and node not in observed:
+            observed[node] = ('p', node) if node in unbonded else ('r', node)
+    return observed
 
 
 def _hops(nodes, branches, sources):

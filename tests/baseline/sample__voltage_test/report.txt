@@ -1623,7 +1623,7 @@ Analysis results
 | 12.05 kA
 | 14
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 15
 | Isc (L-G, max)
 | 13.91 kA
@@ -1675,7 +1675,7 @@ B1 - Bus Bar
 | 12.05 kA
 | 14
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 15
 | Isc (L-G, max)
 | 13.91 kA

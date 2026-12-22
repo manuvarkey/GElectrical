@@ -1811,6 +1811,15 @@ class PandaPowerModel:
             vn_kv = node_result['vn_kv']['value']
             correction = corrections[node]
 
+            # A node whose return path could not be solved gets no L-G fault
+            # current, only the reason (ADR 0066 section 3). No value means no
+            # check can pass on it.
+            if correction.get('unsolved'):
+                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
+                node_result.pop('ikss_ka_1ph_max', None)
+                node_result.pop('ikss_ka_1ph_min', None)
+                continue
+
             def find_ikss(case='max'):
                 c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
                 if case == 'max':
@@ -1868,24 +1877,25 @@ class PandaPowerModel:
     def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, lv_tol_percent):
         """``{line ekey: (max, min)}``: L-G current (kA) of a fault from a
         phase onto the line's own return conductor at its far end, for the
-        lines whose return conductor is connected at the source end only
-        (ADR 0046).
+        lines whose return conductor is connected at the source end only.
 
         For faults at the nodes such a conductor floats and the line counts
         as an earth return line. For a fault onto the conductor itself the
         current goes out on the phase and comes back on the conductor to
-        the source end node A. The loop is the corrected loop at A plus the
-        line's metallic loop. Other paths that also feed the far end are
-        left out: that gives the lower current, which is on the safe side
-        for the disconnection check."""
+        the source end node A. This is the *open-end fault place* of the
+        return path model (ADR 0066, replacing the closed form of ADR 0046):
+        the loop is pandapower's loop at A plus the correction of the place.
+        For a single radial feed that is the corrected loop at A plus the
+        line's metallic loop. A line with no single source end (fed from
+        both ends) gets no value."""
         network = self.network_model
-        results = dict()
+        # Step 1: the source end node A (one node upstream, one downstream)
+        lines = dict()
         for ekey, element in network.base_elements.items():
             if element.code not in constants.LINE_ELEMENT_CODES or not hasattr(element, 'return_bonding'):
                 continue
             if element.return_bonding() != 'source':
                 continue
-            # Step 1: the source end node A (one node upstream, one downstream)
             gnodes = network.element_nodes(ekey)
             if len(gnodes) != 2:
                 continue
@@ -1896,23 +1906,37 @@ class PandaPowerModel:
             if len(upstream) != 1:
                 continue
             (node_a,) = upstream
+            (node_b,) = set(gnodes) - upstream
             bus = self.power_nodes.get(node_a)
             if bus is None or bus not in res_1ph_max['ikss_ka'] or node_a not in corrections:
                 continue
             vn_kv = self.node_results.get(node_a, {}).get('vn_kv', {}).get('value')
-            if not vn_kv:
+            if vn_kv:
+                lines[ekey] = (node_a, node_b, bus, vn_kv)
+
+        # Step 2: the corrections of the open-end places
+        node_vn_kv = {node: (self.node_results.get(node, {}).get('vn_kv') or {}).get('value')
+                      for node in corrections}
+        places = self.return_path.open_end_corrections(node_vn_kv, {ekey: (a, b) for ekey, (a, b, _bus, _vn)
+                                                                     in lines.items()})
+        results = dict()
+        for ekey, (node_a, _node_b, bus, vn_kv) in lines.items():
+            # A source end whose return path could not be solved gets no value
+            if corrections[node_a].get('unsolved'):
                 continue
             # A source end with no earth return path drives no fault current
             if corrections[node_a].get('no_return'):
                 results[ekey] = (0.0, 0.0)
                 continue
-            # Step 2: loop at A with its return path correction, plus the line
+            if ekey not in places:
+                continue
+            # Step 3: pandapower's loop at A plus the correction of the place
             values = []
             for case, res in (('max', res_1ph_max), ('min', res_1ph_min)):
                 c = voltage_factors(vn_kv, lv_tol_percent)[0 if case == 'max' else 1]
                 z_1 = complex(res['rk_ohm'][bus], res['xk_ohm'][bus])
-                z_0 = complex(res['rk0_ohm'][bus], res['xk0_ohm'][bus]) + corrections[node_a][case]
-                z_loop = (2*z_1 + z_0)/3 + element.metallic_loop_impedance(case)
+                z_0 = complex(res['rk0_ohm'][bus], res['xk0_ohm'][bus])
+                z_loop = (2*z_1 + z_0)/3 + places[ekey][case]
                 if math.isnan(abs(z_loop)) or abs(z_loop) == 0:
                     values = None
                     break

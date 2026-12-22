@@ -206,7 +206,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -1462,7 +1462,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -3684,7 +3684,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,
@@ -5778,7 +5778,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Grid neutral earth"
+   "value": "Grid substation earth"
   },
   "r_reduction": {
    "alter_structure": false,

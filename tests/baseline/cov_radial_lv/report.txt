@@ -647,6 +647,9 @@ Inrush current @ 0.01 s : 25 xIn
 | 30
 | Substation earth RE
 | RE T1 (1 Ω)
+| 31
+| LV return earth
+| Automatic
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2029,7 +2032,7 @@ Analysis results
 | 6.82 kA
 | 8
 | L-G return path
-| Grid neutral earth
+| Grid substation earth
 | 9
 | Isc (L-G, max)
 | 13.12 kA
@@ -2338,12 +2341,15 @@ Analysis results
 | r
 | 0.0
 | 14
+| UE (other faults, max)
+| 0.0 V
+| 15
 | UE permissible
 | 76.0 V
-| 15
+| 16
 | tF (UE permissible)
 | 5 s
-| 16
+| 17
 | tF basis (UE permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 3 - Network Node

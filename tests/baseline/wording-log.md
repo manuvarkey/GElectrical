@@ -5,3 +5,7 @@ Wording-only baseline updates made with `tools/baseline/accept_wording.py` (regr
 ## 2026-12-18: Pending update of section 6.1: changeover caption Arrangement and insert-time field (ADR 0055), Simulation captions, result units of line Q and unbalanced P
 
 94 files in 21 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_impedance, cov_multisheet, cov_radial_lv, cov_static_generation, cov_trafo3w, cov_xward, edge__empty, edge__islanded, edge__many_sheets, edge__missing_loadprofile, edge__unconnected, edge__unusual_values, sample__kerala_inspectorate_sample, sample__sample, sample__voltage_test
+
+## 2026-12-23: ADR 0066: L-G return path reads 'Grid substation earth' in the report text (no number moved)
+
+4 files in 4 projects: cov_advanced, edge__many_sheets, edge__unconnected, sample__voltage_test

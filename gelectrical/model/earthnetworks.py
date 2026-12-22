@@ -56,10 +56,11 @@ node). The body of a generator or of a three-winding transformer winding
 counts only where it is also the network of the protective conductors;
 the separate body earth of these is not modelled (backlog E07, C07).
 
-A grid's neutral is on the network named by its ``neutral_network``, but
-the connection counts in the grid's own zone only until C20 (phase 3), as
-before: the network gives the resistance RB, and the grid is not joined to
-other elements on the same network.
+A grid's neutral is on the network named by its ``neutral_network``, and
+so are the exposed parts and protective conductors at its node, whatever
+earthing system the grid declares (ADR 0066 decision 1). Within the grid's
+zone the network is one body of earth with every other element on it; the
+grid's connections count in its own zone only (C20).
 
 *Earth links* (phase 3c, section 6) join two networks through an
 impedance: buried bonding conductors that belong to no line, such as the
@@ -85,7 +86,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ..core import constants
-from ..core.fields import BUSBAR_NETWORK_CODE, WINDING_NETWORK_CODES
+from ..core.fields import BUSBAR_NETWORK_CODE, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
 
 log = logging.getLogger(__name__)
 
@@ -106,7 +107,6 @@ class EarthNetwork:
     basis: str = BASIS_ENTERED
     notes: str = ''
     owner: str = None    # element whose inputs created the network (phase 1)
-    copy_of: str = None  # listed network this one stands for (a grid's own copy, C20)
 
     @property
     def ideal(self):
@@ -322,7 +322,7 @@ def network_choices(networks):
 
 
 NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
-                                                     for suffix in ('', '_mv', '_lv'))
+                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
 
 
 def network_field_codes(element):
@@ -334,10 +334,13 @@ def refresh_network_fields(elements, networks):
     """Set the selection list of the network fields of ``elements`` from the
     project list, and redraw busbars (their text shows the resistance)"""
     choices = network_choices(networks)
+    # *LV return earth*: empty is *Automatic*, not *None*
+    return_choices = dict(choices)
+    return_choices[constants.EARTH_NETWORK_NONE] = ['Automatic', None]
     for element in elements:
         codes = network_field_codes(element)
         for code in codes:
-            element.fields[code]['selection_list'] = choices
+            element.fields[code]['selection_list'] = return_choices if code == RETURN_NETWORK_CODE else choices
         if codes and element.code == 'element_busbar':
             element.update_symbol()
 
@@ -487,6 +490,10 @@ def assign_networks(networks, element, default_system='TN-S'):
             uid = fields[code]['value']
             if uid:
                 fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[1]]['value'] else prefix, tail)
+    # *LV return earth* of a two-winding transformer: a network it names is
+    # copied with the others (the same copy where it shares one of them)
+    if fields.get(RETURN_NETWORK_CODE, {}).get('value'):
+        fields[RETURN_NETWORK_CODE]['value'] = copy_of(fields[RETURN_NETWORK_CODE]['value'], 'RE', ' LV')
 
 
 # Presets of the declared earthing system (ADR 0047 section 4a) ----------
@@ -566,10 +573,15 @@ def neutral_without_network(element, networks):
 
 def pe_network_of(element, suffix, networks, default_system):
     """Network the protective conductors at a source winding's node are
-    earthed on (a winding has no field for it): the neutral's network in TN
-    with an earthed neutral (the PE starts at the neutral), otherwise the
-    body network (the LV exposed parts of the substation, IEC 60364-4-44
-    442). None if that field names no listed network."""
+    earthed on. A two-winding transformer may name it (*LV return earth*,
+    ADR 0066 decision 5). Otherwise (*Automatic*) it is the neutral's
+    network in TN with an earthed neutral (the PE starts at the neutral),
+    else the body network (the LV exposed parts of the substation, IEC
+    60364-4-44 442). None if that field names no listed network."""
+    if not suffix and RETURN_NETWORK_CODE in element.fields:
+        chosen = _network_value(element, RETURN_NETWORK_CODE, networks)
+        if chosen:
+            return chosen
     isolated = element.fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
     if not isolated and winding_system(element, suffix, default_system) in constants.EARTHING_TN_SYSTEMS:
         return _network_value(element, 'neutral_network' + suffix, networks)
@@ -603,7 +615,7 @@ def build_earth_model(network, default_system='TN-S'):
         element = elements[ekey]
         fields = element.fields
         if element.code == 'element_grid':
-            _grid_connections(model, element, ekey, gnode, default_system, listed)
+            _grid_connections(model, element, ekey, gnode, listed)
             continue
         isolated = fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
         neutral = None if isolated else _network_value(element, 'neutral_network' + suffix, listed)
@@ -632,21 +644,35 @@ def build_earth_model(network, default_system='TN-S'):
     return model
 
 
-def _grid_connections(model, element, ekey, gnode, default_system, listed):
-    """A grid's neutral earth (the resistance of its ``neutral_network``),
-    with its exposed parts on it in TN. Counted in the grid's own zone only
-    and on a network of its own (C20)."""
+def _grid_connections(model, element, ekey, gnode, listed):
+    """A grid's neutral earth: the network named by ``neutral_network`` (RB),
+    with the return layer at its node on it too (ADR 0066 decision 1).
+
+    The grid bus stands for the utility substation, where the frame and the
+    source neutral share one earth. So the exposed parts and protective
+    conductors at the bus join the grid's neutral earth whatever earthing
+    system the grid declares: whether an installation further down is TN or
+    TT follows only from each line's return conductor option and the
+    electrodes downstream. An isolated neutral has no connection.
+
+    The connections count in the grid's own zone only (``local``, C20): for
+    faults in other zones the supply neutral is earthed at its own source.
+    Without this, a transformer drawn right at the grid bus would have its
+    substation earth tied to the grid's (often ideal) earth for LV faults
+    too, and the LV touch voltage checks would pass on an earth that exists
+    only because the supply line is not drawn (owner, 2026-12-23)."""
     fields = element.fields
     if fields['neutral_earthing']['value'] == constants.NEUTRAL_ISOLATED:
         return
     uid = _network_value(element, 'neutral_network', listed)
     if not uid:
         return   # earthed neutral on no network: rules check warning
-    r_b = listed[uid]['r_earth']
-    uid = model.add_network(EarthNetwork(f'RB:{ekey}', f'RB {_ref(element, ekey)}', r_b, owner=ekey, copy_of=uid))
+    # The network the user named, like every other element: an electrode on
+    # the same network is the same body of earth and counts once
+    model.add_network(EarthNetwork(uid, listed[uid]['name'], listed[uid]['r_earth'],
+                                   listed[uid].get('basis', BASIS_ENTERED), listed[uid].get('notes', ''), owner=ekey))
     model.connect(uid, NEUTRAL, gnode, ekey, local=True)
-    if winding_system(element, '', default_system) in constants.EARTHING_TN_SYSTEMS:
-        model.connect(uid, BODY, gnode, ekey, local=True)
+    model.connect(uid, BODY, gnode, ekey, local=True)
 
 
 def linked(element, suffix=''):

@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ..earthnetworks import BODY, NEUTRAL
 from .sections import BOND, PHASE, ZERO
-from .solver import ZoneModel, _parallel, node_earths
+from .solver import ZoneModel, node_earths
 from .zones import ZoneSet, analysis_earth_model
 
 log = logging.getLogger(__name__)
@@ -49,8 +49,8 @@ log = logging.getLogger(__name__)
 BASIS_MODEL = 'Return path model'
 BASIS_NO_RETURN = 'No earth return path'  # ADR 0043 decision 6
 BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
-BASIS_ESTIMATE = 'Estimate 3·RA (return path not solved)'  # model could not be solved
-BASIS_GRID = 'Grid neutral earth'          # fault at a supply grid's own node (ADR 0060)
+BASIS_UNSOLVED = 'Not solved: no earth fault current'  # model could not be solved (ADR 0066 §3)
+BASIS_GRID = 'Grid substation earth'       # grid fault place: into the return layer at the grid bus (ADR 0066)
 
 # Answers of ReturnPathModel.worked_out_systems
 WORKED_TN = 'TN'
@@ -114,14 +114,16 @@ class ReturnPathModel:
         * ``basis``: :data:`BASIS_MODEL` if the return path model was used,
           :data:`BASIS_NO_RETURN` for a node with no earth return path,
           :data:`BASIS_ISOLATED` for a zone fed only by sources with an
-          isolated neutral, :data:`BASIS_ESTIMATE` where the model could not
-          be solved and 3*RA is used instead (shown with the result, so that
-          the estimate is not taken for a solved value).
+          isolated neutral, :data:`BASIS_UNSOLVED` where the model could not
+          be solved (``unsolved``).
         * ``split``: return-layer voltages of the maximum case for a unit fault
           current at the node (see :class:`ZoneSolution`).
         * ``earth``: the electrode (or source RE/RB) of each earthed node.
         * ``no_return``: True if the node has no earth return path or an
           isolated neutral; its earth-fault current is 0.
+        * ``unsolved``: True where the return path could not be solved. The
+          node gets no earth-fault current, and the basis says why. No
+          estimate is put in its place (ADR 0066 section 3).
         * ``transfer``: return-layer voltages of the maximum case at the nodes
           of the zones that share an earth network with this one, for a unit
           fault current at the node (ADR 0045).
@@ -129,9 +131,11 @@ class ReturnPathModel:
         Zones that share an earth network are solved with each other's return
         layer attached (:meth:`ZoneSet.model`, ADR 0047).
 
-        A node without a voltage, or in a zone without a source or that cannot
-        be solved, gets the simple 3*RA correction instead (RA of
-        :meth:`electrode_resistances`).
+        A node without a voltage, or in a zone without a source, gets the
+        simple 3*RA correction (RA of :meth:`electrode_resistances`, no
+        basis). pandapower gives no fault current at such nodes (no supply),
+        so it is not used for a result. A zone that cannot be solved gets
+        ``unsolved`` entries.
 
         The zones hold only the nodes with a voltage, which are the nodes that
         pandapower calculated. The other questions use the zones of all nodes,
@@ -142,55 +146,119 @@ class ReturnPathModel:
         zone_set = self.zone_set(known_nodes)
         for index in range(len(zone_set.zones)):
             results.update(_zone_corrections(zone_set, index, r_a))
-        # A fault at a supply grid's own node returns through the grid's neutral
-        # earth, whatever earthing system the grid sets downstream (ADR 0060)
-        results.update(self._grid_node_corrections(known_nodes))
+        # A fault at a supply grid's own node is the grid fault place: its
+        # current enters the return layer at the bus (ADR 0066)
+        results.update(self._grid_fault_places(known_nodes))
         return results
 
-    def _grid_node_corrections(self, nodes):
-        """Corrections of the faults at the nodes of supply grids (ADR 0060).
+    def _grid_fault_places(self, nodes):
+        """Corrections of the faults at the nodes of supply grids: the *grid
+        fault place* (ADR 0066 section 2a, replacing ADR 0060 decisions 1-3).
 
-        The grid bus stands for the utility substation: the HV frame and the
-        source neutral share one earth there (IEC 61936-1). An earth fault at
-        the bus therefore returns through that earth RE, whatever earthing
-        system the grid sets for the network downstream (the system, TT for
-        example, applies downstream only). The fault loop is the grid's own
-        zero-sequence impedance plus 3*RE, and all of the fault current flows
-        into RE (reduction factor 1).
+        The grid bus stands for the utility substation. The grid's data (Z1,
+        Z0) already holds the utility network behind it with its neutral, so
+        a fault to the substation frame sends its current into the return
+        layer at the bus, through the earth and back to that network. Only the
+        return layer is solved (:meth:`ZoneModel.return_layer_fault`): the
+        grid's neutral earth RB, the busbar electrodes at the bus, and the
+        return conductors that leave the bus with the electrodes they reach.
+        The correction is dz0 = 3*Z_RE. Without conductors leaving the bus,
+        Z_RE is RB in parallel with the busbar electrodes, as in ADR 0060.
 
-        RE is the grid's neutral earth (its ``neutral_network``), in parallel
-        with the busbar electrodes at the node, which are on the same common
-        earth. Nodes also fed by a transformer or generator, and grids with an
-        isolated neutral, are left to the return path model.
+        A node also fed by a transformer or generator stays a normal node
+        (owner, option A; backlog C76), and so does a node whose grids all
+        have an isolated neutral: there is no earth for the fault to enter.
 
         ``nodes`` are the nodes with a known voltage. Returns ``{gnode:
         correction}``."""
         network, model = self.network, self.earth_model
         in_service = network.in_service_keys()
-        # Step 1: the source windings at each node, and the grid neutral earths
-        # (an isolated neutral has no connection, so it is left out here)
-        feeders, grid_earths = {}, {}
+        # Step 1: the source windings at each node, and the nodes with a grid
+        # whose neutral is earthed (an isolated neutral has no connection)
+        feeders, grid_nodes = {}, set()
         for gnode, ekey, _suffix in network.source_windings():
             if ekey not in in_service or gnode not in nodes:
                 continue
             element = network.base_elements[ekey]
             feeders.setdefault(gnode, []).append(element.code)
-            if element.code != 'element_grid':
-                continue
-            for c in model.at_node(gnode, NEUTRAL):
-                if c.ekey == ekey:
-                    grid_earths.setdefault(gnode, []).append(model.resistance(c.network))
+            if element.code == 'element_grid' and any(c.ekey == ekey for c in model.at_node(gnode, NEUTRAL)):
+                grid_nodes.add(gnode)
+
+        # Step 2: solve the return layer of the zone from each such node, for
+        # the largest and the smallest fault (cold and hot conductors)
+        zone_set = self.zone_set(nodes)
+        zone_of = {node: index for index, zone in enumerate(zone_set.zones) for node in zone.nodes}
         results = {}
-        for gnode, earths in grid_earths.items():
+        for gnode in sorted(grid_nodes, key=str):
             if any(code != 'element_grid' for code in feeders[gnode]):
                 continue
-            # Step 2: the common earth: grid neutral earths and busbar electrodes
-            # (the grid's own connections are local, the busbar ones are not)
-            values = earths + [model.resistance(c.network) for c in model.at_node(gnode, BODY) if not c.local]
-            r_e = _parallel(values)
-            # Step 3: dz0 = 3*RE; per unit of fault current RE rises by RE
-            dz = complex(3*r_e, 0)
-            results[gnode] = _correction(dz, dz, BASIS_GRID, split={gnode: complex(r_e, 0)}, earth={gnode: r_e})
+            zone_max = zone_set.model(zone_of[gnode], 'max')
+            solved_max = zone_max.return_layer_fault(gnode)
+            solved_min = zone_set.model(zone_of[gnode], 'min').return_layer_fault(gnode)
+            if solved_max is None or solved_min is None:
+                log.warning('returnpath - grid fault place at node %s not solved', gnode)
+                results[gnode] = _unsolved_correction()
+                continue
+            # Step 3: dz0 = 3*Z_RE, with the earthed nodes for the earth current
+            # (the bus itself: RB in parallel with its busbar electrodes)
+            electrodes, sources, unbonded = node_earths(zone_max.earth)
+            earth = {g: r for g, r in electrodes.items() if r and (g not in sources or g in unbonded)}
+            earth.update({g: r for g, r in sources.items() if r and g not in earth})
+            earth.setdefault(gnode, sources.get(gnode, 0))
+            results[gnode] = _correction(3*solved_max.dz[gnode], 3*solved_min.dz[gnode], BASIS_GRID,
+                                         solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode))
+        return results
+
+    # Fault onto a return conductor open at the far end (ADR 0066 section 2b)
+
+    def open_end_corrections(self, node_vn_kv, lines):
+        """Corrections of the *open-end fault place*: a phase touches, at the
+        far end, a return conductor (armour, screen, CPE) that is connected
+        at the source end only.
+
+        ``lines`` is ``{ekey: (source end node, far node)}``, ``node_vn_kv`` as
+        in :meth:`corrections`. For each line a zone model of its own is made:
+        the zone of the line with one more node, the open end of the
+        conductor. The line becomes a coupled section from the source end to
+        the open end, as if its conductor were connected; the open end has the
+        phase of the far node and no other connection. The other faults use
+        their own models, so they do not change.
+
+        Returns ``{ekey: {'max', 'min'}}``: the correction to add to
+        pandapower's loop (2*Z1 + Z0)/3 at the source end (Ohm). A line whose
+        zone cannot be solved is left out: it gets no value."""
+        known_nodes = {g for g, vn in node_vn_kv.items() if vn is not None}
+        zone_set = self.zone_set(known_nodes)
+        zone_of = {node: index for index, zone in enumerate(zone_set.zones) for node in zone.nodes}
+        results = {}
+        for ekey, (source_end, far) in sorted(lines.items(), key=lambda item: str(item[0])):
+            index = zone_of.get(source_end)
+            if index is None or zone_of.get(far) != index:
+                continue
+            zone = zone_set.zones[index]
+            element = self.network.base_elements[ekey]
+            end = ('open end', ekey)
+            entry = {}
+            for case in ('max', 'min'):
+                # Step 1: the zone's sections with the line from the source end
+                # to the open end, as if its conductor were connected there
+                sections = list(zone_set.sections(index, case))
+                branch = next((i for i, (_u, _w, key) in enumerate(zone.branches) if key == ekey), None)
+                if branch is None:
+                    break
+                section = element.return_path_section(self.f_hz, self.rho_ohm_m, case, connected=True)
+                sections[branch] = (source_end, end, section)
+                # Step 2: the open end is a node of its own with the phase of the
+                # far node; its return layer touches nothing but the conductor
+                earth = zone_set.model(index, case).earth
+                earth = replace(earth, nodes=earth.nodes | {end})
+                model = ZoneModel(list(zone.nodes) + [end], sections, earth, phase_joins=((end, far),))
+                entry[case] = model.open_end_correction(end, source_end)
+                if entry[case] is None:
+                    log.warning('returnpath - open end of line %s not solved', ekey)
+                    break
+            else:
+                results[ekey] = entry
         return results
 
     # Earth resistance of the exposed parts (ADR 0042)
@@ -383,19 +451,26 @@ class ReturnPathModel:
 
 # Corrections of one zone
 
-def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None, no_return=False, transfer=None):
+def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None, no_return=False, transfer=None,
+                unsolved=False):
     """One node entry of :meth:`ReturnPathModel.corrections`"""
     return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {},
-            'no_return': no_return, 'transfer': transfer or {}}
+            'no_return': no_return, 'transfer': transfer or {}, 'unsolved': unsolved}
 
 
-def _simple_correction(r_a, basis=None):
+def _simple_correction(r_a):
     """3*RA (RA of :meth:`ReturnPathModel.electrode_resistances`, None: no
     earth): used for nodes the return path model does not cover (no voltage,
-    no source in the zone) and, with ``basis`` :data:`BASIS_ESTIMATE`, where
-    it cannot be solved"""
+    no source in the zone). pandapower gives no fault current there."""
     r_a = r_a or 0
-    return _correction(complex(3*r_a, 0), complex(3*r_a, 0), basis)
+    return _correction(complex(3*r_a, 0), complex(3*r_a, 0))
+
+
+def _unsolved_correction():
+    """Entry of a node whose return path could not be solved: no
+    earth-fault current, and the basis says why. A made-up estimate in its
+    place could pass a check that the network fails (ADR 0066 section 3)."""
+    return _correction(basis=BASIS_UNSOLVED, unsolved=True)
 
 
 def _no_return_correction(basis=BASIS_NO_RETURN):
@@ -435,6 +510,10 @@ def _zone_corrections(zone_set, index, r_a):
     # alone, no correction. Electrodes of zones attached through a shared
     # network meet this zone at its own (ideal) earth and change nothing;
     # those beyond an open switching device do (ADR 0048).
+    # This shortcut is kept on purpose (ADR 0066 section 4). pandapower's
+    # loop is then the metallic loop, which is what such a zone has. A full
+    # solve would add the small earth coupling of parallel return routes
+    # (backlog C77), and so move results of these zones.
     beyond_open_device = zone.bonds and any(node in earth_max.attached for node, _uid in earth_max.body)
     if not zone_electrodes and not any(sources.values()) and not beyond_open_device:
         results.update({g: _correction() for g in zone.nodes if g not in no_return})
@@ -447,7 +526,7 @@ def _zone_corrections(zone_set, index, r_a):
     solved_min = zone_set.model(index, 'min').solve()
     if solved_max is None or solved_min is None:
         log.warning('returnpath - corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
-        results.update({g: _simple_correction(r_a.get(g), BASIS_ESTIMATE) for g in zone.nodes if g not in no_return})
+        results.update({g: _unsolved_correction() for g in zone.nodes if g not in no_return})
         return results
 
     # Step 6: the nodes earthed through a resistance, for the earth current
