@@ -222,3 +222,34 @@ def test_screen_open_at_far_end_from_the_grid_bus_has_no_rb_in_the_loop(tmp_path
         z1, z0, c, u_n = _grid_impedances(network, refs, case)
         loop = (2*z1 + z0)/3 + w1.metallic_loop_impedance(case)
         assert faults[index] == pytest.approx(c*u_n/math.sqrt(3)/abs(loop)/1000, rel=1e-6), case
+
+
+# A return path that cannot be solved (ADR 0066 section 3)
+
+def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
+    """When the return path of the LV zone cannot be solved, its nodes get no
+    L-G fault current and the reason in *L-G return path*. No estimate takes
+    its place. The disconnection check of W2 must not pass on the L-L fault
+    alone: Ik min of Q1 is not known, and the rule is not checked."""
+    from gelectrical.analysis import pipeline
+    from gelectrical.model import returnpath
+    from gelectrical.model.returnpath import solver
+    model = _project(tmp_path)
+    monkeypatch.setattr(solver.ZoneModel, 'solve', lambda self: None)
+    network, refs, node = _run(model)
+    b4 = node('B4')
+    assert b4['lg_return_path']['value'] == returnpath.BASIS_UNSOLVED
+    assert 'ikss_ka_1ph_min' not in b4 and 'ikss_ka_1ph_max' not in b4
+    assert b4['ikss_ka_2ph_min']['value'] > 0
+    context = network.project.analysis
+    assert context.fault_zones.ik_min(refs['Q1']) is None
+    assert context.fault_zones.ik_min(refs['Q2']) is None
+    t_s, basis = context.disconnection.time(refs['W2'])
+    assert t_s is None and basis == 'Earth fault current not solved: not checked'
+    assert context.disconnection.trip_check(refs['W2'], refs['Q1']) == (None, None)
+    # P-01 for W2 has no fault current to compare: it does not pass
+    messages = pipeline.run_rules_check(model)
+    status = [category.rsplit(' - ', 1)[1] for category, items in messages.items() for message, _elements in items
+              if (message['message'] if isinstance(message, dict) else message).startswith('P-01 ')
+              and 'W2' in (message['message'] if isinstance(message, dict) else message).rsplit('Elements: ', 1)[1]]
+    assert status == ['Failed']

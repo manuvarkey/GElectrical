@@ -151,6 +151,16 @@ class FaultZones:
                     found[gnode] = min(i_min, found.get(gnode, i_min))
         return found
 
+    def lg_unknown(self, gnode):
+        """True where the L-G fault counts for Ik min but has no value,
+        because its return path could not be solved (ADR 0066 section 3).
+        Ik min is then not known: the L-L fault alone must not stand in for
+        it, or a check could pass on a fault that is not the smallest."""
+        earthing = self.earthing
+        if earthing is None or gnode not in getattr(earthing, 'unsolved_nodes', ()):
+            return False
+        return not self._ll_only(gnode) and gnode not in self._line_fault_nodes
+
     def node_min_faults(self, gnode):
         """``{phases: kA}``: the lowest fault current at a node for each type
         of fault that is counted there.
@@ -171,12 +181,15 @@ class FaultZones:
 
     def node_ik_min(self, gnode):
         """The lowest fault current (kA) at a node over all types of fault, or
-        None without results"""
+        None without results or where the L-G fault is not known"""
+        if self.lg_unknown(gnode):
+            return None
         return min(self.node_min_faults(gnode).values(), default=None)
 
     def ik_min(self, ekey):
         """Ik min (kA) of a protection device: the lowest fault current in the
-        zone it protects, or None without results"""
+        zone it protects, or None without results or where a node of the zone
+        has no L-G value (:meth:`lg_unknown`)"""
         if ekey not in self._ik_min:
             # Step 1: all nodes in the zone after the device. A device that is
             # fed from both sides has no load side. It protects the zones on
@@ -185,7 +198,11 @@ class FaultZones:
             nodes = set()
             for gnode in down_nodes or set(self.network.element_nodes(ekey)):
                 nodes |= self.zone_of.get(gnode, {gnode})
-            # Step 2: the lowest fault current of these nodes
+            # Step 2: the lowest fault current of these nodes. One node whose
+            # L-G fault is not known leaves Ik min unknown.
+            if any(self.lg_unknown(gnode) for gnode in nodes):
+                self._ik_min[ekey] = None
+                return None
             values = [self.node_ik_min(gnode) for gnode in nodes]
             values = [v for v in values if v is not None]
             self._ik_min[ekey] = min(values) if values else None

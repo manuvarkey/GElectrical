@@ -248,9 +248,11 @@ def test_grid_drawn_at_the_transformer_or_behind_a_cable(line, inside):
     assert grids_inside_substations(net) == ({t1: [g1]} if inside else {})
 
 
-def test_zone_that_cannot_be_solved_gets_the_estimate(monkeypatch):
+def test_zone_that_cannot_be_solved_gets_no_value(monkeypatch):
+    """A zone whose equations cannot be solved gets no correction value but
+    the reason, and no IT second fault (ADR 0066 section 3; before, an
+    estimate 3*RA stood in its place)"""
     net, _k = feeder()
-    r_a = electrode_resistances(net)
     equations = returnpath.solver._NodalEquations
     solve = equations.solve
     # Let every solve with more than one injected current per case fail: these
@@ -258,7 +260,8 @@ def test_zone_that_cannot_be_solved_gets_the_estimate(monkeypatch):
     monkeypatch.setattr(equations, 'solve', lambda self, injections: (
         None if any(len(case) > 1 for case in injections) else solve(self, injections)))
     result = corrections(net, FEEDER_KV)[6]
-    assert result['basis'] == returnpath.BASIS_ESTIMATE and result['max'] == complex(3*r_a[6], 0)
+    assert result['basis'] == returnpath.BASIS_UNSOLVED and result['unsolved']
+    assert not result['no_return'] and not result['split'] and not result['transfer']
     assert it_second_fault(net, FEEDER_KV, {6}) == {}
 
 

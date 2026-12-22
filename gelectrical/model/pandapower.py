@@ -1811,6 +1811,15 @@ class PandaPowerModel:
             vn_kv = node_result['vn_kv']['value']
             correction = corrections[node]
 
+            # A node whose return path could not be solved gets no L-G fault
+            # current, only the reason (ADR 0066 section 3). No value means no
+            # check can pass on it.
+            if correction.get('unsolved'):
+                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
+                node_result.pop('ikss_ka_1ph_max', None)
+                node_result.pop('ikss_ka_1ph_min', None)
+                continue
+
             def find_ikss(case='max'):
                 c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
                 if case == 'max':
@@ -1912,6 +1921,9 @@ class PandaPowerModel:
                                                                      in lines.items()})
         results = dict()
         for ekey, (node_a, _node_b, bus, vn_kv) in lines.items():
+            # A source end whose return path could not be solved gets no value
+            if corrections[node_a].get('unsolved'):
+                continue
             # A source end with no earth return path drives no fault current
             if corrections[node_a].get('no_return'):
                 results[ekey] = (0.0, 0.0)

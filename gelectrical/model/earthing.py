@@ -114,6 +114,7 @@ class EarthingModel:
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
+        self.unsolved_nodes = set()  # gnodes whose return path could not be solved: no L-G value (ADR 0066)
 
         self.resolve()
 
@@ -418,6 +419,8 @@ class EarthingModel:
         self.no_return_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
                                 if entry.get('basis') == returnpath.BASIS_NO_RETURN
                                 and powermodel.lg_fault_ka.get(node) == 0}
+        self.unsolved_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
+                               if entry.get('unsolved')}
         self.line_faults = dict(getattr(powermodel, 'line_fault_ka', {}))
         self.lg_fault_ka = dict(powermodel.lg_fault_ka)
         if powermodel.lg_fault_ka:

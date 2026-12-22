@@ -88,7 +88,7 @@ The modules of the package, each using only the ones above it:
 """
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
-from .model import (BASIS_ESTIMATE, BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN,  # noqa: F401
+from .model import (BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED,  # noqa: F401
                     TRANSFORMER_CODES, WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, earth_potentials,
                     highest_epr, metallic_groups, transferred_voltages)
 from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SECTION, Section,  # noqa: F401
