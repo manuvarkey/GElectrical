@@ -30,8 +30,8 @@ from ..core.expressions import ExpressionError, ExpressionNotAllowed, compile_ex
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
+from . import disconnection
 from . import letthrough
-from . import selectivity
 from .protectionduty import refer
 from .topology import CLEARING
 from .ruleinfo import RuleInfo, group_enabled, rule_message
@@ -97,7 +97,7 @@ RULES_POLICY = FIELD_POLICY.extend(
     functions={'refer': refer},
     attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
-                selectivity.DeviceView: selectivity.device_view_attribute,
+                disconnection.DeviceView: disconnection.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
@@ -171,7 +171,7 @@ electrical_rules = {
 # or the fault onto a return conductor connected at the source end only,
 # where it is lower (ADR 0046). A device beyond a transformer sees the fault
 # at its own voltage (C69) and through the vector group (C21). Both currents
-# are worked out by ProtectionData.trip_check.
+# are worked out by Disconnection.trip_check.
 DISC_LINE: ("arg1[0] < arg1[1]",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
@@ -422,7 +422,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
                             e = Element(arg_element)
                             variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
                             if arg[0] == 'clearing_device':
-                                variables['d'] = selectivity.DeviceView(protection_data, eid, arg_key)
+                                variables['d'] = disconnection.DeviceView(protection_data.disconnection, eid, arg_key)
                             args_eval_sub.append(eval_(expr, variables))
                         args_eval.append(args_eval_sub)
                     else:

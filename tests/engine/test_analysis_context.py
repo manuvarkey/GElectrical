@@ -16,8 +16,8 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # The modules between the network graph and the rules check. The power model
 # and the project are left out: they put the parts together.
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
-           'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'selectivity', 'analysiscontext',
-           'earthingrules', 'rulescheck')
+           'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
+           'analysiscontext', 'earthingrules', 'rulescheck')
 
 
 def _imports(name):

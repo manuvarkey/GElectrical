@@ -27,8 +27,8 @@ def parts(net, nodes, earthing=None, it_faults=None):
     data = ProtectionData(net.model, nodes, earthing, it_faults)
     return SimpleNamespace(
         ik_min=data.fault_zones.ik_min, node_min_faults=data.fault_zones.node_min_faults, selectivity=data.selectivity,
-        let_through=data.lines.values, faults=data.disconnection_faults, time=data.disconnection_time,
-        trip=data.trip_check, write=data.write_results)
+        let_through=data.lines.values, faults=data.disconnection.faults, time=data.disconnection.time,
+        trip=data.disconnection.trip_check, write=data.write_results)
 
 
 def earthing_of(net, **settings):

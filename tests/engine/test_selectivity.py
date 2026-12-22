@@ -15,6 +15,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
+from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.protectionduty import largest, node_faults
@@ -1034,10 +1035,10 @@ def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
 
 def test_disconnection_check_reads_ik_min_of_the_upstream_device():
     net, k, nodes = _zone_network()
-    data = ProtectionData(net.model, nodes)
+    zones = FaultZones(net.model, nodes)
     for ref in ('W2', 'X1'):
-        ((fault,),) = data.disconnection_faults(k[ref]).values()
-        assert fault.i_ka == pytest.approx(FaultZones(net.model, nodes).ik_min(k['Q2'])) == pytest.approx(1.0)
+        ((fault,),) = Disconnection(net.model, zones).faults(k[ref]).values()
+        assert fault.i_ka == pytest.approx(zones.ik_min(k['Q2'])) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])
