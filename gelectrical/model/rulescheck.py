@@ -144,24 +144,6 @@ def rule_expressions(rules):
     return expressions
 
 _electrical_rule_tuples = {
-# TRANSFORMER
-'Transformer loading % < 100%': ('arg1 <= 100', 
-                    (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.r.loading_percent_max')),
-# Transformer protection: the HV device must clear before the damage curve
-# for both fault types. A three phase fault is referred by the voltage ratio;
-# for an LV line to earth fault the HV device sees only a share (d.lg_share,
-# 1/sqrt(3) for Dyn), so its curve shifts right by 1/share (backlog C10).
-'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg1[1])) and "
-                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg2[2]))",
-                    (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
-                    ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
-'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=refer(1, arg2[1], arg1[1]))", 
-                    (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv')),
 # MOTORS
 'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1])) "
                     "and (arg2[2] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1, curve='upper', direction='right', "
@@ -190,10 +172,6 @@ _electrical_rule_tuples = {
 # earthing rules have theirs in earthingrules.RULE_INFO.
 _IEC_43 = 'IEC 60364-4-43 '
 ELECTRICAL_RULE_INFO = {
-    # Transformers
-    'Transformer loading % < 100%': RuleInfo('T-01', 'T', 'IEC 60076-7'),
-    'Transformer protection by upstream breaker': RuleInfo('T-02', 'T', 'IEC 60076-5; IEEE C57.109'),
-    'Transformer inrush current coordination with upstream breaker': RuleInfo('T-03', 'T', None),
     # Voltage and loads
     'Voltage drop  < X %': RuleInfo('V-01', 'V', 'IEC 60364-5-52 525'),
     'Motor protection by upstream breaker': RuleInfo('V-02', 'V', 'IEC 60947-4-1'),
@@ -278,6 +256,32 @@ ELECTRICAL_RULES = (
          inputs={'withstand_a': Each(SELF, 'e.f.i_pk * e.f.parallel * 1000'),
                  'peak_a': Each(UPSTREAM_NODE, 'e.r.ipss_ka_3ph_max*1000')},
          check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))'),
+    # TRANSFORMERS
+    Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer'],
+         inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
+         check='loading_perc <= 100'),
+    # T-02: the HV device must clear before the damage curve for both fault
+    # types, up to the largest faults on the LV side. The damage curve is in
+    # amperes at the rated LV voltage, so the device currents are referred to
+    # it. For an LV line to earth fault the HV device sees only a share
+    # (lg_share, 1/sqrt(3) for Dyn), so its curve shifts right by 1/share
+    # (backlog C10).
+    Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
+         inputs={'transformer': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log', 'vn_lv_kv': 'e.f.vn_lv_kv'}),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv',
+                                                  'lg_share': 'd.lg_share'}),
+                 'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
+                                                 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+         check="device.curve.contains(transformer.curve, curve='upper', direction='right', i_max=fault.ik3_max_a, "
+               "scale=refer(1, device.vn_kv, transformer.vn_lv_kv)) and "
+               "(not fault.ik1_max_a > 0 or device.curve.contains(transformer.curve, curve='upper', direction='right', "
+               "i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, transformer.vn_lv_kv)/device.lg_share))"),
+    # T-03: the inrush current of the transformer does not trip the HV device
+    Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
+         inputs={'transformer': Each(SELF, {'curve': 'e.damage_model.linestring_lower_log', 'vn_lv_kv': 'e.f.vn_lv_kv'}),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv'})},
+         check="device.curve.contains(transformer.curve, curve='lower', direction='left', "
+               "scale=refer(1, device.vn_kv, transformer.vn_lv_kv))"),
 
     # PROTECTION AND SELECTIVITY
     # P-01, P-02: the clearing device trips within the time limit of the circuit
