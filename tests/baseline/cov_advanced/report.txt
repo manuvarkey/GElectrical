@@ -2372,8 +2372,11 @@ M9 - Motor 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 40 A: distribution time
 | 8
+| Disconnection time
+| 0.01 s
+| 9
 | Disconnection time from
-| Ik min 9.638 kA: no tripping curve for K9
+| Ik min 9.638 kA, cleared by Q8
 Q1 - Circuit Breaker
 | Sl.No.
 | Description

@@ -2740,7 +2740,7 @@ M4 - Motor 3ph
 | TN, final circuit, fixed equipment, no protective device: distribution time
 | 8
 | Disconnection time from
-| Ik min 8.145 kA: no tripping curve for K4
+| No protective device upstream
 M6 - Motor 1ph
 | Sl.No.
 | Description
@@ -3037,7 +3037,7 @@ W4 - Line
 | TN, final circuit, fixed equipment, no protective device: distribution time
 | 12
 | Disconnection time from
-| Ik min 8.145 kA: no tripping curve for K4
+| No protective device upstream
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description

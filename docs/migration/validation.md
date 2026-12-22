@@ -3794,11 +3794,12 @@ Capture of the 21 projects before and after, all runs. Three projects move:
 | `sample` element 1,4 (motor behind A2-K1), disconnection time | none ("no tripping curve for A2-K1") | 1.221 s, cleared by A2-Q1 (limit 0.4 s; P-02 stays Failed) |
 | `cov_radial_lv` elements 0,14 and 0,15 (behind K4), text only | "no tripping curve for K4" | "No protective device upstream" (rules stay Failed) |
 
-No other rule verdict or value moves. **The baseline is not updated: it
-awaits owner approval.** Until then nine tests fail, the baseline and report
-comparisons of these three projects (`test_project_matches_baseline`,
-`test_service_analysis_matches_baseline`, `test_report_text_equals_baseline`).
+No other rule verdict or value moves. Baseline updated (owner approved
+2026-12-22): only the moved values in `results.json`, `rules.json` and
+`report.txt` of these three projects.
 
 Checks: `tests/engine` 960 passed, 24 xfailed; `tests/services` 271 passed,
-16 skipped, 6 failed; `tests/test_*.py` 73 passed, 3 failed (the nine above).
+16 skipped, 6 failed; `tests/test_*.py` 73 passed, 3 failed. The nine were the
+baseline and report comparisons of these three projects; they pass after the
+baseline update.
 Frontend checks and the sidecar bundle were not run.
