@@ -109,7 +109,7 @@ def test_parallel_transformers_both_count():
     assert sorted(zones[lv].sources[2]) == sorted([k['T1'], k['T2']])
     # Both neutrals on their RE: RE1 || RE2 at the LV node; both REs join the HV and LV zones
     groups = returnpath.zone_groups(model, zones)
-    earth = returnpath.zone_earth_of(net.model, model, zones, lv, groups, 50, 100, 'min')
+    earth = returnpath.ReturnPathModel(net.model, 50, 100).zone_set().earth(lv, 'min')
     _electrodes, sources, unbonded = node_earths(earth)
     assert sources[2] == pytest.approx(1) and not unbonded
     assert len(groups[lv]) == 2
