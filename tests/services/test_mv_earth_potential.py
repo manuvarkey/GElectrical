@@ -288,7 +288,8 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
     protection = network.protection_data
     for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
         res = network.base_elements[refs[line]].res_fields
-        i_ka = protection.disconnection_ik_min(refs[line])
+        ((fault,),) = protection.disconnection_faults(refs[line]).values()
+        i_ka = fault.i_ka
         expected = max(device_model(network.base_elements[refs[device]]).get_time(i_ka*1000))
         assert res['disc_time']['value'] == pytest.approx(expected)
         assert res['disc_time_from']['value'] == 'Ik min %.3f kA, cleared by %s' % (i_ka, device)

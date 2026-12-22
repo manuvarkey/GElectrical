@@ -26,8 +26,9 @@
 One place for the questions that the rules check, the earthing model and
 the selectivity ask about the devices that clear a fault:
 
-* the fault current as the device sees it, at its own voltage
-  (:class:`FaultCurrent`, :func:`refer`),
+* the fault current as the device sees it, at its own voltage and on its
+  side of the transformers between (:class:`FaultCurrent`,
+  :func:`carried_to`, :func:`refer`),
 * how long the devices take to clear it (:func:`clearing_time`),
 * the current that makes a device trip in a given time
   (:func:`operating_current`).
@@ -35,13 +36,18 @@ the selectivity ask about the devices that clear a fault:
 Which devices lie above a circuit is answered by :mod:`topology`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 # Residual current devices (circuit breaker subtypes)
 RCD_SUBTYPES = ('RCCB', 'RCBO')
 # A device that does not trip within this time (s) is taken as not tripping
 NO_TRIP_TIME = 1e5
+
+# Currents in the three phases for each type of fault, as parts of the fault
+# current
+LINE_EARTH = (1, 0, 0)
+LINE_LINE = (1, -1, 0)
 
 # Outcomes of a clearing time
 CLEARED = 'cleared'
@@ -87,13 +93,70 @@ def device_scale(device, vn_kv):
 
 @dataclass(frozen=True)
 class FaultCurrent:
-    """A fault current together with the voltage it flows at"""
+    """A fault current with the voltage it flows at and its share in each
+    phase.
+
+    Beyond a transformer the phases carry other shares: for an L-G fault
+    behind a Dyn transformer two HV lines carry 1/sqrt(3) and no earth fault
+    current flows (:meth:`through`)."""
     i_ka: float
     vn_kv: Optional[float]     # None: taken as the voltage of the device
+    phases: tuple = LINE_EARTH
+    transformed: bool = False  # seen from beyond a transformer
+    earth_fault: bool = True   # L-G, else L-L (kept beyond a transformer)
+
+    def through(self, transformer):
+        """The same fault on the other side of a transformer. A three-winding
+        transformer has no vector group data here: the current is taken as
+        unchanged."""
+        if not hasattr(transformer, 'hv_phase_currents'):
+            return self
+        return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True)
+
+    @property
+    def share(self):
+        """Largest phase current as a fraction of the fault current"""
+        return max(abs(i) for i in self.phases)
+
+    @property
+    def has_residual(self):
+        """True if the phase currents do not add up to 0: an earth fault
+        release sees the fault"""
+        return abs(sum(self.phases)) > 1e-9
+
+    def curve_of(self, device):
+        """The curve with which the device clears this fault. Beyond a
+        transformer that passes no earth fault current the earth fault curve
+        does not act, only the line curve."""
+        if self.transformed and not self.has_residual:
+            return getattr(device, 'line_protection_model', None)
+        return device_model(device)
 
     def seen_by(self, device):
-        """The current (A) at the device's own voltage"""
-        return self.i_ka*1000*device_scale(device, self.vn_kv)
+        """The largest phase current (A) at the device's own voltage"""
+        return self.i_ka*1000*device_scale(device, self.vn_kv)*self.share
+
+
+def fault_of(phases, i_ka, vn_kv):
+    """:class:`FaultCurrent` of a type of fault (:data:`LINE_EARTH` or
+    :data:`LINE_LINE`)"""
+    return FaultCurrent(i_ka, vn_kv, phases, earth_fault=phases == LINE_EARTH)
+
+
+def carried_to(topology, fault, gnodes, device_key):
+    """``fault`` at the nodes ``gnodes`` as it flows at a device, through the
+    transformers between them. If there are several ways to the device, the
+    one with the smallest current counts (it is cleared last)."""
+    ways = set()
+    for gnode in gnodes:
+        ways |= topology.transformers_between(gnode, device_key)
+    seen = []
+    for way in sorted(ways):
+        current = fault
+        for key in way:
+            current = current.through(topology.network.base_elements[key])
+        seen.append(current)
+    return min(seen, key=lambda current: current.share) if seen else fault
 
 
 # Clearing and operating
@@ -104,41 +167,44 @@ class Duty:
     outcome: str               # CLEARED, NO_CURVE or BELOW_CURVE
     ref: str                   # reference of the device that decides it
     t_s: Optional[float]       # clearing time (s); None without a curve time
+    fault: Optional[FaultCurrent] = None   # the fault that decides it, at the device
 
 
-def clearing_time(devices, fault):
-    """:class:`Duty` of ``devices`` (``{ekey: element}``, at least one) for a
-    :class:`FaultCurrent`.
+def clearing_time(devices, faults):
+    """:class:`Duty` of ``devices`` (``{ekey: element}``, at least one) for
+    ``faults``, ``{ekey: [FaultCurrent, ...]}`` as they flow at each device.
 
-    All the devices must trip, so the slowest upper-curve time counts. One
-    device without a curve, or with the current below its curve, leaves the
-    fault uncleared."""
+    All the devices must trip for every fault, so the slowest upper-curve
+    time counts. One device without a curve, or with the current below its
+    curve, leaves the fault uncleared."""
     times = []
-    for _key, device in sorted(devices.items()):
+    for key, device in sorted(devices.items()):
         ref = device.fields['ref']['value']
-        model = device_model(device)
-        if model is None:
-            return Duty(NO_CURVE, ref, None)
-        try:
-            times.append((max(model.get_time(fault.seen_by(device))), ref))
-        except (TypeError, ValueError):
-            return Duty(BELOW_CURVE, ref, None)
-    t_s, ref = max(times)
-    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, ref, t_s)
+        for fault in faults[key]:
+            model = fault.curve_of(device)
+            if model is None:
+                return Duty(NO_CURVE, ref, None, fault)
+            try:
+                times.append((max(model.get_time(fault.seen_by(device))), ref, fault))
+            except (TypeError, ValueError):
+                return Duty(BELOW_CURVE, ref, None, fault)
+    t_s, ref, fault = max(times, key=lambda time: time[:2])
+    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, ref, t_s, fault)
 
 
-def operating_current(device, vn_kv, limit):
-    """Ia (A): the current that makes the device trip within ``limit``
-    seconds, at the voltage ``vn_kv`` of the fault. For an RCD this is IΔn,
-    else the upper-curve current. None if there is no such current."""
-    if is_rcd(device):
+def operating_current(device, fault, limit):
+    """Ia (A): the fault current that makes the device trip within ``limit``
+    seconds, at the voltage and place of ``fault`` (its size does not
+    matter). For an RCD this is IΔn, else the upper-curve current. None if
+    there is no such current."""
+    if is_rcd(device) and (fault.has_residual or not fault.transformed):
         return device.fields['I0']['value'] or None
-    model = device_model(device)
+    model = fault.curve_of(device)
     if model is None or limit is None:
         return None
     try:
-        # Ia on the device side, referred to the fault's voltage: a device
-        # at a higher voltage sees a smaller current (C69)
-        return max(model.get_current(limit))/device_scale(device, vn_kv)
+        # Ia on the device side, referred to the fault: a device at a higher
+        # voltage, or with a share of the current, sees less (C69, C21)
+        return max(model.get_current(limit))/device_scale(device, fault.vn_kv)/fault.share
     except (TypeError, ValueError):
         return None

@@ -3803,3 +3803,29 @@ Checks: `tests/engine` 960 passed, 24 xfailed; `tests/services` 271 passed,
 baseline and report comparisons of these three projects; they pass after the
 baseline update.
 Frontend checks and the sidecar bundle were not run.
+
+## 2026-12-22 — Share of a fault seen through a transformer (ADR 0065 D2, backlog C21, branch `claude/adr-0065-stage-1`)
+
+A device on the HV side of a transformer sees 1/√3 of an L-G fault behind a
+Dyn transformer and 2/√3 of an L-L fault, and no earth fault current. The
+rules, the disconnection time, selectivity and the HV fault duration now use
+these shares; before, the disconnection and protective conductor checks took
+the whole referred current.
+
+Capture before and after, all runs. Two circuits move, each fed through a
+Dyn transformer from an 11 kV device:
+
+| Project, element | Before | After |
+| --- | --- | --- |
+| `sample` W5, disconnection time | 1.775 s (L-L 12.925 kA, 488 A at Q1) | 41.47 s (L-G 13.753 kA, 300 A at Q1); limit 5 s |
+| `sample` W5, P-01, L-05, L-06 | Passed | **Failed** |
+| `cov_multisheet` X1, disconnection time | 48.14 s (L-L 6.026 kA, 227 A at Q0) | 135.1 s (L-G 7.082 kA, 154 A at Q0); limit 0.4 s, P-02 stays Failed |
+
+The new times were checked by hand from the node results, the voltage ratio,
+1/√3 and the device curves. The text *Disconnection time from* names the
+deciding fault and what the device sees of it, where a transformer lies
+between. **The baseline is not updated: it awaits owner approval.**
+
+Checks (whole suite): 1315 passed, 16 skipped, 24 xfailed, 7 failed. The seven
+are the baseline and report comparisons of `sample` and `cov_multisheet`.
+Frontend checks and the sidecar bundle were not run.

@@ -48,7 +48,7 @@ from collections import namedtuple
 from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
-from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, clearing_time
+from .protectionduty import CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, FaultCurrent, carried_to, clearing_time, fault_of
 from .topology import CLEARING, RCD
 
 log = logging.getLogger(__name__)
@@ -456,9 +456,11 @@ class EarthingModel:
         # must trip, so the slowest upper-curve time counts. A device without a curve, or a
         # current below its curve, never clears the fault.
         fault = 'Earth fault at %s, %.2f kA' % (place, i_ka)
-        devices = self.network.topology.devices_above(ekey, CLEARING) if ekey else {}
+        topology = self.network.topology
+        devices = topology.devices_above(ekey, CLEARING) if ekey else {}
         if devices:
-            duty = clearing_time(devices, FaultCurrent(i_ka, self.node_voltage(gnode)))
+            earth_fault = FaultCurrent(i_ka, self.node_voltage(gnode))
+            duty = clearing_time(devices, {key: [carried_to(topology, earth_fault, (gnode,), key)] for key in devices})
             if duty.outcome == CLEARED:
                 return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
             reason = 'no tripping curve for' if duty.outcome == NO_CURVE else 'below the curve of'
@@ -649,7 +651,8 @@ class EarthingModel:
 
         Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``.
         Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
-        'i_sym_min_ka'}}``."""
+        'i_sym_min_ka', 'by_neutral'}}`` (``by_neutral``: the current returns
+        by the neutral, not by a second phase)."""
         _it_nodes, neutral_distributed, neutral_impedance = self.second_fault_inputs()
         results = dict()
         nodes = {g for g in it_nodes if g in powermodel.lg_min_impedances}
@@ -672,7 +675,8 @@ class EarthingModel:
             node_result = powermodel.node_results.setdefault(node, dict())
             i_sym = node_result.get('ikss_ka_3ph_min')
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
-                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None}
+                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None,
+                             'by_neutral': node in neutral_distributed}
             node_result['ikss_ka_2nd_min'] = get_field_dict(
                 'float', 'Isc (IT 2nd fault, min)', 'kA', i_ka, decimal=2)
             node_result['it_exposed_parts'] = get_field_dict(
@@ -724,6 +728,17 @@ class EarthingModel:
             if nodes and all(node in self.second_fault for node in nodes):
                 results[ekey] = nodes
         return results
+
+    def second_fault_at(self, ekey, device_key):
+        """The second fault of an element (:meth:`second_fault_elements`) as
+        it flows at a device: a :class:`FaultCurrent` with the smallest
+        current of its nodes. It flows between two phases, or by one phase
+        and the neutral where a neutral is distributed."""
+        nodes = self.network.topology.check_nodes(ekey)
+        faults = [self.second_fault[node] for node in nodes]
+        i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)
+        phases = LINE_EARTH if any(f['by_neutral'] for f in faults) else LINE_LINE
+        return carried_to(self.network.topology, fault_of(phases, i_ka, faults[0]['vn_kv']), nodes, device_key)
 
     # Results shown in the inspector and the report
 

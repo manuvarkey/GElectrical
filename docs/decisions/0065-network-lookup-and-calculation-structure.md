@@ -530,7 +530,7 @@ changes. None is part of P1 to P10; each is a change of its own.
 | | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. *Implemented and baseline updated 2026-12-22, owner approved.* Only a contactor without a curve is passed over (`devices_above(ekey, CLEARING)`); a breaker or fuse without a curve still fails, as its curve is missing data. Moves P-02 and V-03 of `cov_advanced` M9 to Passed; no other verdict moves |
-| D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). Circuits concerned: `sample` W5 and `cov_multisheet` X1 |
+| D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). *Implemented 2026-12-22 ([as built](#d2-as-built)), baseline update awaits owner approval.* Circuits moved: `sample` W5 and `cov_multisheet` X1 |
 | D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5a | Fault at the grid bus by the return path model (C63)? | **Agreed 2026-12-21**, after stage 4. See [D5](#d5-one-return-path-model-for-every-earth-fault) |
@@ -596,6 +596,31 @@ the rules to them. As today, the whole fault current is taken to
 flow through each device above; the split between parallel transformers is
 not modelled. Three-winding transformers have no share today and keep 1
 until they get a matrix of their own.
+
+#### D2 as built
+
+*Current, 2026-12-22.* The names follow the code of stage 1:
+
+- `FaultCurrent` holds the fault current, its voltage and the share in each
+  phase (`phases`). `through(transformer)` carries it through the vector
+  group; `share`, `has_residual` and `curve_of(device)` read it.
+- `constants.VECTOR_GROUP_CURRENTS` holds the matrices and
+  `Transformer.hv_phase_currents` applies them. `earth_fault_factor`, shown
+  as *L-G fault current share on HV side*, now comes from them.
+- `NetworkTopology.transformers_between(gnode, device)` gives every way to
+  the device; `carried_to` takes the one with the smallest current.
+- The rules read `d`, what one device sees of the element's faults
+  (`d.trip_a`, `d.fault_a`, `d.lg_share`, `d.lg_model`).
+- Used by rules L-04, L-05, L-06, P-01, P-02, E-17 and E-18, the motor and
+  transformer protection rules, selectivity, the disconnection time and the
+  HV fault duration.
+- An IT second fault flows between two phases, or by one phase and the
+  neutral where that is distributed, and is carried as such.
+
+Left open, in the backlog: the coordination chart marker through two
+stages (C21), selectivity for an L-L fault through Dyn (C71), the rated
+current in L-04 across a transformer (C72), and the earth fault curve used
+for an L-L Ik min in the same circuit (C73).
 
 ### D5. One return path model for every earth fault
 

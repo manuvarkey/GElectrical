@@ -180,6 +180,11 @@ class NetworkTopology:
         source = self.nodes_above(ekey) & gnodes
         return Sides(source, gnodes - source)
 
+    def fault_nodes(self, ekey):
+        """Nodes where a fault of the circuit is taken: :meth:`check_nodes`,
+        or all nodes of an element fed from both ends"""
+        return self.check_nodes(ekey) or tuple(self.network.element_nodes(ekey))
+
     @remembered
     def check_nodes(self, ekey):
         """Nodes whose fault current is used to check the protection of a
@@ -345,6 +350,31 @@ class NetworkTopology:
             else:
                 found[key] = element
         return found
+
+    @remembered
+    def transformers_between(self, gnode, device_key):
+        """The ways from a node up to a device, each as a tuple of the keys of
+        the transformers on it, in order: a set, empty if the device is not
+        between the node and a source."""
+        graph, sources = self._graph(True)
+        sinks = self.network.graph_sink_nodes
+        ways = set()
+        for source in sources:
+            for path in self._paths(gnode, source, True):
+                # Transformers in parallel make a way each
+                so_far = [()]
+                for u, v in zip(path, path[1:]):
+                    if {u, v} & sinks:
+                        break
+                    keys = [item['key'] for item in edge_elements(graph, u, v)]
+                    if device_key in keys:
+                        ways.update(so_far)
+                        break
+                    transformers = [key for key in keys
+                                    if self.network.base_elements[key].code in constants.TRAFO_ELEMENT_CODES]
+                    if transformers:
+                        so_far = [way + (key,) for way in so_far for key in transformers]
+        return frozenset(ways)
 
     # Zones
 

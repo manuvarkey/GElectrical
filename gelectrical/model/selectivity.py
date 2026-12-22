@@ -27,8 +27,8 @@ kappa of the short-circuit result at the node.
 All currents are in A unless the name says kA. Values of two devices on
 both sides of a transformer are referred to one voltage: a current by the
 voltage ratio, I²t by its square, and an L-G fault also by the share of the
-fault current the HV side carries (``earth_fault_factor``, 1/sqrt(3) for
-Dyn).
+fault current the HV side carries (1/sqrt(3) for Dyn, see
+:class:`protectionduty.FaultCurrent`).
 
 :class:`ProtectionData` works the values out for a whole network: the
 analysis writes them as element results, and the rules check reads them as
@@ -43,7 +43,8 @@ from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
 from .earthing import LV_LIMIT_KV
-from .protectionduty import CLEARED, NO_CURVE, NO_TRIP_TIME, FaultCurrent, clearing_time, device_model, refer
+from .protectionduty import (CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, NO_TRIP_TIME, FaultCurrent, carried_to,
+                             clearing_time, device_model, fault_of, refer)
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
@@ -348,12 +349,15 @@ class ProtectionData:
         return Device(getattr(element, 'line_protection_model', None), sc,
                       element.code == 'element_fuse', isc*1000)
 
-    def _transformer_factor(self, ekey):
-        """L-G share of the HV side of the transformer above ``ekey`` (1 if
-        none or not a two-winding transformer)"""
-        found = self.topology.nearest_above(ekey, constants.TRAFO_ELEMENT_CODES)
-        factors = [getattr(t, 'earth_fault_factor', 1.0) for t in found.values()]
-        return min(factors) if factors else 1.0
+    def earth_fault_at(self, ekey, device_key):
+        """An L-G fault of a circuit as it flows at a device above it. Only
+        its share in the phases and the curve it is cleared by are of use:
+        the current is left at 0."""
+        key = ('lg', ekey, device_key)
+        if key not in self.cache:
+            self.cache[key] = carried_to(self.topology, FaultCurrent(0, None),
+                                         self.topology.fault_nodes(ekey), device_key)
+        return self.cache[key]
 
     # Step 2: selectivity
 
@@ -395,13 +399,13 @@ class ProtectionData:
             up = self._device(up_element)
             vn_up = _value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
-            if abs(ratio - 1) < 1e-9:
+            share = self.earth_fault_at(ekey, up_key).share
+            if abs(ratio - 1) < 1e-9 and share == 1:
                 cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
             else:
                 # Across a transformer: the three phase fault by the voltage
                 # ratio, the L-G fault also by the HV side share
-                factor = self._transformer_factor(ekey)
-                cases = [(ik3 or 0, ratio), (ik1 or 0, ratio*factor)]
+                cases = [(ik3 or 0, ratio), (ik1 or 0, ratio*share)]
             for ik, case_ratio in cases:
                 if ik > 0:
                     result = selectivity_limit(down, up, ik*1000, case_ratio, kappa)
@@ -438,7 +442,8 @@ class ProtectionData:
         vn_line = self._node_value(up_nodes, 'vn_kv')
         vn_device = _value(device.res_fields, 'vn_kv')
         # Let-through is not referred across a transformer
-        if not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
+        across = self.earth_fault_at(ekey, next(iter(self.topology.devices_above(ekey, CLEARING)))).transformed
+        if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
             return None
         sc = device_sc_data(device, vn_device)
         model = getattr(device, 'line_protection_model', None)
@@ -563,20 +568,24 @@ class ProtectionData:
             self.cache['line_faults'] = found
         return self.cache['line_faults']
 
-    def node_ik_min(self, gnode):
-        """Lowest fault (kA) at a node that can occur with its earthing: the
-        L-L minimum, and the L-G minimum where an L-G fault counts (at the
-        far end of a line with a return conductor joined at the source end
-        only, the fault onto that conductor). A 0 is kept: an L-G fault
-        with no return path is not cleared. A missing result (a node
-        without a source) is left out."""
+    def node_min_faults(self, gnode):
+        """``{phases: kA}``: the lowest fault of each type that can occur at
+        a node with its earthing: L-L, and L-G where an L-G fault counts (at
+        the far end of a line with a return conductor joined at the source
+        end only, the fault onto that conductor). A 0 is kept: an L-G fault
+        with no return path is not cleared. A missing result (a node without
+        a source) is left out."""
         results = self.node_results.get(gnode)
-        values = [_value(results, 'ikss_ka_2ph_min')]
+        values = {LINE_LINE: _value(results, 'ikss_ka_2ph_min')}
         if not self._ll_only(gnode):
             line_faults = self._line_fault_nodes()
-            values.append(line_faults[gnode] if gnode in line_faults else _value(results, 'ikss_ka_1ph_min'))
-        values = [v for v in values if v is not None and v >= 0]
-        return min(values) if values else None
+            values[LINE_EARTH] = (line_faults[gnode] if gnode in line_faults
+                                  else _value(results, 'ikss_ka_1ph_min'))
+        return {phases: v for phases, v in values.items() if v is not None and v >= 0}
+
+    def node_ik_min(self, gnode):
+        """Lowest fault (kA) at a node (:meth:`node_min_faults`), or None"""
+        return min(self.node_min_faults(gnode).values(), default=None)
 
     def ik_min(self, ekey):
         """Ik min (kA) of a protection device: the lowest fault in its zone,
@@ -596,48 +605,69 @@ class ProtectionData:
             self.cache[key] = min(values) if values else None
         return self.cache[key]
 
-    def disconnection_ik_min(self, ekey):
-        """Ik min (kA) for the disconnection time check of a line or load:
-        the Ik min of its upstream protection device. Where that device is
-        at another voltage (across a transformer) its zone does not reach
-        the element, so the element's own nodes are used, at the element's
-        voltage. None without results."""
+    def disconnection_faults(self, ekey):
+        """``{device ekey: [FaultCurrent, ...]}``: the faults that each
+        upstream device must clear in time for a line or load, as they flow
+        at the device. {} without results or devices.
+
+        * A device of the same circuit must clear its Ik min, the lowest
+          fault in the zone it protects.
+        * The zone of a device beyond a transformer does not reach the
+          element. The faults at the element's own nodes are used: the lowest
+          L-L and the lowest L-G fault, as the device sees a different share
+          of each."""
+        earthing = getattr(self.network, 'earthing', None)
         if not self.node_results:
-            return None
+            return {}
+        # Step 1: the lowest faults at the element's own nodes
         element = self.network.base_elements[ekey]
         if element.code in constants.LINE_ELEMENT_CODES:
             nodes = self.topology.sides(ekey).load
         else:
             nodes = set(self.network.element_nodes(ekey))
-        vn_element = self._node_value(nodes, 'vn_kv')
-        # Step 1: no fault result at the element itself (no source there):
-        # no value, the check cannot be made
-        own = [self.node_ik_min(gnode) for gnode in nodes]
-        own = [v for v in own if v is not None]
+        vn_kv = self._node_value(nodes, 'vn_kv')
+        own = dict()
+        for gnode in nodes:
+            for phases, i_ka in self.node_min_faults(gnode).items():
+                own[phases] = min(i_ka, own.get(phases, i_ka))
+        # No fault result here (no source): the check cannot be made
         if not own:
-            return None
-        # Step 2: Ik min of each upstream device
-        values = []
-        for dkey, device in self.topology.devices_above(ekey, CLEARING).items():
-            vn_device = _value(device.res_fields, 'vn_kv')
-            if vn_device and vn_element and abs(vn_device/vn_element - 1) < 1e-6:
-                values.append(self.ik_min(dkey))
+            return {}
+        # Fault onto a return conductor connected at the source end only
+        onto_conductor = (getattr(earthing, 'line_faults', None) or {}).get(ekey)
+        if onto_conductor is not None:
+            own[LINE_EARTH] = min(onto_conductor[1], own.get(LINE_EARTH, onto_conductor[1]))
+        # Step 2: the devices beyond a transformer
+        results, same_circuit = dict(), []
+        for dkey in self.topology.devices_above(ekey, CLEARING):
+            seen = [carried_to(self.topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
+                    for phases, i_ka in own.items()]
+            vn_device = _value(self.network.base_elements[dkey].res_fields, 'vn_kv')
+            other_voltage = not vn_device or not vn_kv or abs(vn_device/vn_kv - 1) >= 1e-6
+            if other_voltage or any(fault.transformed for fault in seen):
+                results[dkey] = seen
             else:
-                values.append(min(own))
-        if not values or any(v is None for v in values):
-            return None
-        return min(values)
+                same_circuit.append(dkey)
+        # Step 3: the devices of the same circuit, all for the lowest Ik min
+        if same_circuit:
+            values = [self.ik_min(dkey) for dkey in same_circuit]
+            if None in values:
+                return {}
+            if onto_conductor is not None:
+                values.append(onto_conductor[1])
+            for dkey in same_circuit:
+                results[dkey] = [FaultCurrent(min(values), vn_kv)]
+        return results
 
     def disconnection_time(self, ekey):
         """``(t_s or None, basis)`` of a line or load: how long its upstream
-        devices take to clear the fault current of the disconnection rules
-        (the device's Ik min, or the lower fault onto a return conductor
-        connected at the source end only), or None where those rules do not
+        devices take to clear the faults of the disconnection rules
+        (:meth:`disconnection_faults`), or None where those rules do not
         apply (no results, IT second fault).
 
         All upstream devices must trip, so the slowest upper-curve time
         counts, as in the rules."""
-        # Step 1: the fault current, as the disconnection rules take it
+        # Step 1: the faults, as the disconnection rules take them
         earthing = getattr(self.network, 'earthing', None)
         if not self.node_results or earthing is None:
             return None
@@ -648,24 +678,43 @@ class ProtectionData:
         devices = self.topology.devices_above(ekey, CLEARING)
         if not devices:
             return None, 'No protective device upstream'
-        i_ka = self.disconnection_ik_min(ekey)
-        if ekey in earthing.line_faults and i_ka is not None:
-            i_ka = min(i_ka, earthing.line_faults[ekey][1])
+        faults = self.disconnection_faults(ekey)
+        i_ka = min((fault.i_ka for seen in faults.values() for fault in seen), default=None)
         if not i_ka:
             return None, 'No fault current found for the check'
-        # Step 2: the clearing time of each device at that current, referred
-        # to the device's own voltage
-        element = self.network.base_elements[ekey]
-        nodes = self.topology.sides(ekey).load if element.code in constants.LINE_ELEMENT_CODES \
-            else set(self.network.element_nodes(ekey))
-        vn_kv = self._node_value(nodes, 'vn_kv')
+        # Step 2: how long the devices take to clear them
+        duty = clearing_time(devices, faults)
         fault = 'Ik min %.3f kA' % i_ka
-        duty = clearing_time(devices, FaultCurrent(i_ka, vn_kv))
+        if duty.fault.transformed:
+            # Beyond a transformer: say which fault decides, and what the
+            # device sees of it
+            device = next(device for device in devices.values() if device.fields['ref']['value'] == duty.ref)
+            fault = '%s fault %.3f kA (%.3f kA at %s)' % ('L-G' if duty.fault.earth_fault else 'L-L', duty.fault.i_ka,
+                                                          duty.fault.seen_by(device)/1000, duty.ref)
         if duty.outcome == CLEARED:
             return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
         if duty.outcome == NO_CURVE:
             return None, '%s: no tripping curve for %s' % (fault, duty.ref)
         return None, '%s: below the curve of %s, not disconnected' % (fault, duty.ref)
+
+    def trip_check(self, ekey, device_key):
+        """``(Ia, If)`` in A of the disconnection rules: the current that
+        makes the device trip within the time limit of the element, and the
+        fault it must clear. Of several faults the one closest to not being
+        cleared. ``(None, None)`` where the check cannot be made."""
+        limit = _value(self.network.base_elements[ekey].res_fields, 'disc_time_limit')
+        device = self.network.base_elements[device_key]
+        pairs = []
+        for fault in self.disconnection_faults(ekey).get(device_key, ()):
+            model = fault.curve_of(device)
+            try:
+                i_a = max(model.get_current(limit))
+            except (AttributeError, TypeError, ValueError):
+                return None, None
+            pairs.append((i_a, fault.seen_by(device)))
+        if not pairs:
+            return None, None
+        return max(pairs, key=lambda pair: pair[0]/pair[1] if pair[1] else math.inf)
 
     # Step 5: results
 
@@ -743,8 +792,6 @@ class ProtectionView:
     def get(self, name):
         if self.data is None:
             return None
-        if name == 'ik_min_ka':
-            return self.data.disconnection_ik_min(self.ekey)
         values = self.data.let_through(self.ekey)
         return VIEW_VALUES[name](values) if values else None
 
@@ -759,10 +806,46 @@ VIEW_VALUES = {
     'lt_i2t_pe': lambda v: v.get('i2t_pe'),
     # Bus trunking cut-off peak (A)
     'ip_cut': lambda v: v.get('ip_cut'),
-    # Ik min (kA) of the upstream device for the disconnection time check
-    # (worked out by ProtectionView.get)
-    'ik_min_ka': None,
 }
+
+
+class DeviceView:
+    """What one device above an element sees of the element's faults, read in
+    rule expressions as ``d`` (``clearing_device`` arguments)."""
+
+    def __init__(self, data, ekey, device_key):
+        self.data = data
+        self.ekey = ekey
+        self.device_key = device_key
+        self.device = data.network.base_elements[device_key]
+
+    def get(self, name):
+        return DEVICE_VALUES[name](self)
+
+    def second_fault(self):
+        return self.data.network.earthing.second_fault_at(self.ekey, self.device_key)
+
+
+DEVICE_VALUES = {
+    # L-G fault: the curve that clears it, and the largest phase current at
+    # the device as a part of the referred fault current (below 1 beyond a
+    # transformer that passes no earth fault current)
+    'lg_model': lambda v: v.data.earth_fault_at(v.ekey, v.device_key).curve_of(v.device),
+    'lg_share': lambda v: v.data.earth_fault_at(v.ekey, v.device_key).share,
+    # Disconnection rules: trip current at the time limit, and the fault (A)
+    'trip_a': lambda v: v.data.trip_check(v.ekey, v.device_key)[0],
+    'fault_a': lambda v: v.data.trip_check(v.ekey, v.device_key)[1],
+    # IT second fault, as for L-G
+    'second_fault_model': lambda v: v.second_fault().curve_of(v.device),
+    'second_fault_share': lambda v: v.second_fault().share,
+}
+
+
+def device_view_attribute(obj, name):
+    """Attribute resolver of :class:`DeviceView` for rule expressions"""
+    if name in DEVICE_VALUES:
+        return obj.get(name)
+    raise ExpressionError('Unknown device value %r' % name)
 
 
 def protection_view_attribute(obj, name):

@@ -31,7 +31,7 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
 from . import selectivity
-from .protectionduty import device_model, refer
+from .protectionduty import refer
 from .topology import CLEARING
 from .ruleinfo import RuleInfo, group_enabled, rule_message
 # Get logger object
@@ -86,23 +86,17 @@ def protection_attribute(obj, name):
         return getattr(obj, name)
     raise ExpressionNotAllowed('Protection model attribute %r is not allowed' % name)
 
-def rules_element_attribute(obj, name):
-    """Attribute resolver of :class:`Element` for rule expressions: element
-    variables, plus ``fault_protection_model``, the curve a device uses for
-    earth faults (its earth-fault curve, else its line curve)"""
-    if name == 'fault_protection_model':
-        return device_model(obj)
-    return element_attribute(obj, name)
-
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
-# let-through values (``p``, ADR 0059), the protection model queries, and
+# let-through values (``p``, ADR 0059), what a device above sees of the
+# element's faults (``d``, in clearing_device arguments), the protection model queries, and
 # ``refer(current, from_kv, to_kv)`` for a current at another voltage
 RULES_POLICY = FIELD_POLICY.extend(
     functions={'refer': refer},
-    attributes={Element: rules_element_attribute,
+    attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
+                selectivity.DeviceView: selectivity.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 selectivity.ProtectionView: selectivity.protection_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
@@ -154,43 +148,43 @@ electrical_rules = {
 # largest fault in under 0.1 s (ADR 0059): the curve check up to the current
 # where its curve reaches 0.1 s, and below that its let-through I²t at the
 # largest fault against k²S² (Icw² x 1 s for bus trunking)
+# A device beyond a transformer sees only a share of an L-G fault
+# (d.lg_share), so its curve is then also checked shifted right for that fault
 'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
                     "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
-                    "scale=refer(1, arg2[2], arg3[1])) and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
+                    "scale=refer(1, arg2[2], arg3[1])) "
+                    "and (arg2[3] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', "
+                    "i_max=arg3[2], scale=refer(1, arg2[2], arg3[1])/arg2[3])) "
+                    "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
-                    ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv, d.lg_share'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
+                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
 # In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
-# The fault current is Ik min of the upstream device (p.ik_min_ka, ADR 0059
-# addendum A2): the lowest fault in the circuit it protects, L-L or L-G as
-# the earthing allows. A return conductor connected at the source end only
-# is not joined at the far node: the earth fault of the line is then the
-# fault onto that conductor, where it is lower (ADR 0046).
-# The device's trip current Ia is referred to the circuit's voltage with
-# vn_device/vn_node (a device on the HV side of a transformer sees the LV
-# fault current times vn_node/vn_device, C69)
-DISC_LINE: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < "
-                    "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
+# The fault is Ik min of the upstream device (ADR 0059 addendum A2): the
+# lowest fault in the circuit it protects, L-L or L-G as the earthing allows,
+# or the fault onto a return conductor connected at the source end only,
+# where it is lower (ADR 0046). A device beyond a transformer sees the fault
+# at its own voltage (C69) and through the vector group (C21). Both currents
+# are worked out by ProtectionData.trip_check.
+DISC_LINE: ("arg1[0] < arg1[1]",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('self', 'e.r.disc_time_limit')),
+                    ('clearing_device', 'd.trip_a, d.fault_a')),
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
 # let-through I²t is tested against k²S² of the CPE instead of the
 # clearing time
-CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0] "
+CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0] "
                     "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 > arg2[0]",
+CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
                     # Minimum earth fault current at the far end: longest clearing time
                     # (IEC 60364-5-54 543.1.2)
                     ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
@@ -213,25 +207,26 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])))**0.5 >
                     ('self', 'e.r.loading_percent_max')),
 # Transformer protection: the HV device must clear before the damage curve
 # for both fault types. A three phase fault is referred by the voltage ratio;
-# for an LV line to earth fault the HV device sees only the
-# earth_fault_factor share (1/sqrt(3) for Dyn), so its curve shifts right
-# by 1/factor (backlog C10).
+# for an LV line to earth fault the HV device sees only a share (d.lg_share,
+# 1/sqrt(3) for Dyn), so its curve shifts right by 1/share (backlog C10).
 'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg1[1])) and "
-                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg1[2]))",
+                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg2[2]))",
                     (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv, e.earth_fault_factor'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
+                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
                     ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
 'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=refer(1, arg2[1], arg1[1]))", 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),
                     ('clearing_device', 'e.line_protection_model, e.r.vn_kv')),
 # MOTORS
-'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1]))", 
+'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1])) "
+                    "and (arg2[2] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1, curve='upper', direction='right', "
+                    "i_max=arg3[2], scale=refer(1, arg2[1], arg3[1])/arg2[2]))",
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
+                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
 'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=refer(1, arg2[1], arg3))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log'),
@@ -254,12 +249,10 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('self', 'e.r.sel_result')),
 # LOADS
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-DISC_LOAD: ("refer(max(arg1[0].get_current(arg3)), arg1[1], arg2) < p.ik_min_ka*1000",
+DISC_LOAD: ("arg1[0] < arg1[1]",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('self', 'e.r.disc_time_limit')),
+                    ('clearing_device', 'd.trip_a, d.fault_a')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream_node', 'e.r.delv_perc_max')),
@@ -426,9 +419,12 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
                             arg_element_dict = network.get_downstream_node_of_element(eid)
                         if arg_element_dict:
                             args_eval_sub = []
-                            for arg_element in arg_element_dict.values():
+                            for arg_key, arg_element in arg_element_dict.items():
                                 e = Element(arg_element)
-                                args_eval_sub.append(eval_(expr, {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}))
+                                variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
+                                if arg[0] == 'clearing_device':
+                                    variables['d'] = selectivity.DeviceView(protection_data, eid, arg_key)
+                                args_eval_sub.append(eval_(expr, variables))
                             args_eval.append(args_eval_sub)
                         else:
                             if match_type in ('all', 'any'):

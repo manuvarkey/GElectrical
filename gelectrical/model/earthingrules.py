@@ -179,10 +179,11 @@ E22: ('max(arg1[0], arg1[1]) <= arg1[2]',
       ('self', 'g.stress_e22')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
-# Ia is referred to the fault's voltage with vn_device/vn_fault (C69)
-E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2]) < arg2[0]',
+# Ia is referred to the fault's voltage with vn_device/vn_fault (C69) and to
+# the share of the current the device sees through a transformer (C21)
+E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2])/arg1[2] < arg2[0]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
-      ('clearing_device', 'e.fault_protection_model, e.r.vn_kv'),
+      ('clearing_device', 'd.second_fault_model, e.r.vn_kv, d.second_fault_share'),
       ('self', 'g.second_fault_i_a, e.r.disc_time_limit, g.second_fault_vn_kv')),
 E18: ('arg1[0]*arg1[1] <= arg1[2]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
@@ -517,7 +518,8 @@ def _second_fault_operating_a(data, ekey, view):
     has none, or there is no device)"""
     devices = data.network.topology.devices_above(ekey, CLEARING)
     limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
-    currents = [operating_current(device, view.get('second_fault_vn_kv'), limit) for device in devices.values()]
+    currents = [operating_current(device, data.earthing.second_fault_at(ekey, key), limit)
+                for key, device in devices.items()]
     if not currents or None in currents:
         return None
     return max(currents)

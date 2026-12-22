@@ -204,6 +204,20 @@ def test_the_curve_of_a_device_is_read_each_time():
     assert set(model.topology.devices_above(k['X1'])) == {k['Q1'], k['Q2']}
 
 
+# Transformers on the way to a device (ADR 0065 D2)
+
+def test_transformers_between_a_fault_and_a_device():
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer', [2, 3]),
+                     ('T2', 'transformer', [3, 4]), ('T3', 'transformer', [3, 4]),
+                     ('Q2', 'circuitbreaker', [4, 5]), ('X1', 'load', [5]))
+    between = net.model.topology.transformers_between
+    # Nearest first; T2 and T3 in parallel give a way each
+    assert between(5, k['Q1']) == {(k['T2'], k['T1']), (k['T3'], k['T1'])}
+    assert between(3, k['Q1']) == {(k['T1'],)}
+    assert between(5, k['Q2']) == {()}     # above, with no transformer between
+    assert between(1, k['Q2']) == set()    # not above
+
+
 # The device that clears a fault (ADR 0065 D1)
 
 def clearing(net, keys, ref):
