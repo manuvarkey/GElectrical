@@ -16,6 +16,7 @@ from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.faultzones import FaultZones
+from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.protectionduty import largest, node_faults
 from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
@@ -350,8 +351,8 @@ def test_line_let_through_from_the_upstream_device():
     # Q2 lets through 1e4 x (I/1 kA) A2s: 60,000 A2s at 6 kA (3ph), 48,000 at 4.8 kA (L-G)
     net, k, nodes = _radial_mcbs(down_block=block(charts=[
         {'in_a': [16], 'un_kv': [0.38, 0.415], 'i2t': [[1, 1e4], [10, 1e5]], 'ipk': []}]))
-    data = ProtectionData(net.model, nodes)
-    values = data.let_through(k['W2'])
+    data = LetThrough(net.model, nodes)
+    values = data.values(k['W2'])
     assert values['i2t_3ph'] == pytest.approx(60000)
     assert values['i2t_1ph'] == pytest.approx(48000)
     w2 = net.model.base_elements[k['W2']]
@@ -360,8 +361,8 @@ def test_line_let_through_from_the_upstream_device():
     view = data.view(k['W2'])
     assert view.get('lt_i2t') == pytest.approx(60000)
     # W1 is fed by Q1, a breaker without data: curves alone
-    assert data.let_through(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
-    data.write_results()
+    assert data.values(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
+    ProtectionData(net.model, nodes).write_results()
     assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
     assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'
 
@@ -435,8 +436,7 @@ def test_bus_trunking_rule_uses_the_cut_off_peak():
     caption = 'Bus trunking peak withstand current > Peak fault current'
     _passed, failed = _rules_on(net, nodes, [caption])
     assert k['W3'] not in failed.get(caption, set())
-    data = ProtectionData(net.model, nodes)
-    assert data.let_through(k['W3'])['ip_cut'] == pytest.approx(3600)
+    assert LetThrough(net.model, nodes).values(k['W3'])['ip_cut'] == pytest.approx(3600)
     # Without data the prospective peak fails it
     net2, k2, nodes2 = _radial_mcbs()
     bus2 = new('element_line_bus', ref='W3')
@@ -461,7 +461,7 @@ def test_cpe_rule_uses_the_let_through_when_cleared_in_under_0_1_s(i2t_at_1ka, f
     _passed, failed = _rules_on(net, nodes, [caption])
     assert (k['W2'] in failed.get(caption, set())) == fails
     k2s2_pe = (w2.fields['cpe_sc_current_rating']['value']*1000)**2
-    assert ProtectionData(net.model, nodes).view(k['W2']).get('lt_i2t_pe') == pytest.approx(4.8*i2t_at_1ka)
+    assert LetThrough(net.model, nodes).view(k['W2']).get('lt_i2t_pe') == pytest.approx(4.8*i2t_at_1ka)
     assert (4.8*i2t_at_1ka > k2s2_pe) == fails
 
 

@@ -43,13 +43,12 @@ from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
 from .faultzones import FaultZones
+from .letthrough import LetThrough
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, NO_TRIP_TIME, FaultCurrent, carried_to, clearing_time,
-                             device_model, fault_of, largest, node_faults, refer, result_value)
-from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
+                             curve_clearing_time, earth_fault_at, fault_of, largest, node_faults, refer, result_value)
+from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC, device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
-# Curves that overlap at this time or longer: the pair is not selective
-CURVE_TIME_LIMIT = 0.1
 # A breaker whose lower curve reaches this time or less trips instantaneously
 INSTANTANEOUS_TIME = 0.05
 # The overlap of the curves may start this much below the instantaneous trip
@@ -124,12 +123,6 @@ def _tripping_time(model, current):
     return None if t is None or t >= NO_TRIP_TIME else t
 
 
-def _clearing_time(model, current):
-    """Upper curve time at ``current``; None where the device does not trip"""
-    t = model.clearing_time(current)
-    return None if t is None or t >= NO_TRIP_TIME else t
-
-
 def _first_failure(holds, i_lo, i_hi):
     """Current at which ``holds(current)`` first stops holding, searched from
     ``i_lo`` to ``i_hi`` on a log scale. Returns the last current found to
@@ -178,7 +171,7 @@ def curves_apart(down, up, ratio, current):
     t_up = _tripping_time(up.model, current*ratio)
     if t_up is None:
         return True
-    t_down = _clearing_time(down.model, current)
+    t_down = curve_clearing_time(down.model, current)
     return t_down is not None and t_down < t_up
 
 
@@ -305,6 +298,7 @@ class ProtectionData:
         self.node_results = node_results or {}
         self.cache = dict()
         self.fault_zones = FaultZones(network, self.node_results, earthing)
+        self.lines = LetThrough(network, self.node_results)
 
     @classmethod
     def from_node_elements(cls, network, earthing=None, it_faults=None):
@@ -331,16 +325,6 @@ class ProtectionData:
         isc = element.fields.get('Isc', {}).get('value') or 0
         return Device(getattr(element, 'line_protection_model', None), sc,
                       element.code == 'element_fuse', isc*1000)
-
-    def earth_fault_at(self, ekey, device_key):
-        """An L-G fault of a circuit as it flows at a device above it. Only
-        its share in the phases and the curve it is cleared by are of use:
-        the current is left at 0."""
-        key = ('lg', ekey, device_key)
-        if key not in self.cache:
-            self.cache[key] = carried_to(self.topology, FaultCurrent(0, None),
-                                         self.topology.fault_nodes(ekey), device_key)
-        return self.cache[key]
 
     # Step 2: selectivity
 
@@ -371,7 +355,7 @@ class ProtectionData:
             up = self._device(up_element)
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
-            share = self.earth_fault_at(ekey, up_key).share
+            share = earth_fault_at(self.topology, ekey, up_key).share
             if abs(ratio - 1) < 1e-9 and share == 1:
                 cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
             else:
@@ -385,80 +369,6 @@ class ProtectionData:
                         result.upstream = up_key
                     results.append(result)
         return combine(results)
-
-    # Step 3: let-through at the start of a line
-
-    def let_through(self, ekey):
-        """Let-through values of a line (dict) from its one upstream device,
-        or None where the curves alone are used"""
-        key = ('lt', ekey)
-        # Without fault currents (no analysis) the curves alone are used
-        if not self.node_results:
-            return None
-        if key not in self.cache:
-            self.cache[key] = self._let_through(ekey)
-        return self.cache[key]
-
-    def _let_through(self, ekey):
-        element = self.network.base_elements[ekey]
-        if element.code not in constants.LINE_ELEMENT_CODES:
-            return None
-        # The same device as the line protection rule: the nearest one that
-        # clears a fault, even without a curve (then no let-through)
-        devices = list(self.topology.devices_above(ekey, CLEARING).values())
-        # With devices in parallel the share of each is not known: curves
-        if len(devices) != 1:
-            return None
-        device = devices[0]
-        up_nodes = node_faults(self.node_results, self.topology.sides(ekey).source)
-        vn_line = largest(node.vn_kv for node in up_nodes)
-        vn_device = result_value(device.res_fields, 'vn_kv')
-        # Let-through is not referred across a transformer
-        across = self.earth_fault_at(ekey, next(iter(self.topology.devices_above(ekey, CLEARING)))).transformed
-        if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
-            return None
-        sc = device_sc_data(device, vn_device)
-        model = getattr(device, 'line_protection_model', None)
-        if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
-            return None
-        ik3 = largest(node.ik3_max for node in up_nodes) or 0
-        ik1 = largest(node.ik1_max for node in up_nodes) or 0
-        ip3 = largest(node.ip3_max for node in up_nodes)
-        parallel = element.fields.get('parallel', {}).get('value') or 1
-        out = {'note': sc.note}
-
-        # Phase conductors: the largest fault, cleared in under 0.1 s
-        ik = max(ik3, ik1)
-        t = _clearing_time(model, ik*1000) if ik > 0 else None
-        # The curve check stays in force down to 0.1 s: up to the current at
-        # which the clearing curve reaches 0.1 s
-        currents = model.get_current(CURVE_TIME_LIMIT)
-        # (every let-through value limited to the prospective value)
-        if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik) is not None and currents:
-            out['i2t_phase'] = sc.i2t_limited(ik)
-            out['i2t_3ph'] = sc.i2t_limited(ik3) if ik3 > 0 else None
-            out['i2t_1ph'] = sc.i2t_limited(ik1) if ik1 > 0 else None
-            rating = element.fields['phase_sc_current_rating']['value']*1000*parallel
-            out['k2s2_phase'] = rating**2
-            out['curve_i_max'] = max(currents)
-
-        # Protective conductor: the largest L-G fault, cleared in under 0.1 s
-        # by the curve the device uses for earth faults
-        fault_model = device_model(device)
-        t = _clearing_time(fault_model, ik1*1000) if ik1 > 0 and fault_model is not None else None
-        if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik1) is not None:
-            out['i2t_pe'] = sc.i2t_limited(ik1)
-            out['i2t_1ph'] = out['i2t_pe']
-            rating = element.fields['cpe_sc_current_rating']['value']*1000*parallel
-            out['k2s2_pe'] = rating**2
-
-        # Bus trunking: cut-off peak, never above the prospective peak (ip of
-        # the node, which is kappa x sqrt 2 x Ik)
-        if element.code == 'element_line_bus' and sc.has_ipk and ik3 > 0:
-            ipk = sc.ipk_limited(ik3, largest(node.kappa for node in up_nodes))
-            if ipk is not None:
-                out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
-        return out if len(out) > 1 else None
 
     def disconnection_faults(self, ekey):
         """``{device ekey: [FaultCurrent, ...]}``: the faults that each
@@ -603,7 +513,7 @@ class ProtectionData:
                     element.res_fields['disc_time_from'] = get_field_dict(
                         'str', 'Disconnection time from', '', basis, tooltip=TOOLTIP_DISC_TIME_FROM)
             if element.code in constants.LINE_ELEMENT_CODES:
-                values = self.let_through(ekey)
+                values = self.lines.values(ekey)
                 if values is None:
                     continue
                 res = element.res_fields
@@ -628,39 +538,8 @@ class ProtectionData:
                     res['lt_note'] = get_field_dict('str', 'Let-through chart', '', values['note'],
                                                     tooltip=TOOLTIP_LT_NOTE)
 
-    def view(self, ekey):
-        return ProtectionView(self, ekey)
 
-
-# Rule expressions (``p``)
-
-class ProtectionView:
-    """Let-through values of one element, read in rule expressions as ``p``.
-    A value is None where the curves alone are used."""
-
-    def __init__(self, data, ekey):
-        self.data = data
-        self.ekey = ekey
-
-    def get(self, name):
-        if self.data is None:
-            return None
-        values = self.data.let_through(self.ekey)
-        return VIEW_VALUES[name](values) if values else None
-
-
-VIEW_VALUES = {
-    # Phase conductors: let-through at the largest fault, its limit, and the
-    # current up to which the curve check stays in force
-    'lt_i2t': lambda v: v.get('i2t_phase'),
-    'lt_k2s2': lambda v: v.get('k2s2_phase') if v.get('i2t_phase') is not None else None,
-    'lt_curve_i_max': lambda v: v.get('curve_i_max') if v.get('i2t_phase') is not None else None,
-    # Protective conductor
-    'lt_i2t_pe': lambda v: v.get('i2t_pe'),
-    # Bus trunking cut-off peak (A)
-    'ip_cut': lambda v: v.get('ip_cut'),
-}
-
+# Rule expressions (``d``)
 
 class DeviceView:
     """What one device above an element sees of the element's faults, read in
@@ -683,8 +562,8 @@ DEVICE_VALUES = {
     # L-G fault: the curve that clears it, and the largest phase current at
     # the device as a part of the referred fault current (below 1 beyond a
     # transformer that passes no earth fault current)
-    'lg_model': lambda v: v.data.earth_fault_at(v.ekey, v.device_key).curve_of(v.device),
-    'lg_share': lambda v: v.data.earth_fault_at(v.ekey, v.device_key).share,
+    'lg_model': lambda v: earth_fault_at(v.data.topology, v.ekey, v.device_key).curve_of(v.device),
+    'lg_share': lambda v: earth_fault_at(v.data.topology, v.ekey, v.device_key).share,
     # Disconnection rules: trip current at the time limit, and the fault (A)
     'trip_a': lambda v: v.data.trip_check(v.ekey, v.device_key)[0],
     'fault_a': lambda v: v.data.trip_check(v.ekey, v.device_key)[1],
@@ -699,10 +578,3 @@ def device_view_attribute(obj, name):
     if name in DEVICE_VALUES:
         return obj.get(name)
     raise ExpressionError('Unknown device value %r' % name)
-
-
-def protection_view_attribute(obj, name):
-    """Attribute resolver of :class:`ProtectionView` for rule expressions"""
-    if name in VIEW_VALUES:
-        return obj.get(name)
-    raise ExpressionError('Unknown protection value %r' % name)

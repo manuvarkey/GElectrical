@@ -30,6 +30,7 @@ from ..core.expressions import ExpressionError, ExpressionNotAllowed, compile_ex
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
+from . import letthrough
 from . import selectivity
 from .protectionduty import refer
 from .topology import CLEARING
@@ -98,7 +99,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 ProtectionModel: protection_attribute,
                 selectivity.DeviceView: selectivity.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
-                selectivity.ProtectionView: selectivity.protection_view_attribute},
+                letthrough.LetThroughView: letthrough.let_through_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
 
 # Rule captions used in more than one place. The rule ID and the standard
@@ -349,7 +350,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
 
     Every expression can also read ``g``, the earthing values of the element
     being checked (see ``earthingrules.EarthingView``), and ``p``, its
-    let-through values (see ``selectivity.ProtectionView``).
+    let-through values (see ``letthrough.LetThroughView``).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -482,7 +483,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
 
     for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
-        p = protection_data.view(eid)
+        p = protection_data.lines.view(eid)
         for rule_caption, rule in rules.items():
             try:
                 passed = check_rule(rule, eid, element, g, p)
