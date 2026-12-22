@@ -9,6 +9,7 @@ import pytest
 
 from gelectrical import analysis, persistence, undo
 from gelectrical.model.project import ProjectModel
+from gelectrical.model.protectionduty import NodeFaults, largest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODEL = os.path.join(ROOT, 'gelectrical', 'model')
@@ -63,3 +64,20 @@ def test_the_rules_check_runs_without_an_analysis():
     messages = analysis.run_rules_check(project)
     assert messages['Electrical Rules Check - Failed']
     assert project.analysis.hv_faults.boards == [] and project.analysis.it_faults.second == {}
+
+
+def test_node_faults_read_the_results_as_they_are():
+    results = {'vn_kv': {'value': 0.415}, 'ikss_ka_3ph_max': {'value': 10.0}, 'ipss_ka_3ph_max': {'value': 20.0},
+               'ikss_ka_1ph_max': {'value': 0.0}, 'ikss_ka_1ph_min': {'value': float('nan')}}
+    node = NodeFaults(results)
+    assert (node.vn_kv, node.ik3_max, node.ip3_max) == (0.415, 10.0, 20.0)
+    assert node.kappa == pytest.approx(2/2**0.5)
+    # 0 is a result (no return path); NaN and a missing result are not
+    assert node.ik1_max == 0
+    assert node.ik1_min is None and node.ik2_min is None and node.ik3_min is None
+    # A node without results
+    assert NodeFaults(None).vn_kv is None and NodeFaults({}).kappa is None
+    assert largest([None, 2, 0]) == 2 and largest([None]) is None and largest([]) is None
+    # A value added to the results later is seen
+    results['ikss_ka_1ph_min'] = {'value': 0.5}
+    assert node.ik1_min == 0.5

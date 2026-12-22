@@ -50,7 +50,8 @@ def test_hv_device_referred_to_the_lv_circuit(multisheet):
     devices = network.topology.nearest_above(refs['X1'], constants.PROTECTION_ELEMENT_CODES)
     (device,) = devices.values()
     vn_device = device.res_fields['vn_kv']['value']
-    vn_node = network.project.analysis.protection._node_value(set(network.element_nodes(refs['X1'])), 'vn_kv')
+    vn_node = max(model_node.vn_kv for model_node in
+                  network.project.analysis.protection._nodes(network.element_nodes(refs['X1'])))
     assert vn_device > 1 > vn_node
     # Ia at the 0.4 s limit, referred to 0.415 kV, is far above Ik min
     limit = load.res_fields['disc_time_limit']['value']

@@ -42,8 +42,8 @@ from typing import Optional
 from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
-from .protectionduty import (CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, NO_TRIP_TIME, FaultCurrent, carried_to,
-                             clearing_time, device_model, fault_of, refer)
+from .protectionduty import (CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, NO_TRIP_TIME, FaultCurrent, NodeFaults,
+                             carried_to, clearing_time, device_model, fault_of, largest, refer, result_value)
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
@@ -296,14 +296,6 @@ def combine(results):
 
 # Network values
 
-def _value(results, code):
-    field = results.get(code) if results else None
-    value = field.get('value') if isinstance(field, dict) else None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
-        return None
-    return value
-
-
 class ProtectionData:
     """Selectivity and let-through values of a network.
 
@@ -330,10 +322,12 @@ class ProtectionData:
 
     # Step 1: the nodes and devices of an element
 
-    def _node_value(self, gnodes, code):
-        values = [_value(self.node_results.get(gnode), code) for gnode in gnodes]
-        values = [v for v in values if v is not None]
-        return max(values) if values else None
+    def _node(self, gnode):
+        """:class:`NodeFaults` of a node"""
+        return NodeFaults(self.node_results.get(gnode))
+
+    def _nodes(self, gnodes):
+        return [self._node(gnode) for gnode in gnodes]
 
     @property
     def topology(self):
@@ -344,7 +338,7 @@ class ProtectionData:
         return getattr(self.earthing, 'frequency_hz', None) or 50
 
     def _device(self, element):
-        vn_kv = _value(element.res_fields, 'vn_kv')
+        vn_kv = result_value(element.res_fields, 'vn_kv')
         sc = device_sc_data(element, vn_kv, self.frequency_hz)
         isc = element.fields.get('Isc', {}).get('value') or 0
         return Device(getattr(element, 'line_protection_model', None), sc,
@@ -372,33 +366,22 @@ class ProtectionData:
             self.cache[key] = self._selectivity(ekey)
         return self.cache[key]
 
-    def _kappa(self, gnodes):
-        """Peak factor kappa = ip / (sqrt 2 x I"k3) of the three phase
-        maximum case at ``gnodes`` (the largest), or None"""
-        values = []
-        for gnode in gnodes:
-            results = self.node_results.get(gnode)
-            ip, ik = _value(results, 'ipss_ka_3ph_max'), _value(results, 'ikss_ka_3ph_max')
-            if ip and ik:
-                values.append(ip/(math.sqrt(2)*ik))
-        return max(values) if values else None
-
     def _selectivity(self, ekey):
         element = self.network.base_elements[ekey]
         # Step 1: Ik max at the terminals of the device, as three phase and
         # L-G parts (they are referred differently across a transformer)
-        terminals = set(self.network.element_nodes(ekey))
-        ik3 = self._node_value(terminals, 'ikss_ka_3ph_max')
-        ik1 = self._node_value(terminals, 'ikss_ka_1ph_max')
-        kappa = self._kappa(terminals)
-        vn_down = _value(element.res_fields, 'vn_kv')
+        terminals = self._nodes(set(self.network.element_nodes(ekey)))
+        ik3 = largest(node.ik3_max for node in terminals)
+        ik1 = largest(node.ik1_max for node in terminals)
+        kappa = largest(node.kappa for node in terminals)
+        vn_down = result_value(element.res_fields, 'vn_kv')
         if not ik3 and not ik1:
             return None
         down = self._device(element)
         results = []
         for up_key, up_element in sorted(self.topology.devices_above(ekey, LINE_CURVE).items()):
             up = self._device(up_element)
-            vn_up = _value(up_element.res_fields, 'vn_kv')
+            vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             share = self.earth_fault_at(ekey, up_key).share
             if abs(ratio - 1) < 1e-9 and share == 1:
@@ -439,9 +422,9 @@ class ProtectionData:
         if len(devices) != 1:
             return None
         device = devices[0]
-        up_nodes = self.topology.sides(ekey).source
-        vn_line = self._node_value(up_nodes, 'vn_kv')
-        vn_device = _value(device.res_fields, 'vn_kv')
+        up_nodes = self._nodes(self.topology.sides(ekey).source)
+        vn_line = largest(node.vn_kv for node in up_nodes)
+        vn_device = result_value(device.res_fields, 'vn_kv')
         # Let-through is not referred across a transformer
         across = self.earth_fault_at(ekey, next(iter(self.topology.devices_above(ekey, CLEARING)))).transformed
         if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
@@ -450,9 +433,9 @@ class ProtectionData:
         model = getattr(device, 'line_protection_model', None)
         if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
             return None
-        ik3 = self._node_value(up_nodes, 'ikss_ka_3ph_max') or 0
-        ik1 = self._node_value(up_nodes, 'ikss_ka_1ph_max') or 0
-        ip3 = self._node_value(up_nodes, 'ipss_ka_3ph_max')
+        ik3 = largest(node.ik3_max for node in up_nodes) or 0
+        ik1 = largest(node.ik1_max for node in up_nodes) or 0
+        ip3 = largest(node.ip3_max for node in up_nodes)
         parallel = element.fields.get('parallel', {}).get('value') or 1
         out = {'note': sc.note}
 
@@ -484,7 +467,7 @@ class ProtectionData:
         # Bus trunking: cut-off peak, never above the prospective peak (ip of
         # the node, which is kappa x sqrt 2 x Ik)
         if element.code == 'element_line_bus' and sc.has_ipk and ik3 > 0:
-            ipk = sc.ipk_limited(ik3, self._kappa(up_nodes))
+            ipk = sc.ipk_limited(ik3, largest(node.kappa for node in up_nodes))
             if ipk is not None:
                 out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
         return out if len(out) > 1 else None
@@ -494,10 +477,8 @@ class ProtectionData:
     def ik_max(self, ekey):
         """Ik max (kA) of a protection device: the largest three phase or L-G
         maximum fault at its terminals, or None"""
-        terminals = set(self.network.element_nodes(ekey))
-        values = [self._node_value(terminals, code) for code in ('ikss_ka_3ph_max', 'ikss_ka_1ph_max')]
-        values = [v for v in values if v is not None]
-        return max(values) if values else None
+        terminals = self._nodes(set(self.network.element_nodes(ekey)))
+        return largest(value for node in terminals for value in (node.ik3_max, node.ik1_max))
 
     def _zone_of(self):
         """``{gnode: frozenset of the nodes of its zone}``. The network is
@@ -547,7 +528,7 @@ class ProtectionData:
             return True
         if gnode in self._three_wire_nodes():
             return True
-        vn_kv = _value(self.node_results.get(gnode), 'vn_kv')
+        vn_kv = self._node(gnode).vn_kv
         if earthing is not None and vn_kv and vn_kv > constants.LV_LIMIT_KV and gnode in earthing.node_zone:
             anchors = earthing.zones[earthing.node_zone[gnode]]['anchors']
             neutrals = [self._source_neutral(anchor) for anchor in anchors]
@@ -576,12 +557,11 @@ class ProtectionData:
         end only, the fault onto that conductor). A 0 is kept: an L-G fault
         with no return path is not cleared. A missing result (a node without
         a source) is left out."""
-        results = self.node_results.get(gnode)
-        values = {LINE_LINE: _value(results, 'ikss_ka_2ph_min')}
+        node = self._node(gnode)
+        values = {LINE_LINE: node.ik2_min}
         if not self._ll_only(gnode):
             line_faults = self._line_fault_nodes()
-            values[LINE_EARTH] = (line_faults[gnode] if gnode in line_faults
-                                  else _value(results, 'ikss_ka_1ph_min'))
+            values[LINE_EARTH] = line_faults[gnode] if gnode in line_faults else node.ik1_min
         return {phases: v for phases, v in values.items() if v is not None and v >= 0}
 
     def node_ik_min(self, gnode):
@@ -626,7 +606,7 @@ class ProtectionData:
             nodes = self.topology.sides(ekey).load
         else:
             nodes = set(self.network.element_nodes(ekey))
-        vn_kv = self._node_value(nodes, 'vn_kv')
+        vn_kv = largest(node.vn_kv for node in self._nodes(nodes))
         own = dict()
         for gnode in nodes:
             for phases, i_ka in self.node_min_faults(gnode).items():
@@ -643,7 +623,7 @@ class ProtectionData:
         for dkey in self.topology.devices_above(ekey, CLEARING):
             seen = [carried_to(self.topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
                     for phases, i_ka in own.items()]
-            vn_device = _value(self.network.base_elements[dkey].res_fields, 'vn_kv')
+            vn_device = result_value(self.network.base_elements[dkey].res_fields, 'vn_kv')
             other_voltage = not vn_device or not vn_kv or abs(vn_device/vn_kv - 1) >= 1e-6
             if other_voltage or any(fault.transformed for fault in seen):
                 results[dkey] = seen
@@ -701,7 +681,7 @@ class ProtectionData:
         makes the device trip within the time limit of the element, and the
         fault it must clear. Of several faults the one closest to not being
         cleared. ``(None, None)`` where the check cannot be made."""
-        limit = _value(self.network.base_elements[ekey].res_fields, 'disc_time_limit')
+        limit = result_value(self.network.base_elements[ekey].res_fields, 'disc_time_limit')
         device = self.network.base_elements[device_key]
         pairs = []
         for fault in self.disconnection_faults(ekey).get(device_key, ()):

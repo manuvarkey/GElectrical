@@ -15,6 +15,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
+from gelectrical.model.protectionduty import largest
 from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
@@ -820,8 +821,8 @@ def test_kappa_of_the_node_result():
     # kappa = ip / (sqrt 2 x I"k3): the nodes of _radial_mcbs have ip = 2 x Ik
     net, k, nodes = _radial_mcbs()
     data = ProtectionData(net.model, nodes)
-    assert data._kappa({4, 5}) == pytest.approx(2/math.sqrt(2))
-    assert data._kappa({99}) is None
+    assert largest(node.kappa for node in data._nodes({4, 5})) == pytest.approx(2/math.sqrt(2))
+    assert largest(node.kappa for node in data._nodes({99})) is None
     # Above Ii the prospective peak is above sqrt 2 x Ii (kappa >= 1), so the
     # limit never moves Is of the peak method: only a cut-off chart does
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'ipk': [[1, 2.5], [10, 25]]}]), 16, 0.415)

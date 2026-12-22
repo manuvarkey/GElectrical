@@ -41,6 +41,7 @@ from . import earthingresults
 from .earthing import EarthingModel
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
+from .protectionduty import NodeFaults
 from .selectivity import ProtectionData
 
 
@@ -72,8 +73,7 @@ class AnalysisContext:
         run_results = powermodel.node_results if powermodel is not None else {}
 
         def node_voltage(gnode):
-            field = run_results.get(gnode, {}).get('vn_kv')
-            return field['value'] if field else None
+            return NodeFaults(run_results.get(gnode)).vn_kv
 
         earthing = EarthingModel(network, project_fields, node_voltage)
         earthing.apply_short_circuit(powermodel)

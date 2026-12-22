@@ -38,7 +38,7 @@ import math
 
 from ..core import constants
 from . import returnpath
-from .protectionduty import LINE_EARTH, LINE_LINE, carried_to, fault_of
+from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, carried_to, fault_of
 
 
 class ItFaults:
@@ -156,9 +156,8 @@ class ItFaults:
                 continue
             u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
             i_ka = c_min*u_kv/(2*z_s)
-            i_sym = powermodel.node_results.get(node, {}).get('ikss_ka_3ph_min')
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
-                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None,
+                             'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(powermodel.node_results.get(node)).ik3_min,
                              'by_neutral': node in neutral_distributed}
         return results
 
