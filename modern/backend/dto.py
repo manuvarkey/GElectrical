@@ -178,7 +178,10 @@ def result_fields(res_fields):
 
 
 # Severity of the rules check message groups (rulescheck.get_message_data_struct)
-RULE_SEVERITIES = ((' - Failed', 'error'), (' - Warnings', 'warning'), (' - Passed', 'success'))
+# Not checked (missing data, ADR 0065 D3) is neutral information: it is neither
+# a failure nor a pass, so the engineer sees it apart from both.
+RULE_SEVERITIES = ((' - Failed', 'error'), (' - Warnings', 'warning'), (' - Not checked', 'info'),
+                   (' - Passed', 'success'))
 
 
 def message_list(results, key_to_uid, node_key, node_elements=None):
@@ -193,8 +196,9 @@ def message_list(results, key_to_uid, node_key, node_elements=None):
         return messages
     for category, items in results.items():
         # Rules check groups set the severity: failed rules are errors,
-        # warnings stay warnings and passed rules are successes, so that
-        # the three read apart in the message view
+        # warnings stay warnings, rules not checked are information and
+        # passed rules are successes, so that the four read apart in the
+        # message view
         rule_severity = next((value for suffix, value in RULE_SEVERITIES if category.endswith(suffix)), None)
         for item in items:
             head = item[0]

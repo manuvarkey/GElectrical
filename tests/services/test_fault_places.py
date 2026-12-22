@@ -257,3 +257,14 @@ def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
     texts = [message['message'] for category, items in messages.items() if category.endswith(' - Not checked')
              for message, _elements in items if message['message'].startswith('P-01 ')]
     assert any('Missing data: earth fault current, which could not be worked out here' in text for text in texts)
+
+
+def test_rule_groups_get_their_own_severity():
+    """The four rules check groups read apart in the message view: Failed is
+    an error, Warnings a warning, Not checked information and Passed a
+    success (ADR 0065 D3)."""
+    from modern.backend.dto import message_list
+    results = {'Electrical Rules Check - %s' % group: [({'message': 'X-01 Rule\nElements: W1', 'type': 'error'}, [])]
+               for group in ('Failed', 'Warnings', 'Not checked', 'Passed')}
+    messages = message_list(results, {}, lambda n: n)
+    assert [m['severity'] for m in messages] == ['error', 'warning', 'info', 'success']
