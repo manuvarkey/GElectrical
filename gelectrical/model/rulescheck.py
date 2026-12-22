@@ -144,39 +144,12 @@ def rule_expressions(rules):
     return expressions
 
 _electrical_rule_tuples = {
-# MOTORS
-'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1])) "
-                    "and (arg2[2] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1, curve='upper', direction='right', "
-                    "i_max=arg3[2], scale=refer(1, arg2[1], arg3[1])/arg2[2]))",
-                    (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
-'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=refer(1, arg2[1], arg3))", 
-                    (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_lower_log'),
-                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'e.r.vn_kv')),
-# LOADS
-'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
-                    (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream_node', 'e.r.delv_perc_max')),
-# CONNECTIVITY
-'Three phase load connected to three phase line': ("arg1 not in ('SP', 'SPN', 'DP')", 
-                    (('element_load', 'element_async_motor_3ph'), 'True', 'all_ifexist'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.f.poles')),
-
 }
 
 # ID, group and standard clause of each electrical rule (ADR 0061). The
 # earthing rules have theirs in earthingrules.RULE_INFO.
 _IEC_43 = 'IEC 60364-4-43 '
 ELECTRICAL_RULE_INFO = {
-    # Voltage and loads
-    'Voltage drop  < X %': RuleInfo('V-01', 'V', 'IEC 60364-5-52 525'),
-    'Motor protection by upstream breaker': RuleInfo('V-02', 'V', 'IEC 60947-4-1'),
-    'Motor inrush current coordination with upstream breaker': RuleInfo('V-03', 'V', 'IEC 60947-4-1'),
-    'Three phase load connected to three phase line': RuleInfo('V-04', 'V', None),
 }
 _DISCONNECTION_CLAUSE = 'IEC 60364-4-41 411.3.2, Table 41.1'
 _SELECTIVITY_CLAUSE = 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'
@@ -320,6 +293,35 @@ ELECTRICAL_RULES = (
          when="e.r.sel_result in ('Total', 'Partial')",
          inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
          check="selectivity != 'Partial'", level=WARNING),
+    # VOLTAGE AND LOADS
+    Rule('V-01', 'Voltage drop  < X %', 'IEC 60364-5-52 525', constants.LOAD_ELEMENT_CODES,
+         inputs={'drop_perc': Each(UPSTREAM_NODE, 'e.r.delv_perc_max')},
+         check='drop_perc <= sr.max_voltage_drop'),
+    # V-02: the device that clears a fault protects the motor, up to the largest
+    # fault at its terminals; checked again with the share of an L-G fault that
+    # the device sees through a transformer, as in L-04
+    Rule('V-02', 'Motor protection by upstream breaker', 'IEC 60947-4-1', constants.MOTOR_ELEMENT_CODES,
+         inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv',
+                                                  'lg_share': 'd.lg_share'}),
+                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
+                                               'vn_kv': 'e.r.vn_kv', 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+         check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
+               "scale=refer(1, device.vn_kv, fault.vn_kv)) "
+               "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
+               "direction='right', i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, fault.vn_kv)/device.lg_share))"),
+    # V-03: the starting current of the motor does not trip the device
+    Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
+         constants.MOTOR_ELEMENT_CODES,
+         inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_lower_log'),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'vn_kv': 'e.r.vn_kv'}),
+                 'node_kv': Each(UPSTREAM_NODE, 'e.r.vn_kv')},
+         check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=refer(1, device.vn_kv, node_kv))"),
+    # V-04: a three phase load is fed through a three phase device. Without a
+    # device above, there is nothing to check and the rule passes.
+    Rule('V-04', 'Three phase load connected to three phase line', None, ('element_load', 'element_async_motor_3ph'),
+         inputs={'poles': Each(UPSTREAM, 'e.f.poles', constants.PROTECTION_ELEMENT_CODES)},
+         check="poles not in ('SP', 'SPN', 'DP')", if_none_found='pass'),
 )
 
 # The rules still in the old tuple form, made into Rule objects (adapter,
