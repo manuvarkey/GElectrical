@@ -670,9 +670,7 @@ class ProtectionData:
         earthing = getattr(self.network, 'earthing', None)
         if not self.node_results or earthing is None:
             return None
-        if 'second_fault' not in self.cache:
-            self.cache['second_fault'] = earthing.second_fault_elements()
-        if ekey in self.cache['second_fault']:
+        if ekey in earthing.it_faults.second_elements:
             return None
         devices = self.topology.devices_above(ekey, CLEARING)
         if not devices:
@@ -822,7 +820,7 @@ class DeviceView:
         return DEVICE_VALUES[name](self)
 
     def second_fault(self):
-        return self.data.network.earthing.second_fault_at(self.ekey, self.device_key)
+        return self.data.network.earthing.it_faults.second_at(self.ekey, self.device_key)
 
 
 DEVICE_VALUES = {

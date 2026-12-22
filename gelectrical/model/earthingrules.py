@@ -376,10 +376,6 @@ class RuleData:
                                         earthing.default_system)
 
     @functools.cached_property
-    def second_fault_elements(self):
-        return self.earthing.second_fault_elements()
-
-    @functools.cached_property
     def source_windings(self):
         return self.network.source_windings()
 
@@ -440,7 +436,7 @@ def _r_a(data, ekey, view):
 
 
 def _it_u_touch_v(data, ekey, view):
-    result = data.earthing.it_results.get(ekey)
+    result = data.earthing.it_faults.first.get(ekey)
     return result['u_touch_v'] if result and result['id_a'] is not None else None
 
 
@@ -448,10 +444,10 @@ def _second_fault(data, ekey, view):
     """Second fault values of an IT line or load, over all its check nodes:
     'interconnected' only if every node is, the smallest fault current and
     the largest RA (None if any node has no electrode)"""
-    nodes = data.second_fault_elements.get(ekey)
+    nodes = data.earthing.it_faults.second_elements.get(ekey)
     if not nodes:
         return None
-    faults = [data.earthing.second_fault[node] for node in nodes]
+    faults = [data.earthing.it_faults.second[node] for node in nodes]
     currents = [min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka'])*1000 for f in faults]
     r_as = [f['r_a'] for f in faults]
     view.cache['second_fault_i_a'] = min(currents)
@@ -472,7 +468,7 @@ def _second_fault_operating_a(data, ekey, view):
     has none, or there is no device)"""
     devices = data.network.topology.devices_above(ekey, CLEARING)
     limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
-    currents = [operating_current(device, data.earthing.second_fault_at(ekey, key), limit)
+    currents = [operating_current(device, data.earthing.it_faults.second_at(ekey, key), limit)
                 for key, device in devices.items()]
     if not currents or None in currents:
         return None
@@ -604,7 +600,7 @@ VIEW_VALUES = {
     'it_imd': lambda d, k, v: d.it_imd.get(k),
     'parallel_sources': lambda d, k, v: d.parallel_sources.get(k),
     'joins_bonded_sources': lambda d, k, v: k in d.bonded_source_ties,
-    'it_checked': lambda d, k, v: k in d.earthing.it_results,
+    'it_checked': lambda d, k, v: k in d.earthing.it_faults.first,
     'it_u_touch_v': _it_u_touch_v,
     # HV earth faults: (voltage, permissible limit), None where not checked
     'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),

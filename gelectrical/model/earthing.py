@@ -49,7 +49,8 @@ from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
 from .hvfaultchecks import HvFaultStudy
-from .protectionduty import CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, FaultCurrent, carried_to, clearing_time, fault_of
+from .itfaults import ItFaults
+from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
 from .topology import CLEARING, RCD
 
 log = logging.getLogger(__name__)
@@ -135,8 +136,6 @@ class EarthingModel:
         self.overrides = dict()  # busbar ekey -> {'gnode', 'system', 'parent', 'zone', 'downstream'}
 
         # Filled after the short circuit analysis (see ProjectModel)
-        self.it_results = dict()  # busbar or source ekey -> IT first fault result
-        self.second_fault = dict()  # gnode -> IT second fault result (ADR 0039)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
         self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
@@ -148,6 +147,7 @@ class EarthingModel:
         self.hv_faults = None  # HvFaultStudy, set by update_results
 
         self.resolve()
+        self.it_faults = ItFaults(self)  # first and second faults of the IT parts
 
     # Resolve the earthing system of each node
 
@@ -376,68 +376,6 @@ class EarthingModel:
         return (s['disc_time_%s_%s' % (column, band)],
                 'Table 41.1, %s, U0 %.0f V, %s%s' % (column_text, u0, class_text, in_text))
 
-    # IT first fault (ADR 0037 section 4)
-
-    def it_first_fault(self, frequency_hz, node_voltage):
-        """First-fault current and touch voltage at each IT check point.
-
-        ``node_voltage`` maps a gnode to its nominal voltage in kV (or None).
-        Returns ``{busbar or source ekey: result}`` with the keys
-        ``c_total_uf``, ``id_a`` (None: not verifiable), ``u_touch_v`` and ``r_a``."""
-        net = self.network
-        omega = 2*math.pi*frequency_hz
-        busbars = net.topology.busbars_by_node()
-        results = dict()
-        for zone in self.zones:
-            it_nodes = set(node for node in zone['nodes'] if self.node_system.get(node) == 'IT')
-            if not it_nodes:
-                continue
-
-            # Step 1: capacitance to earth of the in-service lines of the IT part
-            c_lines_nf = 0
-            for ekey, element in net.base_elements.items():
-                fields = element.fields
-                if element.code in constants.LINE_ELEMENT_CODES and fields['in_service']['value']:
-                    gnodes = net.element_nodes(ekey)
-                    if gnodes and set(gnodes) <= it_nodes:
-                        c_nf = fields['c0g_nf_per_km']['value'] or fields['c_nf_per_km']['value'] or 0
-                        c_lines_nf += c_nf*fields['length_km']['value']*fields['parallel']['value']
-
-            # Step 2: admittance to earth: source leakage, insulation monitor,
-            # neutral earthing reactor and the capacitance of all three phases
-            admittance = 0j
-            c_leak_uf = 0
-            for anchor in zone['anchors']:
-                element = net.base_elements[anchor.ekey]
-                c_leak_uf += element.fields['it_c_leak_uf']['value'] or 0
-                z_imd = element.fields['z_imd_ohm']['value'] or 0
-                if z_imd > 0:
-                    admittance += 1/z_imd
-                if element.code == 'element_transformer':
-                    z_n = element.neutral_impedance()
-                    if z_n:
-                        admittance += 1/z_n
-            c_total_uf = c_lines_nf*1e-3 + c_leak_uf
-            admittance += 1j*3*omega*c_total_uf*1e-6
-            vn_kv = next((node_voltage(node) for node in sorted(it_nodes) if node_voltage(node)), None)
-
-            # Step 3: check at the busbars of the IT part, else at its sources
-            points = sorted((ekey, gnode) for gnode, ekeys in busbars.items() if gnode in it_nodes for ekey in ekeys)
-            if not points:
-                points = [(anchor.ekey, anchor.node) for anchor in zone['anchors'] if anchor.node in it_nodes]
-
-            # Step 4: Id = U0/|Z + RA| and the touch voltage RA*Id at each point
-            for ekey, node in points:
-                r_a = self.node_ra.get(node)
-                result = {'c_total_uf': c_total_uf, 'r_a': r_a, 'id_a': None, 'u_touch_v': None}
-                if abs(admittance) > 0 and r_a is not None and vn_kv:
-                    u0 = vn_kv*1000/math.sqrt(3)
-                    i_d = u0/abs(1/admittance + r_a)
-                    result['id_a'] = i_d
-                    result['u_touch_v'] = r_a*i_d
-                results[ekey] = result
-        return results
-
     # Earth potential rise (ADR 0038 section 5)
 
     def fault_duration(self, ekey, gnode, i_ka):
@@ -523,8 +461,13 @@ class EarthingModel:
             self.transferred_by_fault = self.run_transferred_voltages(powermodel)
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
-        if powermodel.lg_min_impedances and it_nodes:
-            self.second_fault = self.run_it_second_fault(powermodel, it_nodes)
+        self.it_faults = ItFaults(self, powermodel)
+        for node, fault in self.it_faults.second.items():
+            node_result = powermodel.node_results.setdefault(node, dict())
+            node_result['ikss_ka_2nd_min'] = get_field_dict(
+                'float', 'Isc (IT 2nd fault, min)', 'kA', fault['i_ka'], decimal=2)
+            node_result['it_exposed_parts'] = get_field_dict(
+                'str', 'IT exposed parts', '', 'Interconnected' if fault['interconnected'] else 'In groups')
 
     def add_hv_side_factors(self, powermodel):
         """``hv_side_factors``: for the nodes fed by one two-winding
@@ -635,112 +578,6 @@ class EarthingModel:
         # busbar checks of update_results (ADR 0062)
         return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka, per_fault=True)
 
-    def run_it_second_fault(self, powermodel, it_nodes):
-        """IT second fault current at the nodes ``it_nodes`` (ADR 0039).
-
-        Zs is the phase to PE loop of the minimum L-G case, with the IT
-        sources taken as solidly earthed:
-
-        * start from pandapower's impedances,
-        * remove the neutral earthing impedance 3*Zn where one transformer
-          feeds the zone,
-        * add the return path correction for RB = 0.
-
-        I_2nd = c_min*U/(2*Zs). Where the IT source distributes the neutral
-        U0 replaces U; the neutral is then taken with the impedance of the PE
-        loop.
-
-        Adds the node results ``ikss_ka_2nd_min`` and ``it_exposed_parts``.
-        Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
-        'i_sym_min_ka', 'by_neutral'}}`` (``by_neutral``: the current returns
-        by the neutral, not by a second phase)."""
-        _it_nodes, neutral_distributed, neutral_impedance = self.second_fault_inputs()
-        results = dict()
-        nodes = {g for g in it_nodes if g in powermodel.lg_min_impedances}
-        if not nodes:
-            return results
-
-        # Step 1: return path of the second fault in each IT zone
-        node_vn_kv = {g: value[3] for g, value in powermodel.lg_min_impedances.items()}
-        paths = returnpath.it_second_fault(self.network, node_vn_kv, powermodel.f_hz,
-                                           powermodel.soil_resistivity, nodes, self.default_system)
-
-        # Step 2: fault current from the corrected loop impedance
-        for node, path in paths.items():
-            z1, z0, c_min, vn_kv = powermodel.lg_min_impedances[node]
-            z_s = abs(2*z1 + z0 + path['dz0'] - neutral_impedance.get(node, 0))/3
-            if not z_s:
-                continue
-            u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
-            i_ka = c_min*u_kv/(2*z_s)
-            node_result = powermodel.node_results.setdefault(node, dict())
-            i_sym = node_result.get('ikss_ka_3ph_min')
-            results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
-                             'vn_kv': vn_kv, 'i_sym_min_ka': i_sym['value'] if i_sym else None,
-                             'by_neutral': node in neutral_distributed}
-            node_result['ikss_ka_2nd_min'] = get_field_dict(
-                'float', 'Isc (IT 2nd fault, min)', 'kA', i_ka, decimal=2)
-            node_result['it_exposed_parts'] = get_field_dict(
-                'str', 'IT exposed parts', '', 'Interconnected' if path['interconnected'] else 'In groups')
-        return results
-
-    # IT second fault (ADR 0039)
-
-    def second_fault_inputs(self):
-        """Inputs of :meth:`run_it_second_fault` as
-        ``(it_nodes, neutral_distributed, neutral_impedance)``.
-
-        * ``it_nodes``: all IT nodes.
-        * ``neutral_distributed``: IT nodes of zones whose IT source carries
-          the neutral to the loads.
-        * ``neutral_impedance``: 3*Zn of the neutral earthing impedance, to
-          remove where one transformer feeds the zone (the second fault is
-          taken with the source neutral solidly earthed)."""
-        net = self.network
-        it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
-        neutral_distributed = set()
-        neutral_impedance = dict()
-        for zone in self.zones:
-            nodes = set(node for node in zone['nodes'] if node in it_nodes)
-            it_anchors = [anchor for anchor in zone['anchors'] if anchor.system == 'IT']
-            if not nodes or not it_anchors:
-                continue
-            if any(net.base_elements[anchor.ekey].fields['neutral_distributed']['value'] for anchor in it_anchors):
-                neutral_distributed |= nodes
-            if len(zone['anchors']) == 1:
-                element = net.base_elements[it_anchors[0].ekey]
-                z_n = element.neutral_impedance() if hasattr(element, 'neutral_impedance') else 0
-                if z_n:
-                    neutral_impedance.update({node: 3*z_n for node in nodes})
-        return it_nodes, neutral_distributed, neutral_impedance
-
-    def second_fault_elements(self):
-        """``{ekey: [gnode]}``: lines and loads of IT zones that are checked
-        for the second fault (E-17, E-18) instead of the disconnection rules.
-        The gnodes are where the fault current is taken."""
-        net = self.network
-        results = dict()
-        for ekey, element in sorted(net.base_elements.items()):
-            if element.code not in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES:
-                continue
-            if self.element_system(ekey) != 'IT':
-                continue
-            nodes = net.topology.check_nodes(ekey)
-            if nodes and all(node in self.second_fault for node in nodes):
-                results[ekey] = nodes
-        return results
-
-    def second_fault_at(self, ekey, device_key):
-        """The second fault of an element (:meth:`second_fault_elements`) as
-        it flows at a device: a :class:`FaultCurrent` with the smallest
-        current of its nodes. It flows between two phases, or by one phase
-        and the neutral where a neutral is distributed."""
-        nodes = self.network.topology.check_nodes(ekey)
-        faults = [self.second_fault[node] for node in nodes]
-        i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)
-        phases = LINE_EARTH if any(f['by_neutral'] for f in faults) else LINE_LINE
-        return carried_to(self.network.topology, fault_of(phases, i_ka, faults[0]['vn_kv']), nodes, device_key)
-
     # Results shown in the inspector and the report
 
     def update_results(self, node_voltage, frequency_hz):
@@ -775,8 +612,7 @@ class EarthingModel:
                                                             i_min, decimal=2, tooltip=TOOLTIP_RETURN_FAULT_MIN)
 
         # Step 2: IT first fault at the IT check points
-        self.it_results = self.it_first_fault(frequency_hz, node_voltage)
-        for ekey, result in self.it_results.items():
+        for ekey, result in self.it_faults.first.items():
             res = net.base_elements[ekey].res_fields
             res['it_c_total_uf'] = get_field_dict('float', 'IT: capacitance to earth', 'uF', round(result['c_total_uf'], 6))
             if result['id_a'] is not None:
