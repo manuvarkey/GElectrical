@@ -58,8 +58,9 @@ This module only reads the data. The checks that use it are in
 import math
 
 LET_THROUGH_VERSION = 1
-# The trip curves decide at this time (s) or longer, the data here below it:
-# a maker's let-through values are for faults cleared faster than this
+# Limit between the two kinds of data, in s. If a fault lasts this long or
+# longer, the trip curves are used. If it is cleared faster, the maker's
+# let-through data is used, as the curves are not exact enough there.
 CURVE_TIME_LIMIT = 0.1
 # A chart for a lower voltage may be used up to this fraction below the
 # system voltage (let-through rises with voltage, so it is marked)

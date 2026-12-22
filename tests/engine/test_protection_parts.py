@@ -96,7 +96,7 @@ def test_let_through_goes_past_a_contactor_without_a_curve():
 
 
 def test_no_let_through_from_two_devices_in_parallel():
-    # The share of each device in the fault is not known
+    # It is not known how the fault current divides between the two devices
     net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB),
                            ('Q2', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]), ('X1', 'load', [3]),
                            let_through=('Q1', 'Q2'), Q1=16, Q2=16)
@@ -141,7 +141,7 @@ def test_the_zone_of_ik_min_ends_at_devices_with_a_curve_and_at_transformers():
     data = parts(net, nodes)
     # Node 5 is beyond the transformer; Q1 protects up to Q2
     assert data.ik_min(k['Q2']) == 0.5 and data.ik_min(k['Q1']) == 2
-    # Without a curve Q2 ends no zone
+    # Without a curve Q2 does not end the zone, so Q1 protects up to the transformer
     net.model.base_elements[k['Q2']].line_protection_model = None
     assert parts(net, nodes).ik_min(k['Q1']) == 0.5
 

@@ -6,20 +6,24 @@
 :func:`selectivity_limit` compares a device with the one above it. It finds
 the selectivity limit Is, says whether selectivity is total or partial, and
 names the method that found Is. It uses the trip curves and the maker's
-short-circuit data (``model/shortcircuitdata.py``) and nothing else, and is
-the one place that decides Is, so that maker selectivity tables can later be
-looked up in front of it.
+short-circuit data (``model/shortcircuitdata.py``). Is is decided only here.
+If maker selectivity tables are added later, they can be looked up first, and
+this function used where a table has no entry.
 
 :class:`Selectivity` finds the pairs of a network: each protection device
-with the nearest one above it that has a trip curve (``topology.LINE_CURVE``).
-A device without a curve is passed over here, but not by the let-through and
-disconnection checks (ADR 0065, F2).
+with the nearest one above it that has a trip curve (``topology.LINE_CURVE``),
+because the check compares two curves. The let-through and disconnection checks
+do not go past a breaker or fuse with a missing curve: they need the device
+that really clears the fault (ADR 0065, F2).
 
-All currents are in A unless the name says kA. Values of two devices on
-both sides of a transformer are referred to one voltage: a current by the
-voltage ratio, I²t by its square, and an L-G fault also by the share of the
-fault current the HV side carries (1/sqrt(3) for Dyn, see
-:class:`protectionduty.FaultCurrent`).
+All currents are in A unless the name says kA.
+
+If there is a transformer between the two devices, they see different currents
+for the same fault. The current of the lower device is multiplied by the
+voltage ratio to get the current at the upper one, and I²t by the square of the
+ratio. For an L-G fault the vector group matters too: behind a Dyn transformer
+only 1/sqrt(3) of that current flows in the HV lines
+(:class:`protectionduty.FaultCurrent`).
 """
 
 import math
@@ -32,11 +36,12 @@ from .topology import LINE_CURVE
 
 # A breaker whose lower curve reaches this time or less trips instantaneously
 INSTANTANEOUS_TIME = 0.05
-# The overlap of the curves may start this much below the instantaneous trip
-# found on the curve (resolution of the search) and still count as in its
-# instantaneous zone
+# The search finds the start of the overlap only to within its step size. An
+# overlap that starts up to this fraction below the instantaneous trip current is
+# still taken as being in the instantaneous zone.
 INSTANTANEOUS_MARGIN = 0.02
-# Current search: log steps of this factor, then halving the last step
+# Search over the current: go up in steps of this factor until the check fails,
+# then halve the last step this many times to find the limit
 GRID_FACTOR = 1.05
 REFINE_STEPS = 12
 
@@ -80,20 +85,23 @@ def _tripping_time(model, current):
 
 
 def _first_failure(holds, i_lo, i_hi):
-    """Current at which ``holds(current)`` first stops holding, searched from
-    ``i_lo`` to ``i_hi`` on a log scale. Returns the last current found to
-    hold (on the safe side), ``i_lo`` if it fails there, or None if it
-    holds up to ``i_hi``."""
+    """The current up to which the condition ``holds(current)`` is true,
+    searched from ``i_lo`` to ``i_hi``.
+
+    Returns the last current for which it was true, which is on the safe side
+    of the real limit. Returns ``i_lo`` if the condition is false from the
+    start, and None if it is true up to ``i_hi``."""
     if i_lo <= 0 or i_hi <= 0:
         return None
     if not holds(i_lo):
         return i_lo
+    # Step 1: go up in equal steps on a log scale until the condition fails
     good = i_lo
     current = i_lo
     while current < i_hi:
         current = min(current*GRID_FACTOR, i_hi)
         if not holds(current):
-            # Step 2: narrow the step down to the boundary
+            # Step 2: halve this last step until the limit is found
             bad = current
             for _step in range(REFINE_STEPS):
                 middle = math.sqrt(good*bad)
@@ -107,11 +115,14 @@ def _first_failure(holds, i_lo, i_hi):
 
 
 def curves_overlap_slow(down, up, ratio, i_max):
-    """True if the curves overlap at CURVE_TIME_LIMIT or longer, for fault
-    currents up to ``i_max``: the clearing curve of ``down`` reaches the
-    tripping curve of ``up``. ``ratio`` is the upstream current over the
-    downstream current."""
+    """True if the trip curves overlap at 0.1 s (CURVE_TIME_LIMIT) or longer,
+    for fault currents up to ``i_max``. The upstream device ``up`` can then
+    trip before the downstream device ``down`` has cleared the fault.
+
+    ``ratio`` is the current at ``up`` divided by the current at ``down``."""
     from shapely import box
+    # The part of the clearing (upper) curve of ``down`` at 0.1 s or longer and
+    # up to i_max, on log scales
     geometry = down.model.linestring_upper_log
     if geometry is None or geometry.is_empty or i_max <= 0:
         return False
@@ -119,6 +130,7 @@ def curves_overlap_slow(down, up, ratio, i_max):
     part = geometry.intersection(window)
     if part.is_empty:
         return False
+    # It must lie to the left of the tripping (lower) curve of ``up``
     return not up.model.contains(part, curve='lower', direction='left', scale=1/ratio)
 
 
@@ -132,9 +144,11 @@ def curves_apart(down, up, ratio, current):
 
 
 def instantaneous_pickup(device):
-    """Lowest instantaneous trip current (A rms) of a breaker: ``ii_min`` of
-    its data, else read from its lower curve (for example at Im - 20 %).
-    None if the breaker has no instantaneous trip."""
+    """The lowest current (A rms) at which a breaker can trip instantaneously.
+
+    This is ``ii_min`` of the maker's data if given, else it is read from the
+    lower trip curve, which already includes the tolerance (for example
+    Im - 20 %). None if the breaker has no instantaneous trip."""
     if device.sc is not None and device.sc.ii_min_ka:
         return device.sc.ii_min_ka*1000
     pickup = device.model.instantaneous_pickup()
@@ -144,23 +158,26 @@ def instantaneous_pickup(device):
 
 
 def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
-    """Selectivity of ``down`` with the upstream device ``up`` (``Device``).
+    """Selectivity of the device ``down`` with the device ``up`` above it
+    (both :class:`Device`).
 
-    ``ik_max_a`` is the Ik max of ``down``, ``ratio`` the upstream current
-    over the downstream current (1 at one voltage) and ``kappa`` the peak
-    factor of the fault (None: the n factor). The let-through of ``down``
-    is limited to the prospective values.
+    ``ik_max_a``: largest fault current at ``down`` (Ik max).
+    ``ratio``: current at ``up`` divided by the current at ``down``. It is 1
+    if there is no transformer between them.
+    ``kappa``: peak factor of the fault. If None, the factor n of IEC 60947-2
+    is used.
 
-    Step 1: the largest fault, capped at the breaking capacity of ``down``.
-    Step 2: the curves; an overlap at 0.1 s or more is not selective.
-    Step 3: where the curves overlap only below 0.1 s, the method of the
-            upstream device: energy (fuse), peak (breaker with an
-            instantaneous trip); then the short-time withstand Icw caps Is.
-    Step 4: total if Is reaches the largest fault, else partial.
+    Step 1: Take the largest fault, but not more than ``down`` can break.
+    Step 2: Compare the trip curves. If they overlap at 0.1 s or longer, the
+            devices are not selective.
+    Step 3: If they overlap only below 0.1 s, the curves are not exact enough
+            there. Use the maker's data: compare energies if ``up`` is a fuse,
+            or the peak current if it is a breaker with an instantaneous trip.
+            Is is never above the short-time withstand Icw of ``up``.
+    Step 4: Selectivity is total if Is reaches the largest fault, else partial.
 
-    Is is searched up to the breaking capacity of ``down``. Returns a
-    ``SelectivityResult`` (Is on the downstream side) or None when the
-    curves are missing."""
+    Returns a :class:`SelectivityResult`, with Is as a current at ``down``, or
+    None if a trip curve is missing."""
     if down.model is None or up.model is None or down.model.polygon is None or up.model.polygon is None:
         return None
     if not ik_max_a or ik_max_a <= 0 or ratio <= 0:
@@ -171,14 +188,16 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
     i_lo = max(down.model.polygon.bounds[0], 1e-3)
     note = down.sc.note if down.sc is not None else None
 
-    # Step 2: the curves
+    # Step 2: the trip curves. i_curve is the current at which they start to
+    # overlap, None if they stay apart.
     i_curve = _first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_hi)
     if curves_overlap_slow(down, up, ratio, ik):
         is_a = min(i_curve, ik) if i_curve is not None else i_lo
         return SelectivityResult(is_a, METHOD_CURVES, RESULT_NONE, ik, note)
     is_a, method = (i_hi, METHOD_CURVES) if i_curve is None else (i_curve, METHOD_CURVES)
 
-    # Step 3: the short-circuit data above the overlap of the curves
+    # Step 3: from there on, the maker's data may show selectivity up to a
+    # higher current
     if i_curve is not None:
         holds, name = _method(down, up, ratio, i_curve, kappa)
         if holds is not None:
@@ -186,6 +205,7 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
             end = i_hi if end is None else end
             if end > i_curve*(1 + 1e-6):
                 is_a, method = end, name
+    # A breaker with a short-time delay stays closed only up to its Icw
     if not up.fuse and up.sc is not None and up.sc.icw_ka:
         cap = up.sc.icw_ka*1000/ratio
         if cap < is_a:
@@ -198,14 +218,16 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
 
 
 def _method(down, up, ratio, i_curve, kappa=None):
-    """``(holds, name)`` of the method for the upstream device, or
-    ``(None, None)`` when its data is missing"""
+    """The method that decides selectivity below 0.1 s, as ``(holds, name)``.
+
+    ``holds(current)`` is True if the devices are selective at that current (A,
+    at ``down``). ``(None, None)`` if the data for it is missing."""
     d, u = down.sc, up.sc
     if up.fuse:
-        # Energy: the downstream device clears before the fuse starts to
-        # melt. Under a fuse this is also fuse under fuse (addendum A3):
-        # the operating I²t of the lower fuse against the pre-arcing I²t of
-        # the upper one.
+        # Energy method: the fuse does not melt if the lower device lets
+        # through less energy (I²t) than the fuse needs to start melting (its
+        # pre-arcing I²t). The lower device may also be a fuse; its operating
+        # I²t is then the energy it lets through (ADR 0059 addendum A3).
         prearc = u.i2t_prearc if u is not None else None
         if prearc and d is not None and d.has_i2t:
             def holds(current):
@@ -216,8 +238,9 @@ def _method(down, up, ratio, i_curve, kappa=None):
                 name = '%s, %s' % (METHOD_ENERGY, NOTE_DERIVED_PREARC)
             return holds, name
         return None, None
-    # Peak: the cut-off peak stays below the peak (sqrt 2 x Ii min) at which
-    # the instantaneous release of the upstream breaker can act
+    # Peak method: the instantaneous release of the upper breaker reacts to the
+    # peak of the current. It does not act if the lower device cuts the current
+    # off below the peak of its lowest trip current (sqrt 2 x Ii min).
     i_i = instantaneous_pickup(up)
     if i_i and d is not None and d.has_ipk and i_curve*ratio >= i_i*(1 - INSTANTANEOUS_MARGIN):
         threshold = math.sqrt(2)*i_i
@@ -229,8 +252,10 @@ def _method(down, up, ratio, i_curve, kappa=None):
 
 
 def combine(results):
-    """The worst of several results of one device (several upstream devices
-    or fault types): highest severity, then the lowest Is"""
+    """The worst of several results of one device, which may have several
+    devices above it or be checked for several types of fault. *Not selective*
+    is worse than *Partial*, and that worse than *Total*. If two are equal, the
+    lower Is counts."""
     results = [r for r in results if r is not None]
     if not results:
         return None
@@ -244,8 +269,9 @@ class Selectivity:
     above them.
 
     ``node_results`` is ``{gnode: result fields}`` of the analysis.
-    ``frequency_hz`` is the grid frequency, for the pre-arcing I²t derived
-    from a cut-off chart. Values are worked out on first use."""
+    ``frequency_hz`` is the grid frequency. It is needed for fuses whose
+    pre-arcing I²t has to be calculated from the cut-off chart. Each result is
+    calculated when it is first asked for, and then kept."""
 
     def __init__(self, network, node_results, frequency_hz=50):
         self.network = network
@@ -254,6 +280,7 @@ class Selectivity:
         self._results = dict()
 
     def _device(self, element):
+        """The :class:`Device` of a protection element"""
         vn_kv = result_value(element.res_fields, 'vn_kv')
         sc = device_sc_data(element, vn_kv, self.frequency_hz)
         isc = element.fields.get('Isc', {}).get('value') or 0
@@ -272,8 +299,8 @@ class Selectivity:
     def _work_out(self, ekey):
         topology = self.network.topology
         element = self.network.base_elements[ekey]
-        # Step 1: Ik max at the terminals of the device, as three phase and
-        # L-G parts (they are referred differently across a transformer)
+        # Step 1: the largest three phase and L-G fault currents at the device.
+        # They are kept apart, as a transformer changes them differently.
         terminals = node_faults(self.node_results, set(self.network.element_nodes(ekey)))
         ik3 = largest(node.ik3_max for node in terminals)
         ik1 = largest(node.ik1_max for node in terminals)
@@ -281,6 +308,7 @@ class Selectivity:
         vn_down = result_value(element.res_fields, 'vn_kv')
         if not ik3 and not ik1:
             return None
+        # Step 2: compare with each of the nearest devices above
         down = self._device(element)
         results = []
         for up_key, up_element in sorted(topology.devices_above(ekey, LINE_CURVE).items()):
@@ -291,8 +319,9 @@ class Selectivity:
             if abs(ratio - 1) < 1e-9 and share == 1:
                 cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
             else:
-                # Across a transformer: the three phase fault by the voltage
-                # ratio, the L-G fault also by the HV side share
+                # A transformer lies between. The three phase fault changes with
+                # the voltage ratio. The L-G fault also changes with the part of
+                # it that flows on the HV side.
                 cases = [(ik3 or 0, ratio), (ik1 or 0, ratio*share)]
             for ik, case_ratio in cases:
                 if ik > 0:

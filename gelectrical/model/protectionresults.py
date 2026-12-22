@@ -25,12 +25,12 @@
 
 The one place that knows the result codes, captions and tooltips of the
 fault currents, selectivity and let-through of the devices and lines, and of
-the disconnection times. The values come ready from
+the disconnection times. Nothing is calculated here. The values come from
 :class:`faultzones.FaultZones`, :class:`selectivity.Selectivity`,
-:class:`disconnection.Disconnection` and :class:`letthrough.LetThrough`;
-nothing is worked out here.
+:class:`disconnection.Disconnection` and :class:`letthrough.LetThrough`.
 
-The order of the fields is the order the inspector lists them in.
+The inspector lists the results in the order in which they are written, so do
+not change the order without a reason.
 """
 
 from ..core import constants
@@ -65,9 +65,12 @@ TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, dow
 
 def write_element_results(network, fault_zones, selectivity, disconnection, let_through):
     """Add the fault current, selectivity, disconnection time and let-through
-    results to the elements. The disconnection time needs the time limits of
-    the earthing results, which are written before."""
+    results to the elements.
+
+    The earthing results must be written first: a disconnection time is shown
+    only where the element already has a disconnection time limit."""
     for ekey, element in network.base_elements.items():
+        # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
             if ik_max is not None:
@@ -85,6 +88,7 @@ def write_element_results(network, fault_zones, selectivity, disconnection, let_
                     'str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
                 element.res_fields['sel_result'] = get_field_dict(
                     'str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
+        # Step 2: disconnection time of the lines and loads
         if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
                 and 'disc_time_limit' in element.res_fields:
             result = disconnection.time(ekey)
@@ -95,6 +99,7 @@ def write_element_results(network, fault_zones, selectivity, disconnection, let_
                         'float', 'Disconnection time', 's', t_s, decimal=3, tooltip=TOOLTIP_DISC_TIME)
                 element.res_fields['disc_time_from'] = get_field_dict(
                     'str', 'Disconnection time from', '', basis, tooltip=TOOLTIP_DISC_TIME_FROM)
+        # Step 3: let-through of the lines
         if element.code in constants.LINE_ELEMENT_CODES:
             values = let_through.values(ekey)
             if values is None:

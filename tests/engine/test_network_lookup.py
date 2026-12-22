@@ -50,7 +50,7 @@ def test_two_breakers_between_the_same_nodes_are_both_above_the_circuit():
     net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('Q2', 'circuitbreaker', [1, 2]),
                      ('W1', 'line_cable', [2, 3]), ('X1', 'load', [3]))
     assert above(net, k, 'W1') == above(net, k, 'X1') == {'Q1', 'Q2'}
-    # The other breaker is beside, not above
+    # The other breaker is in parallel, so it is not above this one
     assert above(net, k, 'Q1') == set()
     assert sides(net, k, 'Q1') == ({1}, {2}) and sides(net, k, 'W1') == ({2}, {3})
 
@@ -215,7 +215,8 @@ def test_transformers_between_a_fault_and_a_device():
                      ('T2', 'transformer', [3, 4]), ('T3', 'transformer', [3, 4]),
                      ('Q2', 'circuitbreaker', [4, 5]), ('X1', 'load', [5]))
     between = net.model.topology.transformers_between
-    # Nearest first; T2 and T3 in parallel give a way each
+    # The nearest transformer comes first. T2 and T3 are in parallel, so there
+    # are two paths
     assert between(5, k['Q1']) == {(k['T2'], k['T1']), (k['T3'], k['T1'])}
     assert between(3, k['Q1']) == {(k['T1'],)}
     assert between(5, k['Q2']) == {()}     # above, with no transformer between
@@ -249,7 +250,8 @@ def test_nothing_clears_the_fault_above_a_lone_contactor():
 
 @pytest.mark.parametrize('code', ['circuitbreaker', 'fuse'])
 def test_a_breaker_or_fuse_without_a_curve_is_not_passed_over(code):
-    # Its curve is missing data: the checks must fail, not look further up
+    # The breaker should clear the fault but its curve is missing. The checks must
+    # report that, and not use the device above it instead
     net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('F1', code, [2, 3]), ('X1', 'load', [3]))
     device = net.model.base_elements[k['F1']]
     device.line_protection_model = device.ground_protection_model = None

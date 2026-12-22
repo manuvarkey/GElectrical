@@ -127,11 +127,14 @@ EARTHING_OWN_SOURCE_VALUES = tuple(value for value in EARTHING_SOURCE_VALUES if 
 EARTHING_BUSBAR_VALUES = (EARTHING_INHERIT, 'TN-C-S', 'TT')
 EARTHING_TN_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S')
 
-# HV line currents for given LV line currents, both referred to one voltage:
-# one row per HV line (backlog C10, C21). The delta (Dyn) or zigzag (Yzn)
-# winding passes no zero sequence current, so an L-G fault gives 1/sqrt(3) in
-# two HV lines; an unearthed HV star (Yyn) takes the zero sequence away, which
-# leaves 2/3 in one line; YNyn passes the full current.
+# How a transformer passes line currents from the LV to the HV side, without the
+# voltage ratio. Each row gives one HV line current from the three LV line
+# currents. For an LV line to earth fault this gives:
+# Dyn, Yzn: 1/sqrt(3) of the fault current in two HV lines. The delta or zigzag
+#           winding lets no zero sequence current through.
+# Yyn:      2/3 in one HV line and 1/3 in the other two. The HV star is not
+#           earthed, so no zero sequence current can flow there.
+# YNyn:     the full current in one HV line.
 _DELTA = ((3**-0.5, -3**-0.5, 0), (0, 3**-0.5, -3**-0.5), (-3**-0.5, 0, 3**-0.5))
 VECTOR_GROUP_CURRENTS = {'Dyn': _DELTA, 'Yzn': _DELTA,
                          'Yyn': ((2/3, -1/3, -1/3), (-1/3, 2/3, -1/3), (-1/3, -1/3, 2/3)),

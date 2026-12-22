@@ -29,8 +29,9 @@
 * A *second fault*, on another phase, is a short circuit through the
   protective conductors, which the devices must clear (E-17, E-18).
 
-:class:`ItFaults` works on the earthing systems of an
-:class:`earthing.EarthingModel` and knows no result code of its own.
+:class:`ItFaults` calculates both. It gets the earthing systems from an
+:class:`earthing.EarthingModel`. The results are written elsewhere, in
+``earthingresults.py``.
 """
 
 import functools
@@ -50,7 +51,7 @@ class ItFaults:
     def __init__(self, earthing, powermodel=None):
         self.earthing = earthing
         self.network = earthing.network
-        # {gnode: result}, see _second_fault
+        # Second fault at each IT node, {gnode: result}, see _second_fault
         self.second = self._second_fault(powermodel)
 
     # First fault (ADR 0037 section 4)
@@ -118,19 +119,24 @@ class ItFaults:
     # Second fault (ADR 0039)
 
     def _second_fault(self, powermodel):
-        """IT second fault current at the IT nodes (ADR 0039).
+        """The second fault current at each IT node (ADR 0039).
 
-        Zs is the phase to PE loop of the minimum L-G case, with the IT
-        sources taken as solidly earthed:
+        The current flows from one phase through the protective conductor to
+        another phase, which is twice the loop of a normal L-G fault. So
+        I = c_min*U/(2*Zs), where Zs is the impedance of the phase and protective
+        conductor loop.
+
+        Zs is taken from the smallest L-G fault, as if the IT source were solidly
+        earthed:
 
         * start from pandapower's impedances,
-        * remove the neutral earthing impedance 3*Zn where one transformer
-          feeds the zone,
-        * add the return path correction for RB = 0.
+        * subtract the neutral earthing impedance 3*Zn, if a single source feeds
+          the zone,
+        * add the correction of the return path model for RB = 0.
 
-        I_2nd = c_min*U/(2*Zs). Where the IT source distributes the neutral
-        U0 replaces U; the neutral is then taken with the impedance of the PE
-        loop.
+        If the neutral is distributed, the second fault may be on the neutral. U0
+        then replaces U, and the neutral is assumed to have the same loop
+        impedance as the protective conductor.
 
         Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
         'i_sym_min_ka', 'by_neutral'}}`` (``by_neutral``: the current returns
@@ -191,9 +197,9 @@ class ItFaults:
 
     @functools.cached_property
     def second_elements(self):
-        """``{ekey: [gnode]}``: lines and loads of IT zones that are checked
-        for the second fault (E-17, E-18) instead of the disconnection rules.
-        The gnodes are where the fault current is taken."""
+        """The lines and loads in IT systems that are checked for the second fault
+        (E-17, E-18) and not by the normal disconnection rules, as ``{ekey:
+        gnodes}``. The gnodes are the nodes at which the fault is assumed."""
         net = self.network
         results = dict()
         for ekey, element in sorted(net.base_elements.items()):
@@ -207,10 +213,11 @@ class ItFaults:
         return results
 
     def second_at(self, ekey, device_key):
-        """The second fault of an element (:attr:`second_elements`) as
-        it flows at a device: a :class:`FaultCurrent` with the smallest
-        current of its nodes. It flows between two phases, or by one phase
-        and the neutral where a neutral is distributed."""
+        """The second fault of an element in :attr:`second_elements`, as a device
+        above it sees it (:class:`FaultCurrent`).
+
+        The smallest fault current of its nodes is used. It flows in two phases,
+        or in one phase and the neutral if the neutral is distributed."""
         nodes = self.network.topology.check_nodes(ekey)
         faults = [self.second[node] for node in nodes]
         i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)

@@ -90,9 +90,10 @@ def protection_attribute(obj, name):
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
-# let-through values (``p``, ADR 0059), what a device above sees of the
-# element's faults (``d``, in clearing_device arguments), the protection model queries, and
-# ``refer(current, from_kv, to_kv)`` for a current at another voltage
+# let-through values (``p``, ADR 0059), the faults of the element as a device
+# above it sees them (``d``, only in clearing_device arguments), the protection
+# model queries, and ``refer(current, from_kv, to_kv)``, which converts a current
+# to another voltage
 RULES_POLICY = FIELD_POLICY.extend(
     functions={'refer': refer},
     attributes={Element: element_attribute,
@@ -113,7 +114,7 @@ CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line o
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
 DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
-# Heading for elements whose check stopped at a fault in the program
+# Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
 # Electrical rules shown as warnings, not failures
 WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
@@ -151,9 +152,10 @@ electrical_rules = {
 # largest fault in under 0.1 s (ADR 0059): the curve check up to the current
 # where its curve reaches 0.1 s, and below that its let-through I²t at the
 # largest fault against k²S² (Icw² x 1 s for bus trunking)
-# A device beyond a transformer sees only a share of an L-G fault
-# (d.lg_share), so its curve is then also checked shifted right for that fault
-# The rated current of the device is referred to the voltage of the line (C72)
+# If a transformer lies between the device and the line, the device sees only a
+# part of an L-G fault current (d.lg_share). It then takes longer to trip, so its
+# curve is also checked with the currents divided by that part. The rated current
+# of the device is converted to the voltage of the line before it is compared.
 'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
                     "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
                     "scale=refer(1, arg2[2], arg3[1])) "
@@ -169,9 +171,9 @@ electrical_rules = {
 # The fault is Ik min of the upstream device (ADR 0059 addendum A2): the
 # lowest fault in the circuit it protects, L-L or L-G as the earthing allows,
 # or the fault onto a return conductor connected at the source end only,
-# where it is lower (ADR 0046). A device beyond a transformer sees the fault
-# at its own voltage (C69) and through the vector group (C21). Both currents
-# are worked out by Disconnection.trip_check.
+# where it is lower (ADR 0046). If a transformer lies between the device and
+# the circuit, the fault current is converted to what flows at the device. Both
+# currents come from Disconnection.trip_check.
 DISC_LINE: ("arg1[0] < arg1[1]",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
@@ -359,10 +361,10 @@ def rules_check(context, sim_settings, rules_settings, rules):
         compile_expression(expression, RULES_POLICY)
 
     def eval_(expression_, dict_file):
-        """Fail safe evaluation: ``None`` when evaluation fails (missing
-        upstream data, results not available ...). Those arrive as
-        ``ExpressionError``. Any other exception is a fault in the program
-        and is passed on (see the loop at the end)."""
+        """Evaluate an expression. Returns None if data for it is missing, for
+        example a result that is not available (``ExpressionError``). Any other
+        exception is an error in the code. It is not caught here, but reported
+        by the loop at the end."""
         try:
             return evaluate(expression_, dict_file, RULES_POLICY)
         except ExpressionError:
@@ -486,9 +488,9 @@ def rules_check(context, sim_settings, rules_settings, rules):
             try:
                 passed = check_rule(rule, eid, element, g, p)
             except Exception:
-                # A fault in the program, not missing data. The element is
-                # listed under a heading of its own, so that the check can
-                # neither go missing nor look like a real result.
+                # An error in the code, not missing data. List the element under
+                # a separate heading, so that the user sees that this check was
+                # not made and does not take it for a real result.
                 log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
                 results_dict_fail.setdefault(PROGRAM_ERROR % rule_caption, set()).add(eid)
                 continue

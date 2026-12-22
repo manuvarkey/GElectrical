@@ -31,9 +31,9 @@ with it the enclosures and the neutral of the LV system.
 * U1 and U2, the stress voltages of the LV equipment, against their limit
   (E-22).
 
-The rules and the results read the same study, so the value shown is the
-value checked. The module works on an :class:`earthing.EarthingModel` and
-knows no rule or result code.
+The rules and the results read the same study, so the value the user sees is
+always the value that was checked. The voltages come from an
+:class:`earthing.EarthingModel`.
 """
 
 import functools
@@ -47,44 +47,50 @@ from .earthnetworks import BODY, electrode_entries, linked
 from .returnpath import highest_epr
 from .topology import edge_elements
 
-# HV faults that raise an LV node by no more than this (V) are left out
+# An HV fault that raises an LV node by this voltage (V) or less is ignored
 NO_VOLTAGE = 1e-6
-# The U1 of a node without a busbar is listed on the transformer only if it
-# is worse than that of the busbars by more than this (V)
+# U1 at a node without a busbar is reported on the transformer only if it is
+# worse than U1 at the busbars. A difference up to this voltage (V) comes from
+# rounding and is not counted as worse.
 SAME_MARGIN = 1e-9
 
 
 # One check and the worst of several
 
 class Check(namedtuple('Check', 'value limit t_f basis')):
-    """One limit check of an HV earth fault (ADR 0064): the voltage, its
-    permissible value, the fault duration tF (s) the limit is read for and a
-    text naming the fault and the device that gives tF"""
+    """One voltage compared with its limit, for an HV earth fault (ADR 0064).
+
+    ``value`` is the voltage and ``limit`` the permissible one, both in V. The
+    limit depends on how long the fault lasts, ``t_f`` in s. ``basis`` says in
+    words which fault and which device give that time."""
     __slots__ = ()
 
     @property
     def margin(self):
-        """What is left up to the limit (V), negative above it"""
+        """How far the voltage is below its limit (V). Negative if it is above
+        the limit."""
         return self.limit - self.value
 
 
 def worst(checks):
-    """The check with the smallest margin, the first one on a tie. Not the
-    highest voltage: a short fault is allowed a higher one."""
+    """The check with the smallest margin, or the first of them if two are
+    equal. This is not always the highest voltage, as a higher one is permitted
+    for a shorter fault."""
     return min(checks, key=lambda check: check.margin)
 
 
 def _worst_fault(voltages, times, default_time, limit_of, offset=0.0, preferred=None):
-    """:class:`Check` of the HV fault with the smallest margin.
+    """Check the voltage of each HV fault against the limit for the time that
+    fault lasts, and return the :class:`Check` with the smallest margin.
 
-    ``voltages`` is ``{fault gnode: V}``, the voltage each fault raises;
-    ``times`` is ``{fault gnode: (t_f, basis)}`` and ``default_time`` the
-    ``(t_f, basis)`` of a fault not in it; ``offset`` is added to the
-    voltage (U0 for the stress voltage). Each fault is checked with the time
-    it lasts. Faults that raise nothing are left out. If none raises
-    anything, the result is ``offset`` with the time of the ``preferred``
-    fault (the source's own HV node), so that the limit shown belongs to
-    that fault and not to an unrelated one."""
+    ``voltages``: ``{fault gnode: V}``, the voltage each fault causes.
+    ``times``: ``{fault gnode: (t_f, basis)}``, how long each fault lasts.
+    ``default_time``: the ``(t_f, basis)`` for a fault that is not in ``times``.
+    ``limit_of``: function that gives the limit (V) for a time (s).
+    ``offset``: voltage that is there without a fault and is added (U0 for the
+    stress voltage).
+    ``preferred``: the fault at the HV node of the source itself. If no fault
+    causes a voltage, the limit is shown for the time of this one."""
     def check(voltage, fault):
         t_f, basis = times.get(fault, default_time)
         return Check(voltage + offset, limit_of(t_f), t_f, basis)
@@ -98,8 +104,9 @@ def _worst_fault(voltages, times, default_time, limit_of, offset=0.0, preferred=
 
 @dataclass(frozen=True, eq=False)
 class FedWinding:
-    """An LV (up to 1 kV) transformer winding whose HV node has an earth
-    potential result"""
+    """A transformer winding that feeds an LV system (up to 1 kV), and the HV
+    node the transformer is connected to. Only transformers with an earth
+    potential result at the HV node are included."""
     ekey: Any
     node: Any              # LV node of the winding
     hv_node: Any
@@ -110,19 +117,20 @@ class FedWinding:
 
     @property
     def neutral_on_re(self):
-        """True if the LV neutral is on the substation earth RE (*Linked*,
-        arrangement "a" of IEC 60364-4-44 442)"""
+        """True if the LV neutral is connected to the substation earth RE. The
+        input is then *Linked*, arrangement "a" of IEC 60364-4-44 442."""
         return linked(self.element, self.suffix)
 
     def system_voltages(self, vn_kv, system):
-        """``(voltage, U0 of the limit)`` in V at a node with the nominal
-        voltage ``vn_kv`` and the earthing ``system``: the voltage between
-        live parts and earth without an HV fault, and the U0 that Table
-        44.A2 is read with.
+        """Two voltages (V) at a node with the nominal voltage ``vn_kv`` and the
+        earthing ``system``:
 
-        In IT a first fault may be present, so the voltage is the line to
-        line one. The limit then also takes it, unless the neutral is
-        distributed."""
+        1. the voltage between live parts and earth without an HV fault,
+        2. the U0 used to read the limit from Table 44.A2.
+
+        In TN and TT both are U0. An IT system may already have a first fault,
+        and the voltage to earth is then the line to line voltage. The limit
+        uses that voltage too, unless the neutral is distributed."""
         u0 = vn_kv*1000/math.sqrt(3)
         if system != 'IT':
             return u0, u0
@@ -130,18 +138,20 @@ class FedWinding:
         return math.sqrt(3)*u0, u0 if neutral else math.sqrt(3)*u0
 
 
-# The checks at one LV node: ``ekey`` is the busbar there (or None),
-# ``inside`` True inside a substation, ``uf`` the Check of Uf against UTp and
-# ``us`` that of the stress voltage (U1 inside the substation, U2 elsewhere)
+# The checks at one LV node:
+# ekey: the busbar at the node, or None
+# inside: True if the node is inside a substation
+# uf: Check of Uf against UTp
+# us: Check of the stress voltage, U1 inside the substation and U2 elsewhere
 Board = namedtuple('Board', 'ekey node inside uf us')
 
 
 class HvFaultStudy:
     """Voltages of the HV earth faults of one analysis.
 
-    Each value is worked out on first use and kept. The earthing model must
-    hold the results of the short circuit run and the node voltages by then:
-    a study belongs to one analysis and is not kept beyond it."""
+    Each value is calculated when it is first asked for, and then kept. The
+    earthing model must have the results of the short circuit run before that.
+    Make a new study for each analysis, as the kept values do not change."""
 
     def __init__(self, earthing):
         self.earthing = earthing
@@ -151,8 +161,8 @@ class HvFaultStudy:
 
     @functools.cached_property
     def windings(self):
-        """The :class:`FedWinding` of every transformer, in the order of the
-        zones"""
+        """The :class:`FedWinding` of each transformer that feeds an LV system,
+        in the order of the zones"""
         net = self.network
         potentials = self.earthing.earth_potentials
         results = []
@@ -178,16 +188,17 @@ class HvFaultStudy:
         return net.earth_model(self.earthing.default_system).in_service_view(net.in_service_keys())
 
     def _substation_nodes(self, anchor, element, suffix):
-        """Nodes inside the substation of a source winding (ADR 0047 phase 3):
-        the nodes whose exposed parts are on the substation earth RE (the
-        winding's body network), and the nodes joined to these or to the
-        winding's own node by switching devices only.
+        """The LV nodes inside the substation of a transformer winding (ADR 0047
+        phase 3). These are
 
-        Equipment there stands on RE, so an HV earth fault raises it together
-        with the ground around it (E-14 covers it). A board fed by a line is
-        inside when its exposed parts are on RE (one network: the user's choice
-        that it lies within the substation earth grid, section 6); a board with
-        its own electrode, or with none, is outside."""
+        * the node of the winding itself,
+        * the nodes whose exposed parts are connected to the substation earth RE,
+        * the nodes connected to one of these by switching devices only.
+
+        An HV earth fault raises the equipment there together with the ground
+        around it, so rule E-14 covers it. A board fed by a line is inside if the
+        user connected its exposed parts to RE. A board with its own electrode,
+        or with none, is outside."""
         substation_earth = element.fields.get('body_network' + suffix, {}).get('value')
         seeds = {anchor.node}
         if substation_earth:
@@ -202,12 +213,12 @@ class HvFaultStudy:
     @functools.cached_property
     def fault_times(self):
         """``{HV fault gnode: (t_f, basis)}``: how long (s) each HV earth fault
-        that raises LV nodes lasts (the faults of
-        ``earthing.transferred_by_fault``), and why (ADR 0064).
+        lasts that causes a voltage at LV nodes, and which device gives this time
+        (ADR 0064).
 
-        The fault is cleared by the devices upstream of the busbar at the
-        fault node, or of a transformer fed from that node
-        (:meth:`EarthingModel.fault_duration`)."""
+        The fault is cleared by the devices above the busbar at the fault node.
+        Without a busbar there, the devices above a transformer fed from that
+        node are used (:meth:`EarthingModel.fault_duration`)."""
         busbar_at = self.network.topology.busbar_at
         fed_from = {winding.hv_node: winding.ekey for winding in self.windings}
         faults = {fault for values in self.earthing.transferred_by_fault.values() for fault in values}
@@ -217,24 +228,26 @@ class HvFaultStudy:
 
     @property
     def _default_time(self):
-        """``(t_f, basis)`` of an HV fault with no clearing time worked out"""
+        """The ``(t_f, basis)`` used for an HV fault that is not in
+        :attr:`fault_times`"""
         return self.earthing.max_disc_time, 'No HV earth fault found: maximum disconnection time'
 
     # Step 2: the HV earths (UE)
 
     @functools.cached_property
     def hv_earths(self):
-        """``{gnode: (check, ekey)}`` of the HV nodes with an earth potential
-        result (ADR 0062): ``check`` is the :class:`Check` of UE against UE
-        permissible.
+        """UE checked at each HV node with an earth potential result, as
+        ``{gnode: (check, ekey)}`` (ADR 0062). ``ekey`` is the busbar at the
+        node, else the element with the earth electrode, else None.
 
-        UE is the higher of the EPR for a fault at the node and for faults
-        elsewhere. UE permissible is UTp for the time the node's own fault
-        lasts (IEC 61936-1 10.4, EN 50522 5.4.2; owner 2026-12-21): with no
-        touch voltage measures assumed, the touch voltage can reach UE. A
-        higher UE asks for measures (for example potential grading) and a
-        check of the touch voltages. ``ekey`` is the busbar at the node, else
-        the element holding the electrode, else None."""
+        UE is the highest earth potential rise at the node, for a fault there or
+        at another node.
+
+        Its limit is the permissible touch voltage UTp for the time that a fault
+        at this node lasts (IEC 61936-1 10.4, EN 50522 5.4.2). Without measures
+        such as potential grading, the touch voltage can be as high as UE. A UE
+        above the limit therefore asks for such measures and a check of the touch
+        voltages."""
         busbar_at = self.network.topology.busbar_at
         results = {}
         for node, result in sorted(self.earthing.earth_potentials.items(), key=lambda item: str(item[0])):
@@ -255,20 +268,23 @@ class HvFaultStudy:
 
     @functools.cached_property
     def table_u1(self):
-        """``{LV node of a winding: Check}`` of U1, the stress voltage of the
-        LV equipment in the substation by IEC 60364-4-44 Table 44.A1 (442.2),
-        for an HV earth fault at the substation.
+        """U1 by IEC 60364-4-44 Table 44.A1 (442.2), as ``{LV node of a winding:
+        Check}``. U1 is the stress voltage of the LV equipment in the substation
+        for an HV earth fault there.
 
-        The exposed parts are on RE, whose potential R*IE is the earth
-        potential rise of the HV node (from the coupled return path model).
-        U1 is R*IE + U0 where the LV neutral is not on RE (*Separate*, "b",
-        or isolated), else U0. The limit is U0 + 250 V above 5 s and U0 +
-        1200 V up to 5 s (Table 44.A2). IT: :meth:`FedWinding.system_voltages`.
+        The enclosures are connected to RE and rise to the voltage R*IE, which is
+        the earth potential rise of the HV node.
 
-        The fault is the one at the transformer's HV node. Without a busbar
-        there, it is cleared by the devices above this transformer, while
-        :attr:`fault_times` takes one transformer for all that share the
-        node. The two may differ and are kept apart on purpose (ADR 0065 P9)."""
+        * LV neutral also connected to RE: it rises with the enclosures, U1 = U0.
+        * LV neutral on its own earth or isolated: U1 = R*IE + U0.
+
+        The limit is U0 + 1200 V for a fault up to 5 s, and U0 + 250 V for a
+        longer one (Table 44.A2). For IT see :meth:`FedWinding.system_voltages`.
+
+        If there is no busbar at the HV node, the fault time is taken from the
+        devices above this transformer. :attr:`fault_times` uses one transformer
+        for all that share the node, so its time can differ. Using one time for
+        both could change results, so it needs a decision first (ADR 0065 P9)."""
         busbar_at = self.network.topology.busbar_at
         results = {}
         for winding in self.windings:
@@ -282,18 +298,18 @@ class HvFaultStudy:
 
     @functools.cached_property
     def boards(self):
-        """HV earth fault voltages on the LV busbars and on the LV nodes in the
-        substation, as ``[Board]`` (ADR 0062, ADR 0064, after ADR 0058).
+        """The voltages of HV earth faults at the LV nodes, as a list of
+        :class:`Board` (ADR 0062, ADR 0064).
 
-        There is one entry per in-service LV busbar in a zone fed by a
-        :class:`FedWinding`, and one per LV node inside the substation with no
-        busbar. The worst case (smallest margin) over the HV faults and the
-        zone's sources is kept.
+        The list has each LV busbar in service that is fed by a
+        :class:`FedWinding`, and each LV node inside a substation that has no
+        busbar. Each entry is the worst case (smallest margin) of all HV faults
+        and all sources that feed the node.
 
-        A node is ``inside`` if it is in the substation of any of its sources.
-        Its Uf is not a touch voltage (the ground there rises with the
-        enclosures; E-14 covers it), so the entry still carries the Uf check,
-        but the rules and the results use it only outside."""
+        A node is ``inside`` if it is in the substation of one of its sources.
+        The ground there rises together with the enclosures, so Uf is not a touch
+        voltage. The entry still has a Uf check, but the rules and results use it
+        only for nodes outside."""
         earthing = self.earthing
         busbar_at = self.network.topology.busbar_at
         in_service = self.network.in_service_keys()
@@ -303,7 +319,8 @@ class HvFaultStudy:
                 continue
             zone_nodes = earthing.zones[earthing.node_zone[winding.node]]['nodes']
             for node in sorted(zone_nodes, key=str):
-                # Step 1: the busbars of the zone, and the nodes in the substation
+                # Step 1: take only LV nodes with a busbar in service, or inside
+                # the substation
                 ekey = busbar_at(node)
                 if ekey is not None and ekey not in in_service:
                     ekey = None
@@ -311,7 +328,8 @@ class HvFaultStudy:
                 if (ekey is None and node not in winding.substation) or not vn_kv or vn_kv > constants.LV_LIMIT_KV:
                     continue
                 board = self._board(winding, zone_nodes, node, ekey, vn_kv)
-                # Step 2: keep the worst over the sources of the node
+                # Step 2: if another source also feeds the node, keep the worse
+                # result of the two
                 old = per_node.get(node)
                 if old is not None:
                     board = Board(ekey, node, old.inside or board.inside, worst((old.uf, board.uf)),
@@ -322,18 +340,19 @@ class HvFaultStudy:
         return sorted(per_node.values(), key=lambda board: (board.ekey is None, board.ekey or (), str(board.node)))
 
     def _board(self, winding, zone_nodes, node, ekey, vn_kv):
-        """:class:`Board` of an LV node for one source winding. For each HV
-        fault f:
+        """The :class:`Board` of an LV node for one source winding.
 
-        * Uf(f) is the voltage of the enclosures at the node (the return layer
-          voltage of the coupled return path model, 0 where the fault passes
-          no voltage there).
-        * The stress voltage is |V_N(f) - Uf(f)| + U0 (sqrt(3)*U0 in IT), with
-          V_N from :meth:`_neutral_voltages`. Inside the substation it is U1,
-          at least that of :attr:`table_u1`; elsewhere U2 (IEC 60364-4-44
+        Two voltages are calculated for each HV fault f:
+
+        * Uf(f): the voltage of the enclosures at the node, from the return path
+          model. It is 0 if the fault causes no voltage there.
+        * The stress voltage |V_N(f) - Uf(f)| + U0, where V_N is the voltage of
+          the neutral (:meth:`_neutral_voltages`). In IT, sqrt(3)*U0 replaces U0.
+          It is called U1 inside the substation and U2 elsewhere (IEC 60364-4-44
           442.2, Table 44.A1).
 
-        The limits are UTp and Table 44.A2 for the time each fault lasts."""
+        The limits are UTp for Uf and Table 44.A2 for the stress voltage, each for
+        the time the fault lasts."""
         # Step 1: enclosure and neutral voltages for each HV fault
         enclosure = self.earthing.transferred_by_fault.get(node, {})
         neutral = self._neutral_voltages(winding, zone_nodes, node)
@@ -345,25 +364,26 @@ class HvFaultStudy:
         us = _worst_fault(stress, self.fault_times, self._default_time,
                           lambda t_f: standards.permissible_stress_voltage(t_f, u0_limit),
                           offset=u_system, preferred=winding.hv_node)
-        # Step 3: the LV equipment of the substation stands on RE even where
-        # its protective conductor is earthed apart (TN-b), which the node's
-        # own return layer voltage does not show: U1 is at least that of the table
+        # Step 3: inside the substation, U1 is at least the value of Table 44.A1.
+        # The equipment there stands on RE even if its protective conductor has a
+        # separate earth. The voltage of that conductor, used in step 1, does not
+        # include the rise of RE then.
         inside = node in winding.substation
         if inside:
             us = worst((us, self.table_u1[winding.node]))
         return Board(ekey, node, inside, uf, us)
 
     def _neutral_voltages(self, winding, zone_nodes, board):
-        """``{HV fault gnode: V}``: the voltage of the LV neutral at a board for
-        each HV earth fault, from one source winding (ADR 0062, ADR 0058 §3).
+        """The voltage of the LV neutral at a board for each HV earth fault, as
+        ``{HV fault gnode: V}`` (ADR 0062, ADR 0058 §3).
 
-        * TN: the neutral is joined to the protective conductor where the PEN
-          ends (:func:`_neutral_node`), and has the voltage of that node.
-        * TT and IT with the neutral on the substation earth RE (*Linked*): the
-          voltage of RE, which is the voltage at the winding's own node.
-        * A neutral on an earth of its own (*Separate*) or isolated: 0, the
-          neutral taken at remote earth as IEC 60364-4-44 Table 44.A1 does.
-          A neutral earth joined to RE by an earth link is not followed."""
+        * TN: the neutral is connected to the protective conductor where the PEN
+          ends (:func:`_neutral_node`), so it has the voltage of that node.
+        * TT and IT with the neutral connected to the substation earth RE: the
+          voltage of RE, which is the voltage at the node of the winding.
+        * TT and IT with the neutral on its own earth or isolated: 0, as in IEC
+          60364-4-44 Table 44.A1. If an earth link connects that earth to RE, the
+          neutral would rise with RE; this is not taken into account."""
         transferred = self.earthing.transferred_by_fault
         if winding.system in constants.EARTHING_TN_SYSTEMS:
             node = _neutral_node(self.network, self.network.graph_with_status, zone_nodes, board, winding.node)
@@ -374,9 +394,9 @@ class HvFaultStudy:
 
     @functools.cached_property
     def ue_by_element(self):
-        """``{ekey: Check}`` of UE: the elements that hold the electrode of an
-        HV earth, and the busbar at its node (which shows UE and UE
-        permissible). A transformer may hold several: the worst counts."""
+        """The UE check of each element it is reported on, as ``{ekey: Check}``:
+        the elements with an HV earth electrode, and the busbar at the same node.
+        If an element has several electrodes, the worst check is used."""
         results = {}
         for node, (check, busbar) in self.hv_earths.items():
             ekeys = set(self._electrodes.get(node, []))
@@ -388,23 +408,23 @@ class HvFaultStudy:
 
     @functools.cached_property
     def uf_by_element(self):
-        """``{busbar ekey: Check}`` of Uf: the LV busbars outside the
-        substation, whatever their system (ADR 0062, after ADR 0058). The
-        transformer has none (owner 2026-12-21)."""
+        """The Uf check of each LV busbar outside the substation, as ``{busbar
+        ekey: Check}``, for all earthing systems (ADR 0062). Uf is not reported
+        on transformers."""
         return {board.ekey: board.uf for board in self.boards if board.ekey is not None and not board.inside}
 
     @functools.cached_property
     def stress_by_element(self):
-        """``{busbar or transformer ekey: Check}`` of the stress voltage: U1
-        inside the substation, U2 elsewhere (ADR 0062).
+        """The stress voltage check of each busbar, as ``{ekey: Check}``. It is U1
+        inside the substation and U2 elsewhere (ADR 0062).
 
-        A node inside the substation with no busbar (the transformer's LV
-        terminals, nodes behind its switching devices) is reported on the
-        transformer, with the worst such node, where no busbar of that
-        substation already shows a U1 as bad or worse (C70)."""
+        A node inside the substation may have no busbar, for example the LV
+        terminals of the transformer. The worst of these nodes is reported on the
+        transformer, but only if it is worse than all busbars in the
+        substation."""
         results = {board.ekey: board.us for board in self.boards if board.ekey is not None}
-        # The worst U1 of each transformer's substation, busbars and nodes
-        # without a busbar apart
+        # Collect the U1 checks in the substation of each transformer, separately
+        # for busbars and for nodes without a busbar
         at_busbars, at_nodes = {}, {}
         for board in self.boards:
             if not board.inside:
@@ -422,7 +442,8 @@ class HvFaultStudy:
 # Helpers of the study
 
 def _winding_suffix(network, anchor):
-    """Field suffix of the transformer winding an anchor stands for"""
+    """Ending of the field names for the transformer winding of ``anchor``:
+    '_mv' or '_lv' for a three-winding transformer, else empty"""
     element = network.base_elements[anchor.ekey]
     if element.code != 'element_transformer3w':
         return ''
@@ -430,14 +451,13 @@ def _winding_suffix(network, anchor):
 
 
 def _neutral_node(network, graph, zone_nodes, board, source):
-    """Node whose return-layer voltage is the neutral voltage of a board,
-    or None if the board is not connected to the source.
+    """The node from which a TN board gets its neutral voltage, or None if the
+    board is not connected to the source.
 
-    The neutral carries no earth fault current where it runs apart from
-    the protective conductor, so it keeps the voltage of the point where it
-    was last joined to it: the downstream end of the nearest line with a
-    PEN on the way to the source (where TN-C-S splits), else the source
-    itself (TN-S, joined at the star point)."""
+    A separate neutral carries no earth fault current. Its voltage is therefore
+    the same everywhere, and equal to the voltage at the point where it is
+    connected to the protective conductor. In TN-C-S this is the load end of the
+    last line with a PEN before the board. In TN-S it is the source."""
     import networkx as nx  # lazy: keeps networkx off the backend start path
     if graph is None or board not in graph or source not in graph:
         return None
@@ -446,7 +466,7 @@ def _neutral_node(network, graph, zone_nodes, board, source):
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return None
     for here, upstream in zip(path, path[1:]):
-        # Any of the elements in parallel between the two nodes may carry the PEN
+        # One line with a PEN is enough if several elements are in parallel
         for data in edge_elements(graph, here, upstream):
             element = network.base_elements.get(data.get('key'))
             if element is not None and element.code in constants.LINE_ELEMENT_CODES and element.has_pen():
@@ -455,14 +475,15 @@ def _neutral_node(network, graph, zone_nodes, board, source):
 
 
 def _switched_nodes(network, gnode):
-    """Nodes joined to ``gnode`` through switching devices only (no line):
-    the LV board of the substation, at the potential of RE"""
+    """The nodes connected to ``gnode`` by switching devices only, without a line
+    or transformer between. For a transformer this is the LV board in the
+    substation."""
     import networkx as nx  # lazy: keeps networkx off the backend start path
     graph = network.graph_with_status
     if graph is None or gnode not in graph:
         return {gnode}
-    # The edges of the switching devices (two-node elements other than
-    # lines and transformers); one of several elements in parallel is enough
+    # Keep only the connections made by switching devices, which are the elements
+    # with two nodes that are not lines or transformers
     switched = nx.Graph((u, w) for u, w, data in graph.edges(data=True)
                         if data.get('code') not in constants.LINE_ELEMENT_CODES
                         and data.get('code') not in constants.TRAFO_ELEMENT_CODES

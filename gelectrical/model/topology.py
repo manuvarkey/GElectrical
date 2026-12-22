@@ -25,13 +25,13 @@
 
 :class:`NetworkTopology` answers where an element is in the network: which
 of its nodes face the source, which devices are above it, which loads are
-below it, which busbar is at a node. Every answer is worked out once and
-remembered.
+below it, which busbar is at a node. Most answers are kept after the first
+search, as the same question is asked many times in one analysis.
 
-It owns no connectivity. The elements, their nodes and the graphs belong to
-:class:`NetworkModel`; this class reads them. It is valid for the graph it
-was made for: ``NetworkModel.topology`` gives a new one once the graph is
-built again. The answers are shared between callers, so they are read-only.
+The elements, their nodes and the graphs belong to :class:`NetworkModel`. This
+class only reads them. If the graph is built again, the kept answers are out of
+date, so ``NetworkModel.topology`` then returns a new object. Several callers
+get the same answer object, so the answers are read-only.
 
 "Above" is towards a source and "below" is towards the loads. The searches
 follow the elements in service unless ``in_service`` is False.
@@ -45,8 +45,9 @@ from types import MappingProxyType
 from ..core import constants
 from .protectionduty import is_rcd, only_switches
 
-# Nodes of an element towards the source and towards the loads. An element
-# fed from both ends has both nodes on the source side and none on the other
+# The nodes of an element, split into those towards the source and those towards
+# the loads. If an element is fed from both ends, both nodes are on the source
+# side and the load side is empty.
 Sides = namedtuple('Sides', 'source load')
 
 # What :meth:`NetworkTopology.devices_above` looks for
@@ -67,18 +68,19 @@ def edge_elements(graph, u, v):
 
 def node_graph(graph):
     """Simple graph with the nodes and node pairs of a network multigraph.
-    Path searches run on it: on the multigraph every combination of parallel
-    elements would be a path of its own, which grows as 2**n with n parallel
-    pairs in series. The searches then look at all the elements of each node
-    pair together (:func:`edge_elements`)."""
+
+    Path searches use this graph. On the multigraph, each combination of
+    parallel elements would count as a separate path, and n parallel pairs in
+    series would give 2**n paths. Here there is one path, and the search then
+    looks at all elements between two nodes together (:func:`edge_elements`)."""
     import networkx as nx  # lazy: keeps networkx off the backend start path
     return nx.Graph(graph)
 
 
 def remembered(method):
-    """Keep each answer of a :class:`NetworkTopology` method for the next
-    call with the same arguments. The arguments must be hashable (code lists
-    as tuples)."""
+    """Decorator for :class:`NetworkTopology` methods. It keeps each answer and
+    returns it again when the method is called with the same arguments. The
+    arguments must be hashable, so pass code lists as tuples."""
     name = method.__name__
 
     @functools.wraps(method)
@@ -96,7 +98,7 @@ class NetworkTopology:
 
     def __init__(self, network):
         self.network = network
-        # The data these answers are for (see is_current)
+        # The graphs and elements that the kept answers belong to (see is_current)
         self._made_for = self._data_of(network)
         self._answers = dict()
 
@@ -107,14 +109,16 @@ class NetworkTopology:
                 network.graph_sink_nodes)
 
     def is_current(self):
-        """False once the network's elements or graphs were built again"""
+        """True as long as the network still has the elements and graphs that
+        this object was made for"""
         return all(ours is theirs for ours, theirs in zip(self._made_for, self._data_of(self.network)))
 
     # Busbars
 
     @remembered
     def busbars_by_node(self):
-        """``{gnode: (busbar ekey, ...)}``, the keys sorted"""
+        """The busbars at each node: ``{gnode: (busbar ekey, ...)}``, with the
+        keys sorted"""
         results = dict()
         for ekey, element in sorted(self.network.base_elements.items()):
             gnodes = self.network.element_nodes(ekey)
@@ -156,24 +160,26 @@ class NetworkTopology:
 
     @remembered
     def nodes_above(self, ekey, source_node=None, in_service=True):
-        """Every node on a path from an element to the sources (or to one
-        ``source_node``), its own nodes on the way included"""
+        """Every node on a path from an element to the sources, or only to
+        ``source_node`` if given. Nodes of the element itself are included if
+        the path passes them."""
         graph, sources = self._graph(in_service)
         gnodes = self.network.element_nodes(ekey)
         g0 = gnodes[0]
         result = set()
         for source in ([source_node] if source_node else sources):
             result.update(itertools.chain.from_iterable(self._paths(g0, source, in_service)))
-        # The search starts at the first node. If only the element itself is
-        # connected there, that node is on its load side
+        # The search starts at the first node of the element. If nothing else is
+        # connected to that node, it is the load side of the element, so it does
+        # not belong to the nodes above.
         if result and not set(graph.adj[g0]) - set(gnodes):
             result.remove(g0)
         return frozenset(result)
 
     @remembered
     def sides(self, ekey):
-        """:class:`Sides` of an element. An element with one node has it on
-        both sides."""
+        """The source side and load side nodes of an element (:class:`Sides`).
+        If an element has only one node, it is on both sides."""
         gnodes = frozenset(self.network.element_nodes(ekey))
         if len(gnodes) <= 1:
             return Sides(gnodes, gnodes)
@@ -181,15 +187,16 @@ class NetworkTopology:
         return Sides(source, gnodes - source)
 
     def fault_nodes(self, ekey):
-        """Nodes where a fault of the circuit is taken: :meth:`check_nodes`,
-        or all nodes of an element fed from both ends"""
+        """The nodes at which a fault of this circuit is assumed. These are the
+        :meth:`check_nodes`. An element fed from both ends has none, so all its
+        nodes are used."""
         return self.check_nodes(ekey) or tuple(self.network.element_nodes(ekey))
 
     @remembered
     def check_nodes(self, ekey):
-        """Nodes whose fault current is used to check the protection of a
-        line or load (sorted): the supply node of a load and the far end of
-        a line, as in the disconnection rules"""
+        """The nodes whose fault current is used to check the protection of a
+        line or load, sorted. For a load this is the node that supplies it, for
+        a line the far end, where the fault current is lowest."""
         sides = self.sides(ekey)
         is_load = self.network.base_elements[ekey].code in constants.LOAD_ELEMENT_CODES
         return tuple(sorted(sides.source if is_load else sides.load))
@@ -197,12 +204,13 @@ class NetworkTopology:
     # Elements above and below
 
     def _first_matches(self, graph, u, v, codes, results):
-        """Add the elements of ``codes`` (all if None) between ``u`` and
-        ``v`` to ``results``. Returns True if the search stops here: every
-        element of the pair matched. Where one in parallel does not match
-        (a closed bypass switch across a breaker), a route continues past
-        it, so the search goes on. This gives the same result as following
-        each parallel element as a path of its own."""
+        """Look at the elements between the nodes ``u`` and ``v``, and add those
+        with a code in ``codes`` (any code if None) to ``results``.
+
+        Returns True if the search can stop here, because every element between
+        the two nodes matched. If one of several parallel elements does not
+        match, the current can also flow through that one (for example a closed
+        bypass switch across a breaker). The search must then go on."""
         data = edge_elements(graph, u, v)
         matched = 0
         for item in data:
@@ -214,8 +222,9 @@ class NetworkTopology:
 
     @remembered
     def nearest_above(self, ekey, codes=None, in_service=True):
-        """``{ekey: element}``: the first element of ``codes`` (a tuple; any
-        if None) on each way to a source"""
+        """The first element found on each path from ``ekey`` to a source, as
+        ``{ekey: element}``. Only elements with a code in the tuple ``codes``
+        are looked for, or any element if it is None."""
         graph, sources = self._graph(in_service)
         sinks = self.network.graph_sink_nodes
         gnodes = self.network.element_nodes(ekey)
@@ -225,11 +234,11 @@ class NetworkTopology:
             for source in sources:
                 for path in self._paths(gnodes[0], source, in_service):
                     for u, v in zip(path, path[1:]):
-                        # A load ends the way
+                        # A path that runs into a load leads to no source
                         if {u, v} & sinks:
                             break
-                        # Skip the element's own node pair; at a source there
-                        # is no need to check for it
+                        # Skip the element itself. An element next to a source is
+                        # never skipped.
                         if {u, v} & sources or not {u, v}.issubset(gnodes):
                             if self._first_matches(graph, u, v, codes, results):
                                 break
@@ -237,10 +246,11 @@ class NetworkTopology:
 
     @remembered
     def all_above(self, ekey, codes, stop_codes=(), in_service=True):
-        """``{ekey: element}``: all elements of ``codes`` on the ways to the
-        sources, not only the first. A way ends at a load or at an element of
-        ``stop_codes`` (for example transformers, to stay inside one voltage
-        level)."""
+        """All elements with a code in ``codes`` on the paths from ``ekey`` to
+        the sources, as ``{ekey: element}``, not only the first ones.
+
+        The search on a path ends at an element with a code in ``stop_codes``.
+        With the transformer codes it stays inside one voltage level."""
         graph, sources = self._graph(in_service)
         sinks = self.network.graph_sink_nodes
         gnodes = self.network.element_nodes(ekey)
@@ -252,8 +262,8 @@ class NetworkTopology:
                 for u, v in zip(path, path[1:]):
                     if {u, v} & sinks:
                         break
-                    # Each element in parallel: stop elements end their route,
-                    # the way goes on while one of them is not a stop element
+                    # Look at all parallel elements between these two nodes. The
+                    # path goes on if at least one of them is not a stop element.
                     goes_on = False
                     for item in edge_elements(graph, u, v):
                         key = item['key']
@@ -270,8 +280,9 @@ class NetworkTopology:
 
     @remembered
     def nearest_below(self, ekey, codes=None, in_service=True):
-        """``{ekey: element}``: the first element of ``codes`` (a tuple; any
-        if None) on each way to a load"""
+        """The first element found on each path from ``ekey`` to a load, as
+        ``{ekey: element}``. Only elements with a code in the tuple ``codes``
+        are looked for, or any element if it is None."""
         graph, sources = self._graph(in_service)
         sinks = self.network.graph_sink_nodes
         gnodes = self.network.element_nodes(ekey)
@@ -281,8 +292,8 @@ class NetworkTopology:
         if len(gnodes) == 1 and code not in (*constants.SUPPLY_ELEMENT_CODES, 'element_busbar'):
             return MappingProxyType(results)
         for source in sources:
-            # Step 1: where to start, and the nodes towards this source, which
-            # the ways to the loads must not use
+            # Step 1: find the nodes to start from, and the nodes towards this
+            # source. A path through those would lead up, not down to the loads.
             if code in constants.SUPPLY_ELEMENT_CODES:
                 upstream, starts = frozenset(), [gnodes[0]]
             elif code == 'element_busbar':
@@ -293,46 +304,47 @@ class NetworkTopology:
                 if not upstream:   # not fed from this source
                     continue
                 starts = [gnode for gnode in gnodes if gnode not in upstream]
-            # Step 2: follow the ways to the loads
+            # Step 2: follow the paths to the loads
             for start in starts:
                 for path in self._paths(start, sinks, in_service):
                     if upstream.intersection(path):
                         continue
                     for u, v in zip(path, path[1:]):
-                        # A source ends the way
+                        # A path that runs into a source leads to no load
                         if {u, v} & sources:
                             break
-                        # Skip the element's own node pair; at a load there is
-                        # no need to check for it
+                        # Skip the element itself. An element next to a load is
+                        # never skipped.
                         if {u, v} & sinks or not {u, v}.issubset(gnodes):
                             if self._first_matches(graph, u, v, codes, results):
                                 break
         return MappingProxyType(results)
 
     def devices_above(self, ekey, role=NEAREST):
-        """``{ekey: element}``: the protective devices above an element.
+        """The protective devices above an element, as ``{ekey: element}``.
 
-        * :data:`NEAREST`: the next one on each way to a source. It may have
-          no tripping curve (a contactor without a relay).
-        * :data:`CLEARING`: the next one that is there to clear a fault. A
-          contactor without a relay only switches, so the search goes on above
-          it. A breaker or fuse without a curve is still found: its curve is
-          missing data, and the checks must say so.
-        * :data:`LINE_CURVE`: the next one with a line protection curve. A
-          device without one does not clear a short circuit, so the search
-          goes on above it.
-        * :data:`RCD`: every residual current device up to the first
-          transformer.
+        ``role`` says which devices are meant:
 
-        The curves and types are read each time, not remembered: they are
-        inputs of the devices, not part of the graph."""
+        * :data:`NEAREST`: the first device on each path to a source, whatever
+          it is. It may be a contactor without a relay, which has no trip curve.
+        * :data:`CLEARING`: the first device that is meant to clear a fault. A
+          contactor without a relay only switches the circuit, so the search
+          goes on to the device above it. A breaker or fuse whose trip curve is
+          missing is still returned. It should clear the fault, so the checks
+          must report the missing curve instead of using another device.
+        * :data:`LINE_CURVE`: the first device that has a line protection curve.
+          All devices without one are passed.
+        * :data:`RCD`: all residual current devices up to the first transformer.
+
+        This answer is not kept. It depends on the trip curves and types of the
+        devices, and these can change while the graph stays the same."""
         if role == RCD:
             breakers = self.all_above(ekey, ('element_circuitbreaker',), constants.TRAFO_ELEMENT_CODES)
             return {key: element for key, element in breakers.items() if is_rcd(element)}
         nearest = self.nearest_above(ekey, constants.PROTECTION_ELEMENT_CODES)
         if role == NEAREST:
             return nearest
-        # The other two roles pass over some devices and go on above them
+        # The other two roles pass some devices and look further up from there
         if role == CLEARING:
             passed_over = only_switches
         else:
@@ -353,15 +365,19 @@ class NetworkTopology:
 
     @remembered
     def transformers_between(self, gnode, device_key):
-        """The ways from a node up to a device, each as a tuple of the keys of
-        the transformers on it, in order: a set, empty if the device is not
-        between the node and a source."""
+        """The transformers between a node and a device above it.
+
+        Returns a set with one entry for each path from the node to the device.
+        An entry is a tuple with the keys of the transformers on that path, the
+        nearest to the node first. It is an empty tuple if there is none. The
+        set is empty if the device is not between the node and a source."""
         graph, sources = self._graph(True)
         sinks = self.network.graph_sink_nodes
         ways = set()
         for source in sources:
             for path in self._paths(gnode, source, True):
-                # Transformers in parallel make a way each
+                # The transformers passed so far. Each of several parallel
+                # transformers starts an entry of its own.
                 so_far = [()]
                 for u, v in zip(path, path[1:]):
                     if {u, v} & sinks:
@@ -380,27 +396,29 @@ class NetworkTopology:
 
     @remembered
     def zone_graph(self, in_service=False, cut_codes=constants.TRAFO_ELEMENT_CODES, cut_keys=frozenset()):
-        """The network graph without the elements of ``cut_codes`` and
-        ``cut_keys``; None before the graph is built.
+        """The network graph without the elements in ``cut_codes`` (codes) and
+        ``cut_keys`` (element keys). None if the graph is not built yet.
 
-        By default the cut is at transformers, so each connected part is one
-        voltage level. Every global node is kept, also unconnected ones."""
+        By default the transformers are left out, so each part that is still
+        connected is one voltage level. All nodes stay in the graph, also those
+        that are connected to nothing."""
         import networkx as nx  # lazy: keeps networkx off the backend start path
         graph = self._graph(in_service)[0]
         if graph is None:
             return None
         graph = graph.copy()
         graph.add_nodes_from(self.network.global_nodes)
-        # Cut only the edges of those elements: a parallel element keeps its own
+        # Remove only the edges of these elements. An element in parallel stays
+        # and keeps the two nodes connected.
         graph.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(keys=True, data=True)
                                  if data.get('code') in cut_codes or data.get('key') in cut_keys])
         return nx.freeze(graph)
 
     @remembered
     def zones(self, in_service=False, cut_codes=constants.TRAFO_ELEMENT_CODES, cut_keys=frozenset()):
-        """Connected parts of :meth:`zone_graph` as node sets, sorted by their
-        lowest node. They include the graph's terminal nodes of sources and
-        loads."""
+        """The connected parts of :meth:`zone_graph`, each as a set of nodes,
+        sorted by their lowest node. The sets also hold the extra end nodes that
+        the graph has for each source and load."""
         import networkx as nx  # lazy: keeps networkx off the backend start path
         graph = self.zone_graph(in_service, cut_codes, cut_keys)
         if graph is None:

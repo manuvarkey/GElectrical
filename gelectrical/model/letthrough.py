@@ -21,22 +21,28 @@
 #  MA 02110-1301, USA.
 #
 
-"""Let-through of the device above a line (ADR 0059).
+"""What the device above a line lets through in a short circuit (ADR 0059).
 
-The energy (I²t) a current-limiting device lets through for the largest
-fault at the start of a line is compared with what the conductors withstand
-(k²S², or Icw² × 1 s for bus trunking), and the cut-off peak is used for the
-bus trunking peak check. The values come from the maker's short-circuit data
-(``model/shortcircuitdata.py``).
+A current-limiting device cuts the fault off so fast that only part of the
+fault energy reaches the line. Two values describe this:
 
-Every let-through value is limited to the prospective value of the fault
-(addendum A1): I²t to Ik² × 0.01 s, the peak to kappa × sqrt 2 × Ik with
-kappa of the short-circuit result at the node.
+- the let-through energy (I²t), compared with the energy the conductors
+  withstand (k²S², or Icw² × 1 s for bus trunking),
+- the cut-off peak, the highest current that flows, compared with the peak
+  current the bus trunking withstands.
 
-The device is the nearest one that clears a fault (``topology.CLEARING``), as
-in the line protection rule, also a breaker or fuse whose trip curve is
-missing (then no value is given). Selectivity looks for the nearest one *with*
-a curve: the two are different on purpose (ADR 0065, F2).
+Both are read from the maker's data (``model/shortcircuitdata.py``) for the
+largest fault at the start of the line. A device cannot let through more than
+the fault itself carries, so I²t is limited to Ik² × 0.01 s and the peak to
+kappa × sqrt 2 × Ik (ADR 0059 addendum A1). kappa is the peak factor of the
+fault at the node.
+
+The let-through must come from the device that really clears the fault. This
+is the nearest breaker or fuse, or contactor with a relay
+(``topology.CLEARING``). If its trip curve is missing, no value is given; the
+value of a device further up would be wrong. Selectivity is different: it
+compares two trip curves, so it looks for the nearest device that has one
+(ADR 0065, F2).
 
 The rules check reads the values as ``p`` in its rule expressions
 (:class:`LetThroughView`).
@@ -52,8 +58,8 @@ from .topology import CLEARING
 class LetThrough:
     """Let-through values of the lines of a network.
 
-    ``node_results`` is ``{gnode: result fields}`` of the analysis. Values
-    are worked out on first use."""
+    ``node_results`` is ``{gnode: result fields}`` of the analysis. Each value
+    is calculated when it is first asked for, and then kept."""
 
     def __init__(self, network, node_results):
         self.network = network
@@ -61,9 +67,21 @@ class LetThrough:
         self._values = dict()
 
     def values(self, ekey):
-        """Let-through values of a line (dict) from its one upstream device,
-        or None where the curves alone are used"""
-        # Without fault currents (no analysis) the curves alone are used
+        """Let-through values of a line as a dict. None means that there is no
+        let-through value to use, and the line is checked with the trip curve
+        of the device alone.
+
+        Currents are in A and energies in A²s:
+
+        * ``i2t_phase``, ``k2s2_phase``: let-through energy for the largest
+          fault, and what the phase conductors withstand
+        * ``i2t_3ph``, ``i2t_1ph``: the same energy for the largest three
+          phase and L-G fault, shown as results
+        * ``curve_i_max``: up to this current the trip curve is still checked
+        * ``i2t_pe``, ``k2s2_pe``: the same for the protective conductor
+        * ``ip_cut``: cut-off peak, for bus trunking
+        * ``note``: says if a chart for another voltage was used"""
+        # No fault currents without an analysis
         if not self.node_results:
             return None
         if ekey not in self._values:
@@ -74,18 +92,20 @@ class LetThrough:
         element = self.network.base_elements[ekey]
         if element.code not in constants.LINE_ELEMENT_CODES:
             return None
-        # The same device as the line protection rule: the nearest one that
-        # clears a fault, even without a curve (then no let-through)
+        # Step 1: the device that clears a fault on this line. The line
+        # protection rule uses the same one.
         topology = self.network.topology
         devices = topology.devices_above(ekey, CLEARING)
-        # With devices in parallel the share of each is not known: curves
+        # With several devices in parallel it is not known how the fault
+        # current divides between them, so no let-through can be read
         if len(devices) != 1:
             return None
         ((device_key, device),) = devices.items()
         up_nodes = node_faults(self.node_results, topology.sides(ekey).source)
         vn_line = largest(node.vn_kv for node in up_nodes)
         vn_device = result_value(device.res_fields, 'vn_kv')
-        # Let-through is not referred across a transformer
+        # The maker's data holds for a fault at the voltage of the device. It is
+        # not used for a line on the other side of a transformer.
         across = earth_fault_at(topology, ekey, device_key).transformed
         if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
             return None
@@ -93,19 +113,20 @@ class LetThrough:
         model = getattr(device, 'line_protection_model', None)
         if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
             return None
+        # Step 2: the largest fault currents (kA) at the start of the line
         ik3 = largest(node.ik3_max for node in up_nodes) or 0
         ik1 = largest(node.ik1_max for node in up_nodes) or 0
         ip3 = largest(node.ip3_max for node in up_nodes)
         parallel = element.fields.get('parallel', {}).get('value') or 1
         out = {'note': sc.note}
 
-        # Phase conductors: the largest fault, cleared in under 0.1 s
+        # Step 3: the phase conductors. The let-through energy is used only if
+        # the device clears the largest fault in less than 0.1 s.
         ik = max(ik3, ik1)
         t = curve_clearing_time(model, ik*1000) if ik > 0 else None
-        # The curve check stays in force down to 0.1 s: up to the current at
-        # which the clearing curve reaches 0.1 s
+        # Smaller faults take 0.1 s or longer to clear. The trip curve is still
+        # checked for these, up to the current that is cleared in 0.1 s.
         currents = model.get_current(CURVE_TIME_LIMIT)
-        # (every let-through value limited to the prospective value)
         if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik) is not None and currents:
             out['i2t_phase'] = sc.i2t_limited(ik)
             out['i2t_3ph'] = sc.i2t_limited(ik3) if ik3 > 0 else None
@@ -114,8 +135,8 @@ class LetThrough:
             out['k2s2_phase'] = rating**2
             out['curve_i_max'] = max(currents)
 
-        # Protective conductor: the largest L-G fault, cleared in under 0.1 s
-        # by the curve the device uses for earth faults
+        # Step 4: the protective conductor, in the same way for the largest L-G
+        # fault. The device clears it with its earth fault curve if it has one.
         fault_model = device_model(device)
         t = curve_clearing_time(fault_model, ik1*1000) if ik1 > 0 and fault_model is not None else None
         if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik1) is not None:
@@ -124,8 +145,8 @@ class LetThrough:
             rating = element.fields['cpe_sc_current_rating']['value']*1000*parallel
             out['k2s2_pe'] = rating**2
 
-        # Bus trunking: cut-off peak, never above the prospective peak (ip of
-        # the node, which is kappa x sqrt 2 x Ik)
+        # Step 5: the cut-off peak for bus trunking. It cannot be higher than
+        # the peak ip that the fault at the node would reach without the device.
         if element.code == 'element_line_bus' and sc.has_ipk and ik3 > 0:
             ipk = sc.ipk_limited(ik3, largest(node.kappa for node in up_nodes))
             if ipk is not None:
@@ -133,6 +154,7 @@ class LetThrough:
         return out if len(out) > 1 else None
 
     def view(self, ekey):
+        """The values of one element as the rules read them (``p``)"""
         return LetThroughView(self, ekey)
 
 
@@ -140,7 +162,8 @@ class LetThrough:
 
 class LetThroughView:
     """Let-through values of one element, read in rule expressions as ``p``.
-    A value is None where the curves alone are used."""
+    A value is None where there is no let-through value to use and the rule
+    checks the trip curve alone."""
 
     def __init__(self, let_through, ekey):
         self.let_through = let_through
@@ -152,14 +175,14 @@ class LetThroughView:
 
 
 VIEW_VALUES = {
-    # Phase conductors: let-through at the largest fault, its limit, and the
-    # current up to which the curve check stays in force
+    # Phase conductors: let-through energy at the largest fault, the energy they
+    # withstand, and the current up to which the trip curve is still checked
     'lt_i2t': lambda v: v.get('i2t_phase'),
     'lt_k2s2': lambda v: v.get('k2s2_phase') if v.get('i2t_phase') is not None else None,
     'lt_curve_i_max': lambda v: v.get('curve_i_max') if v.get('i2t_phase') is not None else None,
-    # Protective conductor
+    # Protective conductor: let-through energy at the largest L-G fault
     'lt_i2t_pe': lambda v: v.get('i2t_pe'),
-    # Bus trunking cut-off peak (A)
+    # Cut-off peak for bus trunking (A)
     'ip_cut': lambda v: v.get('ip_cut'),
 }
 
