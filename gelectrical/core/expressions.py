@@ -399,8 +399,9 @@ class _Evaluator:
         try:
             return func(*args)
         except (ExpressionError, NameError, ImportError):
-            # The last two are never bad data: a name or module is missing in
-            # the called code. They must not pass as a failed evaluation.
+            # A NameError or ImportError is never caused by bad data. It means
+            # that the called code has an error, so it is passed on unchanged and
+            # not reported as a failed evaluation.
             raise
         except Exception as e:
             raise self.error('%s: %s' % (type(e).__name__, e)) from None

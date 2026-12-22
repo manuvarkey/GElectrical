@@ -303,10 +303,10 @@ class NetworkModel:
 
     @property
     def topology(self):
-        """:class:`NetworkTopology` of the present graph: devices above an
-        element, its source and load side, busbars and zones. A new one is
-        made once the elements or the graph are built again, so its remembered
-        answers never outlive them."""
+        """The :class:`NetworkTopology` of the current graph. It answers where an
+        element is in the network: devices above it, source and load side,
+        busbars and zones. It keeps its answers, so a new one is made when the
+        elements or the graph are built again."""
         if self._topology is None or not self._topology.is_current():
             self._topology = NetworkTopology(self)
         return self._topology

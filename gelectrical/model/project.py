@@ -596,8 +596,9 @@ class ProjectModel:
 
     @property
     def analysis(self):
-        """:class:`AnalysisContext` of the last results update; None without
-        one, or once the network was built again"""
+        """The :class:`AnalysisContext` of the last results update. None if there
+        was no update yet, or if the network was built again since then, as the
+        values do not belong to the new network."""
         if self._analysis is not None and self._analysis.network is not self.networkmodel:
             self._analysis = None
         return self._analysis
@@ -609,8 +610,8 @@ class ProjectModel:
         sim_settings = settings['Simulation']
         rules_settings = settings['Rules Check']
         if self.analysis is None:
-            # No results update for this network: the earthing rules need the
-            # earthing systems and time limits all the same
+            # There are no results for this network yet. The earthing rules still
+            # need the earthing systems and time limits, so work these out now.
             context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel)
             context.write_node_results()
             context.write_earthing_results()

@@ -336,21 +336,24 @@ class EarthingModel:
     # Earth potential rise (ADR 0038 section 5)
 
     def fault_duration(self, ekey, gnode, i_ka):
-        """``(t_f, basis)``: how long (s) an HV earth fault of ``i_ka`` (kA)
-        at ``gnode`` lasts, and a short text that says why (ADR 0064).
+        """How long an HV earth fault of ``i_ka`` (kA) at ``gnode`` lasts, as
+        ``(t_f, basis)``: the time in s, and a short text that says where it
+        comes from (ADR 0064).
 
-        The order is: the protective devices drawn upstream of ``ekey``,
-        else the earth fault clearing time of the grids that feed the node,
-        else the rules check maximum disconnection time."""
+        The first of these that is available is used:
+
+        1. the protective devices drawn above ``ekey``,
+        2. the earth fault clearing time of the grids that feed the node,
+        3. the maximum disconnection time of the rules check."""
         place = self._place(gnode, ekey)
 
         # Step 1: no fault current, no clearing time to work out
         if not i_ka:
             return self.max_disc_time, 'No earth fault current at %s: maximum disconnection time' % place
 
-        # Step 2: the nearest devices upstream that clear a fault. All of them
-        # must trip, so the slowest upper-curve time counts. A device without a curve, or a
-        # current below its curve, never clears the fault.
+        # Step 2: the nearest devices above that are meant to clear a fault. All
+        # of them must trip, so the longest time counts. If one has no trip curve,
+        # or the current is too small to trip it, the fault is not cleared.
         fault = 'Earth fault at %s, %.2f kA' % (place, i_ka)
         topology = self.network.topology
         devices = topology.devices_above(ekey, CLEARING) if ekey else {}

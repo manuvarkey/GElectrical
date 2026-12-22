@@ -23,18 +23,22 @@
 
 """Automatic disconnection of lines and loads (IEC 60364-4-41).
 
-:class:`Disconnection` answers for a line or load which faults the devices
-above it must clear in time, how long they take, and which current makes them
-trip within the time limit. The rules P-01 and P-02 and the disconnection
-time shown (ADR 0064) read the same faults, so they agree.
+The protective device above a circuit must trip within a time limit, even for
+the lowest fault current. For each line or load, :class:`Disconnection` finds
 
-It joins what the other parts know: the lowest fault currents of
-:class:`faultzones.FaultZones`, the devices that clear a fault
-(``topology.CLEARING``), the earthing model with the faults onto return
-conductors, and the IT faults, whose second fault has rules of its own.
+- the fault currents the devices above it must clear (:meth:`~Disconnection.faults`),
+- how long they take, shown as the disconnection time (:meth:`~Disconnection.time`),
+- the current that makes a device trip within the limit, compared with the
+  fault current in rules P-01 and P-02 (:meth:`~Disconnection.trip_check`).
 
-The rules check reads what one device sees of the faults as ``d`` in its rule
-expressions (:class:`DeviceView`).
+The rules and the disconnection time shown (ADR 0064) use the same fault
+currents, so they always agree.
+
+In an IT system the devices must clear a second fault instead. Lines and loads
+that are checked for it (rules E-17 and E-18) have no disconnection time here.
+
+Rule expressions read these values as ``d``: how one device sees the faults of
+the element (:class:`DeviceView`).
 """
 
 import math
@@ -51,7 +55,8 @@ class Disconnection:
 
     ``fault_zones`` is the :class:`faultzones.FaultZones` of the network,
     ``earthing`` its earthing model and ``it_faults`` its
-    :class:`itfaults.ItFaults` (None: not known)."""
+    :class:`itfaults.ItFaults`. The last two may be None. Without an earthing
+    model there is no disconnection time."""
 
     def __init__(self, network, fault_zones, earthing=None, it_faults=None):
         self.network = network
@@ -60,16 +65,17 @@ class Disconnection:
         self.it_faults = it_faults
 
     def faults(self, ekey):
-        """``{device ekey: [FaultCurrent, ...]}``: the faults that each
-        upstream device must clear in time for a line or load, as they flow
-        at the device. {} without results or devices.
+        """The faults that each device above a line or load must clear in time,
+        as ``{device ekey: [FaultCurrent, ...]}``. Empty without results or
+        without a device above.
 
-        * A device of the same circuit must clear its Ik min, the lowest
-          fault in the zone it protects.
-        * The zone of a device beyond a transformer does not reach the
-          element. The faults at the element's own nodes are used: the lowest
-          L-L and the lowest L-G fault, as the device sees a different share
-          of each."""
+        * A device on the same side of the transformers as the element must
+          clear its Ik min, the lowest fault current in the zone it protects.
+        * A device on the other side of a transformer has a zone that ends at
+          the transformer, so its Ik min does not cover the element. The fault
+          currents at the element itself are used. The transformer changes L-L
+          and L-G faults differently, so the smaller one at the element may
+          not be the smaller one at the device. Both are returned."""
         topology, zones = self.network.topology, self.fault_zones
         if not zones.node_results:
             return {}
@@ -84,14 +90,16 @@ class Disconnection:
         for gnode in nodes:
             for phases, i_ka in zones.node_min_faults(gnode).items():
                 own[phases] = min(i_ka, own.get(phases, i_ka))
-        # No fault result here (no source): the check cannot be made
+        # No fault current here, for example without a source: nothing to check
         if not own:
             return {}
-        # Fault onto a return conductor connected at the source end only
+        # A line whose return conductor is connected at the source end only: a
+        # phase can touch that conductor at the far end (ADR 0046)
         onto_conductor = self.earthing.line_faults.get(ekey) if self.earthing is not None else None
         if onto_conductor is not None:
             own[LINE_EARTH] = min(onto_conductor[1], own.get(LINE_EARTH, onto_conductor[1]))
-        # Step 2: the devices beyond a transformer
+        # Step 2: for a device on the other side of a transformer, carry the
+        # faults through it. The other devices are handled in step 3.
         results, same_circuit = dict(), []
         for dkey in topology.devices_above(ekey, CLEARING):
             seen = [carried_to(topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
@@ -102,7 +110,8 @@ class Disconnection:
                 results[dkey] = seen
             else:
                 same_circuit.append(dkey)
-        # Step 3: the devices of the same circuit, all for the lowest Ik min
+        # Step 3: the other devices. If there are several in parallel, each must
+        # clear the lowest Ik min of them all.
         if same_circuit:
             values = [zones.ik_min(dkey) for dkey in same_circuit]
             if None in values:
@@ -114,14 +123,17 @@ class Disconnection:
         return results
 
     def time(self, ekey):
-        """``(t_s or None, basis)`` of a line or load: how long its upstream
-        devices take to clear the faults of the disconnection rules
-        (:meth:`faults`), or None where those rules do not
-        apply (no results, IT second fault).
+        """Disconnection time of a line or load as ``(t_s, basis)``.
 
-        All upstream devices must trip, so the slowest upper-curve time
-        counts, as in the rules."""
-        # Step 1: the faults, as the disconnection rules take them
+        ``t_s`` is the time (s) in which the devices above clear the faults of
+        :meth:`faults`, or None if they do not. ``basis`` says in words which
+        fault and device give the time, or why there is none. The method
+        returns None instead of a pair if there is nothing to show: no
+        results, or an IT second fault that has its own rules.
+
+        All devices above must trip before the fault is off, so the slowest one
+        gives the time."""
+        # Step 1: the faults to clear, the same as in the disconnection rules
         if not self.fault_zones.node_results or self.earthing is None:
             return None
         if self.it_faults is not None and ekey in self.it_faults.second_elements:
@@ -137,8 +149,8 @@ class Disconnection:
         duty = clearing_time(devices, faults)
         fault = 'Ik min %.3f kA' % i_ka
         if duty.fault.transformed:
-            # Beyond a transformer: say which fault decides, and what the
-            # device sees of it
+            # The device is on the other side of a transformer. Name the type of
+            # fault that takes longest, and the current that flows at the device.
             device = next(device for device in devices.values() if device.fields['ref']['value'] == duty.ref)
             fault = '%s fault %.3f kA (%.3f kA at %s)' % ('L-G' if duty.fault.earth_fault else 'L-L', duty.fault.i_ka,
                                                           duty.fault.seen_by(device)/1000, duty.ref)
@@ -149,10 +161,13 @@ class Disconnection:
         return None, '%s: below the curve of %s, not disconnected' % (fault, duty.ref)
 
     def trip_check(self, ekey, device_key):
-        """``(Ia, If)`` in A of the disconnection rules: the current that
-        makes the device trip within the time limit of the element, and the
-        fault it must clear. Of several faults the one closest to not being
-        cleared. ``(None, None)`` where the check cannot be made."""
+        """The two currents the disconnection rules compare, in A: ``(Ia, If)``.
+
+        ``Ia`` makes the device trip within the time limit of the element, and
+        ``If`` is the fault current at the device. The rule passes if Ia is
+        below If. If there are several faults, the worst one is returned (the
+        highest Ia/If). ``(None, None)`` if the check cannot be made, for
+        example without a time limit or trip curve."""
         limit = result_value(self.network.base_elements[ekey].res_fields, 'disc_time_limit')
         device = self.network.base_elements[device_key]
         pairs = []
@@ -171,8 +186,8 @@ class Disconnection:
 # Rule expressions (``d``)
 
 class DeviceView:
-    """What one device above an element sees of the element's faults, read in
-    rule expressions as ``d`` (``clearing_device`` arguments)."""
+    """The faults of an element as one device above it sees them. Rule
+    expressions read these values as ``d`` in ``clearing_device`` arguments."""
 
     def __init__(self, disconnection, ekey, device_key):
         self.disconnection = disconnection
@@ -184,22 +199,26 @@ class DeviceView:
         return DEVICE_VALUES[name](self)
 
     def earth_fault(self):
+        """How an L-G fault of the element divides between the phases at the
+        device (its current is not set)"""
         return earth_fault_at(self.disconnection.network.topology, self.ekey, self.device_key)
 
     def second_fault(self):
+        """The IT second fault of the element, at the device"""
         return self.disconnection.it_faults.second_at(self.ekey, self.device_key)
 
 
 DEVICE_VALUES = {
-    # L-G fault: the curve that clears it, and the largest phase current at
-    # the device as a part of the referred fault current (below 1 beyond a
-    # transformer that passes no earth fault current)
+    # L-G fault: the curve of the device that clears it, and the part of the
+    # fault current that flows in the most loaded phase at the device. The part
+    # is 1 without a transformer between, and 0.577 (1/sqrt 3) behind a Dyn one.
     'lg_model': lambda v: v.earth_fault().curve_of(v.device),
     'lg_share': lambda v: v.earth_fault().share,
-    # Disconnection rules: trip current at the time limit, and the fault (A)
+    # Disconnection rules: the current that trips the device within the time
+    # limit, and the fault current at the device (A)
     'trip_a': lambda v: v.disconnection.trip_check(v.ekey, v.device_key)[0],
     'fault_a': lambda v: v.disconnection.trip_check(v.ekey, v.device_key)[1],
-    # IT second fault, as for L-G
+    # IT second fault: the same two values as for the L-G fault
     'second_fault_model': lambda v: v.second_fault().curve_of(v.device),
     'second_fault_share': lambda v: v.second_fault().share,
 }

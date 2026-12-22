@@ -226,8 +226,8 @@ Creates a two-winding transformer.
         return power_model
 
     def hv_phase_currents(self, phases):
-        """HV line currents for the LV line currents ``phases`` (three values,
-        referred by the voltage ratio), carried through the vector group"""
+        """The HV line currents for the three LV line currents ``phases``, as the
+        vector group passes them. The voltage ratio is not applied here."""
         rows = constants.VECTOR_GROUP_CURRENTS[self.fields['vector_group']['value']]
         return tuple(sum(k*i for k, i in zip(row, phases)) for row in rows)
 

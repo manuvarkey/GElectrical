@@ -21,22 +21,23 @@
 #  MA 02110-1301, USA.
 #
 
-"""What one analysis worked out (ADR 0065 P6).
+"""Everything that one analysis calculated about earthing and protection
+(ADR 0065 P6).
 
-:class:`AnalysisContext` holds the parts of one run, each made from the parts
-before it:
+:class:`AnalysisContext` holds the parts of one run. Each part uses only parts
+that are made before it, in this order:
 
 1. the earthing model: earthing systems, and the earth potentials of the
    line to earth run,
 2. the IT faults,
 3. the voltages of HV earth faults,
 4. the fault zones: Ik max and Ik min of the protection devices,
-5. the let-through of the lines, the selectivity of the devices, and the
-   disconnection of the lines and loads, which needs 1, 2 and 4.
+5. the let-through of the lines and the selectivity of the devices,
+6. the disconnection of the lines and loads, which uses parts 1, 2 and 4.
 
-The results, the rules check and the report read the same context, so they
-cannot differ. It is made by ``ProjectModel.update_results`` and lives as long
-as the network it was worked out for.
+The results, the rules check and the report all read the same context, so they
+always show the same values. ``ProjectModel.update_results`` makes a new context
+after each analysis. It is dropped when the network is built again.
 """
 
 from . import earthingresults, protectionresults
@@ -51,7 +52,7 @@ from .selectivity import Selectivity
 
 
 def _shown_node_results(network):
-    """``{gnode: result fields}`` of the node elements"""
+    """The results shown on the node elements, as ``{gnode: result fields}``"""
     node_elements = getattr(network, 'node_elements', None) or {}
     return {gnode: element.res_fields for (_k1, gnode), element in node_elements.items() if element.res_fields}
 
@@ -82,8 +83,9 @@ class AnalysisContext:
 
     @classmethod
     def of_run(cls, network, project_fields, powermodel, node_results=None):
-        """The context of the last short circuit run of ``powermodel`` (None:
-        no analysis, only the earthing systems are known)"""
+        """Make the context from the last short circuit run of ``powermodel``.
+        Without a power model there was no analysis, and only the earthing
+        systems are known."""
         run_results = powermodel.node_results if powermodel is not None else {}
 
         def node_voltage(gnode):
@@ -100,18 +102,21 @@ class AnalysisContext:
         return self.powermodel.node_results if self.powermodel is not None else {}
 
     def write_node_results(self):
-        """Earth potential rise and IT second fault, on the node results. To
-        be done before the power model copies these to the elements."""
+        """Write the earth potential rise and the IT second fault to the node
+        results. Call this before the power model copies the node results to the
+        elements."""
         earthingresults.write_node_results(self._run_results, self.earthing, self.it_faults)
 
     def write_earthing_results(self):
-        """Earthing system, disconnection time limit, IT first fault and HV
-        earth fault voltages, on the elements. The fault durations need the
-        element voltages, which the power model has written by then."""
+        """Write the earthing system, disconnection time limit, IT first fault
+        and HV earth fault voltages to the elements. Call this after the power
+        model has written its results, as the fault durations need the voltage
+        of each device."""
         earthingresults.write_element_results(self._run_results, self.earthing, self.it_faults, self.hv_faults)
 
     def write_protection_results(self):
-        """Selectivity, let-through and disconnection times (ADR 0059), on the
-        elements. They need the disconnection time limits."""
+        """Write the fault currents, selectivity, let-through and disconnection
+        times to the elements. Call this after :meth:`write_earthing_results`,
+        which writes the disconnection time limits."""
         protectionresults.write_element_results(self.network, self.fault_zones, self.selectivity, self.disconnection,
                                                 self.let_through)

@@ -170,8 +170,9 @@ E22: ('arg1[0] <= arg1[1]',
       ('self', 'g.stress_check')),
 # IT second fault. E-17: every upstream device trips at the fault current
 # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
-# Ia is referred to the fault's voltage with vn_device/vn_fault (C69) and to
-# the share of the current the device sees through a transformer (C21)
+# The trip current Ia is read at the device. It is converted to the current at
+# the fault: by the voltage ratio vn_device/vn_fault, and by the part of the fault
+# current that the device sees through a transformer.
 E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2])/arg1[2] < arg2[0]',
       (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
       ('clearing_device', 'd.second_fault_model, e.r.vn_kv, d.second_fault_share'),
@@ -582,7 +583,7 @@ VIEW_VALUES = {
     'joins_bonded_sources': lambda d, k, v: k in d.bonded_source_ties,
     'it_checked': lambda d, k, v: k in d.it_faults.first,
     'it_u_touch_v': _it_u_touch_v,
-    # HV earth faults: (voltage, permissible limit), None where not checked
+    # HV earth faults: (voltage, permissible limit), None if the element has no check
     'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),
     'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
     'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),

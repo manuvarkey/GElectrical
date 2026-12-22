@@ -25,18 +25,22 @@
 
 :class:`FaultZones` answers for each protection device:
 
-- **Ik max**, the largest fault at its terminals: the fault for which
-  selectivity with the device above is judged.
-- **Ik min**, the lowest fault in the zone it protects: from its downstream
-  terminals to the far ends or the next protection device. The device must
-  still clear this one, so the disconnection rules and the results read it.
+- **Ik max**, the largest fault current at its terminals. Selectivity with
+  the device above is checked up to this current.
+- **Ik min**, the lowest fault current in the zone it protects. The zone
+  starts at the load side of the device and ends at the far ends of the
+  circuit or at the next protection device. The device must still trip for
+  this small fault, so the disconnection rules use it.
 
-Which faults count at a node depends on its earthing: in an IT system, after
-a 3-wire feeder and in high impedance earthed MV systems only the line to
-line fault does.
+The earthing decides which types of fault are counted. In an IT system, after
+a 3-wire feeder and in an MV system with a high impedance neutral, an earth
+fault drives only a small current, or has no conductor to return on. These
+devices are not meant to clear it, so only the line to line fault is counted
+there.
 
-It works from the fault currents of the nodes and knows nothing of trip
-curves, except that a device without one ends no zone.
+A zone ends only at a device that has a trip curve. A device without one (for
+example a plain contactor) does not clear faults, so the zone of the device
+above it continues past it.
 """
 
 import functools
@@ -44,8 +48,8 @@ import functools
 from ..core import constants
 from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, largest, node_faults
 
-# Neutral earthing of a source that makes an MV system high impedance
-# earthed (addendum A2): its L-G faults are left out of Ik min
+# Neutral earthing of an MV source that keeps the earth fault current small.
+# L-G faults of such a system are not counted for Ik min (ADR 0059 addendum A2)
 HIGH_IMPEDANCE_NEUTRALS = (constants.NEUTRAL_IMPEDANCE, constants.NEUTRAL_ISOLATED)
 # Earthing systems whose Ik min is the L-L fault alone
 LL_ONLY_SYSTEMS = ('IT',)
@@ -55,8 +59,10 @@ class FaultZones:
     """Ik max and Ik min of the protection devices of a network.
 
     ``node_results`` is ``{gnode: result fields}`` of the analysis and
-    ``earthing`` its earthing model (None: every node has L-G faults). Values
-    are worked out on first use."""
+    ``earthing`` its earthing model. Without an earthing model, L-G faults are
+    counted at every node except after a 3-wire feeder.
+
+    Each value is calculated when it is first asked for, and then kept."""
 
     def __init__(self, network, node_results, earthing=None):
         self.network = network
@@ -72,10 +78,11 @@ class FaultZones:
 
     @functools.cached_property
     def zone_of(self):
-        """``{gnode: frozenset of the nodes of its zone}``. The network is
-        cut at every protection device with a trip curve and at every
-        transformer; each connected part is the zone of the device above
-        it."""
+        """``{gnode: frozenset of the nodes of its zone}``.
+
+        The network is split at every protection device with a trip curve and
+        at every transformer. Each part that is still connected is one zone,
+        protected by the device that feeds it."""
         cut = frozenset(ekey for ekey, element in self.network.base_elements.items()
                         if element.code in constants.PROTECTION_ELEMENT_CODES
                         and getattr(element, 'line_protection_model', None) is not None)
@@ -83,8 +90,9 @@ class FaultZones:
 
     @functools.cached_property
     def _three_wire_nodes(self):
-        """Far-end nodes of cables with neither a protective conductor nor a
-        neutral (3-wire feeders): no L-G fault there"""
+        """Nodes at the far end of 3-wire feeders, which are cables without a
+        protective conductor and without a neutral. An L-G fault has no
+        conductor to return on there, so it is not counted."""
         nodes = set()
         for ekey, element in self.network.base_elements.items():
             fields = element.fields
@@ -94,11 +102,13 @@ class FaultZones:
         return nodes
 
     def _source_neutral(self, anchor):
-        """Neutral earthing of the source winding of an earthing anchor"""
+        """Neutral earthing of the source or transformer winding that sets the
+        earthing system (``anchor``), or None if it is not known"""
         net = self.network
         element = net.base_elements.get(anchor.ekey)
         if element is None:
             return None
+        # A three-winding transformer has one field for each secondary winding
         suffix = ''
         if element.code == 'element_transformer3w':
             gnodes = net.element_nodes(anchor.ekey)
@@ -106,14 +116,17 @@ class FaultZones:
         return element.fields.get('neutral_earthing' + suffix, {}).get('value')
 
     def _ll_only(self, gnode):
-        """True where only the L-L fault counts for Ik min: IT, a 3-wire
-        feeder, or MV whose sources all have a high-impedance (impedance or
-        isolated) neutral"""
+        """True where only the L-L fault is counted for Ik min"""
         earthing = self.earthing
+        # Case 1: an IT system
         if earthing is not None and earthing.node_system.get(gnode) in LL_ONLY_SYSTEMS:
             return True
+        # Case 2: the far end of a 3-wire feeder
         if gnode in self._three_wire_nodes:
             return True
+        # Case 3: an MV system where every source has an isolated neutral or
+        # one earthed through an impedance. One solidly earthed source is
+        # enough for a large L-G fault current.
         vn_kv = NodeFaults(self.node_results.get(gnode)).vn_kv
         if earthing is not None and vn_kv and vn_kv > constants.LV_LIMIT_KV and gnode in earthing.node_zone:
             anchors = earthing.zones[earthing.node_zone[gnode]]['anchors']
@@ -124,9 +137,12 @@ class FaultZones:
 
     @functools.cached_property
     def _line_fault_nodes(self):
-        """``{gnode: kA}``: far nodes of lines whose return conductor is
-        joined at the source end only, with the minimum fault onto that
-        conductor (ADR 0046). It replaces the node's L-G fault there."""
+        """``{gnode: kA}`` at the far end of lines whose return conductor
+        (armour, screen) is connected at the source end only.
+
+        A phase can touch that conductor at the far end, and the current then
+        returns on it. This lowest fault current is used at the far node in
+        place of the normal L-G fault current (ADR 0046)."""
         line_faults = self.earthing.line_faults if self.earthing is not None else {}
         found = dict()
         for ekey, (_i_max, i_min) in line_faults.items():
@@ -136,12 +152,16 @@ class FaultZones:
         return found
 
     def node_min_faults(self, gnode):
-        """``{phases: kA}``: the lowest fault of each type that can occur at
-        a node with its earthing: L-L, and L-G where an L-G fault counts (at
-        the far end of a line with a return conductor joined at the source
-        end only, the fault onto that conductor). A 0 is kept: an L-G fault
-        with no return path is not cleared. A missing result (a node without
-        a source) is left out."""
+        """``{phases: kA}``: the lowest fault current at a node for each type
+        of fault that is counted there.
+
+        ``phases`` is :data:`protectionduty.LINE_LINE` or
+        :data:`protectionduty.LINE_EARTH`. The L-G fault is left out where
+        the earthing makes it too small to count (:meth:`_ll_only`).
+
+        A current of 0 is kept: it means that an earth fault has no way back
+        to the source, so no device will clear it, and the checks must see
+        that. A missing result (a node without a source) is left out."""
         node = NodeFaults(self.node_results.get(gnode))
         values = {LINE_LINE: node.ik2_min}
         if not self._ll_only(gnode):
@@ -150,20 +170,22 @@ class FaultZones:
         return {phases: v for phases, v in values.items() if v is not None and v >= 0}
 
     def node_ik_min(self, gnode):
-        """Lowest fault (kA) at a node (:meth:`node_min_faults`), or None"""
+        """The lowest fault current (kA) at a node over all types of fault, or
+        None without results"""
         return min(self.node_min_faults(gnode).values(), default=None)
 
     def ik_min(self, ekey):
-        """Ik min (kA) of a protection device: the lowest fault in its zone,
-        from its downstream terminals to the far ends or the next protection
-        device. None without results."""
+        """Ik min (kA) of a protection device: the lowest fault current in the
+        zone it protects, or None without results"""
         if ekey not in self._ik_min:
+            # Step 1: all nodes in the zone after the device. A device that is
+            # fed from both sides has no load side. It protects the zones on
+            # both sides then.
             down_nodes = self.network.topology.sides(ekey).load
-            # A device fed from both sides (no downstream side found): the
-            # zones on all its terminals
             nodes = set()
             for gnode in down_nodes or set(self.network.element_nodes(ekey)):
                 nodes |= self.zone_of.get(gnode, {gnode})
+            # Step 2: the lowest fault current of these nodes
             values = [self.node_ik_min(gnode) for gnode in nodes]
             values = [v for v in values if v is not None]
             self._ik_min[ekey] = min(values) if values else None
