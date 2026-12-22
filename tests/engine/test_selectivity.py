@@ -13,6 +13,7 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
+from gelectrical.model.ruleinfo import FAIL, WARNING
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.disconnection import Disconnection
@@ -375,8 +376,8 @@ def test_rules_have_the_new_names_and_levels():
     rules = rulescheck.electrical_rules
     assert 'Breaker coordination with upstream' not in rules
     assert rulescheck.SELECTIVITY in rules and rulescheck.PARTIAL_SELECTIVITY in rules
-    assert rulescheck.PARTIAL_SELECTIVITY in rulescheck.WARNING_RULES
-    assert rulescheck.SELECTIVITY not in rulescheck.WARNING_RULES
+    assert rules[rulescheck.PARTIAL_SELECTIVITY].level == WARNING
+    assert rules[rulescheck.SELECTIVITY].level == FAIL
 
 
 def test_rules_read_the_results():

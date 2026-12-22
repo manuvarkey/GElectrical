@@ -35,7 +35,7 @@ from . import letthrough
 from .protectionduty import refer
 from .topology import CLEARING
 from .ruleinfo import (CLEARING_DEVICE, CONSTANT, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, RuleInfo, from_tuple, group_enabled, rule_message)
+                       WARNING, Each, Rule, RuleInfo, from_tuple, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -133,8 +133,8 @@ DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
 # Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
-# Electrical rules shown as warnings, not failures
-WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
+# Electrical rules in the old form shown as warnings, not failures
+WARNING_RULES = frozenset()
 
 def rule_expressions(rules):
     """All expressions of ``rules`` (``{caption: Rule}``, for validation)"""
@@ -176,17 +176,6 @@ _electrical_rule_tuples = {
                     ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv, d.lg_share'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
                     ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
-# In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
-# The fault is Ik min of the upstream device (ADR 0059 addendum A2): the
-# lowest fault in the circuit it protects, L-L or L-G as the earthing allows,
-# or the fault onto a return conductor connected at the source end only,
-# where it is lower (ADR 0046). If a transformer lies between the device and
-# the circuit, the fault current is converted to what flows at the device. Both
-# currents come from Disconnection.trip_check.
-DISC_LINE: ("arg1[0] < arg1[1]",
-                    (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('clearing_device', 'd.trip_a, d.fault_a')),
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
 # let-through I²t is tested against k²S² of the CPE instead of the
 # clearing time
@@ -247,27 +236,7 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2])
                     ('self', 'e.damage_model.linestring_lower_log'),
                     ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv')),
-# BREAKERS
-'Breaker short circuit current < Fault level': ("arg1 > arg2", 
-                    (constants.PROTECTION_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.f.Isc*1000'),
-                    ('downstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')),
-# Selectivity with the nearest upstream device (ADR 0059), worked out by
-# model/selectivity.py with the analysis results: fails when the curves
-# overlap at 0.1 s or more; a selectivity limit Is below the largest fault
-# is partial selectivity, a warning
-SELECTIVITY: ("arg1 != 'Not selective'",
-                    (constants.PROTECTION_ELEMENT_CODES, "e.r.sel_result != ''", 'all'),
-                    ('self', 'e.r.sel_result')),
-PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
-                    (constants.PROTECTION_ELEMENT_CODES, "e.r.sel_result in ('Total', 'Partial')", 'all'),
-                    ('self', 'e.r.sel_result')),
 # LOADS
-# Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-DISC_LOAD: ("arg1[0] < arg1[1]",
-                    (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('clearing_device', 'd.trip_a, d.fault_a')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream_node', 'e.r.delv_perc_max')),
@@ -295,22 +264,62 @@ ELECTRICAL_RULE_INFO = {
     'Transformer loading % < 100%': RuleInfo('T-01', 'T', 'IEC 60076-7'),
     'Transformer protection by upstream breaker': RuleInfo('T-02', 'T', 'IEC 60076-5; IEEE C57.109'),
     'Transformer inrush current coordination with upstream breaker': RuleInfo('T-03', 'T', None),
-    # Protection and selectivity
-    DISC_LINE: RuleInfo('P-01', 'P', 'IEC 60364-4-41 411.3.2, Table 41.1'),
-    DISC_LOAD: RuleInfo('P-02', 'P', 'IEC 60364-4-41 411.3.2, Table 41.1'),
-    'Breaker short circuit current < Fault level': RuleInfo('P-03', 'P', _IEC_43 + '434.5.1'),
-    SELECTIVITY: RuleInfo('P-04', 'P', 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'),
-    PARTIAL_SELECTIVITY: RuleInfo('P-05', 'P', 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'),
     # Voltage and loads
     'Voltage drop  < X %': RuleInfo('V-01', 'V', 'IEC 60364-5-52 525'),
     'Motor protection by upstream breaker': RuleInfo('V-02', 'V', 'IEC 60947-4-1'),
     'Motor inrush current coordination with upstream breaker': RuleInfo('V-03', 'V', 'IEC 60947-4-1'),
     'Three phase load connected to three phase line': RuleInfo('V-04', 'V', None),
 }
-# The rules in the old tuple form, made into Rule objects (adapter, ADR 0065 P5)
+_DISCONNECTION_CLAUSE = 'IEC 60364-4-41 411.3.2, Table 41.1'
+_SELECTIVITY_CLAUSE = 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'
+
+# Rules in the Rule form (ADR 0065 P5)
+ELECTRICAL_RULES = (
+    # PROTECTION AND SELECTIVITY
+    # P-01, P-02: the clearing device trips within the time limit of the circuit
+    # (IEC 60364-4-41 Table 41.1, ADR 0037). In IT zones rules E-17 and E-18
+    # check the disconnection instead (g.second_fault).
+    # The fault is Ik min of the device (ADR 0059 addendum A2): the lowest fault
+    # in the circuit it protects, L-L or L-G as the earthing allows, or the fault
+    # onto a return conductor connected at the source end only, where it is
+    # lower (ADR 0046). If a transformer lies between the device and the
+    # circuit, the fault current is converted to what flows at the device. Both
+    # currents come from Disconnection.trip_check: trip_a trips the device
+    # within the limit, fault_a is the fault current at the device.
+    Rule('P-01', DISC_LINE, _DISCONNECTION_CLAUSE, constants.LINE_ELEMENT_CODES,
+         when='not g.second_fault',
+         inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
+         check='device.trip_a < device.fault_a'),
+    Rule('P-02', DISC_LOAD, _DISCONNECTION_CLAUSE, constants.LOAD_ELEMENT_CODES,
+         when='not g.second_fault',
+         inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
+         check='device.trip_a < device.fault_a'),
+    # P-03: breaking capacity against the largest fault on the load side
+    Rule('P-03', 'Breaker short circuit current < Fault level', _IEC_43 + '434.5.1',
+         constants.PROTECTION_ELEMENT_CODES,
+         inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
+                 'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')},
+         check='breaking_a > fault_a'),
+    # P-04, P-05: selectivity with the nearest upstream device (ADR 0059), worked
+    # out by model/selectivity.py with the analysis results: fails when the
+    # curves overlap at 0.1 s or more; a selectivity limit Is below the largest
+    # fault is partial selectivity, a warning
+    Rule('P-04', SELECTIVITY, _SELECTIVITY_CLAUSE, constants.PROTECTION_ELEMENT_CODES,
+         when="e.r.sel_result != ''",
+         inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
+         check="selectivity != 'Not selective'"),
+    Rule('P-05', PARTIAL_SELECTIVITY, _SELECTIVITY_CLAUSE, constants.PROTECTION_ELEMENT_CODES,
+         when="e.r.sel_result in ('Total', 'Partial')",
+         inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
+         check="selectivity != 'Partial'", level=WARNING),
+)
+
+# The rules still in the old tuple form, made into Rule objects (adapter,
+# ADR 0065 P5)
 electrical_rules = {caption: from_tuple(caption, rule, ELECTRICAL_RULE_INFO[caption],
                                         WARNING if caption in WARNING_RULES else FAIL)
                     for caption, rule in _electrical_rule_tuples.items()}
+electrical_rules.update((rule.caption, rule) for rule in ELECTRICAL_RULES)
 # Every rule by caption: its ID, group, clause and level
 RULE_INFO = dict(electrical_rules, **earthingrules.earthing_rules)
 
