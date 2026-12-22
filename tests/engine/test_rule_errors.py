@@ -14,8 +14,10 @@ from gelectrical.model import earthingrules, rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 
 from .test_network_lookup import network
+from .test_selectivity import _rules_on
 
 ALL_RULES = dict(rulescheck.electrical_rules, **earthingrules.earthing_rules)
+LINE_PROTECTION = 'Line protection by upstream breaker'
 
 
 def _check(net, rules):
@@ -69,3 +71,23 @@ def test_every_value_name_in_the_rules_exists():
              for pair in re.findall(r'\b([gpd])\.(\w+)', expression)}
     assert {view for view, _name in names} == set(known)
     assert [pair for pair in names if pair[1] not in known[pair[0]]] == []
+
+
+# Rated current of a device beyond a transformer (backlog C72)
+
+@pytest.mark.parametrize('rating_a, passed', [(100, False), (300, True)])
+def test_rated_current_is_referred_to_the_voltage_of_the_line(monkeypatch, rating_a, passed):
+    # 10 A at 11 kV is 265 A at 0.415 kV. The curve check is set to pass
+    monkeypatch.setattr(ProtectionModel, 'contains', lambda *args, **kwargs: True)
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer', [2, 3]),
+                     ('W1', 'line_cable', [3, 4]), ('X1', 'load', [4]))
+    fields = net.model.base_elements[k['W1']].fields
+    fields['max_i_ka']['value'], fields['df']['value'], fields['parallel']['value'] = rating_a/1000, 1, 1
+    device = net.model.base_elements[k['Q1']]
+    device.fields['In']['value'] = 10
+    device.res_fields = {'vn_kv': {'value': 11}}
+    faults = {code: {'value': 5} for code in ('ikss_ka_3ph_max', 'ikss_ka_1ph_max')}
+    nodes = {g: dict(faults, vn_kv={'value': 0.415 if g > 2 else 11}) for g in (1, 2, 3, 4)}
+    passes, fails = _rules_on(net, nodes, [LINE_PROTECTION])
+    assert (k['W1'] in passes.get(LINE_PROTECTION, ())) == passed
+    assert (k['W1'] in fails.get(LINE_PROTECTION, ())) != passed

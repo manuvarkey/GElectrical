@@ -152,12 +152,13 @@ electrical_rules = {
 # largest fault against k²S² (Icw² x 1 s for bus trunking)
 # A device beyond a transformer sees only a share of an L-G fault
 # (d.lg_share), so its curve is then also checked shifted right for that fault
+# The rated current of the device is referred to the voltage of the line (C72)
 'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
                     "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
                     "scale=refer(1, arg2[2], arg3[1])) "
                     "and (arg2[3] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', "
                     "i_max=arg3[2], scale=refer(1, arg2[2], arg3[1])/arg2[3])) "
-                    "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
+                    "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= refer(arg2[1], arg2[2], arg3[1])",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
                     ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv, d.lg_share'),

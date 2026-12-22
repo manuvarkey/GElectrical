@@ -3831,3 +3831,16 @@ Checks (whole suite): 1315 passed, 16 skipped, 24 xfailed, 7 failed. The seven
 were the baseline and report comparisons of `sample` and `cov_multisheet`,
 which pass after the baseline update.
 Frontend checks and the sidecar bundle were not run.
+
+## 2026-12-22 — Program errors in rules are reported; rated current in L-04 (ADR 0065, backlog C72, branch `claude/adr-0065-stage-1`)
+
+- A program error while a rule runs is logged and the element is listed under
+  *Failed* as "Not checked because of a program error". Missing data still
+  fails the rule. No such error occurs in the baseline projects.
+- L-04 refers the rated current of the upstream device to the voltage of the
+  line (C72). No verdict moves in the baseline projects: the one line fed
+  through a transformer from its device and affected, `sample` W5, already
+  failed on the curve check.
+
+Checks: whole suite with the untouched baseline: 1330 passed, 16 skipped, 24
+xfailed, 0 failed. Frontend checks and the sidecar bundle were not run.
