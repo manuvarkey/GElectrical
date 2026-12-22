@@ -77,6 +77,12 @@ class ReturnPathModel:
         self.default_system = default_system
         self._zone_sets = {}  # frozenset of nodes -> ZoneSet
 
+    def has_same_inputs(self, other):
+        """True if ``other`` is a model of the same network with the same
+        settings, so that both give the same answers"""
+        return (self.network is other.network and self.f_hz == other.f_hz and self.rho_ohm_m == other.rho_ohm_m
+                and self.default_system == other.default_system)
+
     @functools.cached_property
     def earth_model(self):
         """The :class:`EarthModel` of the elements in service: the earth

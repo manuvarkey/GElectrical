@@ -45,7 +45,7 @@ from networkx.algorithms.components.connected import connected_components
 from ..core import constants
 from ..core.fields import get_field_dict
 from ..model.graph import GraphModel
-from ..model import returnpath
+from ..model.returnpath import ReturnPathModel
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -101,7 +101,9 @@ class PandaPowerModel:
         # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, before the
         # return path correction. The IT second fault run starts from these.
         self.lg_min_impedances = dict()
-        self.soil_resistivity = 100
+        # The ReturnPathModel of the last line to earth run, None before it. The
+        # earthing model and the rules use the same one (AnalysisContext).
+        self.return_path = None
         # Return path corrections and maximum L-G currents (kA) of the last
         # line to earth run. The earth potential rise run uses them.
         self.lg_corrections = dict()
@@ -1792,9 +1794,8 @@ class PandaPowerModel:
             node = self.power_nodes_inverted[bus]
             field = self.node_results.get(node, {}).get('vn_kv')
             node_vn_kv[node] = field['value'] if field else None
-        corrections = returnpath.lg_corrections(self.network_model, node_vn_kv, self.f_hz, soil_resistivity,
-                                                default_earthing_system)
-        self.soil_resistivity = soil_resistivity
+        self.return_path = ReturnPathModel(self.network_model, self.f_hz, soil_resistivity, default_earthing_system)
+        corrections = self.return_path.corrections(node_vn_kv)
         self.lg_min_impedances = dict()
         self.lg_corrections = corrections
         self.lg_fault_ka = dict()

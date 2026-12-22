@@ -343,18 +343,12 @@ class RuleData:
     @functools.cached_property
     def worked_out(self):
         """``{gnode: 'TN' | 'TT'}`` from the earth connections (E-23)"""
-        from .returnpath import worked_out_systems
-        earthing = self.earthing
-        return worked_out_systems(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
-                                  earthing.default_system)
+        return self.earthing.return_path.worked_out_systems()
 
     @functools.cached_property
     def grids_inside(self):
         """``{transformer ekey: [grid ekey]}`` (E-24)"""
-        from .returnpath import grids_inside_substations
-        earthing = self.earthing
-        return grids_inside_substations(self.network, earthing.frequency_hz, earthing.settings['soil_resistivity'],
-                                        earthing.default_system)
+        return self.earthing.return_path.grids_inside_substations()
 
     @functools.cached_property
     def source_windings(self):

@@ -41,7 +41,6 @@ The IT faults are in :mod:`itfaults`, the checks on HV earth faults in
 :mod:`earthingrules`.
 """
 
-import functools
 import logging
 import math
 from collections import namedtuple
@@ -79,18 +78,26 @@ Override = namedtuple('Override', 'ekey gnode system downstream')
 class EarthingModel:
     """Earthing system of every node of a network (ADR 0037 section 2)"""
 
-    def __init__(self, network, project_fields, node_voltage=None):
+    def __init__(self, network, project_fields, node_voltage=None, return_path=None):
         """``project_fields`` holds all project settings pages. The Earthing
         page gives the default system, UL and the Table 41.1 times. The Rules
         Check page gives the time limit for circuits above 1 kV.
         ``node_voltage(gnode)`` gives the nominal voltage (kV) of a node, or
-        None; without it no voltage is known (topology only)."""
+        None; without it no voltage is known (topology only).
+        ``return_path`` is the :class:`ReturnPathModel` of the short circuit
+        run, or None. It is used if it was made for this network and these
+        settings, so that its zones need not be built again. Otherwise the
+        earthing model makes its own."""
         self.network = network
         self.node_voltage = node_voltage or (lambda gnode: None)
         self.settings = {code: field['value'] for code, field in project_fields['Earthing'].items()}
         self.max_disc_time = project_fields['Rules Check']['max_disc_time']['value']
         self.frequency_hz = project_fields['Simulation']['grid_frequency']['value']
         self.default_system = self.settings['default_earthing_system']
+        own = returnpath.ReturnPathModel(network, self.frequency_hz, self.settings['soil_resistivity'],
+                                         self.default_system)
+        shared = return_path is not None and return_path.has_same_inputs(own)
+        self.return_path = return_path if shared else own
 
         # Filled by resolve()
         self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]
@@ -241,13 +248,12 @@ class EarthingModel:
         transformer"""
         return self.network.topology.devices_above(ekey, RCD)
 
-    @functools.cached_property
+    @property
     def node_ra(self):
         """``{gnode: RA}``: earth resistance of the exposed parts at each
         node, None where they reach no earth (see
-        :func:`returnpath.electrode_resistances`)"""
-        return returnpath.electrode_resistances(self.network, self.frequency_hz, self.settings['soil_resistivity'],
-                                                self.default_system)
+        :meth:`ReturnPathModel.electrode_resistances`)"""
+        return self.return_path.electrode_resistances()
 
     # Disconnection time limit (ADR 0037 section 3)
 
@@ -471,7 +477,7 @@ class EarthingModel:
         nodes, no analysis) get no value."""
         if not self.earth_potentials:
             return {}
-        model = returnpath.analysis_earth_model(self.network, self.default_system)
+        model = self.return_path.earth_model
         results = {}
         for gnode, result in self.earth_potentials.items():
             # Step 1: the node's EPR is the voltage of the networks of its

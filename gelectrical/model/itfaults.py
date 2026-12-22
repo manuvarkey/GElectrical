@@ -38,7 +38,6 @@ import functools
 import math
 
 from ..core import constants
-from . import returnpath
 from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, carried_to, fault_of
 
 
@@ -151,8 +150,7 @@ class ItFaults:
 
         # Step 1: return path of the second fault in each IT zone
         node_vn_kv = {g: value[3] for g, value in powermodel.lg_min_impedances.items()}
-        paths = returnpath.it_second_fault(self.network, node_vn_kv, powermodel.f_hz,
-                                           powermodel.soil_resistivity, nodes, self.earthing.default_system)
+        paths = self.earthing.return_path.it_second_fault(node_vn_kv, nodes)
 
         # Step 2: fault current from the corrected loop impedance
         for node, path in paths.items():
