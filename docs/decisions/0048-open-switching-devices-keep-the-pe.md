@@ -116,7 +116,9 @@ Done first, with the stored baseline identical:
 - The node pairs of an element (changeover position, open devices) are
   read from `NetworkModel.element_links`.
 - A zone that cannot be solved shows the basis *Estimate 3·RA (return
-  path not solved)* with its L-G result instead of no basis; an IT zone
+  path not solved)* with its L-G result instead of no basis (replaced by
+  [ADR 0066](0066-fault-places-and-grid-earthing.md) section 3: no L-G value, basis *Not solved: no earth
+  fault current*); an IT zone
   that cannot be solved gets no second-fault result instead of one
   without its electrodes. No baseline project reaches either case.
 

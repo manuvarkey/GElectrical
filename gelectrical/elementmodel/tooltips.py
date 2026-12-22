@@ -158,9 +158,9 @@ tooltips = {
 'in_service': '',
 'neutral_earthing': """<i>Isolated</i>: IT
 <i>Solid</i>: earthed through its neutral earth network""",
-'neutral_network': """Earth network the grid neutral is on (RB).
+'neutral_network': """Earth network of the grid neutral and of the exposed parts at the grid node (RB).
 An ideal one (0 Ohm) for a neutral earthed at many points.""",
-'earthing_system': """Earthing system of the supplied installation.
+'earthing_system': """Declared earthing system of the supplied installation, for disconnection times. The fault currents follow from the return conductors of the lines.
 <i>Default</i>: project setting
 <i>TN-C-S</i>: utility PEN (for example PME) split at the origin""",
 'imd_provided': """IT system supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",

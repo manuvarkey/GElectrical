@@ -1,6 +1,7 @@
 # 0066. Places of an earth fault, grid earthing without special handling, and the transformer LV return earth
 
-- Status: Proposed (owner decisions of 2026-12-23; not yet implemented)
+- Status: Built 2026-12-23 on `claude/adr-0066-fault-places` (owner decisions of
+  2026-12-23); the baseline update awaits owner approval. See [As built](#as-built)
 - Date: 2026-12-23
 - Related: [ADR 0038](0038-earth-fault-return-path-and-epr.md),
   [ADR 0043](0043-earthing-inputs-and-earth-return-path.md),
@@ -298,7 +299,88 @@ cables and overhead lines already support PEN. Backlog C79.
 - **Grid fault place with all current through RE when a local source is
   present** (option C). Ik1 too low, so Ik max is underestimated. Rejected.
 
-## Verification (plan)
+## As built
+
+Commits on `claude/adr-0066-fault-places`, each with the test result
+checked before it:
+
+1. Tests on the old code first (`tests/services/test_fault_places.py`,
+   `tests/engine/test_returnpath_model.py`), expected values from hand
+   calculations: grid's Z1 and Z0 from its data, the screen's Z_ss from its
+   section, series and parallel resistances.
+2. Decision 1: the grid neutral and the exposed parts at the grid node are
+   on the named network itself (`_grid_connections`), still counted in the
+   grid's own zone only (`local`, owner). No value moved.
+3. 2a, grid fault place: `ZoneModel.return_layer_fault` and
+   `ReturnPathModel._grid_fault_places`. `_grid_node_corrections` removed.
+4. 2b, open-end place: `ZoneModel.open_end_correction` with `phase_joins`,
+   `ReturnPathModel.open_end_corrections`, and
+   `return_path_section(connected=True)` on the line classes. The closed form
+   in `return_conductor_faults` removed; `line_fault_ka` keeps its form.
+5. Decision 3: `BASIS_ESTIMATE` removed. An unsolved zone or grid fault place
+   gives an `unsolved` entry: no L-G fields, *L-G return path* "Not solved: no
+   earth fault current". `FaultZones.lg_unknown` makes Ik min unknown for a
+   zone with such a node, `Disconnection.time` says "Earth fault current not
+   solved: not checked", and the disconnection rule cannot pass. Decision 4:
+   comment in `_zone_corrections` step 4.
+6. Decisions 5 and 7: `return_network` (*LV return earth*) on two-winding
+   transformers, read by `pe_network_of`; E-19 in `WARNING_RULES`, counting
+   networks per group of nodes joined by switching devices
+   (`topology.switched_nodes`, moved from `hvfaultchecks`). The E-19 caption
+   is now "One earth electrode per node, or per group of nodes joined by
+   switching devices". Grid tooltips for *Neutral earth* and *Earthing system*
+   say what they now do.
+
+The 3·RA correction of nodes without a voltage or in zones without a source
+was checked as decision 3 asks: in the 21 projects, at 50 and 60 Hz and with
+eight random switch states, it occurs at 42 node entries, all with no fault
+current from pandapower (no supply). It reaches no result and was left as it
+is.
+
+### Measured changes
+
+All 21 projects (`sample_files/`, `tests/projects/`) were captured before and
+after each step, at 50 and 60 Hz and with eight random switch states (closed
+with probability 0.85, random changeover positions). Values at 50 Hz unless
+noted; the 60 Hz values move the same way.
+
+`cov_earth_cases`: the fault at the grid bus B1 now shares its return with
+W1's screen (connected at both ends) to RE of T1 (C63).
+
+| Node | Value | Before | After (50 Hz) | After (60 Hz) |
+| --- | --- | --- | --- | --- |
+| B1 | Ik1 max (kA) | 11.853 | 12.734 | 12.536 |
+| B1 | Ik1 min (kA) | 4.851 | 4.778 | 4.762 |
+| B1 | IE (kA) | 11.853 | 10.566 | 10.656 |
+| B1 | UE (V) | 5927 | 5283 | 5328 |
+| B1 | r (reduction factor) | 1.000 | 0.830 | 0.850 |
+| B2 | UE received (V) | 699 | 1922 | 1784 |
+| B6 | UE received (V) | 1102 | 1613 | 1473 |
+| B4, B5, B9 | U2 (V) | 1553 | 2162 | 2023 |
+| B8 | U2 (V) | 253.2 | 259.6 | 258.2 |
+| B8 | Uf (V) | 1300 | 1902 | 1765 |
+
+The governing fault for U1/U2 and UTp at B4, B5, B8 and B9 becomes the one
+at B1 (before: B2). No rule verdict moves.
+
+Elsewhere:
+
+- *L-G return path* at every grid bus: "Grid neutral earth" becomes "Grid
+  substation earth" (all projects with a grid).
+- `cov_earth_faults`, `cov_earthing`: the limit basis of U1/U2 and UTp at
+  boards near a grid bus now names the grid bus fault, which passes on 0 V
+  (ideal RB), instead of "No HV earth fault found". The limit, U1, U2 and the
+  verdicts are unchanged.
+- `cov_multisheet`, `cov_radial_lv`, `kerala_inspectorate_sample`: a new
+  result *UE received* of 0 V at the grid bus (faults elsewhere pass nothing
+  on to an ideal earth).
+- `cov_earth_cases` W2 (source end only, behind Q1): open-end place equals
+  the closed form; the 21 projects move only in the last digit (rel 4e-16).
+- E-19 at T1 and T2 of `cov_earth_topology`: Failed becomes Warning (all
+  variants). No E-19 verdict appears or disappears.
+- Random switch states give the same kinds of change and no others.
+
+## Verification
 
 - Tests written on the old code first, with expected values from hand
   calculations or closed forms: grid bus without conductors (= ADR 0060),
@@ -311,3 +393,4 @@ cables and overhead lines already support PEN. Backlog C79.
   random switch states.
 - `pixi run -e test test` at the end; baseline tests that fail only from
   the intended changes are reported, not hidden, until the owner approves.
+  Results of the run are in the [validation log](../migration/validation.md).
