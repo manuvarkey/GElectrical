@@ -63,10 +63,22 @@ class MissingData(ExpressionError):
         self.reason = reason
 
 
-class NoCurve(ExpressionError):
+class FailsRule(ExpressionError):
+    """A value a rule needs cannot be had, for a reason that fails the rule
+    instead of leaving it Not checked (owner, 2026-12-23)."""
+
+
+class NoCurve(FailsRule):
     """The breaker or fuse that clears a fault has no trip curve. The owner
     decided (2026-12-23, D1) that this fails the rule: it is not listed as Not
     checked."""
+
+
+class NoLoadEnd(FailsRule):
+    """The line has nodes on its source side only, so no fault at its load end
+    can be found: the direction of supply is not clear, for example on a line
+    fed from both ends. This is not missing data, and it fails the rule as
+    before, like a rule input that finds no element."""
 
 # The elements that one input of a rule runs over (ADR 0065 P5)
 SELF = 'self'                        # the element being checked

@@ -147,3 +147,14 @@ def test_no_device_voltage_result_is_missing_data():
     view.device.res_fields = {}
     with pytest.raises(ExpressionError):
         view.get('to_line')
+
+
+def test_a_field_the_element_type_does_not_have_is_none_as_before():
+    # A line has no poles field: the value can never be entered, so it is not
+    # missing data. The check runs on None as before D3: it fails where it
+    # cannot use None, and is decided where it can.
+    net, k = _line_net()
+    inputs = {'line': Each(SELF, 'e.f.poles')}
+    assert _run(net, _rule('line > 1', inputs)) == ({}, {'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule("line in ('TPN',)", inputs)) == ({}, {'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule('line is None', inputs)) == ({'Test rule': {k['W1']}}, {}, {})

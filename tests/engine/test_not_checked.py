@@ -112,3 +112,53 @@ def test_earthing_rules_check_reports_not_checked():
     result = rules(net, net.build())
     assert k['X1'] in result[er.E10]['fail']
     assert result[er.E10]['not_checked'] == {}
+
+
+DISC_LINE = rulescheck.DISC_LINE
+
+
+def test_disconnection_with_an_unknown_ik_min_names_the_device(monkeypatch):
+    # The fault currents at W2 are known, the lowest one in the zone of the
+    # device above is not: the disconnection time cannot be checked
+    from gelectrical.model.faultzones import FaultZones
+    from gelectrical.model.protectionduty import LINE_LINE
+    net, k, nodes = _radial_mcbs()
+    model = _with_nodes(net, nodes)
+    monkeypatch.setattr(FaultZones, 'node_min_faults', lambda self, gnode: {LINE_LINE: 2.0})
+    monkeypatch.setattr(FaultZones, 'ik_min', lambda self, dkey: None)
+    passed, failed, not_checked = _check(model, [DISC_LINE])
+    assert not_checked[DISC_LINE][k['W2']] == 'Ik min of Q2'
+    assert k['W2'] not in failed.get(DISC_LINE, ())
+
+
+def test_disconnection_without_fault_currents_names_the_place():
+    # The nodes have results, but no fault current the disconnection check
+    # can use (the nodes of this network carry no fault zone results)
+    net, k, nodes = _radial_mcbs()
+    passed, failed, not_checked = _check(_with_nodes(net, nodes), [DISC_LINE])
+    assert not_checked[DISC_LINE][k['W2']] == 'short circuit results at the load end of W2'
+
+
+def test_a_line_without_a_load_end_still_fails(monkeypatch):
+    # Both nodes of W2 on its source side: no fault at its load end can be
+    # found. That is not missing data, and the rule fails as before.
+    from gelectrical.model.topology import NetworkTopology as Topology, Sides
+    net, k, nodes = _radial_mcbs()
+    model = _with_nodes(net, nodes)
+    sides = Topology.sides
+    monkeypatch.setattr(Topology, 'sides', lambda self, ekey: Sides(frozenset({5, 6}), frozenset())
+                        if ekey == k['W2'] else sides(self, ekey))
+    passed, failed, not_checked = _check(model, [DISC_LINE])
+    assert k['W2'] in failed[DISC_LINE]
+    assert k['W2'] not in not_checked.get(DISC_LINE, {})
+
+
+def test_a_field_the_element_type_does_not_have_keeps_the_old_verdict():
+    # A plain switch has no poles field, so its poles can never be entered.
+    # The value is None, as before: V-04 passes on it as it did, and is not
+    # listed as Not checked.
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('X1', 'load', [2]))
+    del net.model.base_elements[k['Q1']].fields['poles']
+    passed, failed, not_checked = _check(net.model, [THREE_PHASE])
+    assert not_checked == {} and failed == {}
+    assert passed == {THREE_PHASE: {k['X1']}}

@@ -34,7 +34,7 @@ from . import disconnection
 from . import letthrough
 from .topology import CLEARING
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each,
-                       MissingData, NoCurve, Rule, group_enabled, rule_message)
+                       FailsRule, MissingData, Rule, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -163,12 +163,16 @@ NOT_CHECKED = 'not checked'
 
 class Missing:
     """An input of a rule that could not be read. ``reason`` names the
-    missing data in plain words. ``fails`` is set for a device without a trip
-    curve, which fails the rule instead (owner, 2026-12-23, D1)."""
+    missing data in plain words. ``fails`` is set where the rule fails instead
+    (owner, 2026-12-23): a device without a trip curve (D1), or a line without
+    a load end."""
 
-    def __init__(self, reason, fails=False):
+    def __init__(self, reason, fails=False, as_none=False):
         self.reason = reason
         self.fails = fails
+        # A field the element type does not have: the input is None and the
+        # check runs on it, as before D3 (see absent_field)
+        self.as_none = as_none
 
 
 # Names of the missing data in the Not checked messages. Results use the
@@ -225,6 +229,16 @@ def missing_reason(expression, element, over):
         if name + index in EARTHING_NAMES:
             return EARTHING_NAMES[name + index]
     return NO_DATA
+
+
+def absent_field(expression, element):
+    """The first input field that ``expression`` reads but the element type
+    does not have, or None. Such a value can never be entered, so it is not
+    missing data: the value is None, and the rule gives its old verdict."""
+    for code in re.findall(r'\be\.f\.(\w+)', expression):
+        if code not in element.fields:
+            return code
+    return None
 
 
 def rule_expressions(rules):
@@ -475,13 +489,19 @@ def rules_check(context, sim_settings, rules_settings, rules):
         is None"""
         try:
             value = evaluate(expression, variables, RULES_POLICY)
-        except NoCurve as error:
+        except FailsRule as error:
             return Missing(str(error), fails=True)
         except MissingData as error:
             return Missing(error.reason)
         except ExpressionError:
-            return Missing(missing_reason(expression, element, each.over))
+            value = None
         if value is None:
+            # A field the element type does not have cannot be entered: the
+            # value is None and the check runs on it, as before D3. Otherwise
+            # the value is missing data.
+            absent = absent_field(expression, element)
+            if absent is not None:
+                return Missing('%s has no %s' % (element.fields['ref']['value'], absent), as_none=True)
             return Missing(missing_reason(expression, element, each.over))
         return value
 
@@ -564,8 +584,14 @@ def rules_check(context, sim_settings, rules_settings, rules):
         for combination in itertools.product(*value_lists):
             namespace = dict(base)
             missing = dict()
+            as_none = False
             for name, value in zip(names, combination):
-                if isinstance(value, Missing):
+                if isinstance(value, Missing) and value.as_none:
+                    # Old behaviour: None in the check, and a check that
+                    # cannot use it fails
+                    namespace[name] = None
+                    as_none = True
+                elif isinstance(value, Missing):
                     missing[name] = value
                 else:
                     namespace[name] = value
@@ -579,6 +605,8 @@ def rules_check(context, sim_settings, rules_settings, rules):
                 reasons.append(missing[error.name].reason)
                 continue
             except ExpressionError:
+                if as_none:
+                    return FAILED, None
                 # A value in the check itself cannot be used (for example a
                 # let-through value that is not there)
                 reasons.append(next(iter(missing.values())).reason if missing else NO_DATA)

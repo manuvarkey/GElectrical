@@ -47,7 +47,7 @@ from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, FaultCurrent, carried_to, clearing_time, earth_fault_at,
                              fault_of, is_rcd, largest, node_faults, operating_current, refer, result_value)
-from .ruleinfo import MissingData, NoCurve
+from .ruleinfo import MissingData, NoCurve, NoLoadEnd
 from .topology import CLEARING
 
 
@@ -204,9 +204,7 @@ class Disconnection:
             raise MissingData('short circuit results')
         faults = self.faults(ekey).get(device_key)
         if not faults:
-            if self._lg_unknown(ekey):
-                raise MissingData('earth fault current, which could not be worked out here')
-            raise MissingData('fault current')
+            self._no_faults(ekey, device_key)
         # Step 2: the current that trips the device within the limit, for each
         limit = result_value(element.res_fields, 'disc_time_limit')
         pairs = []
@@ -223,6 +221,34 @@ class Disconnection:
                 raise NoCurve('%s has no trip curve' % ref) from None
             pairs.append((i_a, fault.seen_by(device)))
         return max(pairs, key=lambda pair: pair[0]/pair[1] if pair[1] else math.inf)
+
+    def _no_faults(self, ekey, device_key):
+        """Raise the reason why :meth:`faults` found no fault for the device
+        (the same steps, in the same order)."""
+        element = self.network.base_elements[ekey]
+        ref = element.fields['ref']['value']
+        # Step 1: a line with no load end (the owner keeps this Failed)
+        if element.code in constants.LINE_ELEMENT_CODES:
+            nodes = self.network.topology.sides(ekey).load
+            if not nodes:
+                raise NoLoadEnd('%s has no load end: the direction of supply is not clear' % ref)
+            where = 'at the load end of %s' % ref
+        else:
+            nodes = set(self.network.element_nodes(ekey))
+            where = 'at %s' % ref
+        # Step 2: an earth fault that could not be worked out (ADR 0066)
+        if self._lg_unknown(ekey):
+            raise MissingData('earth fault current, which could not be worked out here')
+        # Step 3: no fault current at the element's nodes, for example a part
+        # of the network the short circuit analysis did not reach
+        if not any(self.fault_zones.node_min_faults(gnode) for gnode in nodes):
+            raise MissingData('short circuit results %s' % where)
+        # Step 4: the lowest fault current (Ik min) of a device above is not
+        # known; a device in parallel needs the Ik min of all of them
+        unknown = [dkey for dkey in self.network.topology.devices_above(ekey, CLEARING)
+                   if self.fault_zones.ik_min(dkey) is None] or [device_key]
+        raise MissingData('Ik min of %s' % ', '.join(self.network.base_elements[dkey].fields['ref']['value']
+                                                     for dkey in unknown))
 
     def trip_check(self, ekey, device_key):
         """:meth:`trip_values`, or ``(None, None)`` if the check cannot be made
