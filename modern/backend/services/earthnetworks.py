@@ -20,7 +20,7 @@ import numbers
 from gelectrical.core import constants
 from gelectrical.model import earthnetworks
 from gelectrical.core import style
-from gelectrical.model.earthing import LV_LIMIT_KV, EarthingModel
+from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.symbols.text import POINTS_TO_UNITS
 
@@ -190,7 +190,7 @@ def _busbar_designation(networkmodel, earthing, ekey):
     kv = _zone_voltage(networkmodel, earthing, gnodes[0]) if gnodes else None
     if kv is None:
         return None
-    return 'RA' if kv <= LV_LIMIT_KV else 'RE'
+    return 'RA' if kv <= constants.LV_LIMIT_KV else 'RE'
 
 
 def _open_ends(networkmodel, ekey, element):

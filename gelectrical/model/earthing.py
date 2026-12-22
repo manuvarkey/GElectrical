@@ -48,6 +48,7 @@ from collections import namedtuple
 from ..core import constants
 from ..core.fields import get_field_dict
 from . import returnpath
+from .hvfaultchecks import board_checks, hv_earth_checks
 from .protectionduty import CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, FaultCurrent, carried_to, clearing_time, fault_of
 from .topology import CLEARING, RCD
 
@@ -56,7 +57,6 @@ log = logging.getLogger(__name__)
 PROTECTIVE_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
 FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
-LV_LIMIT_KV = 1.0  # IEC 60364 covers up to 1000 V AC
 NEVER_CLEARED_S = 1e6  # fault duration (s) where the devices do not trip
 
 # Tooltips of the earthing results. Captions are the symbols of the
@@ -337,7 +337,7 @@ class EarthingModel:
         # Step 1: above 1 kV, or without a voltage, the rules check maximum applies
         if vn_kv is None:
             return self.max_disc_time, 'nominal voltage unknown: maximum disconnection time'
-        if vn_kv > LV_LIMIT_KV:
+        if vn_kv > constants.LV_LIMIT_KV:
             return self.max_disc_time, 'circuit above 1 kV: maximum disconnection time'
 
         # Step 2: pick the TN or TT column of the table. IT uses the TN times
@@ -569,7 +569,7 @@ class EarthingModel:
             # Shown on HV nodes only (ADR 0062): an LV earth is checked by the
             # LV rules (RA, touch voltage), the values here are for HV earths
             vn_field = powermodel.node_results.get(node, {}).get('vn_kv')
-            if not vn_field or vn_field['value'] is None or vn_field['value'] <= LV_LIMIT_KV:
+            if not vn_field or vn_field['value'] is None or vn_field['value'] <= constants.LV_LIMIT_KV:
                 continue
             node_result = powermodel.node_results.setdefault(node, dict())
             # Shown at every earthed node, 0 included: a fault whose current
@@ -629,7 +629,7 @@ class EarthingModel:
             return field['value'] if field else None
 
         corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
-                       if (vn_kv(g) or 0) > LV_LIMIT_KV}
+                       if (vn_kv(g) or 0) > constants.LV_LIMIT_KV}
         # Uf is shown on the LV busbars outside the substation, from the
         # busbar checks of update_results (ADR 0062)
         return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka, per_fault=True)
@@ -804,7 +804,6 @@ class EarthingModel:
 
         The values go on the busbar at the node, if any, and on the node
         results, so node elements show them."""
-        from .earthingrules import board_checks, hv_earth_checks  # imports this module
         net = self.network
         busbars = net.topology.busbars_by_node()
         node_results = getattr(self, 'node_results', None)

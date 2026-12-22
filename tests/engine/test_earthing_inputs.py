@@ -10,6 +10,7 @@ from gelectrical import persistence, undo
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules as er
+from gelectrical.model import hvfaultchecks as hv
 from gelectrical.model import returnpath
 from gelectrical.model.returnpath import BOND, COUPLED, EARTH, ZERO, Section, no_return_nodes, solve_zone, zone_earth
 from gelectrical.persistence import migrations
@@ -545,7 +546,7 @@ def test_worst_fault_pairs_each_voltage_with_its_own_time():
     from gelectrical.core import standards
     voltages = {'fast': 400.0, 'slow': 150.0}
     times = {'fast': (0.1, 'fast fault'), 'slow': (5.0, 'slow fault')}
-    voltage, limit, t_f, basis = er._worst_fault(voltages, times, (5.0, 'default'),
+    voltage, limit, t_f, basis = hv._worst_fault(voltages, times, (5.0, 'default'),
                                                  standards.permissible_touch_voltage)
     assert (voltage, t_f, basis) == (150.0, 5.0, 'slow fault')
     assert limit == pytest.approx(standards.permissible_touch_voltage(5.0))
@@ -556,12 +557,12 @@ def test_worst_fault_ignores_faults_that_raise_nothing():
     fault (the source's own HV node), not of the longest unrelated fault"""
     from gelectrical.core import standards
     times = {'own': (0.2, 'own fault'), 'other': (5.0, 'other fault')}
-    voltage, limit, t_f, basis = er._worst_fault({'own': 0.0, 'other': 0.0}, times, (5.0, 'default'),
+    voltage, limit, t_f, basis = hv._worst_fault({'own': 0.0, 'other': 0.0}, times, (5.0, 'default'),
                                                  standards.permissible_touch_voltage, preferred='own')
     assert (voltage, t_f, basis) == (0.0, 0.2, 'own fault')
     assert limit == pytest.approx(standards.permissible_touch_voltage(0.2))
     # The offset (U0 of the stress voltage) is added to the voltages
-    voltage, _limit, t_f, _basis = er._worst_fault({'own': 0.0, 'other': 100.0}, times, (5.0, 'default'),
+    voltage, _limit, t_f, _basis = hv._worst_fault({'own': 0.0, 'other': 100.0}, times, (5.0, 'default'),
                                                    standards.permissible_touch_voltage, offset=240.0,
                                                    preferred='own')
     assert (voltage, t_f) == (340.0, 5.0)

@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
 from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
+from gelectrical.model import hvfaultchecks  # noqa: E402
 from gelectrical.model.ruleinfo import split_message  # noqa: E402
 
 TREFOIL = 'UG cable - \n1 core with screen\nTrefoil'
@@ -217,7 +218,7 @@ def test_no_e15_without_tn_boards_outside_the_substation(runs):
     voltage of RE. The TT board B4 outside gets its own (ADR 0062)."""
     from gelectrical.model import earthingrules
     _model, network, refs, _gnode, res, messages = runs['Not connected']
-    assert earthingrules.tn_board_checks(network.earthing) == []
+    assert hvfaultchecks.tn_board_checks(network.earthing) == []
     listed = {ekey for check in earthingrules.epr_checks(network.earthing) if check[0] == earthingrules.E15
               for ekey in [check[1]]}
     assert listed == {refs['B4']}
@@ -236,7 +237,7 @@ def test_e15_on_each_tn_board(tmp_path):
     network, refs, gnode, res, messages = _run(_project(tmp_path, tn_board=True))
     earthing = network.earthing
     checks = {network.base_elements[ekey].fields['ref']['value']: (u_f, limit, t_f)
-              for ekey, _source, u_f, limit, t_f in earthingrules.tn_board_checks(earthing)}
+              for ekey, _source, u_f, limit, t_f in hvfaultchecks.tn_board_checks(earthing)}
     assert set(checks) == {'B5', 'T1'}
     u_f, limit, t_f = checks['B5']
     assert u_f == pytest.approx(earthing.transferred[gnode('B5')], rel=1e-9)
@@ -261,7 +262,7 @@ def test_no_e15_on_a_tn_board_on_the_substation_earth(tmp_path):
     covered by E-14, so E-15 has no entry for it or for T1"""
     from gelectrical.model import earthingrules
     network, refs, gnode, res, messages = _run(_project(tmp_path, tn_board=True, board_on_re=True))
-    assert earthingrules.tn_board_checks(network.earthing) == []
+    assert hvfaultchecks.tn_board_checks(network.earthing) == []
     assert _status(messages, earthingrules.E15, 'B5') is None
     assert _status(messages, earthingrules.E15, 'T1') is None
 
@@ -275,7 +276,7 @@ def test_tt_board_neutral_after_a_pen_split(tmp_path):
     earthing = network.earthing
     graph = network.graph_with_status
     zone = earthing.zones[earthing.node_zone[gnode('B4')]]['nodes']
-    assert earthingrules._neutral_node(network, graph, zone, gnode('B4'), gnode('B3')) == gnode('B6')
+    assert hvfaultchecks._neutral_node(network, graph, zone, gnode('B4'), gnode('B3')) == gnode('B6')
     checks = {ekey: us for ekey, _gnode, _inside, _uf, us in earthingrules.board_checks(earthing)}
     u_2 = checks[refs['B4']][0]
     assert u_2 == pytest.approx(earthing.transferred[gnode('B6')] + U0, rel=1e-9)

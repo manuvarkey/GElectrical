@@ -42,7 +42,6 @@ from typing import Optional
 from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
-from .earthing import LV_LIMIT_KV
 from .protectionduty import (CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, NO_TRIP_TIME, FaultCurrent, carried_to,
                              clearing_time, device_model, fault_of, refer)
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
@@ -547,7 +546,7 @@ class ProtectionData:
         if gnode in self._three_wire_nodes():
             return True
         vn_kv = _value(self.node_results.get(gnode), 'vn_kv')
-        if earthing is not None and vn_kv and vn_kv > LV_LIMIT_KV and gnode in earthing.node_zone:
+        if earthing is not None and vn_kv and vn_kv > constants.LV_LIMIT_KV and gnode in earthing.node_zone:
             anchors = earthing.zones[earthing.node_zone[gnode]]['anchors']
             neutrals = [self._source_neutral(anchor) for anchor in anchors]
             neutrals = [n for n in neutrals if n is not None]
