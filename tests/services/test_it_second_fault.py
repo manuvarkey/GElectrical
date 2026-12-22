@@ -137,7 +137,7 @@ def test_groups_with_separate_electrodes(tmp_path):
     # Source neutral solidly earthed: the loop closes through RA only
     expected = C_MIN*0.415/(2*_z_s(result, 3*20))
     assert result['ikss_ka_2nd_min']['value'] == pytest.approx(expected, rel=0.01)
-    fault = model.networkmodel.earthing.it_faults.second
+    fault = model.analysis.it_faults.second
     groups = [f for f in fault.values() if not f['interconnected']]
     assert len(groups) == 2  # board and load nodes, joined by Q2
     assert all(f['r_a'] == pytest.approx(20) for f in groups)

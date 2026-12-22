@@ -48,7 +48,6 @@ from collections import namedtuple
 
 from ..core import constants
 from . import returnpath
-from .itfaults import ItFaults
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
 from .topology import CLEARING, RCD
 
@@ -100,7 +99,7 @@ class EarthingModel:
         self.node_origin = dict()  # gnode -> ekey of the element that sets the system
         self.overrides = dict()  # busbar ekey -> {'gnode', 'system', 'parent', 'zone', 'downstream'}
 
-        # Filled after the short circuit analysis (see ProjectModel)
+        # Filled from the short circuit run (apply_short_circuit)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
         self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
@@ -108,10 +107,8 @@ class EarthingModel:
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
-        self.hv_faults = None  # HvFaultStudy, set with the results
 
         self.resolve()
-        self.it_faults = ItFaults(self)  # first and second faults of the IT parts
 
     # Resolve the earthing system of each node
 
@@ -398,8 +395,8 @@ class EarthingModel:
     # Results of the line to earth short circuit (ADR 0038, 0039)
 
     def apply_short_circuit(self, powermodel):
-        """Earth potential rise and IT second fault from the last line to
-        earth run of ``powermodel``.
+        """Earth potential rise and the voltages passed on, from the last
+        line to earth run of ``powermodel``.
 
         IT nodes get no earth potential rise: a first fault in IT drives
         almost no earth current."""
@@ -419,7 +416,6 @@ class EarthingModel:
             self.transferred_by_fault = self.run_transferred_voltages(powermodel)
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
-        self.it_faults = ItFaults(self, powermodel)
 
     def add_hv_side_factors(self, powermodel):
         """``hv_side_factors``: for the nodes fed by one two-winding

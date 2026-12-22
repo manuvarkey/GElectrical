@@ -111,8 +111,8 @@ def _collect(state, project, key_to_uid):
                     nodes.append(dict(identity, gnode=gnode,
                                       results=dto.result_fields(powermodel.node_results[gnode])))
             # Worst earth potential rise of each earth network, for the overlay
-            if networkmodel.earthing is not None:
-                state.network_epr = networkmodel.earthing.network_potentials()
+            if project.analysis is not None:
+                state.network_epr = project.analysis.earthing.network_potentials()
     state.nodes = nodes
     state.diagnostics = state.messages(state.result.diagnostics, key_to_uid)
 

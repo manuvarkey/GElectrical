@@ -157,10 +157,10 @@ EARTHING_ASSUMPTIONS = (
 def earthing_zones_table(project):
     """Earthing zones of the last analysis (ADR 0037): HTML table, or None"""
     import html
-    networkmodel = project.networkmodel
-    earthing = networkmodel.earthing if networkmodel is not None else None
-    if earthing is None or not earthing.zones:
+    context = project.analysis
+    if context is None or not context.earthing.zones:
         return None
+    networkmodel, earthing = context.network, context.earthing
     rows = []
     for zone in earthing.zones:
         if not zone['anchors']:
@@ -186,10 +186,10 @@ def selectivity_table(project):
     """Selectivity of each protection device with its upstream device (ADR
     0059): HTML table, or None"""
     import html
-    networkmodel = project.networkmodel
-    data = getattr(networkmodel, 'protection_data', None) if networkmodel is not None else None
-    if data is None:
+    context = project.analysis
+    if context is None:
         return None
+    networkmodel, data = context.network, context.protection
     rows = []
     for ekey, element in networkmodel.base_elements.items():
         if element.code not in constants.PROTECTION_ELEMENT_CODES:

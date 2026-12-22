@@ -307,23 +307,26 @@ def _value(results, code):
 class ProtectionData:
     """Selectivity and let-through values of a network.
 
-    ``node_results`` is ``{gnode: result fields}`` of the analysis. Values
-    are worked out on first use; :meth:`write_results` adds them to the
-    elements as results."""
+    ``node_results`` is ``{gnode: result fields}`` of the analysis,
+    ``earthing`` its earthing model and ``it_faults`` its
+    :class:`itfaults.ItFaults` (None: not known). Values are worked out on
+    first use; :meth:`write_results` adds them to the elements as results."""
 
-    def __init__(self, network, node_results):
+    def __init__(self, network, node_results, earthing=None, it_faults=None):
         self.network = network
+        self.earthing = earthing
+        self.it_faults = it_faults
         self.node_results = node_results or {}
         self.cache = dict()
 
     @classmethod
-    def from_node_elements(cls, network):
+    def from_node_elements(cls, network, earthing=None, it_faults=None):
         """Data from the node elements' results (rules check after an
         analysis)"""
         node_elements = getattr(network, 'node_elements', None) or {}
         node_results = {gnode: element.res_fields for (_k1, gnode), element in node_elements.items()
                         if element.res_fields}
-        return cls(network, node_results)
+        return cls(network, node_results, earthing, it_faults)
 
     # Step 1: the nodes and devices of an element
 
@@ -338,8 +341,7 @@ class ProtectionData:
 
     @property
     def frequency_hz(self):
-        earthing = getattr(self.network, 'earthing', None)
-        return getattr(earthing, 'frequency_hz', None) or 50
+        return getattr(self.earthing, 'frequency_hz', None) or 50
 
     def _device(self, element):
         vn_kv = _value(element.res_fields, 'vn_kv')
@@ -540,7 +542,7 @@ class ProtectionData:
         """True where only the L-L fault counts for Ik min: IT, a 3-wire
         feeder, or MV whose sources all have a high-impedance (impedance or
         isolated) neutral"""
-        earthing = getattr(self.network, 'earthing', None)
+        earthing = self.earthing
         if earthing is not None and earthing.node_system.get(gnode) in LL_ONLY_SYSTEMS:
             return True
         if gnode in self._three_wire_nodes():
@@ -558,7 +560,7 @@ class ProtectionData:
         joined at the source end only, with the minimum fault onto that
         conductor (ADR 0046). It replaces the node's L-G fault there."""
         if 'line_faults' not in self.cache:
-            earthing = getattr(self.network, 'earthing', None)
+            earthing = self.earthing
             found = dict()
             for ekey, (_i_max, i_min) in (getattr(earthing, 'line_faults', None) or {}).items():
                 if ekey in self.network.base_elements and i_min is not None:
@@ -615,7 +617,7 @@ class ProtectionData:
           element. The faults at the element's own nodes are used: the lowest
           L-L and the lowest L-G fault, as the device sees a different share
           of each."""
-        earthing = getattr(self.network, 'earthing', None)
+        earthing = self.earthing
         if not self.node_results:
             return {}
         # Step 1: the lowest faults at the element's own nodes
@@ -667,10 +669,10 @@ class ProtectionData:
         All upstream devices must trip, so the slowest upper-curve time
         counts, as in the rules."""
         # Step 1: the faults, as the disconnection rules take them
-        earthing = getattr(self.network, 'earthing', None)
+        earthing = self.earthing
         if not self.node_results or earthing is None:
             return None
-        if ekey in earthing.it_faults.second_elements:
+        if self.it_faults is not None and ekey in self.it_faults.second_elements:
             return None
         devices = self.topology.devices_above(ekey, CLEARING)
         if not devices:
@@ -820,7 +822,7 @@ class DeviceView:
         return DEVICE_VALUES[name](self)
 
     def second_fault(self):
-        return self.data.network.earthing.it_faults.second_at(self.ekey, self.device_key)
+        return self.data.it_faults.second_at(self.ekey, self.device_key)
 
 
 DEVICE_VALUES = {

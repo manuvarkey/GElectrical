@@ -80,7 +80,7 @@ def _run(model):
 
 def _hv_fault_checks(network):
     """``{(rule number, reference): (voltage, limit, tF)}`` of E-14 and E-15"""
-    study = network.earthing.hv_faults
+    study = network.project.analysis.hv_faults
     return {(rule, network.base_elements[ekey].fields['ref']['value']): check[:3]
             for rule, checks in (('E-14', study.ue_by_element), ('E-15', study.uf_by_element))
             for ekey, check in checks.items()}
@@ -194,7 +194,7 @@ def test_stress_voltage_rule(tmp_path):
         model = _project(tmp_path / str(len(runs)), **kwargs)
         network, refs, node, messages = _run(model)
         checks = {network.base_elements[ekey].fields['ref']['value']: (inside, us)
-                  for ekey, _gnode, inside, _uf, us in network.earthing.hv_faults.boards
+                  for ekey, _gnode, inside, _uf, us in network.project.analysis.hv_faults.boards
                   if ekey is not None}
         b2 = node('B2')
         epr = max(b2['epr_v']['value'], b2.get('epr_received_v', {'value': 0})['value'])
@@ -293,7 +293,7 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
     from gelectrical.model.protectionduty import device_model
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
-    protection = network.protection_data
+    protection = network.project.analysis.protection
     for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
         res = network.base_elements[refs[line]].res_fields
         ((fault,),) = protection.disconnection_faults(refs[line]).values()

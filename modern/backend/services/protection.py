@@ -166,9 +166,8 @@ def _result_nodes(session, keys):
     # HV share of a node's L-G fault current (C10): a property of the
     # transformer feeding it, kept by the earthing model, not a node result.
     # Read it from the analysed copy: the live project is never analysed.
-    analysed = state.project.networkmodel if state.project is not None else None
-    earthing = getattr(analysed, 'earthing', None)
-    hv_factors = getattr(earthing, 'hv_side_factors', {}) if earthing is not None else {}
+    context = state.project.analysis if state.project is not None else None
+    hv_factors = context.earthing.hv_side_factors if context is not None else {}
     found, out = [], []
     for key in keys:
         node = by_key.get(key)

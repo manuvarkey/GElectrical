@@ -10,6 +10,9 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import earthing as em
 from gelectrical.model import earthingrules as er
 from gelectrical.model import earthnetworks
+from gelectrical.model import rulescheck
+from gelectrical.model.analysiscontext import AnalysisContext
+from gelectrical.model.itfaults import ItFaults
 from gelectrical.model.networkmodel import NetworkModel, add_element_edge
 from gelectrical.elementmodel import registry
 
@@ -223,7 +226,7 @@ def test_three_winding_transformer_sets_both_secondaries():
 # Rules E-01, E-02, E-03, E-12
 
 def rules(net, earthing):
-    return er.earthing_rules_check(net.model, earthing)
+    return rulescheck.earthing_rules_check(AnalysisContext(net.model, earthing))
 
 
 @pytest.mark.parametrize('source, override, ok', [('TN-C', 'TN-C-S', True), ('TN-S', 'TN-C-S', False),
@@ -629,7 +632,7 @@ def test_it_first_fault_capacitance_only():
     net, t1, b1 = it_net()
     earthing = net.build()
     earthing.node_voltage = lambda node: 0.4
-    result = earthing.it_faults.first[b1]
+    result = ItFaults(earthing).first[b1]
     c_uf = 300*0.5*2*1e-3 + 1.0
     assert result['c_total_uf'] == pytest.approx(c_uf)
     y = 3*2*math.pi*50*c_uf*1e-6
@@ -642,7 +645,7 @@ def test_it_first_fault_with_imd_and_neutral_impedance():
     net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0, z_imd=1000, xn=2000, r_e=5)
     earthing = net.build()
     earthing.node_voltage = lambda node: 0.4
-    result = earthing.it_faults.first[b1]
+    result = ItFaults(earthing).first[b1]
     y = 1/1000 + 1/(2000j)
     assert result['id_a'] == pytest.approx((400/math.sqrt(3))/abs(1/y + 5))
 
@@ -653,11 +656,11 @@ def test_it_first_fault_c0_preferred_and_not_verifiable():
     cable.fields['c0g_nf_per_km']['value'] = 100
     earthing = net.build()
     earthing.node_voltage = lambda node: 0.4
-    assert earthing.it_faults.first[b1]['c_total_uf'] == pytest.approx(0.1)
+    assert ItFaults(earthing).first[b1]['c_total_uf'] == pytest.approx(0.1)
     net, t1, b1 = it_net(c_nf_per_km=0, leak_uf=0)
     earthing = net.build()
     earthing.node_voltage = lambda node: 0.4
-    assert earthing.it_faults.first[b1]['id_a'] is None
+    assert ItFaults(earthing).first[b1]['id_a'] is None
     assert b1 in rules(net, earthing)[er.E11_NV]['fail']
     # A board whose exposed parts reach no earth (behind W1 without a
     # return conductor, no electrode): not verifiable either
@@ -666,7 +669,7 @@ def test_it_first_fault_c0_preferred_and_not_verifiable():
     earthing = net.build()
     assert earthing.node_ra[4] is None
     earthing.node_voltage = lambda node: 0.4
-    assert earthing.it_faults.first[b2]['id_a'] is None
+    assert ItFaults(earthing).first[b2]['id_a'] is None
 
 
 def test_e11_touch_voltage():

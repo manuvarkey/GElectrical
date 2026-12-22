@@ -11,6 +11,7 @@ import pytest
 
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules, rulescheck, selectivity
+from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protection import ProtectionModel
 
 from .test_network_lookup import network
@@ -21,7 +22,7 @@ LINE_PROTECTION = 'Line protection by upstream breaker'
 
 
 def _check(net, rules):
-    return rulescheck.rules_check(net.model, {}, {}, rules)
+    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
 
 
 def _line_net():
