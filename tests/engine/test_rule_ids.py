@@ -5,7 +5,7 @@ import re
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules, rulescheck
-from gelectrical.model.ruleinfo import GROUPS, RuleInfo, group_enabled, rule_message, split_message
+from gelectrical.model.ruleinfo import GROUPS, Rule, group_enabled, rule_message, split_message
 from gelectrical.elementmodel import resultcategories
 
 
@@ -13,8 +13,8 @@ ALL_RULES = dict(rulescheck.electrical_rules, **earthingrules.earthing_rules)
 
 
 def test_every_rule_has_one_id_of_its_group():
-    assert set(rulescheck.RULE_INFO) == set(ALL_RULES)
-    for caption, info in rulescheck.RULE_INFO.items():
+    assert set(rulescheck.RULES) == set(ALL_RULES)
+    for caption, info in rulescheck.RULES.items():
         assert re.fullmatch(r'[LTPVE]-\d\d', info.id), caption
         assert info.group == info.id[0], caption
         # The clause is kept apart from the caption
@@ -23,7 +23,7 @@ def test_every_rule_has_one_id_of_its_group():
 
 def test_ids_are_unique_except_rule_variants():
     by_id = {}
-    for caption, info in rulescheck.RULE_INFO.items():
+    for caption, info in rulescheck.RULES.items():
         by_id.setdefault(info.id, []).append(caption)
     shared = {rule_id for rule_id, captions in by_id.items() if len(captions) > 1}
     # Variants of one check (a second wording, TN and TT) share their ID
@@ -33,18 +33,18 @@ def test_ids_are_unique_except_rule_variants():
 
 
 def test_cpe_rules_say_which_case_they_check():
-    assert rulescheck.RULE_INFO[rulescheck.CPE_MAX].id == 'L-05'
-    assert rulescheck.RULE_INFO[rulescheck.CPE_MIN].id == 'L-06'
+    assert rulescheck.RULES[rulescheck.CPE_MAX].id == 'L-05'
+    assert rulescheck.RULES[rulescheck.CPE_MIN].id == 'L-06'
     assert 'maximum' in rulescheck.CPE_MAX and 'origin' in rulescheck.CPE_MAX
     assert 'minimum' in rulescheck.CPE_MIN and 'far end' in rulescheck.CPE_MIN
 
 
 def test_message_round_trip():
-    info = RuleInfo('E-14', 'E', 'IEC 61936-1 10.4')
+    info = Rule('E-14', 'Caption of the check', 'IEC 61936-1 10.4', [], 'True')
     text = rule_message('Caption of the check', info, 'B1, T1')
     assert text == 'E-14 Caption of the check\nStandard: IEC 61936-1 10.4\nElements: B1, T1'
     assert split_message(text) == ('Caption of the check', 'B1, T1')
-    assert split_message(rule_message('Other', RuleInfo('E-19', 'E', None), 'X1')) == ('Other', 'X1')
+    assert split_message(rule_message('Other', Rule('E-19', 'Other', None, [], 'True'), 'X1')) == ('Other', 'X1')
 
 
 def test_groups_are_switched_on_by_default_and_can_be_switched_off():
@@ -54,10 +54,10 @@ def test_groups_are_switched_on_by_default_and_can_be_switched_off():
     assert rulescheck.enabled_rules(ALL_RULES, settings) == ALL_RULES
     settings['check_earthing']['value'] = False
     enabled = rulescheck.enabled_rules(ALL_RULES, settings)
-    assert enabled and all(rulescheck.RULE_INFO[caption].group != 'E' for caption in enabled)
-    assert set(ALL_RULES) - set(enabled) == {c for c, i in rulescheck.RULE_INFO.items() if i.group == 'E'}
+    assert enabled and all(rulescheck.RULES[caption].group != 'E' for caption in enabled)
+    assert set(ALL_RULES) - set(enabled) == {c for c, i in rulescheck.RULES.items() if i.group == 'E'}
     # A missing setting (older settings) counts as on
-    assert group_enabled(RuleInfo('L-01', 'L', None), {})
+    assert group_enabled(Rule('L-01', 'Rule', None, [], 'True'), {})
 
 
 def test_no_return_rule_reports_the_busbar_only():

@@ -33,8 +33,8 @@ from . import earthingrules
 from . import disconnection
 from . import letthrough
 from .topology import CLEARING
-from .ruleinfo import (CLEARING_DEVICE, CONSTANT, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, Each, Rule, RuleInfo, from_tuple, group_enabled, rule_message)
+from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each,
+                       Rule, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
         # Sorted by rule ID, so the results read group by group (ADR 0061)
         for caption, result_eids in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
             ref_eid = ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in result_eids])
-            message = rule_message(caption, RULE_INFO.get(caption), ref_eid)
+            message = rule_message(caption, RULES.get(caption), ref_eid)
             element_list = [['element', tuple(result_eids)]]
             if warning:
                 message_list.append(({'message': message, 'type': 'warning'}, element_list))
@@ -120,7 +120,7 @@ RULES_POLICY = FIELD_POLICY.extend(
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
 
 # Rule captions used in more than one place. The rule ID and the standard
-# clause are not part of the caption: see RULE_INFO (ADR 0061).
+# clause are not part of the caption: see the Rule objects (ADR 0061).
 SELECTIVITY = 'Selectivity with upstream device'
 PARTIAL_SELECTIVITY = 'Partial selectivity with upstream device'
 # The two protective conductor checks: the largest earth fault (at the line
@@ -132,8 +132,7 @@ DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
 # Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
-# Electrical rules in the old form shown as warnings, not failures
-WARNING_RULES = frozenset()
+
 
 def rule_expressions(rules):
     """All expressions of ``rules`` (``{caption: Rule}``, for validation)"""
@@ -142,18 +141,12 @@ def rule_expressions(rules):
         expressions += rule.expressions()
     return expressions
 
-_electrical_rule_tuples = {
-}
-
-# ID, group and standard clause of each electrical rule (ADR 0061). The
-# earthing rules have theirs in earthingrules.RULE_INFO.
 _IEC_43 = 'IEC 60364-4-43 '
-ELECTRICAL_RULE_INFO = {
-}
 _DISCONNECTION_CLAUSE = 'IEC 60364-4-41 411.3.2, Table 41.1'
 _SELECTIVITY_CLAUSE = 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'
 
-# Rules in the Rule form (ADR 0065 P5)
+# The electrical rules (ADR 0061, ADR 0065 P5); the earthing rules are in
+# earthingrules.RULES
 ELECTRICAL_RULES = (
     # LINES
     # L-01: the cable size and installation method have a published rating (IS
@@ -325,20 +318,15 @@ ELECTRICAL_RULES = (
          check="poles not in ('SP', 'SPN', 'DP')", if_none_found='pass'),
 )
 
-# The rules still in the old tuple form, made into Rule objects (adapter,
-# ADR 0065 P5)
-electrical_rules = {caption: from_tuple(caption, rule, ELECTRICAL_RULE_INFO[caption],
-                                        WARNING if caption in WARNING_RULES else FAIL)
-                    for caption, rule in _electrical_rule_tuples.items()}
-electrical_rules.update((rule.caption, rule) for rule in ELECTRICAL_RULES)
+electrical_rules = {rule.caption: rule for rule in ELECTRICAL_RULES}
 # Every rule by caption: its ID, group, clause and level
-RULE_INFO = dict(electrical_rules, **earthingrules.earthing_rules)
+RULES = dict(electrical_rules, **earthingrules.earthing_rules)
 
 
 def _sort_key(caption):
     """Order of the rules in the results: by group (L, T, P, V, E), then
     number, then caption"""
-    info = RULE_INFO.get(caption)
+    info = RULES.get(caption)
     if info is None:
         return (9, 999, caption)
     group, number = info.id.split('-')
@@ -349,7 +337,7 @@ def enabled_rules(rules, rules_settings):
     """``rules`` without those of the groups switched off in the *Rules
     Check* settings (ADR 0061)"""
     return {caption: rule for caption, rule in rules.items()
-            if group_enabled(RULE_INFO.get(caption), rules_settings)}
+            if group_enabled(RULES.get(caption), rules_settings)}
 
 
 def rules_check(context, sim_settings, rules_settings, rules):
@@ -440,18 +428,15 @@ def rules_check(context, sim_settings, rules_settings, rules):
         # passes for a rule with if_none_found 'pass'); later inputs are not read.
         names, value_lists = [], []
         for name, each in rule.inputs.items():
-            if each.over == CONSTANT:
-                values = [each.values]
-            else:
-                found = input_elements(each, eid)
-                if not found:
-                    return rule.if_none_found != FAIL
-                values = []
-                for key, found_element in found.items():
-                    variables = dict(base, e=Element(found_element))
-                    if each.over == CLEARING_DEVICE:
-                        variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
-                    values.append(read_values(each.values, variables))
+            found = input_elements(each, eid)
+            if not found:
+                return rule.if_none_found != FAIL
+            values = []
+            for key, found_element in found.items():
+                variables = dict(base, e=Element(found_element))
+                if each.over == CLEARING_DEVICE:
+                    variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
+                values.append(read_values(each.values, variables))
             names.append(name)
             value_lists.append(values)
 
@@ -504,5 +489,5 @@ def electrical_rules_check(context, sim_settings, rules_settings):
     passed, failed = rules_check(context, sim_settings, rules_settings, rules)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
-                if caption in RULE_INFO and RULE_INFO[caption].level == WARNING}
+                if caption in RULES and RULES[caption].level == WARNING}
     return get_message_data_struct(context.network, passed, failed, warnings)

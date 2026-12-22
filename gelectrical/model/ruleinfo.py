@@ -43,11 +43,8 @@ formats the messages and leaves out the groups switched off in the project
 settings.
 """
 
-from collections import namedtuple
 from dataclasses import dataclass, field
 from typing import Optional
-
-RuleInfo = namedtuple('RuleInfo', 'id group clause')
 
 # Levels: a rule that fails is listed as an error, or as a warning
 FAIL = 'fail'
@@ -60,8 +57,7 @@ DOWNSTREAM = 'downstream'            # the nearest elements below with one of ``
 CLEARING_DEVICE = 'clearing_device'  # the devices above that clear a fault here
 UPSTREAM_NODE = 'upstream_node'      # the node on the source side
 DOWNSTREAM_NODE = 'downstream_node'  # the node on the load side
-CONSTANT = 'constant'                # a fixed value (only old style rules)
-INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, CLEARING_DEVICE, UPSTREAM_NODE, DOWNSTREAM_NODE, CONSTANT)
+INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, CLEARING_DEVICE, UPSTREAM_NODE, DOWNSTREAM_NODE)
 
 
 @dataclass(frozen=True)
@@ -90,8 +86,6 @@ class Each:
 
     def expressions(self):
         """The value expressions of the input"""
-        if self.over == CONSTANT:
-            return []
         if isinstance(self.values, dict):
             return list(self.values.values())
         return [self.values]
@@ -148,33 +142,6 @@ class Rule:
         return expressions
 
 
-def from_tuple(caption, rule, info, level=FAIL):
-    """A :class:`Rule` made from a rule in the old tuple form
-    ``(check, (codes, when, match type), arg1, arg2, ...)`` and its
-    :class:`RuleInfo`. The inputs are named ``arg1``, ``arg2``, ... as the old
-    check expressions read them.
-
-    Only for the change to the new form (ADR 0065 P5); removed at its end."""
-    check, (codes, when, match_type), *args = rule
-    if match_type not in ('all', 'all_ifexist'):
-        raise ValueError('Match type %r is not used by any rule' % (match_type,))
-    inputs = {}
-    for number, arg in enumerate(args, start=1):
-        kind = arg[0]
-        if kind in (UPSTREAM, DOWNSTREAM):
-            inputs['arg%d' % number] = Each(kind, arg[2], tuple(arg[1]))
-        elif kind in INPUT_KINDS:
-            inputs['arg%d' % number] = Each(kind, arg[1])
-        else:
-            raise ValueError('Rule argument %r is not used by any rule' % (kind,))
-    # The old checks read arg2 and arg3 as 0 when the rule has fewer arguments
-    for number in range(len(args) + 1, 4):
-        inputs['arg%d' % number] = Each(CONSTANT, 0)
-    return Rule(id=info.id, caption=caption, clause=info.clause, codes=tuple(codes), check=check,
-                when=when, inputs=inputs, level=level,
-                if_none_found='pass' if match_type == 'all_ifexist' else FAIL)
-
-
 # Groups: (letter, project setting code on the *Rules Check* page, title)
 GROUPS = (('L', 'check_lines', 'Lines'),
           ('T', 'check_transformers', 'Transformers'),
@@ -184,32 +151,33 @@ GROUPS = (('L', 'check_lines', 'Lines'),
 GROUP_SETTING = {letter: code for letter, code, _title in GROUPS}
 
 
-def rule_title(caption, info):
-    """First line of a rule message: ``<ID> <caption>``"""
-    return '%s %s' % (info.id, caption) if info else caption
+def rule_title(caption, rule):
+    """First line of a rule message: ``<ID> <caption>`` (the caption alone
+    without a :class:`Rule`, as for a program error)"""
+    return '%s %s' % (rule.id, caption) if rule else caption
 
 
-def rule_message(caption, info, refs):
+def rule_message(caption, rule, refs):
     """Text of one rule entry in the rules check results: the ID and
     caption, the standard clause on its own line (when there is one), then
     the elements"""
-    lines = [rule_title(caption, info)]
-    if info and info.clause:
-        lines.append('Standard: ' + info.clause)
+    lines = [rule_title(caption, rule)]
+    if rule and rule.clause:
+        lines.append('Standard: ' + rule.clause)
     lines.append('Elements: ' + refs)
     return '\n'.join(lines)
 
 
-def group_enabled(info, rules_settings):
+def group_enabled(rule, rules_settings):
     """True if the group of a rule is switched on in the *Rules Check*
     settings (a setting that is missing counts as on)"""
-    if info is None:
+    if rule is None:
         return True
-    code = GROUP_SETTING.get(info.group)
-    field = (rules_settings or {}).get(code)
-    if field is None:
+    code = GROUP_SETTING.get(rule.group)
+    setting = (rules_settings or {}).get(code)
+    if setting is None:
         return True
-    value = field['value'] if isinstance(field, dict) else field
+    value = setting['value'] if isinstance(setting, dict) else setting
     return bool(value)
 
 
