@@ -45,38 +45,44 @@ def test_rule_inputs_are_checked_when_written():
 
 def test_a_rule_without_inputs_checks_the_element_once():
     net, k = _line_net()
-    assert _run(net, _rule('False')) == ({}, {'Test rule': {k['W1']}})
-    assert _run(net, _rule('True')) == ({'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule('False')) == ({}, {'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule('True')) == ({'Test rule': {k['W1']}}, {}, {})
 
 
 def test_when_selects_the_elements():
     net, k = _line_net()
-    assert _run(net, _rule('False', when="e.f.ref == 'X9'")) == ({}, {})
+    assert _run(net, _rule('False', when="e.f.ref == 'X9'")) == ({}, {}, {})
 
 
 def test_named_values_are_read_by_name():
     net, k = _line_net()
     rule = _rule("line.ref == 'W1' and device.ref == 'Q1'",
                  {'line': Each(SELF, {'ref': 'e.f.ref'}), 'device': Each(CLEARING_DEVICE, {'ref': 'e.f.ref'})})
-    assert _run(net, rule) == ({'Test rule': {k['W1']}}, {})
+    assert _run(net, rule) == ({'Test rule': {k['W1']}}, {}, {})
 
 
 def test_one_missing_value_makes_the_whole_input_missing():
-    # The rating is there, the loading result is not: the input is None, so
-    # a check that reads only the rating still fails, as the old tuples did
+    # The reference is there, the loading result is not: the whole input is
+    # missing, so a check that reads only the reference is not checked either
     net, k = _line_net()
     rule = _rule('line.ref == "W1"', {'line': Each(SELF, {'ref': 'e.f.ref', 'loading': 'e.r.loading_percent_max'})})
-    assert _run(net, rule) == ({}, {'Test rule': {k['W1']}})
-    # One value alone is None where it is missing
+    assert _run(net, rule) == ({}, {}, {'Test rule': {k['W1']: 'analysis results'}})
+    # One value alone: the check cannot read it, so it cannot pass by accident
     rule = _rule('line is None', {'line': Each(SELF, 'e.r.loading_percent_max')})
-    assert _run(net, rule) == ({'Test rule': {k['W1']}}, {})
+    assert _run(net, rule) == ({}, {}, {'Test rule': {k['W1']: 'analysis results'}})
+
+
+def test_a_check_that_does_not_read_the_missing_input_is_decided():
+    net, k = _line_net()
+    rule = _rule('True or line', {'line': Each(SELF, 'e.r.loading_percent_max')})
+    assert _run(net, rule) == ({'Test rule': {k['W1']}}, {}, {})
 
 
 def test_an_input_that_finds_nothing_fails_or_passes_the_rule():
     net, k = _line_net()
     inputs = {'source': Each(UPSTREAM, 'e.f.ref', ('element_transformer',))}
-    assert _run(net, _rule('True', inputs)) == ({}, {'Test rule': {k['W1']}})
-    assert _run(net, _rule('False', inputs, if_none_found='pass')) == ({'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule('True', inputs)) == ({}, {'Test rule': {k['W1']}}, {})
+    assert _run(net, _rule('False', inputs, if_none_found='pass')) == ({'Test rule': {k['W1']}}, {}, {})
 
 
 def test_every_combination_must_pass():
@@ -86,7 +92,7 @@ def test_every_combination_must_pass():
                  {'device': Each(CLEARING_DEVICE, 'e.f.ref'), 'node': Each(UPSTREAM_NODE, 'e.r.vn_kv')})
     net.model.node_elements = {}
     # No node elements: the node input finds nothing and fails the rule
-    assert _run(net, rule) == ({}, {'Test rule': {k['W1']}})
+    assert _run(net, rule) == ({}, {'Test rule': {k['W1']}}, {})
 
 
 # Voltage ratios read by name (ADR 0065 P5)

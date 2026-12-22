@@ -390,7 +390,7 @@ def test_rules_read_the_results():
                           ('Not selective', {rulescheck.SELECTIVITY})):
         q2.res_fields['sel_result']['value'] = value
         net.model.node_elements = {}
-        _passed, fails = rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
+        _passed, fails, _not_checked = rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
         assert {caption for caption, keys in fails.items() if k['Q2'] in keys} == failed
 
 
@@ -406,7 +406,7 @@ class _Node:
 def _rules_on(net, nodes, captions):
     net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
     rules = {caption: rulescheck.electrical_rules[caption] for caption in captions}
-    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
+    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)[:2]
 
 
 @pytest.mark.parametrize('i2t_at_1ka, fails, xsec', [(None, False, None), (10, False, None), (3e4, True, 1.5)])

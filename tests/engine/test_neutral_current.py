@@ -46,7 +46,7 @@ def _check(cable, i_n_ka, i_ka):
     from gelectrical.model.analysiscontext import AnalysisContext
     cable.res_fields = {'i_n_ka_max': {'value': i_n_ka}, 'i_ka_max': {'value': i_ka}}
     rules = {CAPTION: rulescheck.electrical_rules[CAPTION]}
-    return rulescheck.rules_check(AnalysisContext(_Network(cable)), {}, {}, rules)
+    return rulescheck.rules_check(AnalysisContext(_Network(cable)), {}, {}, rules)[:2]
 
 
 def test_rule_uses_rms_sum_of_unbalance_and_third_harmonic():
@@ -71,7 +71,7 @@ def test_rule_skipped_without_neutral_or_asymmetric_results():
     # Balanced power flow: no neutral current result
     cable = new_cable(neutral_xsec=1)
     cable.res_fields = {}
-    passes, fails = rulescheck.rules_check(AnalysisContext(_Network(cable)), {}, {}, rules)
+    passes, fails, _not_checked = rulescheck.rules_check(AnalysisContext(_Network(cable)), {}, {}, rules)
     assert CAPTION not in passes and CAPTION not in fails
     # PEN conductor counts as a neutral
     cable = new_cable(neutral_xsec=1, cpe='Neutral')

@@ -21,9 +21,6 @@ BREAKING = 'Breaker short circuit current < Fault level'
 LINE_PROTECTION = 'Line protection by upstream breaker'
 THREE_PHASE = 'Three phase load connected to three phase line'
 
-# Written on the code before D3: every test fails there (removed when D3 is built)
-pytestmark = pytest.mark.xfail(strict=True, reason='Not checked is not built yet (ADR 0065 D3)')
-
 
 def _check(model, captions):
     rules = {caption: rulescheck.RULES[caption] for caption in captions}

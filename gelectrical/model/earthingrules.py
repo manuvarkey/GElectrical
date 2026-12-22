@@ -41,9 +41,9 @@ import logging
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
-from .protectionduty import is_rcd, operating_current
+from .protectionduty import is_rcd
 from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, Rule
-from .topology import CLEARING, switched_nodes
+from .topology import switched_nodes
 
 log = logging.getLogger(__name__)
 
@@ -183,11 +183,13 @@ RULES = (
                                                   'share': 'd.second_fault_share'}),
                  'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit'})},
          check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a'),
+    # E-18 is checked for each device above: RA x Ia within UL for the largest
+    # Ia is the same as for every Ia.
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'groups' and g.second_fault_r_a is not None",
-         inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'ia_a': 'g.second_fault_operating_a',
-                                             'u_l_v': 'g.u_l'})},
-         check='second_fault.r_a_ohm*second_fault.ia_a <= second_fault.u_l_v'),
+         inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'u_l_v': 'g.u_l'}),
+                 'device': Each(CLEARING_DEVICE, {'ia_a': 'd.second_fault_operating_a'})},
+         check='second_fault.r_a_ohm*device.ia_a <= second_fault.u_l_v'),
     Rule('E-18', E18_NV, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'groups' and g.second_fault_r_a is None",
          check='False', level=WARNING),
@@ -412,18 +414,6 @@ def _second_fault_value(name):
     return value
 
 
-def _second_fault_operating_a(data, ekey, view):
-    """Largest operating current Ia of the upstream devices (None if a device
-    has none, or there is no device)"""
-    devices = data.network.topology.devices_above(ekey, CLEARING)
-    limit = _element(data, ekey).res_fields.get('disc_time_limit', {}).get('value')
-    currents = [operating_current(device, data.it_faults.second_at(ekey, key), limit)
-                for key, device in devices.items()]
-    if not currents or None in currents:
-        return None
-    return max(currents)
-
-
 def _voltage_limit(check):
     return None if check is None else (check.value, check.limit)
 
@@ -572,7 +562,6 @@ VIEW_VALUES = {
     'second_fault_i_a': _second_fault_value('second_fault_i_a'),
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
     'second_fault_r_a': _second_fault_value('second_fault_r_a'),
-    'second_fault_operating_a': _second_fault_operating_a,
     'electrode_entries': _electrode_entries,
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,

@@ -46,9 +46,27 @@ settings.
 from dataclasses import dataclass, field
 from typing import Optional
 
+from ..core.expressions import ExpressionError
+
 # Levels: a rule that fails is listed as an error, or as a warning
 FAIL = 'fail'
 WARNING = 'warning'
+
+
+class MissingData(ExpressionError):
+    """A value a rule needs is not there (ADR 0065 D3). The rule is listed as
+    *Not checked*. ``reason`` names the missing data in plain words, as it is
+    shown after "Missing data: ", for example "Un of Q1"."""
+
+    def __init__(self, reason):
+        super().__init__('Missing data: %s' % reason)
+        self.reason = reason
+
+
+class NoCurve(ExpressionError):
+    """The breaker or fuse that clears a fault has no trip curve. The owner
+    decided (2026-12-23, D1) that this fails the rule: it is not listed as Not
+    checked."""
 
 # The elements that one input of a rule runs over (ADR 0065 P5)
 SELF = 'self'                        # the element being checked
@@ -142,6 +160,9 @@ class Rule:
         return expressions
 
 
+# Line of a Not checked message that names the missing data
+MISSING_DATA = 'Missing data: '
+
 # Groups: (letter, project setting code on the *Rules Check* page, title)
 GROUPS = (('L', 'check_lines', 'Lines'),
           ('T', 'check_transformers', 'Transformers'),
@@ -157,13 +178,15 @@ def rule_title(caption, rule):
     return '%s %s' % (rule.id, caption) if rule else caption
 
 
-def rule_message(caption, rule, refs):
+def rule_message(caption, rule, refs, missing=None):
     """Text of one rule entry in the rules check results: the ID and
-    caption, the standard clause on its own line (when there is one), then
-    the elements"""
+    caption, the standard clause on its own line (when there is one), the
+    missing data of a rule not checked (ADR 0065 D3), then the elements"""
     lines = [rule_title(caption, rule)]
     if rule and rule.clause:
         lines.append('Standard: ' + rule.clause)
+    if missing:
+        lines.append(MISSING_DATA + missing)
     lines.append('Elements: ' + refs)
     return '\n'.join(lines)
 
@@ -185,7 +208,7 @@ def split_message(text):
     """``(caption, refs)`` of a rule message made by :func:`rule_message`:
     the caption without its ID, and the element references as text"""
     head, refs = text.split('\nElements: ')
-    title = head.split('\nStandard: ')[0]
+    title = head.split('\nStandard: ')[0].split('\n' + MISSING_DATA)[0]
     first, _, rest = title.partition(' ')
     letter, _, number = first.partition('-')
     caption = rest if len(letter) == 1 and number.isdigit() else title

@@ -22,11 +22,11 @@
 #  
 # 
 
-import itertools, logging, math
+import itertools, logging, math, re
 
 # local files import
 from ..core import constants
-from ..core.expressions import ExpressionError, ExpressionNotAllowed, compile_expression, evaluate
+from ..core.expressions import ExpressionError, ExpressionNotAllowed, UndefinedName, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
@@ -34,44 +34,65 @@ from . import disconnection
 from . import letthrough
 from .topology import CLEARING
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each,
-                       Rule, group_enabled, rule_message)
+                       MissingData, NoCurve, Rule, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
 
 # Helper functions and classes
 
-def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None):
+def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None,
+                            results_dict_not_checked=None):
     """
     INPUT:
-    results_dict  : Rules check result
+    results_dict_*  : Rules check result, ``{caption: set(eid)}``; for the
+                      rules not checked ``{caption: {eid: reason}}``
 
     OUTPUT:
-    Format: {'Electrical Rules Check': [
+    Format: {'Electrical Rules Check - Failed': [
                     [{'message': 'Title goes here', 'type': 'warning'}, [['element', [(k1,k2), ...]]],
-                    [{'message': 'Title goes here', 'type': 'error'}, [['element', [(k1,k2), ...]]],
-                    ['Title goes here', [['element', [(k1,k2), ...]]],
-                        ...
-                    ]
-            }
+                    ...],
+             'Electrical Rules Check - Warnings': [...],      (only if there are any)
+             'Electrical Rules Check - Not checked': [...],   (only if there are any)
+             'Electrical Rules Check - Passed': [['Title goes here', [['element', [(k1,k2), ...]]], ...]}
+
+    A rule not checked for want of data (ADR 0065 D3) has one message for
+    each reason, with the missing data on its own line.
     """
+    def refs(eids):
+        return ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in eids])
+
     def get_message(results_dict, warning=False):
         message_list = []
         # Sorted by rule ID, so the results read group by group (ADR 0061)
         for caption, result_eids in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
-            ref_eid = ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in result_eids])
-            message = rule_message(caption, RULES.get(caption), ref_eid)
+            message = rule_message(caption, RULES.get(caption), refs(result_eids))
             element_list = [['element', tuple(result_eids)]]
             if warning:
                 message_list.append(({'message': message, 'type': 'warning'}, element_list))
             else:
                 message_list.append((message, element_list))
         return message_list
+
+    def not_checked_messages(results_dict):
+        message_list = []
+        for caption, reasons in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
+            by_reason = dict()
+            for eid, reason in reasons.items():
+                by_reason.setdefault(reason, []).append(eid)
+            for reason, eids in sorted(by_reason.items()):
+                eids = sorted(eids)
+                message = rule_message(caption, RULES.get(caption), refs(eids), missing=reason)
+                message_list.append(({'message': message, 'type': 'info'}, [['element', tuple(eids)]]))
+        return message_list
+
     message_list_pass = get_message(results_dict_pass)
     message_list_fail = get_message(results_dict_fail, warning=True)
     message_data = {'Electrical Rules Check - Failed': message_list_fail}
     if results_dict_warning:
         message_data['Electrical Rules Check - Warnings'] = get_message(results_dict_warning, warning=True)
+    if results_dict_not_checked:
+        message_data['Electrical Rules Check - Not checked'] = not_checked_messages(results_dict_not_checked)
     message_data['Electrical Rules Check - Passed'] = message_list_pass
     return message_data
 
@@ -133,6 +154,78 @@ DISC_LOAD = 'Automatic disconnection time of load < X s'
 # Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
 
+# Outcome of one rule for one element. NOT_CHECKED: a value the check needs
+# is missing (ADR 0065 D3); it comes with a reason that names the data.
+PASSED = 'passed'
+FAILED = 'failed'
+NOT_CHECKED = 'not checked'
+
+
+class Missing:
+    """An input of a rule that could not be read. ``reason`` names the
+    missing data in plain words. ``fails`` is set for a device without a trip
+    curve, which fails the rule instead (owner, 2026-12-23, D1)."""
+
+    def __init__(self, reason, fails=False):
+        self.reason = reason
+        self.fails = fails
+
+
+# Names of the missing data in the Not checked messages. Results use the
+# caption the user sees in the results, which a missing result does not carry.
+RESULT_NAMES = {'loading_percent_max': '% Loading', 'pl_perc_max': '% P Loss', 'vn_kv': 'Vn',
+                'ikss_ka_3ph_max': 'Isc (sym, max)', 'ikss_ka_1ph_max': 'Isc (L-G, max)',
+                'ikss_ka_1ph_min': 'Isc (L-G, min)', 'ipss_ka_3ph_max': 'Isc (pk, max)', 'delv_perc_max': 'ΔV',
+                'i_n_ka_max': 'IN', 'i_ka_max': 'I (max phase)', 'sel_result': 'Selectivity',
+                'disc_time_limit': 'Disconnection time limit'}
+EARTHING_NAMES = {'u_l': 'touch voltage limit UL', 'r_a': 'earth electrode resistance RA',
+                  'it_u_touch_v': 'touch voltage of the first fault', 'second_fault_i_a': 'second fault current',
+                  'second_fault_r_a': 'earth electrode resistance RA', 'ue_check[0]': 'UE',
+                  'ue_check[1]': 'permissible UE', 'uf_check[0]': 'Uf', 'uf_check[1]': 'permissible Uf',
+                  'stress_check[0]': 'U1 or U2', 'stress_check[1]': 'permissible U1 or U2'}
+NO_DATA = 'data for this check'
+
+
+def missing_reason(expression, element, over):
+    """The missing data of a value ``expression`` read from ``element`` (of an
+    input that runs ``over`` it), in plain words: the first field or result in
+    it that is not there or empty"""
+    # Step 1: whose data it is
+    if over == SELF:
+        whose = ''
+    elif over == UPSTREAM_NODE:
+        whose = ' at the source end'
+    elif over == DOWNSTREAM_NODE:
+        whose = ' at the load end'
+    else:
+        whose = ' of %s' % element.fields['ref']['value']
+    # Step 2: the inputs and results it reads
+    for code in re.findall(r'\be\.f\.(\w+)', expression):
+        field = element.fields.get(code)
+        if field is None or field.get('value') in (None, ''):
+            return (field['caption'] if field else code) + whose
+    for code in re.findall(r'\be\.r\.(\w+)', expression):
+        field = element.res_fields.get(code)
+        if field is None:
+            if not element.res_fields:
+                return 'analysis results' + whose
+            return RESULT_NAMES.get(code, code) + whose
+        if field.get('value') is None:
+            return (field.get('caption') or RESULT_NAMES.get(code, code)) + whose
+    # Step 3: curves and the earthing values
+    if 'e.damage_model' in expression:
+        if 'lower' not in expression:
+            return 'damage curve' + whose
+        return ('inrush curve' if element.code in constants.TRAFO_ELEMENT_CODES else 'starting curve') + whose
+    if 'e.neutral_rating_ka' in expression:
+        return 'neutral conductor rating' + whose
+    if 'e.rating_covered' in expression:
+        return 'current rating for the size and installation method' + whose
+    for name, index in re.findall(r'\bg\.(\w+)(\[\d\])?', expression):
+        if name + index in EARTHING_NAMES:
+            return EARTHING_NAMES[name + index]
+    return NO_DATA
+
 
 def rule_expressions(rules):
     """All expressions of ``rules`` (``{caption: Rule}``, for validation)"""
@@ -178,7 +271,7 @@ ELECTRICAL_RULES = (
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'rated_a': 'e.f.In',
+                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'rated_a': 'e.f.In',
                                                   'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
                  # Fault at the origin of the line: largest current
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
@@ -237,7 +330,7 @@ ELECTRICAL_RULES = (
     # (backlog C10).
     Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
          inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_lv': 'd.to_lv',
+                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
                                                  'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
@@ -248,7 +341,7 @@ ELECTRICAL_RULES = (
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_lv': 'd.to_lv'})},
+                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
          check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
 
     # PROTECTION AND SELECTIVITY
@@ -297,7 +390,7 @@ ELECTRICAL_RULES = (
     # the device sees through a transformer, as in L-04
     Rule('V-02', 'Motor protection by upstream breaker', 'IEC 60947-4-1', constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_line': 'd.to_line',
+                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
                                                'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
@@ -309,7 +402,7 @@ ELECTRICAL_RULES = (
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_lower_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'to_line': 'd.to_line'})},
+                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line'})},
          check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=device.to_line)"),
     # V-04: a three phase load is fed through a three phase device. Without a
     # device above, there is nothing to check and the rule passes.
@@ -350,9 +443,11 @@ def rules_check(context, sim_settings, rules_settings, rules):
     rules_settings : Rules check settings
 
     OUTPUT:
-    (passed, failed): ``{caption: set(eid, ...)}`` each. An element that could
-    not be checked because of an error in the code is listed in ``failed``
-    under :data:`PROGRAM_ERROR`.
+    (passed, failed, not_checked): ``{caption: set(eid, ...)}`` for the first
+    two, ``{caption: {eid: reason}}`` for the rules that could not be checked
+    for want of data (ADR 0065 D3); the reason names the missing data. An
+    element that could not be checked because of an error in the code is
+    listed in ``failed`` under :data:`PROGRAM_ERROR`.
 
     Every expression can read ``sr`` and ``ss`` (rules and simulation
     settings), ``g``, the earthing values of the element being checked (see
@@ -366,32 +461,48 @@ def rules_check(context, sim_settings, rules_settings, rules):
         compile_expression(expression, RULES_POLICY)
 
     def eval_(expression_, dict_file):
-        """Evaluate an expression. Returns None if data for it is missing, for
-        example a result that is not available (``ExpressionError``). Any other
-        exception is an error in the code. It is not caught here, but reported
-        by the loop at the end."""
+        """Evaluate a condition. Returns None if data for it is missing, for
+        example a result that is not available (``ExpressionError``): the rule
+        then does not apply. Any other exception is an error in the code. It is
+        not caught here, but reported by the loop at the end."""
         try:
             return evaluate(expression_, dict_file, RULES_POLICY)
         except ExpressionError:
             return None
 
-    def read_values(values, variables):
+    def read_value(expression, variables, each, element):
+        """One value of an input, or :class:`Missing` if it cannot be read or
+        is None"""
+        try:
+            value = evaluate(expression, variables, RULES_POLICY)
+        except NoCurve as error:
+            return Missing(str(error), fails=True)
+        except MissingData as error:
+            return Missing(error.reason)
+        except ExpressionError:
+            return Missing(missing_reason(expression, element, each.over))
+        if value is None:
+            return Missing(missing_reason(expression, element, each.over))
+        return value
+
+    def read_values(values, variables, each, element):
         """Values of one input for one element: one value, or
-        :class:`InputValues`. Missing data gives None; with several values the
-        whole input is None, as one value missing makes the input unusable."""
+        :class:`InputValues`. With several values the whole input is missing
+        if one of them is, as the input cannot be used without it."""
         if not isinstance(values, dict):
-            return eval_(values, variables)
+            return read_value(values, variables, each, element)
         result = dict()
         for name, expression in values.items():
-            try:
-                result[name] = evaluate(expression, variables, RULES_POLICY)
-            except ExpressionError:
-                return None
+            value = read_value(expression, variables, each, element)
+            if isinstance(value, Missing):
+                return value
+            result[name] = value
         return InputValues(result)
 
     network = context.network
     results_dict_pass = dict()
     results_dict_fail = dict()
+    results_dict_not_checked = dict()
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
 
@@ -415,43 +526,75 @@ def rules_check(context, sim_settings, rules_settings, rules):
         raise ValueError('Unknown kind of rule input %r' % (each.over,))
 
     def check_rule(rule, eid, element, g, p):
-        """Result of one rule for one element: True (passed), False (failed)
-        or None where the rule does not apply"""
+        """Result of one rule for one element: ``(PASSED|FAILED, None)``,
+        ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
         base = {'sr': sr, 'ss': ss, 'g': g, 'p': p}
 
-        # Step 1: does the rule apply to the element?
+        # Step 1: does the rule apply to the element? Missing data here means
+        # that it does not (for example L-07 without an unbalanced power flow).
         if element.code not in rule.codes or not eval_(rule.when, dict(base, e=Element(element))):
             return None
 
         # Step 2: the values of each input, for each element it runs over. An
         # input that finds no element decides the rule at once (fails, or
-        # passes for a rule with if_none_found 'pass'); later inputs are not read.
+        # passes for a rule with if_none_found 'pass'); later inputs are not
+        # read. No element is not missing data (owner, 2026-12-23): a line
+        # with no protective device above fails.
         names, value_lists = [], []
         for name, each in rule.inputs.items():
             found = input_elements(each, eid)
             if not found:
-                return rule.if_none_found != FAIL
+                return (FAILED if rule.if_none_found == FAIL else PASSED), None
             values = []
             for key, found_element in found.items():
                 variables = dict(base, e=Element(found_element))
                 if each.over == CLEARING_DEVICE:
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
-                values.append(read_values(each.values, variables))
+                values.append(read_values(each.values, variables, each, found_element))
             names.append(name)
             value_lists.append(values)
 
-        # Step 3: the check must hold for every combination of the values
+        # Step 3: the check must hold for every combination of the values. A
+        # missing input is left out of the names, so a check that reads it
+        # stops there. That gives Not checked, unless the input is a device
+        # without a trip curve, which fails the rule (D1). A check that does not
+        # read the missing input is decided as usual. Failed wins over Not
+        # checked.
+        reasons = []
         for combination in itertools.product(*value_lists):
-            if not eval_(rule.check, dict(base, **dict(zip(names, combination)))):
-                return False
-        return True
+            namespace = dict(base)
+            missing = dict()
+            for name, value in zip(names, combination):
+                if isinstance(value, Missing):
+                    missing[name] = value
+                else:
+                    namespace[name] = value
+            try:
+                passed = evaluate(rule.check, namespace, RULES_POLICY)
+            except UndefinedName as error:
+                if error.name not in missing:
+                    raise  # a name no input gives: an error in the rule
+                if missing[error.name].fails:
+                    return FAILED, None
+                reasons.append(missing[error.name].reason)
+                continue
+            except ExpressionError:
+                # A value in the check itself cannot be used (for example a
+                # let-through value that is not there)
+                reasons.append(next(iter(missing.values())).reason if missing else NO_DATA)
+                continue
+            if not passed:
+                return FAILED, None
+        if reasons:
+            return NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
+        return PASSED, None
 
     for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
         p = context.let_through.view(eid)
         for rule_caption, rule in rules.items():
             try:
-                passed = check_rule(rule, eid, element, g, p)
+                outcome = check_rule(rule, eid, element, g, p)
             except Exception:
                 # An error in the code, not missing data. List the element under
                 # a separate heading, so that the user sees that this check was
@@ -459,11 +602,16 @@ def rules_check(context, sim_settings, rules_settings, rules):
                 log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
                 results_dict_fail.setdefault(PROGRAM_ERROR % rule_caption, set()).add(eid)
                 continue
-            if passed is not None:
-                results = results_dict_pass if passed else results_dict_fail
+            if outcome is None:
+                continue
+            verdict, reason = outcome
+            if verdict == NOT_CHECKED:
+                results_dict_not_checked.setdefault(rule_caption, dict())[eid] = reason
+            else:
+                results = results_dict_pass if verdict == PASSED else results_dict_fail
                 results.setdefault(rule_caption, set()).add(eid)
 
-    return results_dict_pass, results_dict_fail
+    return results_dict_pass, results_dict_fail, results_dict_not_checked
 
 
 def earthing_rules_check(context):
@@ -471,14 +619,14 @@ def earthing_rules_check(context):
     and checks of one model).
 
     Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey),
-    'fail': set(ekey)}}``. A caption appears only if the rule applied to at
-    least one element."""
-    passed, failed = rules_check(context, {}, {}, earthingrules.earthing_rules)
+    'fail': set(ekey), 'not_checked': {ekey: reason}}}``. A caption appears
+    only if the rule applied to at least one element."""
+    passed, failed, not_checked = rules_check(context, {}, {}, earthingrules.earthing_rules)
     results = dict()
     for caption in earthingrules.earthing_rules:
-        if caption in passed or caption in failed:
+        if caption in passed or caption in failed or caption in not_checked:
             results[caption] = {'level': earthingrules.earthing_rules[caption].level, 'pass': passed.get(caption, set()),
-                                'fail': failed.get(caption, set())}
+                                'fail': failed.get(caption, set()), 'not_checked': not_checked.get(caption, {})}
     return results
 
 
@@ -486,8 +634,8 @@ def electrical_rules_check(context, sim_settings, rules_settings):
     """Run the electrical and earthing rules on an analysis; return the messages for the
     diagnostics view"""
     rules = enabled_rules(dict(electrical_rules, **earthingrules.earthing_rules), rules_settings)
-    passed, failed = rules_check(context, sim_settings, rules_settings, rules)
+    passed, failed, not_checked = rules_check(context, sim_settings, rules_settings, rules)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
                 if caption in RULES and RULES[caption].level == WARNING}
-    return get_message_data_struct(context.network, passed, failed, warnings)
+    return get_message_data_struct(context.network, passed, failed, warnings, not_checked)

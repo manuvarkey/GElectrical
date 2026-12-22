@@ -168,7 +168,7 @@ def test_bus_trunking_peak_withstand_rule(ip_ka, passed):
 
     caption = 'Bus trunking peak withstand current > Peak fault current'
     rules = {caption: rulescheck.electrical_rules[caption]}
-    passes, fails = rulescheck.rules_check(AnalysisContext(Network()), {}, {}, rules)
+    passes, fails, _not_checked = rulescheck.rules_check(AnalysisContext(Network()), {}, {}, rules)
     assert (caption in passes) is passed
     assert (caption in fails) is not passed
 

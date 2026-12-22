@@ -29,7 +29,7 @@ the lowest fault current. For each line or load, :class:`Disconnection` finds
 - the fault currents the devices above it must clear (:meth:`~Disconnection.faults`),
 - how long they take, shown as the disconnection time (:meth:`~Disconnection.time`),
 - the current that makes a device trip within the limit, compared with the
-  fault current in rules P-01 and P-02 (:meth:`~Disconnection.trip_check`).
+  fault current in rules P-01 and P-02 (:meth:`~Disconnection.trip_values`).
 
 The rules and the disconnection time shown (ADR 0064) use the same fault
 currents, so they always agree.
@@ -46,7 +46,8 @@ import math
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, FaultCurrent, carried_to, clearing_time, earth_fault_at,
-                             fault_of, largest, node_faults, refer, result_value)
+                             fault_of, is_rcd, largest, node_faults, operating_current, refer, result_value)
+from .ruleinfo import MissingData, NoCurve
 from .topology import CLEARING
 
 
@@ -182,27 +183,54 @@ class Disconnection:
                     return True
         return False
 
-    def trip_check(self, ekey, device_key):
+    def trip_values(self, ekey, device_key):
         """The two currents the disconnection rules compare, in A: ``(Ia, If)``.
 
         ``Ia`` makes the device trip within the time limit of the element, and
         ``If`` is the fault current at the device. The rule passes if Ia is
         below If. If there are several faults, the worst one is returned (the
-        highest Ia/If). ``(None, None)`` if the check cannot be made, for
-        example without a time limit or trip curve."""
-        limit = result_value(self.network.base_elements[ekey].res_fields, 'disc_time_limit')
+        highest Ia/If).
+
+        Raises :class:`ruleinfo.NoCurve` if the device has no trip curve, which
+        fails the rule (D1), and :class:`ruleinfo.MissingData` if the check
+        cannot be made for want of data: no results, no fault current (for
+        example an earth fault that could not be worked out, ADR 0066), or no
+        time limit (ADR 0065 D3)."""
+        element = self.network.base_elements[ekey]
         device = self.network.base_elements[device_key]
+        ref = device.fields['ref']['value']
+        # Step 1: the faults the device must clear
+        if not self.fault_zones.node_results:
+            raise MissingData('short circuit results')
+        faults = self.faults(ekey).get(device_key)
+        if not faults:
+            if self._lg_unknown(ekey):
+                raise MissingData('earth fault current, which could not be worked out here')
+            raise MissingData('fault current')
+        # Step 2: the current that trips the device within the limit, for each
+        limit = result_value(element.res_fields, 'disc_time_limit')
         pairs = []
-        for fault in self.faults(ekey).get(device_key, ()):
+        for fault in faults:
             model = fault.curve_of(device)
+            if model is None:
+                raise NoCurve('%s has no trip curve' % ref)
+            if limit is None:
+                raise MissingData('disconnection time limit')
             try:
                 i_a = max(model.get_current(limit))
-            except (AttributeError, TypeError, ValueError):
-                return None, None
+            except ValueError:
+                # The curve has no points: as good as no curve
+                raise NoCurve('%s has no trip curve' % ref) from None
             pairs.append((i_a, fault.seen_by(device)))
-        if not pairs:
-            return None, None
         return max(pairs, key=lambda pair: pair[0]/pair[1] if pair[1] else math.inf)
+
+    def trip_check(self, ekey, device_key):
+        """:meth:`trip_values`, or ``(None, None)`` if the check cannot be made
+        (no curve or no data)"""
+        try:
+            return self.trip_values(ekey, device_key)
+        except (MissingData, NoCurve):
+            return None, None
 
 
 # Rule expressions (``d``)
@@ -229,14 +257,42 @@ class DeviceView:
         """The IT second fault of the element, at the device"""
         return self.disconnection.it_faults.second_at(self.ekey, self.device_key)
 
+    def ref(self):
+        return self.device.fields['ref']['value']
+
+    # Trip curves. A breaker or fuse without one fails the rule (owner,
+    # 2026-12-23, D1): :class:`ruleinfo.NoCurve`, not missing data.
+
+    def curve(self, model):
+        if model is None:
+            raise NoCurve('%s has no trip curve' % self.ref())
+        return model
+
+    def second_fault_operating_a(self):
+        """Ia of the IT second fault (E-18): the fault current that makes the
+        device trip within the time limit, at the place of the fault"""
+        fault = self.second_fault()
+        limit = result_value(self.disconnection.network.base_elements[self.ekey].res_fields, 'disc_time_limit')
+        if is_rcd(self.device) and (fault.has_residual or not fault.transformed):
+            if not self.device.fields['I0']['value']:
+                raise MissingData('%s of %s' % (self.device.fields['I0']['caption'], self.ref()))
+        else:
+            self.curve(fault.curve_of(self.device))
+            if limit is None:
+                raise MissingData('disconnection time limit')
+        value = operating_current(self.device, fault, limit)
+        if value is None:
+            raise NoCurve('%s has no trip curve' % self.ref())
+        return value
+
     # Voltage ratios (ADR 0065 P5). The rules read these factors by name, so
     # that no rule works out a voltage ratio itself: once one was written upside
-    # down (C69). Missing data raises ExpressionError, so that the rule fails
-    # as it did with the ratio written in the rule.
+    # down (C69). A missing or zero voltage is missing data.
 
     def device_kv(self):
-        """Voltage of the device (its ``vn_kv`` result)"""
-        return rule_result(self.device, 'vn_kv')
+        """Voltage of the device (its *Vn* result). The analysis writes Vn, so
+        without it the element has no analysis results (it is not energised)."""
+        return _voltage(self.device.res_fields.get('vn_kv'), 'analysis results of %s' % self.ref())
 
     def side_kv(self, load_side):
         """Voltage of the nodes on the source side (or the load side) of the
@@ -245,56 +301,57 @@ class DeviceView:
         network = self.disconnection.network
         nodes = (network.get_downstream_node_of_element if load_side else
                  network.get_upstream_node_of_element)(self.ekey)
-        voltages = set(rule_result(node, 'vn_kv') for node in nodes.values())
+        where = 'analysis results at the %s end' % ('load' if load_side else 'source')
+        voltages = set(_voltage(node.res_fields.get('vn_kv'), where) for node in nodes.values())
         if len(voltages) != 1:
-            raise ExpressionError('No single voltage on the %s side of the element'
-                                  % ('load' if load_side else 'source'))
+            raise MissingData(where)
         return voltages.pop()
 
     def rated_lv_kv(self):
         """Rated LV voltage of a transformer (its *vn_lv_kv* input)"""
-        fields = self.disconnection.network.base_elements[self.ekey].fields
-        if 'vn_lv_kv' not in fields:
-            raise ExpressionError('Unknown field %r' % 'vn_lv_kv')
-        return fields['vn_lv_kv']['value']
+        element = self.disconnection.network.base_elements[self.ekey]
+        field = element.fields.get('vn_lv_kv')
+        caption = field['caption'] if field else 'LV voltage'
+        return _voltage(field, '%s of %s' % (caption, element.fields['ref']['value']))
 
     def second_fault_kv(self):
-        """Voltage of the IT second fault of the element (None if it has none)"""
+        """Voltage of the IT second fault of the element"""
         it_faults = self.disconnection.it_faults
-        return it_faults.second_vn_kv(self.ekey) if it_faults is not None else None
+        value = it_faults.second_vn_kv(self.ekey) if it_faults is not None else None
+        return _voltage({'value': value}, 'voltage of the second fault')
 
 
-def rule_result(element, code):
-    """A result of an element as a rule expression reads it (``e.r.<code>``).
-    ExpressionError where the element has no such result."""
-    if code not in element.res_fields:
-        raise ExpressionError('Unknown field %r' % code)
-    return element.res_fields[code]['value']
+def _voltage(field, reason):
+    """The voltage (kV) of a field or result. MissingData if it is missing, not
+    a number or 0, as no current can be converted with it."""
+    value = field.get('value') if isinstance(field, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value == 0:
+        raise MissingData(reason)
+    return value
 
 
 def voltage_ratio(from_kv, to_kv):
     """``refer(1, from_kv, to_kv)``: the factor that converts a current at
-    ``from_kv`` to the current at ``to_kv``. A missing or zero voltage is
-    missing data (ExpressionError)."""
-    try:
-        return refer(1, from_kv, to_kv)
-    except (TypeError, ArithmeticError) as e:
-        raise ExpressionError('No voltage ratio: %s: %s' % (type(e).__name__, e)) from None
+    ``from_kv`` to the current at ``to_kv``"""
+    return refer(1, from_kv, to_kv)
 
 
 DEVICE_VALUES = {
     # L-G fault: the curve of the device that clears it, and the part of the
     # fault current that flows in the most loaded phase at the device. The part
     # is 1 without a transformer between, and 0.577 (1/sqrt 3) behind a Dyn one.
-    'lg_model': lambda v: v.earth_fault().curve_of(v.device),
+    'lg_model': lambda v: v.curve(v.earth_fault().curve_of(v.device)),
     'lg_share': lambda v: v.earth_fault().share,
     # Disconnection rules: the current that trips the device within the time
     # limit, and the fault current at the device (A)
-    'trip_a': lambda v: v.disconnection.trip_check(v.ekey, v.device_key)[0],
-    'fault_a': lambda v: v.disconnection.trip_check(v.ekey, v.device_key)[1],
-    # IT second fault: the same two values as for the L-G fault
-    'second_fault_model': lambda v: v.second_fault().curve_of(v.device),
+    'trip_a': lambda v: v.disconnection.trip_values(v.ekey, v.device_key)[0],
+    'fault_a': lambda v: v.disconnection.trip_values(v.ekey, v.device_key)[1],
+    # The line curve of the device (overload and short circuit protection)
+    'line_curve': lambda v: v.curve(getattr(v.device, 'line_protection_model', None)),
+    # IT second fault: the same two values as for the L-G fault, and Ia (E-18)
+    'second_fault_model': lambda v: v.curve(v.second_fault().curve_of(v.device)),
     'second_fault_share': lambda v: v.second_fault().share,
+    'second_fault_operating_a': lambda v: v.second_fault_operating_a(),
     # Voltage ratios: multiply a current at the first voltage by the factor to
     # get the current at the second. Line and motor rules: device to the
     # source side of the circuit, and the fault at the origin (source side) or

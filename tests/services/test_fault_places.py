@@ -247,9 +247,13 @@ def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
     t_s, basis = context.disconnection.time(refs['W2'])
     assert t_s is None and basis == 'Earth fault current not solved: not checked'
     assert context.disconnection.trip_check(refs['W2'], refs['Q1']) == (None, None)
-    # P-01 for W2 has no fault current to compare: it does not pass
+    # P-01 for W2 has no fault current to compare: it is not checked, and the
+    # message names the missing earth fault current
     messages = pipeline.run_rules_check(model)
     status = [category.rsplit(' - ', 1)[1] for category, items in messages.items() for message, _elements in items
               if (message['message'] if isinstance(message, dict) else message).startswith('P-01 ')
               and 'W2' in (message['message'] if isinstance(message, dict) else message).rsplit('Elements: ', 1)[1]]
-    assert status == ['Failed']
+    assert status == ['Not checked']
+    texts = [message['message'] for category, items in messages.items() if category.endswith(' - Not checked')
+             for message, _elements in items if message['message'].startswith('P-01 ')]
+    assert any('Missing data: earth fault current, which could not be worked out here' in text for text in texts)
