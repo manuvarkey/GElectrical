@@ -144,67 +144,6 @@ def rule_expressions(rules):
     return expressions
 
 _electrical_rule_tuples = {
-# LINES
-# The cable size and installation method have a published rating (IS 732:2019
-# Tables 21 to 32, ADR 0041); without one the line has no current rating
-'Current rating given by IS 732 for the size and method': ('arg1',
-                    (['element_line_cable'], 'True', 'all'),
-                    ('self', 'e.rating_covered')),
-'Line loading % < 100%': ('arg1 <= arg2', 
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.r.loading_percent_max'),
-                    ('constant', 100)),
-'Line loss % < X %': ('arg1 <= sr.line_max_loss', 
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.r.pl_perc_max')),
-# A current-limiting upstream device with let-through data that clears the
-# largest fault in under 0.1 s (ADR 0059): the curve check up to the current
-# where its curve reaches 0.1 s, and below that its let-through I²t at the
-# largest fault against k²S² (Icw² x 1 s for bus trunking)
-# If a transformer lies between the device and the line, the device sees only a
-# part of an L-G fault current (d.lg_share). It then takes longer to trip, so its
-# curve is also checked with the currents divided by that part. The rated current
-# of the device is converted to the voltage of the line before it is compared.
-'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
-                    "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
-                    "scale=refer(1, arg2[2], arg3[1])) "
-                    "and (arg2[3] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', "
-                    "i_max=arg3[2], scale=refer(1, arg2[2], arg3[1])/arg2[3])) "
-                    "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= refer(arg2[1], arg2[2], arg3[1])",
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
-                    ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv, d.lg_share'),
-                    # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
-# With let-through data and clearing in under 0.1 s (ADR 0059) the
-# let-through I²t is tested against k²S² of the CPE instead of the
-# clearing time
-CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0] "
-                    "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
-                    # Maximum earth fault current: fault at the origin of the line
-                    ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
-                    ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0]",
-                    (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
-                    # Minimum earth fault current at the far end: longest clearing time
-                    # (IEC 60364-5-54 543.1.2)
-                    ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
-                    ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-# Neutral current IN = power-flow neutral current and 3rd-harmonic current
-# 3*h*I (rms sum, different frequencies) against the neutral rating
-# (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
-# match fails without the i_n_ka_max result.
-'Neutral current < Neutral conductor rating': ("(arg1[0]**2 + (3*arg1[1]/100*arg1[2])**2)**0.5 <= arg1[3]",
-                    (['element_line_cable'], "e.r.i_n_ka_max >= 0 and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')", 'all'),
-                    ('self', 'e.r.i_n_ka_max, e.f.perc_3rd_harm, e.r.i_ka_max, e.neutral_rating_ka * e.f.parallel')),
-# The cut-off peak of a current-limiting upstream device (ADR 0059)
-'Bus trunking peak withstand current > Peak fault current': ("arg1 >= (arg2 if p.ip_cut is None else min(arg2, p.ip_cut))",
-                    (['element_line_bus'], 'True', 'all'),
-                    ('self', 'e.f.i_pk * e.f.parallel * 1000'),
-                    ('upstream_node', 'e.r.ipss_ka_3ph_max*1000')),
 # TRANSFORMER
 'Transformer loading % < 100%': ('arg1 <= 100', 
                     (['element_transformer'], 'True', 'all'), 
@@ -251,15 +190,6 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2])
 # earthing rules have theirs in earthingrules.RULE_INFO.
 _IEC_43 = 'IEC 60364-4-43 '
 ELECTRICAL_RULE_INFO = {
-    # Lines
-    'Current rating given by IS 732 for the size and method': RuleInfo('L-01', 'L', 'IS 732:2019 Tables 21 to 32'),
-    'Line loading % < 100%': RuleInfo('L-02', 'L', _IEC_43 + '433.1'),
-    'Line loss % < X %': RuleInfo('L-03', 'L', None),
-    'Line protection by upstream breaker': RuleInfo('L-04', 'L', _IEC_43 + '433.1, 434.5.2'),
-    CPE_MAX: RuleInfo('L-05', 'L', 'IEC 60364-5-54 543.1.2; ' + _IEC_43 + '434.5.2'),
-    CPE_MIN: RuleInfo('L-06', 'L', 'IEC 60364-5-54 543.1.2'),
-    'Neutral current < Neutral conductor rating': RuleInfo('L-07', 'L', _IEC_43 + '431.2.3'),
-    'Bus trunking peak withstand current > Peak fault current': RuleInfo('L-08', 'L', 'IEC 61439-6'),
     # Transformers
     'Transformer loading % < 100%': RuleInfo('T-01', 'T', 'IEC 60076-7'),
     'Transformer protection by upstream breaker': RuleInfo('T-02', 'T', 'IEC 60076-5; IEEE C57.109'),
@@ -275,6 +205,80 @@ _SELECTIVITY_CLAUSE = 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'
 
 # Rules in the Rule form (ADR 0065 P5)
 ELECTRICAL_RULES = (
+    # LINES
+    # L-01: the cable size and installation method have a published rating (IS
+    # 732:2019 Tables 21 to 32, ADR 0041); without one the line has no current
+    # rating
+    Rule('L-01', 'Current rating given by IS 732 for the size and method', 'IS 732:2019 Tables 21 to 32',
+         ['element_line_cable'],
+         inputs={'rating_covered': Each(SELF, 'e.rating_covered')},
+         check='rating_covered'),
+    Rule('L-02', 'Line loading % < 100%', _IEC_43 + '433.1', constants.LINE_ELEMENT_CODES,
+         inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
+         check='loading_perc <= 100'),
+    Rule('L-03', 'Line loss % < X %', None, constants.LINE_ELEMENT_CODES,
+         inputs={'loss_perc': Each(SELF, 'e.r.pl_perc_max')},
+         check='loss_perc <= sr.line_max_loss'),
+    # L-04: the device that clears a fault protects the line. Its trip curve lies
+    # left of the line damage curve up to the largest fault at the line origin
+    # (IEC 60364-4-43 434), and its rated current is not above the line rating.
+    # A current-limiting device with let-through data that clears the largest
+    # fault in under 0.1 s (ADR 0059): the curve check up to the current where
+    # its curve reaches 0.1 s, and below that its let-through I²t at the largest
+    # fault against k²S² (Icw² x 1 s for bus trunking).
+    # If a transformer lies between the device and the line, the device sees
+    # only a part of an L-G fault current (lg_share). It then takes longer to
+    # trip, so its curve is also checked with the currents divided by that part.
+    # The rated current of the device is converted to the voltage of the line
+    # before it is compared.
+    Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
+         inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
+                                     'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
+                 'device': Each(CLEARING_DEVICE, {'curve': 'e.line_protection_model', 'rated_a': 'e.f.In',
+                                                  'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
+                 # Fault at the origin of the line: largest current
+                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
+                                               'vn_kv': 'e.r.vn_kv', 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+         check="device.curve.contains(line.curve, curve='upper', direction='right', "
+               "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, refer(p.lt_curve_i_max, device.vn_kv, fault.vn_kv)), "
+               "scale=refer(1, device.vn_kv, fault.vn_kv)) "
+               "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
+               "i_max=fault.ik1_max_a, scale=refer(1, device.vn_kv, fault.vn_kv)/device.lg_share)) "
+               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= refer(device.rated_a, device.vn_kv, fault.vn_kv)"),
+    # L-05, L-06: the protective conductor withstands the earth fault for the
+    # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
+    # earth fault, at the line origin; with let-through data and clearing in
+    # under 0.1 s (ADR 0059) the let-through I²t is tested against k²S² of the
+    # protective conductor instead of the clearing time. L-06 at the smallest
+    # earth fault, at the far end, where the device takes longest to clear
+    # (IEC 60364-5-54 543.1.2). The device reads the current at its own voltage,
+    # and the part of it (lg_share) that it sees through a transformer.
+    Rule('L-05', CPE_MAX, 'IEC 60364-5-54 543.1.2; ' + _IEC_43 + '434.5.2', constants.LINE_ELEMENT_CODES,
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
+                 'fault': Each(UPSTREAM_NODE, {'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000', 'vn_kv': 'e.r.vn_kv'}),
+                 'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
+         check="cpe_rating_a / max(device.curve.get_time(refer(fault.ik1_max_a, fault.vn_kv, device.vn_kv)*device.lg_share))**0.5 > fault.ik1_max_a "
+               "if p.lt_i2t_pe is None else p.lt_i2t_pe <= cpe_rating_a**2"),
+    Rule('L-06', CPE_MIN, 'IEC 60364-5-54 543.1.2', constants.LINE_ELEMENT_CODES,
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'vn_kv': 'e.r.vn_kv', 'lg_share': 'd.lg_share'}),
+                 'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000', 'vn_kv': 'e.r.vn_kv'}),
+                 'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
+         check="cpe_rating_a / max(device.curve.get_time(refer(fault.ik1_min_a, fault.vn_kv, device.vn_kv)*device.lg_share))**0.5 > fault.ik1_min_a"),
+    # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
+    # current 3*h*I (rms sum, different frequencies) against the neutral rating
+    # (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
+    # condition is false without the i_n_ka_max result.
+    Rule('L-07', 'Neutral current < Neutral conductor rating', _IEC_43 + '431.2.3', ['element_line_cable'],
+         when="e.r.i_n_ka_max >= 0 and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')",
+         inputs={'line': Each(SELF, {'in_ka': 'e.r.i_n_ka_max', 'harmonic_perc': 'e.f.perc_3rd_harm',
+                                     'i_ka': 'e.r.i_ka_max', 'neutral_rating_ka': 'e.neutral_rating_ka * e.f.parallel'})},
+         check='(line.in_ka**2 + (3*line.harmonic_perc/100*line.i_ka)**2)**0.5 <= line.neutral_rating_ka'),
+    # L-08: the cut-off peak of a current-limiting upstream device (ADR 0059)
+    Rule('L-08', 'Bus trunking peak withstand current > Peak fault current', 'IEC 61439-6', ['element_line_bus'],
+         inputs={'withstand_a': Each(SELF, 'e.f.i_pk * e.f.parallel * 1000'),
+                 'peak_a': Each(UPSTREAM_NODE, 'e.r.ipss_ka_3ph_max*1000')},
+         check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))'),
+
     # PROTECTION AND SELECTIVITY
     # P-01, P-02: the clearing device trips within the time limit of the circuit
     # (IEC 60364-4-41 Table 41.1, ADR 0037). In IT zones rules E-17 and E-18
