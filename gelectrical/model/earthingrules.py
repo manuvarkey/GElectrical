@@ -24,10 +24,10 @@
 """Earthing rules E-01 to E-27 of the electrical rules check (ADR 0037 to 0039,
 0043, 0045, 0047, 0052, 0053).
 
-The rules are ordinary expression rules of ``rulescheck`` (see
-:data:`earthing_rules`). The expressions only compare values; the values
-come from the functions in this module through :class:`EarthingView`, which
-the rule expressions read as ``g`` (for example ``g.system``, ``g.r_a``).
+The rules are :class:`ruleinfo.Rule` objects run by ``rulescheck`` (see
+:data:`RULES`). The expressions only compare values; the values come from
+the functions in this module through :class:`EarthingView`, which the rule
+expressions read as ``g`` (for example ``g.system``, ``g.r_a``).
 
 E-07 and E-09 (disconnection times in TN and TT) are the expression rules
 *Automatic disconnection time of line/load* in ``rulescheck`` (rules P-01 and P-02, ADR 0061), with the
@@ -42,7 +42,7 @@ from ..core import constants
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
 from .protectionduty import is_rcd, operating_current
-from .ruleinfo import FAIL, WARNING, RuleInfo, from_tuple
+from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, Rule
 from .topology import CLEARING, switched_nodes
 
 log = logging.getLogger(__name__)
@@ -94,194 +94,154 @@ E27 = ('Changeover or open switch between two TN sources that each bond their ne
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
 
-# Rule levels: a failed rule is an error, unless its caption is listed here
-WARNING_RULES = frozenset({E03, E08_NV, E10, E11_NV, E12, E13, E18_NV, E19, E21, E23_TN, E23_TT, E24, E25, E26, E27,
-                           NO_RETURN, NO_NETWORK})
-
-# The rules, in the format of ``rulescheck.rules_check``. A rule that never
-# fails is written with the check ``False``: it only lists the elements its
-# match finds (for example "RA not given").
-_earthing_rule_tuples = {
-# Zone and source rules
-E01: ('arg1',
-      (['element_busbar'], 'g.override_allowed is not None', 'all'),
-      ('self', 'g.override_allowed')),
-E02: ('not arg1',
-      (SOURCE_CODES, 'g.zone_conflict is not None', 'all'),
-      ('self', 'g.zone_conflict')),
-E03: ('arg1 == 1',
-      (SOURCE_CODES, 'g.parallel_sources is not None', 'all'),
-      ('self', 'g.parallel_sources')),
-E12: ('arg1',
-      (SOURCE_CODES, 'g.it_imd is not None', 'all'),
-      ('self', 'g.it_imd')),
-E27: ('arg1 in %r' % (PEN_SWITCHING_POLES,),
-      ((*constants.SWITCH_ELEMENT_CODES, 'element_co_switch'), 'g.joins_bonded_sources', 'all'),
-      ('self', 'e.f.poles')),
-# TN-C
-E04: ('arg1[0]*arg1[1] >= arg1[2]',
-      (constants.LINE_ELEMENT_CODES,
-       "g.system == 'TN-C' and e.f.cpe == 'Neutral' and e.f.conductor_material in %r"
-       " and e.f.conductor_cross_section is not None and e.f.neutral_xsec is not None" % (PEN_MIN_MM2,), 'all'),
-      ('self', 'e.f.conductor_cross_section, e.f.neutral_xsec, %r[e.f.conductor_material]' % (PEN_MIN_MM2,))),
-E05: ('arg1 not in %r' % (PEN_SWITCHING_POLES,),
-      (constants.SWITCH_ELEMENT_CODES, "g.system == 'TN-C' and e.f.poles is not None", 'all'),
-      ('self', 'e.f.poles')),
-E06: ('False',
-      (['element_circuitbreaker'], "g.system == 'TN-C' and g.is_rcd", 'all'),
-      ('constant', 0)),
-# TT
-E08: ('arg1[0]*arg1[1] <= arg1[2]',
-      (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a is not None", 'all'),
-      ('self', 'g.r_a, e.f.I0, g.u_l')),
-E08_NV: ('False',
-         (['element_circuitbreaker'], "g.system == 'TT' and g.is_rcd and g.r_a is None", 'all'),
-         ('constant', 0)),
-E10: ('arg1',
-      (constants.LOAD_ELEMENT_CODES, "g.system == 'TT'", 'all'),
-      ('self', 'g.has_rcd')),
-# Additional protection of socket outlet circuits
-E13: ('arg1',
-      (constants.LOAD_ELEMENT_CODES,
-       'e.f.supply_type == %r and g.circuit_type == %r and g.i_n is not None and g.i_n <= %r'
-       % (constants.SUPPLY_TYPE_SOCKETS, constants.CIRCUIT_TYPE_FINAL_SOCKETS, ADDITIONAL_PROTECTION_LIMIT_A),
-       'all'),
-      ('self', 'g.has_30ma_rcd')),
-# IT first fault
-E11: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *SOURCE_CODES), 'g.it_u_touch_v is not None', 'all'),
-      ('self', 'g.it_u_touch_v, g.u_l')),
-E11_NV: ('False',
-         (('element_busbar', *SOURCE_CODES), 'g.it_checked and g.it_u_touch_v is None', 'all'),
-         ('constant', 0)),
-# Earth potential rise: (voltage, permissible limit)
-E14: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *SOURCE_CODES), 'g.ue_check is not None', 'all'),
-      ('self', 'g.ue_check')),
-E15: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.uf_check is not None', 'all'),
-      ('self', 'g.uf_check')),
-# Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
-# U2 elsewhere, as (voltage, permissible limit)
-E22: ('arg1[0] <= arg1[1]',
-      (('element_busbar', *constants.TRAFO_ELEMENT_CODES), 'g.stress_check is not None', 'all'),
-      ('self', 'g.stress_check')),
-# IT second fault. E-17: every upstream device trips at the fault current
-# within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
-# The trip current Ia is read at the device. It is converted to the current at
-# the fault: by the voltage ratio vn_device/vn_fault, and by the part of the fault
-# current that the device sees through a transformer.
-E17: ('max(arg1[0].get_current(arg2[1]))*(arg1[1]/arg2[2])/arg1[2] < arg2[0]',
-      (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, "g.second_fault == 'interconnected'", 'all'),
-      ('clearing_device', 'd.second_fault_model, e.r.vn_kv, d.second_fault_share'),
-      ('self', 'g.second_fault_i_a, e.r.disc_time_limit, g.second_fault_vn_kv')),
-E18: ('arg1[0]*arg1[1] <= arg1[2]',
-      (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
-       "g.second_fault == 'groups' and g.second_fault_r_a is not None", 'all'),
-      ('self', 'g.second_fault_r_a, g.second_fault_operating_a, g.u_l')),
-E18_NV: ('False',
-         (constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
-          "g.second_fault == 'groups' and g.second_fault_r_a is None", 'all'),
-         ('constant', 0)),
-# Earthing inputs (ADR 0043). E-19 (a warning, ADR 0066): an element with an
-# electrode entry shares its node, and the nodes joined to it by switching
-# devices, with no electrode on another earth network. E-20: the neutral earthing of each
-# source winding suits its system. E-21: a PEN line ends in TN-C or TN-C-S.
-E19: ('arg1 <= 1',
-      (('element_busbar', *SOURCE_CODES), 'g.electrode_entries is not None', 'all'),
-      ('self', 'g.electrode_entries')),
-E20: ('arg1',
-      (SOURCE_CODES, 'g.neutral_matches_system is not None', 'all'),
-      ('self', 'g.neutral_matches_system')),
-E21: ('arg1',
-      (constants.LINE_ELEMENT_CODES, 'g.pen_feeds_tn_c is not None', 'all'),
-      ('self', 'g.pen_feeds_tn_c')),
-# E-23: the declared system against the system the earth connections give
-# (ADR 0047 section 4). The declared system still sets the disconnection
-# times; these warnings only list the busbars where the two differ.
-E23_TN: ('False',
-         (['element_busbar'], "g.worked_out_mismatch == 'TN'", 'all'),
-         ('constant', 0)),
-E23_TT: ('False',
-         (['element_busbar'], "g.worked_out_mismatch == 'TT'", 'all'),
-         ('constant', 0)),
-# E-24: a supply grid drawn at a transformer's HV terminal, or joined to it
-# without earth coupling, puts the utility neutral earth inside the
-# substation (C20). The transformers are listed; the analysis is unchanged.
-E24: ('False',
-      (['element_transformer', 'element_transformer3w'], 'g.grid_inside_substation', 'all'),
-      ('constant', 0)),
-# E-25: a line with circuits in parallel and an earth path, without the
-# spacing between the circuits (backlog C30). The lines are listed; their
-# coupling through the earth is left out.
-E25: ('False',
-      (constants.LINE_ELEMENT_CODES, 'g.circuit_spacing_missing', 'all'),
-      ('constant', 0)),
-# E-26: a TT board fed from a TN board through a line (backlog C22). A
-# fault in the board before its own RCD returns through RA and the earth,
-# too little current for an overcurrent device, so the line needs an RCD at
-# its source end unless that part is class II (IEC 60364-4-41 411.5; not in
-# the data, so a warning). A board whose line joins it to the TN protective
-# conductor is not TT at all: E-23 lists it instead.
-E26: ('arg1',
-      (['element_busbar'], 'g.tn_fed_tt_board is not None', 'all'),
-      ('self', 'g.tn_fed_tt_board')),
-# A node whose return conductors reach no electrode and no source has no
-# earth return path: its L-G current is 0 (ADR 0043 decision 6). Only the
-# busbar at such a node is listed (owner, 2026-12-21): the lines and loads
-# touching it would repeat the same node many times.
-NO_RETURN: ('False',
-            (['element_busbar'], 'g.no_earth_return', 'all'),
-            ('constant', 0)),
-# Earth network inputs (ADR 0047): an earthed source neutral on no network
-NO_NETWORK: ('False',
-             (SOURCE_CODES, 'g.neutral_without_network', 'all'),
-             ('constant', 0)),
-}
-
-
-# ID and standard clause of each earthing rule (ADR 0061). The numbers are
-# those of ADR 0037 to 0053; E-07 and E-09 (disconnection times) are rules
-# P-01 and P-02, E-16 is E-23. A rule with two captions (a check and its
-# "not verifiable" listing) shares one ID.
 _IEC_41 = 'IEC 60364-4-41 '
-RULE_INFO = {
-    E01: RuleInfo('E-01', 'E', 'IEC 60364-1 312.2'),
-    E02: RuleInfo('E-02', 'E', 'IEC 60364-1 312.2'),
-    E03: RuleInfo('E-03', 'E', 'IEC 60364-4-44 444.4.7'),
-    E04: RuleInfo('E-04', 'E', 'IEC 60364-5-54 543.4.1'),
-    E05: RuleInfo('E-05', 'E', 'IEC 60364-4-46 461.2'),
-    E06: RuleInfo('E-06', 'E', _IEC_41 + '411.4.5'),
-    E08: RuleInfo('E-08', 'E', _IEC_41 + '411.5.3'),
-    E08_NV: RuleInfo('E-08', 'E', _IEC_41 + '411.5.3'),
-    E10: RuleInfo('E-10', 'E', _IEC_41 + '411.5.2'),
-    E11: RuleInfo('E-11', 'E', _IEC_41 + '411.6.2'),
-    E11_NV: RuleInfo('E-11', 'E', _IEC_41 + '411.6.2'),
-    E12: RuleInfo('E-12', 'E', _IEC_41 + '411.6.3.1'),
-    E13: RuleInfo('E-13', 'E', _IEC_41 + '411.3.3'),
-    E14: RuleInfo('E-14', 'E', 'IEC 61936-1 10.4; EN 50522 5.4.2'),
-    E15: RuleInfo('E-15', 'E', 'IEC 60364-4-44 442.2'),
-    E17: RuleInfo('E-17', 'E', _IEC_41 + '411.6.4'),
-    E18: RuleInfo('E-18', 'E', _IEC_41 + '411.6.4'),
-    E18_NV: RuleInfo('E-18', 'E', _IEC_41 + '411.6.4'),
-    E19: RuleInfo('E-19', 'E', None),
-    E20: RuleInfo('E-20', 'E', 'IEC 60364-1 312.2'),
-    E21: RuleInfo('E-21', 'E', 'IEC 60364-5-54 543.4'),
-    E22: RuleInfo('E-22', 'E', 'IEC 60364-4-44 442.2, Table 44.A2'),
-    E23_TN: RuleInfo('E-23', 'E', 'IEC 60364-1 312.2'),
-    E23_TT: RuleInfo('E-23', 'E', 'IEC 60364-1 312.2'),
-    E24: RuleInfo('E-24', 'E', None),
-    E25: RuleInfo('E-25', 'E', None),
-    E26: RuleInfo('E-26', 'E', _IEC_41 + '411.5'),
-    E27: RuleInfo('E-27', 'E', 'IEC 60364-4-44 444.4.7'),
-    NO_RETURN: RuleInfo('E-28', 'E', _IEC_41 + '411.3.1.1'),
-    NO_NETWORK: RuleInfo('E-29', 'E', None),
-}
+_IEC_1 = 'IEC 60364-1 312.2'
 
-# The rules in the old tuple form, made into Rule objects (adapter, ADR 0065 P5)
-earthing_rules = {caption: from_tuple(caption, rule, RULE_INFO[caption],
-                                      WARNING if caption in WARNING_RULES else FAIL)
-                  for caption, rule in _earthing_rule_tuples.items()}
+# The earthing rules (ADR 0061, ADR 0065 P5). The IDs are those of ADR 0037 to
+# 0053; E-07 and E-09 (disconnection times) are rules P-01 and P-02, E-16 is
+# E-23. A rule with two captions (a check and its "not verifiable" listing)
+# shares one ID. A rule that never fails is written with the check 'False': it
+# only lists the elements its condition finds (for example "RA not given").
+RULES = (
+    # Zone and source rules
+    Rule('E-01', E01, _IEC_1, ['element_busbar'], when='g.override_allowed is not None',
+         inputs={'allowed': Each(SELF, 'g.override_allowed')},
+         check='allowed'),
+    Rule('E-02', E02, _IEC_1, SOURCE_CODES, when='g.zone_conflict is not None',
+         inputs={'conflict': Each(SELF, 'g.zone_conflict')},
+         check='not conflict'),
+    Rule('E-03', E03, 'IEC 60364-4-44 444.4.7', SOURCE_CODES, when='g.parallel_sources is not None',
+         inputs={'sources': Each(SELF, 'g.parallel_sources')},
+         check='sources == 1', level=WARNING),
+    Rule('E-12', E12, _IEC_41 + '411.6.3.1', SOURCE_CODES, when='g.it_imd is not None',
+         inputs={'imd': Each(SELF, 'g.it_imd')},
+         check='imd', level=WARNING),
+    Rule('E-27', E27, 'IEC 60364-4-44 444.4.7', (*constants.SWITCH_ELEMENT_CODES, 'element_co_switch'),
+         when='g.joins_bonded_sources',
+         inputs={'poles': Each(SELF, 'e.f.poles')},
+         check='poles in %r' % (PEN_SWITCHING_POLES,), level=WARNING),
+    # TN-C
+    Rule('E-04', E04, 'IEC 60364-5-54 543.4.1', constants.LINE_ELEMENT_CODES,
+         when="g.system == 'TN-C' and e.f.cpe == 'Neutral' and e.f.conductor_material in %r"
+              " and e.f.conductor_cross_section is not None and e.f.neutral_xsec is not None" % (PEN_MIN_MM2,),
+         inputs={'line': Each(SELF, {'phase_mm2': 'e.f.conductor_cross_section', 'neutral_part': 'e.f.neutral_xsec',
+                                     'pen_min_mm2': '%r[e.f.conductor_material]' % (PEN_MIN_MM2,)})},
+         check='line.phase_mm2*line.neutral_part >= line.pen_min_mm2'),
+    Rule('E-05', E05, 'IEC 60364-4-46 461.2', constants.SWITCH_ELEMENT_CODES,
+         when="g.system == 'TN-C' and e.f.poles is not None",
+         inputs={'poles': Each(SELF, 'e.f.poles')},
+         check='poles not in %r' % (PEN_SWITCHING_POLES,)),
+    Rule('E-06', E06, _IEC_41 + '411.4.5', ['element_circuitbreaker'], when="g.system == 'TN-C' and g.is_rcd",
+         check='False'),
+    # TT
+    Rule('E-08', E08, _IEC_41 + '411.5.3', ['element_circuitbreaker'],
+         when="g.system == 'TT' and g.is_rcd and g.r_a is not None",
+         inputs={'rcd': Each(SELF, {'r_a_ohm': 'g.r_a', 'idn_a': 'e.f.I0', 'u_l_v': 'g.u_l'})},
+         check='rcd.r_a_ohm*rcd.idn_a <= rcd.u_l_v'),
+    Rule('E-08', E08_NV, _IEC_41 + '411.5.3', ['element_circuitbreaker'],
+         when="g.system == 'TT' and g.is_rcd and g.r_a is None",
+         check='False', level=WARNING),
+    Rule('E-10', E10, _IEC_41 + '411.5.2', constants.LOAD_ELEMENT_CODES, when="g.system == 'TT'",
+         inputs={'has_rcd': Each(SELF, 'g.has_rcd')},
+         check='has_rcd', level=WARNING),
+    # Additional protection of socket outlet circuits
+    Rule('E-13', E13, _IEC_41 + '411.3.3', constants.LOAD_ELEMENT_CODES,
+         when='e.f.supply_type == %r and g.circuit_type == %r and g.i_n is not None and g.i_n <= %r'
+              % (constants.SUPPLY_TYPE_SOCKETS, constants.CIRCUIT_TYPE_FINAL_SOCKETS, ADDITIONAL_PROTECTION_LIMIT_A),
+         inputs={'has_30ma_rcd': Each(SELF, 'g.has_30ma_rcd')},
+         check='has_30ma_rcd', level=WARNING),
+    # IT first fault
+    Rule('E-11', E11, _IEC_41 + '411.6.2', ('element_busbar', *SOURCE_CODES), when='g.it_u_touch_v is not None',
+         inputs={'first_fault': Each(SELF, {'u_touch_v': 'g.it_u_touch_v', 'u_l_v': 'g.u_l'})},
+         check='first_fault.u_touch_v <= first_fault.u_l_v'),
+    Rule('E-11', E11_NV, _IEC_41 + '411.6.2', ('element_busbar', *SOURCE_CODES),
+         when='g.it_checked and g.it_u_touch_v is None',
+         check='False', level=WARNING),
+    # Earth potential rise: the voltage against its permissible limit
+    Rule('E-14', E14, 'IEC 61936-1 10.4; EN 50522 5.4.2', ('element_busbar', *SOURCE_CODES),
+         when='g.ue_check is not None',
+         inputs={'ue': Each(SELF, {'value_v': 'g.ue_check[0]', 'limit_v': 'g.ue_check[1]'})},
+         check='ue.value_v <= ue.limit_v'),
+    Rule('E-15', E15, 'IEC 60364-4-44 442.2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
+         when='g.uf_check is not None',
+         inputs={'uf': Each(SELF, {'value_v': 'g.uf_check[0]', 'limit_v': 'g.uf_check[1]'})},
+         check='uf.value_v <= uf.limit_v'),
+    # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
+    # U2 elsewhere, against the permissible limit
+    Rule('E-22', E22, 'IEC 60364-4-44 442.2, Table 44.A2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
+         when='g.stress_check is not None',
+         inputs={'stress': Each(SELF, {'value_v': 'g.stress_check[0]', 'limit_v': 'g.stress_check[1]'})},
+         check='stress.value_v <= stress.limit_v'),
+    # IT second fault. E-17: every upstream device trips at the fault current
+    # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
+    # The trip current Ia is read at the device. It is converted to the current at
+    # the fault: by the voltage ratio vn_device/vn_fault, and by the part of the fault
+    # current that the device sees through a transformer.
+    Rule('E-17', E17, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
+         when="g.second_fault == 'interconnected'",
+         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.second_fault_model', 'vn_kv': 'e.r.vn_kv',
+                                                  'share': 'd.second_fault_share'}),
+                 'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit',
+                                        'vn_kv': 'g.second_fault_vn_kv'})},
+         check='max(device.curve.get_current(circuit.limit_s))*(device.vn_kv/circuit.vn_kv)/device.share < circuit.fault_a'),
+    Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
+         when="g.second_fault == 'groups' and g.second_fault_r_a is not None",
+         inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'ia_a': 'g.second_fault_operating_a',
+                                             'u_l_v': 'g.u_l'})},
+         check='second_fault.r_a_ohm*second_fault.ia_a <= second_fault.u_l_v'),
+    Rule('E-18', E18_NV, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
+         when="g.second_fault == 'groups' and g.second_fault_r_a is None",
+         check='False', level=WARNING),
+    # Earthing inputs (ADR 0043). E-19 (a warning, ADR 0066): an element with an
+    # electrode entry shares its node, and the nodes joined to it by switching
+    # devices, with no electrode on another earth network. E-20: the neutral earthing of each
+    # source winding suits its system. E-21: a PEN line ends in TN-C or TN-C-S.
+    Rule('E-19', E19, None, ('element_busbar', *SOURCE_CODES), when='g.electrode_entries is not None',
+         inputs={'networks': Each(SELF, 'g.electrode_entries')},
+         check='networks <= 1', level=WARNING),
+    Rule('E-20', E20, _IEC_1, SOURCE_CODES, when='g.neutral_matches_system is not None',
+         inputs={'matches': Each(SELF, 'g.neutral_matches_system')},
+         check='matches'),
+    Rule('E-21', E21, 'IEC 60364-5-54 543.4', constants.LINE_ELEMENT_CODES, when='g.pen_feeds_tn_c is not None',
+         inputs={'feeds_tn_c': Each(SELF, 'g.pen_feeds_tn_c')},
+         check='feeds_tn_c', level=WARNING),
+    # E-23: the declared system against the system the earth connections give
+    # (ADR 0047 section 4). The declared system still sets the disconnection
+    # times; these warnings only list the busbars where the two differ.
+    Rule('E-23', E23_TN, _IEC_1, ['element_busbar'], when="g.worked_out_mismatch == 'TN'",
+         check='False', level=WARNING),
+    Rule('E-23', E23_TT, _IEC_1, ['element_busbar'], when="g.worked_out_mismatch == 'TT'",
+         check='False', level=WARNING),
+    # E-24: a supply grid drawn at a transformer's HV terminal, or joined to it
+    # without earth coupling, puts the utility neutral earth inside the
+    # substation (C20). The transformers are listed; the analysis is unchanged.
+    Rule('E-24', E24, None, ['element_transformer', 'element_transformer3w'], when='g.grid_inside_substation',
+         check='False', level=WARNING),
+    # E-25: a line with circuits in parallel and an earth path, without the
+    # spacing between the circuits (backlog C30). The lines are listed; their
+    # coupling through the earth is left out.
+    Rule('E-25', E25, None, constants.LINE_ELEMENT_CODES, when='g.circuit_spacing_missing',
+         check='False', level=WARNING),
+    # E-26: a TT board fed from a TN board through a line (backlog C22). A
+    # fault in the board before its own RCD returns through RA and the earth,
+    # too little current for an overcurrent device, so the line needs an RCD at
+    # its source end unless that part is class II (IEC 60364-4-41 411.5; not in
+    # the data, so a warning). A board whose line joins it to the TN protective
+    # conductor is not TT at all: E-23 lists it instead.
+    Rule('E-26', E26, _IEC_41 + '411.5', ['element_busbar'], when='g.tn_fed_tt_board is not None',
+         inputs={'rcd_at_source': Each(SELF, 'g.tn_fed_tt_board')},
+         check='rcd_at_source', level=WARNING),
+    # E-28: a node whose return conductors reach no electrode and no source has
+    # no earth return path: its L-G current is 0 (ADR 0043 decision 6). Only the
+    # busbar at such a node is listed (owner, 2026-12-21): the lines and loads
+    # touching it would repeat the same node many times.
+    Rule('E-28', NO_RETURN, _IEC_41 + '411.3.1.1', ['element_busbar'], when='g.no_earth_return',
+         check='False', level=WARNING),
+    # E-29: earth network inputs (ADR 0047): an earthed source neutral on no network
+    Rule('E-29', NO_NETWORK, None, SOURCE_CODES, when='g.neutral_without_network',
+         check='False', level=WARNING),
+)
+earthing_rules = {rule.caption: rule for rule in RULES}
 
 
 # Values read by the rule expressions
