@@ -17,18 +17,25 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # and the project are left out: they put the parts together.
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
-           'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck')
+           'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
+           'returnpath.sections', 'returnpath.solver', 'returnpath.zones', 'returnpath.model')
 
 
 def _imports(name):
     """Modules of ``gelectrical.model`` imported by a module, also inside its
-    functions"""
-    with open(os.path.join(MODEL, name + '.py'), encoding='utf-8') as fp:
+    functions. A module in a package is written as ``package.module``."""
+    path = os.path.join(MODEL, *name.split('.'))
+    is_package = os.path.isdir(path)
+    with open(os.path.join(path, '__init__.py') if is_package else path + '.py', encoding='utf-8') as fp:
         tree = ast.parse(fp.read())
+    # The package that ``from . import`` means: [] is gelectrical.model
+    package = name.split('.') if is_package else name.split('.')[:-1]
     found = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.level == 1:
-            found |= {node.module} if node.module else {alias.name for alias in node.names}
+        if isinstance(node, ast.ImportFrom) and 1 <= node.level <= len(package) + 1:
+            base = package[:len(package) + 1 - node.level]
+            names = [node.module] if node.module else [alias.name for alias in node.names]
+            found |= {'.'.join(base + [module]) for module in names}
     return found
 
 
@@ -40,6 +47,17 @@ def test_the_calculation_modules_do_not_import_each_other_in_a_circle():
     graph = _import_graph()
     assert set(graph) == set(MODULES)
     assert list(nx.simple_cycles(graph)) == []
+
+
+def test_the_modules_of_the_return_path_build_on_each_other():
+    # A section knows no zone, and the solver knows no network (ADR 0065 P3)
+    graph = _import_graph()
+    assert set(graph['returnpath']) >= {'returnpath.sections', 'returnpath.solver', 'returnpath.zones',
+                                        'returnpath.model'}
+    assert nx.descendants(graph, 'returnpath.sections') == set()
+    assert nx.descendants(graph, 'returnpath.solver') == {'returnpath.sections'}
+    assert nx.descendants(graph, 'returnpath.zones') == {'returnpath.sections', 'returnpath.solver', 'earthnetworks'}
+    assert 'returnpath' not in nx.descendants(graph, 'returnpath.model')
 
 
 def test_the_disconnection_rules_do_not_depend_on_selectivity_code():
