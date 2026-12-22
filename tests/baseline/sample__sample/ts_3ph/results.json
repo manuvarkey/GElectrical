@@ -3125,7 +3125,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 1.7745517217082558
+   "value": 41.474460103414046
   },
   "disc_time_basis": {
    "alter_structure": false,
@@ -3157,7 +3157,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 12.925 kA, cleared by Q1"
+   "value": "L-G fault 13.753 kA (0.300 kA at Q1), cleared by Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -6506,6 +6506,22 @@
  },
  "1,4": {
   "code": "element_async_motor_3ph",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 1.2212168762321178
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6536,7 +6552,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.410 kA: no tripping curve for A2-K1"
+   "value": "Ik min 0.410 kA, cleared by A2-Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,

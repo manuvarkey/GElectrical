@@ -7,6 +7,7 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import coordination
+from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, fault_of
 from gelectrical.elementmodel import registry
 from gelectrical.elementmodel.transformer import damage_category, through_fault_curve
 
@@ -112,5 +113,32 @@ def test_x0_of_equal_and_reduced_neutral():
     assert cable.fields['x0g_ohm_per_km']['value'] == pytest.approx(4*x_1 + 0.0653, abs=1e-3)
 
 
-def test_dyn_factor_value():
-    assert constants.EARTH_FAULT_HV_FACTOR['Dyn'] == pytest.approx(0.577, abs=1e-3)
+# HV line currents by vector group (ADR 0065 D2, backlog C21): L-G, L-L and
+# whether an earth fault current is left on the HV side
+@pytest.mark.parametrize('groups, l_g, l_l, residual', [
+    (['Dyn'], 1/math.sqrt(3), 2/math.sqrt(3), False), (['Yzn'], 1/math.sqrt(3), 2/math.sqrt(3), False),
+    (['Yyn'], 2/3, 1, False), (['YNyn'], 1, 1, True),
+    # Two Dyn stages: 2/3, not 1/3
+    (['Dyn', 'Dyn'], 2/3, 1, False), (['Dyn', 'YNyn'], 1/math.sqrt(3), 2/math.sqrt(3), False)])
+def test_fault_current_through_transformers(groups, l_g, l_l, residual):
+    earth, line = fault_of(LINE_EARTH, 1, 0.415), fault_of(LINE_LINE, 1, 0.415)
+    for group in groups:
+        trafo = new('element_transformer', vector_group=group)
+        earth, line = earth.through(trafo), line.through(trafo)
+    assert earth.share == pytest.approx(l_g) and line.share == pytest.approx(l_l)
+    assert earth.has_residual == residual and not line.has_residual
+
+
+def test_a_three_phase_fault_keeps_its_size():
+    a = complex(-0.5, math.sqrt(3)/2)
+    for group in constants.VECTOR_GROUP_CURRENTS:
+        phases = new('element_transformer', vector_group=group).hv_phase_currents((1, a**2, a))
+        assert [abs(i) for i in phases] == pytest.approx([1, 1, 1])
+
+
+def test_an_earth_fault_curve_does_not_act_beyond_a_dyn_transformer():
+    device = type('Device', (), {'line_protection_model': 'line', 'ground_protection_model': 'ground'})()
+    fault = fault_of(LINE_EARTH, 1, 0.415)
+    assert fault.curve_of(device) == 'ground'
+    assert fault.through(new('element_transformer', vector_group='YNyn')).curve_of(device) == 'ground'
+    assert fault.through(new('element_transformer', vector_group='Dyn')).curve_of(device) == 'line'

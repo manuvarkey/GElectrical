@@ -3757,3 +3757,90 @@ the `rules.json` files of these three projects.
 
 Checks: `pixi run -e test test`: 1295 passed, 16 skipped, 24 xfailed, 0
 failed.
+
+## 2026-12-21 — Network lookups and device clearing times in one place (ADR 0065 stage 1, branch `claude/adr-0065-stage-1`)
+
+`NetworkTopology` (`model/topology.py`) and `model/protectionduty.py` replace
+the search methods of `NetworkModel` and the copies in selectivity, the
+earthing model and the rules. No result was meant to change, and the baseline
+is untouched.
+
+- Capture of the 21 projects before and after, all runs (power flow balanced
+  and three phase, with and without diversity, time series): all 817 files
+  byte-identical, including the lookups of every element (`topology.json`).
+- New tests, `tests/engine/test_network_lookup.py`: parallel devices, a closed
+  bypass, two sources, a ring, clearing times with parallel devices and at
+  another voltage (these ten passed on the old code first), and the
+  lifetime of remembered answers.
+- `pixi run -e test test` before the change: 1295 passed, 16 skipped, 24
+  xfailed, 0 failed. After: 1305 passed, 16 skipped, 24 xfailed, 0 failed;
+  the three lifetime tests were added after that run and pass on their own.
+- No frontend, protocol or file format change; the frontend checks and the
+  sidecar bundle were not run.
+
+## 2026-12-22 — A contactor without a curve does not clear faults (ADR 0065 D1, branch `claude/adr-0065-stage-1`)
+
+The rules, the disconnection time, the let-through values and the HV fault
+duration now look above a contactor without a tripping curve for the device
+that clears the fault. Before, they stopped at the contactor and failed. A
+breaker or fuse without a curve is still found and still fails.
+
+Capture of the 21 projects before and after, all runs. Three projects move:
+
+| Project, element | Before | After |
+| --- | --- | --- |
+| `cov_advanced` M9, P-02 and V-03 | Failed | Passed |
+| `cov_advanced` M9, disconnection time | none ("no tripping curve for K9") | 0.01 s, cleared by Q8 (limit 5 s) |
+| `sample` element 1,4 (motor behind A2-K1), disconnection time | none ("no tripping curve for A2-K1") | 1.221 s, cleared by A2-Q1 (limit 0.4 s; P-02 stays Failed) |
+| `cov_radial_lv` elements 0,14 and 0,15 (behind K4), text only | "no tripping curve for K4" | "No protective device upstream" (rules stay Failed) |
+
+No other rule verdict or value moves. Baseline updated (owner approved
+2026-12-22): only the moved values in `results.json`, `rules.json` and
+`report.txt` of these three projects.
+
+Checks: `tests/engine` 960 passed, 24 xfailed; `tests/services` 271 passed,
+16 skipped, 6 failed; `tests/test_*.py` 73 passed, 3 failed. The nine were the
+baseline and report comparisons of these three projects; they pass after the
+baseline update.
+Frontend checks and the sidecar bundle were not run.
+
+## 2026-12-22 — Share of a fault seen through a transformer (ADR 0065 D2, backlog C21, branch `claude/adr-0065-stage-1`)
+
+A device on the HV side of a transformer sees 1/√3 of an L-G fault behind a
+Dyn transformer and 2/√3 of an L-L fault, and no earth fault current. The
+rules, the disconnection time, selectivity and the HV fault duration now use
+these shares; before, the disconnection and protective conductor checks took
+the whole referred current.
+
+Capture before and after, all runs. Two circuits move, each fed through a
+Dyn transformer from an 11 kV device:
+
+| Project, element | Before | After |
+| --- | --- | --- |
+| `sample` W5, disconnection time | 1.775 s (L-L 12.925 kA, 488 A at Q1) | 41.47 s (L-G 13.753 kA, 300 A at Q1); limit 5 s |
+| `sample` W5, P-01, L-05, L-06 | Passed | **Failed** |
+| `cov_multisheet` X1, disconnection time | 48.14 s (L-L 6.026 kA, 227 A at Q0) | 135.1 s (L-G 7.082 kA, 154 A at Q0); limit 0.4 s, P-02 stays Failed |
+
+The new times were checked by hand from the node results, the voltage ratio,
+1/√3 and the device curves. The text *Disconnection time from* names the
+deciding fault and what the device sees of it, where a transformer lies
+between. Baseline updated (owner approved 2026-12-22): only the moved values
+of these two projects.
+
+Checks (whole suite): 1315 passed, 16 skipped, 24 xfailed, 7 failed. The seven
+were the baseline and report comparisons of `sample` and `cov_multisheet`,
+which pass after the baseline update.
+Frontend checks and the sidecar bundle were not run.
+
+## 2026-12-22 — Program errors in rules are reported; rated current in L-04 (ADR 0065, backlog C72, branch `claude/adr-0065-stage-1`)
+
+- A program error while a rule runs is logged and the element is listed under
+  *Failed* as "Not checked because of a program error". Missing data still
+  fails the rule. No such error occurs in the baseline projects.
+- L-04 refers the rated current of the upstream device to the voltage of the
+  line (C72). No verdict moves in the baseline projects: the one line fed
+  through a transformer from its device and affected, `sample` W5, already
+  failed on the curve check.
+
+Checks: whole suite with the untouched baseline: 1330 passed, 16 skipped, 24
+xfailed, 0 failed. Frontend checks and the sidecar bundle were not run.

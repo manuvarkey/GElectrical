@@ -1032,9 +1032,9 @@ def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
 def test_disconnection_check_reads_ik_min_of_the_upstream_device():
     net, k, nodes = _zone_network()
     data = ProtectionData(net.model, nodes)
-    assert data.disconnection_ik_min(k['W2']) == pytest.approx(data.ik_min(k['Q2']))
-    assert data.disconnection_ik_min(k['X1']) == pytest.approx(data.ik_min(k['Q2']))
-    assert data.view(k['W2']).get('ik_min_ka') == pytest.approx(1.0)
+    for ref in ('W2', 'X1'):
+        ((fault,),) = data.disconnection_faults(k[ref]).values()
+        assert fault.i_ka == pytest.approx(data.ik_min(k['Q2'])) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])

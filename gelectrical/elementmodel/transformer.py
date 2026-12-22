@@ -225,12 +225,18 @@ Creates a two-winding transformer.
             power_model[0][2]['rn_ohm'] = self.neutral_impedance().real
         return power_model
 
+    def hv_phase_currents(self, phases):
+        """HV line currents for the LV line currents ``phases`` (three values,
+        referred by the voltage ratio), carried through the vector group"""
+        rows = constants.VECTOR_GROUP_CURRENTS[self.fields['vector_group']['value']]
+        return tuple(sum(k*i for k, i in zip(row, phases)) for row in rows)
+
     @property
     def earth_fault_factor(self):
         """Largest HV line current of an LV line to earth fault as a
         fraction of the LV fault current referred by the voltage ratio
-        (1/sqrt(3) for Dyn; see constants.EARTH_FAULT_HV_FACTOR)"""
-        return constants.EARTH_FAULT_HV_FACTOR.get(self.fields['vector_group']['value'], 1.0)
+        (1/sqrt(3) for Dyn)"""
+        return max(abs(i) for i in self.hv_phase_currents((1, 0, 0)))
 
     def neutral_impedance(self):
         """Neutral earthing impedance RN + jXN (Ohm) of the LV winding; 0

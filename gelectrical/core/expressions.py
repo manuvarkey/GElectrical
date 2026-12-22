@@ -398,7 +398,9 @@ class _Evaluator:
     def apply(self, func, *args):
         try:
             return func(*args)
-        except ExpressionError:
+        except (ExpressionError, NameError, ImportError):
+            # The last two are never bad data: a name or module is missing in
+            # the called code. They must not pass as a failed evaluation.
             raise
         except Exception as e:
             raise self.error('%s: %s' % (type(e).__name__, e)) from None

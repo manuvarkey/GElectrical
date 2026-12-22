@@ -2000,6 +2000,22 @@
  },
  "0,22": {
   "code": "element_async_motor_3ph",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2030,7 +2046,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 9.638 kA: no tripping curve for K9"
+   "value": "Ik min 9.638 kA, cleared by Q8"
   },
   "disc_time_limit": {
    "alter_structure": false,

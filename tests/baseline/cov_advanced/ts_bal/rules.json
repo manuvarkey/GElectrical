@@ -19,7 +19,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X6, M9",
+    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X6",
     "type": "warning"
    },
    [
@@ -33,10 +33,6 @@
       [
        0,
        15
-      ],
-      [
-       0,
-       22
       ]
      ]
     ]
@@ -103,23 +99,6 @@
   [
    {
     "message": "V-02 Motor protection by upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       22
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "V-03 Motor inrush current coordination with upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
     "type": "warning"
    },
    [
@@ -329,7 +308,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X7, X2, X1",
+   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X7, X2, X1, M9",
    [
     [
      "element",
@@ -345,6 +324,10 @@
       [
        0,
        4
+      ],
+      [
+       0,
+       22
       ]
      ]
     ]
@@ -389,6 +372,20 @@
       [
        0,
        18
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-03 Motor inrush current coordination with upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       22
       ]
      ]
     ]

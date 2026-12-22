@@ -78,13 +78,17 @@
   ],
   [
    {
-    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W1",
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W1",
     "type": "warning"
    },
    [
     [
      "element",
      [
+      [
+       0,
+       19
+      ],
       [
        0,
        3
@@ -95,13 +99,17 @@
   ],
   [
    {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W1",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W1",
     "type": "warning"
    },
    [
     [
      "element",
      [
+      [
+       0,
+       19
+      ],
       [
        0,
        3
@@ -112,24 +120,28 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W4, W1, W3, W2",
+    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W3, W4, W5, W1, W2",
     "type": "warning"
    },
    [
     [
      "element",
      [
+      [
+       0,
+       10
+      ],
       [
        0,
        13
       ],
       [
        0,
-       3
+       19
       ],
       [
        0,
-       10
+       3
       ],
       [
        0,
@@ -438,7 +450,7 @@
    ]
   ],
   [
-   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W4, W5, W3, W2",
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W4, W3, W2",
    [
     [
      "element",
@@ -446,10 +458,6 @@
       [
        0,
        13
-      ],
-      [
-       0,
-       19
       ],
       [
        0,
@@ -464,7 +472,7 @@
    ]
   ],
   [
-   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W4, W5, W3, W2",
+   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W4, W3, W2",
    [
     [
      "element",
@@ -472,10 +480,6 @@
       [
        0,
        13
-      ],
-      [
-       0,
-       19
       ],
       [
        0,
@@ -513,20 +517,6 @@
   ],
   [
    "L-08 Bus trunking peak withstand current > Peak fault current\nStandard: IEC 61439-6\nElements: W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       19
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5",
    [
     [
      "element",

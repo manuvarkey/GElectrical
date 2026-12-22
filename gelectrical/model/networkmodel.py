@@ -21,12 +21,13 @@
 #
 #
 
-import logging, json, itertools, copy
+import logging, json, copy
 import numpy as np
 from html import escape
 
 # local files import
 from ..core import constants
+from .topology import NetworkTopology
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -52,30 +53,6 @@ def add_element_edge(graph, u, v, ekey, code, ref):
     the ``key`` data are both the element key"""
     # add_edges_from, as add_edge takes ``key`` as the edge key argument
     graph.add_edges_from([(u, v, ekey, {'key': ekey, 'code': code, 'ref': ref})])
-
-
-def edge_elements(graph, u, v):
-    """Edge data of every element between nodes ``u`` and ``v`` of a
-    network multigraph ([] if none), in key order"""
-    edges = graph.get_edge_data(u, v) or {}
-    return [edges[k] for k in sorted(edges)]
-
-
-def node_graph(graph):
-    """Simple graph with the nodes and node pairs of a network multigraph,
-    cached on it. Path searches run on it: on the multigraph every
-    combination of parallel elements would be a path of its own, which
-    grows as 2**n with n parallel pairs in series. The searches then look
-    at all the elements of each node pair together (:func:`edge_elements`)."""
-    import networkx as nx  # lazy: keeps networkx off the backend start path
-    # Keyed by the graph object and its size: a copy shares the attribute
-    # dictionary entry, and the graphs are not edited once built
-    key = (id(graph), graph.number_of_nodes(), graph.number_of_edges())
-    cached = graph.graph.get('node_graph')
-    if cached is None or cached[0] != key:
-        cached = (key, nx.Graph(graph))
-        graph.graph['node_graph'] = cached
-    return cached[1]
 
 
 class NetworkModel:
@@ -112,6 +89,7 @@ class NetworkModel:
         self.graph_source_nodes = set()
         self.graph_source_nodes_with_status = set()
         self.graph_sink_nodes = set()
+        self._topology = None  # see the topology property
 
     # Build models
 
@@ -324,285 +302,37 @@ class NetworkModel:
                 base_elements[(k1, k2)] = element
         return base_elements
 
-    # Graph analysis functions
+    # Lookups in the graph
 
-    def get_nodes_between_gnodes(self, gnode1, gnode2, ignore_disabled=True):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        # Select graph
-        if ignore_disabled:
-            graph = self.graph_with_status
-        else:
-            graph = self.graph
-        # Search in a path from gnode1 to gnode2
-        try:
-            simple_paths = nx.all_simple_paths(node_graph(graph), gnode1, gnode2)
-            result = set(itertools.chain(*simple_paths))
-            return result
-        except nx.NodeNotFound:
-            return set()
-        
-    def get_upstream_nodes(self, ekey, source_node=None, ignore_disabled=True):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        # Select graph
-        if ignore_disabled:
-            graph = self.graph_with_status
-            graph_source_nodes = self.graph_source_nodes_with_status
-        else:
-            graph = self.graph
-            graph_source_nodes = self.graph_source_nodes
-        # Setup
-        gnodes = self.gnode_element_mapping_inverted[ekey]
-        g0 = gnodes[0]
-        result = set()
-        # Search in a path from g0 to selected sources
-        search_set = [source_node] if source_node else graph_source_nodes
-        for source in search_set:
-            try:
-                simple_paths = nx.all_simple_paths(node_graph(graph), g0, source)
-                paths_comb = set(itertools.chain(*simple_paths))
-            except nx.NodeNotFound:
-                continue
-            result = result | paths_comb
-        # If upstream nodes do not include selected gnode, remove gnode from set
-        adj_nodes_g0 = set(graph.adj[g0]) - set(gnodes)
-        if result and not adj_nodes_g0:  # If adj nodes of g0 is null
-            result.remove(g0)
-        return result
+    @property
+    def topology(self):
+        """:class:`NetworkTopology` of the present graph: devices above an
+        element, its source and load side, busbars and zones. A new one is
+        made once the elements or the graph are built again, so its remembered
+        answers never outlive them."""
+        if self._topology is None or not self._topology.is_current():
+            self._topology = NetworkTopology(self)
+        return self._topology
 
-    def get_upstream_element(self, ekey, codes=None, ignore_disabled=True):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        # Select graph
-        if ignore_disabled:
-            graph = self.graph_with_status
-            graph_source_nodes = self.graph_source_nodes_with_status
-        else:
-            graph = self.graph
-            graph_source_nodes = self.graph_source_nodes
-        # Setup
-        gnodes = self.gnode_element_mapping_inverted[ekey]
-        element = self.base_elements[ekey]
-        results = dict()
-        # If source node, return null
-        if element.code in constants.SUPPLY_ELEMENT_CODES:
-            return results
-        # Search in a path from g0 to all sources. Node paths; at each node
-        # pair every element in parallel is looked at (see _first_matches)
-        for source in graph_source_nodes:
-            try:
-                for path in nx.all_simple_paths(node_graph(graph), gnodes[0], source):
-                    for u, v in zip(path, path[1:]):
-                        e_pair = (u, v)
-                        # Case 1 - 1 node load elements; break as cannot be upstream
-                        if set(e_pair) & self.graph_sink_nodes:
-                            break
-                        # Case 2 - 1 node supply elements; no need to check if current element
-                        # Case 3 - 2+ node elements; skip the element's own node pair
-                        elif set(e_pair) & graph_source_nodes or not set(e_pair).issubset(set(gnodes)):
-                            if self._first_matches(graph, u, v, codes, results):
-                                break
-            except nx.NodeNotFound:
-                continue
-        return results
+    def _display_nodes(self, ekey, gnodes):
+        """``{(page, gnode): node element}`` of ``gnodes`` on the page of an
+        element"""
+        keys = [(ekey[0], gnode) for gnode in gnodes]
+        return {key: self.node_elements[key] for key in keys if key in self.node_elements}
 
-    def _first_matches(self, graph, u, v, codes, results):
-        """Add the elements of ``codes`` (all if None) between ``u`` and
-        ``v`` to ``results``. Returns True if the search stops here: every
-        element of the pair matched. Where one in parallel does not match
-        (a closed bypass switch across a breaker), a route continues past
-        it, so the search goes on. This gives the same result as following
-        each parallel element as a path of its own."""
-        data = edge_elements(graph, u, v)
-        matched = 0
-        for item in data:
-            element = self.base_elements[item['key']]
-            if codes is None or element.code in codes:
-                results[item['key']] = element
-                matched += 1
-        return matched == len(data)
+    def get_upstream_node_of_element(self, ekey):
+        """Node elements on the source side of an element"""
+        return self._display_nodes(ekey, self.topology.sides(ekey).source)
 
-    def get_downstream_element(self, ekey, codes=None, ignore_disabled=True):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        # Select graph
-        if ignore_disabled:
-            graph = self.graph_with_status
-            graph_source_nodes = self.graph_source_nodes_with_status
-        else:
-            graph = self.graph
-            graph_source_nodes = self.graph_source_nodes
-        # Setup
-        gnodes = self.gnode_element_mapping_inverted[ekey]
-        element = self.base_elements[ekey]
-        results = dict()
-        # If load node, return null
-        if len(gnodes) == 1 and element.code not in (constants.SUPPLY_ELEMENT_CODES + ('element_busbar',)):
-            return results
-        # Search in sink paths by excluding each path to source
-        for source in graph_source_nodes:
-            # If source element is selected, do not exclude upstream nodes
-            if element.code in constants.SUPPLY_ELEMENT_CODES:
-                upstream_nodes = set()
-                start_gnodes = [gnodes[0]]
-            # If busbar element is selected, do not exclude upstream nodes
-            elif element.code in ('element_busbar',):
-                upstream_nodes = self.get_upstream_nodes(ekey, source_node=source, ignore_disabled=ignore_disabled)
-                if upstream_nodes:
-                    upstream_nodes.remove(gnodes[0])
-                start_gnodes = [gnodes[0]]
-            # Else remove upstream element node from start paths
-            else:
-                upstream_nodes = self.get_upstream_nodes(ekey, source_node=source, ignore_disabled=ignore_disabled)
-                if not upstream_nodes:  # If upstream nodes in null, skip source for calculation
-                    continue
-                # Select start nodes from nodes not in upstream_nodes
-                start_gnodes = [gnode for gnode in gnodes if gnode not in upstream_nodes]
-            for start_gnode in start_gnodes:
-                try:
-                    # Node paths; every element in parallel is looked at
-                    for path in nx.all_simple_paths(node_graph(graph), start_gnode, self.graph_sink_nodes):
-                        # If path shares nodes with upstream skip path
-                        if not(set(path) & upstream_nodes):
-                            for u, v in zip(path, path[1:]):
-                                e_pair = (u, v)
-                                # Case 1 - 1 node source elements; break as cannot be downstream
-                                if set(e_pair) & graph_source_nodes:
-                                    break
-                                # Case 2 - 1 node load elements; no need to check if current element
-                                # Case 3 - 2+ node elements; skip the element's own node pair
-                                elif set(e_pair) & self.graph_sink_nodes or not set(e_pair).issubset(set(gnodes)):
-                                    if self._first_matches(graph, u, v, codes, results):
-                                        break
-                except nx.NodeNotFound:
-                    continue
-        return results
-    
-    def get_downstream_element_of_node(self, gnode, codes=None, ignore_disabled=True):
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        # Select graph
-        if ignore_disabled:
-            graph = self.graph_with_status
-            graph_source_nodes = self.graph_source_nodes_with_status
-        else:
-            graph = self.graph
-            graph_source_nodes = self.graph_source_nodes
-        # Find upstream nodes
-        upstream_nodes = set()
-        for source in graph_source_nodes:
-            try:
-                simple_paths = nx.all_simple_paths(node_graph(graph), gnode, source)
-                paths_comb = set(itertools.chain(*simple_paths))
-            except nx.NodeNotFound:
-                continue
-            upstream_nodes = upstream_nodes | paths_comb
-        upstream_nodes.discard(gnode)
-        # Search for all downstream elements
-        element_keys = self.gnode_element_mapping[gnode]
-        results = dict() 
-        for ekey in element_keys:
-            element_gnodes = set(self.gnode_element_mapping_inverted[ekey])
-            element = self.base_elements[ekey]
-            if not (element_gnodes & upstream_nodes) and element.code not in codes:
-                el_results = self.get_downstream_element(ekey, codes=codes, ignore_disabled=ignore_disabled)
-                results.update(el_results)
-        return results
-
-    def get_upstream_node_of_element(self, ekey, ignore_disabled=True):
-        gnodes = set(self.gnode_element_mapping_inverted[ekey])
-        results = dict()
-        if len(gnodes) == 1:
-            upstream_nodes_element = gnodes
-        else:
-            upstream_nodes = self.get_upstream_nodes(ekey, ignore_disabled=ignore_disabled)
-            upstream_nodes_element = upstream_nodes & gnodes
-        for gnode in upstream_nodes_element:
-            key = (ekey[0], gnode)
-            if key in self.node_elements:
-                results[key] = self.node_elements[key]
-        return results
-
-    def get_downstream_node_of_element(self, ekey, ignore_disabled=True):
-        gnodes = set(self.gnode_element_mapping_inverted[ekey])
-        results = dict()
-        if len(gnodes) == 1:
-            downstream_nodes_element = gnodes
-        else:
-            upstream_nodes = self.get_upstream_nodes(ekey, ignore_disabled=ignore_disabled)
-            upstream_nodes_element = upstream_nodes & gnodes
-            downstream_nodes_element = gnodes - upstream_nodes_element
-        for gnode in downstream_nodes_element:
-            key = (ekey[0], gnode)
-            if key in self.node_elements:
-                results[key] = self.node_elements[key]
-        return results
-
-    def get_upstream_elements(self, ekey, codes, stop_codes=(), ignore_disabled=True):
-        """All elements of ``codes`` on the paths from ``ekey`` to the sources.
-
-        Unlike :meth:`get_upstream_element`, which stops at the nearest match
-        on each path, this keeps walking and collects every match. A path
-        stops at a load or at an element of ``stop_codes`` (for example
-        transformers, to stay inside one voltage level)."""
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        if ignore_disabled:
-            graph, sources = self.graph_with_status, self.graph_source_nodes_with_status
-        else:
-            graph, sources = self.graph, self.graph_source_nodes
-        gnodes = self.element_nodes(ekey)
-        results = dict()
-        if graph is None or not gnodes or gnodes[0] not in graph:
-            return results
-        own_nodes = set(gnodes)
-        for source in sources:
-            try:
-                paths = list(nx.all_simple_paths(node_graph(graph), gnodes[0], source))
-            except nx.NodeNotFound:
-                continue
-            for path in paths:
-                for u, v in zip(path, path[1:]):
-                    # Loads end the path
-                    if {u, v} & self.graph_sink_nodes:
-                        break
-                    # Each element in parallel: stop elements end their route,
-                    # the path goes on while one of them is not a stop element
-                    goes_on = False
-                    for item in edge_elements(graph, u, v):
-                        key = item['key']
-                        element = self.base_elements[key]
-                        if element.code in stop_codes:
-                            continue
-                        goes_on = True
-                        # Skip the edges of the element itself
-                        if key != ekey and not {u, v}.issubset(own_nodes) and element.code in codes:
-                            results[key] = element
-                    if not goes_on:
-                        break
-        return results
-
-    def get_check_nodes(self, ekey):
-        """Nodes whose fault current is used to check the protection of a
-        line or load (sorted gnodes).
-
-        A load is checked at its supply node and a line at its far end, as
-        the disconnection rules in ``rulescheck`` do."""
-        if self.base_elements[ekey].code in constants.LOAD_ELEMENT_CODES:
-            keys = self.get_upstream_node_of_element(ekey)
-        else:
-            keys = self.get_downstream_node_of_element(ekey)
-        return sorted(key[1] for key in keys)
+    def get_downstream_node_of_element(self, ekey):
+        """Node elements on the load side of an element"""
+        return self._display_nodes(ekey, self.topology.sides(ekey).load)
 
     # Element and node queries
 
     def element_nodes(self, ekey):
         """Global nodes of an element in port order ([] if it has none)"""
         return self.gnode_element_mapping_inverted.get(ekey, [])
-
-    def busbars_by_node(self):
-        """``{gnode: [busbar ekey, ...]}``, the keys sorted"""
-        results = dict()
-        for ekey, element in sorted(self.base_elements.items()):
-            gnodes = self.element_nodes(ekey)
-            if element.code == 'element_busbar' and gnodes:
-                results.setdefault(gnodes[0], []).append(ekey)
-        return results
 
     def element_in_service(self, ekey):
         """False for a line or source switched out (*In service* off) and a
@@ -676,32 +406,6 @@ class NetworkModel:
         ``default_system`` replaces *Default* on grids."""
         from .earthnetworks import build_earth_model
         return build_earth_model(self, default_system)
-
-    def zone_graph(self, ignore_disabled=False, cut_codes=constants.TRAFO_ELEMENT_CODES):
-        """Copy of the network graph with the edges of ``cut_codes`` removed.
-
-        By default the cut is at transformers, so each connected part is one
-        voltage level. Every global node is kept, also unconnected ones.
-        Returns None before the graph is built."""
-        graph = self.graph_with_status if ignore_disabled else self.graph
-        if graph is None:
-            return None
-        graph = graph.copy()
-        graph.add_nodes_from(self.global_nodes)
-        # Cut only the edges of those elements: a parallel element keeps its own
-        graph.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(keys=True, data=True)
-                                 if data.get('code') in cut_codes])
-        return graph
-
-    def zones(self, ignore_disabled=False, cut_codes=constants.TRAFO_ELEMENT_CODES):
-        """Connected parts of :meth:`zone_graph` as node sets, sorted by their
-        lowest node. They include the graph's terminal nodes of sources and
-        loads."""
-        import networkx as nx  # lazy: keeps networkx off the backend start path
-        graph = self.zone_graph(ignore_disabled, cut_codes)
-        if graph is None:
-            return []
-        return sorted(nx.connected_components(graph), key=min)
 
     # Export results routines
 

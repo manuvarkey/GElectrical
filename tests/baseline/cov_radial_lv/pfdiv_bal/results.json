@@ -609,7 +609,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 8.145 kA: no tripping curve for K4"
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -788,7 +788,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 8.145 kA: no tripping curve for K4"
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,

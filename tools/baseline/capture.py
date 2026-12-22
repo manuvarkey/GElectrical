@@ -378,8 +378,8 @@ def topology(session):
         relations[ekey_str(ekey)] = {
             'code': element.code,
             'node_keys': [keys[g] for g in nm.gnode_element_mapping_inverted[ekey]],
-            'upstream_elements': rel(nm.get_upstream_element, ekey, 'element'),
-            'downstream_elements': rel(nm.get_downstream_element, ekey, 'element'),
+            'upstream_elements': rel(nm.topology.nearest_above, ekey, 'element'),
+            'downstream_elements': rel(nm.topology.nearest_below, ekey, 'element'),
             'upstream_node': rel(nm.get_upstream_node_of_element, ekey, 'node'),
             'downstream_node': rel(nm.get_downstream_node_of_element, ekey, 'node'),
         }

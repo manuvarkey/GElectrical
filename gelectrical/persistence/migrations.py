@@ -500,7 +500,7 @@ def finish_v0_to_v1(project):
         return uid if uid in networks and networks[uid]['r_earth'] > 0 else None
 
     # Step 2: for each source node with busbar electrodes, move them
-    for gnode, ekeys in network.busbars_by_node().items():
+    for gnode, ekeys in network.topology.busbars_by_node().items():
         if gnode not in windings:
             continue
         uids = [busbar_network(ekey) for ekey in ekeys if busbar_network(ekey)]

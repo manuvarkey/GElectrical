@@ -2865,8 +2865,11 @@ Q: [0.0003 | μ: 0.0013 | 0.0026]
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 20 A
 | 7
+| Disconnection time
+| 1.221 s
+| 8
 | Disconnection time from
-| Ik min 0.410 kA: no tripping curve for A2-K1
+| Ik min 0.410 kA, cleared by A2-Q1
 Q1 - Fuse
 | Sl.No.
 | Description
@@ -3260,10 +3263,10 @@ Pc: [0.011 | μ: 0.0179 | 0.0264]
 | TN, distribution circuit, In 80 A: distribution time
 | 20
 | Disconnection time
-| 1.775 s
+| 41.474 s
 | 21
 | Disconnection time from
-| Ik min 12.925 kA, cleared by Q1
+| L-G fault 13.753 kA (0.300 kA at Q1), cleared by Q1
 X1 - Load 3ph
 | Sl.No.
 | Description

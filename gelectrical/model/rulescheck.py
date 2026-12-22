@@ -26,12 +26,13 @@ import logging, math
 
 # local files import
 from ..core import constants
-from ..core.expressions import ExpressionNotAllowed, compile_expression, evaluate
+from ..core.expressions import ExpressionError, ExpressionNotAllowed, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
 from . import selectivity
-from .earthing import device_model
+from .protectionduty import refer
+from .topology import CLEARING
 from .ruleinfo import RuleInfo, group_enabled, rule_message
 # Get logger object
 log = logging.getLogger(__name__)
@@ -85,21 +86,17 @@ def protection_attribute(obj, name):
         return getattr(obj, name)
     raise ExpressionNotAllowed('Protection model attribute %r is not allowed' % name)
 
-def rules_element_attribute(obj, name):
-    """Attribute resolver of :class:`Element` for rule expressions: element
-    variables, plus ``fault_protection_model``, the curve a device uses for
-    earth faults (its earth-fault curve, else its line curve)"""
-    if name == 'fault_protection_model':
-        return device_model(obj)
-    return element_attribute(obj, name)
-
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
-# let-through values (``p``, ADR 0059) and the protection model queries
+# let-through values (``p``, ADR 0059), what a device above sees of the
+# element's faults (``d``, in clearing_device arguments), the protection model queries, and
+# ``refer(current, from_kv, to_kv)`` for a current at another voltage
 RULES_POLICY = FIELD_POLICY.extend(
-    attributes={Element: rules_element_attribute,
+    functions={'refer': refer},
+    attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
+                selectivity.DeviceView: selectivity.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 selectivity.ProtectionView: selectivity.protection_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
@@ -115,6 +112,8 @@ CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line o
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
 DISC_LINE = 'Automatic disconnection time of line < X s'
 DISC_LOAD = 'Automatic disconnection time of load < X s'
+# Heading for elements whose check stopped at a fault in the program
+PROGRAM_ERROR = 'Not checked because of a program error: %s'
 # Electrical rules shown as warnings, not failures
 WARNING_RULES = frozenset({PARTIAL_SELECTIVITY})
 
@@ -125,7 +124,7 @@ def rule_expressions(rules):
         check_expression, (match_codes, match_expression, match_type), *args = rule
         expressions += [check_expression, match_expression]
         for arg in args:
-            if arg[0] in ('self', 'upstream_node', 'downstream_node'):
+            if arg[0] in ('self', 'clearing_device', 'upstream_node', 'downstream_node'):
                 expressions.append(arg[1])
             elif arg[0] in ('upstream', 'downstream'):
                 expressions.append(arg[2])
@@ -151,43 +150,44 @@ electrical_rules = {
 # largest fault in under 0.1 s (ADR 0059): the curve check up to the current
 # where its curve reaches 0.1 s, and below that its let-through I²t at the
 # largest fault against k²S² (Icw² x 1 s for bus trunking)
+# A device beyond a transformer sees only a share of an L-G fault
+# (d.lg_share), so its curve is then also checked shifted right for that fault
+# The rated current of the device is referred to the voltage of the line (C72)
 'Line protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', "
-                    "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], p.lt_curve_i_max*arg2[2]/arg3[1]), "
-                    "scale=arg2[2]/arg3[1]) and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= arg2[1]",
+                    "i_max=arg3[0] if p.lt_i2t is None else min(arg3[0], refer(p.lt_curve_i_max, arg2[2], arg3[1])), "
+                    "scale=refer(1, arg2[2], arg3[1])) "
+                    "and (arg2[3] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', "
+                    "i_max=arg3[2], scale=refer(1, arg2[2], arg3[1])/arg2[3])) "
+                    "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and arg1[1] >= refer(arg2[1], arg2[2], arg3[1])",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log, e.f.max_i_ka * e.f.df * e.f.parallel * 1000'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.f.In, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.f.In, e.r.vn_kv, d.lg_share'),
                     # Fault at the origin of the line: largest current (IEC 60364-4-43 434)
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
+                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
 # In IT zones rules E-17 and E-18 check the disconnection instead (g.second_fault)
-# The fault current is Ik min of the upstream device (p.ik_min_ka, ADR 0059
-# addendum A2): the lowest fault in the circuit it protects, L-L or L-G as
-# the earthing allows. A return conductor connected at the source end only
-# is not joined at the far node: the earth fault of the line is then the
-# fault onto that conductor, where it is lower (ADR 0046).
-# The device's trip current Ia is referred to the circuit's voltage with
-# vn_device/vn_node (a device on the HV side of a transformer sees the LV
-# fault current times vn_node/vn_device, C69)
-DISC_LINE: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < "
-                    "(p.ik_min_ka if g.line_fault_ka is None else min(p.ik_min_ka, g.line_fault_ka))*1000",
+# The fault is Ik min of the upstream device (ADR 0059 addendum A2): the
+# lowest fault in the circuit it protects, L-L or L-G as the earthing allows,
+# or the fault onto a return conductor connected at the source end only,
+# where it is lower (ADR 0046). A device beyond a transformer sees the fault
+# at its own voltage (C69) and through the vector group (C21). Both currents
+# are worked out by ProtectionData.trip_check.
+DISC_LINE: ("arg1[0] < arg1[1]",
                     (constants.LINE_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
-                    ('downstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('self', 'e.r.disc_time_limit')),
+                    ('clearing_device', 'd.trip_a, d.fault_a')),
 # With let-through data and clearing in under 0.1 s (ADR 0059) the
 # let-through I²t is tested against k²S² of the CPE instead of the
 # clearing time
-CPE_MAX: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0] "
+CPE_MAX: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0] "
                     "if p.lt_i2t_pe is None else p.lt_i2t_pe <= arg3**2",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
                     # Maximum earth fault current: fault at the origin of the line
                     ('upstream_node', 'e.r.ikss_ka_1ph_max*1000, e.r.vn_kv'),
                     ('self', 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')),
-CPE_MIN: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0]",
+CPE_MIN: ("arg3 / max(arg1[0].get_time(refer(arg2[0], arg2[1], arg1[1])*arg1[2]))**0.5 > arg2[0]",
                     (constants.LINE_ELEMENT_CODES, 'True', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'd.lg_model, e.r.vn_kv, d.lg_share'),
                     # Minimum earth fault current at the far end: longest clearing time
                     # (IEC 60364-5-54 543.1.2)
                     ('downstream_node', 'e.r.ikss_ka_1ph_min*1000, e.r.vn_kv'),
@@ -210,29 +210,30 @@ CPE_MIN: ("arg3 / max(arg1[0].get_time(arg2[0]*(arg2[1]/arg1[1])))**0.5 > arg2[0
                     ('self', 'e.r.loading_percent_max')),
 # Transformer protection: the HV device must clear before the damage curve
 # for both fault types. A three phase fault is referred by the voltage ratio;
-# for an LV line to earth fault the HV device sees only the
-# earth_fault_factor share (1/sqrt(3) for Dyn), so its curve shifts right
-# by 1/factor (backlog C10).
-'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=arg2[1]/arg1[1]) and "
-                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=arg2[1]/arg1[1]/arg1[2]))",
+# for an LV line to earth fault the HV device sees only a share (d.lg_share,
+# 1/sqrt(3) for Dyn), so its curve shifts right by 1/share (backlog C10).
+'Transformer protection by upstream breaker': ("arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg1[1])) and "
+                    "(not arg3[1] > 0 or arg2[0].contains(arg1[0], curve='upper', direction='right', i_max=arg3[1], scale=refer(1, arg2[1], arg1[1])/arg2[2]))",
                     (['element_transformer'], 'True', 'all'), 
-                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv, e.earth_fault_factor'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
+                    ('self', 'e.damage_model.linestring_upper_log, e.f.vn_lv_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
                     ('downstream_node', 'e.r.ikss_ka_3ph_max*1000, e.r.ikss_ka_1ph_max*1000')),
-'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=arg2[1]/arg1[1])", 
+'Transformer inrush current coordination with upstream breaker': ("arg2[0].contains(arg1[0], curve='lower', direction='left', scale=refer(1, arg2[1], arg1[1]))", 
                     (['element_transformer'], 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log, e.f.vn_lv_kv'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv')),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv')),
 # MOTORS
-'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=arg2[1]/arg3[1])", 
+'Motor protection by upstream breaker': ("arg2[0].contains(arg1, curve='upper', direction='right', i_max=arg3[0], scale=refer(1, arg2[1], arg3[1])) "
+                    "and (arg2[2] >= 1 or not arg3[2] > 0 or arg2[0].contains(arg1, curve='upper', direction='right', "
+                    "i_max=arg3[2], scale=refer(1, arg2[1], arg3[1])/arg2[2]))",
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_upper_log'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv')),
-'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=arg2[1]/arg3)", 
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv, d.lg_share'),
+                    ('upstream_node', 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000, e.r.vn_kv, e.r.ikss_ka_1ph_max*1000')),
+'Motor inrush current coordination with upstream breaker': ("arg2[0].contains(arg1, curve='lower', direction='left', scale=refer(1, arg2[1], arg3))", 
                     (constants.MOTOR_ELEMENT_CODES, 'True', 'all'), 
                     ('self', 'e.damage_model.linestring_lower_log'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.line_protection_model, e.r.vn_kv'),
+                    ('clearing_device', 'e.line_protection_model, e.r.vn_kv'),
                     ('upstream_node', 'e.r.vn_kv')),
 # BREAKERS
 'Breaker short circuit current < Fault level': ("arg1 > arg2", 
@@ -251,12 +252,10 @@ PARTIAL_SELECTIVITY: ("arg1 != 'Partial'",
                     ('self', 'e.r.sel_result')),
 # LOADS
 # Ik min of the upstream device, as for lines (ADR 0059 addendum A2)
-DISC_LOAD: ("max(arg1[0].get_current(arg3))*(arg1[1]/arg2) < p.ik_min_ka*1000",
+DISC_LOAD: ("arg1[0] < arg1[1]",
                     (constants.LOAD_ELEMENT_CODES, 'not g.second_fault', 'all'),
-                    ('upstream', constants.PROTECTION_ELEMENT_CODES, 'e.fault_protection_model, e.r.vn_kv'),
-                    ('upstream_node', 'e.r.vn_kv'),
                     # Per-circuit limit (IEC 60364-4-41 Table 41.1, ADR 0037)
-                    ('self', 'e.r.disc_time_limit')),
+                    ('clearing_device', 'd.trip_a, d.fault_a')),
 'Voltage drop  < X %': ("arg1 <= sr.max_voltage_drop", 
                     (constants.LOAD_ELEMENT_CODES, 'True', 'all'),
                     ('upstream_node', 'e.r.delv_perc_max')),
@@ -337,6 +336,7 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
         <match_criterion>  : ([code1, code2 ...], <bool_expression>, <'all'|'all_ifexist'|'any'|'any_ifexist'>)
         <argn>             : ('self', <expression>)
                                 ('upstream', [code1, code2 ...], <expression>)
+                                ('clearing_device', <expression>)   the devices above that clear a fault
                                 ('downstream', [code1, code2 ...], <expression>)
                                 ('upstream_node', <expression>)
                                 ('downstream_node', <expression>)
@@ -360,10 +360,12 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
 
     def eval_(expression_, dict_file):
         """Fail safe evaluation: ``None`` when evaluation fails (missing
-        upstream data, results not available ...)"""
+        upstream data, results not available ...). Those arrive as
+        ``ExpressionError``. Any other exception is a fault in the program
+        and is passed on (see the loop at the end)."""
         try:
             return evaluate(expression_, dict_file, RULES_POLICY)
-        except Exception:
+        except ExpressionError:
             return None
 
     results_dict_pass = dict()
@@ -380,112 +382,124 @@ def rules_check(network, sim_settings, rules_settings, rules, earthing=None):
     protection_data = (getattr(network, 'protection_data', None)
                        or selectivity.ProtectionData.from_node_elements(network))
 
-    for eid, element in network.base_elements.items():
+    def check_rule(rule, eid, element, g, p):
+        """Result of one rule for one element: True (passed), False (failed)
+        or None where the rule does not apply"""
         cur_element_var = Element(element)
+        failure_flag = False  # Tracks rule failure
+        run_evaluation = True  # Tracks if <check_expression> evalation can be run
+        check_expression, (match_codes, match_expression, match_type), *args = rule
+
+        # Check if match_criterion satisfied
+        if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
+            args_eval = []
+
+            # Fill arguments from rule
+            for arg in args:
+                if arg[0] == 'self':
+                    expr = arg[1]
+                    args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
+
+                elif arg[0] in ('upstream', 'downstream', 'clearing_device', 'upstream_node', 'downstream_node'):
+                    if arg[0] == 'upstream':
+                        codes = arg[1]
+                        expr = arg[2]
+                        arg_element_dict = network.topology.nearest_above(eid, tuple(codes))
+                    elif arg[0] == 'downstream':
+                        codes = arg[1]
+                        expr = arg[2]
+                        arg_element_dict = network.topology.nearest_below(eid, tuple(codes))
+                    elif arg[0] == 'clearing_device':
+                        # The devices above that clear a fault here
+                        expr = arg[1]
+                        arg_element_dict = network.topology.devices_above(eid, CLEARING)
+                    elif arg[0] == 'upstream_node':
+                        expr = arg[1]
+                        arg_element_dict = network.get_upstream_node_of_element(eid)
+                    elif arg[0] == 'downstream_node':
+                        expr = arg[1]
+                        arg_element_dict = network.get_downstream_node_of_element(eid)
+                    if arg_element_dict:
+                        args_eval_sub = []
+                        for arg_key, arg_element in arg_element_dict.items():
+                            e = Element(arg_element)
+                            variables = {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}
+                            if arg[0] == 'clearing_device':
+                                variables['d'] = selectivity.DeviceView(protection_data, eid, arg_key)
+                            args_eval_sub.append(eval_(expr, variables))
+                        args_eval.append(args_eval_sub)
+                    else:
+                        if match_type in ('all', 'any'):
+                            failure_flag = True
+                        run_evaluation = False
+                        break
+
+                elif arg[0] == 'constant':
+                    const = arg[1]
+                    args_eval.append([const])
+
+                elif arg[0] in ('match'):
+                    codes = arg[1]
+                    cond_expr = arg[2]
+                    expr = arg[3]
+                    arg_element_dict = dict()
+                    for eid_sub, element_sub in network.base_elements.items():
+                        sub_element_var = Element(element_sub)
+                        if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
+                            arg_element_dict[eid_sub] = sub_element_var
+                    if arg_element_dict:
+                        args_eval_sub = []
+                        for arg_element in arg_element_dict.values():
+                            args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g,'p':p}))
+                        args_eval.append(args_eval_sub)
+                    else:
+                        if match_type in ('all', 'any'):
+                            failure_flag = True
+                        run_evaluation = False
+                        break
+
+            # Run evaluation of check expression
+            if run_evaluation:
+                # Setup argument pairs for evaluation
+                args_eval_pair = []
+                for arg1 in  args_eval[0]:
+                    if len(args) == 3:
+                        for arg2 in  args_eval[1]:
+                            for arg3 in  args_eval[2]:
+                                args_eval_pair.append((arg1, arg2, arg3))
+                    elif len(args) == 2:
+                        for arg2 in  args_eval[1]:
+                            args_eval_pair.append((arg1, arg2, 0))
+                    else:
+                        args_eval_pair.append((arg1, 0, 0))
+                # Evaluate argument pairs
+                for (arg1, arg2, arg3) in args_eval_pair:
+                    if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g, 'p':p}):
+                        if match_type in ('any', 'any_ifexist'):
+                            break
+                    else:
+                        if match_type in ('all', 'all_ifexist'):
+                            failure_flag = True
+                            break
+            return not failure_flag
+        return None
+
+    for eid, element in network.base_elements.items():
         g = earthing_data.view(eid)
         p = protection_data.view(eid)
-
-        # Evaluate each rule for selected element
         for rule_caption, rule in rules.items():
-            failure_flag = False  # Tracks rule failure
-            run_evaluation = True  # Tracks if <check_expression> evalation can be run
-            check_expression, (match_codes, match_expression, match_type), *args = rule
-            
-            # Check if match_criterion satisfied
-            if element.code in match_codes and eval_(match_expression, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-                args_eval = []
-
-                # Fill arguments from rule
-                for arg in args:
-                    if arg[0] == 'self':
-                        expr = arg[1]
-                        args_eval.append([eval_(expr, {'e':cur_element_var,'sr':sr,'ss':ss,'g':g,'p':p})])
-
-                    elif arg[0] in ('upstream', 'downstream', 'upstream_node', 'downstream_node'):
-                        if arg[0] == 'upstream':
-                            codes = arg[1]
-                            expr = arg[2]
-                            arg_element_dict = network.get_upstream_element(eid, codes)
-                        elif arg[0] == 'downstream':
-                            codes = arg[1]
-                            expr = arg[2]
-                            arg_element_dict = network.get_downstream_element(eid, codes)
-                        elif arg[0] == 'upstream_node':
-                            expr = arg[1]
-                            arg_element_dict = network.get_upstream_node_of_element(eid)
-                        elif arg[0] == 'downstream_node':
-                            expr = arg[1]
-                            arg_element_dict = network.get_downstream_node_of_element(eid)
-                        if arg_element_dict:
-                            args_eval_sub = []
-                            for arg_element in arg_element_dict.values():
-                                e = Element(arg_element)
-                                args_eval_sub.append(eval_(expr, {'e':e,'sr':sr,'ss':ss,'g':g,'p':p}))
-                            args_eval.append(args_eval_sub)
-                        else:
-                            if match_type in ('all', 'any'):
-                                failure_flag = True
-                            run_evaluation = False
-                            break
-
-                    elif arg[0] == 'constant':
-                        const = arg[1]
-                        args_eval.append([const])
-
-                    elif arg[0] in ('match'):
-                        codes = arg[1]
-                        cond_expr = arg[2]
-                        expr = arg[3]
-                        arg_element_dict = dict()
-                        for eid_sub, element_sub in network.base_elements.items():
-                            sub_element_var = Element(element_sub)
-                            if element_sub.code in codes and eval_(cond_expr, {'e':sub_element_var,'sr':sr,'ss':ss,'g':g,'p':p}):
-                                arg_element_dict[eid_sub] = sub_element_var
-                        if arg_element_dict:
-                            args_eval_sub = []
-                            for arg_element in arg_element_dict.values():
-                                args_eval_sub.append(eval_(expr, {'e':arg_element,'sr':sr,'ss':ss,'g':g,'p':p}))
-                            args_eval.append(args_eval_sub)
-                        else:
-                            if match_type in ('all', 'any'):
-                                failure_flag = True
-                            run_evaluation = False
-                            break
-
-                # Run evaluation of check expression
-                if run_evaluation:
-                    # Setup argument pairs for evaluation
-                    args_eval_pair = []
-                    for arg1 in  args_eval[0]:
-                        if len(args) == 3:
-                            for arg2 in  args_eval[1]:
-                                for arg3 in  args_eval[2]:
-                                    args_eval_pair.append((arg1, arg2, arg3))
-                        elif len(args) == 2:
-                            for arg2 in  args_eval[1]:
-                                args_eval_pair.append((arg1, arg2, 0))
-                        else:
-                            args_eval_pair.append((arg1, 0, 0))
-                    # Evaluate argument pairs
-                    for (arg1, arg2, arg3) in args_eval_pair:
-                        if eval_(check_expression, {'arg1':arg1, 'arg2':arg2, 'arg3':arg3, 'sr':sr, 'ss':ss, 'g':g, 'p':p}):
-                            if match_type in ('any', 'any_ifexist'):
-                                break
-                        else:
-                            if match_type in ('all', 'all_ifexist'):
-                                failure_flag = True
-                                break
-
-                # If failure add to result
-                if failure_flag:
-                    if rule_caption not in results_dict_fail:
-                        results_dict_fail[rule_caption] = set()
-                    results_dict_fail[rule_caption].add(eid)
-                else:
-                    if rule_caption not in results_dict_pass:
-                        results_dict_pass[rule_caption] = set()
-                    results_dict_pass[rule_caption].add(eid)
-
+            try:
+                passed = check_rule(rule, eid, element, g, p)
+            except Exception:
+                # A fault in the program, not missing data. The element is
+                # listed under a heading of its own, so that the check can
+                # neither go missing nor look like a real result.
+                log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
+                results_dict_fail.setdefault(PROGRAM_ERROR % rule_caption, set()).add(eid)
+                continue
+            if passed is not None:
+                results = results_dict_pass if passed else results_dict_fail
+                results.setdefault(rule_caption, set()).add(eid)
 
     return results_dict_pass, results_dict_fail
 
