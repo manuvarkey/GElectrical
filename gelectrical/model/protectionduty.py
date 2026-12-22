@@ -193,6 +193,12 @@ class NodeFaults:
         return ip/(math.sqrt(2)*ik) if ip and ik else None
 
 
+def node_faults(node_results, gnodes):
+    """:class:`NodeFaults` of each of the nodes ``gnodes``, from
+    ``node_results`` (``{gnode: result fields}``)"""
+    return [NodeFaults(node_results.get(gnode)) for gnode in gnodes]
+
+
 def carried_to(topology, fault, gnodes, device_key):
     """``fault`` at the nodes ``gnodes`` as it flows at a device, through the
     transformers between them. If there are several ways to the device, the

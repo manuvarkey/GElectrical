@@ -202,7 +202,7 @@ def selectivity_table(project):
         # Prospective (non-limiting) values at Ik max, for reference (ADR 0059
         # addendum A1): peak n x sqrt 2 x Ik, I2t = Ik2 x 0.01 s
         ik_ka = result.ik_max_a/1000
-        ik_min = data.ik_min(ekey)
+        ik_min = data.fault_zones.ik_min(ekey)
         rows.append((element.fields['ref']['value'], upstream.fields['ref']['value'] if upstream else '-',
                      '%.2f' % ik_ka, '-' if ik_min is None else '%.2f' % ik_min,
                      '%.2f' % prospective_peak_ka(ik_ka), '{:,.0f}'.format(prospective_i2t(ik_ka)),

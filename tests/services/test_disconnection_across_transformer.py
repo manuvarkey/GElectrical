@@ -44,14 +44,14 @@ def multisheet():
 def test_hv_device_referred_to_the_lv_circuit(multisheet):
     from gelectrical.core import constants
     from gelectrical.model import rulescheck
-    from gelectrical.model.protectionduty import device_model
+    from gelectrical.model.protectionduty import device_model, node_faults
     network, refs, messages = multisheet
     load = network.base_elements[refs['X1']]
     devices = network.topology.nearest_above(refs['X1'], constants.PROTECTION_ELEMENT_CODES)
     (device,) = devices.values()
     vn_device = device.res_fields['vn_kv']['value']
     vn_node = max(model_node.vn_kv for model_node in
-                  network.project.analysis.protection._nodes(network.element_nodes(refs['X1'])))
+                  node_faults(network.project.analysis.protection.node_results, network.element_nodes(refs['X1'])))
     assert vn_device > 1 > vn_node
     # Ia at the 0.4 s limit, referred to 0.415 kV, is far above Ik min
     limit = load.res_fields['disc_time_limit']['value']

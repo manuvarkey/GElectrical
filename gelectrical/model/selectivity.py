@@ -42,8 +42,9 @@ from typing import Optional
 from ..core import constants
 from ..core.expressions import ExpressionError
 from ..core.fields import get_field_dict
-from .protectionduty import (CLEARED, LINE_EARTH, LINE_LINE, NO_CURVE, NO_TRIP_TIME, FaultCurrent, NodeFaults,
-                             carried_to, clearing_time, device_model, fault_of, largest, refer, result_value)
+from .faultzones import FaultZones
+from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, NO_TRIP_TIME, FaultCurrent, carried_to, clearing_time,
+                             device_model, fault_of, largest, node_faults, refer, result_value)
 from .shortcircuitdata import NOTE_DERIVED_PREARC, device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
@@ -94,13 +95,6 @@ TOOLTIP_DISC_TIME_FROM = 'Which fault current and which protective device give t
 TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
                   ' protection device: line to line or line to earth, whichever can occur with the earthing,'
                   ' minimum case.')
-
-# Neutral earthing of a source that makes an MV system high impedance
-# earthed (addendum A2): its L-G faults are left out of Ik min
-HIGH_IMPEDANCE_NEUTRALS = (constants.NEUTRAL_IMPEDANCE, constants.NEUTRAL_ISOLATED)
-# Earthing systems whose Ik min is the L-L fault alone
-LL_ONLY_SYSTEMS = ('IT',)
-
 
 @dataclass
 class Device:
@@ -310,6 +304,7 @@ class ProtectionData:
         self.it_faults = it_faults
         self.node_results = node_results or {}
         self.cache = dict()
+        self.fault_zones = FaultZones(network, self.node_results, earthing)
 
     @classmethod
     def from_node_elements(cls, network, earthing=None, it_faults=None):
@@ -321,13 +316,6 @@ class ProtectionData:
         return cls(network, node_results, earthing, it_faults)
 
     # Step 1: the nodes and devices of an element
-
-    def _node(self, gnode):
-        """:class:`NodeFaults` of a node"""
-        return NodeFaults(self.node_results.get(gnode))
-
-    def _nodes(self, gnodes):
-        return [self._node(gnode) for gnode in gnodes]
 
     @property
     def topology(self):
@@ -370,7 +358,7 @@ class ProtectionData:
         element = self.network.base_elements[ekey]
         # Step 1: Ik max at the terminals of the device, as three phase and
         # L-G parts (they are referred differently across a transformer)
-        terminals = self._nodes(set(self.network.element_nodes(ekey)))
+        terminals = node_faults(self.node_results, set(self.network.element_nodes(ekey)))
         ik3 = largest(node.ik3_max for node in terminals)
         ik1 = largest(node.ik1_max for node in terminals)
         kappa = largest(node.kappa for node in terminals)
@@ -422,7 +410,7 @@ class ProtectionData:
         if len(devices) != 1:
             return None
         device = devices[0]
-        up_nodes = self._nodes(self.topology.sides(ekey).source)
+        up_nodes = node_faults(self.node_results, self.topology.sides(ekey).source)
         vn_line = largest(node.vn_kv for node in up_nodes)
         vn_device = result_value(device.res_fields, 'vn_kv')
         # Let-through is not referred across a transformer
@@ -472,120 +460,6 @@ class ProtectionData:
                 out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
         return out if len(out) > 1 else None
 
-    # Step 4: Ik max and Ik min of each protection device (addendum A2)
-
-    def ik_max(self, ekey):
-        """Ik max (kA) of a protection device: the largest three phase or L-G
-        maximum fault at its terminals, or None"""
-        terminals = self._nodes(set(self.network.element_nodes(ekey)))
-        return largest(value for node in terminals for value in (node.ik3_max, node.ik1_max))
-
-    def _zone_of(self):
-        """``{gnode: frozenset of the nodes of its zone}``. The network is
-        cut at every protection device with a trip curve and at every
-        transformer; each connected part is the zone of the device above
-        it."""
-        if 'zones' not in self.cache:
-            net = self.network
-            cut = frozenset(ekey for ekey, element in net.base_elements.items()
-                            if element.code in constants.PROTECTION_ELEMENT_CODES
-                            and getattr(element, 'line_protection_model', None) is not None)
-            zone_of = {node: zone for zone in self.topology.zones(cut_keys=cut) for node in zone}
-            self.cache['zones'] = zone_of
-        return self.cache['zones']
-
-    def _three_wire_nodes(self):
-        """Far-end nodes of cables with neither a protective conductor nor a
-        neutral (3-wire feeders): no L-G fault there"""
-        if 'three_wire' not in self.cache:
-            nodes = set()
-            for ekey, element in self.network.base_elements.items():
-                fields = element.fields
-                if (element.code == 'element_line_cable' and fields.get('cpe', {}).get('value') == 'None'
-                        and not fields.get('neutral_xsec', {}).get('value')):
-                    nodes |= self.topology.sides(ekey).load
-            self.cache['three_wire'] = nodes
-        return self.cache['three_wire']
-
-    def _source_neutral(self, anchor):
-        """Neutral earthing of the source winding of an earthing anchor"""
-        net = self.network
-        element = net.base_elements.get(anchor.ekey)
-        if element is None:
-            return None
-        suffix = ''
-        if element.code == 'element_transformer3w':
-            gnodes = net.element_nodes(anchor.ekey)
-            suffix = '_mv' if len(gnodes) == 3 and anchor.node == gnodes[1] else '_lv'
-        return element.fields.get('neutral_earthing' + suffix, {}).get('value')
-
-    def _ll_only(self, gnode):
-        """True where only the L-L fault counts for Ik min: IT, a 3-wire
-        feeder, or MV whose sources all have a high-impedance (impedance or
-        isolated) neutral"""
-        earthing = self.earthing
-        if earthing is not None and earthing.node_system.get(gnode) in LL_ONLY_SYSTEMS:
-            return True
-        if gnode in self._three_wire_nodes():
-            return True
-        vn_kv = self._node(gnode).vn_kv
-        if earthing is not None and vn_kv and vn_kv > constants.LV_LIMIT_KV and gnode in earthing.node_zone:
-            anchors = earthing.zones[earthing.node_zone[gnode]]['anchors']
-            neutrals = [self._source_neutral(anchor) for anchor in anchors]
-            neutrals = [n for n in neutrals if n is not None]
-            return bool(neutrals) and all(n in HIGH_IMPEDANCE_NEUTRALS for n in neutrals)
-        return False
-
-    def _line_fault_nodes(self):
-        """``{gnode: kA}``: far nodes of lines whose return conductor is
-        joined at the source end only, with the minimum fault onto that
-        conductor (ADR 0046). It replaces the node's L-G fault there."""
-        if 'line_faults' not in self.cache:
-            earthing = self.earthing
-            found = dict()
-            for ekey, (_i_max, i_min) in (getattr(earthing, 'line_faults', None) or {}).items():
-                if ekey in self.network.base_elements and i_min is not None:
-                    for gnode in self.topology.sides(ekey).load:
-                        found[gnode] = min(i_min, found.get(gnode, i_min))
-            self.cache['line_faults'] = found
-        return self.cache['line_faults']
-
-    def node_min_faults(self, gnode):
-        """``{phases: kA}``: the lowest fault of each type that can occur at
-        a node with its earthing: L-L, and L-G where an L-G fault counts (at
-        the far end of a line with a return conductor joined at the source
-        end only, the fault onto that conductor). A 0 is kept: an L-G fault
-        with no return path is not cleared. A missing result (a node without
-        a source) is left out."""
-        node = self._node(gnode)
-        values = {LINE_LINE: node.ik2_min}
-        if not self._ll_only(gnode):
-            line_faults = self._line_fault_nodes()
-            values[LINE_EARTH] = line_faults[gnode] if gnode in line_faults else node.ik1_min
-        return {phases: v for phases, v in values.items() if v is not None and v >= 0}
-
-    def node_ik_min(self, gnode):
-        """Lowest fault (kA) at a node (:meth:`node_min_faults`), or None"""
-        return min(self.node_min_faults(gnode).values(), default=None)
-
-    def ik_min(self, ekey):
-        """Ik min (kA) of a protection device: the lowest fault in its zone,
-        from its downstream terminals to the far ends or the next protection
-        device. None without results."""
-        key = ('ikmin', ekey)
-        if key not in self.cache:
-            zone_of = self._zone_of()
-            down_nodes = self.topology.sides(ekey).load
-            # A device fed from both sides (no downstream side found): the
-            # zones on all its terminals
-            nodes = set()
-            for gnode in down_nodes or set(self.network.element_nodes(ekey)):
-                nodes |= zone_of.get(gnode, {gnode})
-            values = [self.node_ik_min(gnode) for gnode in nodes]
-            values = [v for v in values if v is not None]
-            self.cache[key] = min(values) if values else None
-        return self.cache[key]
-
     def disconnection_faults(self, ekey):
         """``{device ekey: [FaultCurrent, ...]}``: the faults that each
         upstream device must clear in time for a line or load, as they flow
@@ -606,10 +480,10 @@ class ProtectionData:
             nodes = self.topology.sides(ekey).load
         else:
             nodes = set(self.network.element_nodes(ekey))
-        vn_kv = largest(node.vn_kv for node in self._nodes(nodes))
+        vn_kv = largest(node.vn_kv for node in node_faults(self.node_results, nodes))
         own = dict()
         for gnode in nodes:
-            for phases, i_ka in self.node_min_faults(gnode).items():
+            for phases, i_ka in self.fault_zones.node_min_faults(gnode).items():
                 own[phases] = min(i_ka, own.get(phases, i_ka))
         # No fault result here (no source): the check cannot be made
         if not own:
@@ -631,7 +505,7 @@ class ProtectionData:
                 same_circuit.append(dkey)
         # Step 3: the devices of the same circuit, all for the lowest Ik min
         if same_circuit:
-            values = [self.ik_min(dkey) for dkey in same_circuit]
+            values = [self.fault_zones.ik_min(dkey) for dkey in same_circuit]
             if None in values:
                 return {}
             if onto_conductor is not None:
@@ -702,7 +576,7 @@ class ProtectionData:
         elements"""
         for ekey, element in self.network.base_elements.items():
             if element.code in constants.PROTECTION_ELEMENT_CODES:
-                ik_max, ik_min = self.ik_max(ekey), self.ik_min(ekey)
+                ik_max, ik_min = self.fault_zones.ik_max(ekey), self.fault_zones.ik_min(ekey)
                 if ik_max is not None:
                     element.res_fields['ik_max_ka'] = get_field_dict(
                         'float', 'Ik max', 'kA', ik_max, decimal=2, tooltip=TOOLTIP_IK_MAX)

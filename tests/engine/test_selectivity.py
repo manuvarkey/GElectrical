@@ -15,7 +15,8 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.protectionduty import largest
+from gelectrical.model.faultzones import FaultZones
+from gelectrical.model.protectionduty import largest, node_faults
 from gelectrical.model.selectivity import Device, ProtectionData, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
@@ -820,9 +821,8 @@ def test_let_through_is_limited_to_the_prospective_values():
 def test_kappa_of_the_node_result():
     # kappa = ip / (sqrt 2 x I"k3): the nodes of _radial_mcbs have ip = 2 x Ik
     net, k, nodes = _radial_mcbs()
-    data = ProtectionData(net.model, nodes)
-    assert largest(node.kappa for node in data._nodes({4, 5})) == pytest.approx(2/math.sqrt(2))
-    assert largest(node.kappa for node in data._nodes({99})) is None
+    assert largest(node.kappa for node in node_faults(nodes, {4, 5})) == pytest.approx(2/math.sqrt(2))
+    assert largest(node.kappa for node in node_faults(nodes, {99})) is None
     # Above Ii the prospective peak is above sqrt 2 x Ii (kappa >= 1), so the
     # limit never moves Is of the peak method: only a cut-off chart does
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'ipk': [[1, 2.5], [10, 25]]}]), 16, 0.415)
@@ -973,6 +973,7 @@ class _Earthing:
         self.zones = zones or []
         self.node_zone = node_zone or {}
         self.frequency_hz = 50
+        self.line_faults = {}
 
 
 def _zone_network(node_values=None):
@@ -990,14 +991,14 @@ def _zone_network(node_values=None):
 
 def test_ik_max_and_ik_min_of_each_device():
     net, k, nodes = _zone_network()
-    data = ProtectionData(net.model, nodes)
+    data = FaultZones(net.model, nodes)
     # Q2 (nodes 4, 5): Ik max 6 kA; its zone is W2 and X1 (nodes 5, 6), the
     # lowest fault the L-G fault at node 6: 0.5 x 2 = 1.0 kA
     assert data.ik_max(k['Q2']) == pytest.approx(6)
     assert data.ik_min(k['Q2']) == pytest.approx(1.0)
     # Q1's zone ends at Q2: nodes 3 and 4, lowest 0.5 x 6 = 3.0 kA
     assert data.ik_min(k['Q1']) == pytest.approx(3.0)
-    data.write_results()
+    ProtectionData(net.model, nodes).write_results()
     res = net.model.base_elements[k['Q2']].res_fields
     assert res['ik_max_ka']['value'] == pytest.approx(6) and res['ik_min_ka']['value'] == pytest.approx(1.0)
     assert res['ik_max_ka']['tooltip'] and res['ik_min_ka']['tooltip'] != res['ik_max_ka']['tooltip']
@@ -1006,10 +1007,10 @@ def test_ik_max_and_ik_min_of_each_device():
 def test_ik_min_is_line_to_line_in_it_systems():
     net, k, nodes = _zone_network()
     earthing = _Earthing({5: 'IT', 6: 'IT'})
-    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(0.78*2)
     # TN and TT: the lower of L-L and L-G
     earthing = _Earthing({5: 'TT', 6: 'TT'})
-    assert ProtectionData(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(1.0)
+    assert FaultZones(net.model, nodes, earthing).ik_min(k['Q2']) == pytest.approx(1.0)
 
 
 def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
@@ -1017,7 +1018,7 @@ def test_ik_min_is_line_to_line_after_a_3_wire_feeder():
     w2 = net.model.base_elements[k['W2']]
     w2.fields['cpe']['value'] = 'None'
     w2.fields['neutral_xsec']['value'] = 0
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
 
 
 @pytest.mark.parametrize('neutral, ll_only', [('Impedance', True), ('Isolated', True), ('Solid', False)])
@@ -1027,7 +1028,7 @@ def test_ik_min_on_mv_with_high_impedance_earthing(neutral, ll_only):
     net.model.base_elements[k['T1']].fields['neutral_earthing']['value'] = neutral
     zone = {'anchors': [Anchor(2, k['T1'], 'TN-S')]}
     earthing = _Earthing({5: 'TN-S', 6: 'TN-S'}, [zone], {5: 0, 6: 0})
-    value = ProtectionData(net.model, nodes, earthing).ik_min(k['Q2'])
+    value = FaultZones(net.model, nodes, earthing).ik_min(k['Q2'])
     assert value == pytest.approx(0.78*2 if ll_only else 1.0)
 
 
@@ -1036,7 +1037,7 @@ def test_disconnection_check_reads_ik_min_of_the_upstream_device():
     data = ProtectionData(net.model, nodes)
     for ref in ('W2', 'X1'):
         ((fault,),) = data.disconnection_faults(k[ref]).values()
-        assert fault.i_ka == pytest.approx(data.ik_min(k['Q2'])) == pytest.approx(1.0)
+        assert fault.i_ka == pytest.approx(FaultZones(net.model, nodes).ik_min(k['Q2'])) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])
@@ -1056,6 +1057,6 @@ def test_ik_min_keeps_a_zero_line_to_earth_fault():
     # No earth return path at node 6: the L-G fault current is 0 and the
     # fault is not cleared, so Ik min is 0 (a missing result is left out)
     net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': 0.0}})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == 0
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == 0
     net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': float('nan')}})
-    assert ProtectionData(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
+    assert FaultZones(net.model, nodes).ik_min(k['Q2']) == pytest.approx(0.78*2)
