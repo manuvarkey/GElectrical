@@ -4200,3 +4200,21 @@ every other file are unchanged. Afterwards `test_baseline.py`,
   of `test_analysis_reports.py` (12), engine pipeline, import and security tests
   (49), e2e of the results overlay and the analysis (9). Not run again: the
   other engine and service tests and the baseline, as only the two graph pages changed.
+
+### Network graph pages from templates (ADR 0069), 2026-12-23
+
+- Both graph pages of 11 test projects and `sample.gepro`, and three made-up earth
+  diagrams, compared before and after: drawings, legends, connection checks and
+  tables are the same, and 48 screenshots in Chromium are equal to the pixel.
+  Tooltips have more rows (up to 201 per page) and no changed value. Not
+  compared: `cov_xward`, which stops in the load flow with these settings.
+- `tests/engine`: 1113 passed, 24 xfailed. `tests/services`: 325 passed, 16
+  skipped. Baseline and baseline wording: 76 passed; no value moves.
+- `npm run check`: every part passed. The EngineeringUI tests (278) ran with the
+  installed Chromium in place of the pinned headless shell, and the build was run
+  on its own after them.
+- e2e, also with the installed Chromium: `analysis.spec.ts` (7) and the new
+  `network-graphs.spec.ts` (1) passed.
+
+Not run: the other e2e tests, `npm run build-storybook`, sidecar build, `cargo
+check`, the desktop app by hand.
