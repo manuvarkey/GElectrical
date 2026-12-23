@@ -148,7 +148,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W2, W1, W3",
+   "L-03 Line loss % < 3 %\nElements: W2, W1, W3",
    [
     [
      "element",
@@ -258,7 +258,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W1, W3",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W1, W3",
    [
     [
      "element",
@@ -280,7 +280,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: M3, X2, X1",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: M3, X2, X1",
    [
     [
      "element",
@@ -302,7 +302,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: M3, X2, X1",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: M3, X2, X1",
    [
     [
      "element",

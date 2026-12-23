@@ -136,7 +136,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W7, W6",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W7, W6",
     "type": "warning"
    },
    [
@@ -161,7 +161,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X4, X5, X6",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X4, X5, X6",
     "type": "warning"
    },
    [
@@ -294,7 +294,7 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X6",
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X6",
     "type": "warning"
    },
    [
@@ -718,7 +718,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W5, W2, W1, W3, W4, W6, W7",
+   "L-03 Line loss % < 3 %\nElements: W5, W2, W1, W3, W4, W6, W7",
    [
     [
      "element",
@@ -860,7 +860,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W1, W3",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W1, W3",
    [
     [
      "element",
@@ -882,7 +882,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X1, X2",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X1, X2",
    [
     [
      "element",
@@ -936,7 +936,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X4, X1, X5, X2, X3",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X4, X1, X5, X2, X3",
    [
     [
      "element",

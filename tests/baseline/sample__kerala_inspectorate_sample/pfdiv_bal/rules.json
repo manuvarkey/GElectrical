@@ -123,7 +123,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W3, W2",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W3, W2",
     "type": "warning"
    },
    [
@@ -317,7 +317,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W1, W3, W2",
+   "L-03 Line loss % < 3 %\nElements: W1, W3, W2",
    [
     [
      "element",

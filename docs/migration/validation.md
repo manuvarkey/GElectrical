@@ -4358,3 +4358,16 @@ Not run: frontend checks and e2e (no frontend change), sidecar, Windows.
 
 Not run: EngineeringUI Vitest and `npm run build-storybook` (no EngineeringUI
 change), `cargo check`, sidecar build and smoke test, Windows.
+
+### Baseline update and bill of quantities column widths (ADR 0071), 2026-12-23
+
+- Baseline update approved by the owner: `rules.json` (90 files), `model.json`
+  (21), `d8.json` (21) and `report.txt` (13), taken from a capture. `model.json`
+  loses only the page *Reports*.
+- Bill of quantities: common columns have the same width in every table, and the
+  device rows no longer wrap. Pages of `sample.gepro` looked at.
+- `pytest tests` in parts, with a new capture: 1526 passed, 17 skipped, 24 xfailed,
+  none failed.
+
+Not run: frontend checks and e2e (no frontend change since the entry above),
+`cargo check`, sidecar, Windows.

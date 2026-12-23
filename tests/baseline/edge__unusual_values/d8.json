@@ -136,13 +136,14 @@
  "counts": {
   "added": 65,
   "changed": 13,
-  "removed": 5
+  "removed": 6
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_l",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/data/curve_u",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/i_e",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/dcurve/value/parameters/t_sc",
-  "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_grid"
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_grid",
+  "/proj_fields/Reports"
  ]
 }

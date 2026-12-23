@@ -155,7 +155,7 @@
  "counts": {
   "added": 59,
   "changed": 18,
-  "removed": 6
+  "removed": 7
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_grid",
@@ -163,6 +163,7 @@
   "/pages/proj_drawing_page_2.json/1/elements/2/fields/r_grid",
   "/pages/proj_drawing_page_3.json/1/elements/2/fields/r_grid",
   "/pages/proj_drawing_page_4.json/1/elements/2/fields/r_grid",
-  "/pages/proj_drawing_page_5.json/1/elements/2/fields/r_grid"
+  "/pages/proj_drawing_page_5.json/1/elements/2/fields/r_grid",
+  "/proj_fields/Reports"
  ]
 }

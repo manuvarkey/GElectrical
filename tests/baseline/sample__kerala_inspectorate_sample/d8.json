@@ -13,7 +13,7 @@
  "counts": {
   "added": 8,
   "changed": 0,
-  "removed": 12
+  "removed": 13
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/0/uid",
@@ -27,6 +27,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/8/uid",
   "/pages/proj_drawing_page_0.json/1/elements/9/uid",
   "/pages/proj_drawing_page_0.json/1/elements/10/uid",
-  "/pages/proj_drawing_page_0.json/1/uid"
+  "/pages/proj_drawing_page_0.json/1/uid",
+  "/proj_fields/Reports"
  ]
 }

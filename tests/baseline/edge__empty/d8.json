@@ -13,7 +13,9 @@
  "counts": {
   "added": 8,
   "changed": 0,
-  "removed": 0
+  "removed": 1
  },
- "removed": []
+ "removed": [
+  "/proj_fields/Reports"
+ ]
 }

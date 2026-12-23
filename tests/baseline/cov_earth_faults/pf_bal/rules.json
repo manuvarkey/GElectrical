@@ -205,7 +205,7 @@
   ],
   [
    {
-    "message": "L-03 Line loss % < X %\nElements: W7",
+    "message": "L-03 Line loss % < 3 %\nElements: W7",
     "type": "warning"
    },
    [
@@ -301,7 +301,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W8, W10, W9, W3, W4",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W8, W10, W9, W3, W4",
     "type": "warning"
    },
    [
@@ -334,7 +334,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X3, X4, X8, X9",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X3, X4, X8, X9",
     "type": "warning"
    },
    [
@@ -527,7 +527,7 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X7, X8, X10",
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X7, X8, X10",
     "type": "warning"
    },
    [
@@ -1027,7 +1027,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W8, W1, W2, W10, W9, W6, W3, W4, W5",
+   "L-03 Line loss % < 3 %\nElements: W8, W1, W2, W10, W9, W6, W3, W4, W5",
    [
     [
      "element",
@@ -1183,7 +1183,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W2",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W2",
    [
     [
      "element",
@@ -1201,7 +1201,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X2, X1",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X2, X1",
    [
     [
      "element",
@@ -1291,7 +1291,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X5, X2, X3, X4, X6, X1, X9",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X5, X2, X3, X4, X6, X1, X9",
    [
     [
      "element",

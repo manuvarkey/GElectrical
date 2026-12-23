@@ -82,7 +82,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W4",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W4",
     "type": "warning"
    },
    [
@@ -103,7 +103,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: M4, X2",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: M4, X2",
     "type": "warning"
    },
    [
@@ -386,7 +386,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W6, W1, W2, W4, W3, W5",
+   "L-03 Line loss % < 3 %\nElements: W6, W1, W2, W4, W3, W5",
    [
     [
      "element",
@@ -498,7 +498,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W6, W1, W3",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W6, W1, W3",
    [
     [
      "element",
@@ -524,7 +524,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X3, X5, M6, X1",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X3, X5, M6, X1",
    [
     [
      "element",
@@ -578,7 +578,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, X3, M4, M6, X5",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, X3, M4, M6, X5",
    [
     [
      "element",

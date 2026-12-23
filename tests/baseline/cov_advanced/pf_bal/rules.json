@@ -19,7 +19,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X6",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X6",
     "type": "warning"
    },
    [
@@ -77,7 +77,7 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X10",
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X10",
     "type": "warning"
    },
    [
@@ -113,7 +113,7 @@
  "Electrical Rules Check - Not checked": [
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at X10\nElements: X10",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at X10\nElements: X10",
     "type": "info"
    },
    [
@@ -217,7 +217,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < X %\nElements: W7, W1, W2",
+   "L-03 Line loss % < 3 %\nElements: W7, W1, W2",
    [
     [
      "element",
@@ -301,7 +301,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection time of line < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W7, W1, W2",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W7, W1, W2",
    [
     [
      "element",
@@ -323,7 +323,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X7, X2, X1, M9",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X7, X2, X1, M9",
    [
     [
      "element",
@@ -363,7 +363,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop  < X %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, M9, X6, X7",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X2, X1, M9, X6, X7",
    [
     [
      "element",

@@ -47,10 +47,11 @@
  "counts": {
   "added": 42,
   "changed": 0,
-  "removed": 2
+  "removed": 3
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/r_grid",
-  "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_grid"
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/r_grid",
+  "/proj_fields/Reports"
  ]
 }

@@ -125,8 +125,8 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**Pending, awaits owner approval: [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md).**
-No value moves. `rules.json` of 16 projects, `model.json` and `d8.json` of 21,
+**None pending.** The last applied one, [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md),
+was approved by the owner and applied on 2026-12-23. No value moves. `rules.json` of 16 projects, `model.json` and `d8.json` of 21,
 `report.txt` of 13:
 
 | File | Before | After |
@@ -138,13 +138,13 @@ No value moves. `rules.json` of 16 projects, `model.json` and `d8.json` of 21,
 | `d8.json` | | `/proj_fields/Reports` listed as removed |
 | `report.txt` | Elements, bill of quantities, load profiles, results | Sections of ADR 0071; the 511 element and result tables are the same |
 
-The last applied one, ADR 0070, was approved by the owner and
+The one before, ADR 0070, was approved by the owner and
 applied on 2026-12-23: `report.txt` of 13 projects only, elements
 sorted by number (B2 before B10), Yes/No for True/False, "–" for missing values, no
 exponents, voltages as `1.04 pu ∠ -29.96°`, and line breaks between the cells of the
 earthing and selectivity tables. No value moves.
 
-The one before, ADR 0067 D1, was approved by the owner and
+Before that, ADR 0067 D1, was approved by the owner and
 applied on 2026-12-23: the new input
 `cpe` (*CPE Conductor*) of the generic line and bus trunking. Two projects,
 `sample__sample` and `cov_radial_lv`, structure only: the field in
