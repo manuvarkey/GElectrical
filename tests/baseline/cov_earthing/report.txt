@@ -22,6 +22,7 @@ Earthing and disconnection times
 Standards
 Drawings
 Sheet 1
+Earthing - Sheet 1
 Results on drawings
 Voltage drop ΔV - Sheet 1
 Loading - Sheet 1
@@ -613,6 +614,9 @@ Standards
 | L-01
 Drawings
 Sheet 1
+[img]
+Earthing - Sheet 1
+[img]TN-S [img]TN-C [img]TN-C-S [img]TT [img]IT RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
 [img]
 Results on drawings
 Voltage drop ΔV - Sheet 1

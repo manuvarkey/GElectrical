@@ -25,6 +25,9 @@ Drawings
 Supply
 Board
 Annex
+Earthing - Supply
+Earthing - Board
+Earthing - Annex
 Results on drawings
 Voltage drop ΔV - Supply
 Voltage drop ΔV - Board
@@ -577,6 +580,15 @@ Supply
 Board
 [img]
 Annex
+[img]
+Earthing - Supply
+[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]
+Earthing - Board
+[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]
+Earthing - Annex
+[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
 [img]
 Results on drawings
 Voltage drop ΔV - Supply

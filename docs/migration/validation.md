@@ -4403,3 +4403,10 @@ Not run: frontend checks and e2e (no frontend change), `cargo check`, Windows.
 
 Not run: EngineeringUI browser tests (their Chromium is not installed here; no
 change in that package), `build-storybook`, `cargo check`, sidecar, Windows.
+
+### Baseline update for the earthing drawing (ADR 0072), 2026-12-23
+
+- Approved by the owner: `report.txt` of 13 projects, taken from the capture of the
+  entry above. Only lines added (titles and legends of the earthing drawings).
+- The 16 tests that failed above were run again with it, with the other baseline
+  and wording tests: all passed.

@@ -25,6 +25,8 @@ Standards
 Drawings
 Main scheme
 Sub
+Earthing - Main scheme
+Earthing - Sub
 Results on drawings
 Voltage drop ΔV - Main scheme
 Voltage drop ΔV - Sub
@@ -550,6 +552,12 @@ Drawings
 Main scheme
 [img]
 Sub
+[img]
+Earthing - Main scheme
+[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]
+Earthing - Sub
+[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
 [img]
 Results on drawings
 Voltage drop ΔV - Main scheme
