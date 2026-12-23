@@ -75,8 +75,10 @@ import type { ReportDefinition, ReportPreview, ReportSettings } from "../service
 
 const props = defineProps<{
   settings: ReportSettings | null;
-  /** Renders a preview of a definition (backend). */
-  preview: (definition: ReportDefinition, includeGraphs: boolean) => Promise<ReportPreview>;
+  /** Renders a preview of a definition (backend); `null`: a newer one took its place. */
+  preview: (definition: ReportDefinition, includeGraphs: boolean) => Promise<ReportPreview | null>;
+  /** Another job runs; the preview waits for it. */
+  waiting?: boolean;
   /** Backend message of a rejected Apply. */
   error?: string;
   busy?: boolean;
@@ -113,7 +115,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 const dirty = computed(() => !!draft.value && snapshot() !== initial);
 const previewState = computed(() => {
-  if (previewing.value) return "Updating…";
+  if (previewing.value) return props.waiting ? "Waiting for the running calculation or export…" : "Updating…";
   if (!previewResults.value) return "Analysis results are not current; run the analysis to include them.";
   return "";
 });
@@ -142,7 +144,7 @@ function refresh(delay = 500) {
     previewing.value = true;
     try {
       const result = await props.preview(copy(draft.value), includeGraphs.value);
-      if (id !== request) return;
+      if (id !== request || !result) return;
       previewHtml.value = result.html;
       previewResults.value = result.results;
       previewError.value = "";

@@ -13,6 +13,7 @@ interface ReportDefinitionDto {
     id: string;
     kind: string;
     body?: string;
+    options?: Record<string, unknown>;
     enabled: boolean;
     tables?: Record<string, { enabled: boolean; columns: string[] | null }>;
   }[];
@@ -30,9 +31,18 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
   const preview = dialog.getByTestId("report-preview");
   await expect(preview).toHaveAttribute("srcdoc", /id="analysis"/);
 
+  // Sections of ADR 0070: off in a file that never set them, an option drawn from the backend
+  await expect(preview).not.toHaveAttribute("srcdoc", /id="summary"/);
+  await dialog.getByRole("checkbox", { name: "Include Summary" }).check();
+  await dialog.getByRole("checkbox", { name: "Include Rules check" }).check();
+  await expect(preview).toHaveAttribute("srcdoc", /The rules check was not run for these results\./);
+  await dialog.getByRole("button", { name: "Edit Rules check" }).click();
+  await dialog.getByRole("checkbox", { name: "List the passed checks" }).uncheck();
+
   await dialog.getByTestId("report-title").fill("Electrical design report");
   await dialog.getByTestId("report-add-notes").click();
   await dialog.locator('[data-section="notes-1"] textarea').fill("Design basis.\n\nSecond paragraph.");
+  await dialog.getByRole("button", { name: "Move Notes up" }).click();
   await dialog.getByRole("button", { name: "Move Notes up" }).click();
   await dialog.getByRole("checkbox", { name: "Include Load Profiles" }).uncheck();
   await expect(preview).toHaveAttribute("srcdoc", /Design basis\./);
@@ -55,7 +65,8 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
   const session = await activeSession(page.request);
   const stored = await backend<{ definition: ReportDefinitionDto }>(page.request, "report.definition", {}, session);
   expect(stored.definition.title).toBe("Electrical design report");
-  expect(stored.definition.sections.map((s) => s.id).slice(0, 5)).toEqual([
+  expect(stored.definition.sections.map((s) => s.id).slice(0, 6)).toEqual([
+    "summary",
     "elements",
     "boq",
     "loadprofiles",
@@ -63,6 +74,7 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
     "analysis",
   ]);
   expect(stored.definition.sections.find((s) => s.kind === "loadprofiles")!.enabled).toBe(false);
+  expect(stored.definition.sections.find((s) => s.kind === "rulescheck")!.options).toEqual({ passed: false });
   expect(stored.definition.font).toBe("9");
   const tables = stored.definition.sections.find((s) => s.kind === "boq")!.tables!;
   expect(tables.element_switches!.enabled).toBe(false);

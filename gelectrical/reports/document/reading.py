@@ -37,14 +37,15 @@ import copy
 from dataclasses import dataclass, field
 
 from .columns import TABLE_KEYS, table
-from .specification import (KIND_LABELS, KINDS, LEGACY_ORDER, MAX_SECTIONS, SCHEMA_VERSION, SECTION_KEYS,
-                            SIGNATURE_KEYS, TABLE_KEYS_FIELDS, TOP_KEYS, BoqTable, ReportSpec, ReportSpecError, Section)
+from .sections import REGISTRY
+from .specification import (MAX_ADDED, SCHEMA_VERSION, SECTION_KEYS, SIGNATURE_KEYS, TABLE_KEYS_FIELDS, TOP_KEYS,
+                            BoqTable, ReportSpec, ReportSpecError, Section)
 
 # Plain names of the stored keys in warnings
 KEY_NAMES = {'title': 'title', 'reference': 'reference', 'revision': 'revision', 'issue_date': 'issue date',
              'paper': 'paper size', 'font': 'text font', 'graph_font': 'graph font', 'sections': 'list of sections',
              'enabled': 'on or off setting', 'orientation': 'page orientation', 'body': 'text',
-             'signatures': 'signatures', 'tables': 'tables', 'columns': 'columns', 'id': 'identifier'}
+             'signatures': 'signatures', 'tables': 'tables', 'columns': 'columns', 'options': 'options', 'id': 'identifier'}
 
 
 @dataclass
@@ -53,6 +54,7 @@ class Unknown:
     keys: dict = field(default_factory=dict)       # top level key -> value
     sections: list = field(default_factory=list)   # (id of the known section before it or None, stored section)
     section_keys: dict = field(default_factory=dict)  # section id -> {key: value}
+    options: dict = field(default_factory=dict)    # section id -> {option key: value}
     tables: dict = field(default_factory=dict)     # section id -> {table key: stored table}
     table_keys: dict = field(default_factory=dict)    # (section id, table key) -> {key: value}
     # Lists that were only partly used, kept while the user does not change
@@ -134,30 +136,33 @@ def read_definition(value):
 def _read_sections(sections, reading):
     clean = []
     used = set()
+    added = 0
     for item in sections:
         previous = clean[-1]['id'] if clean else None
         if not isinstance(item, dict) or not isinstance(item.get('kind'), str):
             reading.invalid.append('a section')
             continue
         kind = item['kind']
-        if kind not in KINDS:
+        if kind not in REGISTRY:
             reading.unknown.sections.append((previous, item))
             reading.not_known.append('section "%s"' % (item.get('title') or kind))
             continue
-        if len(clean) == MAX_SECTIONS:
+        repeatable, label = REGISTRY[kind].repeatable, REGISTRY[kind].label
+        if repeatable and added == MAX_ADDED:
             reading.unknown.sections.append((previous, item))
-            reading.not_known.append('sections after the first %d' % MAX_SECTIONS)
+            reading.not_known.append('added sections after the first %d' % MAX_ADDED)
             continue
-        if kind in LEGACY_ORDER and kind in used:
-            reading.invalid.append('second %s section' % KIND_LABELS[kind])
+        if not repeatable and kind in used:
+            reading.invalid.append('second %s section' % label)
             continue
         section_id = item.get('id', kind)
-        # The ids of the original sections stay free for them
+        # The ids of the fixed sections stay free for them
         if (not _is_valid(Section.parse, {'kind': kind, 'id': section_id}) or section_id in used
-                or (kind not in LEGACY_ORDER and section_id in LEGACY_ORDER)):
-            reading.invalid.append('%s of the %s section' % (KEY_NAMES['id'], KIND_LABELS[kind]))
-            section_id = kind if kind in LEGACY_ORDER else _free_id(kind, sections, used)
+                or (repeatable and section_id in REGISTRY)):
+            reading.invalid.append('%s of the %s section' % (KEY_NAMES['id'], label))
+            section_id = _free_id(kind, sections, used) if repeatable else kind
         used.add(section_id)
+        added += repeatable
         clean.append(_read_section(item, kind, section_id, reading))
     return clean
 
@@ -175,7 +180,7 @@ def _free_id(kind, sections, used):
 
 
 def _read_section(item, kind, section_id, reading):
-    where = ' of the %s section' % KIND_LABELS[kind]
+    where = ' of the %s section' % REGISTRY[kind].label
     known, unknown = _split(item, SECTION_KEYS)
     if unknown:
         reading.unknown.section_keys[section_id] = unknown
@@ -197,7 +202,22 @@ def _read_section(item, kind, section_id, reading):
                 reading.unknown.signatures[section_id] = signatures
                 reading.not_known.append('part of the signatures' + where)
 
-    # Step 3: the other values, one by one
+    # Step 3: options
+    options = known.get('options')
+    if isinstance(options, dict):
+        known.pop('options')
+        usable, unknown = _split(options, {option.key for option in REGISTRY[kind].options})
+        if unknown:
+            reading.unknown.options[section_id] = unknown
+            reading.not_known += ['option "%s"%s' % (key, where) for key in unknown]
+        clean['options'] = {}
+        for option in REGISTRY[kind].options:
+            if option.key in usable and option.accepts(usable[option.key]):
+                clean['options'][option.key] = usable[option.key]
+            elif option.key in usable:
+                reading.invalid.append('option "%s"%s' % (option.caption, where))
+
+    # Step 4: the other values, one by one
     for key, entry in known.items():
         if key in ('kind', 'id'):
             continue
@@ -275,6 +295,8 @@ def stored_value(spec, previous=None):
         if uid not in before or before[uid].kind != section['kind']:
             continue
         section.update(copy.deepcopy(unknown.section_keys.get(uid, {})))
+        if uid in unknown.options:
+            section['options'] = dict(section.get('options', {}), **copy.deepcopy(unknown.options[uid]))
         if uid in unknown.signatures and before[uid].signatures == after[uid].signatures:
             section['signatures'] = copy.deepcopy(unknown.signatures[uid])
         if section['kind'] == 'boq':

@@ -133,9 +133,9 @@ export class BackendClient {
     this.request<SelectionDetail>("drawing.selection", { uids }, session);
   projectSettings = (session: string) => this.request<ProjectSettings>("project.settings", {}, session);
   reportDefinition = (session: string) => this.request<ReportSettings>("report.definition", {}, session);
-  /** HTML preview of the report; `definition` previews unapplied settings. */
+  /** Starts the HTML preview of the report (job); `definition` previews unapplied settings. */
   reportPreview = (session: string, definition?: ReportDefinition, includeGraphs?: boolean) =>
-    this.request<ReportPreview>(
+    this.request<JobStarted>(
       "report.preview",
       {
         ...(definition ? { definition } : {}),

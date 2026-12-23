@@ -19,8 +19,9 @@ from gelectrical.reports import document as report_document
 from gelectrical.reports.document.columns import TABLES
 from gelectrical.reports.document.specification import FONT_SIZES
 
+from .. import document
 from ..protocol import invalid, validation
-from ..registry import query, command
+from ..registry import query, command, session_method
 from .analysis import report_options
 
 
@@ -29,12 +30,17 @@ def _report_fields(project):
 
 
 def _kinds():
+    """Kinds of report section with the options the form draws (ADR 0070 D2)"""
     return [{'kind': kind,
-             'label': report_document.KIND_LABELS[kind],
-             'repeatable': kind in report_document.REPEATABLE_KINDS,
-             'default_title': report_document.DEFAULT_TITLES[kind][0],
-             'default_orientation': report_document.DEFAULT_ORIENTATION.get(kind, 'portrait')}
-            for kind in report_document.KINDS]
+             'label': info.label,
+             'repeatable': info.repeatable,
+             'default_title': info.default_title,
+             'default_orientation': info.default_orientation,
+             'options': [{'key': option.key, 'caption': option.caption, 'tooltip': option.tooltip,
+                          'default': option.default,
+                          'choices': [{'value': value, 'label': label} for value, label in option.choices]}
+                         for option in info.options]}
+            for kind, info in report_document.REGISTRY.items()]
 
 
 def _boq_tables():
@@ -70,7 +76,7 @@ def get_definition(ctx):
     spec = spec.with_fields(_report_fields(project))
     default_fields = default_project_fields(ctx.session.program_settings.get('Defaults'))['Reports']
     return {'definition': spec.to_dict(),
-            'defaults': report_document.ReportSpec().with_fields(default_fields).to_dict(),
+            'defaults': report_document.new_report().with_fields(default_fields).to_dict(),
             'default_include_graphs': bool(default_fields['export_graphs']['value']),
             'warning': warning,
             'include_graphs': bool(_report_fields(project)['export_graphs']['value']),
@@ -133,9 +139,14 @@ def draft_fields(report_fields, spec, include_graphs=None):
     return fields
 
 
-@query('report.preview')
+PREVIEW_JOB = 'report_preview'
+
+
+@session_method('report.preview')
 def preview(ctx, definition=None, include_graphs=None):
-    """Report as one self-contained HTML document (a definition and graphs option not yet applied may be given)"""
+    """Render the report as one self-contained HTML document (job; the result
+    is ``{html, results}``). A definition and graphs option not yet applied may
+    be given; a new preview cancels the one that waits."""
     session = ctx.session
     project = ctx.project
     _check_graphs(include_graphs)
@@ -144,13 +155,29 @@ def preview(ctx, definition=None, include_graphs=None):
         spec = report_document.project_report_spec(project)
         spec = spec.with_fields(_report_fields(project))
     report_fields = draft_fields(_report_fields(project), spec, include_graphs)
-    # Results of the analysis copy when current; the live document otherwise
-    # (the analysis section shows a placeholder)
+
+    # Step 1: only the newest preview counts. The page of an earlier one can
+    # be several MB, so it is not kept.
+    for job in ctx.runtime.jobs.values():
+        if job.kind == PREVIEW_JOB and job.session_id == session.id:
+            job.cancel_event.set()
+            job.result = None
+
+    # Step 2: the analysis copy when its results are current, otherwise a copy
+    # of the document (the analysis section shows a placeholder). The job
+    # thread runs one job at a time, so nothing else uses the analysis copy
+    # meanwhile (ADR 0070 D4).
     state = session.analysis
     fresh = (state is not None and state.project is not None and state.revision == session.revision
              and state.result is not None and state.result.completed)
-    source = state.project if fresh else project
     options = report_options(state.settings, state.three_phase, '') if fresh else {}
-    html, _css = report_document.render_report(source, options, spec, preview=True,
-                                               report_fields=report_fields)
-    return {'html': html, 'results': fresh}
+    snapshot = session.snapshot
+    factory = session.project_factory()
+
+    def work(job):
+        source = state.project if fresh else document.new_project_from(snapshot, factory)
+        job.report(0.1, 'Rendering the report...', PREVIEW_JOB)
+        html, _css = report_document.render_report(source, options, spec, preview=True, report_fields=report_fields)
+        return {'html': html, 'results': fresh}
+
+    return ctx.runtime.start_job(session, PREVIEW_JOB, work).summary()

@@ -26,16 +26,18 @@
 * :mod:`.specification`: the versioned report definition (cover fields,
   paper, ordered sections) and its validation;
 * :mod:`.reading`: a definition stored in a file, also by a newer version;
-* :mod:`.datasets` and :mod:`.boq`: data of the sections read from the
-  project;
-* :mod:`.render`: section views and HTML/CSS through the Jinja2 templates;
+* :mod:`.sections`: the kinds of section, each with its content;
+* :mod:`.context`: what a section may read;
+* :mod:`.content` and :mod:`.formatting`: the content blocks of a section and
+  the text of their values;
+* :mod:`.render`: HTML/CSS of the blocks through the Jinja2 templates;
 * :mod:`.publish`: writing HTML, CSS and PDF into the export folder.
 
 Headless: no GTK, Tauri or application imports."""
 
-from .specification import (ReportSpec, ReportSpecError, Section, Signature, BoqTable,
-                            KINDS, KIND_LABELS, LEGACY_FIELDS, REPEATABLE_KINDS, PAPERS, ORIENTATIONS,
-                            DEFAULT_TITLES, DEFAULT_ORIENTATION, MAX_SECTIONS, MAX_SIGNATURES)
+from .sections import REGISTRY
+from .specification import (ReportSpec, ReportSpecError, new_report, Section, Signature, BoqTable, FIXED_KINDS, REPEATABLE_KINDS,
+                            PAPERS, ORIENTATIONS, MAX_SECTIONS, MAX_SIGNATURES)
 from .reading import read_stored, stored_value
 from .render import render_report, report_environment, report_url_fetcher, project_report_spec
 from .publish import export_report

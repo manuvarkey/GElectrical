@@ -231,6 +231,7 @@
     <ReportDialog
       :settings="shell.report.settings.value"
       :preview="shell.report.preview"
+      :waiting="!!workspace.active.value?.job"
       :error="shell.report.error.value"
       :busy="shell.report.busy.value"
       @close="shell.report.close"

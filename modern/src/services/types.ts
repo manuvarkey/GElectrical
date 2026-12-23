@@ -228,7 +228,7 @@ export interface ProjectSettings {
 }
 
 /** Report definition (report.definition, ADR 0031). */
-export type ReportKind = "elements" | "boq" | "loadprofiles" | "analysis" | "notes" | "signoff";
+export type ReportKind = string;
 export type ReportOrientation = "" | "portrait" | "landscape";
 export interface ReportSignature {
   caption: string;
@@ -246,6 +246,8 @@ export interface ReportSection {
   signatures?: ReportSignature[];
   /** Bill of quantities section: its tables by key (ADR 0032). */
   tables?: Record<string, ReportBoqTable>;
+  /** Options of the kind by key. */
+  options?: Record<string, boolean | string>;
 }
 export interface ReportBoqTable {
   enabled: boolean;
@@ -275,6 +277,16 @@ export interface ReportKindInfo {
   repeatable: boolean;
   default_title: string;
   default_orientation: "portrait" | "landscape";
+  /** Choices of this kind of section, drawn by the form (ADR 0070). */
+  options: ReportOptionInfo[];
+}
+export interface ReportOptionInfo {
+  key: string;
+  caption: string;
+  tooltip: string;
+  default: boolean | string;
+  /** Empty: an on or off option. */
+  choices: { value: string; label: string }[];
 }
 export interface ReportSettings {
   definition: ReportDefinition;
@@ -298,7 +310,7 @@ export interface ReportSettings {
   orientations: string[];
   limits: { sections: number; signatures: number };
 }
-/** report.preview */
+/** Result of the report.preview job */
 export interface ReportPreview {
   html: string;
   /** The preview includes current analysis results. */

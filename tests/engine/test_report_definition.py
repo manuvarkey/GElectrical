@@ -26,18 +26,21 @@ def _load(filename=SAMPLE):
 
 def test_defaults_are_the_original_report():
     spec = ReportSpec.parse(None)
-    assert [s.kind for s in spec.sections] == ['elements', 'boq', 'loadprofiles', 'analysis']
+    # The sections of ADR 0070 are listed, and off in a project that never set them
+    assert [(s.kind, s.enabled) for s in spec.sections] == [
+        ('summary', False), ('elements', True), ('boq', True), ('loadprofiles', True), ('analysis', True),
+        ('rulescheck', False)]
     assert spec.stored() is None
     assert ReportSpec.parse(spec.to_dict()) == spec
-    assert [s.contents_label for s in spec.sections][1] == 'Bill of quantities'
-    assert spec.sections[1].heading == 'Bill of Quantities'
-    assert spec.sections[1].page_orientation == 'landscape'
+    assert [s.contents_label for s in spec.sections][2] == 'Bill of quantities'
+    assert spec.sections[2].heading == 'Bill of Quantities'
+    assert spec.sections[2].page_orientation == 'landscape'
 
 
 def test_missing_original_sections_are_appended():
     spec = ReportSpec.parse({'sections': [{'id': 'analysis', 'kind': 'analysis'},
                                           {'id': 'n1', 'kind': 'notes', 'body': 'Text'}]})
-    assert [s.id for s in spec.sections] == ['analysis', 'n1', 'elements', 'boq', 'loadprofiles']
+    assert [s.id for s in spec.sections] == ['summary', 'analysis', 'n1', 'elements', 'boq', 'loadprofiles', 'rulescheck']
 
 
 @pytest.mark.parametrize('value', [
@@ -236,7 +239,7 @@ def test_boq_tables_and_columns_are_selected_in_order():
 
 def test_boq_numbers_are_fixed_and_unconnected_nodes_left_out():
     from gelectrical.analysis import AnalysisSettings, run_analysis
-    from gelectrical.reports.document.boq import format_number
+    from gelectrical.reports.document.formatting import format_number
     assert format_number(0.3, 3) == '0.300' and format_number(-0.0001, 2) == '0.00'
     assert format_number(True, 2) == 'True' and format_number('x', 2) == 'x'
     project = _load()
@@ -251,21 +254,20 @@ def test_boq_numbers_are_fixed_and_unconnected_nodes_left_out():
 
 
 def test_units_follow_the_values():
-    from gelectrical.reports.tables import fields_to_table
     project = _load()
-    table = fields_to_table(project.get_project_fields(page='Simulation'))
-    assert '<th>Unit</th>' not in table
     html, _css = render_report(project, {})
+    assert '<th>Unit</th>' not in html
     assert '&nbsp;<span class="unit">' in html
 
 
 def test_graph_parameters_start_with_their_heading():
     """The first parameter heading of a data field keeps its markup (the
     former ``lstrip('</br>')`` removed its ``<b>``)"""
-    from gelectrical.reports.tables import fields_to_table
+    from gelectrical.reports.document.fieldrows import field_table
+    from gelectrical.reports.document.render import cell_markup
     field = {'type': 'data', 'status_enable': True, 'caption': 'Line Protection', 'unit': '',
              'value': {'graph_model': ['T', []], 'parameters': {
                  'head': ['Thermal protection', '', '', None, '', 'heading'],
                  'ir': ['Ir', 'xIn', 1]}}}
-    table = fields_to_table({'f': field}, insert_graph=False)
+    table = cell_markup(field_table({'f': field}).rows[0].cell)
     assert '<div class="graph-params"><b>Thermal protection</b><br>Ir : 1 xIn</div>' in table

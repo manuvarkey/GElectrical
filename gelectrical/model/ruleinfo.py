@@ -174,6 +174,24 @@ class Rule:
         return expressions
 
 
+# Status of a :class:`RuleResult`
+PASSED = 'passed'
+FAILED = 'failed'
+WARNED = 'warning'
+NOT_CHECKED = 'not_checked'
+PROGRAM_ERROR = 'program_error'
+
+
+@dataclass(frozen=True)
+class RuleResult:
+    """Outcome of one rule for one element (ADR 0070 D6). The messages, the
+    results overlay and the report are all made from these."""
+    rule: Rule
+    ekey: tuple       # element key
+    status: str
+    reason: str = ''  # the missing data of a rule not checked
+
+
 # Line of a Not checked message that names the missing data
 MISSING_DATA = 'Missing data: '
 

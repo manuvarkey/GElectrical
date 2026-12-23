@@ -125,7 +125,12 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**None pending.** The last applied one, ADR 0067 D1, was approved by the owner and
+**Pending owner approval: ADR 0070.** `report.txt` of 13 projects only: elements
+sorted by number (B2 before B10), Yes/No for True/False, "–" for missing values, no
+exponents, voltages as `1.04 pu ∠ -29.96°`, and line breaks between the cells of the
+earthing and selectivity tables. No value moves.
+
+The last applied one, ADR 0067 D1, was approved by the owner and
 applied on 2026-12-23: the new input
 `cpe` (*CPE Conductor*) of the generic line and bus trunking. Two projects,
 `sample__sample` and `cov_radial_lv`, structure only: the field in

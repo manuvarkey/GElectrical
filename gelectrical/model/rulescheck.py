@@ -33,8 +33,9 @@ from . import earthingrules
 from . import disconnection
 from . import letthrough
 from .topology import CLEARING
+from . import ruleinfo
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each,
-                       FailsRule, MissingData, Rule, group_enabled, rule_message)
+                       FailsRule, MissingData, Rule, RuleResult, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -447,7 +448,33 @@ def enabled_rules(rules, rules_settings):
             if group_enabled(RULES.get(caption), rules_settings)}
 
 
+def by_caption(results):
+    """:class:`ruleinfo.RuleResult` list as ``(passed, failed,
+    not_checked)``: ``{caption: set(eid, ...)}`` for the first two,
+    ``{caption: {eid: reason}}`` for the rules that could not be checked for
+    want of data (ADR 0065 D3). ``failed`` holds the warnings too, and, under
+    :data:`PROGRAM_ERROR`, the elements not checked because of an error in the
+    code."""
+    passed, failed, not_checked = {}, {}, {}
+    for result in results:
+        caption = result.rule.caption
+        if result.status == ruleinfo.NOT_CHECKED:
+            not_checked.setdefault(caption, {})[result.ekey] = result.reason
+        elif result.status == ruleinfo.PASSED:
+            passed.setdefault(caption, set()).add(result.ekey)
+        elif result.status == ruleinfo.PROGRAM_ERROR:
+            failed.setdefault(PROGRAM_ERROR % caption, set()).add(result.ekey)
+        else:
+            failed.setdefault(caption, set()).add(result.ekey)
+    return passed, failed, not_checked
+
+
 def rules_check(context, sim_settings, rules_settings, rules):
+    """The results of :func:`check_rules` :func:`by_caption`"""
+    return by_caption(check_rules(context, sim_settings, rules_settings, rules))
+
+
+def check_rules(context, sim_settings, rules_settings, rules):
     """Run the ``rules`` (``{caption: Rule}``, see :class:`ruleinfo.Rule`) on
     every element of the network.
 
@@ -457,11 +484,10 @@ def rules_check(context, sim_settings, rules_settings, rules):
     rules_settings : Rules check settings
 
     OUTPUT:
-    (passed, failed, not_checked): ``{caption: set(eid, ...)}`` for the first
-    two, ``{caption: {eid: reason}}`` for the rules that could not be checked
-    for want of data (ADR 0065 D3); the reason names the missing data. An
-    element that could not be checked because of an error in the code is
-    listed in ``failed`` under :data:`PROGRAM_ERROR`.
+    List of :class:`ruleinfo.RuleResult`, one for each rule and element it
+    applies to, in the order of the elements. A failed rule of the warning
+    level has the status *warning*. An error in the code while a rule is
+    checked is a status of its own.
 
     Every expression can read ``sr`` and ``ss`` (rules and simulation
     settings), ``g``, the earthing values of the element being checked (see
@@ -520,9 +546,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
         return InputValues(result)
 
     network = context.network
-    results_dict_pass = dict()
-    results_dict_fail = dict()
-    results_dict_not_checked = dict()
+    results = []
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
 
@@ -628,18 +652,16 @@ def rules_check(context, sim_settings, rules_settings, rules):
                 # a separate heading, so that the user sees that this check was
                 # not made and does not take it for a real result.
                 log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
-                results_dict_fail.setdefault(PROGRAM_ERROR % rule_caption, set()).add(eid)
+                results.append(RuleResult(rule, eid, ruleinfo.PROGRAM_ERROR))
                 continue
             if outcome is None:
                 continue
             verdict, reason = outcome
-            if verdict == NOT_CHECKED:
-                results_dict_not_checked.setdefault(rule_caption, dict())[eid] = reason
-            else:
-                results = results_dict_pass if verdict == PASSED else results_dict_fail
-                results.setdefault(rule_caption, set()).add(eid)
+            status = {PASSED: ruleinfo.PASSED, NOT_CHECKED: ruleinfo.NOT_CHECKED,
+                      FAILED: ruleinfo.WARNED if rule.level == WARNING else ruleinfo.FAILED}[verdict]
+            results.append(RuleResult(rule, eid, status, reason or ''))
 
-    return results_dict_pass, results_dict_fail, results_dict_not_checked
+    return results
 
 
 def earthing_rules_check(context):
@@ -659,10 +681,13 @@ def earthing_rules_check(context):
 
 
 def electrical_rules_check(context, sim_settings, rules_settings):
-    """Run the electrical and earthing rules on an analysis; return the messages for the
-    diagnostics view"""
+    """Run the electrical and earthing rules on an analysis. The results are
+    kept in ``context.rule_results``; return the messages for the diagnostics
+    view, made from them"""
     rules = enabled_rules(dict(electrical_rules, **earthingrules.earthing_rules), rules_settings)
-    passed, failed, not_checked = rules_check(context, sim_settings, rules_settings, rules)
+    results = check_rules(context, sim_settings, rules_settings, rules)
+    context.rule_results = tuple(sorted(results, key=lambda result: _sort_key(result.rule.caption)))
+    passed, failed, not_checked = by_caption(results)
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
                 if caption in RULES and RULES[caption].level == WARNING}

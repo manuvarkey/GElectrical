@@ -1,8 +1,8 @@
-{#- Project report (ADR 0031). Sections are rendered by the partials in
-    report/ in the order of the report definition. Autoescaped: only
-    generated tables and graphs are markup. -#}
+{#- Project report (ADR 0031, ADR 0070): the sections in the order of the report
+    definition, each made of content blocks with one template per block in
+    report/. Autoescaped. -#}
 <!DOCTYPE html>
-<html lang="{{gen_variables['doc_lang']}}">
+<html lang="{{info.language}}">
   <head>
     <meta charset="utf-8">
     {%- if preview %}
@@ -11,12 +11,12 @@
         contents links within the document #}
     <base href="about:srcdoc">
     {%- endif %}
-    <title>{{gen_variables['doc_title']}}</title>
-    <meta name=author content="{{gen_variables['doc_author']}}">
-    <meta name=description content="{{gen_variables['doc_subject']}}">
-    <meta name=dcterms.created content="{{gen_variables['doc_create_date']}}">
-    <meta name=dcterms.modified content="{{gen_variables['doc_mod_date']}}">
-    <meta name=generator content="{{gen_variables['doc_creator']}}">
+    <title>{{info.name}}</title>
+    <meta name=author content="{{info.approved}}">
+    <meta name=description content="Project Report">
+    <meta name=dcterms.created content="{{info.generated.isoformat()}}">
+    <meta name=dcterms.modified content="{{info.generated.isoformat()}}">
+    <meta name=generator content="{{creator}}">
     {%- if preview %}
     <style>{{preview_css|safe}}</style>
     {%- else %}
@@ -28,7 +28,7 @@
     {% include "report/cover.html" %}
     {% include "report/contents.html" %}
     {% for view in sections %}
-    {% include "report/section_" ~ view.kind ~ ".html" %}
+    {% include "report/section.html" %}
     {% endfor %}
   </body>
 </html>

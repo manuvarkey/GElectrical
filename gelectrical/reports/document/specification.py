@@ -22,7 +22,8 @@
 #
 
 """Report definition (ADR 0031): a versioned, validated description of the
-project report: cover fields, paper size and an ordered list of sections.
+project report: cover fields, paper size and an ordered list of sections. The
+kinds of section are those of :mod:`.sections`.
 
 The definition is plain data stored in the optional ``proj_report`` key of
 ``.gepro`` files. The enabled state of the four original sections stays in
@@ -43,34 +44,20 @@ import re
 from dataclasses import dataclass, field, replace
 
 from .columns import TABLE_KEYS, parse_columns
+from .sections import REGISTRY
 
 
 SCHEMA_VERSION = 1
 
-# Sections of the original report and their ``Reports`` page fields
-LEGACY_FIELDS = {'elements': 'export_elements',
-                 'boq': 'export_boq',
-                 'loadprofiles': 'export_loadprofiles',
-                 'analysis': 'export_analysis'}
-LEGACY_ORDER = ('elements', 'boq', 'loadprofiles', 'analysis')
-REPEATABLE_KINDS = ('notes', 'signoff')
-KINDS = LEGACY_ORDER + REPEATABLE_KINDS
+# Sections with one entry in every report, and the kinds the user adds
+FIXED_KINDS = tuple(kind for kind, info in REGISTRY.items() if not info.repeatable)
+REPEATABLE_KINDS = tuple(kind for kind, info in REGISTRY.items() if info.repeatable)
 
-# Default heading and contents entry of each kind (the original report
-# spells "Bill of quantities" in its contents)
-DEFAULT_TITLES = {'elements': ('Elements', 'Elements'),
-                  'boq': ('Bill of Quantities', 'Bill of quantities'),
-                  'loadprofiles': ('Load Profiles', 'Load Profiles'),
-                  'analysis': ('Analysis', 'Analysis'),
-                  'notes': ('Notes', 'Notes'),
-                  'signoff': ('Sign-off', 'Sign-off')}
-KIND_LABELS = {'elements': 'Elements', 'boq': 'Bill of quantities', 'loadprofiles': 'Load profiles',
-               'analysis': 'Analysis results', 'notes': 'Notes', 'signoff': 'Sign-off'}
-DEFAULT_ORIENTATION = {'boq': 'landscape'}
 ORIENTATIONS = ('portrait', 'landscape')
 PAPERS = ('A4', 'A3', 'Letter')
 
-MAX_SECTIONS = 20
+MAX_ADDED = 16   # sections added by the user
+MAX_SECTIONS = MAX_ADDED + len(FIXED_KINDS)
 MAX_SIGNATURES = 4
 MAX_TEXT = 200
 MAX_BODY = 20000
@@ -80,7 +67,7 @@ FONT_FAMILY = re.compile(r"[\w .,'-]*")
 SECTION_ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,63}')
 
 TOP_KEYS = {'schema_version', 'title', 'reference', 'revision', 'issue_date', 'paper', 'font', 'graph_font', 'sections'}
-SECTION_KEYS = {'id', 'kind', 'title', 'enabled', 'orientation', 'body', 'signatures', 'tables'}
+SECTION_KEYS = {'id', 'kind', 'title', 'enabled', 'orientation', 'body', 'signatures', 'tables', 'options'}
 SIGNATURE_KEYS = {'caption', 'name'}
 
 
@@ -207,8 +194,11 @@ class Section:
     body: str = ''
     signatures: tuple = ()
     tables: tuple = ()
+    options: tuple = ()   # (key, value) of every option of the kind
 
     def __post_init__(self):
+        if not self.options:
+            object.__setattr__(self, 'options', _options(self.kind, None))
         if self.kind == 'boq' and not self.tables:
             object.__setattr__(self, 'tables', default_boq_tables())
 
@@ -216,14 +206,15 @@ class Section:
     def parse(cls, value):
         _keys(value, SECTION_KEYS, 'section')
         kind = value.get('kind')
-        if kind not in KINDS:
+        if not isinstance(kind, str) or kind not in REGISTRY:
             raise ReportSpecError('Unknown report section: %r' % (kind,))
         section_id = value.get('id', kind)
         if not isinstance(section_id, str) or not SECTION_ID.fullmatch(section_id):
             raise ReportSpecError('Invalid report section id: %r' % (section_id,))
-        if kind in LEGACY_ORDER and section_id != kind:
+        info = REGISTRY[kind]
+        if not info.repeatable and section_id != kind:
             raise ReportSpecError('The %s section must have the id %r' % (kind, kind))
-        enabled = value.get('enabled', True)
+        enabled = value.get('enabled', info.default_enabled)
         if not isinstance(enabled, bool):
             raise ReportSpecError('Section enabled must be true or false')
         orientation = value.get('orientation') or ''
@@ -233,7 +224,7 @@ class Section:
         signatures = value.get('signatures') or []
         if not isinstance(signatures, list) or len(signatures) > MAX_SIGNATURES:
             raise ReportSpecError('A sign-off has at most %d signatures' % MAX_SIGNATURES)
-        if body and kind not in REPEATABLE_KINDS:
+        if body and not info.has_text:
             raise ReportSpecError('Only notes and sign-off sections have text')
         if kind != 'signoff' and signatures:
             raise ReportSpecError('Only sign-off sections have signatures')
@@ -242,36 +233,61 @@ class Section:
         return cls(id=section_id, kind=kind, title=_text(value.get('title'), 'Section title'),
                    enabled=enabled, orientation=orientation, body=body,
                    signatures=tuple(Signature.parse(item) for item in signatures),
-                   tables=_boq_tables(value.get('tables')) if kind == 'boq' else ())
+                   tables=_boq_tables(value.get('tables')) if kind == 'boq' else (),
+                   options=_options(kind, value.get('options')))
 
     @property
     def heading(self):
         """Printed heading of the section"""
-        return self.title or DEFAULT_TITLES[self.kind][0]
+        return self.title or REGISTRY[self.kind].default_title
 
     @property
     def contents_label(self):
         """Entry of the section in the table of contents"""
-        return self.title or DEFAULT_TITLES[self.kind][1]
+        return self.title or REGISTRY[self.kind].contents_title or self.heading
 
     @property
     def page_orientation(self):
-        return self.orientation or DEFAULT_ORIENTATION.get(self.kind, 'portrait')
+        return self.orientation or REGISTRY[self.kind].default_orientation
+
+    def option(self, key):
+        """Value of an option of the section"""
+        return dict(self.options)[key]
 
     def to_dict(self):
         value = {'id': self.id, 'kind': self.kind, 'title': self.title, 'enabled': self.enabled,
                  'orientation': self.orientation}
-        if self.kind in REPEATABLE_KINDS:
+        if REGISTRY[self.kind].has_text:
             value['body'] = self.body
         if self.kind == 'signoff':
             value['signatures'] = [{'caption': s.caption, 'name': s.name} for s in self.signatures]
         if self.kind == 'boq':
             value['tables'] = {table.key: table.to_dict() for table in self.tables}
+        if self.options:
+            value['options'] = dict(self.options)
         return value
 
-    def table_selection(self):
-        """``{key: (enabled, columns)}`` of the bill of quantities tables"""
-        return {table.key: (table.enabled, table.columns) for table in self.tables}
+
+def _options(kind, value):
+    """``((key, value), ...)`` of the options of a section kind; the ones that
+    are missing in ``value`` have their default"""
+    value = {} if value is None else value
+    known = {option.key: option for option in REGISTRY[kind].options}
+    _keys(value, set(known), 'option')
+    for key, item in value.items():
+        if not known[key].accepts(item):
+            raise ReportSpecError('Invalid value of the option "%s"' % known[key].caption)
+    return tuple((key, value.get(key, option.default)) for key, option in known.items())
+
+
+def new_report():
+    """Definition of a new project: every section, also those that are off in
+    a project that never set them (ADR 0070)"""
+    return ReportSpec(sections=tuple(replace(default_section(kind), enabled=True) for kind in FIXED_KINDS))
+
+
+def default_section(kind):
+    return Section(id=kind, kind=kind, enabled=REGISTRY[kind].default_enabled)
 
 
 @dataclass(frozen=True)
@@ -283,7 +299,7 @@ class ReportSpec:
     paper: str = 'A4'
     font: str = ''
     graph_font: str = ''
-    sections: tuple = field(default_factory=lambda: tuple(Section(id=kind, kind=kind) for kind in LEGACY_ORDER))
+    sections: tuple = field(default_factory=lambda: tuple(map(default_section, FIXED_KINDS)))
 
     @classmethod
     def parse(cls, value):
@@ -301,9 +317,11 @@ class ReportSpec:
         if sections is None:
             parsed = cls().sections
         else:
-            if not isinstance(sections, list) or len(sections) > MAX_SECTIONS:
-                raise ReportSpecError('A report has at most %d sections' % MAX_SECTIONS)
+            if not isinstance(sections, list):
+                raise ReportSpecError('Report sections must be a list')
             parsed = tuple(Section.parse(item) for item in sections)
+            if sum(REGISTRY[section.kind].repeatable for section in parsed) > MAX_ADDED:
+                raise ReportSpecError('A report has at most %d added sections' % MAX_ADDED)
             ids = [s.id for s in parsed]
             if len(set(ids)) != len(ids):
                 raise ReportSpecError('Report section ids must be unique')
@@ -319,7 +337,7 @@ class ReportSpec:
         read from the ``Reports`` page fields (their owner)"""
         sections = []
         for section in self.sections:
-            code = LEGACY_FIELDS.get(section.kind)
+            code = REGISTRY[section.kind].legacy_field
             if code and code in report_fields:
                 section = replace(section, enabled=bool(report_fields[code]['value']))
             sections.append(section)
@@ -328,7 +346,7 @@ class ReportSpec:
     def field_values(self):
         """``Reports`` page values that hold the enabled state of the
         original sections"""
-        return {LEGACY_FIELDS[s.kind]: s.enabled for s in self.sections if s.kind in LEGACY_FIELDS}
+        return {REGISTRY[s.kind].legacy_field: s.enabled for s in self.sections if REGISTRY[s.kind].legacy_field}
 
     def to_dict(self):
         return {'schema_version': SCHEMA_VERSION, 'title': self.title, 'reference': self.reference,
@@ -359,9 +377,21 @@ class ReportSpec:
         for key in ('font', 'graph_font'):
             if not value[key]:
                 del value[key]
+        # A section kind added after ADR 0031 is stored only when the user set
+        # it: versions that do not know it read nothing of the definition
+        untouched = [section.id for section in self.sections if not REGISTRY[section.kind].repeatable
+                     and not REGISTRY[section.kind].legacy_field and section == default_section(section.kind)]
+        value['sections'] = [section for section in value['sections'] if section['id'] not in untouched]
         for section in value['sections']:
-            if section['kind'] in LEGACY_FIELDS:
+            if REGISTRY[section['kind']].legacy_field:
                 del section['enabled']
+            if 'options' in section:
+                defaults = dict(_options(section['kind'], None))
+                options = {key: item for key, item in section['options'].items() if item != defaults[key]}
+                if options:
+                    section['options'] = options
+                else:
+                    del section['options']
             if 'tables' in section:
                 tables = {key: table for key, table in section['tables'].items()
                           if table != BoqTable(key).to_dict()}
@@ -373,8 +403,9 @@ class ReportSpec:
 
 
 def _complete(sections):
-    """Append missing original sections (enabled state comes from the
-    project fields), so each of them is always listed once"""
+    """Add the missing sections that every report has, at the start or end, so
+    each of them is always listed once"""
     present = {s.kind for s in sections}
-    missing = tuple(Section(id=kind, kind=kind) for kind in LEGACY_ORDER if kind not in present)
-    return tuple(sections) + missing
+    missing = [default_section(kind) for kind in FIXED_KINDS if kind not in present]
+    first = tuple(section for section in missing if REGISTRY[section.kind].comes_first)
+    return first + tuple(sections) + tuple(section for section in missing if section not in first)

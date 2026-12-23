@@ -1,7 +1,8 @@
 # 0070. Report content model, section registry and typed rule results
 
-- Status: Accepted (owner, 2026-12-23); stage 1 built 2026-12-23 on
-  `claude/determined-sagan-estw4i`, stages 2 to 6 open
+- Status: Accepted (owner, 2026-12-23); built 2026-12-23 on
+  `claude/determined-sagan-estw4i`; the update of `report.txt` in the regression
+  baseline awaits owner approval
 - Date: 2026-12-23
 - Related: [ADR 0031](0031-report-definition-and-settings-refresh.md),
   [ADR 0032](0032-report-font-boq-tables-and-number-format.md),
@@ -192,6 +193,22 @@ therefore prints values exactly as now.
   of this ADR. The same holds for schedules, a grouped bill of quantities, and
   drawings in the report.
 
+## As built
+
+- `check_rules` returns the `RuleResult` list; `rules_check` gives the same grouped by
+  caption, as before. The sorted list is in `AnalysisContext.rule_results`, so it
+  goes with the results it belongs to.
+- The results tables read `base_elements` only after the report had rebuilt it,
+  because the node elements are drawn after the network model is made. Stage 1
+  alone therefore lost the node results in the report; the context of stage 2
+  gives all sections one list and corrects it.
+- At most 16 sections can be added by the user (before: 20 with the four fixed
+  ones), so that new fixed kinds take no place from them.
+- The summary takes values and limits from the results overlay (ADR 0067), so
+  both always agree. Program errors have their own row and table.
+- Voltages read `1.04 pu ∠ -29.96°`; `6e-05` reads 0.00006; Yes and No replace
+  True and False.
+
 ## Owner decisions (2026-12-23)
 
 1. **New sections by default:** on for new projects, off for
@@ -202,8 +219,8 @@ therefore prints values exactly as now.
 
 ## Verification
 
-Stage 1: see the [validation log](../migration/validation.md) (2026-12-23). The
-regression baseline has **not** been run on it yet. Planned:
+See the [validation log](../migration/validation.md) (2026-12-23). Planned at the
+start:
 
 - After stages 2 and 4: `pixi run -e test test` against the present baseline,
   with no difference in `report.txt` and `rules.json`.

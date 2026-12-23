@@ -117,7 +117,7 @@
             <label class="eui-check report__section-check">
               <input v-model="section.enabled" type="checkbox" :aria-label="`Include ${sectionTitle(section)}`" />
             </label>
-            <EuiIcon :name="KIND_ICONS[section.kind]" :size="16" class="report__kind-icon" />
+            <EuiIcon :name="KIND_ICONS[section.kind] ?? 'rows'" :size="16" class="report__kind-icon" />
             <button
               type="button"
               class="report__section-name eui-plain-button"
@@ -215,6 +215,30 @@
               />
               <span class="eui-hint">Plain text; a blank line starts a new paragraph.</span>
             </div>
+            <template v-for="option in kindInfo(section.kind)?.options" :key="option.key">
+              <label v-if="!option.choices.length" class="eui-check" :data-tooltip="option.tooltip || undefined">
+                <input
+                  type="checkbox"
+                  :checked="optionOf(section, option) === true"
+                  :data-option="option.key"
+                  @change="setOption(section, option.key, ($event.target as HTMLInputElement).checked)"
+                />{{ option.caption }}
+              </label>
+              <div v-else class="report__field">
+                <label :for="`${uid}-${section.id}-${option.key}`">{{ option.caption }}</label>
+                <select
+                  :id="`${uid}-${section.id}-${option.key}`"
+                  :value="optionOf(section, option)"
+                  :data-option="option.key"
+                  :data-tooltip="option.tooltip || undefined"
+                  @change="setOption(section, option.key, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option v-for="choice in option.choices" :key="choice.value" :value="choice.value">
+                    {{ choice.label }}
+                  </option>
+                </select>
+              </div>
+            </template>
             <template v-if="section.kind === 'boq' && section.tables">
               <span class="report__label">Tables</span>
               <ReportColumns
@@ -306,19 +330,22 @@ import { EuiChoiceCards } from "@kavilgroup/engineering-ui/controls";
 import PaperSketch from "./PaperSketch.vue";
 import ReportColumns from "./ReportColumns.vue";
 import ReportFontField from "./ReportFontField.vue";
-import type { ReportDefinition, ReportKind, ReportSection, ReportSettings } from "../services/types";
+import type { ReportDefinition, ReportKind, ReportOptionInfo, ReportSection, ReportSettings } from "../services/types";
 
 const props = defineProps<{ settings: ReportSettings }>();
 const draft = defineModel<ReportDefinition>({ required: true });
 const includeGraphs = defineModel<boolean>("includeGraphs", { default: false });
 
-const KIND_ICONS: Record<ReportKind, EuiIconName> = {
+/** Icons of the known kinds; a kind added by the backend works without one. */
+const KIND_ICONS: Partial<Record<ReportKind, EuiIconName>> = {
+  summary: "info",
+  rulescheck: "check",
   elements: "grid",
   boq: "rows",
   loadprofiles: "chart",
   analysis: "calculate",
   notes: "edit",
-  signoff: "check",
+  signoff: "edit",
 };
 const PAPER_SIZES: Record<string, string> = { A4: "210 × 297 mm", A3: "297 × 420 mm", Letter: "8.5 × 11 in" };
 
@@ -338,6 +365,14 @@ function copy<T>(value: T): T {
 function tableOf(section: ReportSection, key: string) {
   const tables = (section.tables ??= {});
   return (tables[key] ??= { enabled: true, columns: null });
+}
+
+function optionOf(section: ReportSection, option: ReportOptionInfo) {
+  return section.options?.[option.key] ?? option.default;
+}
+
+function setOption(section: ReportSection, key: string, value: boolean | string) {
+  section.options = { ...section.options, [key]: value };
 }
 
 function kindInfo(kind: ReportKind) {

@@ -4278,3 +4278,31 @@ tests), as pixi and the engine packages were not available in the session.
 The changed element list and the two services were therefore not run at all.
 Also not run: `npm run check` (one comment changed in `types.ts`), e2e, sidecar.
 New tests follow in stage 6 of the ADR.
+
+### Report content model, rule results, new sections (ADR 0070 stages 2 to 6), 2026-12-23
+
+- Branch `claude/determined-sagan-estw4i`, Linux, pixi environment from the lock
+  file (Python 3.14, pandapower 3.5.6).
+- **Stage 1 was faulty.** The regression baseline, run after its commit, showed that
+  the report had lost the results of all network nodes (13 projects). Corrected
+  in stage 2, with a test (`test_node_results_are_in_the_report`).
+- After stage 2 the report text of all 13 projects was the same as the baseline,
+  apart from line breaks between the cells of two tables.
+- After stage 5 a script compared every line below its own heading with the
+  baseline after the intended rewrites (Yes/No, missing values, exponents,
+  voltages): no difference in any of the 13 projects. **No value moved.**
+- `pytest tests` in three parts: 1147 passed (engine and tools), 308 passed and 3
+  failed (services), 54 passed and 13 failed (baseline). **All 16 failures are
+  `report.txt`**: new order of elements and the rewrites above. No other baseline
+  file differs. `tests/baseline/` is not updated; it awaits owner approval.
+- e2e with the installed Chromium: 37 passed, 2 failed (`labels.spec.ts`, as
+  recorded in the entry above on the M7 removal).
+- PDF of `sample.gepro` (41 pages) and `cov_multisheet` rendered; cover, contents,
+  summary, bill of quantities, results and rules check pages looked at.
+
+- `npm run check` step by step: format, boundaries, licences, tool tests, type
+  check, builds and 190 Vitest tests passed. The Storybook browser tests of
+  EngineeringUI could not start (pinned browser not installed).
+
+Not run: sidecar build and smoke test, `cargo check`, `npm run build-storybook`
+(no EngineeringUI change), Windows.

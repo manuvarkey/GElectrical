@@ -102,11 +102,9 @@ def test_missing_values_break_lines_and_every_mode_renders():
 def test_embedded_image_is_svg_data_uri():
     image = GraphImage(constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS)
     image.add_plots(constants.DEFAULT_LOAD_PROFILE['load_prof_1'][1])
-    tag = image.get_embedded_html_image(figsize=(500, 175))
-    assert tag.startswith("<img src='data:image/svg+xml;base64,")
-    ET.fromstring(base64.b64decode(tag.split(',', 1)[1].rstrip("'/>")))
-    with pytest.raises(ValueError):
-        image.get_embedded_html_image(file_format='png')
+    url = image.data_url(figsize=(500, 175))
+    assert url.startswith('data:image/svg+xml;base64,')
+    ET.fromstring(base64.b64decode(url.split(',', 1)[1]))
 
 
 def test_tick_format_matches_the_former_formatter():

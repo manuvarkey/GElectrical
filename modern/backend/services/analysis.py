@@ -308,7 +308,7 @@ def status(ctx):
     """Summary of the stored results (``null`` if none) and running jobs"""
     session = ctx.session
     jobs = [job.summary() for job in ctx.runtime.jobs.values()
-            if job.session_id == session.id and job.status in ('queued', 'running')]
+            if job.session_id == session.id and job.status in ('queued', 'running') and job.kind != 'report_preview']
     return {'results': session.analysis.summary(session.revision) if session.analysis else None, 'jobs': jobs}
 
 
@@ -391,9 +391,10 @@ def overlay(ctx):
             entries, quantity.missing)
     # Step 2: rules check, one overlay for all rules and one for each group
     for name, letter, caption in resultoverlay.rule_groups():
-        found = {} if summary['stale'] or not state.rules else resultoverlay.rule_values(state.rules, letter)
-        entries = [dict(entry, key=uid, ref=reference(uid), uids=[uid], at=[]) for uid, entry in found.items()
-                   if uid in element_of]
+        found = {} if summary['stale'] or not state.rules else resultoverlay.rule_values(
+            state.project.analysis.rule_results or (), letter)
+        entries = [dict(entry, key=uid_of[ekey], ref=reference(uid_of[ekey]), uids=[uid_of[ekey]], at=[])
+                   for ekey, entry in found.items() if uid_of.get(ekey) in element_of]
         add({'id': name, 'group': resultoverlay.RULES, 'caption': caption,
              'description': 'Worst result of each element in the rules check.', 'over': resultoverlay.ELEMENT,
              'limit_caption': '', 'bands': []}, entries,

@@ -295,6 +295,19 @@ table.boq tr.total td {
   border-top: 1pt solid #4f6070;
 }
 
+/* Tables whose columns have fixed widths, for example the rules check */
+table.fixed {table-layout: fixed; width: 100%;}
+table.fixed th.num,
+table.fixed td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Result of a check. Colour only repeats what a heading or word says. */
+.status-failed {color: #a61b1b; font-weight: bold;}
+.status-warning {color: #8a5300; font-weight: bold;}
+.status-not_checked {color: #4f6070; font-weight: bold;}
+.status-passed {color: #1b6e3c;}
+
 /* LISTS */
 
 ol {
@@ -340,7 +353,7 @@ section.graph {
 /* NOTES AND SIGN-OFF */
 
 .notes p,
-.signoff-text {
+.signoff .report-body {
   white-space: pre-line;
   margin: 0 0 0.35cm;
 }

@@ -278,7 +278,7 @@ Generated from the service registry
 | `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
 | `recent.remove` | runtime | `path` | Remove a project from the recent projects list |
 | `report.definition` | query | - | Report definition (cover fields, paper, ordered sections), section kinds and limits |
-| `report.preview` | query | `definition?`, `include_graphs?` | Report as one self-contained HTML document (a definition and graphs option not yet applied may be given) |
+| `report.preview` | session | `definition?`, `include_graphs?` | Render the report as one self-contained HTML document (job; the result is ``{html, results}``). A definition and graphs option not yet applied may be given; a new preview cancels the one that waits. |
 | `report.set_definition` | command | `definition`, `include_graphs?`, `preview?`, `if_revision?` | Change the report definition (and the graphs option), one undo entry |
 | `runtime.info` | runtime | - | Backend version, component versions, limits, events and the method list |
 | `session.activate` | runtime | `session` | Mark the session the desktop shows (MCP acts on it) |

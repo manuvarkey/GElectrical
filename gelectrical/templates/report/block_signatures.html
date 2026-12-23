@@ -1,0 +1,10 @@
+{#- One signature block per entry. -#}
+<div class="signatures">
+  {%- for caption, name in block.entries %}
+  <div class="signature">
+    <p class="signature-caption">{{caption}}</p>
+    <p class="signature-name">{{name}}</p>
+    <p class="signature-date">Date:</p>
+  </div>
+  {%- endfor %}
+</div>

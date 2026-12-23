@@ -1,0 +1,29 @@
+{#- Numbered list of named values, each with its unit (ADR 0032). -#}
+{%- set number = namespace(value=0) -%}
+<table class="element_fields">
+  <thead>
+    <tr>
+      <th>Sl.No.</th>
+      <th>Description</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for row in block.rows %}
+    {%- if row.heading %}
+    <tr>
+      <td></td>
+      <td><b>{{row.caption|lines}}</b></td>
+      <td>{{row.cell|cell}}</td>
+    </tr>
+    {%- else %}
+    {%- set number.value = number.value + 1 %}
+    <tr>
+      <td>{{number.value}}</td>
+      <td>{{row.caption|lines}}</td>
+      <td>{{row.cell|cell}}</td>
+    </tr>
+    {%- endif %}
+    {%- endfor %}
+  </tbody>
+</table>

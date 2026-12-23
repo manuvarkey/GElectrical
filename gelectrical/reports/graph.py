@@ -469,8 +469,6 @@ class GraphImage():
         with open(filename, 'w', encoding='utf-8') as fp:
             fp.write(self.render_svg(figsize))
 
-    def get_embedded_html_image(self, figsize=(512, 384), file_format='svg'):
-        if file_format != 'svg':
-            raise ValueError('GraphImage writes SVG only, not ' + str(file_format))
-        data = base64.b64encode(self.render_svg(figsize).encode('utf-8')).decode('ascii')
-        return f"<img src='data:image/svg+xml;base64,{data}'/>"
+    def data_url(self, figsize=(512, 384)):
+        """The graph as a ``data:`` URL for an image of ``figsize`` pixels"""
+        return 'data:image/svg+xml;base64,' + base64.b64encode(self.render_svg(figsize).encode('utf-8')).decode('ascii')

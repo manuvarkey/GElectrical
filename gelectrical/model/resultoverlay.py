@@ -32,11 +32,10 @@ A quantity belongs to the electrical nodes (``NODE``) or to elements
 
 import math
 import numbers
-import re
 from dataclasses import dataclass
 
 from ..core import constants
-from .ruleinfo import GROUPS
+from .ruleinfo import FAILED, GROUPS, NOT_CHECKED, PASSED, WARNED, rule_title
 
 NODE, ELEMENT = 'node', 'element'
 
@@ -209,9 +208,9 @@ def bands(quantity, entries):
 
 # Rules check ----------------------------------------------------------------
 
-RULE_ID = re.compile(r'^([A-Z])-\d+\b')
-# Severity of a rules check message -> state, worst first
-RULE_STATES = {'error': OVER, 'warning': NEAR, 'info': UNKNOWN, 'success': OK}
+# Status of a rule result -> state. A program error says nothing about the
+# element, so it is not shown.
+RULE_STATES = {FAILED: OVER, WARNED: NEAR, NOT_CHECKED: UNKNOWN, PASSED: OK}
 _WORST = (OVER, NEAR, UNKNOWN, OK)
 
 
@@ -220,27 +219,22 @@ def rule_groups():
     return [('rules', '', 'All rules')] + [('rules_' + letter.lower(), letter, title) for letter, _code, title in GROUPS]
 
 
-def rule_values(messages, letter=''):
-    """``{uid: entry}``: the worst result of each element in the rules check.
-
-    ``messages`` are the messages of the service (``severity``, ``text``,
-    ``uids``); ``letter`` limits them to one rule group. The text of an entry
-    names the rules with that result, the note their titles."""
+def rule_values(results, letter=''):
+    """``{element key: entry}``: the worst result of each element in the rules
+    check. ``results``: :class:`ruleinfo.RuleResult` sorted by rule;
+    ``letter`` limits them to one rule group. The text of an entry names the
+    rules with that result, the note their titles."""
     found = {}
-    for message in messages:
-        match = RULE_ID.match(message['text'])
-        state = RULE_STATES.get(message['severity'])
-        if not match or state is None or (letter and match.group(1) != letter):
-            continue
-        title = message['text'].split('\n', 1)[0]
-        for uid in message['uids']:
-            found.setdefault(uid, {}).setdefault(state, []).append((match.group(0), title))
+    for result in results:
+        state = RULE_STATES.get(result.status)
+        if state is not None and (not letter or result.rule.group == letter):
+            found.setdefault(result.ekey, {}).setdefault(state, []).append(result.rule)
     entries = {}
-    for uid, states in found.items():
+    for ekey, states in found.items():
         state = next(item for item in _WORST if item in states)
-        rules = states[state]
-        ids = list(dict.fromkeys(rule for rule, _title in rules))
+        ids = [rule.id for rule in states[state]]
         text = 'Passed' if state == OK else ', '.join(ids[:3]) + (' +%d' % (len(ids) - 3) if len(ids) > 3 else '')
-        note = '%d rules passed' % len(ids) if state == OK else '\n'.join(dict.fromkeys(title for _rule, title in rules))
-        entries[uid] = {'value': len(ids) if state != OK else 0, 'limit': None, 'state': state, 'text': text, 'note': note}
+        note = ('%d rules passed' % len(ids) if state == OK
+                else '\n'.join(rule_title(rule.caption, rule) for rule in states[state]))
+        entries[ekey] = {'value': len(ids) if state != OK else 0, 'limit': None, 'state': state, 'text': text, 'note': note}
     return entries

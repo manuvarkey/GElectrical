@@ -74,6 +74,9 @@ class AnalysisContext:
     def __init__(self, network, earthing=None, powermodel=None, node_results=None):
         self.network = network
         self.powermodel = powermodel
+        # Results of the rules check, sorted by rule (``ruleinfo.RuleResult``);
+        # None until it is run on this analysis
+        self.rule_results = None
         # The one return path model of the run. The earthing model holds it,
         # because the services also make an earthing model without an analysis
         self.return_path = earthing.return_path if earthing is not None else None

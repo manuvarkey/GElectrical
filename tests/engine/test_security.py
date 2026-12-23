@@ -293,7 +293,7 @@ def test_report_escapes_project_text(tmp_path):
     html = (tmp_path / 'report.html').read_text(encoding='utf-8')
     assert '<script>' not in html and '&lt;script&gt;alert(1)&lt;/script&gt; &amp; Co' in html
     assert '<img src="file:///etc/passwd">' not in html
-    assert 'Line 1</br>&lt;img' in html
+    assert 'Line 1<br>&lt;img' in html
     assert (tmp_path / 'report.pdf').exists()
 
 
