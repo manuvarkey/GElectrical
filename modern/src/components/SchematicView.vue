@@ -361,7 +361,6 @@ import {
   type EuiViewport,
 } from "@kavilgroup/engineering-ui/drawing";
 import SceneLayers from "../schematic/svg/SceneLayers.vue";
-import { elementName } from "../schematic/editing";
 import {
   PORT_PICK,
   portAt,
@@ -369,6 +368,7 @@ import {
   snapPoint,
   steppedScale,
   wirePoints,
+  elementName,
   type EditorTool,
 } from "../schematic/tools";
 import type { Point, SceneElement } from "../schematic/types";

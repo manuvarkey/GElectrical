@@ -38,7 +38,8 @@ scenario are described in [schematic editor §7](../architecture/schematic-edito
 
 ### Selection criteria with measurements
 
-Measured with `tools/schematic_poc_bench.mjs` on the production build
+Measured with `tools/schematic_poc_bench.mjs` (removed on 2026-12-23 with the
+proof of concept; last in commit `5ed7096`) on the production build
 (`vite preview`), headless Chromium 158 (Playwright 1.65), AMD Ryzen 7 7445HS,
 14 GiB, Linux. "Synthetic" is a sheet of 1,000 catalogue elements (with
 labels) and 1,000 wires of two segments (2,000 segments).

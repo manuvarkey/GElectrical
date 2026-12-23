@@ -4239,3 +4239,20 @@ check`, the desktop app by hand.
   Chromium in place of the pinned headless shell.
 
 Not run: the other e2e tests, `npm run build-storybook`, sidecar build, `cargo check`.
+
+### Schematic proof of concept (M7) removed, 2026-12-23
+
+- Removed: the page `schematic-poc.html`, its editor `SvgSchematic.vue`, the stub
+  backend, synthetic sheet, key bindings, fixtures and recorded scenario,
+  `tools/schematic_poc_bench.mjs`, and the `fixture` and `catalog` commands of
+  `tools/schematic/export.py`. The app build no longer contains the page. The
+  last commit with them is `5ed7096`.
+- Kept, used by the app: `SceneLayers.vue`, the scene types and `elementName` (now
+  in `tools.ts`).
+- `npm run check` passed; `test_symbol_scene.py`, `test_symbols.py` and
+  `test_schematic_replay.py`: 78 passed.
+- e2e with the installed Chromium: 37 passed, 2 failed. The two are
+  `labels.spec.ts` (labels up to 0.65 drawing units outside their box, limit
+  0.5); they fail in the same way without this change.
+
+Not run: the other Python tests (no engine code changed), sidecar build, `cargo check`.

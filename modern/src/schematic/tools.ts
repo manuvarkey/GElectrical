@@ -132,3 +132,13 @@ export function shortcutAction(event: KeyboardEvent, grid: number, pan = 48): Sh
       return null;
   }
 }
+
+/** Accessible name of an element for screen readers (code and visible label text). */
+export function elementName(code: string, labels: string[]): string {
+  const type = code.replace(/^element_/, "").replace(/_/g, " ");
+  const text = labels
+    .filter((l) => l.trim())
+    .slice(0, 2)
+    .join(", ");
+  return text ? `${type}: ${text}` : type;
+}

@@ -80,7 +80,7 @@ Current layout (M9–M12):
 | `components/ModePanel.vue`, `DrawingPanel.vue` | Mouse actions and keys while inserting, pasting or moving, with the insert-time properties (B03), over the drawing (ADR 0067); keys from `modeShortcuts` in `shortcuts.ts`. `DrawingPanel` is the card that this and the results panel use |
 | `earthNetworks.ts`, `components/EarthNetworkDialog.vue` | Earth networks (ADR 0047) in the earthing overlay: badge labels (N, RE, E) of the network shown alone, drawn in `SchematicView.vue` with the open return conductor ends; data from `earthnetworks.overlay`, loaded with `drawing.earthing` in `useWorkspace`; the zone or network shown alone is `earthingFocus` of the document, set from `EarthingPanel.vue`, which also lists each network's worst earth potential rise from the last analysis (C29). The dialog edits the network list (`earthnetworks.set`) |
 | `charts.ts` | Maps backend graph models (coordination graphs, curve fields, load profiles, result graphs) to the EngineeringUI chart types; no calculation |
-| `schematic/` | Scene types, editor tools and snapping (`tools.ts`); the M7 PoC editor and stub (PoC page only) |
+| `schematic/` | Scene types, editor tools and snapping (`tools.ts`), scene layers as SVG (`svg/SceneLayers.vue`) |
 | `shortcuts.ts` | Shortcuts window content (A16) |
 | `format.ts`, `links.ts`, `ribbon.ts`, `header.ts` | Display formatting of result values, web links (keep in step with the Tauri opener scope), ribbon definition, header bar definition (application menu, common actions; panel toggles joined, theme toggle apart) |
 | `chartExport.ts` | PDF export of graph views (`export.chart_pdf`), provided by `App.vue` to the graph components |

@@ -151,23 +151,26 @@ suppress most of maxGraph's connection logic.
 5. Generate a 1,000-element synthetic sheet; measure criteria 5.
 6. Write ADR 0005 with results.
 
-## 7. M7 proof of concept (current)
+## 7. M7 proof of concept (historical)
 
 Implemented on `feat/m7-schematic-editor-poc`; results and the decision
 record in [ADR 0005](../decisions/0005-schematic-library.md), evidence in the
-[validation log](../migration/validation.md).
+[validation log](../migration/validation.md). The proof-of-concept page, its
+editor, stub backend, fixtures and benchmark were removed on 2026-12-23, after
+the M10 editor (section 8) had replaced them; the last commit with them is
+`5ed7096`. The rows marked *removed* are kept as a record.
 
 | Part | Location | Notes |
 | --- | --- | --- |
 | Vector scenes | `gelectrical/symbols/scene.py` | Headless. `schem_model` primitives → SVG path items (`d`, fill, dash, width code) in element-local drawing units; labels formatted and laid out in Python (baseline positions, size in drawing units, text backend metrics); element transform, global ports, extents, wire points, assembly children; junction points (three or more coincident ports, display only); title block and border as `frame` |
 | Symbol files | `gelectrical/symbols/svg/<code>.svg` | Generated for every registered element (default instance) with `<circle class="eui-port" data-port>` markers; `tools/schematic/export.py symbols [--check]`. Not used at run time yet (no packaging entry needed until M9) |
-| Fixtures | `modern/src/schematic/fixtures/{sample,catalog}.json` | `tools/schematic/export.py fixture` / `catalog`; stand-ins for a `drawing.scene` query (M9). Fixture ids are `s<sheet>e<index>` |
+| Fixtures (removed) | was `modern/src/schematic/fixtures/{sample,catalog}.json` | `tools/schematic/export.py fixture` / `catalog`; stand-ins for a `drawing.scene` query (M9). Fixture ids are `s<sheet>e<index>` |
 | Drawing utilities | `packages/engineering-ui/src/drawing/` (`@kavilgroup/engineering-ui/drawing`, MIT) | Viewport (world/screen, zoom about a point, fit), grid snapping and exact integer points, nearest port, box and toggle selection. No components yet |
 | Candidate A: maxGraph (removed) | was `modern/src/schematic/maxgraph/` | `@maxgraph/core` 0.25.1. Elements as vertices with a custom shape painting scene paths through the canvas API, wires as terminal-less edges, frame as a locked cell. Removed with its path parser and dependency after ADR 0005 was accepted; findings in the ADR |
-| Chosen: custom SVG | `modern/src/schematic/svg/` | Vue SVG: scene paths inserted as-is, theme tokens through CSS classes, one viewport transform; selection, box selection, move, insert and wire handling with the EngineeringUI utilities |
-| Shared | `modern/src/schematic/{types,editing,stubBackend,synthetic}.ts` | Scene types; key bindings (legacy R/C/Escape plus Delete, Enter, Backspace, F, +/-, Tab, arrows, Ctrl+A); PoC-only stub that records the M4 commands and applies provisional geometry; 1,000-element synthetic sheet |
-| PoC page | `modern/schematic-poc.html` (`npm run dev`, then `/schematic-poc.html`) | Data set, sheet, tools, theme; command log; `window.__schematicPoc` automation and measurement hooks |
-| Scenario and measurements | `tools/schematic_poc_bench.mjs`, `tests/schematic/poc_scenario.json` | Scripted pointer/keyboard actions (Playwright, Chromium): commands and resulting geometry must equal the committed scenario; coordinate fidelity; timings; bundle size |
+| Chosen: custom SVG (PoC editor removed) | `modern/src/schematic/svg/SceneLayers.vue` stays, used by the M10 editor; was `SvgSchematic.vue` | Vue SVG: scene paths inserted as-is, theme tokens through CSS classes, one viewport transform; selection, box selection, move, insert and wire handling with the EngineeringUI utilities |
+| Shared (removed, except `types.ts`) | was `modern/src/schematic/{types,editing,stubBackend,synthetic}.ts` | Scene types; key bindings (legacy R/C/Escape plus Delete, Enter, Backspace, F, +/-, Tab, arrows, Ctrl+A); PoC-only stub that records the M4 commands and applies provisional geometry; 1,000-element synthetic sheet |
+| PoC page (removed) | was `modern/schematic-poc.html` (`npm run dev`, then `/schematic-poc.html`) | Data set, sheet, tools, theme; command log; `window.__schematicPoc` automation and measurement hooks |
+| Scenario and measurements (removed) | was `tools/schematic_poc_bench.mjs`, `tests/schematic/poc_scenario.json` | Scripted pointer/keyboard actions (Playwright, Chromium): commands and resulting geometry must equal the committed scenario; coordinate fidelity; timings; bundle size |
 | Replay | `tests/services/test_schematic_replay.py` | Recorded commands through the real services vs the legacy engine driven like the GTK view; since 2026-12-23 only the M10 scenario, which covers the same edits |
 
 Interaction notes from the PoC:
@@ -193,7 +196,7 @@ Implemented on `feat/m10-schematic-editing`; decisions in
 | Part | Location | Notes |
 | --- | --- | --- |
 | Editor view | `modern/src/components/SchematicView.vue` | Backend scene plus transient state: tool, ghost of a picked up element, floating model, wire preview, port highlight, rubber band. Emits intents (`place`, `wire`, `move`, `delete`, `rotate`); publishes its viewport in `data-view` for automation |
-| Tools and snapping | `modern/src/schematic/tools.ts` | Tool state (`select`, `place` from the palette or the clipboard, `wire`, `move`), legacy zoom steps, display snapping with the engine's rules (first port in the 16-unit pick box, else grid point), drawing keys |
+| Tools and snapping | `modern/src/schematic/tools.ts` | Accessible element names; tool state (`select`, `place` from the palette or the clipboard, `wire`, `move`), legacy zoom steps, display snapping with the engine's rules (first port in the 16-unit pick box, else grid point), drawing keys |
 | Commands | `modern/src/composables/useEditor.ts` | One backend command per intent with `if_revision`; insert preview through `drawing.floating_scene`; palette catalogue and icons; clipboard; sheets; references; inspector edits; view memory per sheet |
 | Palette, sheets, inspector, dialogs | `modern/src/components/` | `PalettePanel` (B01, A14), `SheetList` (B18), `InspectorPanel` (B19, element fields), `ModePanel` (B03; mouse and keys of the mode, ADR 0067), `RenumberDialog` (B16), `LinkReferencesDialog` (B15), `ShortcutsDialog` (A16, `modern/src/shortcuts.ts`) |
 | Backend additions | `modern/backend/services/drawing.py`, `catalog.py` | Query `drawing.floating_scene`; `drawing.paste` `orientation`; insert-time fields update the symbol before anchoring; runtime method `catalog.icons` |

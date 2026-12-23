@@ -61,35 +61,3 @@ export interface SheetScene {
   elements: SceneElement[];
   junctions: Point[];
 }
-
-export interface SceneFixture {
-  generator: string;
-  source: string;
-  sceneVersion: number;
-  strokeWidths: Record<WidthCode, number>;
-  sheets: SheetScene[];
-}
-
-export interface SymbolType {
-  code: string;
-  name: string;
-  group: string;
-  /** Local ports (vertical orientation, drawing units). */
-  ports: Point[];
-  bbox: [number, number, number, number];
-  layers: Layer[];
-}
-
-export interface Catalog {
-  generator: string;
-  sceneVersion: number;
-  grid: number;
-  strokeWidths: Record<WidthCode, number>;
-  types: SymbolType[];
-}
-
-/** A backend command as recorded by the PoC (method and params of the M4 protocol). */
-export interface RecordedCommand {
-  method: string;
-  params: Record<string, unknown>;
-}
