@@ -1,8 +1,8 @@
 # 0067. Network graphs, results on the drawing, click to drop, and the neutral as PEN
 
 - Status: Built 2026-12-23 on `claude/network-export-ui-improvements-29b8be`,
-  requested by the owner. The baseline update for the new line input (D1) waits
-  for the owner's approval
+  requested by the owner. The baseline update for the new line input (D1) was
+  approved by the owner and applied on 2026-12-23
   ([regression baseline §6.1](../migration/regression-baseline.md#61-pending-baseline-update-current))
 - Date: 2026-12-23
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md) (earthing

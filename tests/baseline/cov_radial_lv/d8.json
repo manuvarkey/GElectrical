@@ -2,7 +2,9 @@
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/return_network",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/cpe",
   "/pages/proj_drawing_page_0.json/1/elements/11/fields/r_temp_degree",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/cpe",
   "/pages/proj_drawing_page_0.json/1/elements/14/fields/r_temp_degree",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
@@ -13,7 +15,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 10,
+  "added": 12,
   "changed": 0,
   "removed": 24
  },

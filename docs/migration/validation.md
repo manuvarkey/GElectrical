@@ -4109,8 +4109,8 @@ backlog C79.
 - Results: no result, node value or rule of an existing project moved. The new
   input *CPE Conductor* of the generic line and bus trunking changes the
   structure of `sample__sample` and `cov_radial_lv`
-  ([pending update](regression-baseline.md#61-pending-baseline-update-current),
-  waits for the owner's approval; `tests/baseline/` is untouched).
+  ([baseline update](regression-baseline.md#61-pending-baseline-update-current),
+  approved and applied later the same day, see below).
 - `tests/engine` 1110 passed, 1 skipped, 24 xfailed. The other tests 74
   passed, 2 failed (`test_baseline.py`: the two projects above).
   `tests/services`: 2 failed, the report text of the same two projects (the
@@ -4173,3 +4173,13 @@ Not run: sidecar build, `cargo check`, the desktop app by hand.
   three tests that also fail on `master` (two label width tests, the font reset).
 
 Not run: sidecar build, `cargo check`, the desktop app by hand.
+
+### Baseline update for the input *CPE Conductor* (ADR 0067 D1)
+
+Approved by the owner on 2026-12-23. `sample__sample` and `cov_radial_lv` were
+captured again on Windows and only the entries of the new input taken in: the
+field `cpe` and `alter_structure` of R0n in `model.json`, the field counts in
+`d8.json` and `undo.json`, and the row *CPE Conductor* with the later row
+numbers in `report.txt`. `results.json`, `node_results.json`, `rules.json` and
+every other file are unchanged. Afterwards `test_baseline.py`,
+`test_baseline_wording.py` and the report texts of both projects pass.

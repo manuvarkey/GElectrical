@@ -15005,6 +15005,25 @@
        "unit": "",
        "value": "Aluminium"
       },
+      "cpe": {
+       "alter_structure": true,
+       "alter_values_dict": {},
+       "caption": "CPE Conductor",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Separate (PE, armour or screens)",
+        "Neutral (PEN)"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Separate (PE, armour or screens)"
+      },
       "cpe_sc_current_rating": {
        "alter_structure": false,
        "alter_values_dict": {},

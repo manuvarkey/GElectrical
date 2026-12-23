@@ -958,24 +958,27 @@ W3 - Bus Trunking
 | Xn
 | 0.1 Ohm/km
 | 21
+| CPE Conductor
+| Separate (PE, armour or screens)
+| 22
 | Rpe
 | 0.1 Ohm/km
-| 22
+| 23
 | Xp-pe
 | 0.5 Ohm/km
-| 23
+| 24
 | Icw (1s)
 | 1 kA
-| 24
+| 25
 | Ipk
 | 2 kA
-| 25
+| 26
 | Icw PE (1s)
 | 0 kA
-| 26
+| 27
 | Width W
 | 0 mm
-| 27
+| 28
 | Height H
 | 0 mm
 W4 - Line
@@ -1073,6 +1076,9 @@ W4 - Line
 | Earth resistivity
 | 100 Ohm.m (project value)
 | 30
+| CPE Conductor
+| Separate (PE, armour or screens)
+| 31
 | Return conductor distance D
 | 0 mm
 W5 - LV Cable (IEC)

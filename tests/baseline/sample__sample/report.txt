@@ -1387,24 +1387,27 @@ W5 - Bus Trunking
 | Xn
 | 0.017 Ohm/km
 | 21
+| CPE Conductor
+| Separate (PE, armour or screens)
+| 22
 | Rpe
 | 0.125 Ohm/km
-| 22
+| 23
 | Xp-pe
 | 0.1 Ohm/km
-| 23
+| 24
 | Icw (1s)
 | 30.0 kA
-| 24
+| 25
 | Ipk
 | 66.0 kA
-| 25
+| 26
 | Icw PE (1s)
 | 0 kA
-| 26
+| 27
 | Width W
 | 0 mm
-| 27
+| 28
 | Height H
 | 0 mm
 X1 - Load 3ph

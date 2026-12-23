@@ -125,20 +125,21 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**Pending, waits for the owner's approval** (ADR 0067 D1): the new input
+**None pending.** The last applied one, ADR 0067 D1, was approved by the owner and
+applied on 2026-12-23: the new input
 `cpe` (*CPE Conductor*) of the generic line and bus trunking. Two projects,
 `sample__sample` and `cov_radial_lv`, structure only: the field in
 `model.json`, `alter_structure` of `r0n_ohm_per_km`, the field counts in
 `d8.json` and `undo.json`, and the row *CPE Conductor* in `report.txt`. No
 result, node value or rule moves.
 
-The last applied one, the caption of rule P-03 in the *Passed* list
+The one before, the caption of rule P-03 in the *Passed* list
 of `rules.json` (48 files of 9 projects), from *Breaker short circuit current <
 Fault level* to *Device breaking capacity > Maximum fault current* (backlog C84),
 was approved by the owner and applied on 2026-12-23. No value, verdict or element
 list changed. In the other lists the wording tool had taken the caption in.
 
-The one before, ADR 0065 D3 (*Not checked* for missing
+Before that, ADR 0065 D3 (*Not checked* for missing
 data), approved by the owner on 2026-12-23, was applied on 2026-12-23
 (validation log, same date): `rules.json` only, `cov_advanced` P-02 X10
 (balanced runs) and `cov_multisheet` P-01 W13 moved from Failed to the new
