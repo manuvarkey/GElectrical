@@ -325,6 +325,7 @@ class PandaPowerModel:
             set_voltage(lv_bus, vn_lv_kv, e_code)
             set_voltage(mv_bus, vn_mv_kv, e_code)
             set_voltage(hv_bus, vn_hv_kv, e_code)
+        self._set_dead_zone_voltages(power_model, voltage_zones, set(voltage_updated_from))
 
         # Origin of each voltage zone: buses of grids, generators and transformer
         # secondaries in the zone; a zone without one (step-up) uses transformer HV buses
@@ -356,6 +357,36 @@ class PandaPowerModel:
             log.info('PandaPowerModel - build_powermodel - model generated - POWER_MODEL_LINEFAULT')
         elif mode == constants.POWER_MODEL_GROUNDFAULT:
             log.info('PandaPowerModel - build_powermodel - model generated - POWER_MODEL_GROUNDFAULT')
+
+    def _set_dead_zone_voltages(self, net, voltage_zones, known_nodes):
+        """Nominal voltage of the parts of the network that an open switch or
+        a line out of service leaves without a source or transformer.
+
+        Nothing in such a part gives a voltage, so its buses would keep the
+        default of 415 V, and the diagnostics would report different voltage
+        levels at the open switch. The part takes the voltage of the network
+        on the other side. A switch between two parts with voltages of their
+        own is left to the diagnostics.
+
+        ``net`` is the pandapower network, ``voltage_zones`` the sets of buses
+        joined without transformers, ``known_nodes`` the nodes that have a voltage from an element."""
+        zone_of = {bus: i for i, zone in enumerate(voltage_zones) for bus in zone}
+        voltage = {i: net.bus.at[bus, 'vn_kv'] for bus, i in zone_of.items()
+                   if self.power_nodes_inverted[bus] in known_nodes}
+        # Step 1: the zones on both sides of each switch and line
+        ends = [(row.bus, row.element) for row in net.switch.itertuples() if row.et == 'b']
+        ends += [(row.from_bus, row.to_bus) for table in (net.line, net.impedance) for row in table.itertuples()]
+        pairs = [(zone_of[a], zone_of[b]) for a, b in ends if zone_of[a] != zone_of[b]]
+        # Step 2: pass the voltages on until nothing changes, as one dead
+        # part can lie behind another
+        found = True
+        while found:
+            found = False
+            for a, b in pairs + [(b, a) for a, b in pairs]:
+                if a in voltage and b not in voltage:
+                    voltage[b] = voltage[a]
+                    net.bus.loc[list(voltage_zones[b]), 'vn_kv'] = voltage[a]
+                    found = True
 
     def run_diagnostics(self):
         """Run Diagnostics"""

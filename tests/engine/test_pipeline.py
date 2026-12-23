@@ -47,3 +47,23 @@ def test_unknown_method_rejected():
     project = ProjectModel()
     with pytest.raises(ValueError):
         analysis.run_analysis(project, analysis.AnalysisSettings(pf_method='bogus'))
+
+
+def test_open_switch_leaves_a_dead_section_at_the_voltage_of_the_network():
+    """The section behind an open switch has no source to give it a voltage. It
+    takes that of the network, so the analysis runs instead of stopping on
+    different voltage levels at the switch"""
+    project = ProjectModel()
+    persistence.load_project(project, SAMPLE)
+    elements = {e.fields['ref']['value']: e for d in project.drawing_models for e in d.elements if 'ref' in e.fields}
+    elements['T1'].fields['vn_lv_sys_kv']['value'] = 0.4   # not the default of a new bus (0.415 kV)
+    elements['A1-Q3'].fields['closed']['value'] = False
+    result = analysis.run_analysis(project)
+    assert result.completed
+    network, results = project.networkmodel, project.powermodel.node_results
+    key = next(k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == 'A1-Q3')
+    live, dead = network.element_nodes(key)
+    assert results[live]['vn_kv']['value'] == results[dead]['vn_kv']['value'] == 0.4
+    net = project.powermodel.power_model
+    assert set(net.bus.vn_kv) == {11.0, 0.4}
+    assert isinstance(analysis.run_rules_check(project), dict)
