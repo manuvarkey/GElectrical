@@ -83,6 +83,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0069](0069-network-graph-pages-templates-and-pinned-tooltips.md) | Network graph pages from Jinja2 templates, drawing code in smaller modules; tooltips with every value, pinned by a click | Built |
 | [0070](0070-report-content-model-sections-and-typed-rule-results.md) | Report content model (typed blocks), section registry, read-only context, preview as a job, tolerant report definition, typed rule results, rules check and summary sections | Accepted (owner, 2026-12-23); built |
 | [0071](0071-report-schedules-drawings-and-shared-overlay-layout.md) | Report schedules, drawings, earthing networks and a bill of quantities by type | Accepted |
+| [0072](0072-one-scale-of-report-drawings-and-earthing-drawing.md) | One scale for the drawings of a report, and the earthing drawing | Requested by the owner; as built |
 
 ## Template
 

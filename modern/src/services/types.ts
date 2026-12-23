@@ -339,6 +339,12 @@ export interface EarthNetworkMark {
   /** Standard designation of the earth: RB system earth, RE substation earth, RA installation earth, PE the LV return earth of a transformer; null if the voltage is unknown. */
   designation: string | null;
   network: string;
+  /** Text of the badge: the designation, with the winding of a three-winding transformer; "E" if the voltage is unknown. */
+  label: string;
+  /** Badge on the sheet: x, y, width, height. */
+  box: [number, number, number, number];
+  /** Width of the filled block with the label, at the left of the badge. */
+  tag_width: number;
 }
 
 /** Worst earth potential rise of each earth network, from the last completed analysis. */

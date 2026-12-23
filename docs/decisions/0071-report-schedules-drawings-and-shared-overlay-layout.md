@@ -73,7 +73,7 @@ unbalanced.
 - Each sheet fills a page, without its frame and title block, cut to what is
   drawn. The page is the paper of the report, portrait or landscape, whichever
   shows more. If the drawing would be smaller than 70 % of its size, it is A3.
-  A drawing is never enlarged.
+  A drawing is never enlarged. Since ADR 0072 all drawings have one scale.
 - Node numbers are shown, with an option to leave them out.
 - *Results on drawings* prints the chosen results of the results overlay, each
   with a legend.
@@ -86,7 +86,7 @@ texts and signs, and `symbols/overlay.py` places the boxes and badges on a
 sheet. `analysis.overlay` returns the places and the report draws them as SVG.
 The frontend keeps only the theme colours.
 
-The earthing overlay (zones) stays in the frontend for now.
+The earthing overlay followed in [ADR 0072](0072-one-scale-of-report-drawings-and-earthing-drawing.md).
 
 ### D7. Earth networks in the engine
 

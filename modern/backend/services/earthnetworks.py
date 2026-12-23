@@ -20,6 +20,7 @@ import numbers
 from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.networkmodel import NetworkModel
+from gelectrical.symbols.earthing import network_badges
 from gelectrical.symbols.overlay import badge_font_size
 
 from ..protocol import json_safe, invalid
@@ -156,8 +157,8 @@ def overlay(ctx):
 
     Returns ``networks`` (the list with their members),
     ``marks`` (per element uid, the connection points, their standard
-    designation RB, RE or RA, None if not known, and the network each is
-    on), ``open_ends`` (per line uid, the positions on the line's sheet of
+    designation RB, RE, RA or PE, None if not known, the network each is
+    on, and its badge: ``label``, ``box`` on the sheet and ``tag_width``), ``open_ends`` (per line uid, the positions on the line's sheet of
     return conductor ends that are not connected), ``font_size``, the
     size of the element text (Drawing Font setting, drawing units), for the
     badges, and ``epr`` (C29): the worst earth potential rise (V) of each
@@ -179,9 +180,12 @@ def overlay(ctx):
         return getattr(networkmodel.base_elements[ekey], 'uid', None)
 
     marks = {}
-    for item in earthnetworkview.connections(networkmodel, earthing, listed):
+    names = {item['uid']: item['name'] for item in networks}
+    for badge in network_badges(networkmodel, earthnetworkview.connections(networkmodel, earthing, listed), names):
+        item, place = badge.connection, badge.place
         marks.setdefault(uid_of(item.ekey), []).append(
-            {'point': item.point, 'designation': item.designation, 'winding': item.winding, 'network': item.network})
+            {'point': item.point, 'designation': item.designation, 'winding': item.winding, 'network': item.network,
+             'label': badge.label, 'box': [place.x, place.y, place.width, place.height], 'tag_width': badge.tag_width})
     open_ends = {uid_of(ekey): [position for _end, position in ends]
                  for ekey, ends in earthnetworkview.open_ends(networkmodel).items()}
     # Badge text is the size of the element text (Drawing Font setting); points to

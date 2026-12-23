@@ -15,7 +15,7 @@ import copy
 from gelectrical.core import constants
 from gelectrical.core.fields import apply_alter_values
 from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
-from gelectrical.model import earthnetworks
+from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.clipboard import ClipboardError
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel.element import ElementGroup
@@ -204,25 +204,14 @@ def earthing(ctx):
     uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
     # Step 1: group the elements into regions. All elements of a region share
     # the same system and the same element that sets it.
-    region_index = {}
-    regions = []
+    # The engine groups them, as the report shows them too.
+    keys, region_of = earthnetworkview.element_regions(networkmodel, model)
+    regions = [{'zone': zone, 'origin': origin, 'members': []} for zone, origin in keys]
     elements = {}
-    for ekey, element in sorted(networkmodel.base_elements.items()):
-        node = model.element_node(ekey)
-        if (uid[ekey] is None or node is None
-                or (element.code in constants.NON_ELEMENT_CODES and element.code != 'element_wire')):
-            continue
-        origin = model.element_origin(ekey)
-        zone_index = model.node_zone.get(node)
-        region = None
-        if origin is not None and zone_index is not None:
-            key = (zone_index, origin)
-            if key not in region_index:
-                region_index[key] = len(regions)
-                regions.append({'zone': zone_index, 'origin': origin, 'members': []})
-            region = region_index[key]
-            if element.code not in (*constants.TRAFO_ELEMENT_CODES, 'element_wire') or ekey == origin:
-                regions[region]['members'].append(uid[ekey])
+    for ekey, region in region_of.items():
+        element, origin = networkmodel.base_elements[ekey], model.element_origin(ekey)
+        if region is not None and (element.code not in (*constants.TRAFO_ELEMENT_CODES, 'element_wire') or ekey == origin):
+            regions[region]['members'].append(uid[ekey])
         elements[uid[ekey]] = {'system': model.element_system(ekey),
                                'origin': uid.get(origin) if origin is not None else None,
                                'label': model.system_label(ekey), 'region': region}

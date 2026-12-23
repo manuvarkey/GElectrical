@@ -4388,3 +4388,18 @@ Not run: frontend checks and e2e (no frontend change since the entry above),
   of the bundle environment: import check and `sidecar-smoke` passed.
 
 Not run: frontend checks and e2e (no frontend change), `cargo check`, Windows.
+
+### One scale of the report drawings and the earthing drawing (ADR 0072), 2026-12-23
+
+- Reports of `sample`, `cov_multisheet` and `cov_earthing` made: every drawing of a
+  report has the same scale; the earthing pages of `sample` and `cov_earthing` looked at.
+- `pytest tests` in parts, with a new capture: 1515 passed, 17 skipped, 24 xfailed,
+  16 failed. All 16 are the report text against the baseline (13 projects, 3 of them
+  also through the services): only the new titles and legends *Earthing - ...*. No
+  calculated value moved. `tests/baseline/` is not updated; it awaits owner approval.
+- Frontend: format, boundaries, licences, tool tests, type check, build and 42
+  Vitest tests of the app passed. e2e with the installed Chromium: 37 passed, 2
+  failed (`labels.spec.ts`, as in the entries above).
+
+Not run: EngineeringUI browser tests (their Chromium is not installed here; no
+change in that package), `build-storybook`, `cargo check`, sidecar, Windows.

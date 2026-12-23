@@ -2,6 +2,7 @@
 overlays and graphs. The values are compared with the results they show."""
 
 import os
+import dataclasses
 import re
 
 import pytest
@@ -9,18 +10,20 @@ import pytest
 from gelectrical import persistence, undo
 from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.core import constants
-from gelectrical.model import resultoverlay, ruleinfo, rulescheck
+from gelectrical.model import earthnetworkview, resultoverlay, ruleinfo, rulescheck
 from gelectrical.model.project import ProjectModel
 from gelectrical.reports.document.columns import Column, column_widths
 from gelectrical.reports.document.context import ReportContext, reference
 from gelectrical.reports.document.sections import REGISTRY
 from gelectrical.reports.document.sections.boq import ROWS as BOQ_ROWS
-from gelectrical.reports.document.sections.drawings import SMALLEST_SCALE, _page
+from gelectrical.reports.document.content import Figure, Sheet
+from gelectrical.reports.document.sheetsize import common_scale, fit_sheets
 from gelectrical.reports.document.sections.earthing import networks_table
 from gelectrical.reports.document.sections.graphs import GRAPHS, _highest
 from gelectrical.reports.document.sections.schedules import ROWS, TABLES
 from gelectrical.reports.document.specification import default_section
 from gelectrical.symbols import overlay as symbol_overlay
+from gelectrical.symbols.earthing import earthing_drawing
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ALL = {'powerflow': True, 'sc_sym': True, 'sc_gf': True}
@@ -181,20 +184,49 @@ def test_every_earth_network_is_listed_with_its_highest_voltage(multisheet):
 def test_each_sheet_has_a_drawing_and_node_numbers_are_an_option(multisheet):
     kind, section = REGISTRY['drawings'], default_section('drawings')
     blocks = kind.build(multisheet, section)
-    assert [block.text for block in blocks] == ['Supply', 'Board', 'Annex']
-    import dataclasses
-    plain = kind.build(multisheet, dataclasses.replace(section, options=(('nodes', False),)))
+    assert [block.text for block in blocks][:3] == ['Supply', 'Board', 'Annex']
+    plain = kind.build(multisheet, dataclasses.replace(section, options=(('nodes', False), ('earthing', False))))
+    assert len(plain) == 3
     assert all(len(a.figure.source) > len(b.figure.source) for a, b in zip(blocks, plain))
 
 
+def _fitted(paper, *sizes):
+    sheets = [Sheet('', '', Figure(''), width, height) for width, height in sizes]
+    scale = common_scale(sheets, paper)
+    return scale, fit_sheets(sheets, paper, scale)
+
+
 def test_paper_of_a_drawing():
-    assert _page('A4', 100, 100) == ('portrait', 1)            # never enlarged
-    assert _page('A4', 250, 100)[0] == 'landscape'
-    name, scale = _page('A4', 360, 200)                        # too small on A4
-    assert name == 'a3-landscape' and scale == 1
-    name, scale = _page('A4', 170/SMALLEST_SCALE - 1, 100)
-    assert not name.startswith('a3') and scale >= SMALLEST_SCALE
-    assert _page('A3', 1000, 100)[0] == 'landscape'            # the paper of the report
+    scale, (small, wide, large) = _fitted('A4', (100, 100), (250, 100), (360, 200))
+    assert scale == 1 and small.width == 100                   # never enlarged
+    assert [sheet.page for sheet in (small, wide, large)] == ['portrait', 'landscape', 'a3-landscape']
+    assert _fitted('A4', (300, 100))[1][0].page == 'landscape'       # a little smaller, not on A3
+    assert _fitted('A3', (1000, 100))[1][0].page == 'landscape'      # the paper of the report
+
+
+def test_all_drawings_have_one_scale():
+    sizes = ((100, 100), (1000, 100), (300, 200))
+    for paper in ('A4', 'A3', 'Letter'):
+        scale, sheets = _fitted(paper, *sizes)
+        assert scale < 0.5
+        for (width, height), sheet in zip(sizes, sheets):
+            assert (sheet.width, sheet.height) == pytest.approx((width*scale, height*scale), abs=0.01)
+
+
+def test_the_earthing_is_drawn_as_it_is_listed(multisheet):
+    network, earthing = multisheet.network, multisheet.earthing
+    drawings = [earthing_drawing(network, earthing, multisheet.earth_networks, number)
+                for number in range(len(multisheet.sheets))]
+    texts = re.findall(r'<text [^>]*>([^<]*)</text>', ''.join(drawing.above for drawing in drawings))
+    # Every connection to an earth network, and the system of every region
+    for item in earthnetworkview.connections(network, earthing, multisheet.earth_networks):
+        assert multisheet.earth_networks[item.network]['name'] in texts and (item.designation or 'E') in texts
+    regions, region_of = earthnetworkview.element_regions(network, earthing)
+    assert regions
+    for ekey, region in region_of.items():
+        if region is not None:
+            assert earthing.element_system(ekey) == earthing.element_system(regions[region][1])
+            assert earthing.element_system(ekey) in texts
 
 
 def test_overlays_print_every_value(multisheet):

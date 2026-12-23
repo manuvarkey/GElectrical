@@ -42,6 +42,7 @@ from .context import ReportContext
 from .content import KeyValues, Sheet, Table, Text
 from .formatting import NO_RESULT_NOTE, format_cell, has_no_result
 from .sections import REGISTRY
+from .sheetsize import common_scale, fit_sheets
 from .specification import read_stored
 
 
@@ -159,6 +160,10 @@ def build_sections(context, spec):
             blocks = REGISTRY[section.kind].blocks(context, section)
             if blocks is not None:
                 views.append(SectionView(section, _with_notes(blocks)))
+    # The drawings of all sections have one scale
+    scale = common_scale([block for view in views for block in view.blocks if isinstance(block, Sheet)], context.paper)
+    for view in views:
+        view.blocks = fit_sheets(view.blocks, context.paper, scale)
     return views
 
 

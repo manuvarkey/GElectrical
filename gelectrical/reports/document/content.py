@@ -124,17 +124,18 @@ class Graphs:
 
 @dataclass(frozen=True)
 class Sheet:
-    """A drawing on a page of its own. ``page``: page style of the stylesheet
-    (``portrait``, ``landscape``, ``a3-portrait`` or ``a3-landscape``);
-    ``width`` and ``height``: printed size in mm; ``legend``: ``(Figure or
+    """A drawing on a page of its own. ``width`` and ``height``: size in mm. A
+    section gives the size of the drawing itself; ``sheetsize`` sets the printed
+    size and ``page``, the page style of the stylesheet (``portrait``,
+    ``landscape``, ``a3-portrait`` or ``a3-landscape``). ``legend``: ``(Figure or
     None, words)`` entries. ``text``, ``anchor`` and ``level`` as for a
     :class:`Heading`, as it has an entry in the table of contents."""
     text: str
     anchor: str
     figure: Figure
-    page: str
     width: float
     height: float
+    page: str = ''
     legend: tuple = ()
     note: str = ''
     level: int = 3
