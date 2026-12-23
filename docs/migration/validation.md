@@ -4371,3 +4371,20 @@ change), `cargo check`, sidecar build and smoke test, Windows.
 
 Not run: frontend checks and e2e (no frontend change since the entry above),
 `cargo check`, sidecar, Windows.
+
+### Engine layers, one source of limits and the packaged graph script, 2026-12-23
+
+- The package left out `templates/graph/graph.js`. With the file taken out of a
+  built package, both graph exports fail (`TemplateNotFound`); with it both work.
+  `tests/engine/test_layers.py` now checks that every data file type is packaged,
+  and `tools/sidecar_smoke.py` exports both graphs.
+- `reports/` and `symbols/` are no longer called from `ProjectModel`; the signs of
+  the overlay states moved to `symbols/overlay.py`; report schedules and graphs
+  read the loading, loss and voltage drop limits from the overlay quantities.
+- `pytest tests` in parts, with a new capture: 1529 passed, 17 skipped, 24 xfailed,
+  none failed. `tests/baseline/` not changed; no value moved.
+- Package built on Linux. The normal build failed at its import check (system GLib
+  packed, C88 in the backlog). Built with `LD_LIBRARY_PATH` set to the `lib` folder
+  of the bundle environment: import check and `sidecar-smoke` passed.
+
+Not run: frontend checks and e2e (no frontend change), `cargo check`, Windows.

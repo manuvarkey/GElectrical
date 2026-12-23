@@ -382,7 +382,7 @@ def overlay(ctx):
                         key=lambda v: (rank.get(v['state'], len(rank)), -(v['value'] or 0), v['ref']))
         quantities.append({'id': item.id, 'group': item.group, 'caption': item.caption, 'description': item.description,
                            'over': item.over, 'limit_caption': item.limit_caption, 'bands': list(item.bands),
-                           'states': {name: {'label': item.words[name], 'sign': resultoverlay.STATE_SIGNS[name]}
+                           'states': {name: {'label': item.words[name], 'sign': overlay_places.STATE_SIGNS[name]}
                                       for name in resultoverlay.STATE_ORDER},
                            'values': values, 'missing': item.missing})
     return json_safe({'summary': summary, 'font_size': overlay_places.badge_font_size(), 'quantities': quantities})

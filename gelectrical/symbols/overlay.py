@@ -80,6 +80,10 @@ def places(overlay, key, network):
     return [box], [Place(key[0], max(box.x, box.x + box.width - width), box.y + box.height - height/2, width, height)]
 
 
+# Signs that tell the states apart without colour: the path of each in a box of 10 x 10
+STATE_SIGNS = {resultoverlay.OVER: 'M2 2 L8 8 M8 2 L2 8', resultoverlay.NEAR: 'M5 1 V6 M5 8.4 V9',
+               resultoverlay.UNKNOWN: 'M2 5 H8', resultoverlay.OK: 'M1.5 5.5 L4 8 L8.5 2'}
+
 # SVG for print --------------------------------------------------------------------
 
 STATE_COLORS = {resultoverlay.OVER: '#a61b1b', resultoverlay.NEAR: '#8a5300', resultoverlay.UNKNOWN: '#4f6070',
@@ -95,7 +99,7 @@ def entry_color(entry):
 def sign_svg(state, color, x=0, y=0, size=16):
     """The coloured square of a value with the sign of its state (none for a
     value without a limit)"""
-    sign = resultoverlay.STATE_SIGNS.get(state)
+    sign = STATE_SIGNS.get(state)
     return ('<g transform="translate(%.2f %.2f) scale(%.4f)"><rect x="2" y="2" width="12" height="12" rx="3" fill="%s"/>'
             % (x, y, size/16, color)
             + ('<path transform="translate(3 3)" d="%s" fill="none" stroke="#ffffff" stroke-width="2" '

@@ -44,10 +44,8 @@ OK, NEAR, OVER, UNKNOWN = 'ok', 'near', 'over', 'unknown'
 NEAR_SHARE = 0.8   # share of the limit from which a value is shown as NEAR
 BANDS = 5
 
-# Words for the states, and signs that tell them apart without colour: the path
-# of each in a box of 10 x 10
+# Words for the states
 STATE_ORDER = (OVER, NEAR, UNKNOWN, OK)   # those that need attention first
-STATE_SIGNS = {OVER: 'M2 2 L8 8 M8 2 L2 8', NEAR: 'M5 1 V6 M5 8.4 V9', UNKNOWN: 'M2 5 H8', OK: 'M1.5 5.5 L4 8 L8.5 2'}
 _LIMIT_WORDS = {OVER: 'Over the limit', NEAR: 'Above 80 % of the limit', UNKNOWN: 'No value', OK: 'Within the limit'}
 _SELECTIVITY_WORDS = {OVER: 'Not selective', NEAR: 'Partly selective', UNKNOWN: 'Not determined', OK: 'Selective'}
 _RULE_WORDS = {OVER: 'Failed', NEAR: 'Warning', UNKNOWN: 'Not checked', OK: 'Passed'}
@@ -143,6 +141,16 @@ def _limit(quantity, results, fields, settings):
     source = {'result': results, 'field': fields, 'setting': settings}[kind]
     found = _numbers(source, (key,))
     return found[0] if found else None
+
+
+def fixed_limit(quantity_id, settings):
+    """The limit of a quantity that is the same for every node or element: a
+    number, or a project setting (page *Rules Check*) as it was entered"""
+    quantity = next(item for item in QUANTITIES if item.id == quantity_id)
+    kind, key = quantity.limit or ('', '')
+    if kind not in ('value', 'setting'):
+        raise ValueError('%s has no fixed limit' % quantity_id)
+    return key if kind == 'value' else settings[key]['value']
 
 
 def limit_state(value, limit):

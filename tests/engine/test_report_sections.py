@@ -139,6 +139,14 @@ def test_states_are_those_of_the_results_overlay(sample):
         assert shown[reference(sample.elements[key])].status == status[entry['state']]
 
 
+def test_one_source_of_the_limits(sample):
+    assert sample.limit('loading') == 100
+    for name, code in (('voltage_drop', 'max_voltage_drop'), ('line_loss', 'line_max_loss')):
+        assert sample.limit(name) == sample.rules_settings[code]['value']
+    with pytest.raises(ValueError):
+        sample.limit('breaking')   # each device has its own
+
+
 def test_unbalance_is_shown_for_an_unbalanced_power_flow_only(sample):
     unbalanced = _project('sample_files/sample.gepro', unbalanced=True)[1]
     for context, there in ((sample, False), (unbalanced, True)):

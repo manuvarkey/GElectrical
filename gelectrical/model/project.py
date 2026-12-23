@@ -897,32 +897,8 @@ class ProjectModel:
             selected_element.fields['sheet']['value'] =  ','.join(selected_sheets)
             self.drawing_models[selected_page].update_element_at_index(selected_element ,selected_slno)
     
-    ## Export/Import functions
-    
-    def export_power_network(self, filename, call_at_exit=None):
-        from ..reports import export
-        export.export_power_network(self, filename, call_at_exit)
+    ## Storage
 
-    def export_earth_network(self, filename, call_at_exit=None):
-        from ..reports import export
-        export.export_earth_network(self, filename, call_at_exit)
-
-    def export_json(self, filename, call_at_exit=None):
-        from ..reports import export
-        export.export_json(self, filename, call_at_exit)
-        
-    def export_pdf_report(self, foldername, settings, call_at_exit=None):
-        from ..reports import export
-        export.export_pdf_report(self, foldername, settings, call_at_exit)
-        
-    def export_drawing(self, filename, call_at_exit=None):
-        from ..reports import export
-        export.export_drawing(self, filename, call_at_exit)
-        
-    def print_drawing(self, context, page_nr):
-        from ..reports import export
-        export.print_drawing(self, context, page_nr)
-        
     def get_model(self):
         """Get storage model"""
         proj_pages = []

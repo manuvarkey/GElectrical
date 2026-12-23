@@ -116,10 +116,9 @@ def _line_open_ends(network, ekey, element):
     gnodes = network.element_nodes(ekey)
     if len(gnodes) != 2:
         return []
-    try:
-        upstream = network.topology.nodes_above(ekey) & set(gnodes)
-    except Exception:   # no path to a source: the source end is not known
-        return []
+    # Without a path to a source there is no node above, and with a path from
+    # both ends there are two: the source end is not known
+    upstream = network.topology.nodes_above(ekey) & set(gnodes)
     if len(upstream) != 1:
         return []
     source_index = gnodes.index(min(upstream))
