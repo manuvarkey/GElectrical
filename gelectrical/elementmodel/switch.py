@@ -25,6 +25,7 @@ from shapely import Polygon, Point, LineString
 # local files import
 from ..core import constants, style
 from ..core.fields import FieldDict, circuit_type_field, get_blank_data_struct, set_field_selection_list
+from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 from ..model.protection import ProtectionModel
@@ -589,12 +590,13 @@ Adds a fuse element used for the protection of circuit elements.
                                     (i_max_5, 5),
                                     (I_max_0_1, 0.1),
                                     (i_max_0_01, 0.01)]
-                        curve_u = [('point', *row) for row in u_points]
+                        # A smooth curve through the gates (ADR 0072)
+                        curve_u = [('point', *row) for row in trip_curve_points(u_points)]
                         l_points = [ (In*i_nf, t_conv*3600),
                                     (i_min_10, 10),
                                     (i_min_0_1,0.1),
                                     (i_min_0_01, 0.01)]
-                        curve_l = [('point', *row) for row in l_points]
+                        curve_l = [('point', *row) for row in trip_curve_points(l_points)]
                         # Get protection model
                         parameters = dict()
                         curves = {'curve_u': curve_u, 'curve_l': curve_l}

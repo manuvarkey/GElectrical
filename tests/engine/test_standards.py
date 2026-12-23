@@ -317,12 +317,15 @@ def test_generic_gg_fuse_follows_gates(i_n):
     i_min_10, i_max_5, i_min_01, i_max_01 = GG_GATES[i_n]
     i2t_min, i2t_max = GG_I2T[i_n]
     hours, i_nf, i_f = gg_conventional(i_n)
-    upper = [v for point in curves['curve_u'] for v in point[1:]]
-    lower = [v for point in curves['curve_l'] for v in point[1:]]
-    assert upper == pytest.approx([i_f, hours*3600, i_max_5, 5, i_max_01, 0.1,
-                                   math.sqrt(i2t_max*1000/0.01), 0.01])
-    assert lower == pytest.approx([i_nf, hours*3600, i_min_10, 10, i_min_01, 0.1,
-                                   math.sqrt(i2t_min*1000/0.01), 0.01])
+    # The curve starts and ends at a gate and goes through the others (the
+    # points between them are those of ADR 0072)
+    upper = {t: i for _kind, i, t in curves['curve_u']}
+    lower = {t: i for _kind, i, t in curves['curve_l']}
+    gates_u = {hours*3600: i_f, 5: i_max_5, 0.1: i_max_01, 0.01: math.sqrt(i2t_max*1000/0.01)}
+    gates_l = {hours*3600: i_nf, 10: i_min_10, 0.1: i_min_01, 0.01: math.sqrt(i2t_min*1000/0.01)}
+    assert {t: upper[t] for t in gates_u} == pytest.approx(gates_u)
+    assert {t: lower[t] for t in gates_l} == pytest.approx(gates_l)
+    assert (max(upper), min(upper)) == (max(lower), min(lower)) == (hours*3600, 0.01)
 
 
 # Library gG curves beyond 3 % of a gate (digitising tolerance): current at the

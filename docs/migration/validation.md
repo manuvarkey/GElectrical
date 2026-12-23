@@ -4410,3 +4410,23 @@ On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or file of
   1254 that the pinned Playwright asks for.
 
 Not run: a look at the view by eye in both themes, `cargo check`, sidecar, Windows.
+
+## 2026-12-23 — Generic gG fuse curves (ADR 0072, stage 2 of ADR 0073)
+
+On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated: the owner
+updates it after the report work is merged.
+
+- `tests/engine` with the new `test_fuse_curves.py`: 1184 passed, 24 xfailed, and one
+  failure, the chart fixtures, since regenerated (`coordination-advanced.json`,
+  `coordination-radial-lv.json`: the fuse curve only).
+- `tests/services`: 312 passed, 2 skipped.
+- `tests/test_baseline*.py`: 73 passed, **2 failed as expected** (`cov_advanced`,
+  `cov_radial_lv`). A capture of both against the baseline: `results.json` and
+  `rules.json` equal; the stored fuse curve differs in `curves.json`, `model.json`
+  and `d8.json`.
+- `test_generic_gg_fuse_follows_gates` now looks for the gates in the curve; it
+  expected a list of the four gates alone.
+- Before/after values: ADR 0072. `npm run check` passed.
+
+Not run: e2e (no application code changed since the entry above), `cargo check`,
+sidecar, Windows.
