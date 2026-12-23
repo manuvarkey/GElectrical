@@ -125,7 +125,13 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No pending update. The last one, ADR 0066 (places of an earth fault, grid
+No pending update. The last one, ADR 0065 D3 (*Not checked* for missing
+data), approved by the owner on 2026-12-23, was applied on 2026-12-23
+(validation log, same date): `rules.json` only, `cov_advanced` P-02 X10
+(balanced runs) and `cov_multisheet` P-01 W13 moved from Failed to the new
+*Not checked* group. No value and no other file changed.
+
+The one before, ADR 0066 (places of an earth fault, grid
 earthing, transformer *LV return earth*, E-19 as a warning), approved by the
 owner on 2026-12-23, was applied on 2026-12-23 (validation log, same date):
 

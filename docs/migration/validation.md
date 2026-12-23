@@ -3982,3 +3982,75 @@ kept their stored form. Chart fixtures checked with
 
 Checks after the update, in three parts: engine and schematic 1066 passed,
 24 xfailed; services 288 passed, 16 skipped; baseline 76 passed. 0 failed.
+
+## 2026-12-23 — Rules with named inputs (ADR 0065 stage 5, branch `claude/adr-0065-stage-5-rules`)
+
+Every rule is a `Rule` object with an ID, caption, clause, level, element
+codes, condition, named inputs and check; the voltage ratios are read by name
+from the device view. No result was meant to change, and the baseline is
+untouched.
+
+- New tests: `tests/engine/test_rules.py` (the `Rule` class, how inputs are
+  read and combined, missing values, inputs that find nothing, no voltage
+  ratio in any rule, the device voltage ratios and their missing data).
+  Tests that read the old tuples by position now read the named inputs.
+- After each of the 8 commits, the rules check of the 21 projects was
+  compared with `master`: Passed, Failed and Warnings, full message text and
+  elements, at 50 and 60 Hz, balanced and three phase power flow with the
+  stored switch states and three phase with 8 random ones (420 runs; where the analysis stops,
+  the rules check runs without results, as in the application). No
+  difference after any commit. Two captures of `master` were identical, so
+  the comparison is repeatable.
+- A script mapped every converted rule back to the positional form and
+  compared it with the tuple text of `master`. Only the intended differences
+  remained (L-02 reads 100 directly; E-14, E-15 and E-22 read the voltage and
+  its limit by name).
+- Before each commit: engine tests, services tests and `test_baseline.py`
+  (byte-identical baseline). Last run: engine 1081 passed, 24 xfailed;
+  services and baseline 356 passed, 16 skipped; 0 failed.
+- No frontend, protocol or file format change.
+
+## 2026-12-23 — Not checked for missing data (ADR 0065 D3, branch `claude/adr-0065-stage-5-rules`)
+
+A rule whose data is missing is listed under a fourth group, *Not checked*,
+with the missing data named, instead of *Failed*. Owner decisions of
+2026-12-23: a breaker or fuse without a trip curve and a rule input that
+finds no element still fail the rule; a check that passed only because data
+was missing is Not checked; the group has the neutral `info` tone. A line
+without a load end and a field the element type does not have keep their old
+verdicts ([ADR 0065 D3 as built](../decisions/0065-network-lookup-and-calculation-structure.md#d3-as-built)).
+
+- Tests written on the old code first (`tests/engine/test_not_checked.py`,
+  strict xfail, 9 xfailed), then made to pass. Added since: the disconnection
+  reasons (Ik min, short circuit results at the load end), a line without a
+  load end, and a field the element type does not have. Older tests now
+  expect three groups and Not checked where data is missing
+  (`test_rules.py`, `test_rule_errors.py`, `test_fault_places.py`); a
+  service test checks the four severities.
+- Rules check of the 21 projects captured on `master` and on the branch (420
+  runs: 50 and 60 Hz, balanced and three phase with the stored switch
+  states, three phase with 8 random ones). 395 element verdicts moved, all
+  from Failed to Not checked; none moved in any other way
+  ([list, element by element](d3-moved-verdicts.md)).
+- Final runs: `tests/engine` 1096 passed, 24 xfailed; `tests/services` 287
+  passed, 16 skipped, 2 failed; `tests/test_baseline.py` with
+  `test_baseline_wording.py` 72 passed, 4 failed. All 6 failures are the
+  intended D3 change in `rules.json` of `cov_advanced` (P-02 X10, balanced
+  runs) and `cov_multisheet` (P-01 W13): the new Not checked group. No other
+  result moved. The owner approved the baseline update on 2026-12-23; see
+  below.
+- Frontend: `npm run check`, `npm run build-storybook` and `npm run e2e` (35
+  passed). Only a comment of the messages panel changed; the protocol, the
+  schemas, the method docs and the MCP tools did not change
+  (`--write-docs` and `--write-schemas` left the files as they were).
+- Not run: the desktop app by hand; the sidecar build (no change there).
+
+### Baseline update (owner approved 2026-12-23)
+
+- Captured `cov_advanced` and `cov_multisheet` with
+  `tools/baseline/capture.py` and copied only the `rules.json` files that
+  differed: `cov_advanced` `pf_bal`, `pfdiv_bal`, `ts_bal` (P-02 X10 Failed to
+  Not checked) and `cov_multisheet` `pf`, `pfdiv`, `ts`, balanced and three
+  phase (P-01 W13 Failed to Not checked). No other file was taken over.
+- After the update: `tests/test_baseline.py`, `test_baseline_wording.py` and
+  `tests/services/test_analysis_baseline.py` 101 passed, 0 failed.

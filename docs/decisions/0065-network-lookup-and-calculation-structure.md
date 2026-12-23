@@ -164,7 +164,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | *Done 2026-12-22.* Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and 4, and `ZoneModel` of step 3 | *Done 2026-12-22.* One build per run and node set; short signatures | Medium |
-| 5. Rules | `Rule` class with named inputs; then D3 | P5 | A rule can tell missing data from a failed check | Medium |
+| 5. Rules | `Rule` class with named inputs; then D3 | P5 | *Done 2026-12-23* ([as built](#stage-5-as-built); D3 [as built](#d3-as-built), baseline updated, owner approved 2026-12-23). A rule can tell missing data from a failed check | Medium |
 
 Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
 any order. Stage 5 was added when the owner agreed D3. No stage is meant to
@@ -350,10 +350,74 @@ Not changed: the Carson formulas, `ZoneEarth`, `EarthModel`, the nodal
 equations and their order, and the time limits of HV earth faults. The section
 classes wait for a new kind of section.
 
+### Stage 5 as built
+
+*Current, 2026-12-23.* No result changed. Every rule is a `Rule` object
+(`model/ruleinfo.py`) in one of two tables: `rulescheck.ELECTRICAL_RULES`
+(groups L, T, P, V) and `earthingrules.RULES` (group E). `rulescheck.RULES`
+maps each caption to its rule. The separate tables of IDs and clauses
+(`RULE_INFO`) and of warning rules (`WARNING_RULES`) are gone.
+
+```python
+Rule('P-01', DISC_LINE, 'IEC 60364-4-41 411.3.2, Table 41.1', LINE_ELEMENT_CODES,
+     when='not g.second_fault',
+     inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
+     check='device.trip_a < device.fault_a')
+```
+
+| Field | Content |
+| --- | --- |
+| `id`, `caption`, `clause` | The ID (its letter is the group), the check in words, the clause of the standard. The caption is only text |
+| `codes`, `when` | The element codes, and a condition on the element |
+| `inputs` | `{name: Each(kind, values, codes)}`. Kind: `SELF`, `UPSTREAM`, `DOWNSTREAM` (nearest element with one of `codes`), `CLEARING_DEVICE`, `UPSTREAM_NODE`, `DOWNSTREAM_NODE`. Values: one expression, read under the name of the input, or `{name: expression}`, read as `<input>.<name>` |
+| `check` | Expression over the inputs that holds when the element passes; it must hold for every combination of their elements |
+| `level` | `FAIL` or `WARNING` |
+| `if_none_found` | An input that finds no element fails the rule, or (V-04) passes it |
+
+How a rule is run did not change. As with the tuples, an input whose values
+cannot all be read is None as a whole, so a check that uses any part of it
+fails; a single value that cannot be read is None. An input that finds no
+element decides the rule at once, and the inputs after it are not read. The
+expressions are checked by the allow-list of `core/expressions.py`
+(ADR 0011), and *missing data means Failed* is kept until D3.
+
+**Voltage ratios.** No rule works out a voltage ratio any more, and `refer` is
+no longer a function of the rule expressions. The clearing device input reads
+the factor from `d` (`disconnection.DeviceView`):
+
+| Value | Factor | Rules |
+| --- | --- | --- |
+| `d.to_line` | device voltage to the voltage of the nodes on the source side of the line or motor | L-04, V-02, V-03 |
+| `d.from_origin`, `d.from_far_end` | voltage of the source side (or load side) nodes of the line to the device voltage | L-05, L-06 |
+| `d.to_lv` | device voltage to the rated LV voltage of the transformer, at which its damage curve is given | T-02, T-03 |
+| `d.to_second_fault` | device voltage to the voltage of the IT second fault | E-17 |
+
+Each factor is `refer(1, from_kv, to_kv)`, so with the same order of
+multiplication every value is the same to the last bit. A missing result or a
+zero voltage raises `ExpressionError`, which is missing data, as before. If the
+nodes on one side of a line have different voltages, the factor is also
+missing data. Before, each node was checked with its own voltage. A line joins
+nodes of one voltage, so this cannot happen in a valid network; it did not
+happen in any run of the 21 projects. The voltage of the IT second fault now has
+one source, `ItFaults.second_vn_kv`, read by both `g.second_fault_vn_kv` and
+`d.to_second_fault`.
+
+**Steps.** One commit for the class and an adapter (`from_tuple`) that turned
+the tuples into `Rule` objects, one per group (P, L, T, V, E), one for the
+voltage ratios, and one to remove the adapter. After each, the rules check of
+the 21 projects was compared with that of `master` (Passed, Failed and
+Warnings, message text and elements) at 50 and 60 Hz, balanced and three
+phase with the stored switch states and three phase with 8 random ones: 420
+runs, no difference. A script also mapped every converted rule back to `arg1[0]` ... and
+compared it with the tuple text of `master`. The only differences were those
+intended: L-02 reads its limit 100 directly, and E-14, E-15 and E-22 read the
+voltage and its limit by name.
+
 ### Program errors in rules
 
-*Current, 2026-12-22.* Missing data reaches the rule engine as an
-`ExpressionError` and fails the rule, as before (until D3). Any other
+*Current, 2026-12-23.* Missing data reaches the rule engine as an
+`ExpressionError`. Until D3 it failed the rule; since D3 it gives *Not
+checked* ([D3 as built](#d3-as-built)). Any other
 exception is a fault in the program. It is logged with its traceback, and the
 element is listed under *Failed* as "Not checked because of a program
 error: ...". Before, it was read as missing data: a failed rule, or, in the
@@ -540,6 +604,7 @@ caption is only text.
 - **Steps:** add `Rule` and an adapter for the present tuples; convert one
   group per commit (P and L first); after each, compare the pass and fail
   sets of both forms on every project; remove the adapter.
+  *Done 2026-12-23*, see [Stage 5 as built](#stage-5-as-built).
 
 ### P6. Analysis context and module borders
 
@@ -693,7 +758,7 @@ changes. None is part of P1 to P10; each is a change of its own.
 | --- | --- | --- |
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. *Implemented and baseline updated 2026-12-22, owner approved.* Only a contactor without a curve is passed over (`devices_above(ekey, CLEARING)`); a breaker or fuse without a curve still fails, as its curve is missing data. Moves P-02 and V-03 of `cov_advanced` M9 to Passed; no other verdict moves |
 | D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). *Implemented 2026-12-22 ([as built](#d2-as-built)), baseline updated, owner approved.* Circuits moved: `sample` W5 and `cov_multisheet` X1 |
-| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5 |
+| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5. *Implemented 2026-12-23* ([as built](#d3-as-built)), baseline updated, owner approved 2026-12-23 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5a | Fault at the grid bus by the return path model (C63)? | **Agreed 2026-12-21**, after stage 4. See [D5](#d5-one-return-path-model-for-every-earth-fault) |
 | D5b | Fault onto a return conductor open at one end by the return path model? | **Agreed 2026-12-21**, after stage 4 |
@@ -783,6 +848,63 @@ Left open, in the backlog: the coordination chart marker through two
 stages (C21), selectivity for an L-L fault through Dyn (C71), and the earth fault curve
 used for an L-L Ik min in the same circuit (C73). The rated current in L-04
 across a transformer (C72) was fixed on the same day.
+
+### D3 as built
+
+*Current, 2026-12-23.* A rule that cannot be checked for want of data is
+listed under a fourth group, *Not checked*, with a line that says what is
+missing and where:
+
+```text
+P-01 Automatic disconnection time of line < X s
+Standard: IEC 60364-4-41 411.3.2, Table 41.1
+Missing data: short circuit results at the load end of W13
+Elements: W13
+```
+
+**Where missing data used to fail a rule**, and what it gives now:
+
+| Before D3 | Now |
+| --- | --- |
+| A value of an input cannot be read (`ExpressionError`) or is None: a result not there, an empty field | *Not checked*. The reason names the field or result by its caption, and whose it is ("Isc", "Poles of Q1", "analysis results at the source end") |
+| `trip_check` gave `(None, None)`: no short circuit results, no fault at the device, no time limit | *Not checked* ("short circuit results", "short circuit results at the load end of W2", "Ik min of Q2", "disconnection time limit") |
+| Ik min not known because an earth fault could not be solved (ADR 0066 §3) | *Not checked* ("earth fault current, which could not be worked out here") |
+| A voltage for a ratio missing or 0 | *Not checked* ("analysis results of Q1": the analysis writes Vn) |
+| A breaker or fuse without a trip curve, or with a curve without points | *Failed*, as before (owner, 2026-12-23; D1) |
+| A rule input that finds no element (no device above, no node) | *Failed*, as before (owner, 2026-12-23); V-04 still passes (`if_none_found='pass'`) |
+| A line whose nodes are all on its source side, so it has no load end | *Failed*, as before. The direction of supply is not clear; that is a question of the network, not of data. Seen at `cov_earth_topology` W8 |
+| A field the element type does not have (a plain switch has no *Poles*) | As before: the value is None and the check runs on it. The user cannot enter it, so it is not missing data. Keeps E-27 at `cov_earth_topology` S1 a warning |
+| A check that passed only because a value was missing (V-04 with no poles given) | *Not checked* (owner, 2026-12-23) |
+| A program error | Unchanged: *Failed*, "Not checked because of a program error: ...", logged |
+
+**How a rule is decided.** The condition (`when`) still treats missing data
+as "the rule does not apply". A missing input is left out of the check's
+names (`UndefinedName`, a subclass of `ExpressionError` that carries the
+name). A check that reads it gives *Not checked*; a check that does not read
+it is decided as usual. If one combination of inputs fails and another is
+not checked, the rule fails. `disconnection.DeviceView` and
+`Disconnection.trip_values` raise `ruleinfo.MissingData(reason)` for
+missing data and `ruleinfo.FailsRule` (`NoCurve`, `NoLoadEnd`) where the
+rule fails.
+
+**Display.** `rules_check` returns `(passed, failed, not_checked)`, with
+`not_checked` as `{caption: {element: reason}}`. `get_message_data_struct`
+lists the groups in the order Failed, Warnings, Not checked, Passed; one
+message per rule and reason. The backend gives the group the `info`
+severity (`dto.RULE_SEVERITIES`), already part of the protocol, so the
+schemas, method docs and MCP tools did not change; the messages panel shows
+it in the neutral tone. The report has no rules check section, so it did not
+change either.
+
+**Moved verdicts.** Over 420 runs of the 21 projects (50 and 60 Hz, stored
+and random switch states), 395 element verdicts moved, all from *Failed* to
+*Not checked*; no other verdict moved
+([list](../migration/d3-moved-verdicts.md)). Most are runs where an analysis
+gave no results for part of the network (three phase power flow that stops,
+islanded parts, open switches). In the regression baseline, two moved:
+`cov_advanced` P-02 X10 (balanced: no short circuit result at X10) and
+`cov_multisheet` P-01 W13 (no short circuit result at its load end). The
+owner approved the baseline update on 2026-12-23.
 
 ### D5. One return path model for every earth fault
 

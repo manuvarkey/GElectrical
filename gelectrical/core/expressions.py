@@ -54,7 +54,7 @@ import functools
 import math
 import operator
 
-__all__ = ['ExpressionError', 'ExpressionNotAllowed', 'Policy', 'compile_expression', 'evaluate',
+__all__ = ['ExpressionError', 'ExpressionNotAllowed', 'UndefinedName', 'Policy', 'compile_expression', 'evaluate',
            'evaluate_numeric', 'format_template', 'parse_template',
            'NUMERIC_POLICY', 'NUMERIC_CONSTANTS', 'DEFAULT_FUNCTIONS']
 
@@ -79,6 +79,15 @@ class ExpressionError(ValueError):
 class ExpressionNotAllowed(ExpressionError):
     """An expression uses a construct outside the whitelist (a possible
     code injection). Callers report it instead of skipping the value."""
+
+
+class UndefinedName(ExpressionError):
+    """An expression reads a name that is not in its namespace. ``name``
+    says which, so that a caller can tell which of its inputs was missing."""
+
+    def __init__(self, message, expression=None, name=None):
+        super().__init__(message, expression)
+        self.name = name
 
 
 def _shorten(text, length=120):
@@ -341,7 +350,7 @@ class _Evaluator:
     def eval_Name(self, node):
         if node.id in self.namespace:
             return self.namespace[node.id]
-        raise self.error('Name %r is not defined' % node.id)
+        raise UndefinedName('Name %r is not defined' % node.id, self.text, node.id)
 
     def eval_Attribute(self, node):
         obj = self.eval(node.value)

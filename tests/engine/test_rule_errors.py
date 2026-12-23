@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A fault in the program must not look like a rule result (ADR 0065, F3).
 
-Missing data (no results, no device, no curve) fails a rule. An error in the
-code behind a rule is listed under a heading of its own: once it went
-unseen, and two RCD rules were missing from the results."""
+Missing data gives Not checked (ADR 0065 D3); no device or no trip curve
+fails a rule. An error in the code behind a rule is listed under a heading
+of its own: once it went unseen, and two RCD rules were missing from the
+results."""
 
 import re
 
@@ -13,6 +14,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import disconnection, earthingrules, letthrough, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protection import ProtectionModel
+from gelectrical.model.ruleinfo import SELF, Each, Rule
 
 from .test_network_lookup import network
 from .test_selectivity import _rules_on
@@ -22,7 +24,7 @@ LINE_PROTECTION = 'Line protection by upstream breaker'
 
 
 def _check(net, rules):
-    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
+    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)[:2]
 
 
 def _line_net():
@@ -46,16 +48,20 @@ def test_a_program_error_is_reported_and_not_a_result(monkeypatch, place):
             match = 'p.lt_i2t'
         else:
             argument = 'p.lt_i2t'
-    passes, fails = _check(net, {'Rule': (check, (['element_line_cable'], match, 'all'), ('self', argument))})
+    rule = Rule(id='L-99', caption='Rule', clause=None, codes=['element_line_cable'], when=match, check=check,
+                inputs={'arg1': Each(SELF, argument)})
+    passes, fails = _check(net, {'Rule': rule})
     assert passes == {} and fails == {rulescheck.PROGRAM_ERROR % 'Rule': {k['W1']}}
 
 
-def test_missing_data_still_fails_the_rule():
-    # No analysis results: the loading is not known
+def test_missing_data_is_not_a_failed_rule():
+    # No analysis results: the loading is not known, so the rule is not
+    # checked (ADR 0065 D3), and it is not listed under Failed
     net, k = _line_net()
     caption = 'Line loading % < 100%'
-    passes, fails = _check(net, {caption: ALL_RULES[caption]})
-    assert passes == {} and fails == {caption: {k['W1']}}
+    passes, fails, not_checked = rulescheck.rules_check(AnalysisContext(net.model), {}, {},
+                                                        {caption: ALL_RULES[caption]})
+    assert passes == {} and fails == {} and not_checked == {caption: {k['W1']: 'analysis results'}}
 
 
 def test_the_program_error_is_shown_in_the_messages():

@@ -376,7 +376,7 @@ def test_e19_one_electrode_entry_per_node():
 
 
 def test_e19_is_a_warning():
-    assert er.E19 in er.WARNING_RULES
+    assert er.earthing_rules[er.E19].level == er.WARNING
 
 
 def test_e19_counts_one_network_once():

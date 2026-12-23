@@ -13,6 +13,7 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
+from gelectrical.model.ruleinfo import FAIL, WARNING
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.disconnection import Disconnection
@@ -375,8 +376,8 @@ def test_rules_have_the_new_names_and_levels():
     rules = rulescheck.electrical_rules
     assert 'Breaker coordination with upstream' not in rules
     assert rulescheck.SELECTIVITY in rules and rulescheck.PARTIAL_SELECTIVITY in rules
-    assert rulescheck.PARTIAL_SELECTIVITY in rulescheck.WARNING_RULES
-    assert rulescheck.SELECTIVITY not in rulescheck.WARNING_RULES
+    assert rules[rulescheck.PARTIAL_SELECTIVITY].level == WARNING
+    assert rules[rulescheck.SELECTIVITY].level == FAIL
 
 
 def test_rules_read_the_results():
@@ -389,7 +390,7 @@ def test_rules_read_the_results():
                           ('Not selective', {rulescheck.SELECTIVITY})):
         q2.res_fields['sel_result']['value'] = value
         net.model.node_elements = {}
-        _passed, fails = rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
+        _passed, fails, _not_checked = rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
         assert {caption for caption, keys in fails.items() if k['Q2'] in keys} == failed
 
 
@@ -405,7 +406,7 @@ class _Node:
 def _rules_on(net, nodes, captions):
     net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
     rules = {caption: rulescheck.electrical_rules[caption] for caption in captions}
-    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)
+    return rulescheck.rules_check(AnalysisContext(net.model), {}, {}, rules)[:2]
 
 
 @pytest.mark.parametrize('i2t_at_1ka, fails, xsec', [(None, False, None), (10, False, None), (3e4, True, 1.5)])
