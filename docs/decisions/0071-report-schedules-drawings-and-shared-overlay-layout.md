@@ -58,6 +58,9 @@ and columns of *Bill of quantities* and *Schedules* in the same way.
   references. Lines in metres (length x parallel lines), other equipment in
   numbers. No results and no loads. An item whose type is not given is not
   joined with others.
+- **Widths**: a table can have one column that takes the width the others leave
+  (`Column.fill`). In the bill of quantities the common columns so have the same
+  width in every table.
 
 ### D4. Main graphs
 
@@ -103,7 +106,7 @@ read "within the permitted time", and the schedules list the times.
 
 - The text of the report and the captions of L-03, V-01, P-01 and P-02 change in
   the regression baseline, and the *Reports* page leaves `model.json`. No
-  calculated value changes. The update needs owner approval.
+  calculated value changes. Approved by the owner and applied on 2026-12-23.
 - The voltage unbalance is shown for a single unbalanced power flow only, as a
   time series does not calculate it (backlog C87).
 - Phase currents and loading of each phase, and the earthing overlay in the

@@ -11,6 +11,7 @@ from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.core import constants
 from gelectrical.model import resultoverlay, ruleinfo, rulescheck
 from gelectrical.model.project import ProjectModel
+from gelectrical.reports.document.columns import Column, column_widths
 from gelectrical.reports.document.context import ReportContext, reference
 from gelectrical.reports.document.sections import REGISTRY
 from gelectrical.reports.document.sections.boq import ROWS as BOQ_ROWS
@@ -83,6 +84,23 @@ def test_items_without_a_type_are_not_joined():
     assert [row['number'] for row in _grouped(elements, lambda e: {'type': 'gG'}, 'type')] == [2]
     assert _grouped(elements, lambda e: {'type': 'gG'}, 'type')[0]['references'] == 'Q9, Q10'
     assert [row['references'] for row in _grouped(elements, lambda e: {'type': None}, 'type')] == ['Q9', 'Q10']
+
+
+def test_common_columns_have_one_width_in_every_table(sample):
+    widths = {}
+    for block in REGISTRY['boq'].build(sample, default_section('boq')):
+        if block.block == 'table':
+            assert sum(column.width for column in block.columns) == pytest.approx(100, abs=0.1)
+            for column in block.columns:
+                if column.title in ('Sl.No.', 'Number', 'References'):
+                    widths.setdefault(column.title, set()).add(column.width)
+    assert len(widths) == 3 and all(len(found) == 1 for found in widths.values())
+
+
+def test_a_fill_column_is_never_squeezed():
+    columns = (Column('a', 'A', weight=90), Column('b', 'B', weight=30, fill=True))
+    assert column_widths(columns) == (75, 25)
+    assert column_widths(columns[:1]) == (100,)
 
 
 # -- schedules ---------------------------------------------------------------------

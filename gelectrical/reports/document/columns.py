@@ -46,7 +46,8 @@ class Column:
     decimals: int = None    # number with fixed decimals when not None
     numeric: bool = False   # right aligned (numbers and computed numbers)
     total: bool = False     # summed in a total row
-    weight: int = 10        # relative width
+    weight: float = 10      # relative width, see column_widths
+    fill: bool = False      # takes the width that the other columns leave
 
     @property
     def right(self):
@@ -93,8 +94,15 @@ SERIAL = Column('slno', 'Sl.No.', numeric=True, weight=W_SLNO)
 
 
 def column_widths(columns):
-    """Percent widths of ``columns`` from their weights"""
-    total = sum(column.weight for column in columns)
+    """Percent widths of ``columns`` from their weights. With a ``fill`` column
+    the weights of the others are percent of the table, so that a column has
+    the same width in every table of a section; the ``fill`` column gets the
+    rest, but never less than its weight."""
+    fixed = sum(column.weight for column in columns if not column.fill)
+    wanted = sum(column.weight for column in columns if column.fill)
+    if wanted and fixed + wanted < 100:
+        return tuple(round(column.weight*(100 - fixed)/wanted if column.fill else column.weight, 2) for column in columns)
+    total = fixed + wanted
     return tuple(round(column.weight*100/total, 2) for column in columns) if total else ()
 
 

@@ -25,50 +25,55 @@
 and the references of the elements. It has no results."""
 
 import math
+from dataclasses import replace
 
 from ....core import constants
-from ..columns import SERIAL, W_NAME, W_NUM, W_REF, W_TEXT, Column, ColumnTable
+from ..columns import SERIAL, Column, ColumnTable
 from ..content import Cell
 from ..context import reference
 from ..formatting import format_cell, natural_key
 from .base import SectionKind, table_blocks
 
-_ITEM = Column('item', 'Item', weight=W_TEXT)
-_NUMBER = Column('number', 'Number', numeric=True, weight=W_REF)
-_REFERENCES = Column('references', 'References', weight=3*W_NAME)
-_IN = Column('In', 'In', 'A', numeric=True, weight=W_NUM)
+# Widths in percent of the table. The first two and the last two columns are the
+# same in every table, so they line up down the page; one column between them
+# takes the rest (``fill``).
+W_ITEM = 12
+_ITEM = Column('item', 'Item', weight=W_ITEM)
+_NUMBER = Column('number', 'Number', numeric=True, weight=6)
+_REFERENCES = Column('references', 'References', weight=20)
+_IN = Column('In', 'In', 'A', numeric=True, weight=5.5)
 
 TABLES = (
     ColumnTable('boq_lines', 'Cables, lines and bus trunking', (
         SERIAL, _ITEM,
-        Column('type', 'Type', weight=W_TEXT),
-        Column('designation', 'Designation', weight=1.5*W_TEXT),
-        Column('length', 'Length', 'm', decimals=1, weight=W_NUM + 2),
-        Column('number', 'Lines', numeric=True, weight=W_REF), _REFERENCES),
+        Column('type', 'Type', weight=14),
+        Column('designation', 'Designation', weight=20, fill=True),
+        Column('length', 'Length', 'm', decimals=1, weight=9),
+        Column('number', 'Lines', numeric=True, weight=6), _REFERENCES),
         note='Length: length of the line x number of parallel lines, as entered.'),
     ColumnTable('boq_equipment', 'Transformers, generators, capacitors and reactors', (
         SERIAL, _ITEM,
-        Column('name', 'Name', weight=1.5*W_TEXT),
-        Column('rating', 'Rating', numeric=True, weight=W_TEXT),
-        Column('voltage', 'Voltage', 'kV', numeric=True, weight=1.5*W_TEXT),
-        Column('vector_group', 'Vector group', weight=W_NUM), _NUMBER, _REFERENCES)),
+        Column('name', 'Name', weight=15, fill=True),
+        Column('rating', 'Rating', numeric=True, weight=10),
+        Column('voltage', 'Voltage', 'kV', numeric=True, weight=15),
+        Column('vector_group', 'Vector group', weight=7), _NUMBER, _REFERENCES)),
     ColumnTable('boq_switchgear', 'Switchgear and protection devices', (
         SERIAL, _ITEM,
-        Column('type', 'Type', weight=W_TEXT),
-        Column('subtype', 'Sub type', weight=W_NUM),
-        Column('poles', 'Poles', weight=W_NUM),
-        Column('Un', 'Un', 'kV', numeric=True, weight=W_NUM), _IN,
-        Column('Isc', 'Breaking capacity', 'kA', numeric=True, weight=W_TEXT),
-        Column('prot_curve_type', 'Trip curve', weight=W_TEXT),
-        Column('prot_0_curve_type', 'Earth fault trip', weight=W_TEXT), _NUMBER, _REFERENCES)),
+        Column('type', 'Type', weight=8, fill=True),
+        Column('subtype', 'Sub type', weight=6.5),
+        Column('poles', 'Poles', weight=5),
+        Column('Un', 'Un', 'kV', numeric=True, weight=5.5), _IN,
+        Column('Isc', 'Breaking capacity', 'kA', numeric=True, weight=7.5),
+        Column('prot_curve_type', 'Trip curve', weight=12),
+        Column('prot_0_curve_type', 'Earth fault trip', weight=7), _NUMBER, _REFERENCES)),
     ColumnTable('boq_busbars', 'Busbars', (
-        SERIAL, _ITEM, _IN,
-        Column('Isc', 'Short circuit rating', 'kA', numeric=True, weight=W_TEXT), _NUMBER, _REFERENCES)),
+        SERIAL, replace(_ITEM, fill=True), _IN,
+        Column('Isc', 'Short circuit rating', 'kA', numeric=True, weight=10), _NUMBER, _REFERENCES)),
     ColumnTable('boq_assemblies', 'Assemblies', (
         SERIAL,
-        Column('ref', 'Reference', weight=W_REF),
-        Column('name', 'Name', weight=2*W_NAME),
-        Column('parts', 'Contents', weight=6*W_NAME))),
+        Column('ref', 'Reference', weight=W_ITEM),
+        Column('name', 'Name', weight=20),
+        Column('parts', 'Contents', weight=20, fill=True))),
 )
 EQUIPMENT_CODES = (*constants.TRAFO_ELEMENT_CODES, 'element_generator', 'element_staticgenerator',
                    'element_single_phase_staticgenerator', 'element_shunt_cap', 'element_inductance')
