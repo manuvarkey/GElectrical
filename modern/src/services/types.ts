@@ -244,17 +244,17 @@ export interface ReportSection {
   orientation: ReportOrientation;
   body?: string;
   signatures?: ReportSignature[];
-  /** Bill of quantities section: its tables by key (ADR 0032). */
-  tables?: Record<string, ReportBoqTable>;
+  /** Tables with chosen columns by key (ADR 0032). */
+  tables?: Record<string, ReportTable>;
   /** Options of the kind by key. */
   options?: Record<string, boolean | string>;
 }
-export interface ReportBoqTable {
+export interface ReportTable {
   enabled: boolean;
   /** Column keys in print order; `null`: the default columns. */
   columns: string[] | null;
 }
-export interface ReportBoqTableInfo {
+export interface ReportTableInfo {
   key: string;
   label: string;
   columns: { key: string; label: string }[];
@@ -277,8 +277,12 @@ export interface ReportKindInfo {
   repeatable: boolean;
   default_title: string;
   default_orientation: "portrait" | "landscape";
+  /** Its page sizes follow from its content; the orientation is not used. */
+  fixed_pages: boolean;
   /** Choices of this kind of section, drawn by the form (ADR 0070). */
   options: ReportOptionInfo[];
+  /** Its tables with chosen columns. */
+  tables: ReportTableInfo[];
 }
 export interface ReportOptionInfo {
   key: string;
@@ -291,15 +295,10 @@ export interface ReportOptionInfo {
 export interface ReportSettings {
   definition: ReportDefinition;
   defaults: ReportDefinition;
-  /** Default of the graphs option. */
-  default_include_graphs: boolean;
   /** Set when parts of the saved definition cannot be used by this version. */
   warning: string;
-  include_graphs: boolean;
   kinds: ReportKindInfo[];
   templates: Record<"notes" | "signoff", Omit<ReportSection, "id">>;
-  /** Tables of the bill of quantities and their columns. */
-  boq_tables: ReportBoqTableInfo[];
   /** Report text and graph fonts of the program settings ("<family> <size>"). */
   default_font: string;
   default_graph_font: string;
@@ -383,7 +382,11 @@ export interface ResultValue {
   uids: string[];
   /** Sheet uid and position of a node on each of its sheets. */
   at: [sheet: string, x: number, y: number][];
+  /** Where to draw the coloured boxes and the badges (drawing units). */
+  boxes: ResultPlace[];
+  badges: ResultPlace[];
 }
+export type ResultPlace = [sheet: string, x: number, y: number, width: number, height: number];
 
 export interface ResultQuantity {
   id: string;
@@ -394,6 +397,8 @@ export interface ResultQuantity {
   limit_caption: string;
   /** Texts of the ranges of values without a limit, lowest first. */
   bands: string[];
+  /** Words and sign of each state; the sign is a path in a 10 x 10 box. */
+  states: Record<ResultState, { label: string; sign: string }>;
   /** Why there are no values, else null. */
   missing: string | null;
   values: ResultValue[];

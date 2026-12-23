@@ -554,12 +554,6 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                         'disc_time_tt_above' : get_field_dict('float', 'TT final circuits, U0 > 400 V', 's', 0.04, status_inactivate=False),
                                         'disc_time_tt_dist' : get_field_dict('float', 'TT distribution circuits', 's', 1, status_inactivate=False)},
 
-                             'Reports':{'export_elements' : get_field_dict('bool', 'Export elements', '', True, status_inactivate=False),
-                                        'export_boq' : get_field_dict('bool', 'Export BOQ', '', True, status_inactivate=False),
-                                        'export_loadprofiles' : get_field_dict('bool', 'Export load profiles', '', True, status_inactivate=False),
-                                        'export_analysis' : get_field_dict('bool', 'Export analysis results', '', True, status_inactivate=False),
-                                        'export_graphs' : get_field_dict('bool', 'Include graphs in report', '', False, status_inactivate=False),},
-                             
                              'Rules Check':{'line_max_loss' : get_field_dict('float', 'Maximum line loss', '%', 3, status_inactivate=False),
                                             'max_disc_time' : get_field_dict('float', 'Maximum disconnection time, circuits above 1 kV', 's', 5, status_inactivate=False, tooltip='Disconnection time limit above 1 kV AC (not covered by IEC 60364-4-41).'),
                                             'max_voltage_drop' : get_field_dict('float', 'Maximum voltage drop at loads', '%', 5, status_inactivate=False),

@@ -35,7 +35,7 @@ The interface is divided into three sections which are indicated by the numbered
 :width: 500px
 ```
 
-This module allows various analysis functions to be run for simulating the behaviour of the electrical network at various conditions. Results of the analysis will be displayed in the results tab of the right pane for each element. Results may also be exported to a PDF report. The various options available are listed below.
+This module allows various analysis functions to be run for simulating the behaviour of the electrical network at various conditions. Results of the analysis will be displayed in the results tab of the right pane for each element. Results may also be exported to a PDF report; `Report settings` chooses its sections, tables and columns, drawings and the results printed on them. The various options available are listed below.
 
 ```{list-table}
 :header-rows: 1
@@ -141,13 +141,13 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Line loading % < 100%
   - Checks whether lines are loaded within the permissible limit.
 * - L-03
-  - Line loss % < X %
+  - Line loss % < limit
   - Checks whether the maximum line loss (as a percentage of power transmitted) is within the limit specified in `Project Settings` -> `Rules Check`.
 * - L-04
   - Line protection by upstream breaker
   - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
 * - P-01
-  - Automatic disconnection time of line < X s
+  - Automatic disconnection of line within the permitted time
   - Checks whether the automatic disconnection of lines are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
 * - L-05
   - Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
@@ -227,10 +227,10 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Rule
   - Description
 * - P-02
-  - Automatic disconnection time of load < X s
+  - Automatic disconnection of load within the permitted time
   - Checks whether the automatic disconnection of loads are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
 * - V-01
-  - Voltage drop  < X %
+  - Voltage drop % < limit
   - Checks whether the maximum voltage drop at the load is within the limit specified in `Project Settings` -> `Rules Check`. The voltage drop is measured from the origin of the voltage level (the LV terminals of the feeding transformer, or the grid or generator bus), as a percentage of the nominal system voltage (IS 732 Annex Y, IEC 60364-5-52 §525). For installations fed from a private transformer, IS 732 Annex Y allows 6 % (lighting) and 8 % (other uses); from the public LV network, 3 % and 5 %.
 ```
 

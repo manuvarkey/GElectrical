@@ -25,8 +25,8 @@
 
 * :mod:`.specification`: the versioned report definition (cover fields,
   paper, ordered sections) and its validation;
-* :mod:`.reading`: a definition stored in a file, also by a newer version;
 * :mod:`.sections`: the kinds of section, each with its content;
+* :mod:`.columns`: tables whose columns the user chooses;
 * :mod:`.context`: what a section may read;
 * :mod:`.content` and :mod:`.formatting`: the content blocks of a section and
   the text of their values;
@@ -36,8 +36,7 @@
 Headless: no GTK, Tauri or application imports."""
 
 from .sections import REGISTRY
-from .specification import (ReportSpec, ReportSpecError, new_report, Section, Signature, BoqTable, FIXED_KINDS, REPEATABLE_KINDS,
-                            PAPERS, ORIENTATIONS, MAX_SECTIONS, MAX_SIGNATURES)
-from .reading import read_stored, stored_value
+from .specification import (ReportSpec, ReportSpecError, Section, Signature, TableChoice, FIXED_KINDS, REPEATABLE_KINDS,
+                            PAPERS, ORIENTATIONS, MAX_SECTIONS, MAX_SIGNATURES, read_stored)
 from .render import render_report, report_environment, report_url_fetcher, project_report_spec
 from .publish import export_report

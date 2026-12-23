@@ -27,10 +27,12 @@ the values and limits are those of the results overlay (ADR 0067)."""
 import math
 
 from ....core import constants
+from ....model import resultoverlay
 from ..content import Cell, Heading, KeyValues, Row, Table, TableColumn, Text
 from ..formatting import number
-from .base import RESULTS, SectionKind
-from .boq import load_values
+from ..context import STATUS
+from ..loads import load_values
+from .base import SectionKind
 from .rulescheck import NOT_RUN, counts_table, groups_off
 
 # (quantity of the results overlay, element codes (none: all), caption, which
@@ -44,8 +46,7 @@ MAIN_RESULTS = (
     ('ik1_max', (), 'Highest line to earth fault current', max),
     ('ik1_min', (), 'Lowest line to earth fault current', min),
 )
-# State of an overlay value -> status of the cell
-STATUS = {'over': 'failed', 'near': 'warning', 'ok': 'passed'}
+QUANTITIES = {item.id: item for item in resultoverlay.QUANTITIES}
 CALCULATIONS = (('powerflow', 'power flow'), ('sc_sym', 'symmetrical short circuit'),
                 ('sc_gf', 'line to earth short circuit'))
 PLACEHOLDER = 'The main results appear here after the analysis is run.'
@@ -74,8 +75,9 @@ def _connected_load(context):
 def _results_table(context):
     rows = [(Cell('Total rated power of the loads'), _connected_load(context), Cell(''), Cell(''))]
     for quantity_id, codes, title, choose in MAIN_RESULTS:
-        quantity, entries = context.overlay(quantity_id, codes)
-        entries = [(entry['value'], place, entry) for place, entry in entries if entry['value'] is not None]
+        quantity, overlay = QUANTITIES[quantity_id], context.overlay(quantity_id)
+        entries = [(entry['value'], context.place(overlay, key), entry) for key, entry in overlay.entries.items()
+                   if entry['value'] is not None and (not codes or context.elements[key].code in codes)]
         if not entries:
             continue
         value, place, entry = choose(entries, key=lambda item: item[0])
@@ -90,14 +92,11 @@ def _results_table(context):
 class SummarySection(SectionKind):
     kind = 'summary'
     label = default_title = 'Summary'
-    default_enabled = False
-    comes_first = True
-    needs = RESULTS
 
     def build(self, context, section):
         blocks = [Heading('Project and calculation', 'summary-run'), _run_table(context),
                   Heading('Main results', 'summary-results')]
-        if not context.analysed:
+        if context.analysis is None:
             return blocks + [Text((PLACEHOLDER if context.preview else 'The analysis was not run.',), 'placeholder')]
         blocks += [_results_table(context), Heading('Rules check', 'summary-rules')]
         if context.rule_results is None:

@@ -1,5 +1,4 @@
 """Report definition (ADR 0031): validation, storage in ``.gepro`` files,
-the enabled state of the original sections owned by the ``Reports`` fields,
 escaping of user text, the logo check and the project logo on the cover. The text of the default report is
 covered by the regression baseline (``report.txt``)."""
 
@@ -24,23 +23,26 @@ def _load(filename=SAMPLE):
     return project
 
 
-def test_defaults_are_the_original_report():
+def test_defaults():
     spec = ReportSpec.parse(None)
-    # The sections of ADR 0070 are listed, and off in a project that never set them
-    assert [(s.kind, s.enabled) for s in spec.sections] == [
-        ('summary', False), ('elements', True), ('boq', True), ('loadprofiles', True), ('analysis', True),
-        ('rulescheck', False)]
+    assert [s.kind for s in spec.sections] == [
+        'summary', 'rulescheck', 'basis', 'drawings', 'overlays', 'elements', 'boq', 'loadprofiles', 'earthing',
+        'schedules', 'graphs', 'analysis']
+    assert all(s.enabled for s in spec.sections)
     assert spec.stored() is None
     assert ReportSpec.parse(spec.to_dict()) == spec
-    assert [s.contents_label for s in spec.sections][2] == 'Bill of quantities'
-    assert spec.sections[2].heading == 'Bill of Quantities'
-    assert spec.sections[2].page_orientation == 'landscape'
+    boq = next(s for s in spec.sections if s.kind == 'boq')
+    assert boq.contents_label == 'Bill of quantities' and boq.heading == 'Bill of Quantities'
+    assert boq.page_orientation == 'landscape'
 
 
-def test_missing_original_sections_are_appended():
+def test_missing_sections_are_added_after_their_predecessor():
     spec = ReportSpec.parse({'sections': [{'id': 'analysis', 'kind': 'analysis'},
-                                          {'id': 'n1', 'kind': 'notes', 'body': 'Text'}]})
-    assert [s.id for s in spec.sections] == ['summary', 'analysis', 'n1', 'elements', 'boq', 'loadprofiles', 'rulescheck']
+                                          {'id': 'n1', 'kind': 'notes', 'body': 'Text'},
+                                          {'id': 'boq', 'kind': 'boq'}]})
+    assert [s.id for s in spec.sections] == [
+        'summary', 'rulescheck', 'basis', 'drawings', 'overlays', 'elements', 'analysis', 'n1', 'boq', 'loadprofiles',
+        'earthing', 'schedules', 'graphs']
 
 
 @pytest.mark.parametrize('value', [
@@ -59,6 +61,9 @@ def test_missing_original_sections_are_appended():
     {'sections': [{'id': 's', 'kind': 'signoff', 'signatures': [{'caption': 'a'}] * 5}]},
     {'sections': [{'id': 'n', 'kind': 'notes', 'orientation': 'sideways'}]},
     {'sections': [{'id': 'n', 'kind': 'notes', 'enabled': 'yes'}]},
+    {'sections': [{'id': 'boq', 'kind': 'notes'}]},
+    {'sections': 'x'},
+    {'sections': [None]},
 ])
 def test_invalid_definitions_are_rejected(value):
     with pytest.raises(ReportSpecError):
@@ -97,21 +102,11 @@ def test_unreadable_stored_definition_gives_defaults_and_a_warning():
     assert spec == ReportSpec() and 'cannot be read' in warning
 
 
-def test_enabled_state_belongs_to_the_reports_fields():
-    project = _load()
-    fields = project.get_project_fields(page='Reports')
-    fields['export_boq']['value'] = False
-    spec = ReportSpec.parse({'sections': [{'id': 'boq', 'kind': 'boq', 'enabled': True}]}).with_fields(fields)
-    assert not next(s for s in spec.sections if s.kind == 'boq').enabled
-    stored = ReportSpec.parse({'title': 'T', 'sections': [{'id': 'boq', 'kind': 'boq', 'enabled': False}]}).stored()
-    assert 'enabled' not in stored['sections'][0]
-
-
 def test_definition_round_trips_through_gepro(tmp_path):
     project = _load()
     spec = ReportSpec.parse({'title': 'Design report', 'reference': 'R-1',
                              'sections': [{'id': 'notes-1', 'kind': 'notes', 'title': 'Basis', 'body': 'A\n\nB'}]})
-    project.update_report_definition(spec.stored(), project.get_project_fields(full=True))
+    project.update_report_definition(spec.stored())
     path = str(tmp_path / 'report.gepro')
     persistence.save_project(project, path)
     loaded = _load(path)
@@ -144,13 +139,13 @@ def test_user_text_is_escaped_in_new_sections():
 
 def test_disabled_and_reordered_sections():
     project = _load()
-    fields = project.get_project_fields(page='Reports')
-    fields['export_elements']['value'] = False
-    spec = ReportSpec.parse({'sections': [{'id': 'loadprofiles', 'kind': 'loadprofiles', 'title': 'Profiles'},
-                                          {'id': 'n', 'kind': 'notes', 'enabled': False, 'body': 'Hidden'}]})
+    spec = ReportSpec.parse({'sections': [{'id': 'elements', 'kind': 'elements', 'enabled': False},
+                                          {'id': 'loadprofiles', 'kind': 'loadprofiles', 'title': 'Profiles'},
+                                          {'id': 'n', 'kind': 'notes', 'enabled': False, 'body': 'Hidden'},
+                                          {'id': 'boq', 'kind': 'boq'}]})
     html, _css = render_report(project, {}, spec)
-    assert 'id="elements"' not in html and 'Hidden' not in html
-    assert html.index('id="loadprofiles"') < html.index('id="boq"')
+    assert '<article id="elements"' not in html and 'Hidden' not in html
+    assert html.index('<article id="loadprofiles"') < html.index('<article id="boq"')
     assert '>Profiles<' in html
 
 
@@ -158,8 +153,7 @@ def test_disabled_and_reordered_sections():
 # units with the values
 
 def _boq(tables):
-    return {'sections': [{'id': kind, 'kind': kind, **({'tables': tables} if kind == 'boq' else {})}
-                         for kind in ('elements', 'boq', 'loadprofiles', 'analysis')]}
+    return {'sections': [{'id': 'boq', 'kind': 'boq', 'tables': tables}]}
 
 
 @pytest.mark.parametrize('value', [
@@ -172,30 +166,22 @@ def _boq(tables):
     _boq([]),
     _boq({'boq_lines': {'columns': ['nope']}}),
     _boq({'boq_lines': {'columns': []}}),
-    _boq({'boq_lines': {'columns': ['ref', 'ref']}}),
+    _boq({'boq_lines': {'columns': ['item', 'item']}}),
     _boq({'boq_lines': {'enabled': 'no'}}),
     _boq({'boq_lines': {'width': 3}}),
-    {'sections': [{'id': 'n', 'kind': 'notes', 'tables': {}}]},
+    {'sections': [{'id': 'n', 'kind': 'notes', 'tables': {'boq_lines': {}}}]},
 ])
 def test_invalid_fonts_and_tables_are_rejected(value):
     with pytest.raises(ReportSpecError):
         ReportSpec.parse(value)
 
 
-def test_defaults_of_fonts_and_tables_are_not_stored():
+def test_default_tables_are_not_stored():
     spec = ReportSpec.parse(dict(_boq({'boq_lines': {'enabled': True, 'columns': None}}), font='', graph_font=''))
     assert spec.stored() is None
     boq = next(s for s in spec.sections if s.kind == 'boq')
-    assert [t.key for t in boq.tables] == ['boq_lines', 'element_loads', 'element_switches', 'element_nodes']
+    assert [t.key for t in boq.tables] == ['boq_lines', 'boq_equipment', 'boq_switchgear', 'boq_busbars', 'boq_assemblies']
     assert all(t.enabled and t.columns is None for t in boq.tables)
-    # A changed title stores none of the keys (readable by versions before them)
-    stored = ReportSpec.parse({'title': 'T'}).stored()
-    assert 'font' not in stored and 'graph_font' not in stored
-    assert all('tables' not in s for s in stored['sections'])
-    # Only changed tables are stored
-    stored = ReportSpec.parse(_boq({'element_nodes': {'enabled': False}})).stored()
-    assert next(s for s in stored['sections'] if s['kind'] == 'boq')['tables'] == {
-        'element_nodes': {'enabled': False, 'columns': None}}
 
 
 def test_fonts_of_the_report():
@@ -220,37 +206,19 @@ def test_fonts_of_the_report():
     assert 'font-family="&#x27;osifont&#x27;, sans-serif" font-size="6"' in svg
 
 
-def test_boq_tables_and_columns_are_selected_in_order():
+def test_tables_and_columns_are_selected_in_order():
     project = _load()
-    spec = ReportSpec.parse(_boq({'element_switches': {'enabled': False},
-                                  'boq_lines': {'columns': ['length_km', 'ref']}}))
+    spec = ReportSpec.parse(_boq({'boq_switchgear': {'enabled': False},
+                                  'boq_lines': {'columns': ['length', 'designation']}}))
     boq = next(s for s in spec.sections if s.kind == 'boq')
-    assert dict((t.key, t.columns) for t in boq.tables)['boq_lines'] == ('length_km', 'ref')
+    assert boq.table('boq_lines').columns == ('length', 'designation')
     assert ReportSpec.parse(spec.stored()) == spec
     html, _css = render_report(project, {}, spec)
-    assert 'boq element_switches' not in html and 'boq element_loads' in html
-    start = html.index('<table class="boq boq_lines">')
+    assert 'columns boq_switchgear' not in html and 'columns boq_busbars' in html
+    start = html.index('<table class="columns boq_lines">')
     table = html[start:html.index('</table>', start)]
     assert table.count('</th>') == 4  # two columns, caption and unit rows
-    assert table.index('>Length<') < table.index('>Reference<') and 'Designation' not in table
-    # Widths of the chosen columns fill the table
-    assert 'style="width: 50.0%"' in table
-
-
-def test_boq_numbers_are_fixed_and_unconnected_nodes_left_out():
-    from gelectrical.analysis import AnalysisSettings, run_analysis
-    from gelectrical.reports.document.formatting import format_number
-    assert format_number(0.3, 3) == '0.300' and format_number(-0.0001, 2) == '0.00'
-    assert format_number(True, 2) == 'True' and format_number('x', 2) == 'x'
-    project = _load()
-    run_analysis(project, AnalysisSettings.from_project(project))
-    html, _css = render_report(project, {'powerflow': True, 'sc_sym': True, 'sc_gf': True})
-    start = html.index('<table class="boq element_nodes">')
-    rows = html[start:html.index('</table>', start)].split('<tbody>')[1].split('<tr>')[1:]
-    # Node 15 of the sample is not connected: no results, no row
-    assert rows and all('<td class="num"></td>' not in row for row in rows)
-    assert '<td class="num">11.000</td>' in html  # Vn, three decimals
-    assert '<tr class="total">' in html
+    assert table.index('>Length<') < table.index('>Designation<') and 'References' not in table
 
 
 def test_units_follow_the_values():

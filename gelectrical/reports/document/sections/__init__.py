@@ -25,14 +25,20 @@
 :class:`.base.SectionKind` in a module here and list it in ``_KINDS``."""
 
 from .analysis import AnalysisSection
+from .basis import BasisSection
 from .boq import BoqSection
+from .drawings import DrawingsSection, OverlaysSection
+from .earthing import EarthingSection
 from .elements import ElementsSection
+from .graphs import GraphsSection
 from .loadprofiles import LoadProfilesSection
 from .rulescheck import RulesCheckSection
+from .schedules import SchedulesSection
 from .summary import SummarySection
 from .text import NotesSection, SignoffSection
 
 # In the order of a new report; kinds the user adds come last
-_KINDS = (SummarySection, ElementsSection, BoqSection, LoadProfilesSection, AnalysisSection, RulesCheckSection,
+_KINDS = (SummarySection, RulesCheckSection, BasisSection, DrawingsSection, OverlaysSection, ElementsSection,
+          BoqSection, LoadProfilesSection, EarthingSection, SchedulesSection, GraphsSection, AnalysisSection,
           NotesSection, SignoffSection)
 REGISTRY = {cls.kind: cls() for cls in _KINDS}

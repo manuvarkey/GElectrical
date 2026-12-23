@@ -535,52 +535,26 @@ const networkOpenEnds = computed(() => {
     (overlay.open_ends[element.id] ?? []).map((at, index) => ({ key: `${element.id}-${index}`, at })),
   );
 });
-/** Results overlay (ADR 0067): coloured boxes under the badges. */
+/** Results overlay (ADR 0067): coloured boxes under the badges, placed by the backend. */
 const resultBoxes = computed(() =>
   (props.results?.values ?? []).flatMap((value) =>
-    value.uids.flatMap((uid) => {
-      const element = byId.value.get(uid);
-      if (!element) return [];
-      const [x, y, w, h] = element.bbox;
-      return [
-        {
-          key: `${value.key}-${uid}`,
-          color: valueColor(value),
-          x: x - 3,
-          y: y - 3,
-          width: Math.max(w, 0) + 6,
-          height: Math.max(h, 0) + 6,
-        },
-      ];
-    }),
+    value.boxes.flatMap(([sheet, x, y, width, height], index) =>
+      sheet === props.scene.id ? [{ key: `${value.key}-${index}`, color: valueColor(value), x, y, width, height }] : [],
+    ),
   ),
 );
-/** Captions stand to the right of the symbols, so a node has its badge on the
- *  left, and an element on the bottom edge of its own box (never on a neighbour). */
-const resultBadges = computed(() => {
-  const fontSize = props.resultsFontSize;
-  const height = fontSize * 1.5;
-  return (props.results?.values ?? []).flatMap((value) => {
-    const element = value.at.length ? undefined : byId.value.get(value.key);
-    const node = value.at.find(([sheet]) => sheet === props.scene.id);
-    // Width estimated from the text (no text measuring in SVG)
-    const width = height + value.text.length * fontSize * 0.6 + fontSize * 0.3;
-    let x: number;
-    let y: number;
-    if (element) {
-      const [left, top, w, h] = element.bbox;
-      x = Math.max(left - 3, left + Math.max(w, 0) + 3 - width);
-      y = top + Math.max(h, 0) + 3 - height / 2;
-    } else if (node) {
-      x = node[1] - 5 - width;
-      y = node[2] - height / 2;
-    } else return [];
+const resultBadges = computed(() =>
+  (props.results?.values ?? []).flatMap((value) => {
+    const place = value.badges.find(([sheet]) => sheet === props.scene.id);
+    if (!place) return [];
+    const [, x, y, width, height] = place;
+    const fontSize = props.resultsFontSize;
     return [
       {
         key: value.key,
         state: value.state,
         color: valueColor(value),
-        sign: valueSign(value),
+        sign: valueSign(props.results!, value),
         text: value.text,
         heading: value.ref,
         detail: [`${props.results!.caption}: ${value.text}`, value.note].filter(Boolean).join("\n"),
@@ -592,8 +566,8 @@ const resultBadges = computed(() => {
         baseline: height / 2 + fontSize * 0.36,
       },
     ];
-  });
-});
+  }),
+);
 const hintId = `sch-hint-${useId()}`;
 const gesture = shallowRef<Gesture | null>(null);
 const focusId = ref<string | null>(null);

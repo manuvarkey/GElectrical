@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# boq
+# context
 #
-#  Copyright 2020 Manu Varkey <manuvarkey@gmail.com>
+#  Copyright 2026 Manu Varkey <manuvarkey@gmail.com>
 #
 #  This program is free software; you can redistribute it and/or modify
 #  it under the terms of the GNU General Public License as published by
@@ -21,106 +21,138 @@
 #  MA 02110-1301, USA.
 #
 
-"""Lines, loads, switches and nodes with the columns chosen in the report
-settings (ADR 0032; the known columns are in :mod:`..columns`)."""
+"""Bill of quantities (ADR 0071 D3): equal items in one row with their quantity
+and the references of the elements. It has no results."""
 
 import math
 
 from ....core import constants
-from ..columns import CLASS, COMPUTED, FIELD, RESULT, SLNO, TABLES, column_widths
-from ..content import Cell, Heading, Table, TableColumn
-from ..formatting import format_number, number
-from .base import SectionKind
+from ..columns import SERIAL, W_NAME, W_NUM, W_REF, W_TEXT, Column, ColumnTable
+from ..content import Cell
+from ..context import reference
+from ..formatting import format_cell, natural_key
+from .base import SectionKind, table_blocks
+
+_ITEM = Column('item', 'Item', weight=W_TEXT)
+_NUMBER = Column('number', 'Number', numeric=True, weight=W_REF)
+_REFERENCES = Column('references', 'References', weight=3*W_NAME)
+_IN = Column('In', 'In', 'A', numeric=True, weight=W_NUM)
+
+TABLES = (
+    ColumnTable('boq_lines', 'Cables, lines and bus trunking', (
+        SERIAL, _ITEM,
+        Column('type', 'Type', weight=W_TEXT),
+        Column('designation', 'Designation', weight=1.5*W_TEXT),
+        Column('length', 'Length', 'm', decimals=1, weight=W_NUM + 2),
+        Column('number', 'Lines', numeric=True, weight=W_REF), _REFERENCES),
+        note='Length: length of the line x number of parallel lines, as entered.'),
+    ColumnTable('boq_equipment', 'Transformers, generators, capacitors and reactors', (
+        SERIAL, _ITEM,
+        Column('name', 'Name', weight=1.5*W_TEXT),
+        Column('rating', 'Rating', numeric=True, weight=W_TEXT),
+        Column('voltage', 'Voltage', 'kV', numeric=True, weight=1.5*W_TEXT),
+        Column('vector_group', 'Vector group', weight=W_NUM), _NUMBER, _REFERENCES)),
+    ColumnTable('boq_switchgear', 'Switchgear and protection devices', (
+        SERIAL, _ITEM,
+        Column('type', 'Type', weight=W_TEXT),
+        Column('subtype', 'Sub type', weight=W_NUM),
+        Column('poles', 'Poles', weight=W_NUM),
+        Column('Un', 'Un', 'kV', numeric=True, weight=W_NUM), _IN,
+        Column('Isc', 'Breaking capacity', 'kA', numeric=True, weight=W_TEXT),
+        Column('prot_curve_type', 'Trip curve', weight=W_TEXT),
+        Column('prot_0_curve_type', 'Earth fault trip', weight=W_TEXT), _NUMBER, _REFERENCES)),
+    ColumnTable('boq_busbars', 'Busbars', (
+        SERIAL, _ITEM, _IN,
+        Column('Isc', 'Short circuit rating', 'kA', numeric=True, weight=W_TEXT), _NUMBER, _REFERENCES)),
+    ColumnTable('boq_assemblies', 'Assemblies', (
+        SERIAL,
+        Column('ref', 'Reference', weight=W_REF),
+        Column('name', 'Name', weight=2*W_NAME),
+        Column('parts', 'Contents', weight=6*W_NAME))),
+)
+EQUIPMENT_CODES = (*constants.TRAFO_ELEMENT_CODES, 'element_generator', 'element_staticgenerator',
+                   'element_single_phase_staticgenerator', 'element_shunt_cap', 'element_inductance')
+SWITCHGEAR_CODES = (*constants.SWITCH_ELEMENT_CODES, 'element_co_switch')
+# Rated power of each kind of equipment: the first of these fields it has
+RATING_CODES = ('sn_mva', 'sn_hv_mva', 'sn_kva', 'p_mw', 'p_kw', 'q_kvar')
 
 
-def _field_cell(field, column):
-    if field['type'] == 'graph':
-        if field['selection_list']:
-            return Cell(field['selection_list'][field['value']][0])
-        return Cell(field['value'][0])
-    if field['value'] is None:
-        return Cell('')
-    return Cell(field['value'], decimals=column.decimals, fixed=True)
+def _value(element, code):
+    """Value of a field in use, None where it has none"""
+    field = element.fields.get(code)
+    if field is None or field['status_enable'] is False or field['value'] in ('', 'None', None):
+        return None
+    return field['value']
 
 
-def _cell(element, column, index, computed):
-    if column.source == SLNO:
-        return Cell(index)
-    if column.source == CLASS:
-        return Cell(element.name)
-    if column.source == COMPUTED:
-        return Cell(computed.get(column.key, ''), decimals=column.decimals, fixed=True)
-    fields = element.res_fields if column.source == RESULT else element.fields
-    if column.key not in fields:
-        return Cell('')
-    cell = _field_cell(fields[column.key], column)
-    if column.key in ('prot_curve_type', 'prot_0_curve_type') and cell.value == 'None':
-        return Cell('')
-    return cell
+def _line(element):
+    return {'type': _value(element, 'type'), 'designation': _value(element, 'designation')}
 
 
-def _unit(elements, column):
-    if column.unit is not None:
-        return column.unit
-    if column.source not in (FIELD, RESULT):
-        return ''
+def _equipment(element):
+    # A capacitor is rated by its reactive power, not by its losses
+    codes = ('q_kvar',) if element.code == 'element_shunt_cap' else RATING_CODES
+    code = next((code for code in codes if _value(element, code) is not None), None)
+    rating = None
+    if code:
+        value = element.fields[code]['value']
+        rating = ' '.join(format_cell(Cell(abs(value), element.fields[code]['unit'])))
+    voltages = [_value(element, code) for code in ('vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv', 'vn_kv')]
+    return {'name': _value(element, 'name'), 'rating': rating,
+            'voltage': ' / '.join(format_cell(Cell(kv))[0] for kv in voltages if kv is not None) or None,
+            'vector_group': _value(element, 'vector_group')}
+
+
+def _fields(*codes):
+    return lambda element: {code: _value(element, code) for code in codes}
+
+
+def _grouped(elements, describe, given=None):
+    """One row for equal elements. ``describe`` gives the values that make
+    them equal. ``given``: column without which nothing is known of the type;
+    such elements are not joined."""
+    groups = {}
     for element in elements:
-        fields = element.res_fields if column.source == RESULT else element.fields
-        if column.key in fields:
-            return fields[column.key]['unit']
-    return ''
-
-
-def _complex(p, q):
-    return '%s%sj%s' % (format_number(p, 2), '+' if q >= 0 else '-', format_number(abs(q), 2))
-
-
-def load_values(element):
-    """Rated power (kVA), power factor and per-phase powers of a load"""
-    scaling = element.fields['scaling']['value']
-    if element.code in ('element_load', 'element_async_motor_3ph'):
-        pf = element.fields['cos_phi']['value']
-        return {'sn_kva': element.fields['sn_kva']['value']*scaling,
-                'cos_phi': format_number(pf, 2) + (' lag' if element.fields['mode']['value'] else ' lead')}
-    fields = element.get_power_model('')[0][2]
-    p = [fields[code]*1000*scaling for code in ('p_a_mw', 'p_b_mw', 'p_c_mw')]
-    q = [fields[code]*1000*scaling for code in ('q_a_mvar', 'q_b_mvar', 'q_c_mvar')]
-    p_kw, q_kvar = sum(p), sum(q)
-    s_kva = math.sqrt(p_kw**2 + q_kvar**2)
-    pf = format_number(p_kw/s_kva, 2) + (' lag' if q_kvar > 0 else ' lead') if s_kva else ''
-    return {'sn_kva': s_kva, 'cos_phi': pf,
-            'sa': _complex(p[0], q[0]), 'sb': _complex(p[1], q[1]), 'sc': _complex(p[2], q[2])}
-
-
-def boq_table(table, elements, keys=None, computed=None):
-    """:class:`..content.Table` of ``elements`` with the columns ``keys`` of
-    ``table`` (None: every column)"""
-    columns = table.select(keys)
+        row = dict(describe(element), item=element.name)
+        key = tuple((code, str(value)) for code, value in sorted(row.items()))
+        if given and row[given] is None:
+            key += (id(element),)
+        groups.setdefault(key, (row, []))[1].append(element)
     rows = []
-    for index, element in enumerate(elements, start=1):
-        values = computed(element) if computed else {}
-        rows.append(tuple(_cell(element, column, index, values) for column in columns))
-    total = ()
-    if any(column.total for column in columns):
-        total = [Cell('')]*len(columns)
-        total[0] = Cell('Σ')
-        for n, column in enumerate(columns):
-            if column.total:
-                values = [row[n].value for row in rows if number(row[n].value) is not None]
-                total[n] = Cell(math.fsum(values), decimals=column.decimals, fixed=True)
-    return Table(table.key,
-                 tuple(TableColumn(column.title, _unit(elements, column), column.right, width)
-                       for column, width in zip(columns, column_widths(columns))),
-                 tuple(rows), tuple(total), units=True, style='boq')
+    for row, members in groups.values():
+        references = sorted(map(reference, members), key=natural_key)
+        rows.append(dict(row, number=len(members), references=', '.join(references), members=members))
+    return sorted(rows, key=lambda row: [natural_key(str(row.get(code) or '')) for code in
+                                         ('item', 'type', 'designation', 'subtype', 'In', 'rating', 'references')])
 
 
-def _nodes(context):
-    """Network nodes by number. Nodes without results (not connected to the
-    analysed network) are left out once any node has results."""
-    nodes = {int(element.fields['ref']['value']): element
-             for element in context.elements_of(constants.DISPLAY_ELEMENT_CODES)}
-    nodes = [nodes[key] for key in sorted(nodes)]
-    return [node for node in nodes if node.res_fields] or nodes
+def _line_rows(context):
+    rows = _grouped(context.elements_of(constants.LINE_ELEMENT_CODES), _line, given='designation')
+    for row in rows:
+        row['length'] = math.fsum(element.fields['length_km']['value']*element.fields['parallel']['value']*1000
+                                  for element in row['members'])
+    return rows
+
+
+def _assembly_rows(context):
+    rows = []
+    for element in context.elements_of(('element_assembly',)):
+        parts = [context.elements[tuple(code)] for code in element.children_codes if tuple(code) in context.elements]
+        parts = sorted((reference(part) for part in parts
+                        if 'ref' in part.fields and part.code not in constants.NON_ELEMENT_CODES), key=natural_key)
+        rows.append({'ref': reference(element), 'name': _value(element, 'name'), 'parts': ', '.join(parts)})
+    return sorted(rows, key=lambda row: natural_key(row['ref']))
+
+
+ROWS = {
+    'boq_lines': _line_rows,
+    'boq_equipment': lambda context: _grouped(context.elements_of(EQUIPMENT_CODES), _equipment),
+    'boq_switchgear': lambda context: _grouped(
+        context.elements_of(SWITCHGEAR_CODES),
+        _fields('type', 'subtype', 'poles', 'Un', 'In', 'Isc', 'prot_curve_type', 'prot_0_curve_type'), given='type'),
+    'boq_busbars': lambda context: _grouped(context.elements_of(('element_busbar',)), _fields('In', 'Isc')),
+    'boq_assemblies': _assembly_rows,
+}
 
 
 class BoqSection(SectionKind):
@@ -128,18 +160,7 @@ class BoqSection(SectionKind):
     label = contents_title = 'Bill of quantities'
     default_title = 'Bill of Quantities'
     default_orientation = 'landscape'
-    legacy_field = 'export_boq'
+    tables = TABLES
 
     def build(self, context, section):
-        data = {'boq_lines': (context.elements_of(constants.LINE_ELEMENT_CODES), None),
-                'element_loads': (context.elements_of(constants.LOAD_ELEMENT_CODES), load_values),
-                'element_switches': (context.elements_of(constants.SWITCH_ELEMENT_CODES), None),
-                'element_nodes': (_nodes(context), None)}
-        chosen = {table.key: table for table in section.tables}
-        blocks = []
-        for table in TABLES:
-            elements, computed = data[table.key]
-            if elements and chosen[table.key].enabled:
-                blocks += [Heading(table.title, table.key),
-                           boq_table(table, elements, chosen[table.key].columns, computed)]
-        return blocks
+        return table_blocks(context, section, TABLES, ROWS)

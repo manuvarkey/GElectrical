@@ -15,6 +15,7 @@ import os
 import re
 import tempfile
 
+from gelectrical.reports import document as report_document
 from gelectrical.reports import export as reports
 
 from .. import document
@@ -22,7 +23,6 @@ from ..protocol import ServiceError, FILE_ERROR, INVALID_REQUEST
 from ..registry import session_method
 from .analysis import _state, report_options
 from .common import require_bool, require_str
-from .report import live_report
 
 
 def _output_path(path, extension, field='path'):
@@ -111,10 +111,9 @@ def report(ctx, folder):
     options = report_options(state.settings, state.three_phase, folder)
     # Report settings of the live document: they may have changed since the
     # analysis without making its results stale (ADR 0031)
-    spec, report_fields = live_report(ctx.project)
+    spec = report_document.project_report_spec(ctx.project)
     return _analysis_job(ctx, 'report', folder,
-                         lambda project, path: reports.export_pdf_report(project, path, options, spec=spec,
-                                                                         report_fields=report_fields))
+                         lambda project, path: reports.export_pdf_report(project, path, options, spec=spec))
 
 
 @session_method('export.network_json')

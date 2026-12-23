@@ -63,11 +63,11 @@ def export_json(project, filename, call_at_exit=None):
     if call_at_exit:
         call_at_exit()
     
-def export_pdf_report(project, foldername, settings, call_at_exit=None, spec=None, report_fields=None):
+def export_pdf_report(project, foldername, settings, call_at_exit=None, spec=None):
     """Project report (report.html, report.css, report.pdf) in
-    ``foldername`` (ADR 0031). ``spec`` and ``report_fields``: report
-    definition and ``Reports`` page fields (default: the project's)"""
-    export_report(project, foldername, settings, spec=spec, report_fields=report_fields)
+    ``foldername`` (ADR 0031). ``spec``: report definition (default:
+    the project's)"""
+    export_report(project, foldername, settings, spec=spec)
     if call_at_exit:
         call_at_exit()
 

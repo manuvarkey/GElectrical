@@ -128,9 +128,7 @@ const props = withDefaults(
     fontDefaults?: Record<string, string>;
     /** Icon and one-line description of each page. */
     pageMeta?: Record<string, PageMeta>;
-    /** Pages rendered by the host (slot `page-custom`) in place of their fields; left out of searches. */
-    customPages?: string[];
-    /** Pages after the field pages, rendered by the host (slot `page-custom`). */
+    /** Pages after the field pages, rendered by the host (slot `page-custom`); left out of searches. */
     extraPages?: ExtraPage[];
     /** Changed counts of the host's pages (rail badges). */
     customChanged?: Record<string, number>;
@@ -142,7 +140,6 @@ const props = withDefaults(
     busy: false,
     extraDirty: false,
     pageMeta: () => ({}),
-    customPages: () => [],
     extraPages: () => [],
     customChanged: () => ({}),
     imageMaxBytes: 384 * 1024,
@@ -159,8 +156,7 @@ const query = ref("");
 const changedOnly = ref(false);
 const pending = ref<PageValues>({});
 const pageNames = computed(() => [...Object.keys(props.pages ?? {}), ...props.extraPages.map((extra) => extra.id)]);
-const custom = (name: string) =>
-  props.customPages.includes(name) || props.extraPages.some((extra) => extra.id === name);
+const custom = (name: string) => props.extraPages.some((extra) => extra.id === name);
 const pendingCount = computed(() => Object.values(pending.value).reduce((n, v) => n + Object.keys(v).length, 0));
 const dirty = computed(() => props.extraDirty || pendingCount.value > 0);
 const filtering = computed(() => !!query.value.trim() || changedOnly.value);

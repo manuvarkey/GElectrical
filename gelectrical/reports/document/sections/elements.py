@@ -29,7 +29,7 @@ from ..content import Heading
 from ..context import caption, reference
 from ..fieldrows import field_table
 from ..formatting import natural_key
-from .base import SectionKind
+from .base import GRAPHS, SectionKind
 
 
 def _is_listed(element):
@@ -50,7 +50,7 @@ def _assembly_fields(element, references):
 class ElementsSection(SectionKind):
     kind = 'elements'
     label = default_title = 'Elements'
-    legacy_field = 'export_elements'
+    options = (GRAPHS,)
 
     def build(self, context, section):
         references, entries = {}, {}
@@ -65,5 +65,5 @@ class ElementsSection(SectionKind):
                 references[key] = reference(element)
         blocks = []
         for key, (title, fields) in sorted(entries.items(), key=lambda item: natural_key(item[1][0])):
-            blocks += [Heading(title, str(key)), field_table(fields, context.table_graph_font)]
+            blocks += [Heading(title, str(key)), field_table(fields, context.graph_font if section.option('graphs') else None)]
         return blocks

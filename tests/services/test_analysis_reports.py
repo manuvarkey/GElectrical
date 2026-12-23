@@ -149,6 +149,8 @@ def test_report_text_equals_baseline(runtime, name, tmp_path):
     before = runtime.call('project.settings')['pages']['Simulation']['values']
     job = wait_job(runtime, runtime.call('analysis.start', {'settings': FILE_MODE})['job'])
     assert job['status'] == 'finished', job
+    # The capture runs the rules check before the report, too
+    assert wait_job(runtime, runtime.call('analysis.rules_check')['job'])['status'] == 'finished'
     simulation = runtime.call('project.settings')['pages']['Simulation']
     job = wait_job(runtime, runtime.call('export.report', {'folder': str(tmp_path)})['job'])
     assert job['status'] == 'finished', job

@@ -37,10 +37,10 @@ log = logging.getLogger(__name__)
 REPORT_FILES = ('report.html', 'report.css', 'report.pdf')
 
 
-def export_report(project, folder, options, spec=None, report_fields=None):
+def export_report(project, folder, options, spec=None):
     """Render the report of ``project`` into ``folder`` (HTML, CSS, PDF);
     arguments as :func:`.render.render_report`"""
-    html_out, css_out = render_report(project, options, spec, report_fields=report_fields)
+    html_out, css_out = render_report(project, options, spec)
     scratch = tempfile.mkdtemp(prefix='.report-', dir=folder)
     try:
         html_file, css_file, pdf_file = (os.path.join(scratch, name) for name in REPORT_FILES)

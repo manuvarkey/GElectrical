@@ -536,7 +536,7 @@ def test_curve_field_uses_the_grid_frequency_of_the_project(runtime, monkeypatch
 
 def test_project_settings_pages_and_one_entry(runtime):
     pages = runtime.call('project.settings')['pages']
-    assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Reports', 'Rules Check']
+    assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Rules Check']
     result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
                                                               'Rules Check': {'max_disc_time': '0.4*10'}}})
     assert result['label'] == 'Update project settings'

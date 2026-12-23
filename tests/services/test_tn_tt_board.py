@@ -23,14 +23,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
 from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
-from gelectrical.model import hvfaultchecks  # noqa: E402
+from gelectrical.model import hvfaultchecks, rulescheck  # noqa: E402
 from gelectrical.model.ruleinfo import split_message  # noqa: E402
 
 TREFOIL = 'UG cable - \n1 core with screen\nTrefoil'
 RE = 1.0
 RA = 10.0
 U0 = 415/math.sqrt(3)
-LINE_RULE = 'Automatic disconnection time of line < X s'
+LINE_RULE = rulescheck.DISC_LINE
 
 
 def _project(tmp_path, armour='Not connected', tn_board=False, pen_split=False, system='TN-S', board_on_re=False,

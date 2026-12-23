@@ -91,6 +91,23 @@ body {
   page: landscape;
 }
 
+/* Drawings that are too small on the paper of the report */
+@page a3-portrait {
+  size: A3 portrait;
+}
+
+@page a3-landscape {
+  size: A3 landscape;
+}
+
+.a3-portrait {
+  page: a3-portrait;
+}
+
+.a3-landscape {
+  page: a3-landscape;
+}
+
 /* ARTICLES */
 
 article {
@@ -278,19 +295,19 @@ table.element_fields .unit {color: #4f6070;}
 /* Parameters of a data field, under its graph */
 table.element_fields .graph-params {margin-top: 0.15cm;}
 
-/* Bill of quantities (ADR 0032): column widths are set on the header
+/* Tables with chosen columns (ADR 0032): column widths are set on the header
    cells; numbers are right aligned; units in the second header row */
-table.boq {table-layout: fixed; width: 100%;}
-table.boq th.num,
-table.boq td.num {
+table.columns {table-layout: fixed; width: 100%;}
+table.columns th.num,
+table.columns td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-table.boq thead tr.units th {
+table.columns thead tr.units th {
   font-weight: normal;
   font-style: italic;
 }
-table.boq tr.total td {
+table.columns tr.total td {
   font-weight: bold;
   border-top: 1pt solid #4f6070;
 }
@@ -331,6 +348,70 @@ img {
 .img_table {
   width: 1.8cm;
   break-inside: avoid;
+}
+
+/* A drawing on a page of its own (ADR 0071 D5) */
+section.sheet {
+  break-inside: avoid;
+}
+
+section.sheet + section.sheet {
+  break-before: page;
+}
+
+section.sheet h3 {
+  margin: 0 0 0.15cm;
+  padding-top: 0.3cm;
+}
+
+.sheet-legend {
+  margin: 0 0 0.15cm;
+  font-size: 0.85em;
+  text-align: left;
+}
+
+.sheet-legend span {
+  display: inline-block;
+  margin-right: 0.4cm;
+}
+
+.sheet-legend img {
+  width: 0.35cm;
+  height: 0.35cm;
+  margin-right: 0.1cm;
+  vertical-align: middle;
+}
+
+.sheet-drawing {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Graphs side by side */
+.graph-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4cm;
+}
+
+.graph-card {
+  flex: 0 0 47%;
+  break-inside: avoid;
+  text-align: left;
+}
+
+.graph-card img {
+  width: 100%;
+}
+
+.graph-title {
+  margin: 0;
+  font-weight: bold;
+}
+
+.graph-text {
+  margin: 0 0 0.1cm;
+  color: #4f6070;
 }
 
 section.graph {

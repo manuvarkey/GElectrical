@@ -5,18 +5,12 @@
 project (cover fields, paper, ordered sections), one undoable command that
 changes it and an HTML preview of the report.
 
-The enabled state of the original sections stays in the ``Reports`` page
-fields (read by older versions); the command writes both in one
-transaction. Report settings are not engineering state: analysis results
-stay current across them (``Session._carry_results``). ADR 0032 adds the
-report font and the tables and columns of the bill of quantities."""
-
-import copy
+The definition alone says what the report has (ADR 0071). It is not
+engineering state: analysis results stay current across a change
+(``Session._carry_results``)."""
 
 from gelectrical.core import fonts, style
-from gelectrical.model.project import default_project_fields
 from gelectrical.reports import document as report_document
-from gelectrical.reports.document.columns import TABLES
 from gelectrical.reports.document.specification import FONT_SIZES
 
 from .. import document
@@ -25,36 +19,23 @@ from ..registry import query, command, session_method
 from .analysis import report_options
 
 
-def _report_fields(project):
-    return project.get_project_fields(page='Reports')
-
-
 def _kinds():
-    """Kinds of report section with the options the form draws (ADR 0070 D2)"""
+    """Kinds of report section with the options and tables the form draws (ADR
+    0070 D2, ADR 0071 D3)"""
     return [{'kind': kind,
              'label': info.label,
              'repeatable': info.repeatable,
+             'fixed_pages': info.fixed_pages,
              'default_title': info.default_title,
              'default_orientation': info.default_orientation,
              'options': [{'key': option.key, 'caption': option.caption, 'tooltip': option.tooltip,
                           'default': option.default,
                           'choices': [{'value': value, 'label': label} for value, label in option.choices]}
-                         for option in info.options]}
+                         for option in info.options],
+             'tables': [{'key': table.key, 'label': table.title,
+                         'columns': [{'key': column.key, 'label': column.title} for column in table.columns]}
+                        for table in info.tables]}
             for kind, info in report_document.REGISTRY.items()]
-
-
-def _boq_tables():
-    """Tables of the bill of quantities and their columns, in default
-    order (ADR 0032)"""
-    return [{'key': table.key, 'label': table.title,
-             'columns': [{'key': column.key, 'label': column.title} for column in table.columns]}
-            for table in TABLES]
-
-
-def live_report(project):
-    """Report definition and ``Reports`` page fields of the live document
-    (copies, for a job on the analysis copy)"""
-    return report_document.project_report_spec(project), copy.deepcopy(_report_fields(project))
 
 
 def _templates(project):
@@ -73,16 +54,11 @@ def get_definition(ctx):
     """Report definition (cover fields, paper, ordered sections), section kinds and limits"""
     project = ctx.project
     spec, warning = report_document.read_stored(project.report)
-    spec = spec.with_fields(_report_fields(project))
-    default_fields = default_project_fields(ctx.session.program_settings.get('Defaults'))['Reports']
     return {'definition': spec.to_dict(),
-            'defaults': report_document.new_report().with_fields(default_fields).to_dict(),
-            'default_include_graphs': bool(default_fields['export_graphs']['value']),
+            'defaults': report_document.ReportSpec().to_dict(),
             'warning': warning,
-            'include_graphs': bool(_report_fields(project)['export_graphs']['value']),
             'kinds': _kinds(),
             'templates': _templates(project),
-            'boq_tables': _boq_tables(),
             'default_font': '%s %s' % (style.REPORT_FONT_FACE, style.REPORT_FONT_SIZE),
             'default_graph_font': '%s %s' % (style.REPORT_GRAPH_FONT_FACE, style.REPORT_GRAPH_FONT_SIZE),
             'font_families': fonts.system_font_families(),
@@ -94,17 +70,13 @@ def get_definition(ctx):
 
 
 @command('report.set_definition', label='Update report settings')
-def set_definition(ctx, definition, include_graphs=None):
-    """Change the report definition (and the graphs option), one undo entry"""
-    spec, include_graphs = parse_report_request({'definition': definition, 'include_graphs': include_graphs})
-    project = ctx.project
-    new_fields = copy.deepcopy(project.get_project_fields(full=True))
-    new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
-    project.update_report_definition(report_document.stored_value(spec, project.report), new_fields)
+def set_definition(ctx, definition):
+    """Change the report definition, one undo entry"""
+    ctx.project.update_report_definition(parse_definition(definition).stored())
     return get_definition(ctx)
 
 
-def _parse_definition(definition, field='definition'):
+def parse_definition(definition, field='definition'):
     if not isinstance(definition, dict):
         raise invalid('Expected a report definition object', field=field)
     try:
@@ -113,48 +85,17 @@ def _parse_definition(definition, field='definition'):
         raise validation(str(exc), field=field) from None
 
 
-def _check_graphs(include_graphs, field='include_graphs'):
-    if include_graphs is not None and not isinstance(include_graphs, bool):
-        raise invalid('Expected true or false', field=field)
-    return include_graphs
-
-
-def parse_report_request(report, field='report'):
-    """``(spec, include_graphs)`` of ``{definition, include_graphs?}``
-    (``report.set_definition`` and the ``report`` of ``project.set_settings``)"""
-    if not isinstance(report, dict) or set(report) - {'definition', 'include_graphs'}:
-        raise invalid('Expected {definition, include_graphs}', field=field)
-    return (_parse_definition(report.get('definition'), field='definition'),
-            _check_graphs(report.get('include_graphs'), field='include_graphs'))
-
-
-def draft_fields(report_fields, spec, include_graphs=None):
-    """Copy of the ``Reports`` page fields with the enabled state of the
-    definition's original sections and the graphs option"""
-    fields = copy.deepcopy(report_fields)
-    for code, value in spec.field_values().items():
-        fields[code]['value'] = value
-    if include_graphs is not None:
-        fields['export_graphs']['value'] = include_graphs
-    return fields
-
-
 PREVIEW_JOB = 'report_preview'
 
 
 @session_method('report.preview')
-def preview(ctx, definition=None, include_graphs=None):
+def preview(ctx, definition=None):
     """Render the report as one self-contained HTML document (job; the result
-    is ``{html, results}``). A definition and graphs option not yet applied may
-    be given; a new preview cancels the one that waits."""
+    is ``{html, results}``). A definition not yet applied may be given; a new
+    preview cancels the one that waits."""
     session = ctx.session
     project = ctx.project
-    _check_graphs(include_graphs)
-    spec = _parse_definition(definition) if definition is not None else None
-    if spec is None:
-        spec = report_document.project_report_spec(project)
-        spec = spec.with_fields(_report_fields(project))
-    report_fields = draft_fields(_report_fields(project), spec, include_graphs)
+    spec = parse_definition(definition) if definition is not None else report_document.project_report_spec(project)
 
     # Step 1: only the newest preview counts. The page of an earlier one can
     # be several MB, so it is not kept.
@@ -177,7 +118,7 @@ def preview(ctx, definition=None, include_graphs=None):
     def work(job):
         source = state.project if fresh else document.new_project_from(snapshot, factory)
         job.report(0.1, 'Rendering the report...', PREVIEW_JOB)
-        html, _css = report_document.render_report(source, options, spec, preview=True, report_fields=report_fields)
+        html, _css = report_document.render_report(source, options, spec, preview=True)
         return {'html': html, 'results': fresh}
 
     return ctx.runtime.start_job(session, PREVIEW_JOB, work).summary()

@@ -39,7 +39,6 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
     "Information": {"project_name": {"value": "PROJECT", "type": "str"}, "...": {}},
     "Simulation": {"...": {}},
     "Earthing": {"...": {}},
-    "Reports": {"...": {}},
     "Rules Check": {"...": {}}
   },
   "proj_earth_networks": [
@@ -164,7 +163,7 @@ before that release join the chain without a new version (owner,
 | `children_uids` | `element_assembly` | Robust assembly membership; `children_codes` kept for legacy readers |
 | `app` | `document.json` | `{"name": "GElectrical", "version": "...", "saved_by": "modern"}` provenance |
 | `proj_earth_links` | `document.json` | Earth links between earth networks ([ADR 0047](../decisions/0047-earth-networks.md) phase 3c): a list of `{uid, name, a, b, r_ohm, x_ohm, notes}`, `a` and `b` network uids, impedance in Ohm (never 0). Written only when there is a link; a missing key is no link. A link whose networks are not listed, that joins a network to itself or has no impedance is left out on load |
-| `proj_report` | `document.json` | Report definition (cover fields, paper, ordered sections; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md); optional report `font`, `graph_font` and BOQ `tables` of the `boq` section, left out at their defaults, [ADR 0032](../decisions/0032-report-font-boq-tables-and-number-format.md)). Written only when it differs from the defaults; sections and keys this version does not know are left out of the report and kept in the file, also after the report settings are changed ([ADR 0070](../decisions/0070-report-content-model-sections-and-typed-rule-results.md) D5); a definition of another `schema_version` is kept as stored until replaced |
+| `proj_report` | `document.json` | Report definition (cover fields, paper, ordered sections; [ADR 0031](../decisions/0031-report-definition-and-settings-refresh.md); report `font`, `graph_font`, and `tables` and `options` of a section, [ADR 0032](../decisions/0032-report-font-boq-tables-and-number-format.md), [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md)). Written only when it differs from the default report, then in full; a missing section is added at its place in the default order. One that cannot be read gives the default report and is kept as stored until the user changes the report settings. The field page `Reports` of older files is ignored |
 
 *Additive fields (current):* the project field `drawing_field_logo`
 (Information page, type `image`: an embedded PNG, JPEG, GIF, WebP or safe

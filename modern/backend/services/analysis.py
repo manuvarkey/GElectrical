@@ -18,10 +18,10 @@ import time
 from gelectrical.analysis import (AnalysisSettings, AnalysisResult, AnalysisError, run_analysis,
                                   run_rules_check)
 from gelectrical.analysis.pipeline import POWERFLOW_METHODS
-from gelectrical.core import constants, fields, style
+from gelectrical.core import constants, fields
 from gelectrical.model import resultoverlay
+from gelectrical.symbols import overlay as overlay_places
 from gelectrical.reports import export as reports
-from gelectrical.symbols.text import POINTS_TO_UNITS
 
 from .. import document, dto
 from ..protocol import ServiceError, FILE_ERROR, json_safe, invalid, validation, not_found
@@ -335,71 +335,57 @@ def overlay(ctx):
     Returns ``summary``, ``font_size`` (size of the element text, drawing
     units) and ``quantities``: ``id``, ``group``, ``caption``, ``description``,
     ``over`` (*node* or *element*), ``limit_caption``, ``bands`` (texts of the
-    ranges, lowest first; for values without a limit), ``missing`` (why there
-    are no values, else null) and ``values``. A value has ``key`` (element uid
-    or node key), ``ref``, ``text``, ``note``, ``state`` (*ok*, *near*, *over*,
-    *unknown*, or null without a limit), ``band``, ``uids`` (the elements to
-    colour: the element, or the wires and busbars of the node) and ``at``
-    (sheet uid and position of a node on each of its sheets). The values are
-    sorted, those that need attention first. Stale results have no values,
-    since nodes and elements may have changed."""
+    ranges, lowest first; for values without a limit), ``states`` (``{state:
+    {label, sign}}``, the sign as a path in a 10 x 10 box), ``missing`` (why
+    there are no values, else null) and ``values``. A value has ``key`` (element
+    uid or node key), ``ref``, ``text``, ``note``, ``state`` (*ok*, *near*,
+    *over*, *unknown*, or null without a limit), ``band``, ``uids`` (the
+    elements to colour: the element, or the wires and busbars of the node),
+    ``at`` (sheet uid and position of a node on each of its sheets), ``boxes``
+    and ``badges`` (``[sheet uid, x, y, width, height]``, where to draw them).
+    The values are sorted, those that need attention first. Stale results have
+    no values, since nodes and elements may have changed."""
     state = _state(ctx, require_completed=True)
     summary = state.summary(ctx.session.revision)
-    quantities = []
-    network = state.project.networkmodel
-    settings = state.project.get_project_fields(page='Rules Check')
-    uid_of = {(page, index): uid for page, sheet in enumerate(ctx.session.snapshot.sheets)
-              for index, (uid, _model) in enumerate(sheet.elements)} if not summary['stale'] else {}
-    nodes = {node['gnode']: node for node in state.nodes}
-    element_of = {uid: network.base_elements[ekey] for ekey, uid in uid_of.items() if ekey in network.base_elements}
+    project = state.project
+    network = None if summary['stale'] else project.networkmodel
+    sheets = [sheet.uid for sheet in ctx.session.snapshot.sheets]
+    uid_of = _key_to_uid(ctx.session.snapshot)
+    node_key = {node['gnode']: node['key'] for node in state.nodes}
 
-    def reference(uid):
-        element = element_of.get(uid)
-        return str(element.fields.get('ref', {}).get('value') or element.name) if element else ''
+    def reference(ekey):
+        element = network.base_elements[ekey]
+        return str(element.fields.get('ref', {}).get('value') or element.name)
 
-    def node_place(gnode):
+    def on_sheet(place):
+        return [sheets[place[0]], *place[1:]]
+
+    def value(item, key, entry):
+        boxes, badges = overlay_places.places(item, key, network)
+        record = dict(entry, boxes=list(map(on_sheet, boxes)), badges=list(map(on_sheet, badges)))
+        if item.over == resultoverlay.ELEMENT:
+            return dict(record, key=uid_of[key], ref=reference(key), uids=[uid_of[key]], at=[])
         # Wires and busbars belong to one node: they are coloured with its value
-        node = nodes[gnode]
-        uids = [uid for uid in state.node_elements(gnode) if uid in element_of
-                and element_of[uid].code in ('element_wire', 'element_busbar')]
-        first = {}
-        for sheet, x, y in node['positions']:
-            first.setdefault(sheet, [sheet, x, y])
-        busbars = [reference(uid) for uid in uids if element_of[uid].code == 'element_busbar']
-        name = 'Node %s' % gnode + (' (%s)' % ', '.join(busbars) if busbars else '')
-        return {'key': node['key'], 'ref': name, 'uids': uids, 'at': list(first.values())}
+        members = overlay_places.node_members(network, key)
+        busbars = [reference(member) for member in members if network.base_elements[member].code == 'element_busbar']
+        return dict(record, key=node_key[key], ref='Node %s' % key + (' (%s)' % ', '.join(busbars) if busbars else ''),
+                    uids=[uid_of[member] for member in members],
+                    at=[on_sheet(place) for place in overlay_places.node_places(network, key)])
 
-    def add(record, entries, missing):
-        rank = {resultoverlay.OVER: 0, resultoverlay.NEAR: 1, resultoverlay.UNKNOWN: 2, resultoverlay.OK: 3}
-        values = sorted(entries, key=lambda item: (rank.get(item['state'], 4), -(item['value'] or 0), item['ref']))
-        quantities.append(dict(record, values=values, missing=None if values else missing))
-
-    # Step 1: results of nodes and elements
-    for quantity in resultoverlay.QUANTITIES:
-        found = {} if summary['stale'] else resultoverlay.overlay_values(quantity, network, state.project.powermodel.node_results,
-                                                                         settings)
-        entries = []
-        for key, entry in found.items():
-            if quantity.over == resultoverlay.NODE:
-                if key in nodes:
-                    entries.append(dict(entry, **node_place(key)))
-            elif key in uid_of:
-                uid = uid_of[key]
-                entries.append(dict(entry, key=uid, ref=reference(uid), uids=[uid], at=[]))
-        add({'id': quantity.id, 'group': quantity.group, 'caption': quantity.caption, 'description': quantity.description,
-             'over': quantity.over, 'limit_caption': quantity.limit_caption, 'bands': resultoverlay.bands(quantity, found)},
-            entries, quantity.missing)
-    # Step 2: rules check, one overlay for all rules and one for each group
-    for name, letter, caption in resultoverlay.rule_groups():
-        found = {} if summary['stale'] or not state.rules else resultoverlay.rule_values(
-            state.project.analysis.rule_results or (), letter)
-        entries = [dict(entry, key=uid_of[ekey], ref=reference(uid_of[ekey]), uids=[uid_of[ekey]], at=[])
-                   for ekey, entry in found.items() if uid_of.get(ekey) in element_of]
-        add({'id': name, 'group': resultoverlay.RULES, 'caption': caption,
-             'description': 'Worst result of each element in the rules check.', 'over': resultoverlay.ELEMENT,
-             'limit_caption': '', 'bands': []}, entries,
-            'Run the rules check first.' if state.rules is None else 'No rule of this group applies.')
-    return json_safe({'summary': summary, 'font_size': style.SCHEM_FONT_SIZE*POINTS_TO_UNITS, 'quantities': quantities})
+    rank = {name: index for index, name in enumerate(resultoverlay.STATE_ORDER)}
+    quantities = []
+    for item in resultoverlay.overlays(network, project.powermodel.node_results,
+                                       project.get_project_fields(page='Rules Check'),
+                                       None if state.rules is None else project.analysis.rule_results):
+        known = node_key if item.over == resultoverlay.NODE else uid_of
+        values = sorted((value(item, key, entry) for key, entry in item.entries.items() if key in known),
+                        key=lambda v: (rank.get(v['state'], len(rank)), -(v['value'] or 0), v['ref']))
+        quantities.append({'id': item.id, 'group': item.group, 'caption': item.caption, 'description': item.description,
+                           'over': item.over, 'limit_caption': item.limit_caption, 'bands': list(item.bands),
+                           'states': {name: {'label': item.words[name], 'sign': resultoverlay.STATE_SIGNS[name]}
+                                      for name in resultoverlay.STATE_ORDER},
+                           'values': values, 'missing': item.missing})
+    return json_safe({'summary': summary, 'font_size': overlay_places.badge_font_size(), 'quantities': quantities})
 
 
 @session_method('analysis.clear')

@@ -34,7 +34,6 @@ class LoadProfilesSection(SectionKind):
     kind = 'loadprofiles'
     label = 'Load profiles'
     default_title = 'Load Profiles'
-    legacy_field = 'export_loadprofiles'
 
     def build(self, context, section):
         from ...graph import GraphImage

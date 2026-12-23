@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { quantityGroups, stateStyle, valueColor, valueSign } from "./resultOverlay";
+import { quantityGroups, stateColor, valueColor, valueSign } from "./resultOverlay";
 import { modeShortcuts } from "./shortcuts";
 import type { ResultQuantity, ResultValue } from "./services/types";
 
@@ -16,17 +16,15 @@ describe("results overlay display", () => {
     ]);
   });
 
-  it("gives every state its own sign, and bands a colour without a sign", () => {
-    const signs = (["ok", "near", "over", "unknown"] as const).map((state) => valueSign(value({ state })));
-    expect(new Set(signs).size).toBe(4);
-    expect(valueSign(value({ band: 2 }))).toBeNull();
+  it("takes the sign of a state from the backend, and gives bands a colour without a sign", () => {
+    const loading = {
+      ...quantity("loading", "Flow"),
+      states: { over: { label: "Over the limit", sign: "M2 2 L8 8" } },
+    };
+    expect(valueSign(loading as ResultQuantity, value({ state: "over" }))).toBe("M2 2 L8 8");
+    expect(valueSign(loading as ResultQuantity, value({ band: 2 }))).toBeNull();
     expect(valueColor(value({ band: 0 }))).not.toBe(valueColor(value({ band: 4 })));
-  });
-
-  it("names the states of the rules check and of selectivity", () => {
-    expect(stateStyle(quantity("rules_p", "Rules"), "over").label).toBe("Failed");
-    expect(stateStyle(quantity("selectivity", "Protection"), "near").label).toBe("Partly selective");
-    expect(stateStyle(quantity("loading", "Flow"), "over").label).toBe("Over the limit");
+    expect(valueColor(value({ state: "over" }))).toBe(stateColor("over"));
   });
 });
 

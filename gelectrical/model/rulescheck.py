@@ -43,11 +43,12 @@ log = logging.getLogger(__name__)
 # Helper functions and classes
 
 def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None,
-                            results_dict_not_checked=None):
+                            results_dict_not_checked=None, rules_settings=None):
     """
     INPUT:
     results_dict_*  : Rules check result, ``{caption: set(eid)}``; for the
                       rules not checked ``{caption: {eid: reason}}``
+    rules_settings  : Rules check settings, for the limits in the captions
 
     OUTPUT:
     Format: {'Electrical Rules Check - Failed': [
@@ -63,11 +64,16 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
     def refs(eids):
         return ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in eids])
 
+    def text(caption, eids, missing=None):
+        rule = RULES.get(caption)
+        shown = ruleinfo.shown_caption(rule, rules_settings) if rule else caption
+        return rule_message(shown, rule, refs(eids), missing)
+
     def get_message(results_dict, warning=False):
         message_list = []
         # Sorted by rule ID, so the results read group by group (ADR 0061)
         for caption, result_eids in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
-            message = rule_message(caption, RULES.get(caption), refs(result_eids))
+            message = text(caption, result_eids)
             element_list = [['element', tuple(result_eids)]]
             if warning:
                 message_list.append(({'message': message, 'type': 'warning'}, element_list))
@@ -83,7 +89,7 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
                 by_reason.setdefault(reason, []).append(eid)
             for reason, eids in sorted(by_reason.items()):
                 eids = sorted(eids)
-                message = rule_message(caption, RULES.get(caption), refs(eids), missing=reason)
+                message = text(caption, eids, missing=reason)
                 message_list.append(({'message': message, 'type': 'info'}, [['element', tuple(eids)]]))
         return message_list
 
@@ -150,8 +156,8 @@ PARTIAL_SELECTIVITY = 'Partial selectivity with upstream device'
 # smallest (at the far end, where the device takes longest to clear)
 CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)'
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
-DISC_LINE = 'Automatic disconnection time of line < X s'
-DISC_LOAD = 'Automatic disconnection time of load < X s'
+DISC_LINE = 'Automatic disconnection of line within the permitted time'
+DISC_LOAD = 'Automatic disconnection of load within the permitted time'
 # Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
 
@@ -269,7 +275,7 @@ ELECTRICAL_RULES = (
          check='loading_perc <= 100'),
     Rule('L-03', 'Line loss % < X %', None, constants.LINE_ELEMENT_CODES,
          inputs={'loss_perc': Each(SELF, 'e.r.pl_perc_max')},
-         check='loss_perc <= sr.line_max_loss'),
+         check='loss_perc <= sr.line_max_loss', limit=('line_max_loss', '%')),
     # L-04: the device that clears a fault protects the line. Its trip curve lies
     # left of the line damage curve up to the largest fault at the line origin
     # (IEC 60364-4-43 434), and its rated current is not above the line rating.
@@ -397,9 +403,9 @@ ELECTRICAL_RULES = (
          inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
          check="selectivity != 'Partial'", level=WARNING),
     # VOLTAGE AND LOADS
-    Rule('V-01', 'Voltage drop  < X %', 'IEC 60364-5-52 525', constants.LOAD_ELEMENT_CODES,
+    Rule('V-01', 'Voltage drop % < X %', 'IEC 60364-5-52 525', constants.LOAD_ELEMENT_CODES,
          inputs={'drop_perc': Each(UPSTREAM_NODE, 'e.r.delv_perc_max')},
-         check='drop_perc <= sr.max_voltage_drop'),
+         check='drop_perc <= sr.max_voltage_drop', limit=('max_voltage_drop', '%')),
     # V-02: the device that clears a fault protects the motor, up to the largest
     # fault at its terminals; checked again with the share of an L-G fault that
     # the device sees through a transformer, as in L-04
@@ -691,4 +697,4 @@ def electrical_rules_check(context, sim_settings, rules_settings):
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
                 if caption in RULES and RULES[caption].level == WARNING}
-    return get_message_data_struct(context.network, passed, failed, warnings, not_checked)
+    return get_message_data_struct(context.network, passed, failed, warnings, not_checked, rules_settings)

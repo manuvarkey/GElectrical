@@ -165,7 +165,7 @@ class ProjectModel:
     @undoable
     def update_project_settings(self, new_fields, report):
         """Project fields and the stored report definition together (the
-        project settings dialog with its *Reports* page), one undo entry"""
+        project settings dialog, which also shows the report settings), one undo entry"""
         old_report, old_fields = self.report, self.fields
         self.report = copy.deepcopy(report)
         self.fields = new_fields
@@ -180,19 +180,15 @@ class ProjectModel:
         self.update_project_settings(old_fields, old_report)
 
     @undoable
-    def update_report_definition(self, report, new_fields):
-        """Set the stored report definition (``proj_report``, ADR 0031) and
-        the project fields that hold the enabled state of the original
-        report sections, as one undo entry"""
-        old_report, old_fields = self.report, self.fields
+    def update_report_definition(self, report):
+        """Set the stored report definition (``proj_report``, ADR 0031), one
+        undo entry"""
+        old_report = self.report
         self.report = copy.deepcopy(report)
-        self.fields = new_fields
-        self.refresh_element_settings()
-        self.notify('fields_changed', fields=self.fields)
 
         yield "Update report settings"
         # Undo action
-        self.update_report_definition(old_report, old_fields)
+        self.update_report_definition(old_report)
         
     def prepare_protection_coordination(self):
         """Selected protection/damage elements with up-to-date voltages for

@@ -284,20 +284,21 @@ DEFAULT_COLORS = {
 }
 
 
-def _svg_color(tone):
-    """(colour, opacity) of a tone for presentation attributes"""
-    value = DEFAULT_COLORS.get(tone, DEFAULT_COLORS['normal'])()
+def _svg_color(tone, colors=None):
+    """(colour, opacity) of a tone for presentation attributes. ``colors``:
+    ``{tone: colour}`` in place of the defaults"""
+    value = (colors or {}).get(tone) or DEFAULT_COLORS.get(tone, DEFAULT_COLORS['normal'])()
     if len(value) == 9:
         return value[:7], int(value[7:9], 16)/255
     return value, 1.0
 
 
-def layers_svg(layers, text=True):
+def layers_svg(layers, text=True, colors=None):
     """SVG markup of scene layers with presentation attributes (for files and
     rasterisers; the web views style the same data with theme tokens)"""
     out = []
     for layer in layers:
-        color, opacity = _svg_color(layer['tone'])
+        color, opacity = _svg_color(layer['tone'], colors)
         alpha = '' if opacity >= 1 else ' opacity="%s"' % _num(opacity)
         if layer['kind'] == 'schem':
             for item in layer['items']:
@@ -339,20 +340,26 @@ def symbol_svg(element):
     return '\n'.join(lines) + '\n'
 
 
-def sheet_svg(scene, text=True, background='#ffffff', junction_dots=True):
+def sheet_svg(scene, text=True, background='#ffffff', junction_dots=True, area=None, colors=None, above=''):
     """Standalone SVG of a sheet scene (frame, elements and, unless
-    ``junction_dots`` is false, junction dots; the legacy renderer has none)"""
-    w, h = scene['width'], scene['height']
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" width="%s" height="%s" font-family=%s>' % (
-        _num(w), _num(h), _num(w), _num(h), quoteattr(style.SCHEM_FONT_FACE + ', sans-serif'))]
+    ``junction_dots`` is false, junction dots; the legacy renderer has none).
+    ``area``: ``(x, y, width, height)`` of the part to show, without the frame.
+    ``colors``: ``{tone: colour}``. ``above``: markup drawn over the sheet."""
+    x, y, w, h = area or (0, 0, scene['width'], scene['height'])
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s" width="%s" height="%s" font-family=%s>' % (
+        _num(x), _num(y), _num(w), _num(h), _num(w), _num(h), quoteattr(style.SCHEM_FONT_FACE + ', sans-serif'))]
     if background:
-        out.append('<rect width="100%%" height="100%%" fill="%s"/>' % background)
-    for entry in list(scene['frame']) + list(scene['elements']):
+        out.append('<rect%s width="%s" height="%s" fill="%s"/>'
+                   % (' x="%s" y="%s"' % (_num(x), _num(y)) if area else '', *((_num(w), _num(h)) if area else ('100%', '100%')),
+                      background))
+    for entry in ([] if area else list(scene['frame'])) + list(scene['elements']):
         out.append('<g transform="%s">' % entry['transform'])
-        out += layers_svg(entry['layers'], text)
+        out += layers_svg(entry['layers'], text, colors)
         out.append('</g>')
     color, _opacity = _svg_color('normal')
-    for x, y in scene['junctions'] if junction_dots else []:
-        out.append('<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (_num(x), _num(y), _num(constants.M/4), color))
+    for cx, cy in scene['junctions'] if junction_dots else []:
+        out.append('<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (_num(cx), _num(cy), _num(constants.M/4), color))
+    if above:
+        out.append(above)
     out.append('</svg>')
     return '\n'.join(out) + '\n'

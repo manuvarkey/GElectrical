@@ -17,12 +17,10 @@ both."""
 import math
 import numbers
 
-from gelectrical.core import constants
-from gelectrical.model import earthnetworks
-from gelectrical.core import style
+from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.networkmodel import NetworkModel
-from gelectrical.symbols.text import POINTS_TO_UNITS
+from gelectrical.symbols.overlay import badge_font_size
 
 from ..protocol import json_safe, invalid
 from ..registry import query, command
@@ -151,79 +149,6 @@ def set_networks(ctx, networks, links=None):
     return _listing(project)
 
 
-# Connection point of each network field, as shown on the overlay marks:
-# neutral earth, body earth (substation earth RE, generator frame), busbar
-POINT_OF_FIELD = {'neutral_network': 'neutral', 'body_network': 'body', 'earth_network': 'busbar',
-                  'return_network': 'return'}
-# Standard designation of each point (IEC 60364-4-44 442): RB the system
-# (neutral) earth, RE the substation earth, RA the earth of the exposed
-# parts of an LV installation. A busbar above 1 kV is on a substation earth (RE).
-# The LV return earth of a transformer (ADR 0066) is where the LV protective
-# conductors (PE) are earthed.
-DESIGNATION = {'neutral': 'RB', 'body': 'RE', 'return': 'PE'}
-# Rated voltage field of each winding of a source, in node order
-WINDING_VOLTAGE_CODES = {'element_transformer': ('vn_hv_kv', 'vn_lv_kv'),
-                         'element_transformer3w': ('vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv')}
-OPEN_ENDS = {constants.RETURN_SOURCE_END: ('load',), constants.RETURN_LOAD_END: ('source',),
-             constants.RETURN_NOT_CONNECTED: ('source', 'load')}
-
-
-def _zone_voltage(networkmodel, earthing, gnode):
-    """Rated voltage (kV) of the earthing zone of ``gnode``, from the rated
-    voltage of a source winding of the zone; None if the zone has no source
-    or the windings differ. No analysis is needed."""
-    index = earthing.node_zone.get(gnode)
-    if index is None:
-        return None
-    voltages = set()
-    for anchor in earthing.zones[index]['anchors']:
-        element = networkmodel.base_elements[anchor.ekey]
-        codes = WINDING_VOLTAGE_CODES.get(element.code, ('vn_kv',))
-        nodes = networkmodel.element_nodes(anchor.ekey)
-        code = codes[nodes.index(anchor.node)] if len(codes) > 1 and anchor.node in nodes else codes[-1]
-        value = element.fields.get(code, {}).get('value')
-        if isinstance(value, (int, float)):
-            voltages.add(float(value))
-    return voltages.pop() if len(voltages) == 1 else None
-
-
-def _busbar_designation(networkmodel, earthing, ekey):
-    """RA for a busbar up to 1 kV, RE above; None if its voltage is not known"""
-    gnodes = networkmodel.element_nodes(ekey)
-    kv = _zone_voltage(networkmodel, earthing, gnodes[0]) if gnodes else None
-    if kv is None:
-        return None
-    return 'RA' if kv <= constants.LV_LIMIT_KV else 'RE'
-
-
-def _open_ends(networkmodel, ekey, element):
-    """Positions ``[[x, y], ...]`` of the return conductor ends of a line that
-    are not connected (ADR 0046), on the line's own sheet. The source end is
-    the end towards the supply; a line that is not supplied gets no marks,
-    since its source end is not known."""
-    field = element.fields.get('return_conductor')
-    if not field or field.get('status_enable') is False or field['value'] not in OPEN_ENDS:
-        return []
-    gnodes = networkmodel.element_nodes(ekey)
-    if len(gnodes) != 2:
-        return []
-    try:
-        upstream = networkmodel.topology.nodes_above(ekey) & set(gnodes)
-    except Exception:   # no path to a source: the source end is not known
-        return []
-    if len(upstream) != 1:
-        return []
-    source_index = gnodes.index(min(upstream))
-    # Step 1: global position of each end, in the same order as the nodes
-    positions = []
-    for _p0, ports in element.get_nodes(str(ekey)):
-        port = ports[0]
-        positions.append(list(port) if len(port) == 2 else None)
-    # Step 2: the ends that are not connected
-    ends = {'source': source_index, 'load': 1 - source_index}
-    return [positions[ends[end]] for end in OPEN_ENDS[field['value']] if positions[ends[end]] is not None]
-
-
 @query('earthnetworks.overlay')
 def overlay(ctx):
     """Earth networks for the earthing overlay (ADR 0047 §7), from the
@@ -248,34 +173,21 @@ def overlay(ctx):
     networkmodel.setup_global_nodes()
     networkmodel.build_graph_model()
     earthing = EarthingModel(networkmodel, project.get_project_fields(full=True))
-    # Step 2: connection marks of each element (fields that are in use only)
+    # Step 2: connection marks of each element and open return conductor ends
+    # (worked out in the engine, as the report shows them too)
+    def uid_of(ekey):
+        return getattr(networkmodel.base_elements[ekey], 'uid', None)
+
     marks = {}
-    for ekey, element in sorted(networkmodel.base_elements.items()):
-        uid = getattr(element, 'uid', None)
-        for code in earthnetworks.network_field_codes(element):
-            field = element.fields[code]
-            network = field['value']
-            if not network or network not in listed or field.get('status_enable') is False:
-                continue
-            # Three-winding transformers: '_mv'/'_lv' name the winding
-            base, winding = (code[:-3], code[-2:]) if code.endswith(('_mv', '_lv')) else (code, '')
-            point = POINT_OF_FIELD[base]
-            designation = (_busbar_designation(networkmodel, earthing, ekey) if point == 'busbar'
-                           else DESIGNATION[point])
-            marks.setdefault(uid, []).append({'point': point, 'designation': designation, 'winding': winding,
-                                              'network': network})
-    # Step 3: open return conductor ends of the lines
-    open_ends = {}
-    for ekey, element in sorted(networkmodel.base_elements.items()):
-        if element.code not in constants.LINE_ELEMENT_CODES:
-            continue
-        positions = _open_ends(networkmodel, ekey, element)
-        if positions:
-            open_ends[getattr(element, 'uid', None)] = positions
+    for item in earthnetworkview.connections(networkmodel, earthing, listed):
+        marks.setdefault(uid_of(item.ekey), []).append(
+            {'point': item.point, 'designation': item.designation, 'winding': item.winding, 'network': item.network})
+    open_ends = {uid_of(ekey): [position for _end, position in ends]
+                 for ekey, ends in earthnetworkview.open_ends(networkmodel).items()}
     # Badge text is the size of the element text (Drawing Font setting); points to
     # drawing units as the element labels do, so it zooms with the drawing
-    font_size = style.SCHEM_FONT_SIZE*POINTS_TO_UNITS
-    # Step 4: worst earth potential rise of each network, from the last
+    font_size = badge_font_size()
+    # Step 3: worst earth potential rise of each network, from the last
     # completed analysis (it needs the short circuit results)
     state = ctx.session.analysis
     epr = None

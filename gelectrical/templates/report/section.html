@@ -1,5 +1,5 @@
 {#- One section: its heading and content blocks (ADR 0070). -#}
-<article id="{{view.anchor}}" class="report-section {{view.section.kind}} {{view.section.page_orientation}}">
+<article id="{{view.anchor}}" class="report-section {{view.section.kind}} {{view.page}}">
   <h2>{{view.section.heading}}</h2>
   {%- for block in view.blocks %}
   {% include "report/block_" ~ block.block ~ ".html" %}

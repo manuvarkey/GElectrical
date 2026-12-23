@@ -4330,3 +4330,31 @@ Not run: frontend checks and e2e (no frontend change), sidecar, Windows.
 - `tests/test_baseline.py`: 67 passed. `test_report_text_equals_baseline`: its
   helper now writes the changed settings as the report prints them (Yes and No);
   all of these tests pass.
+
+### Report schedules, drawings and shared overlay layout (ADR 0071), 2026-12-23
+
+- Branch `claude/determined-sagan-estw4i`, Linux, pixi environment from the lock file.
+- **No value moved.** All JSON files of the baseline were compared with a new
+  capture. Only `rules.json` (captions of L-03, V-01, P-01, P-02 in 90 files; the
+  same without them), `model.json` and `d8.json` (page *Reports*) differ. In
+  `report.txt` a script compared the table of every element and of its results:
+  511 tables, no difference.
+- `pytest tests` in parts: engine, tools and schematic 1144 passed, 15 skipped,
+  24 xfailed, 2 failed; services 289 passed, 2 skipped, 22 failed; baseline 31
+  passed, 36 failed. Four failures (`test_selectivity.py`, `test_tn_tt_board.py`)
+  were old captions in the tests; corrected, both files pass. The other 56 are
+  the baseline changes above. Checked in a separate copy with them applied: all
+  pass, after two corrections. The capture tool now gives the report the power
+  flow method, as the app does (one more row in the summary), and
+  `test_report_text_equals_baseline` runs the rules check like the capture.
+- `tests/baseline/` itself is not updated; it awaits owner approval.
+- New `tests/engine/test_report_sections.py`: bill of quantities, schedules,
+  earthing, drawings, overlays and graphs against the results they show.
+- Reports of `sample.gepro` (power flow; unbalanced time series, with graphs),
+  `cov_multisheet` and `cov_earth_topology` made; pages of every new section looked at.
+- Frontend: format, boundaries, licences, tool tests, type check, build and 42
+  Vitest tests of the app passed. e2e with the installed
+  Chromium: 37 passed, 2 failed (`labels.spec.ts`, as in the entries above).
+
+Not run: EngineeringUI Vitest and `npm run build-storybook` (no EngineeringUI
+change), `cargo check`, sidecar build and smoke test, Windows.

@@ -35,7 +35,7 @@ import numbers
 from dataclasses import dataclass
 
 from ..core import constants
-from .ruleinfo import FAILED, GROUPS, NOT_CHECKED, PASSED, WARNED, rule_title
+from .ruleinfo import FAILED, GROUPS, NOT_CHECKED, PASSED, WARNED, rule_title, shown_caption
 
 NODE, ELEMENT = 'node', 'element'
 
@@ -43,6 +43,14 @@ NODE, ELEMENT = 'node', 'element'
 OK, NEAR, OVER, UNKNOWN = 'ok', 'near', 'over', 'unknown'
 NEAR_SHARE = 0.8   # share of the limit from which a value is shown as NEAR
 BANDS = 5
+
+# Words for the states, and signs that tell them apart without colour: the path
+# of each in a box of 10 x 10
+STATE_ORDER = (OVER, NEAR, UNKNOWN, OK)   # those that need attention first
+STATE_SIGNS = {OVER: 'M2 2 L8 8 M8 2 L2 8', NEAR: 'M5 1 V6 M5 8.4 V9', UNKNOWN: 'M2 5 H8', OK: 'M1.5 5.5 L4 8 L8.5 2'}
+_LIMIT_WORDS = {OVER: 'Over the limit', NEAR: 'Above 80 % of the limit', UNKNOWN: 'No value', OK: 'Within the limit'}
+_SELECTIVITY_WORDS = {OVER: 'Not selective', NEAR: 'Partly selective', UNKNOWN: 'Not determined', OK: 'Selective'}
+_RULE_WORDS = {OVER: 'Failed', NEAR: 'Warning', UNKNOWN: 'Not checked', OK: 'Passed'}
 
 
 @dataclass(frozen=True)
@@ -211,7 +219,6 @@ def bands(quantity, entries):
 # Status of a rule result -> state. A program error says nothing about the
 # element, so it is not shown.
 RULE_STATES = {FAILED: OVER, WARNED: NEAR, NOT_CHECKED: UNKNOWN, PASSED: OK}
-_WORST = (OVER, NEAR, UNKNOWN, OK)
 
 
 def rule_groups():
@@ -219,11 +226,12 @@ def rule_groups():
     return [('rules', '', 'All rules')] + [('rules_' + letter.lower(), letter, title) for letter, _code, title in GROUPS]
 
 
-def rule_values(results, letter=''):
+def rule_values(results, letter='', settings=None):
     """``{element key: entry}``: the worst result of each element in the rules
     check. ``results``: :class:`ruleinfo.RuleResult` sorted by rule;
     ``letter`` limits them to one rule group. The text of an entry names the
-    rules with that result, the note their titles."""
+    rules with that result, the note their titles. ``settings``: fields of the
+    *Rules Check* page, for the limits in the titles."""
     found = {}
     for result in results:
         state = RULE_STATES.get(result.status)
@@ -231,10 +239,60 @@ def rule_values(results, letter=''):
             found.setdefault(result.ekey, {}).setdefault(state, []).append(result.rule)
     entries = {}
     for ekey, states in found.items():
-        state = next(item for item in _WORST if item in states)
+        state = next(item for item in STATE_ORDER if item in states)
         ids = [rule.id for rule in states[state]]
         text = 'Passed' if state == OK else ', '.join(ids[:3]) + (' +%d' % (len(ids) - 3) if len(ids) > 3 else '')
         note = ('%d rules passed' % len(ids) if state == OK
-                else '\n'.join(rule_title(rule.caption, rule) for rule in states[state]))
+                else '\n'.join(rule_title(shown_caption(rule, settings), rule) for rule in states[state]))
         entries[ekey] = {'value': len(ids) if state != OK else 0, 'limit': None, 'state': state, 'text': text, 'note': note}
     return entries
+
+
+# All of them --------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Overlay:
+    """One result to show over the drawing, with its values"""
+    id: str
+    group: str
+    caption: str
+    description: str
+    over: str              # NODE or ELEMENT
+    limit_caption: str
+    entries: dict          # {gnode or element key: entry}
+    bands: tuple           # texts of the ranges of values without a limit
+    words: dict            # words for the states
+    missing: str = None    # why there are no values
+
+
+def overlay_choices():
+    """``[(id, full caption)]`` of every overlay"""
+    return ([(item.id, full_caption(item.group, item.caption)) for item in QUANTITIES]
+            + [(key, full_caption(RULES, caption)) for key, _letter, caption in rule_groups()])
+
+
+def full_caption(group, caption):
+    """Caption that is clear without the group next to it"""
+    return '%s: %s' % (group, caption) if group in (FAULTS, RULES) else caption
+
+
+def overlays(network, node_results, settings, rule_results=None, only=None):
+    """:class:`Overlay` of each result of a finished analysis. ``network`` None:
+    results that are out of date, no values. ``rule_results`` None: the rules
+    check was not run. ``only``: ids of the overlays to make."""
+    found = []
+    # Step 1: results of nodes and elements
+    for item in QUANTITIES:
+        if only is None or item.id in only:
+            entries = overlay_values(item, network, node_results, settings) if network is not None else {}
+            words = _SELECTIVITY_WORDS if item.id == 'selectivity' else _LIMIT_WORDS
+            found.append(Overlay(item.id, item.group, item.caption, item.description, item.over, item.limit_caption,
+                                 entries, tuple(bands(item, entries)), words, None if entries else item.missing))
+    # Step 2: rules check, one overlay for all rules and one for each group
+    for key, letter, caption in rule_groups():
+        if only is None or key in only:
+            entries = rule_values(rule_results or (), letter, settings) if network is not None else {}
+            why = 'Run the rules check first.' if rule_results is None else 'No rule of this group applies.'
+            found.append(Overlay(key, RULES, caption, 'Worst result of each element in the rules check.', ELEMENT, '',
+                                 entries, (), _RULE_WORDS, None if entries else why))
+    return found

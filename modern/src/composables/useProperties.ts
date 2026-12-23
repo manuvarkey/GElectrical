@@ -22,6 +22,7 @@ import type {
   EarthNetworkInput,
   ProgramSettings,
   ProjectSettings,
+  ReportDefinition,
   ReportSettings,
 } from "../services/types";
 import type { GraphView } from "../charts";
@@ -31,7 +32,6 @@ export type FieldActionId = "load" | "parameters" | "profiles" | "networks";
 import type { CurveRequest } from "../components/CurveFieldDialog.vue";
 import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
-import type { ReportChange } from "../components/ProjectSettingsDialog.vue";
 import type { Editor } from "./useEditor";
 import type { Notice, Workspace } from "./useWorkspace";
 import { initViewState } from "../viewState";
@@ -190,7 +190,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     projectReport.value = null;
   }
 
-  async function saveProjectSettings(values: PageValues, reportChange: ReportChange | null = null) {
+  async function saveProjectSettings(values: PageValues, reportChange: ReportDefinition | null = null) {
     const changed = Object.fromEntries(Object.entries(values).filter(([, v]) => Object.keys(v).length));
     if (!Object.keys(changed).length && !reportChange) {
       closeProjectSettings();

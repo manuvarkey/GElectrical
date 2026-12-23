@@ -1080,7 +1080,7 @@ def test_disconnection_rules_use_ik_min_of_the_zone(lg_at_6, fails):
     net, k, nodes = _zone_network({6: {'ikss_ka_1ph_min': lg_at_6}})
     for key in ('W2', 'X1'):
         net.model.base_elements[k[key]].res_fields['disc_time_limit'] = {'value': 0.4}
-    captions = ['Automatic disconnection time of line < X s', 'Automatic disconnection time of load < X s']
+    captions = [rulescheck.DISC_LINE, rulescheck.DISC_LOAD]
     _passed, failed = _rules_on(net, nodes, captions)
     assert (k['W2'] in failed.get(captions[0], set())) == fails
     assert (k['X1'] in failed.get(captions[1], set())) == fails

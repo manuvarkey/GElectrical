@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
 
 from build_earthing_project import Builder, cable, mcb, rcd  # noqa: E402
+from gelectrical.model import rulescheck  # noqa: E402
 from gelectrical.model.ruleinfo import split_message  # noqa: E402
 
 CPE_CORE = 'As an additional core\nin cable/ conduit'
@@ -95,8 +96,8 @@ def _status(rules, caption, ref):
 
 E17 = 'IT: second fault disconnected within the TN time, exposed parts interconnected'
 E18 = 'IT: RA x Ia ≤ UL, exposed parts earthed in groups'
-DISC_LINE = 'Automatic disconnection time of line < X s'
-DISC_LOAD = 'Automatic disconnection time of load < X s'
+DISC_LINE = rulescheck.DISC_LINE
+DISC_LOAD = rulescheck.DISC_LOAD
 
 
 def test_interconnected_without_neutral(tmp_path):

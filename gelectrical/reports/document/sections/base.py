@@ -25,10 +25,26 @@
 
 from dataclasses import dataclass
 
-# What a section needs before it has something to print
-NOTHING = 'nothing'
-RESULTS = 'results'
-RULES = 'rules'
+from ..columns import build_table
+from ..content import Heading, Text
+
+
+def placeholder(what):
+    return Text(('%s: appears here after the analysis is run.' % what,), 'placeholder')
+
+
+def table_blocks(context, section, tables, rows_of):
+    """The chosen ``tables`` of a section that have rows, each with its
+    heading and note. ``rows_of``: ``{table key: function(context)}``"""
+    blocks = []
+    for table in tables:
+        choice = section.table(table.key)
+        rows = rows_of[table.key](context) if choice.enabled else []
+        if rows:
+            blocks += [Heading(table.title, table.key), build_table(table, rows, choice.columns)]
+            if table.note:
+                blocks.append(Text((table.note,), 'note'))
+    return blocks
 
 
 @dataclass(frozen=True)
@@ -47,6 +63,10 @@ class Option:
         return isinstance(value, bool)
 
 
+# Of the sections with graphs in their tables
+GRAPHS = Option('graphs', 'Print the graphs in the tables', False, tooltip='Adds many pages to a large project.')
+
+
 class SectionKind:
     """One kind of section. A subclass sets the names and returns the content
     blocks in :meth:`build`; it is listed in ``sections/__init__.py``.
@@ -59,13 +79,19 @@ class SectionKind:
     default_title = ''       # printed heading
     contents_title = ''      # entry in the table of contents (default: the heading)
     default_orientation = 'portrait'
-    default_enabled = True   # in a project that never set the section
-    comes_first = False      # place in a report that does not list it: start or end
     repeatable = False       # the user adds and removes sections of this kind
     has_text = False         # the section has a text of the user
-    legacy_field = ''        # *Reports* page field that holds the on or off setting
-    options = ()
-    needs = NOTHING
+    fixed_pages = False      # its pages follow from its content, not from the settings
+    options = ()             # :class:`Option`
+    tables = ()              # tables with chosen columns (:class:`..columns.ColumnTable`)
+    needs_results = False    # left out before the analysis is run
+
+    def blocks(self, context, section):
+        """What is printed: :meth:`build`, or, in a preview without results,
+        where they will be"""
+        if self.needs_results and context.analysis is None:
+            return [placeholder(self.default_title)] if context.preview else None
+        return self.build(context, section)
 
     def build(self, context, section):
         """Content blocks of ``section`` (its settings) from ``context``, or

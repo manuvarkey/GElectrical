@@ -1,6 +1,5 @@
 """Report settings services (ADR 0031): ``report.definition``,
-``report.set_definition`` (one undo entry, ``Reports`` fields kept in step,
-results stay current) and ``report.preview``."""
+``report.set_definition`` (one undo entry, results stay current) and ``report.preview``."""
 
 import base64
 
@@ -21,26 +20,25 @@ def _preview(runtime, **params):
 def test_definition_and_set_definition(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     data = runtime.call('report.definition')
-    assert [s['kind'] for s in data['definition']['sections']] == ['summary', 'elements', 'boq', 'loadprofiles',
-                                                                     'analysis', 'rulescheck']
+    assert data['definition'] == data['defaults'] and all(s['enabled'] for s in data['definition']['sections'])
+    assert [s['kind'] for s in data['definition']['sections']][:3] == ['summary', 'rulescheck', 'basis']
     assert data['warning'] == '' and data['papers'] == ['A4', 'A3', 'Letter']
     assert {k['kind'] for k in data['kinds'] if k['repeatable']} == {'notes', 'signoff'}
+    assert {k['kind'] for k in data['kinds'] if k['tables']} == {'boq', 'schedules'}
     definition = dict(data['definition'], title='Design report', paper='A3')
     definition['sections'] = [dict(s, enabled=s['kind'] != 'boq') for s in definition['sections']]
     definition['sections'].insert(0, dict(data['templates']['signoff'], id='signoff-1'))
-    result = runtime.call('report.set_definition', {'definition': definition, 'include_graphs': True})
+    result = runtime.call('report.set_definition', {'definition': definition})
     assert result['label'] == 'Update report settings'
     result = result['value']
     assert result['definition']['title'] == 'Design report'
     assert result['definition']['sections'][0]['id'] == 'signoff-1'
-    assert result['include_graphs'] is True
-    reports = runtime.call('project.settings')['pages']['Reports']['values']
-    assert reports['export_boq'] is False and reports['export_graphs'] is True
+    assert not next(s for s in result['definition']['sections'] if s['kind'] == 'boq')['enabled']
+    assert 'Reports' not in runtime.call('project.settings')['pages']
     history = runtime.call('history.state')
     assert history['undo_text'] == 'Undo Update report settings'
     runtime.call('history.undo')
     assert runtime.call('report.definition')['definition'] == data['definition']
-    assert runtime.call('project.settings')['pages']['Reports']['values']['export_boq'] is True
 
 
 def test_invalid_definition_changes_nothing(runtime):
@@ -85,11 +83,13 @@ def test_preview_uses_the_draft_toggles_and_graphs(runtime):
     html = _preview(runtime, definition=off)['html']
     assert 'id="elements"' not in html
     # The draft graphs option is previewed before the analysis
-    without = _preview(runtime, definition=definition, include_graphs=False)['html']
-    with_graphs = _preview(runtime, definition=definition, include_graphs=True)['html']
+    graphs = dict(definition, sections=[dict(s, options={'graphs': True}) if s['kind'] == 'elements' else s
+                                        for s in definition['sections']])
+    without = _preview(runtime, definition=definition)['html']
+    with_graphs = _preview(runtime, definition=graphs)['html']
     assert with_graphs.count('data:image/svg+xml') > without.count('data:image/svg+xml')
     # Nothing was applied
-    assert runtime.call('project.settings')['pages']['Reports']['values']['export_elements'] is True
+    assert runtime.call('report.definition')['definition'] == definition
 
 
 def test_defaults_are_a_new_projects_report(runtime):
@@ -97,10 +97,9 @@ def test_defaults_are_a_new_projects_report(runtime):
     data = runtime.call('report.definition')
     definition = dict(data['definition'], title='Changed', paper='A3')
     definition['sections'] = [dict(s, enabled=False) for s in definition['sections']]
-    data = runtime.call('report.set_definition', {'definition': definition, 'include_graphs': True})['value']
+    data = runtime.call('report.set_definition', {'definition': definition})['value']
     assert all(s['enabled'] for s in data['defaults']['sections'])
     assert data['defaults']['title'] == '' and data['defaults']['paper'] == 'A4'
-    assert data['default_include_graphs'] is False
 
 
 PNG = 'data:image/png;base64,' + base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\x00' * 16).decode()
@@ -113,18 +112,18 @@ def test_project_settings_apply_the_report_in_one_entry(runtime):
     definition['sections'] = [dict(s, enabled=s['kind'] != 'boq') for s in definition['sections']]
     count = runtime.call('history.state')['undo_count']
     runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_logo': PNG}},
-                                          'report': {'definition': definition, 'include_graphs': True}})
+                                          'report': definition})
     history = runtime.call('history.state')
     assert history['undo_count'] == count + 1 and history['undo_text'] == 'Undo Update project settings'
     data = runtime.call('report.definition')
-    assert data['definition']['title'] == 'From settings' and data['include_graphs']
+    assert data['definition']['title'] == 'From settings'
+    assert not next(s for s in data['definition']['sections'] if s['kind'] == 'boq')['enabled']
     assert runtime.call('project.settings')['pages']['Information']['values']['drawing_field_logo'] == PNG
-    assert runtime.call('project.settings')['pages']['Reports']['values']['export_boq'] is False
     runtime.call('history.undo')
     assert runtime.call('report.definition')['definition']['title'] == ''
     assert runtime.call('project.settings')['pages']['Information']['values']['drawing_field_logo'] == ''
     # The report alone is accepted too
-    runtime.call('project.set_settings', {'report': {'definition': definition}})
+    runtime.call('project.set_settings', {'report': definition})
     assert runtime.call('report.definition')['definition']['title'] == 'From settings'
 
 
@@ -134,39 +133,27 @@ def test_logo_field_is_checked(runtime):
         with pytest.raises(ServiceError):
             runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_logo': value}}})
     with pytest.raises(ServiceError):
-        runtime.call('project.set_settings', {'report': {'definition': {'paper': 'A0'}}})
+        runtime.call('project.set_settings', {'report': {'paper': 'A0'}})
 
 
-def _kinds_on(runtime):
-    return [s['kind'] for s in runtime.call('report.definition')['definition']['sections'] if s['enabled']]
-
-
-def test_new_sections_are_on_in_new_projects_only(runtime):
-    """ADR 0070, owner decision 1"""
-    both = {'summary', 'rulescheck'}
-    assert both <= set(_kinds_on(runtime))
+def test_every_section_is_on_in_every_project(runtime):
+    """ADR 0071 D1: new projects and files of the GTK version alike"""
+    default = runtime.call('report.definition')['definition']
     assert runtime.call('project.state')['dirty'] is False
     runtime.call('project.open', {'path': SAMPLE})
-    assert not both & set(_kinds_on(runtime))
-    runtime.call('project.new')
-    assert both <= set(_kinds_on(runtime))
+    assert runtime.call('report.definition')['definition'] == default
 
 
-def test_unknown_parts_stay_after_an_edit_through_both_commands(runtime):
+def test_an_unreadable_definition_stays_until_the_user_changes_it(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     project = runtime.sessions['main'].project
-    stored = {'schema_version': 1, 'watermark': 'Draft', 'sections': [{'id': 'later', 'kind': 'later', 'x': 1}]}
-    project.report = stored
+    stored = project.report = {'schema_version': 1, 'watermark': 'Draft'}
     data = runtime.call('report.definition')
-    assert 'watermark' in data['warning'] and 'later' in data['warning']
-    assert 'later' not in [s['kind'] for s in data['definition']['sections']]
-    definition = dict(data['definition'], title='T')
-    runtime.call('report.set_definition', {'definition': definition})
-    assert project.report['title'] == 'T' and project.report['watermark'] == 'Draft'
-    assert {'id': 'later', 'kind': 'later', 'x': 1} in project.report['sections']
-    runtime.call('project.set_settings', {'report': {'definition': dict(definition, title='U')}})
-    assert project.report['title'] == 'U' and project.report['watermark'] == 'Draft'
-    assert {'id': 'later', 'kind': 'later', 'x': 1} in project.report['sections']
+    assert 'watermark' in data['warning'] and data['definition'] == data['defaults']
+    runtime.call('project.set_settings', {'values': {'Simulation': {'r_fault_ohm': 1}}})
+    assert project.report == stored
+    runtime.call('report.set_definition', {'definition': dict(data['definition'], title='T')})
+    assert project.report['title'] == 'T' and 'watermark' not in project.report
 
 
 def test_a_new_preview_cancels_the_waiting_one(runtime):

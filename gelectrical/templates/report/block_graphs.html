@@ -1,0 +1,10 @@
+{#- Graphs side by side (two in a row on a portrait page). -#}
+<div class="graph-grid">
+  {%- for title, text, figure in block.entries %}
+  <section class="graph-card">
+    <p class="graph-title">{{title}}</p>
+    <p class="graph-text">{{text}}</p>
+    <img src="{{figure.source}}">
+  </section>
+  {%- endfor %}
+</div>

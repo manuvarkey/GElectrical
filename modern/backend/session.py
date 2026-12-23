@@ -25,7 +25,6 @@ from typing import Any, List, Optional
 
 from gelectrical.core.fields import new_program_settings
 from gelectrical.model.project import ProjectModel
-from gelectrical.reports.document import new_report
 
 from . import document
 from .protocol import ServiceError, STALE_REVISION, BACKEND_ERROR
@@ -100,7 +99,6 @@ class Session:
         self.program_settings = program_settings if program_settings is not None else new_program_settings()
         self.stack = document.RecordingStack()
         self.project = self.new_project()
-        self.project.report = new_report().stored()
         self.history = History(history_limit)
         self.path = None
         self.revision = 0
@@ -129,8 +127,6 @@ class Session:
         project = self.new_project()
         if loader is not None:
             loader(project)
-        else:
-            project.report = new_report().stored()
         document.ensure_uids(project)
         document.refresh_derived(project)
         old = self._current

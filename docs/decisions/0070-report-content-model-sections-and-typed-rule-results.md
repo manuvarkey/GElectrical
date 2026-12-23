@@ -103,6 +103,9 @@ snapshot, as the drawing export does.
 
 ### D5. Tolerant definition
 
+*Replaced by [ADR 0071](0071-report-schedules-drawings-and-shared-overlay-layout.md) D1: the
+definition is read strictly.*
+
 - Reading a file: an unknown section or key is kept as stored, left out of the
   report, and named in a warning. The rest of the definition is used. Editing
   the report settings keeps the unknown parts.

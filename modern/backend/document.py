@@ -266,17 +266,14 @@ def _fields_equal(a, b):
         return False
 
 
-REPORT_PAGE = 'Reports'
-
-
 def report_only(before, after):
-    """Whether ``after`` differs from ``before`` only in report settings
-    (the report definition and the ``Reports`` page fields, ADR 0031)"""
+    """Whether ``after`` differs from ``before`` only in the report
+    definition (ADR 0031)"""
     if (before.sheets != after.sheets or before.loadprofiles != after.loadprofiles
             or before.earth_networks != after.earth_networks or before.earth_links != after.earth_links):
         return False
     pages = set(before.fields) | set(after.fields)
-    for page in pages - {REPORT_PAGE}:
+    for page in pages:
         try:
             if _plain(get_fields_trunc(before.fields.get(page, {}))) != _plain(get_fields_trunc(after.fields.get(page, {}))):
                 return False

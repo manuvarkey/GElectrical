@@ -125,7 +125,20 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**None pending.** The last applied one, ADR 0070, was approved by the owner and
+**Pending, awaits owner approval: [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md).**
+No value moves. `rules.json` of 16 projects, `model.json` and `d8.json` of 21,
+`report.txt` of 13:
+
+| File | Before | After |
+| --- | --- | --- |
+| `rules.json`, V-01 | Voltage drop  < X % | Voltage drop % < 5 % (the project setting) |
+| `rules.json`, L-03 | Line loss % < X % | Line loss % < 3 % (the project setting) |
+| `rules.json`, P-01, P-02 | Automatic disconnection time of line (load) < X s | Automatic disconnection of line (load) within the permitted time |
+| `model.json` | Field page *Reports* | Removed |
+| `d8.json` | | `/proj_fields/Reports` listed as removed |
+| `report.txt` | Elements, bill of quantities, load profiles, results | Sections of ADR 0071; the 511 element and result tables are the same |
+
+The last applied one, ADR 0070, was approved by the owner and
 applied on 2026-12-23: `report.txt` of 13 projects only, elements
 sorted by number (B2 before B10), Yes/No for True/False, "–" for missing values, no
 exponents, voltages as `1.04 pu ∠ -29.96°`, and line breaks between the cells of the

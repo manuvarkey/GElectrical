@@ -130,6 +130,9 @@ class Rule:
     * ``id``: ``<group letter>-<number>``; the letter is the group.
     * ``caption``: the check in words, shown with the ID. Only text.
     * ``clause``: the clause of the standard, or None.
+    * ``limit``: ``(code, unit)`` of the project setting (*Rules Check* page)
+      that is the limit; its value takes the place of "X" in the caption (see
+      :func:`shown_caption`).
     * ``level``: :data:`FAIL` or :data:`WARNING`, how a failed rule is listed.
     * ``codes``: the element codes the rule applies to.
     * ``when``: condition on the element (an expression); the rule applies
@@ -153,6 +156,7 @@ class Rule:
     inputs: dict = field(default_factory=dict)
     level: str = FAIL
     if_none_found: str = FAIL
+    limit: Optional[tuple] = None
 
     def __post_init__(self):
         object.__setattr__(self, 'codes', tuple(self.codes))
@@ -202,6 +206,18 @@ GROUPS = (('L', 'check_lines', 'Lines'),
           ('V', 'check_voltage_loads', 'Voltage and loads'),
           ('E', 'check_earthing', 'Earthing'))
 GROUP_SETTING = {letter: code for letter, code, _title in GROUPS}
+
+
+def shown_caption(rule, rules_settings):
+    """Caption of a rule with the limit of the project settings in place of
+    "X". The caption itself never changes, as the results are kept by it."""
+    if rule.limit is None:
+        return rule.caption
+    code, unit = rule.limit
+    setting = (rules_settings or {}).get(code)
+    if setting is None:
+        return rule.caption
+    return rule.caption.replace('X ' + unit, '%g %s' % (setting['value'], unit))
 
 
 def rule_title(caption, rule):

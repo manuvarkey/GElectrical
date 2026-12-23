@@ -40,7 +40,7 @@ export function createReport(workspace: Workspace, editor: Editor, notify: (noti
    * job, so editing goes on meanwhile. Resolves `null` when a newer preview
    * took its place.
    */
-  async function preview(definition: ReportDefinition, includeGraphs: boolean): Promise<ReportPreview | null> {
+  async function preview(definition: ReportDefinition): Promise<ReportPreview | null> {
     const doc = workspace.active.value;
     if (!doc) throw new Error("No project");
     // Listen before the request: a short job can finish before its answer
@@ -53,7 +53,7 @@ export function createReport(workspace: Workspace, editor: Editor, notify: (noti
     });
     const stopExit = client.onExit(() => settle());
     try {
-      const { job } = await client.reportPreview(doc.id, definition, includeGraphs);
+      const { job } = await client.reportPreview(doc.id, definition);
       if (!finished.has(job))
         await new Promise<void>((resolve, reject) => {
           settle = () => (finished.has(job) ? resolve() : workspace.connected.value ? undefined : reject());
@@ -71,13 +71,13 @@ export function createReport(workspace: Workspace, editor: Editor, notify: (noti
   }
 
   /** Applies the definition; resolves true when stored. */
-  async function apply(definition: ReportDefinition, includeGraphs: boolean): Promise<boolean> {
+  async function apply(definition: ReportDefinition): Promise<boolean> {
     busy.value = true;
     error.value = "";
     try {
       const result = await editor.run<ReportSettings>(
         "report.set_definition",
-        { definition, include_graphs: includeGraphs },
+        { definition },
         "Could not change the report settings",
         (cause: BackendError) => {
           error.value = cause.message;

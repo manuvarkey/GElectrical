@@ -1,26 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Display of the results overlay (ADR 0067): colour and sign of each state
-// and the steps of values without a limit. The values, limits and states come
-// from the backend (`analysis.overlay`); nothing is judged here.
+// Colours of the results overlay (ADR 0067). The values, limits, states, their
+// words and signs, and the places of the badges come from the backend
+// (`analysis.overlay`), as the report uses them too (ADR 0071).
 import type { ResultQuantity, ResultState, ResultValue } from "./services/types";
 
-export interface ResultStyle {
-  color: string;
-  label: string;
-  /** Sign of the state in a 10 x 10 box, so the states differ without colour too. */
-  sign: string;
-}
-
-const STATES: Record<ResultState, ResultStyle> = {
-  over: { color: "var(--eui-danger)", label: "Over the limit", sign: "M2 2 L8 8 M8 2 L2 8" },
-  near: { color: "var(--eui-warning)", label: "Above 80 % of the limit", sign: "M5 1 V6 M5 8.4 V9" },
-  ok: { color: "var(--eui-success)", label: "Within the limit", sign: "M1.5 5.5 L4 8 L8.5 2" },
-  unknown: { color: "var(--eui-icon)", label: "No value", sign: "M2 5 H8" },
-};
-/** States of results that are not a number against a limit. */
-const LABELS: Record<string, Partial<Record<ResultState, string>>> = {
-  selectivity: { over: "Not selective", near: "Partly selective", ok: "Selective", unknown: "Not determined" },
-  rules: { over: "Failed", near: "Warning", ok: "Passed", unknown: "Information" },
+const STATE_COLORS: Record<ResultState, string> = {
+  over: "var(--eui-danger)",
+  near: "var(--eui-warning)",
+  ok: "var(--eui-success)",
+  unknown: "var(--eui-icon)",
 };
 export const STATE_ORDER: ResultState[] = ["over", "near", "unknown", "ok"];
 
@@ -30,17 +18,16 @@ export function bandColor(band: number): string {
   return `color-mix(in srgb, var(--eui-chart-1) ${BAND_SHARES[band] ?? 100}%, var(--eui-schematic-background))`;
 }
 
-export function stateStyle(quantity: ResultQuantity, state: ResultState): ResultStyle {
-  const kind = quantity.id.startsWith("rules") ? "rules" : quantity.id;
-  return { ...STATES[state], label: LABELS[kind]?.[state] ?? STATES[state].label };
+export function stateColor(state: ResultState): string {
+  return STATE_COLORS[state];
 }
 
 export function valueColor(value: ResultValue): string {
-  return value.state ? STATES[value.state].color : bandColor(value.band ?? 0);
+  return value.state ? STATE_COLORS[value.state] : bandColor(value.band ?? 0);
 }
 
-export function valueSign(value: ResultValue): string | null {
-  return value.state ? STATES[value.state].sign : null;
+export function valueSign(quantity: ResultQuantity, value: ResultValue): string | null {
+  return value.state ? quantity.states[value.state].sign : null;
 }
 
 /** Quantities by group, in the order of the backend. */

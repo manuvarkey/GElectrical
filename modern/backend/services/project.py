@@ -116,7 +116,7 @@ def save_as(ctx, path):
 
 @query('project.settings')
 def settings(ctx):
-    """Project settings pages (Information, Simulation, Earthing, Reports, Rules Check)"""
+    """Project settings pages (Information, Simulation, Earthing, Rules Check)"""
     fields = ctx.project.get_project_fields(full=True)
     defaults = default_project_fields(ctx.session.program_settings.get('Defaults'))
     return {'pages': {page: {'fields': fields_schema(page_fields), 'values': field_values(page_fields),
@@ -127,8 +127,8 @@ def settings(ctx):
 @command('project.set_settings', label='Update project settings')
 def set_settings(ctx, values=None, report=None):
     """Change project settings (``{page: {code: value}}``) and, with ``report``
-    (``{definition, include_graphs}`` as ``report.set_definition``), the report
-    definition; one undo entry"""
+    (a report definition as in ``report.set_definition``), the report settings;
+    one undo entry"""
     if values is None and report is not None:
         values = {}
     if not isinstance(values, dict) or (not values and report is None):
@@ -146,9 +146,6 @@ def set_settings(ctx, values=None, report=None):
     if report is None:
         project.update_project_fields(new_fields)
     else:
-        from gelectrical.reports.document import stored_value
-        from .report import parse_report_request, draft_fields
-        spec, include_graphs = parse_report_request(report)
-        new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
-        project.update_project_settings(new_fields, stored_value(spec, project.report))
+        from .report import parse_definition
+        project.update_project_settings(new_fields, parse_definition(report, field='report').stored())
     return settings(ctx)

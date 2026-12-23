@@ -1,0 +1,10 @@
+{#- A drawing on a page of its own, with the legend of its results. -#}
+<section class="sheet {{block.page}}">
+  <h3 id="{{block.anchor}}">{{block.text}}</h3>
+  {%- if block.legend or block.note %}
+  <p class="sheet-legend">
+    {%- for figure, words in block.legend %}<span><img src="{{figure.source}}">{{words}}</span> {% endfor -%}
+    {%- if block.note %}<span>{{block.note}}</span>{% endif %}</p>
+  {%- endif %}
+  <img class="sheet-drawing" src="{{block.figure.source}}" style="width: {{block.width}}mm; height: {{block.height}}mm">
+</section>

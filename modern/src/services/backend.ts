@@ -134,15 +134,8 @@ export class BackendClient {
   projectSettings = (session: string) => this.request<ProjectSettings>("project.settings", {}, session);
   reportDefinition = (session: string) => this.request<ReportSettings>("report.definition", {}, session);
   /** Starts the HTML preview of the report (job); `definition` previews unapplied settings. */
-  reportPreview = (session: string, definition?: ReportDefinition, includeGraphs?: boolean) =>
-    this.request<JobStarted>(
-      "report.preview",
-      {
-        ...(definition ? { definition } : {}),
-        ...(includeGraphs === undefined ? {} : { include_graphs: includeGraphs }),
-      },
-      session,
-    );
+  reportPreview = (session: string, definition?: ReportDefinition) =>
+    this.request<JobStarted>("report.preview", definition ? { definition } : {}, session);
 
   // equipment library, load profiles, protection (M11) ---------------------------
   catalogue = (session: string, uid: string, search = "") =>

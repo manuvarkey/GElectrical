@@ -58,7 +58,11 @@
                   :style="{ color: valueColor(value) }"
                 >
                   <rect x="-2.5" y="-2.5" width="15" height="15" rx="3" class="results-panel__swatch" />
-                  <path v-if="valueSign(value)" :d="valueSign(value)!" class="results-panel__sign" />
+                  <path
+                    v-if="valueSign(quantity, value)"
+                    :d="valueSign(quantity, value)!"
+                    class="results-panel__sign"
+                  />
                 </svg>
                 <span class="results-panel__ref">{{ value.ref }}</span>
                 <span class="results-panel__number">{{ value.text }}</span>
@@ -73,7 +77,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { STATE_ORDER, bandColor, quantityGroups, stateStyle, valueColor, valueSign } from "../resultOverlay";
+import { STATE_ORDER, bandColor, quantityGroups, stateColor, valueColor, valueSign } from "../resultOverlay";
 import type { ResultOverlay, ResultQuantity, ResultValue } from "../services/types";
 import DrawingPanel from "./DrawingPanel.vue";
 
@@ -95,7 +99,8 @@ const legend = computed(() => {
   const quantity = props.quantity;
   if (!quantity) return [];
   const states = STATE_ORDER.map((state) => ({
-    ...stateStyle(quantity, state),
+    ...quantity.states[state],
+    color: stateColor(state),
     count: quantity.values.filter((value) => value.state === state).length,
   }));
   const bands = quantity.bands.map((label, band) => ({
@@ -108,7 +113,7 @@ const legend = computed(() => {
 });
 
 function valueLabel(value: ResultValue): string {
-  const state = value.state && props.quantity ? `, ${stateStyle(props.quantity, value.state).label}` : "";
+  const state = value.state && props.quantity ? `, ${props.quantity.states[value.state].label}` : "";
   return `Show ${value.ref}: ${value.text}${state}`;
 }
 </script>

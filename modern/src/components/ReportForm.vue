@@ -3,8 +3,8 @@
      dialog (with a preview) and the Reports page of the project settings:
      cover fields, paper size, report text and graph fonts, the ordered
      sections of the report (enable, reorder, rename, page orientation;
-     notes and sign-off sections can be added; tables and columns of the
-     bill of quantities) and the graphs option. The logo is set in the
+     notes and sign-off sections can be added; options, tables and columns
+     of each kind come from Python). The logo is set in the
      project settings (Information). Edits change the bound definition;
      the host applies it. -->
 <template>
@@ -125,10 +125,7 @@
               @click="toggle(section.id)"
             >
               <span class="report__section-title">{{ sectionTitle(section) }}</span>
-              <span class="report__section-kind"
-                >{{ kindInfo(section.kind)?.label }} ·
-                {{ orientationOf(section) === "landscape" ? "Landscape" : "Portrait" }}</span
-              >
+              <span class="report__section-kind">{{ kindInfo(section.kind)?.label }} · {{ pagesOf(section) }}</span>
             </button>
             <span class="report__section-tools">
               <button
@@ -185,8 +182,9 @@
                 maxlength="200"
               />
             </div>
-            <span class="report__label">Pages</span>
+            <span v-if="!kindInfo(section.kind)?.fixed_pages" class="report__label">Pages</span>
             <EuiChoiceCards
+              v-if="!kindInfo(section.kind)?.fixed_pages"
               v-model="section.orientation"
               compact
               :options="orientationOptions(section)"
@@ -239,10 +237,10 @@
                 </select>
               </div>
             </template>
-            <template v-if="section.kind === 'boq' && section.tables">
+            <template v-if="kindInfo(section.kind)?.tables.length">
               <span class="report__label">Tables</span>
               <ReportColumns
-                v-for="info in settings.boq_tables"
+                v-for="info in kindInfo(section.kind)!.tables"
                 :key="info.key"
                 v-model:enabled="tableOf(section, info.key).enabled"
                 v-model:columns="tableOf(section, info.key).columns"
@@ -313,10 +311,6 @@
           @click="add('signoff')"
         />
       </div>
-      <label class="eui-check">
-        <input v-model="includeGraphs" type="checkbox" data-testid="report-graphs" />Include graphs in element and
-        result tables
-      </label>
     </section>
   </form>
 </template>
@@ -334,15 +328,20 @@ import type { ReportDefinition, ReportKind, ReportOptionInfo, ReportSection, Rep
 
 const props = defineProps<{ settings: ReportSettings }>();
 const draft = defineModel<ReportDefinition>({ required: true });
-const includeGraphs = defineModel<boolean>("includeGraphs", { default: false });
 
 /** Icons of the known kinds; a kind added by the backend works without one. */
 const KIND_ICONS: Partial<Record<ReportKind, EuiIconName>> = {
   summary: "info",
   rulescheck: "check",
+  basis: "book",
+  drawings: "sheet",
+  overlays: "palette",
   elements: "grid",
   boq: "rows",
   loadprofiles: "chart",
+  earthing: "ground",
+  schedules: "rows",
+  graphs: "chart",
   analysis: "calculate",
   notes: "edit",
   signoff: "edit",
@@ -361,7 +360,7 @@ function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** Table entry of a bill of quantities section (created with the defaults when missing). */
+/** Table entry of a section (created with the defaults when missing). */
 function tableOf(section: ReportSection, key: string) {
   const tables = (section.tables ??= {});
   return (tables[key] ??= { enabled: true, columns: null });
@@ -383,8 +382,10 @@ function sectionTitle(section: ReportSection) {
   return section.title.trim() || kindInfo(section.kind)?.default_title || section.kind;
 }
 
-function orientationOf(section: ReportSection) {
-  return section.orientation || kindInfo(section.kind)?.default_orientation || "portrait";
+function pagesOf(section: ReportSection) {
+  const info = kindInfo(section.kind);
+  if (info?.fixed_pages) return "Pages as needed";
+  return (section.orientation || info?.default_orientation) === "landscape" ? "Landscape" : "Portrait";
 }
 
 function orientationOptions(section: ReportSection) {

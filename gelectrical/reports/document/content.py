@@ -116,6 +116,32 @@ class KeyValues:
 
 
 @dataclass(frozen=True)
+class Graphs:
+    """Graphs side by side: ``(title, text, Figure)`` entries"""
+    entries: tuple
+    block = 'graphs'
+
+
+@dataclass(frozen=True)
+class Sheet:
+    """A drawing on a page of its own. ``page``: page style of the stylesheet
+    (``portrait``, ``landscape``, ``a3-portrait`` or ``a3-landscape``);
+    ``width`` and ``height``: printed size in mm; ``legend``: ``(Figure or
+    None, words)`` entries. ``text``, ``anchor`` and ``level`` as for a
+    :class:`Heading`, as it has an entry in the table of contents."""
+    text: str
+    anchor: str
+    figure: Figure
+    page: str
+    width: float
+    height: float
+    legend: tuple = ()
+    note: str = ''
+    level: int = 3
+    block = 'sheet'
+
+
+@dataclass(frozen=True)
 class Signatures:
     """Signature blocks: ``(caption, name)`` pairs"""
     entries: tuple

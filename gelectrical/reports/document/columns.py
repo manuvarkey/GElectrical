@@ -21,34 +21,30 @@
 #  MA 02110-1301, USA.
 #
 
-"""Columns of the bill of quantities tables (ADR 0032), shared by the
-report definition (validation) and the renderer. Adapted from GEstimator
-``modern/backend/reporting/tables.py`` at 505d7df.
+"""Tables whose columns the user chooses (ADR 0032, ADR 0071 D3), shared by the
+report definition (validation), the report settings form and the sections.
+Adapted from GEstimator ``modern/backend/reporting/tables.py`` at 505d7df.
 
-A column is a known element field, result or computed value, never an
-expression from the definition. A table's ``columns`` in the definition is
-``None`` (the default columns) or a nonempty ordered subset of the keys.
-Widths follow the meaning of a column (:data:`WIDTH_WEIGHTS`), so hiding or
-moving columns redistributes the page width."""
+A section lists its tables in ``SectionKind.tables`` and gives the values of
+each row by column key; :func:`build_table` prints the chosen columns. A
+table's ``columns`` in the definition is ``None`` (every column) or a nonempty
+ordered subset of the keys. Widths follow the meaning of a column, so hiding
+or moving columns redistributes the page width."""
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 
-
-FIELD = 'field'        # element field
-RESULT = 'result'      # element result field
-COMPUTED = 'computed'  # computed for the table (loads)
-CLASS = 'class'        # element class name
-SLNO = 'slno'          # serial number
+from .content import Cell, Table, TableColumn
+from .formatting import number
 
 
 @dataclass(frozen=True)
 class Column:
     key: str
     title: str
-    source: str = FIELD
+    unit: str = ''
     decimals: int = None    # number with fixed decimals when not None
     numeric: bool = False   # right aligned (numbers and computed numbers)
-    unit: str = None        # unit shown instead of the field unit
     total: bool = False     # summed in a total row
     weight: int = 10        # relative width
 
@@ -58,10 +54,13 @@ class Column:
 
 
 @dataclass(frozen=True)
-class Table:
+class ColumnTable:
+    """A table the user can switch off, and its columns. ``note``: printed
+    below it"""
     key: str
     title: str
     columns: tuple
+    note: str = ''
 
     @property
     def keys(self):
@@ -74,84 +73,61 @@ class Table:
         by_key = {column.key: column for column in self.columns}
         return tuple(by_key[key] for key in keys)
 
+    def parse_columns(self, value):
+        """Accept only a nonempty ordered subset of the columns; ``None``
+        stays ``None`` (every column)"""
+        if value is None:
+            return None
+        if not isinstance(value, list) or not value:
+            raise ValueError('Choose at least one column of the %s table' % self.title)
+        if any(not isinstance(key, str) or key not in self.keys for key in value):
+            raise ValueError('Unsupported column of the %s table' % self.title)
+        if len(set(value)) != len(value):
+            raise ValueError('Duplicate column of the %s table' % self.title)
+        return tuple(value)
+
 
 # Relative widths by meaning
-W_SLNO, W_REF, W_NAME, W_TEXT, W_NUM, W_FLAG = 5, 6, 10, 10, 6, 5
-
-_SLNO = Column('slno', 'Sl.No.', SLNO, numeric=True, weight=W_SLNO)
-_REF = Column('ref', 'Reference', weight=W_REF)
-_NAME = Column('name', 'Name', weight=W_NAME)
-_CLASS = Column('item_class', 'Item Class', CLASS, weight=W_TEXT)
-_IN_SERVICE = Column('in_service', 'In Service ?', weight=W_FLAG)
-
-TABLES = (
-    Table('boq_lines', 'Lines', (
-        _SLNO, _REF, _NAME,
-        Column('designation', 'Designation', weight=W_TEXT),
-        Column('type', 'Type', weight=W_TEXT),
-        Column('parallel', '# Parallel Lines', decimals=0, weight=W_NUM),
-        Column('length_km', 'Length', decimals=3, weight=W_NUM),
-        Column('max_i_ka', 'Imax', decimals=3, weight=W_NUM),
-        Column('df', 'Derating Factor', decimals=2, weight=W_NUM),
-        _IN_SERVICE,
-        Column('loading_percent_max', '% Loading', RESULT, decimals=1, weight=W_NUM),
-        Column('pl_mw_max', 'P loss', RESULT, decimals=5, total=True, weight=W_NUM + 2),
-        Column('pl_perc_max', '% P loss', RESULT, decimals=2, weight=W_NUM),
-        _CLASS)),
-    Table('element_loads', 'Loads', (
-        _SLNO, _REF, _NAME,
-        Column('sn_kva', 'Rated power', COMPUTED, decimals=2, unit='kVA', total=True, weight=W_NUM + 2),
-        Column('cos_phi', 'PF', COMPUTED, numeric=True, weight=W_NUM + 2),
-        Column('sa', 'Sa', COMPUTED, numeric=True, unit='kVA', weight=W_TEXT),
-        Column('sb', 'Sb', COMPUTED, numeric=True, unit='kVA', weight=W_TEXT),
-        Column('sc', 'Sc', COMPUTED, numeric=True, unit='kVA', weight=W_TEXT),
-        _IN_SERVICE,
-        Column('load_profile', 'Load Profile', weight=W_TEXT),
-        _CLASS)),
-    Table('element_switches', 'Switches', (
-        _SLNO, _REF, _NAME,
-        Column('type', 'Type', weight=W_TEXT),
-        Column('subtype', 'Sub type', weight=W_TEXT),
-        Column('poles', 'Poles', weight=W_FLAG),
-        Column('Un', 'Un', decimals=3, weight=W_NUM),
-        Column('In', 'In', decimals=1, weight=W_NUM),
-        Column('prot_curve_type', 'Line protection curve', weight=W_TEXT),
-        Column('prot_0_curve_type', 'Ground protection curve', weight=W_TEXT),
-        Column('closed', 'Closed', weight=W_FLAG))),
-    Table('element_nodes', 'Nodes', (
-        Column('ref', 'Node ID', weight=W_NUM + 2),
-        Column('vn_kv', 'Vn', RESULT, decimals=3, weight=W_NUM + 2),
-        Column('delv_perc_max', 'ΔV', RESULT, decimals=2, weight=W_NUM + 2),
-        Column('ikss_ka_3ph_max', 'Isc (sym, max)', RESULT, decimals=2, weight=W_NUM + 2),
-        Column('ikss_ka_3ph_min', 'Isc (sym, min)', RESULT, decimals=2, weight=W_NUM + 2),
-        Column('ipss_ka_3ph_max', 'Isc (pk, max)', RESULT, decimals=2, weight=W_NUM + 2),
-        Column('ikss_ka_1ph_max', 'Isc (L-G, max)', RESULT, decimals=2, weight=W_NUM + 2),
-        Column('ikss_ka_1ph_min', 'Isc (L-G, min)', RESULT, decimals=2, weight=W_NUM + 2))),
-)
-TABLE_KEYS = tuple(table.key for table in TABLES)
-_BY_KEY = {table.key: table for table in TABLES}
-
-
-def table(key):
-    return _BY_KEY[key]
-
-
-def parse_columns(key, value):
-    """Accept only a nonempty ordered subset of the table's columns;
-    ``None`` keeps the default columns"""
-    if value is None:
-        return None
-    allowed = set(table(key).keys)
-    if not isinstance(value, list) or not value:
-        raise ValueError('Choose at least one column of the %s table' % table(key).title)
-    if any(not isinstance(k, str) or k not in allowed for k in value):
-        raise ValueError('Unsupported column of the %s table' % table(key).title)
-    if len(set(value)) != len(value):
-        raise ValueError('Duplicate column of the %s table' % table(key).title)
-    return tuple(value)
+W_SLNO, W_REF, W_NAME, W_TEXT, W_NUM, W_FLAG = 5, 7, 10, 10, 7, 6
+SERIAL = Column('slno', 'Sl.No.', numeric=True, weight=W_SLNO)
 
 
 def column_widths(columns):
     """Percent widths of ``columns`` from their weights"""
     total = sum(column.weight for column in columns)
     return tuple(round(column.weight*100/total, 2) for column in columns) if total else ()
+
+
+def _cell(value, column):
+    """:class:`..content.Cell` of a value: a number gets the decimals of its
+    column. ``None``: it does not apply, the cell stays empty."""
+    if value is None:
+        return Cell('')
+    cell = value if isinstance(value, Cell) else Cell(value)
+    if column.decimals is not None and cell.decimals is None:
+        cell = replace(cell, decimals=column.decimals, fixed=True)
+    return cell
+
+
+def build_table(table, rows, keys=None):
+    """:class:`..content.Table` of ``rows`` (``{column key: value or Cell}``)
+    with the columns ``keys``. ``None``: every column with a value, as a result
+    may not apply to the calculation that was run."""
+    columns = table.select(keys)
+    if keys is None:
+        columns = tuple(column for column in columns if column is SERIAL
+                        or any(row.get(column.key) not in (None, '') for row in rows))
+    cells = [tuple(_cell(index if column is SERIAL else row.get(column.key), column) for column in columns)
+             for index, row in enumerate(rows, 1)]
+    total = ()
+    if any(column.total for column in columns):
+        total = [Cell('')]*len(columns)
+        total[0] = Cell('\u03a3')
+        for n, column in enumerate(columns):
+            if column.total:
+                values = [row[n].value for row in cells if number(row[n].value) is not None]
+                total[n] = Cell(math.fsum(values), decimals=column.decimals, fixed=True)
+    return Table(table.key,
+                 tuple(TableColumn(column.title, column.unit, column.right, width)
+                       for column, width in zip(columns, column_widths(columns))),
+                 tuple(cells), tuple(total), units=any(column.unit for column in columns), style='columns')

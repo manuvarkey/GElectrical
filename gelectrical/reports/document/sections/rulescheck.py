@@ -27,7 +27,7 @@ from ....model import ruleinfo
 from ..content import Cell, Heading, Table, TableColumn, Text
 from ..context import reference
 from ..formatting import natural_key
-from .base import RULES, Option, SectionKind
+from .base import Option, SectionKind
 
 # (status, heading, word in the counts, what it means), worst first
 STATUSES = (
@@ -74,7 +74,7 @@ def _status_table(context, status, word, results):
     cells = []
     for (_rule_id, reason), (rule, ekeys) in rows.items():
         names = sorted((reference(context.elements[ekey]) for ekey in ekeys), key=natural_key)
-        cells.append((Cell(rule.id, status=word), Cell(rule.caption), Cell(rule.clause or ''),
+        cells.append((Cell(rule.id, status=word), Cell(ruleinfo.shown_caption(rule, context.rules_settings)), Cell(rule.clause or ''),
                       *((Cell(reason),) if with_reason else ()), Cell(', '.join(names))))
     titles = [('Rule', 7), ('Check', 43), ('Standard', 22), ('Elements', 28)]
     if with_reason:
@@ -86,14 +86,12 @@ def _status_table(context, status, word, results):
 class RulesCheckSection(SectionKind):
     kind = 'rulescheck'
     label = default_title = 'Rules check'
-    default_enabled = False
     options = (Option('passed', 'List the passed checks', True,
                       tooltip='The number of passed checks is printed in any case.'),)
-    needs = RULES
 
     def build(self, context, section):
         if context.rule_results is None:
-            return [Text((NOT_RUN if context.analysed or not context.preview else PLACEHOLDER,), 'placeholder')]
+            return [Text((NOT_RUN if context.analysis is not None or not context.preview else PLACEHOLDER,), 'placeholder')]
         off = groups_off(context)
         blocks = [Heading('Overview', 'rules-overview'), counts_table(context, 'rules-counts')]
         if off:

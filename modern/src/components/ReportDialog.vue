@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Report settings (ADR 0031), as GEstimator's report workspace: the
-     report form (ReportForm: cover fields, paper, sections, graphs) and a
+     report form (ReportForm: cover fields, paper, sections) and a
      live preview rendered by Python. Changes stay in the dialog until
      Apply, which stores them as one undoable command. -->
 <template>
@@ -17,7 +17,7 @@
     </template>
     <div v-if="draft && settings" class="report">
       <div class="report__form">
-        <ReportForm v-model="draft" v-model:include-graphs="includeGraphs" :settings="settings" />
+        <ReportForm v-model="draft" :settings="settings" />
       </div>
 
       <section class="report__preview" aria-label="Preview">
@@ -59,7 +59,7 @@
         :loading="busy"
         :disable="!dirty"
         data-testid="report-apply"
-        @click="emit('apply', copy(draft!), includeGraphs)"
+        @click="emit('apply', copy(draft!))"
       />
     </template>
   </EuiDialog>
@@ -76,17 +76,16 @@ import type { ReportDefinition, ReportPreview, ReportSettings } from "../service
 const props = defineProps<{
   settings: ReportSettings | null;
   /** Renders a preview of a definition (backend); `null`: a newer one took its place. */
-  preview: (definition: ReportDefinition, includeGraphs: boolean) => Promise<ReportPreview | null>;
+  preview: (definition: ReportDefinition) => Promise<ReportPreview | null>;
   /** Another job runs; the preview waits for it. */
   waiting?: boolean;
   /** Backend message of a rejected Apply. */
   error?: string;
   busy?: boolean;
 }>();
-const emit = defineEmits<{ close: []; apply: [definition: ReportDefinition, includeGraphs: boolean] }>();
+const emit = defineEmits<{ close: []; apply: [definition: ReportDefinition] }>();
 
 const draft = ref<ReportDefinition | null>(null);
-const includeGraphs = ref(false);
 const previewHtml = ref("");
 const previewError = ref("");
 const previewResults = ref(true);
@@ -101,8 +100,7 @@ watch(
     if (!settings || (previous && previous === settings)) return;
     if (!previous) {
       draft.value = copy(settings.definition);
-      includeGraphs.value = settings.include_graphs;
-      initial = snapshot();
+      initial = JSON.stringify(draft.value);
       previewHtml.value = "";
       refresh(0);
     }
@@ -110,10 +108,10 @@ watch(
   { immediate: true },
 );
 
-watch([draft, includeGraphs], () => draft.value && refresh(), { deep: true });
+watch(draft, () => draft.value && refresh(), { deep: true });
 onBeforeUnmount(() => clearTimeout(timer));
 
-const dirty = computed(() => !!draft.value && snapshot() !== initial);
+const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== initial);
 const previewState = computed(() => {
   if (previewing.value) return props.waiting ? "Waiting for the running calculation or export…" : "Updating…";
   if (!previewResults.value) return "Analysis results are not current; run the analysis to include them.";
@@ -124,15 +122,9 @@ function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function snapshot() {
-  return JSON.stringify([draft.value, includeGraphs.value]);
-}
-
-/** Back to a new project's report: cover fields, paper, sections and graphs option (applied with Apply). */
+/** Back to a new project's report: cover fields, paper and sections (applied with Apply). */
 function resetDefaults() {
-  if (!props.settings) return;
-  draft.value = copy(props.settings.defaults);
-  includeGraphs.value = props.settings.default_include_graphs;
+  if (props.settings) draft.value = copy(props.settings.defaults);
 }
 
 /** Renders the preview after a pause in editing (Python validates the definition). */
@@ -143,7 +135,7 @@ function refresh(delay = 500) {
     const id = ++request;
     previewing.value = true;
     try {
-      const result = await props.preview(copy(draft.value), includeGraphs.value);
+      const result = await props.preview(copy(draft.value));
       if (id !== request || !result) return;
       previewHtml.value = result.html;
       previewResults.value = result.results;

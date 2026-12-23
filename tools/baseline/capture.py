@@ -807,7 +807,8 @@ def capture_project(filename, out_dir, legacy):
                     if status.get('completed'):
                         try:
                             s.project.export_pdf_report(rep_dir, {'powerflow': True,
-                                                                  'sc_sym': True, 'sc_gf': True})
+                                                                  'sc_sym': True, 'sc_gf': True,
+                                                                  'pf_method': pf_method, '3ph': three_phase})
                         except Exception as exc:
                             status['report_error'] = normalize_message(
                                 '%s: %s' % (type(exc).__name__, exc))

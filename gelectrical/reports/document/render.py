@@ -39,10 +39,10 @@ from markupsafe import Markup, escape
 from ...core import constants, fonts, style
 from ...core.paths import abs_path
 from .context import ReportContext
-from .content import KeyValues, Table, Text
+from .content import KeyValues, Sheet, Table, Text
 from .formatting import NO_RESULT_NOTE, format_cell, has_no_result
-from .reading import read_stored
 from .sections import REGISTRY
+from .specification import read_stored
 
 
 log = logging.getLogger(__name__)
@@ -128,12 +128,20 @@ class SectionView:
         return self.section.id
 
     @property
+    def page(self):
+        """Page style of the first page: that of its drawing, as another one
+        would leave the heading alone on a page"""
+        if self.blocks and isinstance(self.blocks[0], Sheet):
+            return self.blocks[0].page
+        return self.section.page_orientation
+
+    @property
     def entries(self):
         """Contents entries from the headings: ``[{'anchor', 'label',
         'children'}]``"""
         entries = []
         for block in self.blocks:
-            if block.block != 'heading':
+            if block.block not in ('heading', 'sheet'):
                 continue
             entry = {'anchor': block.anchor, 'label': block.text, 'children': []}
             if block.level == 3 or not entries:
@@ -148,7 +156,7 @@ def build_sections(context, spec):
     views = []
     for section in spec.sections:
         if section.enabled:
-            blocks = REGISTRY[section.kind].build(context, section)
+            blocks = REGISTRY[section.kind].blocks(context, section)
             if blocks is not None:
                 views.append(SectionView(section, _with_notes(blocks)))
     return views
@@ -211,20 +219,16 @@ def render_css(info, spec, env=None, preview=False):
     return css if preview else fonts.css_font_faces() + css
 
 
-def render_report(project, options, spec=None, preview=False, report_fields=None):
-    """Report ``(html, css)``. ``spec``: report definition (default: the
-    project's). ``report_fields``: ``Reports`` page fields with the enabled
-    state of the original sections and the graphs option (default: the
-    project's). ``preview``: one self-contained HTML document with the
-    stylesheet inline and a restrictive content security policy."""
+def render_report(project, options, spec=None, preview=False):
+    """Report ``(html, css)``. ``options``: analysis options of the results.
+    ``spec``: report definition (default: the project's). ``preview``: one
+    self-contained HTML document with the stylesheet inline and a restrictive
+    content security policy."""
     if spec is None:
         spec = project_report_spec(project)
-    if report_fields is None:
-        report_fields = project.get_project_fields(page='Reports')
-    spec = spec.with_fields(report_fields)
     env = report_environment()
-    context = ReportContext.of_project(project, options, graph_font=report_graph_font(spec),
-                                       graphs_in_tables=bool(report_fields['export_graphs']['value']), preview=preview)
+    context = ReportContext.of_project(project, options, graph_font=report_graph_font(spec), preview=preview,
+                                       paper=spec.paper)
     css = render_css(context.info, spec, env, preview)
     html = env.get_template('report.html').render({
         'info': context.info,

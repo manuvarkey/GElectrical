@@ -33,12 +33,18 @@ from .formatting import format_cell, format_ranges
 CURVE_SIZE = (200, 200)   # pixels
 
 
-def _graph(options, title, models, font):
+def _graph(options, title, models, font, size=CURVE_SIZE):
     from ..graph import GraphImage
     xlim, ylim, xlabel, ylabel, graph_params = options
     image = GraphImage(xlim, ylim, format_ranges(title), xlabel, ylabel, graph_params, font=font)
     image.add_plots(models)
-    return Figure(image.data_url(figsize=CURVE_SIZE))
+    return Figure(image.data_url(figsize=size))
+
+
+def field_graph(field, font, size, titled=True):
+    """:class:`Figure` of a graph field"""
+    title, models = field['value'][:2]
+    return _graph(field['graph_options'], title if titled else '', models, font, size)
 
 
 def _icon(field):
