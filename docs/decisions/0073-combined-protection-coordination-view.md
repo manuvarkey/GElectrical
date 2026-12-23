@@ -1,0 +1,194 @@
+# 0073. Combined protection coordination view
+
+- Status: Proposed (design agreed with the owner 2026-12-23; not built)
+- Date: 2026-12-23
+- Related: backlog C51, C88, C89, C91, C92;
+  [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
+  [ADR 0006](0006-charts.md), [ADR 0029](0029-header-bar-and-graph-views.md),
+  [ADR 0065](0065-network-lookup-and-calculation-structure.md),
+  [ADR 0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md),
+  [ADR 0074](0074-selectivity-for-earth-faults.md)
+
+## Context
+
+The coordination view shows time-current, let-through I²t and cut-off peak as
+separate graphs, so the user must line them up by eye. The usual study covers a
+whole supply path, for example an HT fuse, a cable, a transformer, an LV breaker,
+bus trunking and a feeder breaker. The checks exist in the engine (selectivity,
+line protection, transformer damage and inrush), but the view does not show
+their verdicts or where along the current they hold.
+
+Two defects were found while reviewing the view:
+
+- **The Is marker is never drawn** (C88). `selectivity_marker` reads the results
+  of the live project, but the analysis writes them to its own copy. On
+  `sample.gepro` five devices have an Is and no marker is shown.
+- **The prospective peak line is too low when curves are referred to a higher
+  voltage** (C89). The factor n is taken at the referred current. For 25 kA at
+  415 V drawn at 11 kV the line shows 49.9 kA in place of 74.2 kA. Display only.
+
+## Decision
+
+### D1. Two choices in one dialog
+
+| | Separate | Combined |
+| --- | --- | --- |
+| **Line** | Time, I²t and peak graphs, as today | Time panel, I²t and peak panels, line checks |
+| **Ground** | Ground graph, as today | Time panel with ground and line curves, checks of ADR 0074 |
+
+*Separate* keeps the present graphs. *Ground / Combined* comes with ADR 0074.
+
+### D2. The whole selection is shown
+
+- The time panel is always shown, with every selected element.
+- The I²t and peak panels each open if a check among the selected elements uses
+  them. The user can switch each on or off.
+- All panels share one current axis, one crosshair, one zoom and one legend. A
+  device has the same colour in every panel.
+- A limit line (k²S², pre-arcing I²t, √2 × Ii min, Ipk) is drawn only over the
+  currents where it matters, in the colour of its element, with a short label.
+- Selecting a check highlights its elements and dims the others. Selecting it
+  again clears this. Nothing is locked to a pair.
+
+### D3. Checks
+
+The checks come from the network, not from the order of the selection. Two
+parallel feeders have no check between them. Each check belongs to a group:
+
+| Group | Check | Panels | Verdict from |
+| --- | --- | --- | --- |
+| Selectivity | Device with the nearest device above it | Time; I²t below a fuse; peak below a breaker with an instantaneous trip | `model/selectivity.py` (P-04, P-05) |
+| Protection | Device with a cable or bus trunking | Time, I²t; peak for trunking | L-04, L-08 |
+| Protection | Device with a transformer or motor damage curve | Time | T-02, V-02 |
+| Inrush and starting | Device with a transformer inrush or motor starting curve | Time | T-03, V-03 |
+
+- The view shows the verdict of the engine. It never works one out itself.
+- The panels do not all have to pass. Below 0.1 s the maker's data takes the
+  place of the curves, by the method of the upstream device (ADR 0059 §3).
+- *Protection* is not called selectivity.
+- A check that cannot be made is shown as *Not checked* with the reason, for
+  example a three-winding transformer, which has no damage curve.
+
+### D4. Strips
+
+Under the panels, on the same current axis, each selectivity and protection
+check has a strip. Strips are listed by group; a group shows its worst result
+and opens to its strips, and starts open if it has a problem. Inrush and
+starting checks have a status label, no strip.
+
+| Status | Meaning |
+| --- | --- |
+| Selective | The curves do not overlap, or the maker's data shows selectivity. The method is named |
+| Not selective | The curves overlap at 0.1 s or longer, or the maker's data shows that the upstream device can act |
+| Not proven | The curves overlap below 0.1 s and there is no maker data |
+| Protected, Not protected | Protection checks |
+
+- There is no *marginal* status, because no margin is defined. The read-out
+  gives the time, I²t and peak margins as numbers.
+- A strip ends at the largest fault of the downstream element, capped at the
+  breaking capacity. Is is marked on it.
+- Below Ik min the strip is marked *Overload range*. The check still covers it:
+  an overlap there is a real problem.
+- Status is given by text or pattern as well as by colour.
+
+### D5. Fault range
+
+- Each device has a thin bar from its Ik min to its Ik max. For a selected check
+  the panels are shaded over the range of the downstream element.
+- A curve is drawn faint above the Ik max of its own device, not of one common
+  bus. Dotted and dashed lines keep their present meaning.
+- Ik min of a device above a transformer leaves out faults on the other side
+  (ADR 0059 A8). The view says so.
+
+### D6. Voltage base
+
+- In *Combined* the user chooses the voltage of the axis among those of the
+  selection. Default: the voltage with the most selected elements, the lower one
+  if equal. *Separate* keeps the highest voltage.
+- Behind a Dyn transformer the HV device sees a smaller share of an L-G fault.
+  Its main curve is at the three phase position. The L-G position is a second,
+  faint curve. A selectivity check across the transformer has one strip per type
+  of fault.
+
+### D7. Values follow an edit
+
+Changing a curve does not change the fault currents, so the checks can follow an
+edit without a new analysis. The backend works them out on a detached copy of
+the analysed project that carries the edited curve fields, with the fault
+currents of the analysis. It never writes to the live project or to the analysis
+results. After any other change the checks are shown as out of date. Which
+fields count as curve fields (*In*, *Isc*, *I0* and the trip unit are also
+edited in the view) is decided by a test that they leave the fault currents
+unchanged.
+
+### D8. Protection path
+
+*Show protection path* on a transformer, line or device selects the path: the
+elements up to the nearest clearing device above, and below it down to the next
+level of devices. If that level has several devices, the one with the worst
+selectivity is taken, else the one with the largest rating. The user can add
+or remove elements.
+
+### D9. Where the code goes
+
+- **Engine:** `selectivity.py` gives the status intervals, from the same
+  conditions as `selectivity_limit`. A new `model/coordinationstudy.py` collects
+  checks, intervals, ranges, panels and read-out values.
+- **Backend:** a new query `protection.study`. `protection.coordination` stays as
+  it is. The read-out values are sent on a grid of currents, so TypeScript only
+  looks them up.
+- **EngineeringUI:** a new component `EuiStackedLogPlot`: one ECharts instance
+  with one grid per panel and rows of labelled intervals. It knows panels, series
+  and intervals, not protection.
+- **App:** the *Combined* mode of the coordination dialog.
+
+## Stages
+
+Each stage is its own branch and review.
+
+| Stage | Content | Results change? |
+| --- | --- | --- |
+| 1 | Defects C88 and C89, with tests | No; two displayed items corrected |
+| 2 | gG curves, ADR 0072 | **Yes**, needs approval |
+| 3 | Engine: intervals, checks, ranges; `protection.study` | No |
+| 4 | `EuiStackedLogPlot` and *Line / Combined*, protection path, follow an edit | No |
+| 5 | L-G selectivity, ADR 0074, and *Ground / Combined* | New results |
+| 6 | Combined graph in the PDF report (C51) | Report content |
+
+Stages 1, 3 and 4 do not depend on stage 2. Doing it before them means that the
+new tests are written on the final curves.
+
+## Alternatives considered
+
+- Lock the view to one pair at a time: rejected by the owner. A study covers a
+  whole path.
+- Require time, I²t and peak to pass together: wrong. Only one method applies to
+  an upstream device, and pairs that are selective would fail.
+- A selectivity strip for device and cable: it checks protection, a different
+  question, and is a group of its own.
+- One Ik max for the whole selection: wrong for elements at different levels.
+- Three linked charts: three zooms and exports to keep in step.
+
+## Consequences
+
+- None of the 17 device pairs with a result in `sample.gepro` and
+  `tests/projects/` (without `edge/`) has let-through data. A project with such data is needed to
+  test the I²t and peak panels and *Not proven*.
+- `Selectivity.result` has one *Is* per device. The intervals show more, for
+  example an overlap that ends again at a higher current. The verdict and Is
+  stay those of `selectivity_limit`.
+- Until ADR 0074 is built, the line checks do not see an upstream ground release.
+  The view says that they cover line protection only.
+
+## Verification
+
+- Intervals against `selectivity_limit` for every pair of the projects and every
+  hand-worked pair of `test_selectivity.py`: the first current that is not
+  selective is Is, and the verdicts agree.
+- Verdicts of the view equal those of the rules check.
+- A transformer path (HT fuse to LV feeder, Dyn) checked by hand on both voltage
+  bases, for three phase and L-G faults.
+- An edit in the view gives the same checks as saving it and analysing again.
+- Regression baseline unchanged by stages 1, 3 and 4.
+- EngineeringUI stories (both themes, keyboard, axe) and an e2e test. Time to
+  redraw after an edit measured on the largest sample.

@@ -4371,3 +4371,19 @@ change), `cargo check`, sidecar build and smoke test, Windows.
 
 Not run: frontend checks and e2e (no frontend change since the entry above),
 `cargo check`, sidecar, Windows.
+
+## 2026-12-23 — Plan of the combined coordination view (ADR 0072 to 0074, proposed)
+
+Documentation only, on `claude/wizardly-franklin-phk4xt`. Measured with scratch
+scripts in the `test` environment; no code changed:
+
+- Is marker: after an analysis of `sample.gepro`, five devices of the analysed
+  copy have `sel_is_ka`, none of the live project, and `protection.coordination`
+  gives no `selectivity-limit` item. The same for all other projects opened (C88).
+- Prospective peak line at 11 kV for LV faults: 25 kA gives 49.9 kA, the engine
+  function 74.2 kA; 50 kA gives 100.4 kA and 148.5 kA (C89).
+- 17 device pairs with a selectivity result, none with let-through data.
+- gG curves rebuilt from four points: table in ADR 0072.
+- Relative links of the changed documents and `git diff --check`: no fault.
+
+Not run: test suites, frontend checks and Sphinx (no code or manual page changed).

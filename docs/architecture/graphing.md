@@ -82,6 +82,10 @@ Types (`EuiCurveSeries`, `EuiBand`, `EuiMarker`) contain only presentation data
    slider or typing; commit on change). Python returns re-evaluated curves.
 4. Export of settings to a spreadsheet stays a Python export.
 
+*Proposed (2026-12-23):* a combined view of time, I²t and cut-off peak on one
+current axis for a whole supply path, with the verdicts of the engine along the
+current: [ADR 0073](../decisions/0073-combined-protection-coordination-view.md).
+
 ## 6. Proof of concept scope (M8)
 
 1. Export fixtures from the engine: coordination datasets for the sample
