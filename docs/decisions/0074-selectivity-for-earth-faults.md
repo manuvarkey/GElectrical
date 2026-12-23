@@ -46,10 +46,9 @@ Where line releases decide the result below 0.1 s, the methods of ADR 0059 apply
 
 ### D3. Residual current devices
 
-Two RCDs in series also need grading of their rated residual currents and a
-time-delayed (S type) upper device. The clause and the required ratio are taken
-from IEC 60364-5-53 when this is built. They are not in the references in hand,
-so no value is given here.
+RCDs have no check of their own (owner, 2026-12-23). The residual current curve
+of an RCCB or RCBO is its ground release, so two RCDs in series are compared by
+D1 like any other pair. The delay of a *Selective* type is in its curve.
 
 ### D4. Results, not a rule at first
 
@@ -63,6 +62,8 @@ projects. The rule is a separate decision.
   lower device has no ground release.
 - Fold it into the present result: changes the meaning of *Is* and existing
   verdicts.
+- A separate check of the ratio of the rated residual currents of two RCDs:
+  rejected by the owner; the curves are compared.
 - I²t and peak panels for ground releases: they have no such data and do not act
   in that time range.
 
@@ -73,8 +74,13 @@ projects. The rule is a separate decision.
 - `cov_earth_cases` has one upstream device with a ground curve (Q3 above Q4).
   More cases are needed.
 
+- The check covers the L-G fault currents of the zone. Leakage or a high
+  resistance fault below the smallest of them is not covered, so two RCDs can
+  be shown as selective although both could trip on such a small current.
+
 ## Verification
 
 - Hand-worked pairs: ground above fuse, ground above ground, ground above a
-  breaker without a ground release, and across a Dyn transformer.
+  breaker without a ground release, *Selective* and *Instantaneous* RCD above an
+  RCD, and across a Dyn transformer.
 - Line selectivity results unchanged in the regression baseline.
