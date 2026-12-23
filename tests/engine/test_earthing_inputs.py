@@ -623,6 +623,37 @@ def _placed(code, **values):
     return networks, element
 
 
+WINDING_EARTHS = ('neutral_network_mv', 'body_network_mv', 'neutral_network_lv', 'body_network_lv')
+
+
+def test_a_new_three_winding_transformer_has_one_common_earth():
+    """Tank and both secondary neutrals stand on one substation earth"""
+    networks, trafo = _placed('element_transformer3w')
+    assert [record['name'] for record in networks.values()] == ['RE T1']
+    assert {trafo.fields[code]['value'] for code in WINDING_EARTHS} == set(networks)
+    # A copy has one common earth of its own, with the same resistance
+    uid = next(iter(networks))
+    networks[uid]['r_earth'] = 2.0
+    copied = new('element_transformer3w', ref='T2')
+    for code in WINDING_EARTHS:
+        copied.fields[code]['value'] = uid
+    copied.clipboard_networks = {uid: networks[uid]}
+    earthnetworks.assign_networks(networks, copied)
+    (copy_uid,) = {copied.fields[code]['value'] for code in WINDING_EARTHS}
+    assert copy_uid != uid and networks[copy_uid]['r_earth'] == 2.0
+    assert [record['name'] for record in networks.values()] == ['RE T1', 'RE T2']
+
+
+def test_a_winding_with_a_chosen_earth_keeps_it():
+    networks = {}
+    own = earthnetworks.add_network(networks, 'RE MV yard', 3)
+    trafo = new('element_transformer3w', ref='T1')
+    trafo.fields['neutral_network_mv']['value'] = trafo.fields['body_network_mv']['value'] = own
+    earthnetworks.assign_networks(networks, trafo)
+    assert trafo.fields['body_network_mv']['value'] == own
+    assert networks[trafo.fields['body_network_lv']['value']]['name'] == 'RE T1'
+
+
 def test_protective_conductors_follow_the_earthing_system():
     """A winding has no PE field (owner, 2026-12-14): in TN the PE is on
     the neutral's network, otherwise on the body network"""

@@ -118,6 +118,64 @@ def test_field_behaviour_matches_legacy_for_every_element_type(runtime, code):
     assert steps or not candidates
 
 
+def _source_fields(runtime, code, **params):
+    uid = runtime.call('drawing.insert', dict({'sheet': first_sheet(runtime), 'code': code, 'x': 800, 'y': 400},
+                                              **params))['value']['uids'][0]
+    return uid, runtime.call('drawing.element', {'uid': uid})
+
+
+SOURCES = ('element_grid', 'element_transformer', 'element_transformer3w', 'element_generator')
+
+
+@pytest.mark.parametrize('code', SOURCES)
+def test_a_new_source_offers_its_own_earth_networks(runtime, code):
+    """Every selected value of a new source is in its selection list, and the
+    earths made for it are all in use"""
+    uid, element = _source_fields(runtime, code)
+    chosen = set()
+    for field in element['field_schema']:
+        if field['code'].startswith(('neutral_network', 'body_network', 'return_network')):
+            value = element['fields'][field['code']]
+            assert value in [option['value'] for option in field['selection_list']], field['code']
+            chosen.add(value)
+        elif field['code'].startswith(('earthing_system', 'neutral_earthing')):
+            assert element['fields'][field['code']] in field['selection_list']
+    networks = {option['value'] for field in element['field_schema'] if field['code'].startswith('neutral_network')
+                for option in field['selection_list']} - {''}
+    assert networks == chosen - {''}
+
+
+def test_a_pasted_source_offers_its_own_earth_networks(runtime):
+    uid, _ = _source_fields(runtime, 'element_transformer')
+    text = runtime.call('drawing.copy', {'uids': [uid]})['text']
+    copy_uid = runtime.call('drawing.paste', {'sheet': first_sheet(runtime), 'text': text, 'x': 1600,
+                                              'y': 400})['value']['uids'][0]
+    element = runtime.call('drawing.element', {'uid': copy_uid})
+    field = next(f for f in element['field_schema'] if f['code'] == 'body_network')
+    assert element['fields']['body_network'] in [option['value'] for option in field['selection_list']]
+
+
+@pytest.mark.parametrize('code', SOURCES)
+def test_a_new_source_has_the_neutral_of_its_earthing_system(runtime, code):
+    """A new source on *Default* starts with the neutral earthing that the
+    project default needs, as if the system had been selected on it (ADR 0047
+    section 4a). It is one undo entry."""
+    def neutrals(**params):
+        fields = _source_fields(runtime, code, **params)[1]['fields']
+        return {value for name, value in fields.items() if name.startswith('neutral_earthing')}
+
+    for system, neutral in (('TN-S', 'Solid'), ('TT', 'Solid'), ('IT', 'Isolated')):
+        runtime.call('project.set_settings', {'values': {'Earthing': {'default_earthing_system': system}}})
+        before = runtime.call('history.state')['undo_count']
+        assert neutrals() == {neutral}
+        state = runtime.call('history.state')
+        assert state['undo_count'] == before + 1
+    # A neutral earthing given with the insert is kept
+    if code == 'element_transformer':
+        assert neutrals(fields={'neutral_earthing': 'Impedance'}) == {'Impedance'}
+        assert neutrals(fields={'neutral_earthing': 'Solid'}) == {'Solid'}
+
+
 def test_cable_parameters_follow_field_changes(runtime):
     """E13, E14: IEC and custom-geometry cable parameters are recalculated by
     the element on every field change, as in the legacy pane"""

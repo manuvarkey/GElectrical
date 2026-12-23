@@ -361,7 +361,8 @@ def _place_floating(drawing_model, x, y, orientation, attachment_port):
 
 @command('drawing.insert')
 def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fields=None):
-    """Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid"""
+    """Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid.
+    A source starts with the neutral earthing its earthing system needs, unless ``fields`` gives one"""
     page, drawing_model = _drawing(ctx, sheet)
     require_str(code, 'code', allow_empty=False, max_length=100)
     if code not in drawing_model.element_models or code in constants.DISPLAY_ELEMENT_CODES:
@@ -380,6 +381,11 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
         _place_floating(drawing_model, x, y, orientation, attachment_port)
     finally:
         drawing_model.reset_floating_model()
+    # The preset of the earthing system the element starts with (*Default*: the
+    # project default), as when it is selected later (ADR 0047 section 4a)
+    placed = drawing_model.elements[-1]
+    for suffix in _earthing_systems(placed):
+        ctx.project.apply_earthing_preset(placed, suffix, keep=set(fields or {}))
     return {'uids': _new_uids(ctx.project, drawing_model, count)}
 
 
