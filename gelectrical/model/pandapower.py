@@ -32,7 +32,6 @@ import cmath
 import numpy as np
 import pandas as pd
 import pandapower as pp
-import pandapower.plotting as pplot
 import pandapower.control as control
 import pandapower.timeseries as timeseries
 import pandapower.shortcircuit as sc
@@ -1989,9 +1988,6 @@ class PandaPowerModel:
         log.info('PandaPowerModel - update_results - results updated')
 
     # Export/Import functions
-
-    def export_html_report(self, filename):
-        pplot.to_html(self.power_model, filename)
 
     def export_json(self, filename):
         pp.to_json(self.power_model, filename)

@@ -629,7 +629,7 @@
  },
  {
   "name": "export",
-  "description": "Write report (folder), drawing_pdf, network_json, network_html or protection_settings (uids) to an absolute path; existing files need overwrite.",
+  "description": "Write report (folder), drawing_pdf, network_json, network_html, earth_html, protection_settings (uids) to absolute path; existing files need overwrite.",
   "inputSchema": {
    "type": "object",
    "additionalProperties": false,
@@ -640,6 +640,7 @@
       "drawing_pdf",
       "network_json",
       "network_html",
+      "earth_html",
       "protection_settings"
      ]
     },

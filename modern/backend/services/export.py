@@ -2,7 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Exports (jobs; they never change project state): drawing PDF, project
-report (HTML + PDF), pandapower JSON and HTML, element graph, graph view PDF.
+report (HTML + PDF), pandapower JSON, power and earth network graphs, element
+graph, graph view PDF.
 
 Analysis-based exports use the stored analysis copy and require results of
 the current revision. The drawing PDF uses the analysis copy when its results
@@ -124,8 +125,15 @@ def network_json(ctx, path):
 
 @session_method('export.network_html')
 def network_html(ctx, path):
-    """Export the pandapower HTML report (job)"""
+    """Export the graph of the pandapower network with its tables as HTML (job)"""
     return _analysis_job(ctx, 'network_html', _output_path(path, '.html'), reports.export_html_report)
+
+
+@session_method('export.earth_html')
+def earth_html(ctx, path):
+    """Export the graph of the earth network (protective conductors, neutral
+    points, earth networks and their impedances) as HTML (job)"""
+    return _analysis_job(ctx, 'earth_html', _output_path(path, '.html'), reports.export_earth_network)
 
 
 @session_method('export.element_graph')

@@ -37,7 +37,8 @@ REPORTS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n,
 DRAWINGS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n, 'drawing_0.png')))
 # The baseline file-settings mode: the project's power flow method, every calculation on
 FILE_MODE = {'diagnostics': True, 'powerflow': True, 'sc_sym': True, 'sc_gf': True}
-LEGACY_EXPORT_FILES = {'network.html', 'graph.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
+# The files of the legacy dialog, and the earth network graph (ADR 0067)
+LEGACY_EXPORT_FILES = {'network.html', 'earth_network.html', 'graph.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
                        'drawing.pdf'}
 
 

@@ -22,7 +22,7 @@
 #
 
 """Report and drawing exports of a project (moved from ``ProjectModel``, M2
-step 9): pandapower HTML/JSON, element graph, report HTML/PDF (the
+step 9): power and earth network graphs, pandapower JSON, element graph, report HTML/PDF (the
 :mod:`gelectrical.reports.document` package, ADR 0031) and drawing PDF
 (Cairo). No GTK imports."""
 
@@ -31,6 +31,7 @@ import cairo
 
 # local files import
 from ..core import constants, fonts, style
+from . import networkgraphs
 from .pdf import render_report_pdf
 # Report rendering lives in the report package (ADR 0031); the helpers stay
 # importable from here
@@ -40,8 +41,19 @@ from .document import export_report, report_environment, report_url_fetcher
 log = logging.getLogger(__name__)
 
 
+def _write_page(text, filename):
+    with open(filename, 'w', encoding='utf-8') as file:
+        file.write(text)
+
 def export_html_report(project, filename, call_at_exit=None):
-    project.powermodel.export_html_report(filename)
+    """Graph of the pandapower network with its tables (ADR 0067)"""
+    _write_page(networkgraphs.power_page(project), filename)
+    if call_at_exit:
+        call_at_exit()
+
+def export_earth_network(project, filename, call_at_exit=None):
+    """Graph of the earth network with its impedances (ADR 0067)"""
+    _write_page(networkgraphs.earth_page(project), filename)
     if call_at_exit:
         call_at_exit()
 

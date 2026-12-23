@@ -981,6 +981,7 @@ EXPORTS = {
     'drawing_pdf': ('export.drawing_pdf', '.pdf'),
     'network_json': ('export.network_json', '.json'),
     'network_html': ('export.network_html', '.html'),
+    'earth_html': ('export.earth_html', '.html'),
     'protection_settings': ('protection.export_settings', '.xlsx'),
 }
 REPORT_FILES = ('report.html', 'report.css', 'report.pdf')
@@ -1010,8 +1011,8 @@ def _start_export(owner, args):
     return owner.call(method, {'path': path})
 
 
-@tool('export', 'Write report (folder), drawing_pdf, network_json, network_html or protection_settings (uids) '
-                'to an absolute path; existing files need overwrite.',
+@tool('export', 'Write report (folder), drawing_pdf, network_json, network_html, earth_html, protection_settings '
+                '(uids) to absolute path; existing files need overwrite.',
       {'kind': enum(*EXPORTS), 'path': S, 'overwrite': B, 'with_results': B, 'uids': UIDS, 'wait': {'type': 'number'}},
       ('kind', 'path'), write=True, kind='async')
 async def export(server, args):
