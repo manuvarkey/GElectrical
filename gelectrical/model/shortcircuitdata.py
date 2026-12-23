@@ -182,7 +182,7 @@ def chart_voltage_range(un_kv):
     return float(un_kv), float(un_kv)
 
 
-def _covers_rating(chart, in_a):
+def covers_rating(chart, in_a):
     return any(abs(rating - in_a) <= MATCH_TOLERANCE*max(1, in_a) for rating in chart.get('in_a') or [])
 
 
@@ -194,7 +194,7 @@ def select_chart(charts, in_a, un_kv):
     Order (ADR 0059 §2): a chart covering the voltage; else the next higher
     voltage (let-through rises with voltage, so the result stays on the safe
     side); else a lower voltage within 5 %, marked in the results."""
-    candidates = [chart for chart in charts if isinstance(chart, dict) and _covers_rating(chart, in_a)]
+    candidates = [chart for chart in charts if isinstance(chart, dict) and covers_rating(chart, in_a)]
     if not candidates:
         return None, None
     if not un_kv or un_kv <= 0:
@@ -315,7 +315,7 @@ def _annex_c(ips_ka, ic_ka, omega):
     return ts, i2t
 
 
-def derived_prearc_i2t(points, frequency_hz=50):
+def derived_prearc_i2t(points, frequency_hz):
     """Minimum pre-arcing I²t (A²s) of a fuse from its cut-off chart
     ``points`` (``[[prospective kA rms, cut-off kA], ...]``), or None.
 
@@ -540,9 +540,9 @@ def let_through_block(element):
     return block
 
 
-def device_sc_data(element, un_kv, frequency_hz=50):
+def device_sc_data(element, un_kv, frequency_hz):
     """``ShortCircuitData`` of a protection element at the system voltage
-    ``un_kv`` (kV), or None without data"""
+    ``un_kv`` (kV) and the grid frequency, or None without data"""
     block = let_through_block(element)
     if block is None:
         return None

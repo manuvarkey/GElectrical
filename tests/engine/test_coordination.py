@@ -54,7 +54,7 @@ def test_sheet_dataset(project):
 
 
 def test_without_elements_shows_nothing():
-    assert coordination.coordination_dataset([], 5) == {}
+    assert coordination.coordination_dataset([], 5, 50) == {}
 
 
 def test_chart_fixtures_up_to_date():

@@ -83,8 +83,11 @@ class AnalysisContext:
         if node_results is None:
             node_results = _shown_node_results(network)
         self.fault_zones = FaultZones(network, node_results, earthing)
-        self.let_through = LetThrough(network, node_results)
-        self.selectivity = Selectivity(network, node_results, earthing.frequency_hz if earthing is not None else 50)
+        # The earthing model holds the grid frequency of the project. Only tests
+        # make a context without one; they use 50 Hz.
+        frequency_hz = earthing.frequency_hz if earthing is not None else 50
+        self.let_through = LetThrough(network, node_results, frequency_hz)
+        self.selectivity = Selectivity(network, node_results, frequency_hz)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
 
     @classmethod

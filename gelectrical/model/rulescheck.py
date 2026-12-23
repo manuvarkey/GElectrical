@@ -367,7 +367,7 @@ ELECTRICAL_RULES = (
     # onto a return conductor connected at the source end only, where it is
     # lower (ADR 0046). If a transformer lies between the device and the
     # circuit, the fault current is converted to what flows at the device. Both
-    # currents come from Disconnection.trip_check: trip_a trips the device
+    # currents come from Disconnection.trip_values: trip_a trips the device
     # within the limit, fault_a is the fault current at the device.
     Rule('P-01', DISC_LINE, _DISCONNECTION_CLAUSE, constants.LINE_ELEMENT_CODES,
          when='not g.second_fault',

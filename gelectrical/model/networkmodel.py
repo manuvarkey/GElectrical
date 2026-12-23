@@ -396,14 +396,6 @@ class NetworkModel:
                 results.append((gnodes[2], ekey, '_lv'))
         return results
 
-    def earth_model(self, default_system='TN-S'):
-        """Earth networks and the earthing connections to them, from the
-        project's network list and the element fields
-        (:func:`earthnetworks.build_earth_model`, ADR 0047).
-        ``default_system`` replaces *Default* on grids."""
-        from .earthnetworks import build_earth_model
-        return build_earth_model(self, default_system)
-
     # Export results routines
 
     def export_element_graph_html(self, filename):

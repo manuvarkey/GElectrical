@@ -664,7 +664,7 @@ def test_project_earth_links_join_zones_and_networks():
     ra = net.base_elements[('0', 'b2')].fields['earth_network']['value']
     rung = earthnetworks.add_network(networks, 'Rung', 20)
     net.project.earth_links = {'L1': earthnetworks.link_record(ra, rung, 2, 0)}
-    model = returnpath.analysis_earth_model(net)
+    model = returnpath.analysis_earth_model(net, 'TN-S')
     assert rung in model.networks and [(l.a, l.b, l.z) for l in model.links] == [(ra, rung, 2)]
     r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(1/(1/10 + 1/22))

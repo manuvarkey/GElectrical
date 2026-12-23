@@ -257,7 +257,7 @@ class HvFaultStudy:
 
     @functools.cached_property
     def _electrodes(self):
-        return electrode_entries(self.network)
+        return electrode_entries(self.earthing.return_path.earth_model)
 
     # Step 3: the LV nodes (Uf, U1 and U2)
 

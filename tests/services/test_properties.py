@@ -461,6 +461,19 @@ def test_curve_field_shows_the_let_through_data(runtime, tmp_path):
     assert view['graphs']['energy']['axes']['y']['unit'] == 'A²s'
 
 
+def test_curve_field_uses_the_grid_frequency_of_the_project(runtime, monkeypatch):
+    # A pre-arcing I2t derived from a cut-off chart depends on it (backlog C74)
+    from modern.backend.services import protection
+    seen = []
+    monkeypatch.setattr(protection, 'let_through_view', lambda element, un_kv, hz: seen.append(hz))
+    runtime.call('project.open', {'path': MULTISHEET})
+    uid = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    for hz in (50, 60):
+        runtime.call('project.set_settings', {'values': {'Simulation': {'grid_frequency': hz}}})
+        runtime.call('protection.curve_field', {'uid': uid, 'curve': 'pcurve_l'})
+    assert seen == [50, 60]
+
+
 # -- A10-A12: settings ------------------------------------------------------------------------
 
 def test_project_settings_pages_and_one_entry(runtime):

@@ -56,8 +56,6 @@ BASIS_GRID = 'Grid substation earth'       # grid fault place: into the return l
 WORKED_TN = 'TN'
 WORKED_TT = 'TT'
 
-TRANSFORMER_CODES = ('element_transformer', 'element_transformer3w')
-
 
 class ReturnPathModel:
     """The return path model of one network, for one analysis.
@@ -436,7 +434,7 @@ class ReturnPathModel:
         for ekey in sorted(network.base_elements):
             element = network.base_elements[ekey]
             nodes = network.element_nodes(ekey)
-            if element.code not in TRANSFORMER_CODES or ekey not in in_service or not nodes:
+            if element.code not in constants.TRAFO_ELEMENT_CODES or ekey not in in_service or not nodes:
                 continue
             hv = nodes[0]
             groups = uncoupled.get(zone_of.get(hv))

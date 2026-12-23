@@ -588,11 +588,11 @@ def pe_network_of(element, suffix, networks, default_system):
     return _network_value(element, 'body_network' + suffix, networks)
 
 
-def build_earth_model(network, default_system='TN-S'):
+def build_earth_model(network, default_system):
     """:class:`EarthModel` of a :class:`NetworkModel` from the project's
     network list and the element connections (see the module docstring).
-    ``default_system`` replaces *Default* on grids. Elements in or out of
-    service are all included (see :meth:`EarthModel.in_service_view`)."""
+    ``default_system`` (the project setting) replaces *Default* on the
+    sources. Elements in or out of service are all included (see :meth:`EarthModel.in_service_view`)."""
     model = EarthModel()
     elements = network.base_elements
     listed = getattr(network.project, 'earth_networks', None) or {}
@@ -686,15 +686,18 @@ def linked(element, suffix=''):
     return bool(neutral) and neutral == fields.get('body_network' + suffix, {}).get('value')
 
 
-def electrode_entries(network):
+def electrode_entries(earth_model):
     """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
     (a resistance, not an ideal earth) at each node: busbar electrodes,
     source neutral earths RE or RB, and the substation earth RE of a
     transformer at its HV node. Each element counts once per earth network
-    it is on at the node (:meth:`EarthModel.entries`, ADR 0047); elements
-    out of service are left out."""
+    it is on at the node (:meth:`EarthModel.entries`, ADR 0047).
+
+    ``earth_model`` is the one of the analysis
+    (:attr:`ReturnPathModel.earth_model`): it has the elements in service
+    only, and the project's default earthing system on the sources."""
     results = dict()
-    for gnode, entries in network.earth_model().in_service_view(network.in_service_keys()).entries().items():
+    for gnode, entries in earth_model.entries().items():
         for ekey, r in entries:
             if r:
                 results.setdefault(gnode, []).append(ekey)

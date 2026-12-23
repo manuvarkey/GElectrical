@@ -249,11 +249,12 @@ def curve_field(ctx, uid, curve):
     value = field['value']
     parameters = get_fields_from_params(value['parameters']) if isinstance(value, dict) and \
         value.get('parameters') else {}
-    # Short-circuit data of the line protection curve (ADR 0059), at the
-    # system voltage of the last analysis when there is one
+    # Short-circuit data of the line protection curve (ADR 0059), at the grid
+    # frequency and the system voltage of the last analysis when there is one
     let_through = None
     if curve == 'pcurve_l':
-        let_through = let_through_view(element, element_voltage(element) or None)
+        frequency_hz = ctx.project.get_project_fields(page='Simulation')['grid_frequency']['value']
+        let_through = let_through_view(element, element_voltage(element) or None, frequency_hz)
     return json_safe({'uid': uid, 'curve': curve, 'caption': field['caption'], 'value': value,
                       'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)},
                       'loadable': bool(field.get('status_enable', True)) and not field.get('status_inactivate', False),

@@ -42,7 +42,7 @@ def test_open_device_is_a_bond_between_two_zones():
     dead = next(zone for zone in zones if 6 in zone.nodes)
     assert supplied is not dead and not dead.sources
     assert (4, 5, k['Q2']) in supplied.bonds and (4, 5, k['Q2']) in dead.bonds
-    groups = returnpath.zone_groups(returnpath.analysis_earth_model(net.model), zones)
+    groups = returnpath.zone_groups(returnpath.analysis_earth_model(net.model, 'TN-S'), zones)
     assert zones.index(dead) in groups[zones.index(supplied)]
 
 

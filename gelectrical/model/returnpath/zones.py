@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
 from .sections import BOND_SECTION, COUPLED, EARTH, line_section
-from .solver import ZoneEarth, ZoneModel, _network_key
+from .solver import ZoneEarth, ZoneModel, network_key
 
 
 # Zones of the network
@@ -112,7 +112,7 @@ def earth_zones(network, zone_nodes):
 
 # Earth networks of the analysis (ADR 0047)
 
-def analysis_earth_model(network, default_system='TN-S'):
+def analysis_earth_model(network, default_system):
     """:class:`EarthModel` of a network as the analysis sees it (elements
     not in service drop out, see :meth:`EarthModel.in_service_view`).
     ``default_system`` replaces *Default* on the sources."""
@@ -286,10 +286,10 @@ class ZoneSet:
             parts.union(a, b)
         for node, uid in body + list(zone_body):
             if not model.networks[uid].ideal:
-                parts.union(node, _network_key(uid))
+                parts.union(node, network_key(uid))
         for link in model.links:
             if not (model.networks[link.a].ideal or model.networks[link.b].ideal):
-                parts.union(_network_key(link.a), _network_key(link.b))
+                parts.union(network_key(link.a), network_key(link.b))
         roots = {parts[node] for node in zone_nodes if node in parts.parents}
         keep = frozenset(node for node in member_nodes if node in parts.parents and parts[node] in roots)
         if not keep:

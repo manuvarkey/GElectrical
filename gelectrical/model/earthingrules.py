@@ -195,8 +195,9 @@ RULES = (
          check='False', level=WARNING),
     # Earthing inputs (ADR 0043). E-19 (a warning, ADR 0066): an element with an
     # electrode entry shares its node, and the nodes joined to it by switching
-    # devices, with no electrode on another earth network. E-20: the neutral earthing of each
-    # source winding suits its system. E-21: a PEN line ends in TN-C or TN-C-S.
+    # devices, with no electrode on another earth network. E-20: the neutral
+    # earthing of each source winding suits its system. E-21: a PEN line ends in
+    # TN-C or TN-C-S.
     Rule('E-19', E19, None, ('element_busbar', *SOURCE_CODES), when='g.electrode_entries is not None',
          inputs={'networks': Each(SELF, 'g.electrode_entries')},
          check='networks <= 1', level=WARNING),
@@ -323,13 +324,13 @@ class RuleData:
     def electrode_entries(self):
         """``{gnode: [ekey, ...]}``: the elements with an electrode entry at
         each node, one item per entry (E-19)"""
-        return electrode_entries(self.network)
+        return electrode_entries(self.earthing.return_path.earth_model)
 
     @functools.cached_property
     def electrode_networks(self):
         """``{gnode: {network uid}}``: the earth networks with a resistance
         (not ideal) that elements in service connect at each node (E-19)"""
-        model = self.network.earth_model().in_service_view(self.network.in_service_keys())
+        model = self.earthing.return_path.earth_model
         results = dict()
         for c in model.connections:
             if model.resistance(c.network):
