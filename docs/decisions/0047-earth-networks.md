@@ -147,6 +147,17 @@ stay until the user selects a system again, which applies the preset
 again (undoable). The exact preset table is settled and tested case by
 case in phase 2 (settled table: "Phase 2 implementation", 2b).
 
+*Current, 2026-12-23:* a newly inserted element gets the preset of the system it
+starts with. A source starts on *Default*, so with IT as the project default its
+neutral starts *Isolated*. A value given with the insert is kept. Changing the
+project default later does not change the elements already drawn; rule E-20
+lists the sources that do not match.
+
+A new three-winding transformer has one ideal RE for both secondary windings,
+as its tank and neutrals stand on one substation earth (owner, 2026-12-23).
+Before, it had one RE for each winding, which existing files keep. Its HV node
+still has no earth connection (C07).
+
 ### 5. What becomes simpler
 
 | Today | With earth networks |
@@ -366,9 +377,8 @@ two elements share a node pair.
 - `gelectrical/model/earthnetworks.py` (headless): `EarthNetwork` (uid,
   name, `r_earth`, basis, notes), `EarthConnection` (network, kind
   *neutral* or *body*, node, element, winding suffix) and `EarthModel`.
-  `build_earth_model(network, default_system)` (also
-  `NetworkModel.earth_model()`) turns the existing inputs into networks by
-  the table of section 8, with one difference kept from the old model:
+  `build_earth_model(network, default_system)` turns the existing inputs
+  into networks by the table of section 8, with one difference kept from the old model:
   *Separate* in TN puts the LV protective conductors on RB (the PE
   starts at the neutral); RE holds the tank and the HV earth only. This is
   the section 8 migration as corrected on 2026-12-11 (owner approval):

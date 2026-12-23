@@ -80,6 +80,7 @@ class NoLoadEnd(FailsRule):
     fed from both ends. This is not missing data, and it fails the rule as
     before, like a rule input that finds no element."""
 
+
 # The elements that one input of a rule runs over (ADR 0065 P5)
 SELF = 'self'                        # the element being checked
 UPSTREAM = 'upstream'                # the nearest elements above with one of ``codes``
@@ -97,8 +98,9 @@ class Each:
 
     ``values`` is one expression, or ``{name: expression}``. With one
     expression the check reads the value under the name of the input. With
-    several, it reads ``<input>.<name>``; if any of them cannot be read
-    (missing data), the whole input is None, so a check that uses it fails.
+    several, it reads ``<input>.<name>``; if any of them cannot be read, the
+    whole input is missing, and a check that uses it is *Not checked* (it
+    fails for a :class:`FailsRule` reason, ADR 0065 D3).
 
     The value expressions read ``e``, the element the input runs over, and
     ``sr``, ``ss``, ``g`` and ``p`` of the element being checked. For the

@@ -58,12 +58,14 @@ from .topology import CLEARING
 class LetThrough:
     """Let-through values of the lines of a network.
 
-    ``node_results`` is ``{gnode: result fields}`` of the analysis. Each value
-    is calculated when it is first asked for, and then kept."""
+    ``node_results`` is ``{gnode: result fields}`` of the analysis and
+    ``frequency_hz`` the grid frequency. Each value is calculated when it is
+    first asked for, and then kept."""
 
-    def __init__(self, network, node_results):
+    def __init__(self, network, node_results, frequency_hz):
         self.network = network
         self.node_results = node_results
+        self.frequency_hz = frequency_hz
         self._values = dict()
 
     def values(self, ekey):
@@ -109,7 +111,7 @@ class LetThrough:
         across = earth_fault_at(topology, ekey, device_key).transformed
         if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
             return None
-        sc = device_sc_data(device, vn_device)
+        sc = device_sc_data(device, vn_device, self.frequency_hz)
         model = getattr(device, 'line_protection_model', None)
         if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
             return None

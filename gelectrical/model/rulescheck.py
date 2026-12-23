@@ -367,7 +367,7 @@ ELECTRICAL_RULES = (
     # onto a return conductor connected at the source end only, where it is
     # lower (ADR 0046). If a transformer lies between the device and the
     # circuit, the fault current is converted to what flows at the device. Both
-    # currents come from Disconnection.trip_check: trip_a trips the device
+    # currents come from Disconnection.trip_values: trip_a trips the device
     # within the limit, fault_a is the fault current at the device.
     Rule('P-01', DISC_LINE, _DISCONNECTION_CLAUSE, constants.LINE_ELEMENT_CODES,
          when='not g.second_fault',
@@ -378,7 +378,7 @@ ELECTRICAL_RULES = (
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a'),
     # P-03: breaking capacity against the largest fault on the load side
-    Rule('P-03', 'Breaker short circuit current < Fault level', _IEC_43 + '434.5.1',
+    Rule('P-03', 'Device breaking capacity > Maximum fault current', _IEC_43 + '434.5.1',
          constants.PROTECTION_ELEMENT_CODES,
          inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
                  'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')},

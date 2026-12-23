@@ -9,3 +9,7 @@ Wording-only baseline updates made with `tools/baseline/accept_wording.py` (regr
 ## 2026-12-23: ADR 0066: L-G return path reads 'Grid substation earth' in the report text (no number moved)
 
 4 files in 4 projects: cov_advanced, edge__many_sheets, edge__unconnected, sample__voltage_test
+
+## 2026-12-23: P-03 caption: device breaking capacity > maximum fault current (it said the opposite of the check)
+
+54 files in 10 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_multisheet, cov_radial_lv, cov_static_generation, sample__sample

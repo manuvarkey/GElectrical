@@ -120,7 +120,7 @@
   ],
   [
    {
-    "message": "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q0",
+    "message": "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nElements: Q0",
     "type": "warning"
    },
    [
@@ -625,7 +625,7 @@
    ]
   ],
   [
-   "P-03 Breaker short circuit current < Fault level\nStandard: IEC 60364-4-43 434.5.1\nElements: Q2, Q1, Q11, Q22, Q13, Q23, Q12",
+   "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nElements: Q2, Q1, Q11, Q22, Q13, Q23, Q12",
    [
     [
      "element",

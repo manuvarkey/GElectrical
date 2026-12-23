@@ -139,7 +139,7 @@ class ZoneEarth:
         return ('r', node) if node in self.nodes else ('a', node)
 
 
-def _network_key(uid):
+def network_key(uid):
     """Layer key of an earth network"""
     return ('n', uid)
 
@@ -270,7 +270,7 @@ class ZoneModel:
         self.conductors = [(layers[('r', u)], layers[('r', w)], sec.z_ss)
                            for u, w, sec in sections if sec.kind == COUPLED]
         self.conductors += [(layers[earth.key(a)], layers[earth.key(b)], z) for a, b, z in earth.branches]
-        self.conductors += [(layers[_network_key(a)], layers[_network_key(b)], z) for a, b, z in earth.links]
+        self.conductors += [(layers[network_key(a)], layers[network_key(b)], z) for a, b, z in earth.links]
 
         # Step 4: the return parts that these conductors join, and those of them
         # that reach an earth network
@@ -298,11 +298,11 @@ class ZoneModel:
         for a, b in earth.joins:
             layers.union(earth.key(a), earth.key(b))
         for uid in earth.networks:
-            layers[_network_key(uid)]
+            layers[network_key(uid)]
         for node, uid in earth.body:
-            layers.union(earth.key(node), _network_key(uid))
+            layers.union(earth.key(node), network_key(uid))
         for node, uid in earth.neutral:
-            layers.union(('p', node), _network_key(uid))
+            layers.union(('p', node), network_key(uid))
         for a, b in self.phase_joins:
             layers.union(('p', a), ('p', b))
         return layers
@@ -313,7 +313,7 @@ class ZoneModel:
         ground = set()
         shunts = {}
         for uid, r in self.earth.networks.items():
-            rep = self.layers[_network_key(uid)]
+            rep = self.layers[network_key(uid)]
             if r:
                 shunts[rep] = shunts.get(rep, 0) + 1/r
             else:
@@ -443,7 +443,7 @@ class ZoneModel:
         # Every merged layer node gets an equation, except those tied to earth
         keys = [key for node in nodes for key in (('p', node), ('r', node))]
         keys += [earth.key(node) for node in earth.attached]
-        keys += [_network_key(uid) for uid in earth.networks]
+        keys += [network_key(uid) for uid in earth.networks]
         # (groups in the order of their first key, so the equations come in the
         # same order whichever member represents a group)
         reps = list(dict.fromkeys(layers[key] for key in keys))
@@ -462,7 +462,7 @@ class ZoneModel:
                 if ra != rb:
                     equations.add_branch(ra, rb, z)
             for a, b, z in earth.links:
-                ra, rb = layers[_network_key(a)], layers[_network_key(b)]
+                ra, rb = layers[network_key(a)], layers[network_key(b)]
                 if ra != rb:
                     equations.add_branch(ra, rb, z)
         except np.linalg.LinAlgError:  # a section matrix cannot be inverted
@@ -510,7 +510,7 @@ class ZoneModel:
         # Step 1: the merged nodes of the return layer, in a fixed order
         earth, layers, ground = self.earth, self.layers, self.ground
         keys = [('r', node) for node in self.nodes] + [earth.key(node) for node in earth.attached]
-        keys += [_network_key(uid) for uid in earth.networks]
+        keys += [network_key(uid) for uid in earth.networks]
         reps = list(dict.fromkeys(layers[key] for key in keys))
 
         # Step 2: return conductors (self impedance Z_ss with the earth return

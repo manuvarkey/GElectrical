@@ -255,9 +255,11 @@ class ProjectModel:
         old_networks = copy.deepcopy(self.earth_networks)
         codes = earthnetworks.network_field_codes(element)
         old_values = {code: element.fields[code]['value'] for code in codes}
-        earthnetworks.assign_networks(self.earth_networks, element, self.default_earthing_system())
+        earthnetworks.assign_networks(self.earth_networks, element)
         element.clipboard_networks = None  # used once, at the paste
         self.refresh_earth_networks()
+        # The element is not on a sheet yet, so the call above does not reach it
+        earthnetworks.refresh_network_fields([element], self.earth_networks)
 
         yield "Earth networks of a placed element"
         # Undo action

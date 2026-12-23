@@ -402,6 +402,25 @@ def test_e19_flags_nodes_joined_by_a_switching_device():
     assert k['T1'] in result['fail'] and b2 in result['fail']
 
 
+@pytest.mark.parametrize('system', ['TT', 'IT', 'TN-S'])
+def test_e19_reads_default_as_the_project_default_system(system):
+    """A source on *Default* gives the same result as one set to the default
+    system of the project (backlog C75). T1 has separate earths: RB for the
+    neutral and RE. In TT and IT the LV protective conductors are on RE, so
+    two networks meet at the LV node; in TN they start at the neutral on RB."""
+    def result(own, **settings):
+        net, k = radial(trafo_system=own)
+        trafo = net.model.base_elements[k['T1']]
+        set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, neutral_body=constants.NEUTRAL_BODY_SEPARATE,
+               rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+        e19 = rules(net, net.build(**settings))[er.E19]
+        return {name: ekeys for name, ekeys in e19.items() if name != 'level'}, k['T1']
+
+    default, t1 = result('Default', default_earthing_system=system)
+    assert default == result(system)[0]
+    assert t1 in default['pass' if system == 'TN-S' else 'fail']
+
+
 @pytest.mark.parametrize('system, neutral, ok', [('IT', 'Isolated', True), ('IT', 'Impedance', True),
                                                  ('IT', 'Solid', False), ('TT', 'Isolated', False),
                                                  ('TN-S', 'Solid', True), ('TN-C', 'Impedance', True)])
@@ -433,7 +452,7 @@ def test_e21_pen_line_feeds_tn_c():
 def test_transformer_earth_networks_from_the_inputs():
     """ADR 0047: the earth networks of the version 1 inputs RE, RB, Linked /
     Separate and the earthing system"""
-    from gelectrical.model.earthnetworks import BODY, NEUTRAL
+    from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model
     net, k = radial(trafo_system='TN-S')
     t1 = k['T1']
     trafo = net.model.base_elements[t1]
@@ -441,7 +460,7 @@ def test_transformer_earth_networks_from_the_inputs():
     net.build()
 
     def points(node):
-        model = net.model.earth_model()
+        model = build_earth_model(net.model, 'TN-S')
         return {(c.kind, c.network, model.resistance(c.network)) for c in model.at_node(node) if c.ekey == t1}
 
     re = trafo.fields['body_network']['value']
@@ -459,7 +478,7 @@ def test_transformer_earth_networks_from_the_inputs():
     set_v1(net, trafo)
     re, rb = trafo.fields['body_network']['value'], trafo.fields['neutral_network']['value']
     assert points(2) == {(NEUTRAL, rb, 5), (BODY, re, 2)}
-    assert net.model.earth_model().entries()[2] == [(t1, 5), (t1, 2)]
+    assert build_earth_model(net.model, 'TN-S').entries()[2] == [(t1, 5), (t1, 2)]
     # Isolated: no neutral earth, the bodies are on RE
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     assert points(2) == {(BODY, re, 2)}
@@ -602,6 +621,37 @@ def _placed(code, **values):
     element = new(code, ref='T1', **values)
     earthnetworks.assign_networks(networks, element)
     return networks, element
+
+
+WINDING_EARTHS = ('neutral_network_mv', 'body_network_mv', 'neutral_network_lv', 'body_network_lv')
+
+
+def test_a_new_three_winding_transformer_has_one_common_earth():
+    """Tank and both secondary neutrals stand on one substation earth"""
+    networks, trafo = _placed('element_transformer3w')
+    assert [record['name'] for record in networks.values()] == ['RE T1']
+    assert {trafo.fields[code]['value'] for code in WINDING_EARTHS} == set(networks)
+    # A copy has one common earth of its own, with the same resistance
+    uid = next(iter(networks))
+    networks[uid]['r_earth'] = 2.0
+    copied = new('element_transformer3w', ref='T2')
+    for code in WINDING_EARTHS:
+        copied.fields[code]['value'] = uid
+    copied.clipboard_networks = {uid: networks[uid]}
+    earthnetworks.assign_networks(networks, copied)
+    (copy_uid,) = {copied.fields[code]['value'] for code in WINDING_EARTHS}
+    assert copy_uid != uid and networks[copy_uid]['r_earth'] == 2.0
+    assert [record['name'] for record in networks.values()] == ['RE T1', 'RE T2']
+
+
+def test_a_winding_with_a_chosen_earth_keeps_it():
+    networks = {}
+    own = earthnetworks.add_network(networks, 'RE MV yard', 3)
+    trafo = new('element_transformer3w', ref='T1')
+    trafo.fields['neutral_network_mv']['value'] = trafo.fields['body_network_mv']['value'] = own
+    earthnetworks.assign_networks(networks, trafo)
+    assert trafo.fields['body_network_mv']['value'] == own
+    assert networks[trafo.fields['body_network_lv']['value']]['name'] == 'RE T1'
 
 
 def test_protective_conductors_follow_the_earthing_system():

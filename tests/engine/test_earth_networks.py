@@ -5,7 +5,7 @@ import pytest
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import returnpath
-from gelectrical.model.earthnetworks import BODY, NEUTRAL
+from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model, electrode_entries
 from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, ZoneModel, node_earths, zone_earth
 
 from gelectrical.model import earthingrules as er
@@ -37,7 +37,7 @@ def _uid(model, name):
 def test_networks_of_a_radial_network():
     net, k = _with_re()
     net.build(r_grid={2: 10})
-    model = net.model.earth_model()
+    model = build_earth_model(net.model, 'TN-S')
     g1 = k['G1']
     re_t1, ra_b1 = _uid(model, 'RE T1'), _uid(model, 'RA B1')
     rb_g1 = _uid(model, 'RB G1')
@@ -58,7 +58,7 @@ def test_three_winding_transformer_has_one_network_per_winding():
     net.add(new('element_grid', ref='G1'), 1)
     t3 = net.add(new('element_transformer3w', ref='T3'), 1, 2, 3)
     net.build()
-    model = net.model.earth_model()
+    model = build_earth_model(net.model, 'TN-S')
     nodes = {uid: {c.gnode for c in model.members(uid)} for uid in model.networks
              if any(c.ekey == t3 for c in model.members(uid))}
     # No RE at the HV node (C07); the MV and LV windings are apart
@@ -71,7 +71,7 @@ def test_three_winding_transformer_has_one_network_per_winding():
 def test_shared_re_joins_the_hv_and_lv_zones():
     net, k = _with_re()
     net.build()
-    model = returnpath.analysis_earth_model(net.model)
+    model = returnpath.analysis_earth_model(net.model, 'TN-S')
     zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
     groups = returnpath.zone_groups(model, zones)
     hv = next(i for i, zone in enumerate(zones) if 1 in zone.nodes)
@@ -84,7 +84,7 @@ def test_shared_re_joins_the_hv_and_lv_zones():
 def test_zones_not_joined(r_e, values):
     net, k = _with_re(r_e, **values)
     net.build()
-    model = returnpath.analysis_earth_model(net.model)
+    model = returnpath.analysis_earth_model(net.model, 'TN-S')
     zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
     groups = returnpath.zone_groups(model, zones)
     assert all(len(members) == 1 for members in groups.values())
@@ -107,7 +107,7 @@ def test_parallel_transformers_both_count():
     net, k = _parallel_transformers()
     # Both transformers are on the network graph (backlog C23)
     assert len([1 for _u, _v, d in net.model.graph.edges(data=True) if d['code'] == 'element_transformer']) == 2
-    model = returnpath.analysis_earth_model(net.model)
+    model = returnpath.analysis_earth_model(net.model, 'TN-S')
     zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
     lv = next(i for i, zone in enumerate(zones) if 2 in zone.nodes)
     assert sorted(zones[lv].sources[2]) == sorted([k['T1'], k['T2']])
@@ -133,10 +133,10 @@ def test_element_out_of_service_drops_all_its_earthing():
     gen = new('element_generator', ref='GEN1', re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
     g1 = net.add(gen, 2)
     net.build()
-    assert any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model).connections)
+    assert any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model, 'TN-S').connections)
     gen.set_text_field_value('in_service', False)
-    assert not any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model).connections)
-    assert all(g1 not in ekeys for ekeys in er.electrode_entries(net.model).values())
+    assert not any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model, 'TN-S').connections)
+    assert all(g1 not in ekeys for ekeys in electrode_entries(returnpath.analysis_earth_model(net.model, 'TN-S')).values())
     # Lines too: a cable out of service is no branch
     net.model.base_elements[k['W1']].set_text_field_value('in_service', False)
     assert all(k['W1'] not in {e for _u, _w, e in zone.branches}
@@ -147,7 +147,7 @@ def test_electrode_entries_count_each_network_once():
     net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
                       rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
     net.build()
-    entries = net.model.earth_model().entries()
+    entries = build_earth_model(net.model, 'TN-S').entries()
     assert entries[2] == [(k['T1'], 5), (k['T1'], 2)]  # RB (neutral), RE (exposed parts)
     assert entries[1] == [(k['G1'], 0), (k['T1'], 2)]
 
@@ -214,7 +214,7 @@ def test_lv_return_earth_automatic_follows_the_system():
     trafo = net.model.base_elements[k['T1']]
     assert trafo.fields['return_network']['value'] == constants.EARTH_NETWORK_NONE
     net.build()
-    model = net.model.earth_model()
+    model = build_earth_model(net.model, 'TN-S')
     re_t1 = _uid(model, 'RE T1')
     assert {(c.kind, c.gnode) for c in model.members(re_t1)} == {(BODY, 1), (BODY, 2)}
 
@@ -229,7 +229,7 @@ def test_lv_return_earth_chosen_network():
     pe = earthnetworks.add_network(net.networks, 'PE T1', 3)
     trafo.fields['return_network']['value'] = pe
     net.build()
-    model = net.model.earth_model()
+    model = build_earth_model(net.model, 'TN-S')
     assert {(c.kind, c.gnode) for c in model.members(pe)} == {(BODY, 2)}
     assert {(c.kind, c.gnode) for c in model.members(_uid(model, 'RE T1'))} == {(BODY, 1)}
     # The project list offers it, with *Automatic* for the empty value

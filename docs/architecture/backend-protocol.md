@@ -220,7 +220,7 @@ Generated from the service registry
 | `drawing.element` | query | `uid` | One element with values, field schemas and derived field state |
 | `drawing.floating_scene` | query | `sheet`, `code?`, `text?`, `orientation?`, `attachment_port?`, `fields?` | Scene of the element (``code``) or clipboard elements (``text``) about to be inserted, with the attachment port at (0, 0), as the legacy floating model (preview only; nothing changes). For ``code``, ``values`` and ``field_schema`` are the new element's fields (insert-time properties) |
 | `drawing.hit_test` | query | `sheet`, `x`, `y`, `size?` | Element and port around a drawing coordinate (selection helper) |
-| `drawing.insert` | command | `sheet`, `code`, `x`, `y`, `orientation?`, `attachment_port?`, `fields?`, `preview?`, `if_revision?` | Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid |
+| `drawing.insert` | command | `sheet`, `code`, `x`, `y`, `orientation?`, `attachment_port?`, `fields?`, `preview?`, `if_revision?` | Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid. A source starts with the neutral earthing its earthing system needs, unless ``fields`` gives one |
 | `drawing.link_references` | command | `uid`, `targets`, `copy_titles?`, `preview?`, `if_revision?` | Link a cross-reference element with reference elements on other sheets |
 | `drawing.move` | command | `uids`, `dx`, `dy`, `preview?`, `if_revision?` | Move elements by (dx, dy) in place; moving an assembly moves its children |
 | `drawing.paste` | command | `sheet`, `text`, `x`, `y`, `orientation?`, `attachment_port?`, `preview?`, `if_revision?` | Insert elements from clipboard text (validated JSON, never executed) |

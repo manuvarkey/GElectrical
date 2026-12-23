@@ -185,20 +185,21 @@ def _format_si(value, unit):
     return '{} × 10{} {}'.format(mantissa, str(int(exponent)).translate(_SUPERSCRIPT), unit)
 
 
-def let_through_items(element, voltage, scale):
+def let_through_items(element, voltage, scale, frequency_hz):
     """Items of one element on the let-through (``'energy'``) and cut-off
     peak (``'peak'``) graphs: ``{'energy': [(role, model)], 'peak': [...]}``.
 
     Values are referred to the graph voltage as the time-current graph does:
     current and peak by ``scale``, I²t by its square; titles give the values
     at the element. Nothing is drawn beyond the chart points of the data (no
-    extrapolation)."""
+    extrapolation). ``frequency_hz`` is the grid frequency: a pre-arcing I²t
+    derived from the cut-off chart depends on it."""
     from .selectivity import Device, instantaneous_pickup
     from .shortcircuitdata import device_sc_data
     out = {'energy': [], 'peak': []}
     ref = element.fields['ref']['value']
     if element.code in constants.PROTECTION_ELEMENT_CODES:
-        sc = device_sc_data(element, voltage or None)
+        sc = device_sc_data(element, voltage or None, frequency_hz)
         note = ', ' + sc.note if sc is not None and sc.note else ''
         # Step 1: let-through I²t and cut-off peak of the chart for the rating
         # (a flat energy class or fuse system limit is drawn from where it
@@ -263,8 +264,9 @@ def prospective_items():
                      'xval': xval, 'yval': yval}}
 
 
-def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=(), disc_limits=()):
+def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, result_nodes=(), disc_limits=()):
     """Coordination graphs of ``elements`` (an ordered selection).
+    ``max_disc_time`` (s) and ``frequency_hz`` are project settings.
 
     Curves are referred to the highest voltage of the selection. ``voltages``
     (one per element, 0 when unknown) replaces the voltages read from the
@@ -334,7 +336,7 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
         for role, model in node_markers(element):
             nodes.append(item(role, None, model))
         if element.code in codes:
-            extra = let_through_items(element, voltages[index], scale)
+            extra = let_through_items(element, voltages[index], scale, frequency_hz)
             energy.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model)
                           for role, model in extra['energy'])
             peak.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model)
@@ -404,9 +406,11 @@ def coordination_dataset(elements, max_disc_time, voltages=None, result_nodes=()
 
 
 def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=()):
-    """``coordination_dataset`` with the project's maximum disconnection time"""
+    """``coordination_dataset`` with the project's maximum disconnection time
+    and grid frequency"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
-    return coordination_dataset(elements, max_disc_time, voltages, result_nodes, disc_limits)
+    frequency_hz = project.get_project_fields(page='Simulation')['grid_frequency']['value']
+    return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits)
 
 
 def legacy_graph_models(graph):
@@ -426,16 +430,16 @@ def _voltage_text(un_kv):
     return '{:g} V'.format(low) if low == high else '{:g}-{:g} V'.format(low, high)
 
 
-def let_through_view(element, un_kv=None):
+def let_through_view(element, un_kv, frequency_hz):
     """Short-circuit data of an element's line protection curve for the
     curve field dialog, or None without a ``let_through`` block.
 
     Returns ``{'rows': [{'label', 'value', 'tooltip'}], 'graphs': {'energy',
     'peak'}}``: the facts of the block, the chart GElectrical uses for the
     element's rating at ``un_kv`` (the analysis voltage, None before an
-    analysis) and graphs in the coordination graph format of every chart
+    analysis) and the grid frequency, and graphs in the coordination graph format of every chart
     for the rating. A chart for another voltage is drawn but marked."""
-    from .shortcircuitdata import (PROSPECTIVE_I2T_TIME, _covers_rating, device_sc_data, let_through_block,
+    from .shortcircuitdata import (PROSPECTIVE_I2T_TIME, covers_rating, device_sc_data, let_through_block,
                                    select_chart)
     block = let_through_block(element)
     if block is None:
@@ -473,7 +477,7 @@ def let_through_view(element, un_kv=None):
                  'tooltip': 'Chart for the rated current at the system voltage: one covering the voltage, '
                             'else the next higher voltage, else a lower voltage within 5 %.'})
     # Where the I²t values used in the checks come from (after an analysis)
-    sc = device_sc_data(element, un_kv) if in_a and un_kv else None
+    sc = device_sc_data(element, un_kv, frequency_hz) if in_a and un_kv else None
     if sc is not None:
         sources = {'chart': 'Maker chart', 'class': 'Energy class limit for Icn {:g} kA'.format(sc.icn_ka or 0),
                    'operating': 'Maximum operating I²t, constant over the current-limiting range',
@@ -488,7 +492,7 @@ def let_through_view(element, un_kv=None):
                          'tooltip': 'Lowest I²t at which the fuse starts to melt, used when it is the upstream device.'})
 
     # Step 2: graphs of every chart for the rating (all charts without a rating)
-    shown = [c for c in charts if in_a and _covers_rating(c, in_a)] or ([] if in_a else charts)
+    shown = [c for c in charts if in_a and covers_rating(c, in_a)] or ([] if in_a else charts)
     energy, peak = [], []
     for c in shown:
         mark = ' (used)' if c is chart else ''

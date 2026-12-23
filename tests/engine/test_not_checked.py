@@ -17,7 +17,7 @@ from .test_network_lookup import network
 from .test_selectivity import _Node, _radial_mcbs
 
 LOADING = 'Line loading % < 100%'
-BREAKING = 'Breaker short circuit current < Fault level'
+BREAKING = 'Device breaking capacity > Maximum fault current'
 LINE_PROTECTION = 'Line protection by upstream breaker'
 THREE_PHASE = 'Three phase load connected to three phase line'
 

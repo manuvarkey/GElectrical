@@ -273,7 +273,7 @@ class Selectivity:
     pre-arcing I²t has to be calculated from the cut-off chart. Each result is
     calculated when it is first asked for, and then kept."""
 
-    def __init__(self, network, node_results, frequency_hz=50):
+    def __init__(self, network, node_results, frequency_hz):
         self.network = network
         self.node_results = node_results
         self.frequency_hz = frequency_hz

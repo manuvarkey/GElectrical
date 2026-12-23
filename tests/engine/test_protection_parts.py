@@ -28,8 +28,9 @@ ENERGY = {'in_a': [16], 'un_kv': None, 'i2t': [[1, 1e4], [10, 1e5]]}
 
 def parts(net, nodes, earthing=None, it_faults=None):
     """The questions of these tests"""
-    zones, lines = FaultZones(net.model, nodes, earthing), LetThrough(net.model, nodes)
-    pairs = Selectivity(net.model, nodes, earthing.frequency_hz if earthing is not None else 50)
+    hz = earthing.frequency_hz if earthing is not None else 50
+    zones, lines = FaultZones(net.model, nodes, earthing), LetThrough(net.model, nodes, hz)
+    pairs = Selectivity(net.model, nodes, hz)
     disconnection = Disconnection(net.model, zones, earthing, it_faults)
     return SimpleNamespace(
         ik_min=zones.ik_min, node_min_faults=zones.node_min_faults, selectivity=pairs.result, let_through=lines.values,
