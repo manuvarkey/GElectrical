@@ -8,7 +8,7 @@ import textwrap
 
 import pytest
 
-from gelectrical.core import fonts, style
+from gelectrical.core import fonts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -19,11 +19,6 @@ def test_bundled_files_and_licences_exist():
     for name in ('LICENSE-Iosevka.md', 'LICENSE-osifont-GPL-3.0.txt', 'README.md'):
         assert os.path.isfile(os.path.join(fonts.FONT_DIR, name))
     assert fonts.bundled_families() == ['osifont', 'Iosevka']
-
-
-def test_defaults_are_the_bundled_fonts():
-    assert style.SCHEM_FONT_FACE == 'osifont'
-    assert style.REPORT_FONT_FACE == 'Iosevka' and style.REPORT_GRAPH_FONT_FACE == 'Iosevka'
 
 
 def test_css_font_faces_reference_the_bundled_files():

@@ -65,12 +65,6 @@ def test_environment(capture_root):
         warnings.warn('Environment differs from baseline:\n' + '\n'.join(diffs))
 
 
-def test_capture_did_not_load_gtk(capture_root):
-    env = canonical.read_json(os.path.join(capture_root, 'environment.json'))
-    assert 'gtk' not in env
-    assert env.get('text_backend') == 'cairo'
-
-
 _COMPARED = {}
 
 

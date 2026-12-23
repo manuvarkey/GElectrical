@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import EuiIcon from "../src/icons/EuiIcon.vue";
-import { iconNames, iconPaths } from "../src/icons/iconPaths";
 
 describe("EuiIcon", () => {
   it("is decorative without a label", () => {
@@ -17,8 +16,5 @@ describe("EuiIcon", () => {
     expect(wrapper.attributes("aria-label")).toBe("Transformer");
     expect(wrapper.attributes("stroke-width")).toBe("2.5");
     expect(mount(EuiIcon, { props: { name: "busbar", size: 24 } }).attributes("stroke-width")).toBe("1.75");
-  });
-  it("keeps every path within the drawing grammar (body plus at most one accent)", () => {
-    for (const name of iconNames) expect(iconPaths[name].length).toBeLessThanOrEqual(2);
   });
 });

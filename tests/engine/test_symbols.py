@@ -16,10 +16,6 @@ PROJECTS = sorted(glob.glob(os.path.join(ROOT, 'sample_files', '**', '*.gepro'),
     sorted(glob.glob(os.path.join(ROOT, 'tests', 'projects', 'cov_*.gepro')))
 
 
-def test_default_backend_is_cairo():
-    assert text.get_text_backend().name == 'cairo'
-
-
 def test_measure_multiline_and_empty():
     w1, h1 = text.measure_text('AB', 'osifont', 7, constants.SCHEM_FONT_WEIGHT)
     w2, h2 = text.measure_text('AB\nAB', 'osifont', 7, constants.SCHEM_FONT_WEIGHT)

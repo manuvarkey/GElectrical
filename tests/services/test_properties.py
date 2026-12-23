@@ -567,15 +567,6 @@ def test_font_settings_fall_back_and_apply(tmp_path, monkeypatch):
     assert store.values['Interface']['report_font']['value'] == 'Nonexistent Font 11'   # stored value kept
 
 
-def test_settings_store_for_tests_keeps_the_style(tmp_path):
-    from gelectrical.core import style
-    from modern.backend.services.settings import SettingsStore
-    before = (style.SCHEM_FONT_FACE, style.REPORT_FONT_FACE)
-    store = SettingsStore(str(tmp_path), persist=False)
-    store.update({'Interface': {'drawing_font': 'Serif 9'}})
-    assert (style.SCHEM_FONT_FACE, style.REPORT_FONT_FACE) == before
-
-
 def test_tooltips_and_messages_are_plain_text():
     fields = {'f': {'type': 'str', 'caption': 'F', 'unit': '', 'value': '', 'tooltip': 'Uses <b>time</b> &amp; load',
                     'click_to_edit_message': '<i>&lt;multiple values&gt;</i>'}}

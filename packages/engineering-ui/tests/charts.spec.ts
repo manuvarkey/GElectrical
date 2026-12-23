@@ -21,7 +21,7 @@ import type { EuiPoint } from "../src/charts/types";
 import { zoomToBox } from "../src/charts/zoom";
 import type { ECharts } from "../src/charts/echarts";
 import { legendPositionAt } from "../src/charts/useLegendDrag";
-import { coordination, manyDevices, profiles, yearSeries } from "../stories/fixtures/charts";
+import { coordination, profiles, yearSeries } from "../stories/fixtures/charts";
 
 const theme = FALLBACK_CHART_THEME;
 
@@ -173,13 +173,6 @@ describe("log-log option", () => {
     expect(svg).toContain("font-family:'Iosevka', sans-serif;");
     expect(svg).not.toMatch(/font-family:"/);
     expect(svg).toContain("Second line");
-  });
-
-  it("renders 25 devices", () => {
-    const many = manyDevices(data, 25);
-    expect(many.bands).toHaveLength(25);
-    const svg = renderSvg(buildLogLogOption(many, theme, { zoom: false }), 800, 600);
-    expect((svg.match(/<pattern/g) ?? []).length).toBeGreaterThanOrEqual(8);
   });
 });
 

@@ -76,7 +76,7 @@ librsvg = "*"  # rsvg-convert renders symbol SVGs in tests/engine/test_symbol_sc
 
 [feature.test.tasks]
 test = "pytest tests"
-# Quick run for everyday work (about 7 min instead of about 17): leaves out
+# Quick run for everyday work (about 5 min instead of about 10): leaves out
 # the regression baseline capture and the PDF drawing and report text
 # comparisons. Not a replacement for `test` before a commit.
 test-fast = "pytest tests --ignore=tests/test_baseline.py -k \"not test_drawing_pdf_sheets_equal_baseline and not test_report_text_equals_baseline\""

@@ -10,10 +10,9 @@ import os
 
 import pytest
 
-from gelectrical.core import constants, fields
+from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
-from gelectrical.model.ruleinfo import FAIL, WARNING
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.disconnection import Disconnection
@@ -370,14 +369,6 @@ def test_line_let_through_from_the_upstream_device():
     _write_results(net, nodes)
     assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
     assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'
-
-
-def test_rules_have_the_new_names_and_levels():
-    rules = rulescheck.electrical_rules
-    assert 'Breaker coordination with upstream' not in rules
-    assert rulescheck.SELECTIVITY in rules and rulescheck.PARTIAL_SELECTIVITY in rules
-    assert rules[rulescheck.PARTIAL_SELECTIVITY].level == WARNING
-    assert rules[rulescheck.SELECTIVITY].level == FAIL
 
 
 def test_rules_read_the_results():

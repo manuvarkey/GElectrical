@@ -4,9 +4,7 @@
 // Records each edit as the M4 protocol command it would send and applies a
 // provisional result to the scene so that both candidate editors can be
 // exercised without a live backend. M9 replaces this with the real backend,
-// which returns authoritative geometry and connectivity. The Python test
-// tests/services/test_schematic_replay.py replays the recorded commands
-// through the real services and checks the stub's final geometry.
+// which returns authoritative geometry and connectivity.
 import { shallowRef } from "vue";
 import type { Catalog, Orientation, Point, RecordedCommand, SceneElement, SheetScene, SymbolType } from "./types";
 

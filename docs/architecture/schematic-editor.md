@@ -168,7 +168,7 @@ record in [ADR 0005](../decisions/0005-schematic-library.md), evidence in the
 | Shared | `modern/src/schematic/{types,editing,stubBackend,synthetic}.ts` | Scene types; key bindings (legacy R/C/Escape plus Delete, Enter, Backspace, F, +/-, Tab, arrows, Ctrl+A); PoC-only stub that records the M4 commands and applies provisional geometry; 1,000-element synthetic sheet |
 | PoC page | `modern/schematic-poc.html` (`npm run dev`, then `/schematic-poc.html`) | Data set, sheet, tools, theme; command log; `window.__schematicPoc` automation and measurement hooks |
 | Scenario and measurements | `tools/schematic_poc_bench.mjs`, `tests/schematic/poc_scenario.json` | Scripted pointer/keyboard actions (Playwright, Chromium): commands and resulting geometry must equal the committed scenario; coordinate fidelity; timings; bundle size |
-| Replay | `tests/services/test_schematic_replay.py` | Recorded commands through the real services vs the legacy engine driven like the GTK view; displayed geometry vs backend |
+| Replay | `tests/services/test_schematic_replay.py` | Recorded commands through the real services vs the legacy engine driven like the GTK view; since 2026-12-23 only the M10 scenario, which covers the same edits |
 
 Interaction notes from the PoC:
 

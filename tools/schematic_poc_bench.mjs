@@ -11,9 +11,7 @@
 // Without --url the modern/ app is built and served with `vite preview`
 // (production bundle). The scenario performs scripted pointer and keyboard
 // actions; the recorded commands must equal tests/schematic/poc_scenario.json
-// (--update rewrites it). The Python
-// test tests/services/test_schematic_replay.py replays that file through the
-// real backend and the legacy engine.
+// (--update rewrites it).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";

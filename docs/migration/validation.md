@@ -4218,3 +4218,24 @@ every other file are unchanged. Afterwards `test_baseline.py`,
 
 Not run: the other e2e tests, `npm run build-storybook`, sidecar build, `cargo
 check`, the desktop app by hand.
+
+## 2026-12-23 — Analysis dialog warnings, test review (branch `claude/sweet-shannon-ye5eie`)
+
+- Analysis dialog: each warning of the chosen method is a box with an icon, a
+  title and a list. Wording comes from Python unchanged. Looked at in light and
+  dark. No engine code changed; no value moves.
+- Tests removed because another test covers the same behaviour, or because they
+  only repeated a constant or tested a stub: 19 Python tests (fields, registry,
+  fonts, symbols, headless import, report PDF, pipeline, rule names, capture,
+  settings store, M7 proof-of-concept replay) and 11 Vitest tests (M7 stub
+  backend, synthetic sheet, icon paths, 25 device chart).
+- `test_report_text_equals_baseline` and `test_drawing_pdf_sheets_equal_baseline`
+  run on 3 projects each instead of every project. `tests/test_baseline.py` still
+  compares the report and drawings of every project. `tests/baseline/`,
+  tolerances and the calculation, standards and security tests are not touched.
+- `pytest tests`: before 1514 passed, 16 skipped, 24 xfailed (12 min 47 s); after
+  1481 passed, 2 skipped, 24 xfailed (9 min 22 s).
+- `npm run check` passed and e2e `analysis.spec.ts` (7) passed, with the installed
+  Chromium in place of the pinned headless shell.
+
+Not run: the other e2e tests, `npm run build-storybook`, sidecar build, `cargo check`.

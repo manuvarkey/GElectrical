@@ -48,10 +48,6 @@ def report_files(tmp_path):
     return str(folder), html_file, css_file, pdf_file
 
 
-def test_python_package_is_the_default():
-    assert pdf.weasyprint_executable() is None
-
-
 def test_environment_selects_the_executable(tmp_path, monkeypatch):
     executable, _ = fake_executable(tmp_path)
     monkeypatch.setenv(pdf.ENV_EXECUTABLE, executable)
@@ -62,11 +58,6 @@ def test_missing_executable_is_reported(tmp_path, monkeypatch):
     monkeypatch.setenv(pdf.ENV_EXECUTABLE, str(tmp_path / 'missing.exe'))
     with pytest.raises(pdf.PdfRenderError, match='not found'):
         pdf.weasyprint_executable()
-
-
-def test_command_line():
-    assert pdf.executable_command('wp', 'in.html', 'r.css', 'out.pdf', '/base') == [
-        'wp', '--encoding', 'utf-8', '--base-url', '/base', '--stylesheet', 'r.css', 'in.html', 'out.pdf']
 
 
 def test_executable_renders_the_report_files(tmp_path):

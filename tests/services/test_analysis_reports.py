@@ -33,8 +33,11 @@ import compare  # noqa: E402
 
 BASELINE = os.path.join(ROOT, 'tests', 'baseline')
 PROJECTS = {capture.project_name(f): f for f in capture.default_projects()}
-REPORTS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n, 'report.txt')))
-DRAWINGS = sorted(n for n in PROJECTS if os.path.exists(os.path.join(BASELINE, n, 'drawing_0.png')))
+# tests/test_baseline.py compares the report and the drawings of every project.
+# Here only the way through the services is checked, on a few different ones:
+# the main sample, several sheets, unusual values and (drawing) a failing step.
+REPORTS = ('sample__sample', 'cov_multisheet', 'edge__unusual_values')
+DRAWINGS = ('sample__sample', 'edge__many_sheets', 'cov_impedance')
 # The baseline file-settings mode: the project's power flow method, every calculation on
 FILE_MODE = {'diagnostics': True, 'powerflow': True, 'sc_sym': True, 'sc_gf': True}
 # The files of the legacy dialog, with the earth network graph (ADR 0067) and

@@ -23,7 +23,7 @@ section 6 is **proposed** where it goes beyond the existing workflows.
 | Sidecar smoke and timings | `python tools/sidecar_smoke.py --backend <frozen exe> [--runs N --fresh-cache --json FILE]` (or `pixi run sidecar-smoke` for the development backend) | Open, analysis twice, report and drawing export, shutdown per start; killed-parent check. Standard library only (M5) |
 | Tauri shell | `cargo check` in `modern/src-tauri/`; `GELECTRICAL_POC_AUTORUN=1` on the built app | The window is the Vue app (M9); autorun redirects it to the M5 page, which opens the sample, analyses, exports, prints a JSON report and exits (ADR 0020, 0021) |
 | Symbol pipeline and scenes | `pixi run -e test pytest tests/engine/test_symbol_scene.py`; `pixi run python tools/schematic/export.py symbols --check` | M7: `schem_model` → SVG primitives, symbol files current and ports equal to the element classes, every sheet of every sample/coverage project rasterised through `rsvg-convert` equals the Cairo renderer (labels excluded). Part of `test-engine` |
-| Schematic PoC replay | `pixi run -e test pytest tests/services/test_schematic_replay.py` | M7: commands recorded by the PoC editor (both candidates recorded the same ones before maxGraph was removed) replayed through the services; connectivity equals the legacy engine driven like the GTK view; displayed geometry equals the backend's. Part of `test-services` |
+| Schematic editor replay | `pixi run -e test pytest tests/services/test_schematic_replay.py` | M10: commands of the editor's scripted edit sequence (`tests/schematic/m10_scenario.json`) replayed through the services; connectivity equals the legacy engine driven like the GTK view. Part of `test-services` |
 | Schematic PoC scenario and measurements | `node tools/schematic_poc_bench.mjs [--out FILE] [--screenshots DIR] [--update]` | M7: builds `modern/`, runs the scripted scenario in the custom SVG editor in Chromium (commands and geometry equal to `tests/schematic/poc_scenario.json`), coordinate fidelity, load, pan/zoom and selection timings on a 1,000-element sheet, bundle size. About 2 minutes; not in CI |
 | Coordination data set | `pixi run -e test pytest tests/engine/test_coordination.py`; `pixi run python tools/charts/export.py fixtures --check` | M8: headless coordination graphs (order, roles, limits) and chart fixtures current (relative tolerance 1e-6). Part of `test-engine` |
 | Chart components | `npm run test -w @kavilgroup/engineering-ui` (part of `npm run check`) | M8: `tests/charts.spec.ts` (formatting, minor grid, point editing, option builders, SSR SVG export, editor keyboard) and the chart stories (keyboard play functions, axe in light and dark) |
@@ -97,6 +97,11 @@ Numerical tolerances are defined once in the
   sidecar lifecycle) are tested separately from browser tests and recorded as
   manual or packaged checks.
 - Use local open-source tools only (no hosted visual-diff service).
+- One check for one behaviour, at the layer that owns it. Results, reports and
+  drawings of every project are compared in `tests/test_baseline.py`; the
+  service tests of the report and the drawing use a few projects, to check the
+  way through the services. Do not test a stub, a constant or a default that
+  another test already covers.
 
 ## 6. CI (proposed)
 

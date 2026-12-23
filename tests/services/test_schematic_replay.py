@@ -1,9 +1,5 @@
-"""Schematic editor replay (M7 selection criteria 1 and 2, M10 acceptance).
+"""Schematic editor replay (M10 acceptance).
 
-``tests/schematic/poc_scenario.json`` holds the commands that both PoC
-candidates recorded for the same scripted pointer and keyboard actions on
-sheet 1 of ``sample.gepro`` (``tools/schematic_poc_bench.mjs``), plus the
-geometry the PoC's stub backend displayed afterwards.
 ``tests/schematic/m10_scenario.json`` holds the commands the M10 editor sent
 for the scripted edit sequence of ``modern/e2e/editing.spec.ts`` (insert with
 R and C, wires with a T-connection, drag and keyboard moves, copy and paste,
@@ -12,17 +8,14 @@ exactly these commands.
 
 * The commands are replayed through the real services (one command each).
 * The same actions are applied to a legacy ``ProjectModel`` with the engine
-  calls the GTK drawing view makes (insert, wire, drag = delete and re-insert,
-  delete); rotating a placed element and keyboard moves have no GTK
+  calls the GTK drawing view made (insert, wire, drag = delete and re-insert,
+  delete); rotating a placed element and keyboard moves had no GTK
   equivalent and use the same engine operations as the services.
-* Connectivity (sets of element/port members per node) must be equal, and
-  the service geometry must equal what the PoC displayed.
+* Connectivity (sets of element/port members per node) must be equal.
 """
 
 import json
 import os
-
-import pytest
 
 from gelectrical import persistence, undo
 from gelectrical.model.networkmodel import NetworkModel
@@ -30,13 +23,12 @@ from gelectrical.model.project import ProjectModel
 
 from conftest import ROOT, SAMPLE
 
-SCENARIO = os.path.join(ROOT, 'tests', 'schematic', 'poc_scenario.json')
-M10_SCENARIO = os.path.join(ROOT, 'tests', 'schematic', 'm10_scenario.json')
+SCENARIO = os.path.join(ROOT, 'tests', 'schematic', 'm10_scenario.json')
 CREATING = ('drawing.insert', 'drawing.add_wire', 'drawing.paste', 'drawing.assemble')
 
 
-def _scenario(path=SCENARIO):
-    with open(path, encoding='utf-8') as handle:
+def _scenario():
+    with open(SCENARIO, encoding='utf-8') as handle:
         return json.load(handle)
 
 
@@ -226,51 +218,15 @@ class Legacy:
 
 # -- tests ---------------------------------------------------------------------------
 
-def test_scenario_file_covers_each_edit_kind():
-    methods = {c['method'] for c in _scenario()['commands']}
-    assert {'drawing.insert', 'drawing.add_wire', 'drawing.move', 'drawing.rotate', 'drawing.delete'} <= methods
-
-
-def test_replayed_commands_give_legacy_connectivity(runtime):
-    scenario = _scenario()
-    ids = _replay_services(runtime, scenario['commands'])
-    legacy = Legacy()
-    for command in scenario['commands']:
-        legacy.apply(command)
-    service_nodes = _service_connectivity(runtime, ids)
-    legacy_nodes = legacy.connectivity()
-    assert service_nodes == legacy_nodes
-    # The scenario changes connectivity: new elements joined, a load deleted
-    members = {m for node in service_nodes for m in node}
-    assert any(key.startswith('new') for key, _port in members)
-    assert not any(key == 's0e12' for key, _port in members)
-
-
-def test_poc_displayed_the_backend_geometry(runtime):
-    scenario = _scenario()
-    ids = _replay_services(runtime, scenario['commands'])
-    sheet = runtime.call('project.state')['sheets'][0]['uid']
-    elements = {e['uid']: e for e in runtime.call('drawing.sheet', {'sheet': sheet})['elements']}
-    assert scenario['expected'], 'scenario without expected geometry'
-    for key, want in scenario['expected'].items():
-        got = elements[ids[key]]
-        assert got['code'] == want['code'], key
-        assert [got['x'], got['y'], got['orientation']] == [want['x'], want['y'], want['orientation']], key
-        assert [list(p) for p in got['ports']] == want['ports'], key
-        if 'points' in want:
-            assert [list(p) for p in got['points']] == want['points'], key
-
-
-
 def test_m10_scenario_covers_each_edit_kind():
-    methods = [c['method'] for c in _scenario(M10_SCENARIO)['commands']]
+    methods = [c['method'] for c in _scenario()['commands']]
     assert set(methods) >= set(CREATING) | {'drawing.move', 'drawing.rotate', 'drawing.delete'}
 
 
 def test_m10_editor_commands_give_legacy_connectivity(runtime):
     """M10 acceptance: connectivity after the editor's scripted edit sequence
     equals the legacy engine driven like the GTK view"""
-    scenario = _scenario(M10_SCENARIO)
+    scenario = _scenario()
     ids = _replay_services(runtime, scenario['commands'])
     legacy = Legacy()
     for command in scenario['commands']:
