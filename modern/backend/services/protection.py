@@ -154,6 +154,17 @@ def _disc_limits(session, elements):
     return limits
 
 
+def _element_results(session, elements):
+    """``{code: value}`` results of each element from the current analysis,
+    empty where there are none. The analysis runs on a copy, so the elements
+    of the project itself carry no results."""
+    state = session.analysis
+    if state is None or state.result is None or not state.result.completed or state.revision != session.revision:
+        return [{} for _element in elements]
+    return [{record['code']: record['value'] for record in state.elements.get(getattr(element, 'uid', None)) or []}
+            for element in elements]
+
+
 def _result_nodes(session, keys):
     """Result nodes (``N[...]`` keys of the node overlay) of the current
     analysis for the coordination view; nodes without current results are
@@ -216,7 +227,7 @@ def coordination(ctx, uids):
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     node_keys, result_nodes = _result_nodes(ctx.session, keys)
     graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements), result_nodes,
-                             _disc_limits(ctx.session, elements))
+                             _disc_limits(ctx.session, elements), _element_results(ctx.session, elements))
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],

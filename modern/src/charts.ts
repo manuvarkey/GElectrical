@@ -53,7 +53,9 @@ function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec }
 
 /** Stable key of a coordination item (element or node, curve and role) for showing or hiding it. */
 export function coordinationKey(item: CoordinationItem): string {
-  return `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+  const key = `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+  // One prospective line per voltage: the title tells them apart
+  return item.role === "prospective" ? `${key}|${item.model.title}` : key;
 }
 
 /** The legacy view adds empty damage and starting curves with no title; they are not drawn. */

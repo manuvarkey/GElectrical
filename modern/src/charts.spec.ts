@@ -165,6 +165,26 @@ describe("coordination curve list", () => {
     expect(data.markers).toEqual([]);
   });
 
+  it("lists the prospective line of each voltage on its own", () => {
+    const line = (title: string) => ({
+      role: "prospective",
+      uid: null,
+      curve: null,
+      model: { mode: 0, title, xval: [10, 200000], yval: [19.9, 622254] },
+    });
+    const peak = {
+      ...graph,
+      items: [line("Prospective peak at 11 kV"), line("Prospective peak at 0.415 kV")],
+    } as unknown as CoordinationGraph;
+    expect(coordinationGroups(peak)[0]!.curves.map((c) => c.label)).toEqual([
+      "Prospective peak at 11 kV",
+      "Prospective peak at 0.415 kV",
+    ]);
+    expect(coordinationData(peak, new Set([coordinationKey(peak.items[0]!)])).series.map((s) => s.label)).toEqual([
+      "Prospective peak at 0.415 kV",
+    ]);
+  });
+
   it("leaves hidden curves out of the plot", () => {
     const all = coordinationData(graph);
     expect([all.bands.length, all.series.length, all.markers.length]).toEqual([1, 1, 3]);

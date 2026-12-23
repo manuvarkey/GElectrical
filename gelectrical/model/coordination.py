@@ -117,17 +117,19 @@ def node_markers(element):
                               'xval': [i_max, i_max], 'yval': list(MARKER_SPAN)})]
 
 
-def selectivity_marker(element, scale=1):
+def selectivity_marker(element, scale=1, results=None):
     """Marker of the selectivity limit Is of a protection device from its
     analysis results (ADR 0059), at the current referred to the graph
-    voltage; None without the result"""
-    res = getattr(element, 'res_fields', None) or {}
-    field = res.get('sel_is_ka')
-    value = field.get('value') if isinstance(field, dict) else None
+    voltage; None without the result. ``results`` (``{code: value}``)
+    replaces the results stored on the element."""
+    if results is None:
+        res = getattr(element, 'res_fields', None) or {}
+        results = {code: field.get('value') for code, field in res.items() if isinstance(field, dict)}
+    value = results.get('sel_is_ka')
     if not isinstance(value, (int, float)) or isinstance(value, bool) or value != value or value <= 0:
         return None
-    result = res.get('sel_result', {}).get('value', '')
-    method = res.get('sel_method', {}).get('value', '')
+    result = results.get('sel_result') or ''
+    method = results.get('sel_method') or ''
     current = value*1000*scale
     title = 'Is ({}) = {:0.2f} kA, {}'.format(element.fields['ref']['value'], value, str(result).lower())
     if method:
@@ -264,7 +266,29 @@ def prospective_items():
                      'xval': xval, 'yval': yval}}
 
 
-def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, result_nodes=(), disc_limits=()):
+def _prospective_peak_lines(bases):
+    """Prospective peak line of each voltage in ``bases`` (``{scale: kV}``),
+    referred to the graph voltage, as graph models.
+
+    The factor n depends on the current that really flows at the device. So
+    the line is worked out with the currents at the device and then moved to
+    the graph voltage. Elements at different voltages need a line each. (The
+    I²t line is the same at every voltage: both of its axes move together.)"""
+    from .shortcircuitdata import prospective_peak_points
+    low, high = LT_CURRENT_LIMITS
+    out = []
+    for scale, voltage in sorted(bases.items(), reverse=True):
+        xval, yval = prospective_peak_points(low/scale, high/scale)
+        title = 'Prospective peak (n × √2 × Ik)'
+        if len(bases) > 1:
+            title += ' at {:g} kV'.format(round(voltage, 3))
+        out.append({'mode': constants.GRAPH_DATATYPE_FREE, 'title': title,
+                    'xval': [x*scale for x in xval], 'yval': [y*scale for y in yval]})
+    return out
+
+
+def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, result_nodes=(), disc_limits=(),
+                         element_results=None):
     """Coordination graphs of ``elements`` (an ordered selection).
     ``max_disc_time`` (s) and ``frequency_hz`` are project settings.
 
@@ -287,6 +311,8 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
 
     A protection device with a selectivity result (ADR 0059) adds the marker
     of its selectivity limit Is (``ROLE_SELECTIVITY``) after the legacy items.
+    ``element_results`` (one ``{code: value}`` per element) gives the analysis
+    results where they are not stored on the elements themselves.
 
     ``'energy'`` and ``'peak'`` graphs (ADR 0059) hold the let-through I²t and
     cut-off peak of devices with let-through data, against the level lines
@@ -306,6 +332,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
 
     line, ground, damage, nodes, limits = [], [], [], [], []
     energy, peak = [], []
+    peak_bases = {}   # scale -> voltage of the elements on the peak graph
     for index, element in enumerate(elements):
         if element.code in codes and max_voltage != 0 and voltages[index] != 0:
             scale = voltages[index]/max_voltage
@@ -323,7 +350,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
                     graphs = _graphs(model, element.fields, scale)
                     if graphs:
                         target.append(item(ROLE_DEVICE, curve, graphs[0]))
-            marker = selectivity_marker(element, scale)
+            marker = selectivity_marker(element, scale, element_results[index] if element_results else None)
             if marker is not None:
                 limits.append(item(ROLE_SELECTIVITY, None, marker))
         if element.code in constants.DAMAGE_ELEMENT_CODES:
@@ -341,6 +368,8 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
                           for role, model in extra['energy'])
             peak.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model)
                         for role, model in extra['peak'])
+            if extra['peak']:
+                peak_bases[scale] = voltages[index]
 
     has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
     for index, node in enumerate(result_nodes):
@@ -379,15 +408,16 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
                 'x_label': 'CURRENT IN AMPERES', 'y_label': 'TIME IN SECONDS', 'axes': AXES_TIME,
                 'items': devices + damage + limit + nodes + list(extra)}
 
-    reference = prospective_items()
+    prospective = {'energy': [prospective_items()['energy']], 'peak': _prospective_peak_lines(peak_bases)}
 
     def level_graph(title, kind, items, y_limits, y_label, axes):
         # Fault current markers and Is show where on the chart the faults
         # are; the prospective line shows what no limiting would let through
-        prospective = [{'role': ROLE_PROSPECTIVE, 'element': None, 'curve': None, 'model': reference[kind]}]
+        reference = [{'role': ROLE_PROSPECTIVE, 'element': None, 'curve': None, 'model': model}
+                     for model in prospective[kind]]
         return {'title': title, 'x_limits': LT_CURRENT_LIMITS, 'y_limits': y_limits,
                 'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': y_label, 'axes': axes,
-                'items': items + prospective + nodes + limits}
+                'items': items + reference + nodes + limits}
 
     out = {}
     if line or damage or nodes:
@@ -405,12 +435,13 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     return out
 
 
-def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=()):
+def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=(), element_results=None):
     """``coordination_dataset`` with the project's maximum disconnection time
     and grid frequency"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
     frequency_hz = project.get_project_fields(page='Simulation')['grid_frequency']['value']
-    return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits)
+    return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits,
+                                element_results)
 
 
 def legacy_graph_models(graph):

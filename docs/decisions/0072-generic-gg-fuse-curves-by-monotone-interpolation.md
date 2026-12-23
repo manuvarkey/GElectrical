@@ -1,8 +1,8 @@
 # 0072. Generic gG fuse curves by monotone interpolation between the gates
 
-- Status: Proposed (direction agreed by the owner 2026-12-23; the result
-  change needs before/after values and approval,
-  [regression baseline §6](../migration/regression-baseline.md#6-intentional-changes))
+- Status: Accepted (owner, 2026-12-23), not built; the result change still needs
+  before/after values and approval
+  ([regression baseline §6](../migration/regression-baseline.md#6-intentional-changes))
 - Date: 2026-12-23
 - Related: backlog C90, C16; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0073](0073-combined-protection-coordination-view.md)

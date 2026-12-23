@@ -1,6 +1,6 @@
 # 0074. Selectivity for earth faults with ground releases
 
-- Status: Proposed (direction agreed by the owner 2026-12-23; not built)
+- Status: Accepted (owner, 2026-12-23), not built
 - Date: 2026-12-23
 - Related: backlog C93, C73;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),

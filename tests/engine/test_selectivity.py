@@ -8,6 +8,7 @@ import copy
 import math
 import os
 
+import numpy as np
 import pytest
 
 from gelectrical.core import fields
@@ -873,6 +874,27 @@ def test_prospective_reference_lines_on_the_let_through_graphs():
     assert all(b >= a for a, b in zip(peak['xval'], peak['xval'][1:]))
     assert all(b > a for a, b in zip(peak['yval'], peak['yval'][1:]))
     assert peak['yval'][-1] == pytest.approx(2.2*math.sqrt(2)*peak['xval'][-1])
+
+
+def test_prospective_peak_line_uses_the_current_at_the_device():
+    # Two devices at 415 V drawn at 11 kV: n is that of the fault at 415 V.
+    # 25 kA has n = 2.1, so its peak is 74.2 kA; both are drawn x 0.415/11.
+    from gelectrical.model import coordination
+    net, k, nodes = _radial_mcbs(down_block=block())
+    q1, q2 = net.model.base_elements[k['Q1']], net.model.base_elements[k['Q2']]
+
+    def lines(voltages):
+        graph = coordination.coordination_dataset([q1, q2], 5, 50, voltages=voltages)['peak']
+        return [item['model'] for item in graph['items'] if item['role'] == coordination.ROLE_PROSPECTIVE]
+
+    both = lines([11, 0.415])
+    assert [line['title'][-9:] for line in both] == [' at 11 kV', '0.415 kV'.rjust(9)]
+    scale = 0.415/11
+    lv = both[1]
+    drawn = np.exp(np.interp(math.log(25000*scale), np.log(lv['xval']), np.log(lv['yval'])))
+    assert drawn == pytest.approx(2.1*math.sqrt(2)*25000*scale)
+    # At one voltage there is one line, the same as before
+    assert lines([0.415, 0.415]) == [coordination.prospective_items()['peak']]
 
 
 # A5: pre-arcing I2t derived from the cut-off chart

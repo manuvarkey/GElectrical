@@ -1,6 +1,6 @@
 # 0073. Combined protection coordination view
 
-- Status: Proposed (design agreed with the owner 2026-12-23; not built)
+- Status: Accepted (owner, 2026-12-23); stage 1 built, the others not yet
 - Date: 2026-12-23
 - Related: backlog C51, C88, C89, C91, C92;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -102,9 +102,13 @@ starting checks have a status label, no strip.
 
 ### D6. Voltage base
 
-- In *Combined* the user chooses the voltage of the axis among those of the
-  selection. Default: the voltage with the most selected elements, the lower one
-  if equal. *Separate* keeps the highest voltage.
+- A *Voltage* list gives the voltages of the selected elements; the user chooses
+  the one the axis refers to. It is hidden if there is only one. It serves both
+  *Separate* and *Combined*.
+- At first *Combined* takes the voltage with the most selected elements, the
+  lower one if equal, and *Separate* the highest voltage, as today.
+- The choice moves what is drawn, not the verdicts. Labels give the values at
+  the element.
 - Behind a Dyn transformer the HV device sees a smaller share of an L-G fault.
   Its main curve is at the three phase position. The L-G position is a second,
   faint curve. A selectivity check across the transformer has one strip per type

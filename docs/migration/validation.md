@@ -4387,3 +4387,26 @@ scripts in the `test` environment; no code changed:
 - Relative links of the changed documents and `git diff --check`: no fault.
 
 Not run: test suites, frontend checks and Sphinx (no code or manual page changed).
+
+## 2026-12-23 — Coordination view defects C88 and C89 (ADR 0073 stage 1)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or file of
+`tests/baseline/` changes.
+
+- Is marker: `protection.coordination` takes the results of the current analysis.
+  `sample.gepro` now has the marker of all five devices with an Is; none without
+  an analysis or after an edit. New test.
+- Prospective peak line: one line for each voltage on the peak graph, with n at
+  the current at the device. 25 kA at 415 V drawn at 11 kV is 74.2 kA (was
+  49.9 kA). New test. Chart fixture `coordination-sample-s1.json` regenerated:
+  only this line moves.
+- Two tests that expected no change of the view after an analysis now leave the
+  Is markers out of the comparison.
+- `tests/engine` 1156 passed, 24 xfailed; `tests/services` 312 passed, 2 skipped;
+  `tests/test_baseline*.py` 75 passed.
+- `npm run check` passed (EngineeringUI 276, app 43 tests); `npm run
+  build-storybook` passed. e2e: 37 passed, 2 failed (`labels.spec.ts`, as in the
+  entries above). Browser: the installed Chromium headless shell 1243, not the
+  1254 that the pinned Playwright asks for.
+
+Not run: a look at the view by eye in both themes, `cargo check`, sidecar, Windows.
