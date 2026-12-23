@@ -12,6 +12,8 @@ import html
 import os
 import re
 
+# First: the element modules use the model package, which must be loaded before them
+import gelectrical.model  # noqa: F401
 from gelectrical.core import constants
 from gelectrical.elementmodel.resultcategories import ordered_codes, result_category
 

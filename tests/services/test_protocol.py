@@ -155,3 +155,13 @@ def test_end_of_input_stops_the_backend(backend):
     backend.response(backend.send('runtime.info'))
     backend.process.stdin.close()
     assert backend.process.wait(30) == 0
+
+
+def test_starts_with_its_log_file(tmp_path):
+    """Without options (as the desktop app starts it) the backend writes its
+    log file; the settings module is then the first one to be imported"""
+    env = dict(os.environ, GELECTRICAL_USER_DATA_DIR=str(tmp_path))
+    done = subprocess.run([sys.executable, '-m', 'modern.backend'], input='', capture_output=True, text=True,
+                          encoding='utf-8', cwd=ROOT, env=env, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / 'logs' / 'gelectrical-backend.log').exists()
