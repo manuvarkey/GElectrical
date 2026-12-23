@@ -50,12 +50,14 @@ SELECTIVITY_NOTE = ('Is is the largest fault current at which a device opens and
                     'device; no let-through value used in the checks exceeds them.')
 
 
-def _table(key, titles, rows):
-    """Table with a serial number, or None without rows"""
+def _table(key, columns, rows):
+    """Table with a serial number, or None without rows. ``columns``:
+    ``(title, width in percent, right aligned)``; the serial number has 7 %"""
     if not rows:
         return None
-    return Table(key, (TableColumn('Sl.No.'), *(TableColumn(title) for title in titles)),
-                 tuple((Cell(index), *cells) for index, cells in enumerate(rows, 1)))
+    return Table(key, (TableColumn('Sl.No.', width=7),
+                       *(TableColumn(title, right=right, width=width) for title, width, right in columns)),
+                 tuple((Cell(index), *cells) for index, cells in enumerate(rows, 1)), style='fixed')
 
 
 def earthing_table(context):
@@ -72,7 +74,8 @@ def earthing_table(context):
             leakage = '%g' % sum(source.fields['it_c_leak_uf']['value'] or 0 for source in sources)
         rows.append((Cell(system), Cell(', '.join(reference(source) for source in sources)),
                      Cell(monitored), Cell(leakage)))
-    return _table('earthing-systems', ('Earthing system', 'Sources', 'IMD', 'Additional leakage capacitance (uF)'),
+    return _table('earthing-systems', (('Earthing system', 23, False), ('Sources', 36, False), ('IMD', 8, False),
+                                       ('Additional leakage capacitance (uF)', 26, True)),
                   rows)
 
 
@@ -99,8 +102,10 @@ def selectivity_table(context):
                      Cell(prospective_i2t(ik_ka), decimals=0, fixed=True, thousands=True),
                      Cell(result.is_a/1000, decimals=2, fixed=True), Cell(method), Cell(result.result)))
     rows.sort(key=lambda row: natural_key(row[0].value))
-    return _table('selectivity', ('Device', 'Upstream device', 'Ik max (kA)', 'Ik min (kA)', 'Prospective peak (kA)',
-                                  'Prospective I²t (A²s)', 'Is (kA)', 'Is from', 'Selectivity'), rows)
+    return _table('selectivity', (('Device', 9, False), ('Upstream device', 11, False), ('Ik max (kA)', 7, True),
+                                  ('Ik min (kA)', 7, True), ('Prospective peak (kA)', 12, True),
+                                  ('Prospective I²t (A²s)', 13, True), ('Is (kA)', 7, True), ('Is from', 14, False),
+                                  ('Selectivity', 13, False)), rows)
 
 
 def _has_results(element):

@@ -76,9 +76,9 @@ def _status_table(context, status, word, results):
         names = sorted((reference(context.elements[ekey]) for ekey in ekeys), key=natural_key)
         cells.append((Cell(rule.id, status=word), Cell(rule.caption), Cell(rule.clause or ''),
                       *((Cell(reason),) if with_reason else ()), Cell(', '.join(names))))
-    titles = [('Rule', 8), ('Check', 32), ('Standard', 20), ('Elements', 40)]
+    titles = [('Rule', 7), ('Check', 43), ('Standard', 22), ('Elements', 28)]
     if with_reason:
-        titles = [('Rule', 8), ('Check', 27), ('Standard', 17), ('Missing data', 24), ('Elements', 24)]
+        titles = [('Rule', 7), ('Check', 33), ('Standard', 18), ('Missing data', 24), ('Elements', 18)]
     return Table('rules-' + status.replace('_', '-'), tuple(TableColumn(title, width=width) for title, width in titles),
                  tuple(cells), style='fixed')
 

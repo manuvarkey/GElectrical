@@ -33,14 +33,16 @@ from .base import RESULTS, SectionKind
 from .boq import load_values
 from .rulescheck import NOT_RUN, counts_table, groups_off
 
-# (quantity of the results overlay, caption, which value is shown)
+# (quantity of the results overlay, element codes (none: all), caption, which
+# value is shown)
 MAIN_RESULTS = (
-    ('voltage_drop', 'Highest voltage drop \u0394V', max),
-    ('loading', 'Highest loading of a line or transformer', max),
-    ('ik3_max', 'Highest three phase fault current', max),
-    ('ik3_min', 'Lowest three phase fault current', min),
-    ('ik1_max', 'Highest line to earth fault current', max),
-    ('ik1_min', 'Lowest line to earth fault current', min),
+    ('voltage_drop', (), 'Highest voltage drop \u0394V', max),
+    ('loading', constants.TRAFO_ELEMENT_CODES, 'Highest loading of a transformer', max),
+    ('loading', constants.LINE_ELEMENT_CODES, 'Highest loading of a line', max),
+    ('ik3_max', (), 'Highest three phase fault current', max),
+    ('ik3_min', (), 'Lowest three phase fault current', min),
+    ('ik1_max', (), 'Highest line to earth fault current', max),
+    ('ik1_min', (), 'Lowest line to earth fault current', min),
 )
 # State of an overlay value -> status of the cell
 STATUS = {'over': 'failed', 'near': 'warning', 'ok': 'passed'}
@@ -71,8 +73,8 @@ def _connected_load(context):
 
 def _results_table(context):
     rows = [(Cell('Total rated power of the loads'), _connected_load(context), Cell(''), Cell(''))]
-    for quantity_id, title, choose in MAIN_RESULTS:
-        quantity, entries = context.overlay(quantity_id)
+    for quantity_id, codes, title, choose in MAIN_RESULTS:
+        quantity, entries = context.overlay(quantity_id, codes)
         entries = [(entry['value'], place, entry) for place, entry in entries if entry['value'] is not None]
         if not entries:
             continue

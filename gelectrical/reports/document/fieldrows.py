@@ -28,7 +28,7 @@ import base64
 from ...core import paths
 from ...core.fields import get_fields_from_params
 from .content import Cell, Figure, KeyValues, Row
-from .formatting import format_cell
+from .formatting import format_cell, format_ranges
 
 CURVE_SIZE = (200, 200)   # pixels
 
@@ -36,7 +36,7 @@ CURVE_SIZE = (200, 200)   # pixels
 def _graph(options, title, models, font):
     from ..graph import GraphImage
     xlim, ylim, xlabel, ylabel, graph_params = options
-    image = GraphImage(xlim, ylim, title, xlabel, ylabel, graph_params, font=font)
+    image = GraphImage(xlim, ylim, format_ranges(title), xlabel, ylabel, graph_params, font=font)
     image.add_plots(models)
     return Figure(image.data_url(figsize=CURVE_SIZE))
 

@@ -4306,3 +4306,19 @@ New tests follow in stage 6 of the ADR.
 
 Not run: sidecar build and smoke test, `cargo check`, `npm run build-storybook`
 (no EngineeringUI change), Windows.
+
+### Report review corrections (ADR 0070), 2026-12-23
+
+- Summary: highest loading of transformers and of lines in separate rows. The
+  program version is 2.0.0 in the report and in the PDF of the drawings (it was
+  1, from an old constant). Column widths of the earthing systems, selectivity
+  and rules check tables. Time series ranges without exponents, also in the
+  graph titles.
+- Report made with graphs on for `sample.gepro` and `cov_multisheet` (time
+  series) and `cov_earth_faults` (power flow); some graph pages looked at. A new
+  test counts the graphs of the results section against the results.
+- `pytest tests`: 1149 passed (engine and tools), 308 passed and 3 failed
+  (services), 54 passed and 13 failed (baseline). The 16 failures are
+  `report.txt`, as in the entry above; no value moved.
+
+Not run: frontend checks and e2e (no frontend change), sidecar, Windows.

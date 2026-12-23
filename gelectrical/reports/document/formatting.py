@@ -80,8 +80,16 @@ def has_no_result(cell):
     """Whether the calculation gave no number for the cell"""
     if isinstance(cell.value, float):
         return math.isnan(cell.value)
-    match = isinstance(cell.value, str) and (_POLAR.fullmatch(cell.value) or _RANGE.fullmatch(cell.value))
-    return bool(match) and 'nan' in match.groups()
+    if not isinstance(cell.value, str):
+        return False
+    polar = _POLAR.fullmatch(cell.value)
+    return any('nan' in numbers for numbers in [polar.groups() if polar else (), *_RANGE.findall(cell.value)])
+
+
+def format_ranges(text):
+    """Text with the numbers of its "[lowest | mean | highest]" parts written
+    as the other values (results of a time series, one line for each phase)"""
+    return _RANGE.sub(lambda match: '[%s | \u03bc: %s | %s]' % tuple(map(_part, match.groups())), text)
 
 
 def format_cell(cell):
@@ -102,7 +110,4 @@ def format_cell(cell):
     if polar and cell.unit == 'pu < deg':
         magnitude, angle = map(_part, polar.groups())
         return (MISSING if MISSING in (magnitude, angle) else '%s pu \u2220 %s\u00b0' % (magnitude, angle)), ''
-    values = _RANGE.fullmatch(text)
-    if values:
-        return '[%s | \u03bc: %s | %s]' % tuple(map(_part, values.groups())), cell.unit
-    return text, cell.unit
+    return format_ranges(text), cell.unit

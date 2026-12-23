@@ -9,6 +9,7 @@ from types import MappingProxyType, SimpleNamespace
 
 import pytest
 
+import gelectrical
 from gelectrical import persistence, undo
 from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.model import ruleinfo, rulescheck
@@ -62,6 +63,8 @@ def analysed():
     (Cell('1.0409 < -29.96', 'pu < deg'), '1.0409 pu \u2220 -29.96\u00b0', ''),
     (Cell('nan < nan', 'pu < deg'), '\u2013', ''),
     (Cell('[1e-05 | \u03bc: 0.2 | nan]', '%'), '[0.00001 | \u03bc: 0.2 | \u2013]', '%'),
+    (Cell('Pa: [1e-05 | \u03bc: 0.2 | 1.5]\nPb: [nan | \u03bc: 0.1 | 1.5]', 'MW'),
+     'Pa: [0.00001 | \u03bc: 0.2 | 1.5]\nPb: [\u2013 | \u03bc: 0.1 | 1.5]', 'MW'),
     (Cell('a < b'), 'a < b', ''),
 ])
 def test_text_of_values(cell, text, unit):
@@ -201,6 +204,11 @@ def test_summary_and_rules_check_sections(analysed):
     project, _messages = analysed
     html, _css = render_report(project, ALL, new_report())
     summary = html[html.index('<article id="summary"'):html.index('<article id="elements"')]
+    assert 'v' + gelectrical.__version__ in summary
+    # Lines and transformers have a row each, with the element
+    for row, first in (('transformer', 'T'), ('line', 'W')):
+        cells = re.search(r'Highest loading of a %s</td>(.*?)</tr>' % row, summary, re.S).group(1)
+        assert re.search(r'<td>%s\d+</td>' % first, cells)
     assert 'pandapower' in summary and 'Highest voltage drop' in summary
     # The load total is the one of the bill of quantities
     total = re.search(r'Total rated power of the loads</td>\s*<td class="num">([\d.]+)', summary).group(1)
@@ -211,6 +219,23 @@ def test_summary_and_rules_check_sections(analysed):
                                            'options': {'passed': False}}]})
     html, _css = render_report(project, ALL, spec)
     assert 'id="rules-failed"' in html and 'id="rules-passed"' not in html
+
+
+def test_graphs_are_printed_for_time_series_results():
+    project = _load()
+    settings = AnalysisSettings.from_project(project, run_all=False)
+    settings.powerflow, settings.pf_method = True, 'Time series'
+    run_analysis(project, settings)
+    fields = copy.deepcopy(project.get_project_fields(page='Reports'))
+    counts = {}
+    for graphs in (False, True):
+        fields['export_graphs']['value'] = graphs
+        html, _css = render_report(project, ALL, report_fields=fields)
+        results = html[html.index('id="analysis-results"'):]
+        counts[graphs] = results.count('<img src="data:image/svg+xml')
+    expected = sum(field['type'] == 'graph' and field['status_enable'] is True for drawing in project.drawing_models
+                   for element in drawing.elements for field in element.res_fields.values())
+    assert counts == {False: 0, True: expected} and expected > 50
 
 
 def test_sections_say_what_is_missing():

@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from importlib import metadata
 from types import MappingProxyType
 
+from ... import __version__
 from ...core import constants
 from ...core.logo import logo_data
 from ...model import resultoverlay
@@ -56,7 +57,7 @@ def project_info(project):
                        address=fields['drawing_field_address']['value'],
                        language=fields['drawing_field_lang']['value'],
                        logo=logo,
-                       program_version='v' + constants.PROGRAM_VER,
+                       program_version='v' + __version__,
                        generated=datetime.datetime.now().astimezone().replace(microsecond=0))
 
 
@@ -121,10 +122,10 @@ class ReportContext:
         None if it was not run on these results"""
         return self.analysis.rule_results if self.analysis is not None else None
 
-    def overlay(self, quantity_id):
+    def overlay(self, quantity_id, codes=()):
         """``(quantity, [(place, entry), ...])`` of a quantity of the results
         overlay (:mod:`gelectrical.model.resultoverlay`), with the name of the
-        node or element of each value"""
+        node or element of each value. ``codes``: only these element codes"""
         quantity = next(item for item in resultoverlay.QUANTITIES if item.id == quantity_id)
         powermodel = self.analysis.powermodel if self.analysis is not None else None
         if powermodel is None:
@@ -132,7 +133,7 @@ class ReportContext:
         found = resultoverlay.overlay_values(quantity, self.analysis.network, powermodel.node_results,
                                              self.rules_settings)
         return quantity, [('Node %s' % key if quantity.over == resultoverlay.NODE else reference(self.elements[key]),
-                           entry) for key, entry in found.items()]
+                           entry) for key, entry in found.items() if not codes or self.elements[key].code in codes]
 
     def elements_of(self, codes):
         """Elements of the given codes in sheet order"""

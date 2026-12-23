@@ -30,6 +30,7 @@ import logging, datetime, os, re, shutil, tempfile
 import cairo
 
 # local files import
+from .. import __version__
 from ..core import constants, fonts, style
 from . import networkgraphs
 from .pdf import render_report_pdf
@@ -114,7 +115,7 @@ def export_drawing(project, filename, call_at_exit=None):
     surface.set_metadata(cairo.PDFMetadata.TITLE, proj_fields['project_name']['value'])
     surface.set_metadata(cairo.PDFMetadata.AUTHOR, proj_fields['drawing_field_approved']['value'])
     surface.set_metadata(cairo.PDFMetadata.SUBJECT, 'Electrical Schematic Drawing')
-    surface.set_metadata(cairo.PDFMetadata.CREATOR, constants.PROGRAM_NAME + ' v' + constants.PROGRAM_VER)
+    surface.set_metadata(cairo.PDFMetadata.CREATOR, constants.PROGRAM_NAME + ' v' + __version__)
     surface.set_metadata(cairo.PDFMetadata.CREATE_DATE, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
     surface.set_metadata(cairo.PDFMetadata.MOD_DATE, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
     context = cairo.Context(surface)
