@@ -296,8 +296,11 @@ def _line_branch(network, ekey, u, w, model):
     """:class:`earthdiagram.Branch` of a line, with its impedances.
 
     The impedances are those of the return path model at 20 °C (highest
-    fault current) and at the end temperature (lowest). ``Z`` of the conductor
-    is what it adds to the fault loop: the loop less the phase conductor."""
+    fault current) and at the end temperature (lowest), on the side where the
+    model has them. A line with return conductor data has one for the phase and
+    one for the return conductor, each less the coupling between the two, so
+    together they are the fault loop. Any other line is its whole fault loop,
+    between the phases of its nodes."""
     element = network.base_elements[ekey]
     cold, hot = (line_section(element, model.f_hz, model.rho_ohm_m, case) for case in ('max', 'min'))
     state = _return_state(network, ekey, u, w)
@@ -307,12 +310,12 @@ def _line_branch(network, ekey, u, w, model):
     lines = [texts[state]] if state in texts else []
     if at_node is not None:
         lines = ['conductor not connected at node %s' % at_node]
-    if cold.kind == EARTH:
-        lines.append('loop through ground %s' % impedance(cold.z_loop))
-    elif cold.kind == PHASE:
-        lines.append('fault loop %s' % impedance(cold.z_loop))
+    split = cold.kind not in (EARTH, PHASE)
+    if split:
+        lines += ['Phase Z %s' % impedance(cold.z_cc - cold.z_cs),
+                  '%s Z %s' % ('PEN' if element.has_pen() else 'PE', impedance(cold.z_ss - cold.z_cs))]
     else:
-        lines.append('Z %s' % impedance(cold.z_ss - cold.z_cs))
+        lines.append('Loop Z %s, phase and %s' % (impedance(cold.z_loop), 'ground' if cold.kind == EARTH else 'PE'))
     rows = [('Line', '%s, %s' % (element.name, number(element.fields['length_km']['value'], 'km')))]
     if 'cpe' in element.fields and _value(element.fields, 'cpe') is not None:
         rows.append(('Protective conductor', ' '.join(str(element.fields['cpe']['value']).split())))
@@ -321,13 +324,18 @@ def _line_branch(network, ekey, u, w, model):
     groups = [('', rows)]
     for heading, section in (('At 20 °C (highest fault current)', cold), ('At end temperature (lowest fault current)', hot)):
         values = []
-        if section.kind not in (EARTH, PHASE):
-            values += [('Protective conductor', impedance(section.z_ss - section.z_cs)),
-                       ('Conductor with ground return', impedance(section.z_ss)),
+        if split:
+            values += [('Phase conductor', impedance(section.z_cc - section.z_cs)),
+                       ('Protective conductor', impedance(section.z_ss - section.z_cs)),
+                       ('Protective conductor with ground return', impedance(section.z_ss)),
                        ('Coupling with the phases', impedance(section.z_cs))]
         values.append(('Fault loop, phase and return', impedance(section.z_loop)))
         groups.append((heading, values))
-    return earthdiagram.Branch(_reference(element), lines, groups, u, w, state=state, pen=element.has_pen())
+    if split:
+        groups.append(('', [('Note', 'The phase and the protective conductor add up to the fault loop only '
+                                     'when no current returns through the earth.')]))
+    return earthdiagram.Branch(_reference(element), lines, groups, u, w, state=state, pen=element.has_pen(),
+                               phase_z=True, return_z=split)
 
 
 def _node_voltages(project):

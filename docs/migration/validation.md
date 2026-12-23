@@ -4183,3 +4183,20 @@ field `cpe` and `alter_structure` of R0n in `model.json`, the field counts in
 numbers in `report.txt`. `results.json`, `node_results.json`, `rules.json` and
 every other file are unchanged. Afterwards `test_baseline.py`,
 `test_baseline_wording.py` and the report texts of both projects pass.
+
+### Graphs after the review of 2026-12-23 (ADR 0068 D1)
+
+- Impedances shown on the earth graph compared with the sections of the return
+  path model for the owner project and four test projects: conductor values of
+  cables were right; lines that are one loop (no return conductor, not connected
+  at both ends, no data) had it on the return side and now have it on the phase side.
+- Both graphs made for the owner project, `sample.gepro` and the test projects, and
+  looked at for the owner project, `cov_trafo3w`, `cov_earth_faults`,
+  `cov_earth_topology` and `cov_earth_cases`. `cov_xward` stops in the load flow
+  with the settings used here (balanced, one step), so its graphs were not made.
+- New tests: one earth symbol per earth network, every point joined to it, arrows
+  at both ends, no caption on another, loop line at the free end of its symbol.
+- Passed: `test_result_overlay.py` (21), protocol, schema and MCP tests (32), export tests
+  of `test_analysis_reports.py` (12), engine pipeline, import and security tests
+  (49), e2e of the results overlay and the analysis (9). Not run again: the
+  other engine and service tests and the baseline, as only the two graph pages changed.

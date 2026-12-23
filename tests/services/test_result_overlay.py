@@ -1,5 +1,6 @@
 """Results overlay and network graph exports (ADR 0067)."""
 
+import html
 import json
 import os
 import re
@@ -142,7 +143,12 @@ def test_earth_graph_shows_the_earth_model(runtime):
     # The conductor and the fault loop are those of the line section
     line = next(e for e in project.networkmodel.base_elements.values() if e.fields.get('ref', {}).get('value') == 'W1')
     section = line.return_path_section(model.f_hz, model.rho_ohm_m)
-    assert names['W1'].lines == ['Z ' + networkgraphs.impedance(section.z_ss - section.z_cs)]
+    assert names['W1'].lines == ['Phase Z ' + networkgraphs.impedance(section.z_cc - section.z_cs),
+                                 'PE Z ' + networkgraphs.impedance(section.z_ss - section.z_cs)]
+    assert names['W1'].phase_z and names['W1'].return_z
+    assert section.z_cc - section.z_cs + section.z_ss - section.z_cs == pytest.approx(section.z_loop)
+    # A line without a return through a conductor is one loop, on the phase side
+    assert names['W5'].phase_z and not names['W5'].return_z and names['W5'].lines[-1].endswith('phase and ground')
     # One earth link, drawn between its two networks
     link = model.earth_model.links[0]
     assert (graph.items[('l', link.uid)].a, graph.items[('l', link.uid)].b) == (link.a, link.b)
@@ -165,6 +171,60 @@ def test_earth_graph_keeps_the_return_conductor_of_open_devices(runtime):
             for node in (item.a, item.b):
                 assert 'class="join ret%s" data-ends="%d %d"' % (' pen' if item.pen else '', numbers[key], numbers[('r', node)]) in body
     assert ('info', 'Open switching devices: S1.') in networkchecks.power_checks(project)
+
+
+def _boxes(body):
+    """``[(text, x0, y0, x1, y1)]`` of the captions of an earth graph"""
+    found = re.findall(r'<text class="(title|line)" x="([-\d.]+)" y="([-\d.]+)">(.*?)</text>', body)
+    wide = {'title': earthdiagram.TITLE_CHAR, 'line': earthdiagram.LINE_CHAR}
+    return [(text, float(x), float(y) - 8, float(x) + len(html.unescape(text))*wide[kind], float(y) + 1) for kind, x, y, text in found]
+
+
+@pytest.mark.parametrize('name', ['cov_earth_topology', 'cov_earth_faults', 'cov_earth_cases', 'cov_trafo3w'])
+def test_earth_graph_draws_each_earth_network_once(runtime, name):
+    project = analyse(runtime, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'), rules=False,
+                      sc_gf=name != 'cov_trafo3w').project
+    graph = networkgraphs.earth_graph(project)
+    body, width, height, _root = earthdiagram.svg(graph)
+    earths = graph.of(earthdiagram.Earth)
+    # One earth symbol per network, and a resistance where it has one
+    assert body.count('<path class="earth"') == len(earths)
+    assert body.count('<path class="electrode"') == sum(not item.ideal for item in earths.values())
+    # Every point of a network has a conductor to it, or to an arrow with its name
+    numbers = {key: i for i, key in enumerate(graph.items)}
+    ends = [set(map(int, found.split())) for found in re.findall(r'data-ends="([\d ]+)"', body)]
+    points = [(('r', node), uid) for node, uid in graph.taps]
+    points += [(key, uid) for key, item in graph.of(earthdiagram.Source).items() for uid, _z in item.neutrals if uid is not None]
+    for key, uid in points:
+        assert any({numbers[key], numbers[('e', uid)]} <= found for found in ends), (key, uid)
+    # Two ends of a connection that is not drawn through name each other
+    tree, _bars, _ways = earthdiagram._plan(graph)
+    for uid in earths:
+        for group in tree.far(uid[1]):
+            assert 'to %s<' % html.escape(earths[uid].title) in body and 'to %s<' % html.escape(tree.group_name(group)) in body
+    # No caption on top of another, none outside the drawing
+    boxes = _boxes(body)
+    for i, (text, x0, y0, x1, y1) in enumerate(boxes):
+        assert x0 >= 0 and y0 >= 0 and x1 <= width and y1 <= height, text
+        for other, ox0, oy0, ox1, oy1 in boxes[i + 1:]:
+            assert not (x0 < ox1 and x1 > ox0 and y0 < oy1 and y1 > oy0), (text, other)
+
+
+def test_loop_line_leaves_a_symbol_at_its_free_end():
+    # A supply above two nodes; W joins them, so it closes a loop
+    graph = graphpage.Graph('t', 'n')
+    for key, kind in (('g', 'grid'), ('a', 'bus'), ('b', 'bus'), ('k', 'load'), ('w', 'load')):
+        graph.add(graphpage.Item(key, kind, key))
+    for a, b in ('ga', 'ak', 'kb', 'aw', 'wb'):
+        graph.join(a, b)
+    graph.roots = ['g']
+    body, _width, height, _root = graphpage.svg(graph)
+    (x, y), number = graphpage.layout(graph)[0]['w'], list(graph.items).index
+    path = re.search(r'data-ends="(?:%d %d|%d %d)" d="([^"]+)"' % (number('w'), number('b'), number('b'), number('w')), body).group(1)
+    points = [tuple(map(float, point.split())) for point in path[1:].split('L')]
+    assert (x, y + graphpage.SYMBOL/2) in (points[0], points[-1])     # below the symbol; its other line comes from above
+    assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(points, points[1:]))   # right angles only
+    assert max(point[1] for point in points) < height
 
 
 def test_graph_files_need_no_connection_and_escape_names(runtime, tmp_path):
@@ -194,7 +254,7 @@ def test_layout_gives_every_caption_its_own_place():
     for a, b in ('ab', 'bc', 'bd', 'be', 'ce'):
         graph.join(a, b)
     graph.roots = ['a']
-    positions, tree, loops = graphpage.layout(graph)
+    positions, tree, loops, _ports = graphpage.layout(graph)
     assert set(positions) == set(graph.items)          # 'x' has no connection but is drawn
     assert len(tree) == 4 and len(loops) == 1
     row = sorted(positions[key][0] for key in 'cde')

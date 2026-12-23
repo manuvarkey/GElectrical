@@ -29,22 +29,37 @@
 `reports/earthdiagram.py` places and draws the earth graph; it no longer shares
 the layout of the power graph.
 
-- Each node is two bars: phases above, return conductor (PE) below. Each line
-  is two conductors side by side, from bar to bar.
+- Each node is two bars: phases above, return conductor (PE) below and thinner.
+  Each line is two conductors side by side, from bar to bar.
 - The voltage level colours the phases only. Return conductors are green, the
-  neutral of a source has its own dashed lead to its earth, earth links are
-  orange, the soil is brown.
-- Impedances are signs on the conductor they belong to: a box for a return
-  conductor, a hexagon for an earth link, a resistor for an earth network.
+  neutral of a source has its own dashed lead, earth links are orange, the earth
+  is brown.
+- An impedance is marked on the conductor that has it in the return path model.
+  A line with return conductor data has one on the phase and one on the return
+  conductor, each less the coupling between the two (Zcc - Zcs and Zss - Zcs), so
+  together they are the fault loop that pandapower uses. Any other line is one
+  loop between the phases of its nodes, so its impedance stands on the phase side.
+  The tooltip has the loop, the coupling and the value with ground return.
 - A return conductor that is not connected ends in a gap with a red cross at
   that end. A line without one has a grey dashed line with a crossed circle.
 - An open device has a gap in the phases; its return conductor runs through.
-- The earth networks stand below the network over a line for the remote earth.
-  Each connection runs down in a column of its own, so conductors cross only at
-  hops. A dot is a connection.
+- An earth network is drawn once, with one resistance and one earth symbol,
+  because it is one point in the model. It stands beside the source whose
+  neutral is on it, else below a node. The neutral and the return conductors of
+  the nodes next to that source are joined to it by lines. A point further away
+  ends in an arrow *to* the network, and the network has an arrow *to* that point.
+- An earth link is a line where there is a way clear of symbols and captions,
+  else an arrow with a name at both ends. Its impedance stands at one end only.
+- A dot is a connection. Conductors that cross without a dot are not connected;
+  the one that runs down has a white edge. There are no hops.
 
 The values are still those of the analysis and of the line sections that the
 return path model solves.
+
+In both graphs, a connection that closes a loop leaves the lower end of its
+symbol and runs at right angles on a track of its own between two rows (before, a
+curve in the power graph started where the supply of the symbol arrives, so it
+seemed to pass the symbol by). The legends are in groups.
 
 ### D2. Connection check instead of the element graph
 

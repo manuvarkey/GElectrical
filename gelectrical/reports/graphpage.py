@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 SYMBOL = 32
 ROW = 84
 GAP = 26
+PORT, TRACK = 24, 14   # column and row of a line that closes a loop
 TITLE_CHAR, LINE_CHAR = 7.4, 6.3   # estimated character widths of the captions
 
 # Line colours, by position. Text never uses them, so they carry only the
@@ -113,8 +114,10 @@ def _caption_width(item):
 
 
 def layout(graph):
-    """``(positions, tree, others)``: ``{key: (x, y)}`` of every item, the
-    joins that make the tree and the joins that close a loop.
+    """``(positions, tree, others, ports)``: ``{key: (x, y)}`` of every item,
+    the joins that make the tree, the joins that close a loop, and for these
+    ``{(number of the join, item): x}``, a free column where the line runs down
+    from the item, with ``{(number of the join, None): y}``, its track across.
 
     The items are reached row by row from the roots. Each one stands above
     the middle of what it feeds, and gets a column wide enough for its caption
@@ -146,16 +149,25 @@ def layout(graph):
         order += queue
         walk(queue)
 
+    # Free columns, left of what hangs below an item, for the joins that close
+    # a loop. A symbol with nothing below it needs none: the line runs straight down.
+    others = [i for i in range(len(graph.joins)) if i not in tree]
+    free = {key: [] for key in graph.items}
+    for i in others:
+        for key in graph.joins[i][:2]:
+            if children[key] or graph.items[key].kind == 'bus':
+                free[key].append(i)
+
     # Step 2: width of each item with everything below it, from the bottom up,
     # and its own place within that width
     half = SYMBOL/2 + 4
     width, own = {}, {}
     for key in reversed(order):
-        below, left, centres = children[key], 0, []
+        below, left, centres = children[key], PORT*len(free[key]), []
         for child in below:
             centres.append(left + own[child])
             left += width[child]
-        own[key] = (centres[0] + centres[-1])/2 if below else half + 6
+        own[key] = (centres[0] + centres[-1])/2 if below else left + half + 6
         # The caption stands right of the symbol, or of the end of the bar
         right = own[key] + half
         if below and graph.items[key].kind == 'bus':
@@ -167,15 +179,30 @@ def layout(graph):
     for key in tops:
         offset[key] = left
         left += width[key]
+    # The rows move apart where a loop runs across between them. Each one has a
+    # track of its own there, below the lower of its two ends.
+    tracks, gap = {}, {}
+    for i in others:
+        line = max(row[key] for key in graph.joins[i][:2])
+        tracks[i] = line, gap.get(line, 0)
+        gap[line] = gap.get(line, 0) + 1
+    top, height = {}, 50
+    for line in range(max(row.values(), default=0) + 1):
+        top[line] = height
+        height += ROW + (TRACK*gap[line] + 10 if line in gap else 0)
+    ports = {(i, None): top[line] + 50 + TRACK*lane for i, (line, lane) in tracks.items()}
     positions = {}
     for key in order:
-        positions[key] = (offset[key] + own[key], 50 + row[key]*ROW)
+        positions[key] = (offset[key] + own[key], top[row[key]])
         left = offset[key]
+        for i in free[key]:
+            ports[(i, key)] = left + PORT/2
+            left += PORT
         for child in children[key]:
             offset[child] = left
             left += width[child]
     return (positions, [graph.joins[i] for i in sorted(tree)],
-            [join for i, join in enumerate(graph.joins) if i not in tree])
+            [graph.joins[i] for i in others], ports)
 
 
 # Drawing ---------------------------------------------------------------------
@@ -195,7 +222,7 @@ def _colour_table(graph):
     return {key: COLOURS[i] if i < len(COLOURS) else OTHER_COLOUR for i, key in enumerate(keys)}
 
 
-def _bars(graph, positions, tree):
+def _bars(graph, positions, tree, ports):
     """``{key: (x0, x1)}`` of the bus bars: over all the items below them"""
     bars = {key: [positions[key][0] - 20, positions[key][0] + 20]
             for key, item in graph.items.items() if item.kind == 'bus'}
@@ -204,14 +231,17 @@ def _bars(graph, positions, tree):
             if bus in bars and positions[other][1] > positions[bus][1]:
                 x = positions[other][0]
                 bars[bus] = [min(bars[bus][0], x - 12), max(bars[bus][1], x + 12)]
+    for (_i, key), x in ports.items():
+        if key in bars:
+            bars[key] = [min(bars[key][0], x - 10), max(bars[key][1], x + 10)]
     return bars
 
 
 def svg(graph):
     """``(SVG text, width, height, x of the first root)`` of the graph"""
-    positions, tree, others = layout(graph)
+    positions, tree, others, ports = layout(graph)
     colours = _colour_table(graph)
-    bars = _bars(graph, positions, tree)
+    bars = _bars(graph, positions, tree, ports)
     number = {key: i for i, key in enumerate(graph.items)}
 
     def stroke(key):
@@ -227,31 +257,46 @@ def svg(graph):
         return x, y + (-SYMBOL/2 if above else SYMBOL/2)
 
     out = []
-    # Step 1: lines. A loop is closed by a curve, so it does not run through
-    # the symbols between its ends.
-    for joins, curved in ((tree, False), (others, True)):
-        for a, b, dotted in joins:
-            (x0, y0), (x1, y1) = end(a, b), end(b, a)
-            if curved and abs(positions[a][1] - positions[b][1]) < 0.1:
-                # Same row: over the captions, from top to top
-                y, xa, xb = positions[a][1], end(a, b)[0], end(b, a)[0]
-                path = 'M%.1f %.1fV%.1fH%.1fV%.1f' % (xa, y - (0 if a in bars else SYMBOL/2), y - 26, xb,
-                                                      y - (0 if b in bars else SYMBOL/2))
-            elif curved:
-                bend = max(40, abs(x1 - x0)/4)
-                path = 'M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f' % (x0, y0, x0, y0 + bend, x1, y1 + bend, x1, y1)
-            elif abs(x0 - x1) < 0.1:
-                path = 'M%.1f %.1fV%.1f' % (x0, y0, y1)
-            else:
-                middle = (y0 + y1)/2
-                path = 'M%.1f %.1fV%.1fH%.1fV%.1f' % (x0, y0, middle, x1, y1)
-            muted = graph.items[a].muted or graph.items[b].muted
-            symbol = b if a in bars else a
-            out.append('<path class="join%s%s" data-ends="%d %d" d="%s" stroke="%s"/>' % (
-                ' muted' if muted else '', ' dotted' if dotted else '', number[a], number[b], path,
-                '#9ca3af' if muted else stroke(symbol)))
 
-    # Step 2: items with their captions
+    def line(a, b, dotted, path):
+        muted = graph.items[a].muted or graph.items[b].muted
+        symbol = b if a in bars else a
+        out.append('<path class="join%s%s" data-ends="%d %d" d="%s" stroke="%s"/>' % (
+            ' muted' if muted else '', ' dotted' if dotted else '', number[a], number[b], path,
+            '#9ca3af' if muted else stroke(symbol)))
+
+    # Step 1: lines of the tree
+    for a, b, dotted in tree:
+        (x0, y0), (x1, y1) = end(a, b), end(b, a)
+        if abs(x0 - x1) < 0.1:
+            path = 'M%.1f %.1fV%.1f' % (x0, y0, y1)
+        else:
+            # Turns just above the captions of the lower row
+            turn = max(y0, y1) + SYMBOL/2*(0 if (a if y0 > y1 else b) in bars else 1) - ROW/2
+            path = 'M%.1f %.1fV%.1fH%.1fV%.1f' % (x0, y0, turn, x1, y1)
+        line(a, b, dotted, path)
+
+    # Step 2: lines that close a loop. Each leaves its two ends downwards, away
+    # from the lines of the tree, and runs across on its own track. A white
+    # edge sets it off from the lines that it crosses.
+    numbers = [i for i in range(len(graph.joins)) if (i, None) in ports]
+    for i, (a, b, dotted) in zip(numbers, others):
+        track, parts = ports[(i, None)], []
+        for key in (a, b):
+            x, y = positions[key]
+            port = ports.get((i, key), x)
+            if key in bars:
+                parts.append([(port, y)])
+            elif port == x:
+                parts.append([(x, y + SYMBOL/2)])
+            else:   # aside, past the line to what hangs below the symbol
+                parts.append([(x, y + SYMBOL/2), (x, y + SYMBOL/2 + 4), (port, y + SYMBOL/2 + 4)])
+        points = parts[0] + [(parts[0][-1][0], track), (parts[1][-1][0], track)] + parts[1][::-1]
+        path = 'M' + 'L'.join('%.1f %.1f' % point for point in points)
+        out.append('<path class="over" d="%s"/>' % path)
+        line(a, b, dotted, path)
+
+    # Step 3: items with their captions
     width = height = 0
     for key, item in graph.items.items():
         x, y = positions[key]
@@ -275,31 +320,43 @@ def svg(graph):
                        shape, hit, ''.join(text)))
         width = max(width, x + left + _caption_width(item) + 20)
         height = max(height, y + 60)
+    height = max([height] + [track + 20 for (_i, key), track in ports.items() if key is None])
     first = next((key for key in graph.roots if key in positions), None)
     root = positions[first][0] if first is not None else width/2
     return '\n'.join(out), math.ceil(width), math.ceil(height), round(root)
 
 
 def _legend(graph):
-    """Legend: the symbols that the graph uses, and the line colours"""
+    """``[(heading, [(SVG of 34 x 26 px, caption)])]``: the symbols and line
+    colours that the graph uses"""
     used = {item.kind for item in graph.items.values()}
-    parts = ['<li><svg width="26" height="26" viewBox="-17 -17 34 34" class="symbol" stroke="#5f5f65" color="#5f5f65" '
-             'aria-hidden="true">%s</svg>%s</li>' % (shape, _escape(caption))
-             for kind, (caption, shape) in SYMBOLS.items() if kind in used]
+    elements = [('<g class="symbol" transform="translate(17 13) scale(.76)" stroke="#5f5f65" color="#5f5f65">%s</g>' % shape, caption)
+                for kind, (caption, shape) in SYMBOLS.items() if kind in used]
+    line = '<path d="M2 13H32" stroke="%s" stroke-width="%s"/>'
     colours = _colour_table(graph)
-    parts += ['<li><svg width="26" height="10" aria-hidden="true"><path d="M1 5H25" stroke="%s" stroke-width="3"/></svg>'
-              '%s</li>' % (colours[key], _escape(caption)) for key, caption in graph.colours.items()]
+    voltages = [(line % (colours[key], 3), caption) for key, caption in graph.colours.items()]
+    states = []
     if any(item.muted for item in graph.items.values()):
-        parts.append('<li><svg width="26" height="10" aria-hidden="true"><path d="M1 5H25" stroke="#9ca3af" '
-                     'stroke-width="2" stroke-dasharray="5 4"/></svg>Open or out of service</li>')
-    return '<ul class="legend" aria-label="Legend">%s</ul>' % ''.join(parts)
+        states.append(('<path d="M2 13H32" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5 4"/>', 'Open or out of service'))
+    return [('Elements', elements), ('Voltage levels', voltages), ('State', states)]
+
+
+def _legend_html(groups):
+    """Legend in groups, each with its heading"""
+    return '<div class="legend" role="group" aria-label="Legend">%s</div>' % ''.join(
+        '<section><h3>%s</h3><ul>%s</ul></section>' % (_escape(heading), ''.join(
+            '<li><svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">%s</svg>%s</li>'
+            % (sign, _escape(caption)) for sign, caption in entries))
+        for heading, entries in groups if entries)
 
 
 STYLE = """
 :root{color-scheme:light}
 body{margin:16px;font:13px system-ui,sans-serif;color:#2a2a31;background:#fff}
 h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}p{margin:0 0 8px;color:#5f5f65;max-width:90ch}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:0 0 8px;padding:0}
+.legend{margin:0 0 8px}.legend section{display:flex;gap:4px 12px;padding:2px 0;border-top:1px solid #e4e4e7}
+.legend h3{flex:0 0 130px;font-size:12px;line-height:26px;margin:0}
+.legend ul{display:flex;flex-wrap:wrap;gap:0 16px;list-style:none;margin:0;padding:0}
 .legend li{display:flex;align-items:center;gap:6px}
 .view{position:relative;border:1px solid #c9c9cf;border-radius:4px;height:78vh;overflow:hidden}
 .view>svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
@@ -310,7 +367,7 @@ h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}p{margin:0 
 .symbol .solid{fill:currentColor}.symbol .bar{stroke:none}
 .glyph{fill:currentColor;stroke:none;font:600 14px system-ui,sans-serif;text-anchor:middle}
 .title{font-weight:600;fill:#2a2a31}.line{font-size:11px;fill:#4b4b52}
-.join{fill:none;stroke-width:1.6}.dotted{stroke-dasharray:2 4}
+.join{fill:none;stroke-width:1.6}.over{fill:none;stroke:#fff;stroke-width:7}.dotted{stroke-dasharray:2 4}
 .muted .symbol,.join.muted{stroke-dasharray:4 3}.item.muted text{fill:#66666c}
 .hit{fill:transparent;stroke:none}.item{outline:none;cursor:default}
 .item:focus-visible .hit{stroke:#b45309;stroke-width:2}
@@ -396,15 +453,10 @@ def page(graph, tables=(), tables_title='', drawing=None, legend=None, style='',
     (``[(name, frame)]``) below it and the list ``checks`` above it.
 
     A graph that is drawn elsewhere gives its ``drawing`` (as :func:`svg`),
-    its ``legend`` (``[(SVG of 34 x 26, caption)]``) and its ``style``. It
+    its ``legend`` (as :func:`_legend`) and its ``style``. It
     needs ``title``, ``note`` and ``items`` like :class:`Graph`."""
     body, width, height, root = drawing or svg(graph)
-    if legend is None:
-        legend_list = _legend(graph)
-    else:
-        legend_list = '<ul class="legend" aria-label="Legend">%s</ul>' % ''.join(
-            '<li><svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">%s</svg>%s</li>'
-            % (sign, _escape(caption)) for sign, caption in legend)
+    legend_list = _legend_html(_legend(graph) if legend is None else legend)
     details = [[item.title, [[heading, [[str(name), str(value)] for name, value in rows]]
                              for heading, rows in item.details if rows]] for item in graph.items.values()]
     extra = ''

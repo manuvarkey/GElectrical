@@ -21,18 +21,20 @@
 """Drawing of the earth network (ADR 0068).
 
 Each node is drawn as two bars: the phases on top, the return conductor (PE)
-below. Each line between two nodes is drawn as two conductors side by side: the
-phases from bar to bar on the left, the return conductor from PE bar to PE bar
-on the right. So a return conductor that is not connected at one end shows as a
-gap, and an open switch as a gap in the phases only.
+below, thinner. Each line between two nodes is drawn as two conductors side by
+side: the phases from bar to bar on the left, the return conductor from PE bar
+to PE bar on the right. So a return conductor that is not connected at one end
+shows as a gap, and an open switch as a gap in the phases only. An impedance is
+marked on the conductor that has it in the return path model.
 
-The earth networks stand below the network, each with its resistance to the
-remote earth at the bottom. Every connection to them runs straight down in a
-column that nothing else uses.
+Each earth network is drawn once, with its resistance and an earth symbol,
+beside the source whose neutral is on it, else below a node. Points next to it
+are joined to it by lines. Points further away, and earth links without a clear
+way, end in an arrow with the name of the other end, at both ends.
 
 What the parts stand for comes from :func:`.networkgraphs.earth_graph`; this
-module only places and draws them. Conductors that cross without a connection
-hop over each other; a dot marks a connection."""
+module only places and draws them. A dot marks a connection; conductors that
+cross without a dot are not connected."""
 
 import html
 import math
@@ -42,8 +44,9 @@ ROW = 96          # distance between the rows of the tree
 OFFSET = 10       # phases and return conductor stand this far left and right of the middle
 PHASE_Y, PE_Y = -6, 8   # the two bars of a node
 LEAF = 26         # width of a column for a conductor that runs down
+MARGIN = 34       # from the columns beside an item to its conductor
 TITLE_CHAR, LINE_CHAR = 7.4, 6.3   # estimated character widths of the captions
-HOP = 5           # radius of a hop over a conductor
+LEVEL = 14        # distance between the lines that leave an earth network to the right
 
 # Colours. The voltage levels colour the phases only, and leave out the green
 # and brown of the earthing parts.
@@ -78,6 +81,8 @@ class Branch(Part):
     closed: bool = True       # phases connected
     state: str = CONNECTED    # return conductor, see the constants
     pen: bool = False
+    phase_z: bool = False     # impedance on the phase side, and on the return
+    return_z: bool = False    # conductor: where the model has it
 
 
 @dataclass
@@ -126,21 +131,44 @@ def _caption_width(item):
     return max([len(item.title)*TITLE_CHAR] + [len(line)*LINE_CHAR for line in item.lines])
 
 
+@dataclass
+class _Group:
+    """Points of one earth network that stand together: neutrals of the source
+    ``key`` with the PE bars of the nodes next to it, or the PE bar of the
+    node ``key`` alone"""
+    key: tuple
+    uid: str
+    neutrals: list = field(default_factory=list)   # numbers of the neutral points
+    nodes: list = field(default_factory=list)
+
+
 # Placing ---------------------------------------------------------------------
 
 class _Tree:
     """Places the nodes, branches and sources row by row from the supplies down.
 
-    ``x``, ``y`` are the positions of the items and ``columns`` the free columns:
-    ``('tap', node, uid)`` below a PE bar, ``('neutral', source, i)`` beside a
-    source, and ``('port', branch, node)`` for a branch that closes a loop."""
+    ``x``, ``y`` are the positions of the items and ``columns`` the free columns
+    left of what hangs below an item, by what they are for:
 
-    def __init__(self, diagram):
-        self.diagram = diagram
+    * ``('port', branch, node)``: a branch that closes a loop,
+    * ``('earth', uid)``: an earth network with its caption,
+    * ``('far', uid)``: arrows from it to its points further away,
+    * ``('link', link, uid)``: an earth link that leaves it,
+    * ``('arrow', i)``: arrow of the group ``i`` to its earth network,
+    * ``('joint', i)``: where the points of the group ``i`` are joined,
+    * ``('zn', source, neutral)``: impedance of a neutral point,
+    * ``('down', i, node)``: from the joint to a node that stands aside.
+
+    ``without`` are the ends ``(link, uid)`` that need no column."""
+
+    def __init__(self, diagram, without=()):
+        self.diagram, self.without = diagram, without
         self.children, self.row, self.order, self.tops, self.loops = {}, {}, [], [], []
         self.x, self.y, self.columns = {}, {}, {}
         self._walk()
+        self._group()
         self._place()
+        self._rows()
 
     def _walk(self):
         """Which item stands below which. Open devices are followed last, so
@@ -189,45 +217,171 @@ class _Tree:
             if key in self.row and key[0] in 'bs':
                 self.loops += [(key, other) for other in dict.fromkeys(near[key]) if (key, other) not in joined]
 
+    def _group(self):
+        """The points of each earth network in groups, and the group that each
+        network is drawn at (``home``): one with a neutral before others"""
+        items, taps = self.diagram.items, list(dict.fromkeys(self.diagram.taps))
+        self.groups = []
+        for key in self.order:
+            if key[0] != 's':
+                continue
+            near = [node[1] for node in self.order if key in self.children.get(node, ()) or node in self.children[key]]
+            for uid in dict.fromkeys(uid for uid, _z in items[key].neutrals if uid is not None):
+                nodes = [node for node in near if (node, uid) in taps]
+                taps = [tap for tap in taps if tap[1] != uid or tap[0] not in nodes]
+                self.groups.append(_Group(key, uid, [i for i, (other, _z) in enumerate(items[key].neutrals) if other == uid], nodes))
+        for key in self.order:
+            self.groups += [_Group(key, uid, [], [node]) for node, uid in taps if ('r', node) == key]
+        self.home = {}
+        for number, group in enumerate(self.groups):
+            self.home.setdefault(group.uid, number)
+
+    def far(self, uid):
+        """The groups of an earth network that are not drawn beside it"""
+        return [group for number, group in enumerate(self.groups) if group.uid == uid and self.home[uid] != number]
+
+    def group_name(self, group):
+        title = self.diagram.items[group.key].title
+        nodes = ['Node %s' % node for node in group.nodes]
+        return ', '.join(['%s neutral' % title] + nodes if group.neutrals else nodes)
+
+    def _earth_columns(self, uid, columns):
+        """Adds the columns of an earth network with all that leaves it. A
+        network that only a link reaches stands beside that link."""
+        self.placed.add(uid)
+        columns.append(('earth', uid))
+        self.leaving[uid] = leaving = []
+        if self.far(uid):
+            leaving.append(('far', uid))
+            columns.append(('far', uid))
+        for key, link in self.diagram.of(Link).items():
+            if uid not in (link.a, link.b) or link.a == link.b or (key, uid) in self.without or key in self.chained:
+                continue
+            leaving.append(('link', key, uid))
+            columns.append(('link', key, uid))
+            other = link.b if uid == link.a else link.a
+            if other not in self.home and other not in self.placed:
+                self.chained[key] = uid
+                self.reached_by[other] = ('link', key, uid)
+                self._earth_columns(other, columns)
+
+    def _width(self, column):
+        """Width of a free column with the captions in it"""
+        items, kind = self.diagram.items, column[0]
+        if kind == 'earth':
+            return 34 + _caption_width(items[('e', column[1])])
+        if kind == 'far':
+            return 50 + max(len('to ' + self.group_name(group)) for group in self.far(column[1]))*LINE_CHAR
+        if kind == 'link':
+            return max(_caption_width(items[column[1]]) + 34, 74 + len(self.link_text(column[1], column[2]))*LINE_CHAR)
+        if kind == 'arrow':
+            return 56 + len(items[('e', self.groups[column[1]].uid)].title)*LINE_CHAR
+        if kind == 'zn':
+            return 24 + len(items[column[1]].neutrals[column[2]][1])*LINE_CHAR
+        return LEAF
+
+    def link_text(self, key, uid):
+        """Text of the arrow of an earth link that leaves the network ``uid``"""
+        link = self.diagram.items[key]
+        other = self.diagram.items[('e', link.b if uid == link.a else link.a)].title
+        # The impedance stands at one end only, so the other end names the link
+        return 'to %s' % other if uid == link.a else 'to %s (%s)' % (other, link.title)
+
+    def lead(self, key, i):
+        """Height of the lead of a neutral point"""
+        return self.y[key] + (0 if len(self.diagram.items[key].neutrals) == 1 else 6*(2*i - 1))
+
+    def _levels(self):
+        """``start`` (y where the conductor of each earth network begins) and
+        ``level`` (y of each line that leaves it to the right: the furthest
+        one is the highest, so it passes over the others)"""
+        self.start, self.level = {}, {}
+        for uid in self.leaving:    # a network before those that its links reach
+            if uid in self.home:
+                group = self.groups[self.home[uid]]
+                self.start[uid] = (self.lead(group.key, group.neutrals[0]) if group.neutrals else self.y[group.key] + PE_Y)
+            else:
+                self.start[uid] = self.level[self.reached_by[uid]] if uid in self.reached_by else 46
+            count = len(self.leaving[uid])
+            for i, column in enumerate(self.leaving[uid]):
+                self.level[column] = self.start[uid] + LEVEL*(count - i)
+
+    def _rows(self):
+        """``y`` of every item, and ``tracks``: y of the line across of each
+        connection that closes a loop, below the lower of its two ends"""
+        # Step 1: how far the earth networks hang down below their row
+        self.y = {key: 0 for key in self.order}
+        self._levels()
+        owner, depth = {}, {}
+        for uid in self.leaving:
+            if uid in self.home:
+                owner[uid] = self.row[self.groups[self.home[uid]].key]
+            elif uid in self.reached_by:
+                owner[uid] = owner[self.reached_by[uid][2]]
+            else:
+                continue   # stands alone on the right
+            ends = [self.foot(uid) + 74] + [self.level[('far', uid)] + 13*len(self.far(uid)) + 20 for _i in self.far(uid)[:1]]
+            depth[owner[uid]] = max([depth.get(owner[uid], ROW)] + ends)
+        # Step 2: rows from the top down, further apart where loops run across
+        lanes = {}
+        for loop in self.loops:
+            lanes.setdefault(max(self.row[key] for key in loop), []).append(loop)
+        height, tops, self.tracks = 46, {}, {}
+        for row in range(max(self.row.values(), default=0) + 1):
+            tops[row] = height
+            height += depth.get(row, ROW)
+            for loop in lanes.get(row, ()):
+                self.tracks[loop] = height - 24
+                height += 24
+        self.y = {key: tops[self.row[key]] for key in self.order}
+        self._levels()
+
+    def foot(self, uid):
+        """y below the lines that leave an earth network: its resistance starts here"""
+        return self.start[uid] + LEVEL*len(self.leaving[uid])
+
     def _place(self):
         """Every item gets a width for itself and all that hangs below it"""
         items = self.diagram.items
-        homes = set()   # earth networks that have a column with their caption
-        columns = {key: [] for key in self.children}   # free columns left of the items below
-        for key in self.order:
-            if key[0] == 's':
-                columns[key] += [('neutral', key, i) for i, (uid, _z) in enumerate(items[key].neutrals) if uid is not None]
-            elif key[0] == 'r':
-                columns[key] += [('tap', node, uid) for node, uid in self.diagram.taps if node == key[1]]
+        self.placed, self.leaving, self.chained, self.reached_by = set(), {}, {}, {}
+        ports = {key: [] for key in self.children}     # columns free down to the bottom
+        columns = {key: [] for key in self.children}   # columns beside the item only
+        for number, group in enumerate(self.groups):
+            own = columns[group.key]
+            if self.home[group.uid] == number:
+                self._earth_columns(group.uid, own)
+            else:
+                own.append(('arrow', number))
+            if group.neutrals and (group.nodes or len(group.neutrals) > 1):
+                own.append(('joint', number))
+                first = self.children[group.key][:1]
+                for node in group.nodes:
+                    if ('r', node) in self.children[group.key] and ('r', node) not in first:
+                        columns[('r', node)].append(('down', number, node))
+            own += [('zn', group.key, i) for i in group.neutrals if items[group.key].neutrals[i][1]]
         for key, other in self.loops:
-            columns[other].append(('port', key, other))
+            ports[other].append(('port', key, other))
             if self.children[key]:
-                columns[key].append(('port', key, key))
-        self.home = {}
-        column_width = {}
-        for key in self.order:
-            for column in columns[key]:
-                width = LEAF
-                if column[0] in ('tap', 'neutral'):
-                    uid = column[2] if column[0] == 'tap' else items[key].neutrals[column[2]][0]
-                    if uid not in homes:
-                        homes.add(uid)
-                        self.home[uid] = column
-                        width = max(width, 34 + _caption_width(items[('e', uid)]))
-                    if column[0] == 'neutral':
-                        width = max(width, 34 + len(items[key].neutrals[column[2]][1])*LINE_CHAR)
-                column_width[column] = width
+                ports[key].append(('port', key, key))
+        column_width = {column: self._width(column) for key in self.order for column in columns[key]}
 
-        # Step 1: widths from the bottom up
-        width, own = {}, {}
+        # Step 1: widths from the bottom up. The columns beside an item end left
+        # of its first conductor down, and of what stands beside the source there.
+        width, own, shift, beside, edge = {}, {}, {}, {}, {}
         for key in reversed(self.order):
-            left = sum(column_width[column] for column in columns[key])
+            below = self.children[key]
+            beside[key] = sum(column_width[column] for column in columns[key])
+            clear = MARGIN + (beside[below[0]] if below and below[0][0] == 's' else 0)
+            left = LEAF*len(ports[key])
+            if below and beside[key]:
+                left += max(0, beside[key] + clear - own[below[0]])
+            shift[key] = left
             centres = []
-            for child in self.children[key]:
+            for child in below:
                 centres.append(left + own[child])
                 left += width[child]
-            first = sum(column_width[column] for column in columns[key])
-            own[key] = (centres[0] + centres[-1])/2 if centres else first + 26
+            own[key] = (centres[0] + centres[-1])/2 if centres else left + max(26, beside[key] + MARGIN if beside[key] else 0)
+            edge[key] = (centres[0] if centres else own[key]) - clear
             right = max(own[key] + 26, (centres[-1] + 22) if centres and key[0] == 'r' else 0)
             width[key] = max(left, right + 10 + _caption_width(items[key]) + 24)
 
@@ -237,15 +391,27 @@ class _Tree:
             start[key] = left
             left += width[key]
         for key in self.order:
-            self.x[key], self.y[key] = start[key] + own[key], 46 + self.row[key]*ROW
-            left = start[key]
+            self.x[key] = start[key] + own[key]
+            for i, column in enumerate(ports[key]):
+                self.columns[column] = start[key] + LEAF*i + 14
+            left = start[key] + edge[key] - beside[key]
             for column in columns[key]:
                 self.columns[column] = left + 14
                 left += column_width[column]
+            left = start[key] + shift[key]
             for child in self.children[key]:
                 start[child] = left
                 left += width[child]
         self.right = max([24] + [start[key] + width[key] for key in self.tops])
+
+        # Step 3: earth networks that nothing in the tree reaches, on the right
+        rest = []
+        for key in self.diagram.of(Earth):
+            if key[1] not in self.placed:
+                self._earth_columns(key[1], rest)
+        for column in rest:
+            self.columns[column] = self.right + 14
+            self.right += self._width(column)
 
 
 # Drawing ---------------------------------------------------------------------
@@ -278,22 +444,41 @@ class _Canvas:
 
         for y, x0, x1, style, ends in self.level:
             path('M%.1f %.1fH%.1f' % (x0, y, x1), style, ends)
+        # A conductor that runs down passes over the ones across: a white edge
+        # sets it off where the two are not connected
+        for x, y0, y1, _style, _ends in self.upright:
+            for y, x0, x1, _s, _e in self.level:
+                if y0 + 3 < y < y1 - 3 and x0 + 1 < x < x1 - 1 and not any(
+                        abs(dx - x) < 0.6 and abs(dy - y) < 0.6 for dx, dy, _c in self.dots):
+                    out.append('<path class="over" d="M%.1f %.1fv10"/>' % (x, y - 5))
         for x, y0, y1, style, ends in self.upright:
-            # A dot at the crossing is a connection, everything else a hop
-            joined = [dy for dx, dy, _c in self.dots if abs(dx - x) < 0.6]
-            crossings = sorted({y for y, x0, x1, _s, _e in self.level if y0 + HOP < y < y1 - HOP and x0 - 0.5 < x < x1 + 0.5
-                                and not any(abs(y - dy) < 0.6 for dy in joined)})
-            d = 'M%.1f %.1f' % (x, y0)
-            for y in crossings:
-                d += 'V%.1fa%d %d 0 0 1 0 %d' % (y - HOP, HOP, HOP, 2*HOP)
-            path(d + 'V%.1f' % y1, style, ends)
-        out += ['<circle cx="%.1f" cy="%.1f" r="3" fill="%s"/>' % dot for dot in self.dots]
+            path('M%.1f %.1fV%.1f' % (x, y0, y1), style, ends)
+        out += ['<circle cx="%.1f" cy="%.1f" r="4" fill="%s"/>' % dot for dot in self.dots]
         return out
 
 
 def _box(x, y, colour):
     """Impedance on a conductor that runs down"""
     return '<rect x="%.1f" y="%.1f" width="10" height="20" fill="#fff" stroke="%s" stroke-width="2"/>' % (x - 5, y - 10, colour)
+
+
+def _arrow(x, y, text, colour):
+    """Arrow with the name of the other end of a connection"""
+    return ('<path d="M%.1f %.1fl9 5l-9 5z" fill="#fff" stroke="%s" stroke-width="1.6"/><text class="line" x="%.1f" y="%.1f">%s</text>'
+            % (x, y - 5, colour, x + 14, y + 4, _escape(text)))
+
+
+def _hexagon(x, y):
+    """Impedance of an earth link"""
+    return '<path d="M%.1f %.1fl5 -6h14l5 6l-5 6h-14z" fill="#fff" stroke="%s" stroke-width="2"/>' % (x - 12, y, LINK)
+
+
+def _earth_sign(x, y):
+    """Symbol of the remote earth"""
+    return '<path class="earth" d="M%.1f %.1fh20m-16 4.5h12m-8 4.5h4" stroke="%s"/>' % (x - 10, y, SOIL)
+
+
+_RESISTOR = 'v-2l-5 -2l10 -4l-10 -4l10 -4l-10 -4l5 -2v-2'   # 24 px, from the bottom up
 
 
 def _gap(x, y):
@@ -317,9 +502,104 @@ def _caption(x, y, item):
                             for i, line in enumerate(item.lines)])
 
 
+def _bars(diagram, tree):
+    """``{node item: (x0, x1, x0 of the PE bar, x1 of the PE bar)}``: each bar
+    reaches over all that connects to it"""
+    bars = {}
+    for key in diagram.of(Node):
+        # The phases stand left and the return conductor right of the middle of a
+        # line, so in a straight run neither bar is crossed
+        at = tree.x[key]
+        phases, pe = [at - 24, at + 2], [at - 2, at + 24]
+        for other in [other for other in tree.order if other[0] != 'r' and (other in tree.children[key] or key in tree.children[other])]:
+            middle = tree.x[other] if other in tree.children[key] else at
+            phases += [middle - (14 if other[0] == 's' else 24), middle + (14 if other[0] == 's' else 2)]
+            pe += [middle - 2, middle + 24] if other[0] == 'b' else []
+        for column, x in tree.columns.items():
+            if column[0] == 'port' and column[2] == key:
+                phases += [x - 12, x + 2]
+                pe += [x - 2, x + 12]
+        bars[key] = [min(phases), max(phases), min(pe), max(pe)]
+    for number, group in enumerate(tree.groups):
+        for node in group.nodes:
+            column = ('down', number, node)
+            if not group.neutrals:
+                column = ('earth', group.uid) if tree.home[group.uid] == number else ('arrow', number)
+            elif column not in tree.columns:
+                column = ('joint', number)
+            at, bar = tree.columns[column], bars[('r', node)]
+            bar[2:] = min(bar[2], at - 8), max(bar[3], at + 8)
+    return bars
+
+
+def _link_ways(diagram, tree, bars):
+    """``{link: (uid it leaves, x down, y there, y at the other network)}`` of
+    the earth links that can be drawn as a line without running through a
+    symbol or a caption"""
+    # Step 1: what is in the way, as (x0, y0, x1, y1)
+    taken, flat = [], []
+    for key, at in tree.x.items():
+        item, y = diagram.items[key], tree.y[key]
+        if key[0] == 'r':
+            x0, x1 = min(bars[key][0], bars[key][2]), max(bars[key][1], bars[key][3])
+            flat.append((x0, y - 12, x1, y + 12))
+            taken.append((x1 + 4, y - 14, x1 + 8 + _caption_width(item), y + 13*len(item.lines) + 2))
+        else:
+            taken.append((at - 22, y - 22, at + 26 + _caption_width(item), y + 26))
+    for uid in tree.leaving:
+        at, foot = tree.columns[('earth', uid)], tree.foot(uid)
+        taken.append((at - 12, foot + 10, at + 16 + _caption_width(diagram.items[('e', uid)]), foot + 60))
+    for column, at in tree.columns.items():
+        if column[0] == 'far':
+            taken.append((at, tree.level[column] - 6, at + tree._width(column) - 20, tree.level[column] + 13*len(tree.far(column[1]))))
+
+    def free(x0, y0, x1, y1, boxes):
+        return not any(x0 < bx1 and x1 > bx0 and y0 < by1 and y1 > by0 for bx0, by0, bx1, by1 in boxes)
+
+    # Step 2: the shortest free way of each link: right, down (or up) beside
+    # its caption, and across to the other network
+    ways, used = {}, set()
+    for key, link in diagram.of(Link).items():
+        found = []
+        for uid, other in ((link.a, link.b), (link.b, link.a)):
+            column = ('link', key, uid)
+            if column not in tree.columns:
+                continue
+            x = tree.columns[column] + _caption_width(diagram.items[key]) + 8
+            y, at, start = tree.level[column], tree.columns[('earth', other)], tree.start[other]
+            for target in ([start + 7, start + 4, start + 10] if other in tree.home else [start]):
+                if ((other, target) not in used and free(x - 3, min(y, target), x + 3, max(y, target), taken)
+                        and free(min(x, at), target - 3, max(x, at), target + 3, taken + flat)):
+                    found.append((abs(target - y) + abs(at - x), uid, x, y, target, other))
+                    break
+        if found:
+            _length, uid, x, y, target, other = min(found)
+            ways[key] = uid, x, y, target
+            used.add((other, target))
+    return ways
+
+
+def _plan(diagram):
+    """``(tree, bars, ways of the earth links)``. A link that is drawn as a
+    line needs a column at one end only, so the drawing is placed again
+    without the other one."""
+    tree = _Tree(diagram)
+    bars = _bars(diagram, tree)
+    ways = _link_ways(diagram, tree, bars)
+    spare = {(key, uid) for key, way in ways.items() for uid in (diagram.items[key].a, diagram.items[key].b) if uid != way[0]}
+    if any(('link', *end) in tree.columns for end in spare):
+        closer = _Tree(diagram, spare)
+        closer_bars = _bars(diagram, closer)
+        closer_ways = _link_ways(diagram, closer, closer_bars)
+        if set(ways) <= set(closer_ways):
+            return closer, closer_bars, closer_ways
+    return tree, bars, ways
+
+
 def svg(diagram):
     """``(SVG text, width, height, x of the first supply)``"""
-    items, tree = diagram.items, _Tree(diagram)
+    items = diagram.items
+    tree, bars, ways = _plan(diagram)
     number = {key: i for i, key in enumerate(items)}
     levels = {key: VOLTAGE_COLOURS[i] if i < len(VOLTAGE_COLOURS) else OTHER_VOLTAGE for i, key in enumerate(diagram.voltages)}
     canvas, shapes = _Canvas(), {key: [] for key in items}   # shapes stand on top of the conductors
@@ -331,21 +611,11 @@ def svg(diagram):
     def ret(item):
         return ('ret pen' if item.pen else 'ret', RETURN)
 
-    # Step 1: length of the two bars of each node, over all that connects to it
-    bars = {}
-    for key in diagram.of(Node):
-        reach = [x[key] - 24, x[key] + 24]
-        reach += [x[child] + side for child in tree.children[key] for side in (-22, 22)]
-        reach += [at + side for column, at in tree.columns.items() for side in (-10, 10)
-                  if (column[0] == 'tap' and column[1] == key[1]) or (column[0] == 'port' and column[2] == key)]
-        bars[key] = min(reach), max(reach)
-
-    # Step 2: tracks below the tree for the branches that close a loop
-    bottom = max(list(y.values()) or [0]) + 62
-    tracks = {}
-    for loop in tree.loops:
-        tracks[loop] = bottom
-        bottom += 24
+    # Step 1: height of the drawing
+    tracks = tree.tracks
+    bottom = max([value + 62 for value in y.values()] + [value + 20 for value in tracks.values()]
+                 + [tree.foot(uid) + 72 for uid in tree.leaving]
+                 + [tree.level[column] + 20 + 13*len(tree.far(column[1])) for column in tree.columns if column[0] == 'far'] + [0])
 
     def ends_of(key, node):
         """``(x, y0, y1, dy)``: the two conductors of an item run at x from the
@@ -391,15 +661,15 @@ def svg(diagram):
         canvas.down(at, target, track, style, ends)
         canvas.dot(at, target, colour)
 
-    # Step 3: nodes
+    # Step 2: nodes
     for key, node in diagram.of(Node).items():
-        x0, x1 = bars[key]
+        x0, x1, pe0, pe1 = bars[key]
         canvas.across(y[key] + PHASE_Y, x0, x1, ('bar', phase(key[1])[1]), (number[key],))
-        canvas.across(y[key] + PE_Y, x0, x1, ('bar pebar', RETURN), (number[key],))
+        canvas.across(y[key] + PE_Y, pe0, pe1, ('bar pebar', RETURN), (number[key],))
         shapes[key].append(('<rect class="hit" x="%.1f" y="%.1f" width="%.1f" height="30"/>' % (x0, y[key] - 14, x1 - x0))
-                           + _caption(x1 + 8, y[key] - 2, node))
+                           + _caption(max(x1, pe1) + 8, y[key] - 2, node))
 
-    # Step 4: lines and switching devices
+    # Step 3: lines and switching devices
     for key, item in diagram.of(Branch).items():
         at, middle = x[key], y[key]
         left, right = at - OFFSET, at + OFFSET
@@ -439,115 +709,136 @@ def svg(diagram):
                                '<path d="M-4 4 4 -4" stroke-width="1.6"/></g>' % (right, middle, ABSENT))
         elif item.state == OPEN_ONE:
             shapes[key].append(_gap(right, middle))
-        elif not item.device:
+        # Impedances, on the side where the model has them
+        if item.phase_z:
+            shapes[key].append(_box(left, middle, colour))
+        if item.return_z:
             shapes[key].append(_box(right, middle, RETURN))
         shapes[key].append('<rect class="hit" x="%.1f" y="%.1f" width="42" height="40"/>' % (at - 21, middle - 20)
                            + _caption(right + 14, middle + 1 - 6*len(item.lines), item))
 
-    # Step 5: sources. Only the phases go through; the neutral has its own lead.
-    neutral_ends = {}
+    # Step 4: sources. Only the phases go through; the neutral has its own lead.
     for key, item in diagram.of(Source).items():
         at, middle = x[key], y[key]
-        # The HV terminal of a transformer above, so the first node is above
         for node in item.nodes:
             to_bar(key, node, 'phase', 0, phase(node), 16)
         colours = [phase(node)[1] for node in item.nodes]
         shapes[key].append('<g class="symbol" transform="translate(%.1f %.1f)" stroke="%s" color="%s">%s</g>'
                            % (at, middle, colours[0], colours[0], _source_symbol(item.symbol, colours)))
         for i, (uid, z_n) in enumerate(item.neutrals):
-            lead = middle + (0 if len(item.neutrals) == 1 else 6*(2*i - 1))
+            lead, side = tree.lead(key, i), -1 if i == 0 else 1   # texts above the first lead, below the second
             if uid is None:
                 canvas.across(lead, at - 34, at - 14, ('neutral', NEUTRAL), (number[key],))
                 shapes[key].append(_gap(at - 38, lead))
                 continue
-            column = tree.columns[('neutral', key, i)]
-            canvas.across(lead, column, at - 14, ('neutral', NEUTRAL), (number[key], number[('e', uid)]))
-            neutral_ends[(key, i)] = column, lead, uid
-            shapes[key].append('<text class="small" x="%.1f" y="%.1f">N</text>' % (column + 5, lead + 12))
+            shapes[key].append('<text class="small" x="%.1f" y="%.1f">N</text>' % (at - 26, lead + (-4 if side < 0 else 12)))
             if z_n:
-                shapes[key].append(_box(column, lead + 26, NEUTRAL)
-                                   + '<text class="line" x="%.1f" y="%.1f">%s</text>' % (column + 10, lead + 30, _escape(z_n)))
+                column = tree.columns[('zn', key, i)]
+                shapes[key].append('<rect x="%.1f" y="%.1f" width="20" height="10" fill="#fff" stroke="%s" stroke-width="2"/>'
+                                   % (column - 4, lead - 5, NEUTRAL)
+                                   + '<text class="line" x="%.1f" y="%.1f">%s</text>'
+                                   % (column - 6, lead + (-10 if side < 0 else 18), _escape(z_n)))
         shapes[key].append('<rect class="hit" x="%.1f" y="%.1f" width="40" height="40"/>' % (at - 20, middle - 20)
                            + _caption(at + 24, middle + 1 - 6*len(item.lines), item))
 
-    # Step 6: earth networks. Each has a bar over all its connections, on a
-    # track of its own where the bars would overlap.
-    drops = {}   # uid -> [(x, y of the start, style, ends)]
-    for node, uid in diagram.taps:
-        column = tree.columns[('tap', node, uid)]
-        drops.setdefault(uid, []).append((column, y[('r', node)] + PE_Y, ('ret', RETURN), (number[('r', node)], number[('e', uid)])))
-        canvas.dot(column, y[('r', node)] + PE_Y, RETURN)
-    for (key, _i), (column, lead, uid) in neutral_ends.items():
-        drops.setdefault(uid, []).append((column, lead, ('neutral', NEUTRAL), (number[key], number[('e', uid)])))
-    right, home = tree.right, {}
-    for uid in (key[1] for key in diagram.of(Earth)):
-        if uid in tree.home:
-            home[uid] = tree.columns[tree.home[uid]]
-        else:   # reached by an earth link only
-            home[uid] = right + 14
-            right += 40 + _caption_width(items[('e', uid)])
-    lanes = []   # the end of the last bar on each lane
-    top = bottom + 8
-    for uid in sorted(home, key=lambda uid: min([drop[0] for drop in drops.get(uid, [])] + [home[uid]])):
-        reach = [drop[0] for drop in drops.get(uid, [])] + [home[uid]]
-        x0, x1 = min(reach) - 8, max(reach) + 8
-        lane = next((i for i, end in enumerate(lanes) if end < x0 - 12), len(lanes))
-        lanes[lane:lane + 1] = [x1]
-        at = top + 18*lane
-        key = number[('e', uid)]
-        canvas.across(at, x0, x1, ('bar earthbar', RETURN), (key,))
-        for column, start, style, ends in drops.get(uid, []):
-            canvas.down(column, start, at, style, ends)
-            canvas.dot(column, at, style[1])
-        home[uid] = home[uid], at
-    below = top + 18*max(len(lanes), 1) + 14
+    # Step 5: from the neutrals and PE bars to their earth network, or to an
+    # arrow with its name where that stands elsewhere
+    for index, group in enumerate(tree.groups):
+        key, network = group.key, ('e', group.uid)
+        home = tree.home[group.uid] == index
+        end = tree.columns[('earth', group.uid) if home else ('arrow', index)]
+        ends = tuple(dict.fromkeys([number[key], *(number[('r', node)] for node in group.nodes), number[network]]))
+        if group.neutrals:
+            leads = [tree.lead(key, i) for i in group.neutrals]
+            begin, joint = leads[0], tree.columns.get(('joint', index))
+            for lead in leads:
+                canvas.across(lead, joint or end, x[key] - 14, ('neutral', NEUTRAL), ends)
+            if joint:
+                # One conductor up and down past all the points that join here
+                heights, turn = list(leads), y[key] + 46
+                for node in group.nodes:
+                    bar, node_ends = y[('r', node)] + PE_Y, (number[('r', node)], number[network])
+                    aside = tree.columns.get(('down', index, node))
+                    if aside is None:
+                        heights.append(bar)
+                    else:
+                        canvas.across(turn, joint, aside, ('ret', RETURN), node_ends)
+                        canvas.down(aside, turn, bar, ('ret', RETURN), node_ends)
+                        canvas.dot(aside, bar, RETURN)
+                        heights.append(turn)
+                        turn += 10
+                canvas.down(joint, min(heights), max(heights), ('ret', RETURN), ends)
+                for height in heights:
+                    canvas.dot(joint, height, RETURN)
+                canvas.across(begin, end, joint, ('ret', RETURN), ends)
+            style = ('ret', RETURN) if joint else ('neutral', NEUTRAL)
+        else:
+            begin, style = y[key] + PE_Y, ('ret', RETURN)
+            canvas.dot(end, begin, RETURN)
+        if not home:
+            canvas.down(end, begin, begin + 20, style, ends)
+            canvas.across(begin + 20, end, end + 12, style, ends)
+            shapes[network].append(_arrow(end + 12, begin + 20, 'to ' + items[network].title, style[1]))
 
-    # Step 7: earth links between the networks, each on its own track
-    for key, item in diagram.of(Link).items():
-        (xa, _ya), (xb, _yb) = home[item.a], home[item.b]
-        middle = (xa + xb)/2
-        ends = (number[key], number[('e', item.a)], number[('e', item.b)])
-        canvas.across(below, xa, xb, ('link', LINK), ends)
-        canvas.dot(xa, below, LINK)
-        canvas.dot(xb, below, LINK)
-        shapes[key].append('<path d="M%.1f %.1fl5 -6h14l5 6l-5 6h-14z" fill="#fff" stroke="%s" stroke-width="2"/>'
-                           % (middle - 12, below, LINK)
-                           + '<rect class="hit" x="%.1f" y="%.1f" width="32" height="20"/>' % (middle - 16, below - 10)
-                           + '<g class="middle">%s</g>' % _caption(middle, below + 20, item))
-        below += 30 + 13*len(item.lines)
-
-    # Step 8: electrodes down to the remote earth
-    resistor, ground = below + 22, below + 66
-    for uid, (at, bar) in home.items():
+    # Step 6: earth networks: resistance and remote earth below the point
+    # where all its conductors meet
+    for uid in tree.leaving:
         key = ('e', uid)
-        canvas.down(at, bar, ground, ('soil', SOIL), (number[key],))
-        canvas.dot(at, bar, RETURN)
-        if not items[key].ideal:
-            shapes[key].append('<path class="electrode" d="M%.1f %.1fv-2l-5 -2l10 -4l-10 -4l10 -4l-10 -4l5 -2v-2" stroke="%s"/>'
-                               % (at, resistor + 12, SOIL))
-        shapes[key].append('<rect class="hit" x="%.1f" y="%.1f" width="24" height="46"/>' % (at - 12, resistor - 20)
-                           + _caption(at + 14, resistor - 6, items[key]))
-    width = max(right, 260)
-    remote = ''
-    if home:
-        remote = ('<path class="remote" d="M16 %.1fH%.1f" stroke="%s"/>' % (ground, width - 8, SOIL)
-                  + '<rect x="16" y="%.1f" width="%.1f" height="9" fill="url(#soil)"/>' % (ground, width - 24)
-                  + '<text class="line" x="18" y="%.1f">Remote earth (0 V)</text>' % (ground + 24))
+        at, start, foot, item = tree.columns[('earth', uid)], tree.start[uid], tree.foot(uid), items[key]
+        home = [number[tree.groups[tree.home[uid]].key]] if uid in tree.home else []
+        canvas.down(at, start, foot + 46, ('soil', SOIL), (*home, number[key]))
+        if not item.ideal:
+            shapes[key].append('<path class="electrode" d="M%.1f %.1f%s" stroke="%s"/>' % (at, foot + 38, _RESISTOR, SOIL))
+        shapes[key].append(_earth_sign(at, foot + 46)
+                           + '<rect class="hit" x="%.1f" y="%.1f" width="24" height="46"/>' % (at - 12, foot + 12)
+                           + _caption(at + 14, foot + 22, item))
+        if tree.far(uid):
+            column, level = tree.columns[('far', uid)], tree.level[('far', uid)]
+            canvas.across(level, at, column, ('ret', RETURN), (number[key],))
+            canvas.dot(at, level, RETURN)
+            for i, group in enumerate(tree.far(uid)):
+                shapes[key].append(_arrow(column, level + 13*i, 'to ' + tree.group_name(group), RETURN))
 
-    # Step 9: put it together, conductors below the symbols
-    out = ['<defs><pattern id="soil" width="8" height="9" patternUnits="userSpaceOnUse"><path d="M0 9 8 0" stroke="%s"/>'
-           '</pattern></defs>' % SOIL, remote, *canvas.svg()]
+    # Step 7: earth links, as a line or with an arrow at both ends
+    for key, link in diagram.of(Link).items():
+        ends = (number[key], number[('e', link.a)], number[('e', link.b)])
+        marked = ways[key][0] if key in ways else link.a   # the end with the impedance
+        for uid, other in ((link.a, link.b), (link.b, link.a)):
+            column = tree.columns.get(('link', key, uid))
+            if column is None or (key in ways and uid != marked):
+                continue
+            at, level = tree.columns[('earth', uid)], tree.level[('link', key, uid)]
+            canvas.dot(at, level, LINK)
+            if uid == marked:
+                shapes[key].append(_hexagon(column + 6, level)
+                                   + '<rect class="hit" x="%.1f" y="%.1f" width="32" height="20"/>' % (column - 10, level - 10)
+                                   + _caption(column - 6, level + 20, link))
+            if key in ways:
+                _uid, down, _level, target = ways[key]
+                canvas.across(level, at, down, ('link', LINK), ends)
+                canvas.down(down, level, target, ('link', LINK), ends)
+                canvas.across(target, down, tree.columns[('earth', other)], ('link', LINK), ends)
+                canvas.dot(tree.columns[('earth', other)], target, LINK)
+            else:
+                tip = column + (30 if uid == marked else 0)
+                canvas.across(level, at, tip, ('link', LINK), ends)
+                shapes[key].append(_arrow(tip, level, tree.link_text(key, uid), LINK))
+    width = max(tree.right, 260)
+
+    # Step 8: put it together, conductors below the symbols
+    out = canvas.svg()
     for key, item in items.items():
         out.append('<g class="item" data-item="%d" tabindex="0" role="img" aria-label="%s">%s</g>'
                    % (number[key], _escape('. '.join([item.title, *item.lines])), ''.join(shapes[key])))
     first = tree.tops[0] if tree.tops else None
-    return '\n'.join(out), math.ceil(width), math.ceil(ground + 40), round(x[first] if first else 0)
+    return '\n'.join(out), math.ceil(width), math.ceil(bottom + 20), round(x[first] if first else 0)
 
 
 # Legend ----------------------------------------------------------------------
 
 def legend(diagram):
-    """``[(SVG of 34 x 26 px, caption)]`` of the signs that the drawing uses"""
+    """``[(heading, [(SVG of 34 x 26 px, caption)])]`` of the signs that the
+    drawing uses"""
     branches = list(diagram.of(Branch).values())
     states = {item.state for item in branches}
     lines = [item for item in branches if not item.device]
@@ -555,46 +846,63 @@ def legend(diagram):
     earths = list(diagram.of(Earth).values())
     line = '<path class="%s" d="M17 0V26" stroke="%s" fill="none"/>'
     across = '<path d="M2 13H32" stroke="%s" stroke-width="%s" fill="none"/>'
-    entries = []
-    if diagram.of(Node):
-        entries.append(('<path d="M2 8H32" stroke="%s" stroke-width="5"/><path d="M2 19H32" stroke="%s" stroke-width="4"/>'
-                        % (VOLTAGE_COLOURS[0], RETURN), 'Node: phases above, return conductor (PE) below'))
+    dot = '<circle cx="17" cy="13" r="4" fill="%s"/>' % RETURN
+    conductors, devices, earthing = [], [], []
+
+    # Step 1: nodes and phases
+    nodes = [('<path d="M2 8H32" stroke="%s" stroke-width="5"/><path d="M2 19H32" stroke="%s" stroke-width="2"/>'
+              % (VOLTAGE_COLOURS[0], RETURN), 'Node: phases above, return conductor (PE) below')]
     for i, caption in enumerate(diagram.voltages.values()):
-        entries.append((across % (VOLTAGE_COLOURS[i] if i < len(VOLTAGE_COLOURS) else OTHER_VOLTAGE, 2), 'Phases, %s' % caption))
-    if any(item.state != NONE and not item.pen for item in lines):
-        entries.append((line % ('ret', RETURN) + _box(17, 13, RETURN), 'PE, armour or screens with impedance'))
+        nodes.append((across % (VOLTAGE_COLOURS[i] if i < len(VOLTAGE_COLOURS) else OTHER_VOLTAGE, 2), 'Phases, %s' % caption))
+    if any(item.phase_z for item in lines):
+        nodes.append((line % ('phase', OTHER_VOLTAGE) + _box(17, 13, OTHER_VOLTAGE),
+                      'Impedance of the phase conductor, or of the whole fault loop if the return side has none'))
+    # Step 2: return conductors
+    if any(item.return_z and not item.pen for item in lines):
+        conductors.append((line % ('ret', RETURN) + _box(17, 13, RETURN), 'PE, armour or screens with impedance'))
     if any(item.pen for item in lines):
-        entries.append((line % ('ret pen', RETURN) + _box(17, 13, RETURN), 'PEN conductor with impedance'))
+        conductors.append((line % ('ret pen', RETURN) + _box(17, 13, RETURN), 'PEN conductor with impedance'))
     if states & {OPEN_A, OPEN_B, OPEN_ONE, FLOATING}:
-        entries.append(('<path class="ret" d="M17 0V13" stroke="%s"/>' % RETURN + _gap(17, 18), 'Not connected at this end'))
+        conductors.append(('<path class="ret" d="M17 0V13" stroke="%s"/>' % RETURN + _gap(17, 18), 'Not connected at this end'))
     if NONE in states:
-        entries.append((line % ('absent', ABSENT) + '<circle cx="17" cy="13" r="6" fill="#fff" stroke="%s" stroke-width="1.6"/>'
-                        '<path d="M13 17 21 9" stroke="%s" stroke-width="1.6"/>' % (ABSENT, ABSENT), 'No protective conductor'))
-    if any(item.device and item.closed for item in branches):
-        entries.append(('<path class="contact" d="M17 0V26" stroke="%s"/><rect x="13" y="9" width="8" height="8" fill="%s"/>'
-                        % (OTHER_VOLTAGE, OTHER_VOLTAGE), 'Switching device, closed'))
-    if any(not item.closed for item in branches):
-        entries.append(('<path class="contact" d="M17 0V5M17 26V20L8 7" stroke="%s"/>' % OTHER_VOLTAGE,
-                        'Switching device, open: the return conductor stays connected'))
+        conductors.append((line % ('absent', ABSENT) + '<circle cx="17" cy="13" r="6" fill="#fff" stroke="%s" stroke-width="1.6"/>'
+                           '<path d="M13 17 21 9" stroke="%s" stroke-width="1.6"/>' % (ABSENT, ABSENT), 'No protective conductor'))
+    # Step 3: neutrals and earths
     if any(uid is not None for item in sources for uid, _z in item.neutrals):
-        entries.append(('<path class="neutral" d="M2 13H32" stroke="%s"/><text class="small" x="13" y="9">N</text>' % NEUTRAL, 'Neutral of a source to its earth'))
+        earthing.append(('<path class="neutral" d="M2 13H32" stroke="%s"/><text class="small" x="13" y="9">N</text>' % NEUTRAL,
+                         'Neutral of a source'))
     if any(uid is None for item in sources for uid, _z in item.neutrals):
-        entries.append(('<path d="M16 13H32" stroke="%s" stroke-width="2"/>' % NEUTRAL + _gap(11, 13), 'Isolated neutral'))
-    if diagram.of(Link):
-        entries.append((across % (LINK, 2) + '<path d="M5 13l5 -6h14l5 6l-5 6h-14z" fill="#fff" stroke="%s" stroke-width="2"/>' % LINK,
-                        'Earth link with impedance'))
+        earthing.append(('<path d="M16 13H32" stroke="%s" stroke-width="2"/>' % NEUTRAL + _gap(11, 13), 'Isolated neutral'))
     if any(not item.ideal for item in earths):
-        entries.append(('<path class="electrode" d="M17 26v-4l-5 -2l10 -4l-10 -4l10 -4l-10 -4l5 -2v-2" stroke="%s"/>' % SOIL,
-                        'Earth network: resistance to remote earth'))
-    return entries
+        earthing.append(('<path class="electrode" d="M17 25%s" stroke="%s"/>' % (_RESISTOR, SOIL), 'Resistance of an earth network'))
+    if earths:
+        earthing.append((_earth_sign(17, 10), 'Remote earth, 0 V: the same at every symbol'))
+    if diagram.of(Link):
+        earthing.append((across % (LINK, 2) + _hexagon(17, 13), 'Earth link with impedance'))
+    # Step 4: switching devices, and how conductors meet
+    if any(item.device and item.closed for item in branches):
+        devices.append(('<path class="contact" d="M17 0V26" stroke="%s"/><rect x="13" y="9" width="8" height="8" fill="%s"/>'
+                        % (OTHER_VOLTAGE, OTHER_VOLTAGE), 'Closed'))
+    if any(not item.closed for item in branches):
+        devices.append(('<path class="contact" d="M17 0V5M17 26V20L8 7" stroke="%s"/>' % OTHER_VOLTAGE,
+                        'Open: the return conductor stays connected'))
+    joints = [(across % (RETURN, 2) + '<path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN + dot, 'Connected'),
+              (across % (RETURN, 2) + '<path class="over" d="M17 0V26"/><path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN,
+               'Crossing, not connected')]
+    tree, _bars_of, ways = _plan(diagram)
+    if len(tree.groups) > len(tree.home) or len(ways) < len(diagram.of(Link)):
+        joints.append((_arrow(12, 13, '', RETURN), 'Continues at the named place'))
+    return [(heading, entries) for heading, entries in (
+        ('Nodes and phases', nodes), ('Return conductors', conductors), ('Neutrals and earths', earthing),
+        ('Switching devices', devices), ('Connections', joints)) if entries]
 
 
 STYLE = """
-.bar{stroke-width:5}.pebar{stroke-width:4}.earthbar{stroke-width:4}
-.phase{stroke-width:1.8}.ret{stroke-width:2.4;fill:none}.pen{stroke-width:4}
+.bar{stroke-width:5}.pebar{stroke-width:2}.over{stroke:#fff;stroke-width:7;fill:none}
+.phase{stroke-width:1.8}.ret{stroke-width:2;fill:none}.pen{stroke-width:4}
 .absent{stroke-width:1.8;stroke-dasharray:4 4}.neutral{stroke-width:1.8;stroke-dasharray:9 3}.link{stroke-width:2.4}
 .soil{stroke-width:1.8}.contact{stroke-width:2;fill:none}.electrode{stroke-width:2;fill:#fff;stroke-linejoin:round}
-.break{stroke-width:2.4;fill:none;stroke-linecap:round}.remote{stroke-width:2}
-.join.on.bar{stroke-width:7}.small{font-size:10px;fill:#4b4b52}
-.middle text{text-anchor:middle}.item text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.break{stroke-width:2.4;fill:none;stroke-linecap:round}.earth{stroke-width:2;fill:none}
+.join.on.bar{stroke-width:7}.join.on.pebar{stroke-width:4}.small{font-size:10px;fill:#4b4b52}
+.item text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 """
