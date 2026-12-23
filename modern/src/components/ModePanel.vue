@@ -28,7 +28,8 @@
         :errors="insert.errors"
         :label="`Insert properties of ${insert.name}`"
         data-testid="insert-properties"
-        @change="emit('insert-change', $event)"
+        @change="onChange"
+        @keydown.enter="onEnter"
       />
     </template>
   </DrawingPanel>
@@ -53,7 +54,7 @@ const modePanelOpen = ref(true);
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import DrawingPanel from "./DrawingPanel.vue";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     /** Mouse actions and keys of the mode, one per line. */
@@ -64,7 +65,26 @@ withDefaults(
   }>(),
   { insert: null, images: () => ({}) },
 );
-const emit = defineEmits<{ cancel: []; "insert-change": [EuiFieldChange] }>();
+const emit = defineEmits<{
+  cancel: [];
+  "insert-change": [EuiFieldChange];
+  /** A property was entered: the keys act on the drawing again. */
+  done: [];
+}>();
+
+/** A choice from a list or a check box is complete with the click. A text is
+ *  not: it is also committed when Tab moves on to the next field. */
+function onChange(change: EuiFieldChange) {
+  emit("insert-change", change);
+  const field = props.insert?.fields.find((item) => item.code === change.code);
+  if (field?.selection_list?.length || field?.type === "bool") setTimeout(() => emit("done"));
+}
+
+/** Enter in a text or number field, after the field has committed it. Enter on a list opens the list. */
+function onEnter(event: KeyboardEvent) {
+  const field = event.target as HTMLElement;
+  if (field.tagName === "INPUT" && field.getAttribute("role") !== "combobox") emit("done");
+}
 </script>
 
 <style scoped>

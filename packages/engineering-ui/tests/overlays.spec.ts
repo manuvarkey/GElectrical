@@ -155,6 +155,7 @@ describe("EuiDropdowns", () => {
     const options = list()!.querySelectorAll('[role="option"]');
     expect(options[0]!.getAttribute("aria-selected")).toBe("true");
     expect(options[1]!.getAttribute("aria-disabled")).toBe("true");
+    expect([...options].every((option) => option.classList.contains("eui-dropdown__option--grouped"))).toBe(true);
   });
 
   it("skips disabled options, supports Home/End and type-to-select, and commits with Enter", async () => {

@@ -147,6 +147,7 @@
           :images="editor.images.value"
           @cancel="cancelMode"
           @insert-change="editor.setInsertField"
+          @done="shell.schematic.value?.focus()"
         />
       </div>
       <template #right>

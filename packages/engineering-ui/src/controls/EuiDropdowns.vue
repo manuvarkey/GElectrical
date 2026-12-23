@@ -6,7 +6,8 @@
   Themed value lists for native single-value selects. Mount it once near the
   root. Bindings stay on the original <select>; only its popup is replaced by
   an anchored, field-width listbox drawn with theme tokens instead of the
-  platform's unthemed popup. Keeps option groups, disabled options, arrows,
+  platform's unthemed popup. The options of an <optgroup> are indented below
+  its bold heading. Keeps option groups, disabled options, arrows,
   Home/End, type-to-select, Enter/Space, Escape and Tab. List boxes
   (`size` > 1) and multiple selects keep their native behaviour.
 -->
@@ -35,6 +36,7 @@
           role="option"
           class="eui-dropdown__option"
           :class="{
+            'eui-dropdown__option--grouped': !!option.group,
             'eui-dropdown__option--active': index === active,
             'eui-dropdown__option--disabled': option.disabled,
           }"
@@ -272,6 +274,10 @@ onBeforeUnmount(() => {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+/* Below the heading of its option group: indented, so the two read apart */
+.eui-dropdown__option--grouped {
+  padding-left: calc(var(--eui-space-3) * 3);
+}
 .eui-dropdown__option[aria-selected="true"] {
   color: var(--eui-accent);
   font-weight: 600;
@@ -287,8 +293,6 @@ onBeforeUnmount(() => {
 }
 .eui-dropdown__group {
   padding: var(--eui-space-3) var(--eui-space-3) var(--eui-space-1);
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-  font-weight: 600;
+  font-weight: 700;
 }
 </style>

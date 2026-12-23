@@ -318,6 +318,8 @@ test("palette search, advanced mode, insert-time properties and busbar ports", a
   await expect(fields.locator('[data-field="n_top"]')).toBeVisible();
   await fields.locator('[data-field="n_top"] input').fill("4");
   await fields.locator('[data-field="n_top"] input').press("Enter");
+  // The keys act on the drawing again, without a click on it
+  await expect(page.getByTestId("schematic")).toBeFocused();
   await hoverAt(page, 400, 192);
   await expect(page.getByTestId("floating").locator(".sch-attach")).toHaveCount(1);
   await clickAt(page, 400, 192);
@@ -341,6 +343,38 @@ test("palette search, advanced mode, insert-time properties and busbar ports", a
   await props.locator('[data-field="n_top"] input').press("Enter");
   await expect(props.locator('[data-field="n_top"]')).toContainText(/Invalid number|division/i);
   expect((await historyOf(page.request)).undo_count).toBe(2);
+});
+
+test("the keys act on the drawing again after a property of the insert panel is set", async ({ page }) => {
+  await startApp(page);
+  await insertFromPalette(page, "element_busbar");
+  const fields = page.getByTestId("insert-properties");
+  const drawing = page.getByTestId("schematic");
+  // Enter in a text field; Tab only moves on to the next field
+  const text = fields.locator('[data-field="n_top"] input');
+  await text.click();
+  await page.keyboard.press("Tab");
+  await expect(drawing).not.toBeFocused();
+  await text.click();
+  await page.keyboard.press("Enter");
+  await expect(drawing).toBeFocused();
+  // C takes the next port as the attachment point
+  await hoverAt(page, 400, 240);
+  const shape = page.getByTestId("floating");
+  const before = await shape.evaluate((node) => node.outerHTML);
+  await page.keyboard.press("c");
+  await expect.poll(() => shape.evaluate((node) => node.outerHTML)).not.toBe(before);
+  await page.keyboard.press("Escape");
+  // A check box is complete with the click
+  await insertFromPalette(page, "element_display_text");
+  await page.getByTestId("insert-properties").locator('[data-field="border"] input').check();
+  await expect(drawing).toBeFocused();
+  await page.keyboard.press("Escape");
+  // So is a choice from a list
+  await insertFromPalette(page, "element_co_switch");
+  await page.getByTestId("insert-properties").locator('[data-field="model"]').getByRole("combobox").click();
+  await page.getByRole("option", { name: "Model 2" }).click();
+  await expect(drawing).toBeFocused();
 });
 
 test("text element, dynamic labels and out-of-service colour", async ({ page }) => {
