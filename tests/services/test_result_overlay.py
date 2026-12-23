@@ -210,6 +210,19 @@ def test_earth_graph_draws_each_earth_network_once(runtime, name):
             assert not (x0 < ox1 and x1 > ox0 and y0 < oy1 and y1 > oy0), (text, other)
 
 
+def test_a_conductor_passes_behind_a_bar_that_it_is_not_connected_to():
+    canvas = earthdiagram._Canvas()
+    canvas.across(50, 0, 100, ('bar', '#000'))
+    canvas.across(80, 0, 100, ('ret', '#000'))
+    canvas.down(20, 0, 100, ('phase', '#000'))
+    canvas.down(60, 0, 100, ('phase', '#000'))
+    canvas.dot(60, 50, '#000')
+    body = ''.join(canvas.svg())
+    assert 'd="M20.0 0.0V44.5M20.0 55.5V100.0"' in body    # a gap on both sides of the bar
+    assert 'd="M60.0 0.0V100.0"' in body                   # connected: through to the dot
+    assert body.count('class="over"') == 2                 # both cross the other line
+
+
 def test_loop_line_leaves_a_symbol_at_its_free_end():
     # A supply above two nodes; W joins them, so it closes a loop
     graph = graphpage.Graph('t', 'n')

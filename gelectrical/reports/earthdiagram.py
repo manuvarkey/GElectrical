@@ -43,6 +43,8 @@ from dataclasses import dataclass, field
 ROW = 96          # distance between the rows of the tree
 OFFSET = 10       # phases and return conductor stand this far left and right of the middle
 PHASE_Y, PE_Y = -6, 8   # the two bars of a node
+BAR_WIDTH, PE_WIDTH = 5, 2.6   # their thickness
+BAR_GAP = 3       # between a bar and a conductor that passes behind it
 LEAF = 26         # width of a column for a conductor that runs down
 MARGIN = 34       # from the columns beside an item to its conductor
 TITLE_CHAR, LINE_CHAR = 7.4, 6.3   # estimated character widths of the captions
@@ -444,16 +446,24 @@ class _Canvas:
 
         for y, x0, x1, style, ends in self.level:
             path('M%.1f %.1fH%.1f' % (x0, y, x1), style, ends)
-        # A conductor that runs down passes over the ones across: a white edge
-        # sets it off where the two are not connected. The bars of the nodes stay
-        # whole: a conductor that passes one has no dot there.
-        for x, y0, y1, _style, _ends in self.upright:
-            for y, x0, x1, (name, _colour), _e in self.level:
-                if not name.startswith('bar') and y0 + 3 < y < y1 - 3 and x0 + 1 < x < x1 - 1 and not any(
-                        abs(dx - x) < 0.6 and abs(dy - y) < 0.6 for dx, dy, _c in self.dots):
-                    out.append('<path class="over" d="M%.1f %.1fv10"/>' % (x, y - 5))
+        # Where a conductor that runs down crosses one that it is not connected
+        # to, a gap shows it: in the other line, or at a bar in the conductor
+        # itself, which passes behind, so that the bars stay whole
+        downs = []
         for x, y0, y1, style, ends in self.upright:
-            path('M%.1f %.1fV%.1f' % (x, y0, y1), style, ends)
+            d = 'M%.1f %.1f' % (x, y0)
+            for y, x0, x1, (name, _colour), _e in sorted(self.level):
+                if not (y0 + 3 < y < y1 - 3 and x0 + 1 < x < x1 - 1) or any(
+                        abs(dx - x) < 0.6 and abs(dy - y) < 0.6 for dx, dy, _c in self.dots):
+                    continue
+                if name.startswith('bar'):
+                    gap = BAR_GAP + (PE_WIDTH if 'pebar' in name else BAR_WIDTH)/2
+                    d += 'V%.1fM%.1f %.1f' % (y - gap, x, y + gap)
+                else:
+                    out.append('<path class="over" d="M%.1f %.1fv10"/>' % (x, y - 5))
+            downs.append((d + 'V%.1f' % y1, style, ends))
+        for down in downs:
+            path(*down)
         out += ['<circle cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>' % dot for dot in self.dots]
         return out
 
@@ -883,7 +893,9 @@ def legend(diagram):
                         'Open: the return conductor stays connected'))
     joints = [(across % (RETURN, 1.2) + '<path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN + dot, 'Connected'),
               (across % (RETURN, 1.2) + '<path class="over" d="M17 0V26"/><path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN,
-               'Crossing, not connected')]
+               'Crossing, not connected'),
+              ('<path d="M2 13H32" stroke="%s" stroke-width="%s"/><path class="phase" d="M17 0V7M17 19V26" stroke="%s"/>'
+               % (RETURN, PE_WIDTH, OTHER_VOLTAGE), 'Passes behind a bar, not connected')]
     tree, _bars_of, ways = _plan(diagram)
     if len(tree.groups) > len(tree.home) or len(ways) < len(diagram.of(Link)):
         joints.append((_arrow(12, 13, '', RETURN), 'Continues at the named place'))
@@ -893,11 +905,11 @@ def legend(diagram):
 
 
 STYLE = """
-.bar{stroke-width:5}.pebar{stroke-width:2.6}.over{stroke:#fff;stroke-width:7;fill:none}
+.bar{stroke-width:%s}.pebar{stroke-width:%s}.over{stroke:#fff;stroke-width:7;fill:none}
 .phase{stroke-width:1.2}.ret{stroke-width:1.2;fill:none}.pen{stroke-width:2}
 .absent{stroke-width:1.2;stroke-dasharray:4 4}.neutral{stroke-width:1.2;stroke-dasharray:9 3}.link{stroke-width:1.4}
 .soil{stroke-width:1.2}.contact{stroke-width:2;fill:none}.electrode{stroke-width:2;fill:#fff;stroke-linejoin:round}
 .break{stroke-width:2.4;fill:none;stroke-linecap:round}.earth{stroke-width:2;fill:none}
 .join.on.bar{stroke-width:7}.join.on.pebar{stroke-width:4}.small{font-size:10px;fill:#4b4b52}
 .item text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-"""
+""" % (BAR_WIDTH, PE_WIDTH)

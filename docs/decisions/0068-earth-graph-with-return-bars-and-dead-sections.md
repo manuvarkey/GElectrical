@@ -52,7 +52,8 @@ the layout of the power graph.
 - An earth link is a line where there is a way clear of symbols and captions,
   else an arrow with a name at both ends. Its impedance stands at one end only.
 - A dot is a connection. Conductors that cross without a dot are not connected;
-  the one that runs down has a white edge, except at the bars, which stay whole.
+  where two lines cross, the one across has a gap; at a bar the line has it,
+  as if it passed behind, so the bars stay whole.
   There are no hops.
 
 The values are still those of the analysis and of the line sections that the
