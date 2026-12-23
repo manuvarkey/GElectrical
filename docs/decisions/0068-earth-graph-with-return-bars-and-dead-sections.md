@@ -29,7 +29,8 @@
 `reports/earthdiagram.py` places and draws the earth graph; it no longer shares
 the layout of the power graph.
 
-- Each node is two bars: phases above, return conductor (PE) below and thinner.
+- Each node is two bars of the same length: phases above, return conductor (PE)
+  below and thinner. Conductors are thinner than both bars.
   Each line is two conductors side by side, from bar to bar.
 - The voltage level colours the phases only. Return conductors are green, the
   neutral of a source has its own dashed lead, earth links are orange, the earth
@@ -51,7 +52,8 @@ the layout of the power graph.
 - An earth link is a line where there is a way clear of symbols and captions,
   else an arrow with a name at both ends. Its impedance stands at one end only.
 - A dot is a connection. Conductors that cross without a dot are not connected;
-  the one that runs down has a white edge. There are no hops.
+  the one that runs down has a white edge, except at the bars, which stay whole.
+  There are no hops.
 
 The values are still those of the analysis and of the line sections that the
 return path model solves.

@@ -445,15 +445,16 @@ class _Canvas:
         for y, x0, x1, style, ends in self.level:
             path('M%.1f %.1fH%.1f' % (x0, y, x1), style, ends)
         # A conductor that runs down passes over the ones across: a white edge
-        # sets it off where the two are not connected
+        # sets it off where the two are not connected. The bars of the nodes stay
+        # whole: a conductor that passes one has no dot there.
         for x, y0, y1, _style, _ends in self.upright:
-            for y, x0, x1, _s, _e in self.level:
-                if y0 + 3 < y < y1 - 3 and x0 + 1 < x < x1 - 1 and not any(
+            for y, x0, x1, (name, _colour), _e in self.level:
+                if not name.startswith('bar') and y0 + 3 < y < y1 - 3 and x0 + 1 < x < x1 - 1 and not any(
                         abs(dx - x) < 0.6 and abs(dy - y) < 0.6 for dx, dy, _c in self.dots):
                     out.append('<path class="over" d="M%.1f %.1fv10"/>' % (x, y - 5))
         for x, y0, y1, style, ends in self.upright:
             path('M%.1f %.1fV%.1f' % (x, y0, y1), style, ends)
-        out += ['<circle cx="%.1f" cy="%.1f" r="4" fill="%s"/>' % dot for dot in self.dots]
+        out += ['<circle cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>' % dot for dot in self.dots]
         return out
 
 
@@ -503,23 +504,15 @@ def _caption(x, y, item):
 
 
 def _bars(diagram, tree):
-    """``{node item: (x0, x1, x0 of the PE bar, x1 of the PE bar)}``: each bar
-    reaches over all that connects to it"""
+    """``{node item: (x0, x1)}``: the phase bar and the PE bar of a node have
+    the same length, over all that connects to either of them"""
     bars = {}
     for key in diagram.of(Node):
-        # The phases stand left and the return conductor right of the middle of a
-        # line, so in a straight run neither bar is crossed
-        at = tree.x[key]
-        phases, pe = [at - 24, at + 2], [at - 2, at + 24]
-        for other in [other for other in tree.order if other[0] != 'r' and (other in tree.children[key] or key in tree.children[other])]:
-            middle = tree.x[other] if other in tree.children[key] else at
-            phases += [middle - (14 if other[0] == 's' else 24), middle + (14 if other[0] == 's' else 2)]
-            pe += [middle - 2, middle + 24] if other[0] == 'b' else []
-        for column, x in tree.columns.items():
-            if column[0] == 'port' and column[2] == key:
-                phases += [x - 12, x + 2]
-                pe += [x - 2, x + 12]
-        bars[key] = [min(phases), max(phases), min(pe), max(pe)]
+        reach = [tree.x[key] - 24, tree.x[key] + 24]
+        reach += [tree.x[child] + side for child in tree.children[key] for side in (-24, 24)]
+        reach += [at + side for column, at in tree.columns.items() for side in (-14, 14)
+                  if column[0] == 'port' and column[2] == key]
+        bars[key] = [min(reach), max(reach)]
     for number, group in enumerate(tree.groups):
         for node in group.nodes:
             column = ('down', number, node)
@@ -528,7 +521,7 @@ def _bars(diagram, tree):
             elif column not in tree.columns:
                 column = ('joint', number)
             at, bar = tree.columns[column], bars[('r', node)]
-            bar[2:] = min(bar[2], at - 8), max(bar[3], at + 8)
+            bar[:] = min(bar[0], at - 14), max(bar[1], at + 14)
     return bars
 
 
@@ -541,7 +534,7 @@ def _link_ways(diagram, tree, bars):
     for key, at in tree.x.items():
         item, y = diagram.items[key], tree.y[key]
         if key[0] == 'r':
-            x0, x1 = min(bars[key][0], bars[key][2]), max(bars[key][1], bars[key][3])
+            x0, x1 = bars[key]
             flat.append((x0, y - 12, x1, y + 12))
             taken.append((x1 + 4, y - 14, x1 + 8 + _caption_width(item), y + 13*len(item.lines) + 2))
         else:
@@ -663,11 +656,11 @@ def svg(diagram):
 
     # Step 2: nodes
     for key, node in diagram.of(Node).items():
-        x0, x1, pe0, pe1 = bars[key]
+        x0, x1 = bars[key]
         canvas.across(y[key] + PHASE_Y, x0, x1, ('bar', phase(key[1])[1]), (number[key],))
-        canvas.across(y[key] + PE_Y, pe0, pe1, ('bar pebar', RETURN), (number[key],))
+        canvas.across(y[key] + PE_Y, x0, x1, ('bar pebar', RETURN), (number[key],))
         shapes[key].append(('<rect class="hit" x="%.1f" y="%.1f" width="%.1f" height="30"/>' % (x0, y[key] - 14, x1 - x0))
-                           + _caption(max(x1, pe1) + 8, y[key] - 2, node))
+                           + _caption(x1 + 8, y[key] - 2, node))
 
     # Step 3: lines and switching devices
     for key, item in diagram.of(Branch).items():
@@ -786,7 +779,9 @@ def svg(diagram):
         key = ('e', uid)
         at, start, foot, item = tree.columns[('earth', uid)], tree.start[uid], tree.foot(uid), items[key]
         home = [number[tree.groups[tree.home[uid]].key]] if uid in tree.home else []
-        canvas.down(at, start, foot + 46, ('soil', SOIL), (*home, number[key]))
+        # The line stops at the resistance and goes on below it
+        for y0, y1 in ([(start, foot + 46)] if item.ideal else [(start, foot + 14), (foot + 38, foot + 46)]):
+            canvas.down(at, y0, y1, ('soil', SOIL), (*home, number[key]))
         if not item.ideal:
             shapes[key].append('<path class="electrode" d="M%.1f %.1f%s" stroke="%s"/>' % (at, foot + 38, _RESISTOR, SOIL))
         shapes[key].append(_earth_sign(at, foot + 46)
@@ -850,10 +845,10 @@ def legend(diagram):
     conductors, devices, earthing = [], [], []
 
     # Step 1: nodes and phases
-    nodes = [('<path d="M2 8H32" stroke="%s" stroke-width="5"/><path d="M2 19H32" stroke="%s" stroke-width="2"/>'
+    nodes = [('<path d="M2 8H32" stroke="%s" stroke-width="5"/><path d="M2 19H32" stroke="%s" stroke-width="2.6"/>'
               % (VOLTAGE_COLOURS[0], RETURN), 'Node: phases above, return conductor (PE) below')]
     for i, caption in enumerate(diagram.voltages.values()):
-        nodes.append((across % (VOLTAGE_COLOURS[i] if i < len(VOLTAGE_COLOURS) else OTHER_VOLTAGE, 2), 'Phases, %s' % caption))
+        nodes.append((across % (VOLTAGE_COLOURS[i] if i < len(VOLTAGE_COLOURS) else OTHER_VOLTAGE, 1.2), 'Phases, %s' % caption))
     if any(item.phase_z for item in lines):
         nodes.append((line % ('phase', OTHER_VOLTAGE) + _box(17, 13, OTHER_VOLTAGE),
                       'Impedance of the phase conductor, or of the whole fault loop if the return side has none'))
@@ -878,7 +873,7 @@ def legend(diagram):
     if earths:
         earthing.append((_earth_sign(17, 10), 'Remote earth, 0 V: the same at every symbol'))
     if diagram.of(Link):
-        earthing.append((across % (LINK, 2) + _hexagon(17, 13), 'Earth link with impedance'))
+        earthing.append((across % (LINK, 1.4) + _hexagon(17, 13), 'Earth link with impedance'))
     # Step 4: switching devices, and how conductors meet
     if any(item.device and item.closed for item in branches):
         devices.append(('<path class="contact" d="M17 0V26" stroke="%s"/><rect x="13" y="9" width="8" height="8" fill="%s"/>'
@@ -886,8 +881,8 @@ def legend(diagram):
     if any(not item.closed for item in branches):
         devices.append(('<path class="contact" d="M17 0V5M17 26V20L8 7" stroke="%s"/>' % OTHER_VOLTAGE,
                         'Open: the return conductor stays connected'))
-    joints = [(across % (RETURN, 2) + '<path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN + dot, 'Connected'),
-              (across % (RETURN, 2) + '<path class="over" d="M17 0V26"/><path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN,
+    joints = [(across % (RETURN, 1.2) + '<path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN + dot, 'Connected'),
+              (across % (RETURN, 1.2) + '<path class="over" d="M17 0V26"/><path class="ret" d="M17 0V26" stroke="%s"/>' % RETURN,
                'Crossing, not connected')]
     tree, _bars_of, ways = _plan(diagram)
     if len(tree.groups) > len(tree.home) or len(ways) < len(diagram.of(Link)):
@@ -898,10 +893,10 @@ def legend(diagram):
 
 
 STYLE = """
-.bar{stroke-width:5}.pebar{stroke-width:2}.over{stroke:#fff;stroke-width:7;fill:none}
-.phase{stroke-width:1.8}.ret{stroke-width:2;fill:none}.pen{stroke-width:4}
-.absent{stroke-width:1.8;stroke-dasharray:4 4}.neutral{stroke-width:1.8;stroke-dasharray:9 3}.link{stroke-width:2.4}
-.soil{stroke-width:1.8}.contact{stroke-width:2;fill:none}.electrode{stroke-width:2;fill:#fff;stroke-linejoin:round}
+.bar{stroke-width:5}.pebar{stroke-width:2.6}.over{stroke:#fff;stroke-width:7;fill:none}
+.phase{stroke-width:1.2}.ret{stroke-width:1.2;fill:none}.pen{stroke-width:2}
+.absent{stroke-width:1.2;stroke-dasharray:4 4}.neutral{stroke-width:1.2;stroke-dasharray:9 3}.link{stroke-width:1.4}
+.soil{stroke-width:1.2}.contact{stroke-width:2;fill:none}.electrode{stroke-width:2;fill:#fff;stroke-linejoin:round}
 .break{stroke-width:2.4;fill:none;stroke-linecap:round}.earth{stroke-width:2;fill:none}
 .join.on.bar{stroke-width:7}.join.on.pebar{stroke-width:4}.small{font-size:10px;fill:#4b4b52}
 .item text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
