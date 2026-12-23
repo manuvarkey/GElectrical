@@ -59,10 +59,24 @@
           <QBtn flat no-caps label="Browse…" :disable="!values.export" @click="browse" />
         </div>
       </fieldset>
-      <p v-if="notes.length" class="analysis__notes" role="note" data-testid="analysis-notes">
-        <strong>Notes:</strong>
-        <span v-for="note in notes" :key="note" class="analysis__note">{{ note }}</span>
-      </p>
+      <section
+        v-if="notes.length"
+        class="analysis__notes"
+        role="note"
+        aria-label="Limits of the chosen analysis"
+        data-testid="analysis-notes"
+      >
+        <div v-for="note in notes" :key="note.title" class="analysis__note">
+          <EuiIcon name="warning" :size="16" />
+          <div class="analysis__note-body">
+            <strong v-if="note.title">{{ note.title }}</strong>
+            <p v-for="line in note.text" :key="line">{{ line }}</p>
+            <ul v-if="note.items.length">
+              <li v-for="item in note.items" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+        </div>
+      </section>
       <button type="submit" hidden />
     </form>
     <template #actions>
@@ -76,6 +90,8 @@
 import { computed, reactive, ref, watch } from "vue";
 import { QBtn, QInput, QSelect, QToggle } from "quasar";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
+import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
+import { parseNote } from "../format";
 import type { AnalysisDialogSettings, AnalysisDialogValues } from "../services/types";
 
 const props = defineProps<{
@@ -113,7 +129,7 @@ const notes = computed(() => {
   const out: string[] = [];
   if (values.three_phase && all.three_phase) out.push(all.three_phase);
   if (values.powerflow && all[values.pf_method]) out.push(all[values.pf_method]!);
-  return out;
+  return out.map(parseNote);
 });
 
 async function browse() {
@@ -147,9 +163,40 @@ function run() {
 .analysis__notes {
   display: flex;
   flex-direction: column;
-  gap: var(--eui-space-1);
-  margin: 0;
+  gap: var(--eui-space-3);
+}
+/* One box for each warning: the colour is on the icon, title and border; the
+   text keeps the normal colour, as in the messages panel. */
+.analysis__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--eui-space-4);
+  padding: var(--eui-space-4);
+  border: var(--eui-border-width) solid var(--eui-warning);
+  border-radius: var(--eui-radius);
+  background: var(--eui-warning-soft);
+  color: var(--eui-text);
+}
+.analysis__note > .eui-icon {
+  flex: none;
   color: var(--eui-warning);
-  white-space: pre-line;
+}
+.analysis__note-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-2);
+  min-width: 0;
+}
+.analysis__note-body strong {
+  color: var(--eui-warning);
+}
+.analysis__note-body :is(p, ul) {
+  margin: 0;
+}
+.analysis__note-body ul {
+  padding-left: var(--eui-space-6);
+}
+.analysis__note-body li + li {
+  margin-top: var(--eui-space-1);
 }
 </style>

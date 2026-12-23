@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { formatResult, formatValue, resultSummary, tooltipText } from "./format";
+import { formatResult, formatValue, parseNote, resultSummary, tooltipText } from "./format";
 import type { ResultField } from "./services/types";
 
 describe("result formatting", () => {
@@ -52,5 +52,16 @@ describe("resultSummary", () => {
   it("is null for other text and results", () => {
     expect(resultSummary(graph("no summary"))).toBeNull();
     expect(resultSummary({ code: "v", caption: "V", type: "float", value: 1 } as unknown as ResultField)).toBeNull();
+  });
+});
+
+describe("parseNote", () => {
+  it("splits a note into its title, text and list items", () => {
+    expect(parseNote("Unbalanced: check by hand.\n- Wards: left out.\n- Taps stay.")).toEqual({
+      title: "Unbalanced",
+      text: ["Check by hand."],
+      items: ["Wards: left out.", "Taps stay."],
+    });
+    expect(parseNote("No title here.")).toEqual({ title: "", text: ["No title here."], items: [] });
   });
 });

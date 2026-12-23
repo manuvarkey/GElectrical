@@ -44,9 +44,11 @@ test("analysis settings dialog shows the project settings and the legacy notes",
   // Notes follow the method and the asymmetric switch (legacy dialog)
   await page.getByTestId("analysis-pf-method").click();
   await page.getByRole("option", { name: "Time series", exact: true }).click();
-  await expect(page.getByTestId("analysis-notes")).toContainText("Time series power flow: transformer taps");
+  const notes = page.getByTestId("analysis-notes");
+  await expect(notes).toContainText("Time series power flow");
   await setToggle(page, "analysis-three-phase", true);
-  await expect(page.getByTestId("analysis-notes")).toContainText("Unbalanced power flow: check these by hand");
+  await expect(notes.locator("strong")).toHaveText(["Unbalanced power flow", "Time series power flow"]);
+  await expect(notes.getByRole("listitem").first()).toContainText("Generators are not supported");
 
   // A folder is required when export is on
   await setToggle(page, "analysis-export", true);

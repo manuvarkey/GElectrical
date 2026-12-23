@@ -66,3 +66,27 @@ export function tooltipText(markup: string): string {
     .replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => ENTITIES[name]!)
     .trim();
 }
+
+export interface Note {
+  /** Text before the first colon of the first line, or empty. */
+  title: string;
+  /** Plain lines. */
+  text: string[];
+  /** Lines that start with "- ". */
+  items: string[];
+}
+
+/** Title, plain lines and list items of a note Python writes as plain text (`Title: text\n- item`). */
+export function parseNote(note: string): Note {
+  const lines = note
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const items = lines.filter((line) => line.startsWith("- ")).map((line) => line.slice(2));
+  const text = lines.filter((line) => !line.startsWith("- "));
+  const match = /^([^:]+): (.+)$/.exec(text[0] ?? "");
+  if (!match) return { title: "", text, items };
+  // The text stands on its own line under the title, so it starts with a capital
+  const first = match[2]!;
+  return { title: match[1]!, text: [first[0]!.toUpperCase() + first.slice(1), ...text.slice(1)], items };
+}
