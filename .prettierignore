@@ -1,5 +1,13 @@
-# Prettier formats only the npm workspaces and their tooling.
+# Prettier formats only the npm workspaces, their tooling and the style and
+# script of the network graph pages (ADR 0069).
 *
+!gelectrical/
+gelectrical/*
+!gelectrical/templates/
+gelectrical/templates/*
+!gelectrical/templates/graph/
+!gelectrical/templates/graph/*.css
+!gelectrical/templates/graph/*.js
 !package.json
 !.prettierrc.json
 !tools/

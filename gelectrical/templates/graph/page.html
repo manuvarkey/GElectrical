@@ -1,0 +1,78 @@
+{#- Page of a network graph (ADR 0067, 0069). Autoescaped: only the drawing,
+    the signs of the legend and our own style and script are markup. -#}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>{{ graph.title }}</title>
+    {% for style in styles %}
+    <style>{{ style }}</style>
+    {% endfor %}
+  </head>
+
+  <body>
+    <h1>{{ graph.title }}</h1>
+    <p>{{ graph.note }}</p>
+
+    <h2>Connection check</h2>
+    <ul class="checks">
+      {% for level, label, text in checks %}
+      <li class="{{ level }}"><b>{{ label }}</b> {{ text }}</li>
+      {% else %}
+      <li>Nothing stands out.</li>
+      {% endfor %}
+    </ul>
+
+    <div class="legend" role="group" aria-label="Legend">
+      {% for heading, entries in legend %}
+      <section>
+        <h3>{{ heading }}</h3>
+        <ul>
+          {% for sign, text in entries %}
+          <li><svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">{{ sign }}</svg>{{ text }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+
+    {% if graph.items %}
+    <div class="tools">
+      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="fit">Show all</button>
+    </div>
+    <div class="view">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ drawing.width }} {{ drawing.height }}"
+           data-size="{{ drawing.width }} {{ drawing.height }}" data-root="{{ drawing.root }}"
+           role="group" aria-label="{{ graph.title }}">{{ body }}</svg>
+    </div>
+    <div class="tip" role="status" tabindex="-1" hidden></div>
+    {% else %}
+    <p>There is nothing to show in this graph.</p>
+    {% endif %}
+
+    {% if tables %}
+    <details>
+      <summary>{{ tables_title }}</summary>
+      {% for name, columns, rows in tables %}
+      <h2>{{ name }}</h2>
+      <div class="tables">
+        <table>
+          <tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr>
+          {% for row in rows %}
+          <tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endfor %}
+    </details>
+    {% endif %}
+
+    {% if graph.items %}
+    <script type="application/json" id="details">{{ details|tojson }}</script>
+    <script>{{ script }}</script>
+    {% endif %}
+  </body>
+</html>

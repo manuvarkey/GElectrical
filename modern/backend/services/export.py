@@ -126,7 +126,7 @@ def network_json(ctx, path):
 @session_method('export.network_html')
 def network_html(ctx, path):
     """Export the graph of the pandapower network with its tables as HTML (job)"""
-    return _analysis_job(ctx, 'network_html', _output_path(path, '.html'), reports.export_html_report)
+    return _analysis_job(ctx, 'network_html', _output_path(path, '.html'), reports.export_power_network)
 
 
 @session_method('export.earth_html')

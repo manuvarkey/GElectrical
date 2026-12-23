@@ -10,7 +10,9 @@ import pytest
 
 from conftest import MULTISHEET, ROOT, wait_job
 from gelectrical.model import resultoverlay
-from gelectrical.reports import earthdiagram, graphpage, networkchecks, networkgraphs
+from gelectrical.reports import earthdiagram, networkchecks, networkgraphs, powerdiagram, svgparts
+from gelectrical.reports.earthdiagram import signs
+from gelectrical.reports.earthdiagram.canvas import Canvas, Stroke
 
 EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_cases.gepro')
 SETTINGS = {'diagnostics': False, 'powerflow': True, 'pf_method': 'Power flow', 'three_phase': False, 'sc_sym': True,
@@ -116,7 +118,7 @@ def test_power_graph_rows_are_those_of_pandapower(runtime, name):
     project = analyse(runtime, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'), rules=False,
                       sc_gf=earth_faults).project
     net = project.powermodel.power_model
-    buses, rows = networkgraphs._power_rows(project.powermodel)
+    buses, rows = project.powermodel.loadflow_buses, project.powermodel.loadflow_rows
     assert sorted(buses.values()) == sorted(net.bus.index)
     count = 0
     for ekey, entries in rows.items():
@@ -164,7 +166,7 @@ def test_earth_graph_keeps_the_return_conductor_of_open_devices(runtime):
     assert {item.title for item in opened} == {'S1', 'K1'}   # an open switch, the free way of a changeover switch
     assert all(item.state == earthdiagram.CONNECTED for item in opened)
     # The branches that close a loop are drawn too: every branch reaches both of its nodes
-    body = earthdiagram.svg(graph)[0]
+    body = earthdiagram.svg(earthdiagram.plan(graph)).body
     numbers = {key: i for i, key in enumerate(graph.items)}
     for key, item in graph.items.items():
         if isinstance(item, earthdiagram.Branch):
@@ -176,7 +178,7 @@ def test_earth_graph_keeps_the_return_conductor_of_open_devices(runtime):
 def _boxes(body):
     """``[(text, x0, y0, x1, y1)]`` of the captions of an earth graph"""
     found = re.findall(r'<text class="(title|line)" x="([-\d.]+)" y="([-\d.]+)">(.*?)</text>', body)
-    wide = {'title': earthdiagram.TITLE_CHAR, 'line': earthdiagram.LINE_CHAR}
+    wide = {'title': svgparts.TITLE_CHAR, 'line': svgparts.LINE_CHAR}
     return [(text, float(x), float(y) - 8, float(x) + len(html.unescape(text))*wide[kind], float(y) + 1) for kind, x, y, text in found]
 
 
@@ -185,7 +187,8 @@ def test_earth_graph_draws_each_earth_network_once(runtime, name):
     project = analyse(runtime, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'), rules=False,
                       sc_gf=name != 'cov_trafo3w').project
     graph = networkgraphs.earth_graph(project)
-    body, width, height, _root = earthdiagram.svg(graph)
+    plan = earthdiagram.plan(graph)
+    body, width, height, _root = earthdiagram.svg(plan)
     earths = graph.of(earthdiagram.Earth)
     # One earth symbol per network, and a resistance where it has one
     assert body.count('<path class="earth"') == len(earths)
@@ -198,10 +201,9 @@ def test_earth_graph_draws_each_earth_network_once(runtime, name):
     for key, uid in points:
         assert any({numbers[key], numbers[('e', uid)]} <= found for found in ends), (key, uid)
     # Two ends of a connection that is not drawn through name each other
-    tree, _bars, _ways = earthdiagram._plan(graph)
     for uid in earths:
-        for group in tree.far(uid[1]):
-            assert 'to %s<' % html.escape(earths[uid].title) in body and 'to %s<' % html.escape(tree.group_name(group)) in body
+        for group in plan.points.far(uid[1]):
+            assert 'to %s<' % html.escape(earths[uid].title) in body and 'to %s<' % html.escape(plan.group_name(group)) in body
     # No caption on top of another, none outside the drawing
     boxes = _boxes(body)
     for i, (text, x0, y0, x1, y1) in enumerate(boxes):
@@ -211,11 +213,11 @@ def test_earth_graph_draws_each_earth_network_once(runtime, name):
 
 
 def test_a_conductor_passes_behind_a_bar_that_it_is_not_connected_to():
-    canvas = earthdiagram._Canvas()
-    canvas.across(50, 0, 100, ('bar', '#000'))
-    canvas.across(80, 0, 100, ('ret', '#000'))
-    canvas.down(20, 0, 100, ('phase', '#000'))
-    canvas.down(60, 0, 100, ('phase', '#000'))
+    canvas = Canvas()
+    canvas.across(50, 0, 100, Stroke('bar', '#000', 5))
+    canvas.across(80, 0, 100, Stroke('ret', '#000'))
+    canvas.down(20, 0, 100, Stroke('phase', '#000'))
+    canvas.down(60, 0, 100, Stroke('phase', '#000'))
     canvas.dot(60, 50, '#000')
     body = ''.join(canvas.svg())
     assert 'd="M20.0 0.0V44.5M20.0 55.5V100.0"' in body    # a gap on both sides of the bar
@@ -223,19 +225,52 @@ def test_a_conductor_passes_behind_a_bar_that_it_is_not_connected_to():
     assert body.count('class="over"') == 2                 # both cross the other line
 
 
+def test_bars_are_drawn_as_thick_as_the_layout_takes_them():
+    with open(os.path.join(ROOT, 'gelectrical', 'templates', 'graph', 'earth.css'), encoding='utf-8') as file:
+        style = file.read()
+    for name, width in (('bar', signs.BAR_WIDTH), ('pebar', signs.PE_WIDTH)):
+        assert re.search(r'^\.%s \{\s*stroke-width: ([\d.]+);' % name, style, re.M).group(1) == '%g' % width
+
+
+def test_earth_networks_joined_only_to_each_other_are_drawn():
+    diagram = earthdiagram.EarthDiagram('t', 'n', {('r', 1): earthdiagram.Node('Node 1')})
+    for uid in 'ab':
+        diagram.items[('e', uid)] = earthdiagram.Earth('Earth ' + uid)
+    diagram.items[('l', 'x')] = earthdiagram.Link('Link', a='a', b='b')
+    assert earthdiagram.svg(earthdiagram.plan(diagram)).body.count('<path class="earth"') == 2
+
+
+def test_tooltips_have_every_value_and_the_results_first(runtime):
+    """The page shortens a tooltip to the window, so nothing is cut before"""
+    project = analyse(runtime, os.path.join(ROOT, 'sample_files', 'sample.gepro'), rules=False).project
+    graph = networkgraphs.power_graph(project)
+    longest = 0
+    for ekey, element in project.networkmodel.base_elements.items():
+        if ekey in graph.items:
+            groups = dict(graph.items[ekey].details)
+            assert list(groups) == ['', 'Results', 'Data']
+            captions = [name for name, _value in groups['Data']]
+            longest = max(longest, len(captions))
+            if element.code == 'element_line_cable':
+                assert 'Return conductor' in captions
+    assert longest > 30
+    results = [name for item in graph.items.values() if item.kind == 'bus' for name, _value in dict(item.details)['Results']]
+    assert any(name.startswith('UE permissible') for name in results)
+
+
 def test_loop_line_leaves_a_symbol_at_its_free_end():
     # A supply above two nodes; W joins them, so it closes a loop
-    graph = graphpage.Graph('t', 'n')
+    graph = powerdiagram.Graph('t', 'n')
     for key, kind in (('g', 'grid'), ('a', 'bus'), ('b', 'bus'), ('k', 'load'), ('w', 'load')):
-        graph.add(graphpage.Item(key, kind, key))
+        graph.add(powerdiagram.Item(key, kind, key))
     for a, b in ('ga', 'ak', 'kb', 'aw', 'wb'):
         graph.join(a, b)
     graph.roots = ['g']
-    body, _width, height, _root = graphpage.svg(graph)
-    (x, y), number = graphpage.layout(graph)[0]['w'], list(graph.items).index
+    body, _width, height, _root = powerdiagram.svg(graph)
+    (x, y), number = powerdiagram.layout(graph)[0]['w'], list(graph.items).index
     path = re.search(r'data-ends="(?:%d %d|%d %d)" d="([^"]+)"' % (number('w'), number('b'), number('b'), number('w')), body).group(1)
     points = [tuple(map(float, point.split())) for point in path[1:].split('L')]
-    assert (x, y + graphpage.SYMBOL/2) in (points[0], points[-1])     # below the symbol; its other line comes from above
+    assert (x, y + powerdiagram.SYMBOL/2) in (points[0], points[-1])     # below the symbol; its other line comes from above
     assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(points, points[1:]))   # right angles only
     assert max(point[1] for point in points) < height
 
@@ -261,15 +296,15 @@ def test_graph_files_need_no_connection_and_escape_names(runtime, tmp_path):
 
 
 def test_layout_gives_every_caption_its_own_place():
-    graph = graphpage.Graph('t', 'n')
+    graph = powerdiagram.Graph('t', 'n')
     for key, kind in (('a', 'grid'), ('b', 'bus'), ('c', 'load'), ('d', 'load'), ('e', 'load'), ('x', 'load')):
-        graph.add(graphpage.Item(key, kind, 'A long caption of ' + key, ['line']))
+        graph.add(powerdiagram.Item(key, kind, 'A long caption of ' + key, ['line']))
     for a, b in ('ab', 'bc', 'bd', 'be', 'ce'):
         graph.join(a, b)
     graph.roots = ['a']
-    positions, tree, loops, _ports = graphpage.layout(graph)
+    positions, tree, loops, _ports = powerdiagram.layout(graph)
     assert set(positions) == set(graph.items)          # 'x' has no connection but is drawn
     assert len(tree) == 4 and len(loops) == 1
     row = sorted(positions[key][0] for key in 'cde')
-    width = graphpage._caption_width(graph.items['c'])
+    width = svgparts.caption_width(graph.items['c'])
     assert all(b - a > width for a, b in zip(row, row[1:]))

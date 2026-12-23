@@ -28,16 +28,18 @@
 
 Both only read a finished analysis. The values are those of the analysis; the
 earth impedances come from the same line sections that the return path model
-solves. :mod:`.networkchecks` lists what stands out in each, and
-:mod:`.graphpage` makes the pages."""
+solves. :mod:`.networkchecks` lists what stands out in each,
+:mod:`.powerdiagram` and :mod:`.earthdiagram` draw them and :mod:`.graphpage`
+makes the pages."""
 
 import numbers
 
 from ..core import constants
 from ..model import earthnetworks
 from ..model.returnpath import EARTH, PHASE, line_section
-from . import earthdiagram, networkchecks
-from .graphpage import Graph, Item, page
+from . import earthdiagram, networkchecks, powerdiagram
+from .graphpage import page
+from .powerdiagram import Graph, Item
 
 # pandapower tables shown below the network graph, in this order
 TABLES = ('bus', 'trafo', 'trafo3w', 'line', 'impedance', 'switch', 'dcline', 'load', 'asymmetric_load', 'ext_grid', 'gen',
@@ -56,7 +58,6 @@ KINDS = {
     'element_shunt': 'shunt', 'element_shunt_cap': 'shunt', 'element_ward': 'ward', 'element_xward': 'ward',
     'element_impedance': 'impedance', 'element_inductance': 'impedance',
 }
-MAX_ROWS = 18  # rows of one group of a tooltip
 
 
 # Values as text -------------------------------------------------------------
@@ -91,7 +92,7 @@ def _rows(fields, skip=()):
         if field['type'] == 'bool':
             value = 'Yes' if value else 'No'
         rows.append((' '.join(str(field['caption'] or code).split()), number(value, field.get('unit') or '')))
-    return rows[:MAX_ROWS]
+    return rows
 
 
 def _result(fields, code):
@@ -178,29 +179,11 @@ def _element_lines(element):
     return _joined([power, factor and 'PF %s' % factor])
 
 
-def _power_rows(powermodel):
-    """``({gnode: bus}, {ekey: [(table, index)]})`` of the load flow network.
-
-    The power model keeps these maps for the network it built last, which is
-    a short circuit network. So they are worked out again here, in the order in
-    which :meth:`PandaPowerModel.build_power_model` creates the rows."""
-    buses, rows, count = {}, {}, {}
-    for ekey, element in powermodel.base_elements.items():
-        for table, local_nodes, _model in element.get_power_model(str(ekey), constants.POWER_MODEL_POWERFLOW):
-            for node in local_nodes:
-                if node in powermodel.node_mapping:
-                    buses.setdefault(powermodel.node_mapping[node], len(buses))
-            if table != 'bus':
-                rows.setdefault(ekey, []).append((table, count.get(table, 0)))
-                count[table] = count.get(table, 0) + 1
-    return buses, rows
-
-
 def power_graph(project):
     """:class:`Graph` of the pandapower network of a finished analysis"""
     network, powermodel = project.networkmodel, project.powermodel
     net = powermodel.power_model
-    buses, rows = _power_rows(powermodel)
+    buses, rows = powermodel.loadflow_buses, powermodel.loadflow_rows
     graph = Graph('Power network', 'The pandapower network of the analysis. Bars are the electrical nodes, numbered as '
                   'on the drawing. Point at a symbol for its data and results; drag to move, scroll to zoom.')
     voltage = {gnode: float(net.bus.at[bus, 'vn_kv']) for gnode, bus in buses.items() if bus in net.bus.index}
@@ -229,7 +212,7 @@ def power_graph(project):
         skip = ('ref', *earthnetworks.network_field_codes(element))
         details = [('', [('Type', element.name),
                          ('pandapower', ', '.join('%s %d' % row for row in dict.fromkeys(rows[ekey])))]),
-                   ('Data', _rows(element.fields, skip)), ('Results', _rows(element.res_fields or {}))]
+                   ('Results', _rows(element.res_fields or {})), ('Data', _rows(element.fields, skip))]
         name = _value(element.fields, 'name')
         graph.add(Item(ekey, kind, _reference(element) + (' · %s' % name if name else ''), _element_lines(element),
                        details, '%g' % levels.pop() if len(levels) == 1 else '', out))
@@ -252,7 +235,9 @@ def power_page(project):
     """HTML document of the power network with the pandapower tables"""
     net = project.powermodel.power_model
     tables = [(name, net[name]) for name in TABLES if name in net and len(net[name])]
-    return page(power_graph(project), tables, 'pandapower tables', checks=networkchecks.power_checks(project))
+    graph = power_graph(project)
+    return page(graph, powerdiagram.svg(graph), powerdiagram.legend(graph), networkchecks.power_checks(project),
+                tables, 'pandapower tables')
 
 
 # Earth network --------------------------------------------------------------
@@ -345,7 +330,7 @@ def _node_voltages(project):
     if powermodel is not None:
         net = powermodel.power_model
         voltage.update({gnode: float(net.bus.at[bus, 'vn_kv'])
-                        for gnode, bus in _power_rows(powermodel)[0].items() if bus in net.bus.index})
+                        for gnode, bus in powermodel.loadflow_buses.items() if bus in net.bus.index})
     return voltage
 
 
@@ -448,7 +433,7 @@ def earth_graph(project):
         diagram.items[('e', uid)] = earthdiagram.Earth(
             item.name, _joined(['/'.join(names), 'R %s' % number(item.r_earth, 'Ω') if item.r_earth else 'ideal earth, 0 Ω'],
                                ['UE max %s' % number(rise, 'V') if rise is not None else None]),
-            [('', rows), ('Connected to it', connected[:MAX_ROWS])], ideal=not item.r_earth)
+            [('', rows), ('Connected to it', connected)], ideal=not item.r_earth)
 
     # Step 5: conductors between earth networks
     records = getattr(project, 'earth_links', None) or {}
@@ -462,5 +447,6 @@ def earth_graph(project):
 def earth_page(project):
     """HTML document of the earth network"""
     diagram = earth_graph(project)
-    return page(diagram, drawing=earthdiagram.svg(diagram), legend=earthdiagram.legend(diagram), style=earthdiagram.STYLE,
-                checks=networkchecks.earth_checks(project))
+    plan = earthdiagram.plan(diagram)
+    return page(diagram, earthdiagram.svg(plan), earthdiagram.legend(plan), networkchecks.earth_checks(project),
+                styles=['earth.css'])

@@ -45,7 +45,7 @@ def _write_page(text, filename):
     with open(filename, 'w', encoding='utf-8') as file:
         file.write(text)
 
-def export_html_report(project, filename, call_at_exit=None):
+def export_power_network(project, filename, call_at_exit=None):
     """Graph of the pandapower network with its tables (ADR 0067)"""
     _write_page(networkgraphs.power_page(project), filename)
     if call_at_exit:

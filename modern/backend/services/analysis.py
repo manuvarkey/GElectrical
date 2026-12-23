@@ -190,7 +190,7 @@ def export_folder_files(project, folder, analysis_settings, three_phase, report=
     """Write the analysis export folder like ``MainWindow.on_run_analysis``
     (power and earth network graphs, pandapower JSON, report, drawing)"""
     steps = (('network.html', 'Exported power network graph.',
-              lambda: reports.export_html_report(project, os.path.join(folder, 'network.html'))),
+              lambda: reports.export_power_network(project, os.path.join(folder, 'network.html'))),
              ('earth_network.html', 'Exported earth network graph.',
               lambda: reports.export_earth_network(project, os.path.join(folder, 'earth_network.html'))),
              ('network.json', 'Exported pandapower network to JSON.',

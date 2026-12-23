@@ -92,7 +92,7 @@ This is a time series power flow analysis with power flow solutions obtained for
 ## Network graphs
 (network_graphs)=
 
-*Network graph* and *Earth graph* on the *Analysis* tab save the calculated network as a web page. The first shows the power network with its main values and the calculation tables. The second shows the earth network: the protective conductors, the neutral points and the earths, with their impedances. A conductor that is not connected ends in a red cross. A list above each graph names what stands out, such as nodes without a supply or without an earth. Point at an item to see its data.
+*Network graph* and *Earth graph* on the *Analysis* tab save the calculated network as a web page. The first shows the power network with its main values and the calculation tables. The second shows the earth network: the protective conductors, the neutral points and the earths, with their impedances. A conductor that is not connected ends in a red cross. A list above each graph names what stands out, such as nodes without a supply or without an earth. Point at an item to see its data; click it to keep all of its data open, and press Esc to close it.
 
 ## Earthing and earth fault current
 (earthing_fault_current)=

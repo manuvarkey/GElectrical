@@ -80,6 +80,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0066](0066-fault-places-and-grid-earthing.md) | Places of an earth fault (node, grid bus, open end of a return conductor) on one zone solve; grid return layer always on the grid neutral earth, no network copy; no value where a zone cannot be solved; transformer *LV return earth*; E-19 a warning | Accepted (2026-12-23) |
 | [0067](0067-network-graphs-results-overlay-and-drawing-modes.md) | Graphs of the power and earth networks; results overlay with limits; a drag picks up and a click drops; mode panel over the drawing; neutral as PEN on the generic line and bus trunking | Built (2026-12-23) |
 | [0068](0068-earth-graph-with-return-bars-and-dead-sections.md) | Earth graph with a phase bar and a return conductor bar per node; connection check in place of the element graph; a section behind an open switch takes the voltage of the network | Built |
+| [0069](0069-network-graph-pages-templates-and-pinned-tooltips.md) | Network graph pages from Jinja2 templates, drawing code in smaller modules; tooltips with every value, pinned by a click | Built |
 
 ## Template
 

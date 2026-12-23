@@ -89,6 +89,10 @@ class PandaPowerModel:
         self.power_nodes_inverted = dict()  # Maps power_node -> global_node
         self.power_elements = dict()  # Maps element_code -> (table_code, slno)
         self.power_elements_inverted = dict()  # Maps (table_code, slno) -> element_code
+        # The rows of the load flow network (power_model), whichever network was
+        # built last: global_node -> bus, element_code -> [(table_code, slno), ...]
+        self.loadflow_buses = dict()
+        self.loadflow_rows = dict()
         # Maps mode -> {power_node: [origin power_node, ...]}: source buses of each voltage
         # zone, the reference for voltage drop (audit L7, IS 732 Annex Y)
         self.voltage_origins = dict()
@@ -149,6 +153,7 @@ class PandaPowerModel:
                     return self.power_nodes[node]
 
         # Create all elements
+        rows = dict()
         for e_code, element in self.base_elements.items():
             power_model_elements = element.get_power_model(str(e_code), mode)
             for slno, power_model_sub in enumerate(power_model_elements):
@@ -268,6 +273,10 @@ class PandaPowerModel:
                         power_model, bus=node, **model)
                     self.power_elements[e_code] = (elementcode, element)
                     self.power_elements_inverted[elementcode, element] = e_code
+                if elementcode != 'bus':
+                    rows.setdefault(e_code, []).append(self.power_elements[e_code])
+        if mode == constants.POWER_MODEL_POWERFLOW:
+            self.loadflow_buses, self.loadflow_rows = dict(self.power_nodes), rows
 
         # Update node voltages
         grids = power_model.ext_grid.to_dict(orient='records')

@@ -1,0 +1,69 @@
+.bar {
+  stroke-width: 5;
+}
+.pebar {
+  stroke-width: 2.6;
+}
+.over {
+  stroke: #fff;
+  stroke-width: 7;
+  fill: none;
+}
+.phase {
+  stroke-width: 1.2;
+}
+.ret {
+  stroke-width: 1.2;
+  fill: none;
+}
+.pen {
+  stroke-width: 2;
+}
+.absent {
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+.neutral {
+  stroke-width: 1.2;
+  stroke-dasharray: 9 3;
+}
+.link {
+  stroke-width: 1.4;
+}
+.soil {
+  stroke-width: 1.2;
+}
+.contact {
+  stroke-width: 2;
+  fill: none;
+}
+.electrode {
+  stroke-width: 2;
+  fill: #fff;
+  stroke-linejoin: round;
+}
+.break {
+  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
+}
+.earth {
+  stroke-width: 2;
+  fill: none;
+}
+.join.on.bar {
+  stroke-width: 7;
+}
+.join.on.pebar {
+  stroke-width: 4;
+}
+.small {
+  font-size: 10px;
+  fill: #4b4b52;
+}
+.item text {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}

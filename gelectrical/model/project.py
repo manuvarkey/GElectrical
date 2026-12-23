@@ -903,9 +903,9 @@ class ProjectModel:
     
     ## Export/Import functions
     
-    def export_html_report(self, filename, call_at_exit=None):
+    def export_power_network(self, filename, call_at_exit=None):
         from ..reports import export
-        export.export_html_report(self, filename, call_at_exit)
+        export.export_power_network(self, filename, call_at_exit)
 
     def export_earth_network(self, filename, call_at_exit=None):
         from ..reports import export
