@@ -80,12 +80,11 @@ class ElementData:
         self.nodes = dict()
         self.loadprofiles_used = set()
         refs = dict()
-        # Without an analysis model (preview of the document) a local one
-        # lists the elements; the project is not changed
-        network = project.networkmodel
-        if network is None:
-            from ...model.networkmodel import NetworkModel
-            network = NetworkModel(project)
+        # A network model of its own lists the elements. The one of the
+        # project is not touched: an export on the job thread may be reading
+        # it while a preview is rendered (ADR 0070).
+        from ...model.networkmodel import NetworkModel
+        network = NetworkModel(project)
         network.setup_base_elements()
         base_elements = network.base_elements
         # First pass add all required elements

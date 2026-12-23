@@ -146,8 +146,9 @@ def set_settings(ctx, values=None, report=None):
     if report is None:
         project.update_project_fields(new_fields)
     else:
+        from gelectrical.reports.document import stored_value
         from .report import parse_report_request, draft_fields
         spec, include_graphs = parse_report_request(report)
         new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
-        project.update_project_settings(new_fields, spec.stored())
+        project.update_project_settings(new_fields, stored_value(spec, project.report))
     return settings(ctx)

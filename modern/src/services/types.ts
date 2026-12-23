@@ -281,7 +281,7 @@ export interface ReportSettings {
   defaults: ReportDefinition;
   /** Default of the graphs option. */
   default_include_graphs: boolean;
-  /** Set when the saved definition cannot be read by this version. */
+  /** Set when parts of the saved definition cannot be used by this version. */
   warning: string;
   include_graphs: boolean;
   kinds: ReportKindInfo[];

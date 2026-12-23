@@ -33,7 +33,11 @@ value has one owner. Nothing here is evaluated as code or as a template.
 ADR 0032 adds the report text and graph fonts (``font``, ``graph_font``:
 family and size, empty parts take the program settings) and the tables and
 columns of the bill of quantities (``tables`` of the ``boq`` section; see
-:mod:`.columns`)."""
+:mod:`.columns`).
+
+The checks here are strict, for what the user enters. A definition stored in
+a file is read by :mod:`.reading`, which keeps what it does not know (ADR
+0070)."""
 
 import re
 from dataclasses import dataclass, field, replace
@@ -341,9 +345,14 @@ class ReportSpec:
         return parse_font(self.graph_font)
 
     def stored(self):
-        """Value of the ``proj_report`` key: without the enabled state the
-        project fields own, ``None`` when equal to the defaults (files that
-        never used the report settings do not change)"""
+        """Value of the ``proj_report`` key, ``None`` when equal to the
+        defaults (files that never used the report settings do not change)"""
+        value = self.stored_dict()
+        return None if value == ReportSpec().stored_dict() else value
+
+    def stored_dict(self):
+        """The definition as it is stored: without the enabled state the
+        project fields own and without later keys at their defaults"""
         value = self.to_dict()
         # Keys added by ADR 0032 are left out at their defaults, so that the
         # value stays readable by versions before them
@@ -360,12 +369,7 @@ class ReportSpec:
                     section['tables'] = tables
                 else:
                     del section['tables']
-        default = ReportSpec().to_dict()
-        del default['font'], default['graph_font']
-        for section in default['sections']:
-            del section['enabled']
-            section.pop('tables', None)
-        return None if value == default else value
+        return value
 
 
 def _complete(sections):
@@ -374,16 +378,3 @@ def _complete(sections):
     present = {s.kind for s in sections}
     missing = tuple(Section(id=kind, kind=kind) for kind in LEGACY_ORDER if kind not in present)
     return tuple(sections) + missing
-
-
-def read_stored(value):
-    """Definition of a stored ``proj_report`` value. Returns ``(spec,
-    warning)``: an unreadable value gives the defaults and a warning; the
-    stored value itself is kept by the caller until replaced."""
-    if value is None:
-        return ReportSpec(), ''
-    try:
-        return ReportSpec.parse(value), ''
-    except (ReportSpecError, TypeError, AttributeError) as exc:
-        return ReportSpec(), ('The saved report settings cannot be read by this version (%s); '
-                              'they are kept until you change the report settings.' % exc)

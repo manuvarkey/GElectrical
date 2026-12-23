@@ -94,7 +94,7 @@ def set_definition(ctx, definition, include_graphs=None):
     project = ctx.project
     new_fields = copy.deepcopy(project.get_project_fields(full=True))
     new_fields['Reports'] = draft_fields(new_fields['Reports'], spec, include_graphs)
-    project.update_report_definition(spec.stored(), new_fields)
+    project.update_report_definition(report_document.stored_value(spec, project.report), new_fields)
     return get_definition(ctx)
 
 

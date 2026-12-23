@@ -1,6 +1,7 @@
 # 0070. Report content model, section registry and typed rule results
 
-- Status: Proposed (awaiting owner approval; nothing is built)
+- Status: Accepted (owner, 2026-12-23); stage 1 built 2026-12-23 on
+  `claude/determined-sagan-estw4i`, stages 2 to 6 open
 - Date: 2026-12-23
 - Related: [ADR 0031](0031-report-definition-and-settings-refresh.md),
   [ADR 0032](0032-report-font-boq-tables-and-number-format.md),
@@ -108,6 +109,9 @@ snapshot, as the drawing export does.
 - Editing (`report.set_definition`): strict, as now.
 - `schema_version` stays 1 for additions. A higher version is still unreadable
   as a whole and kept as stored.
+- *As built* (`reports/document/reading.py`): of a table with columns from a
+  newer version the known ones are used, and the stored list stays until the
+  user changes the columns of that table. The same holds for signatures.
 - This protects versions from this one on. Earlier versions still fall back
   to the defaults (point 3 of the context), which cannot be changed now. So a
   section kind is stored only when it differs from its default.
@@ -188,18 +192,18 @@ therefore prints values exactly as now.
   of this ADR. The same holds for schedules, a grouped bill of quantities, and
   drawings in the report.
 
-## Questions for the owner
+## Owner decisions (2026-12-23)
 
-1. **Are the new sections on by default?** Proposed: on for new projects, off for
+1. **New sections by default:** on for new projects, off for
    existing ones until switched on, so no issued report changes by itself.
-2. **What is printed for a missing value (`None`, `nan`)?** Proposed: "–" for
-   both, with a note under the table where a calculation gave no result.
-3. **Does a failed rules check mark the cover?** Proposed: no; the summary shows
-   the counts first.
+2. **Missing values (`None`, `nan`):** printed as "–", with a note under the table where a calculation gave no result.
+3. **Failed rules check on the cover:** not marked; the summary shows the counts
+   first.
 
 ## Verification
 
-None yet. Planned:
+Stage 1: see the [validation log](../migration/validation.md) (2026-12-23). The
+regression baseline has **not** been run on it yet. Planned:
 
 - After stages 2 and 4: `pixi run -e test test` against the present baseline,
   with no difference in `report.txt` and `rules.json`.

@@ -4256,3 +4256,25 @@ Not run: the other e2e tests, `npm run build-storybook`, sidecar build, `cargo c
   0.5); they fail in the same way without this change.
 
 Not run: the other Python tests (no engine code changed), sidecar build, `cargo check`.
+
+### Report definition from newer versions (ADR 0070 stage 1), 2026-12-23
+
+- Branch `claude/determined-sagan-estw4i`. `reports/document/reading.py` reads a
+  stored report definition part by part and keeps what it does not know. The
+  report lists the elements with a network model of its own and no longer
+  rebuilds that of the analysed project.
+- Run with the system Python 3.13 on the report definition modules alone
+  (`specification.py`, `columns.py`, `reading.py`), by a script that is not in the
+  repository: definitions without unknown parts are read and stored as before;
+  unknown keys, sections, tables, columns and signature keys stay after an edit
+  and after a reset to defaults; 30 000 randomly damaged definitions raise no
+  error other than the one for an unreadable definition, and each one that is
+  read gives a valid definition that is the same after it is stored and read
+  again. It found one defect (a section id that is not text), corrected.
+- `compileall` of the changed Python folders passed.
+
+**Not run:** `pixi run -e test test` (regression baseline, engine and service
+tests), as pixi and the engine packages were not available in the session.
+The changed element list and the two services were therefore not run at all.
+Also not run: `npm run check` (one comment changed in `types.ts`), e2e, sidecar.
+New tests follow in stage 6 of the ADR.

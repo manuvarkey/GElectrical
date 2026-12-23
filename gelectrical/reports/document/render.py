@@ -236,7 +236,7 @@ def render_report(project, options, spec=None, preview=False, report_fields=None
 def project_report_spec(project):
     """Report definition of the project (defaults when it has none or it
     cannot be read)"""
-    from .specification import read_stored
+    from .reading import read_stored
     spec, warning = read_stored(getattr(project, 'report', None))
     if warning:
         log.warning('project_report_spec - %s', warning)
