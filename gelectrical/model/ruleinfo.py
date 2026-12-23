@@ -31,7 +31,7 @@ letter says what the rule checks:
 * ``T``: transformers
 * ``P``: protection and selectivity (devices, disconnection times)
 * ``V``: voltage and loads
-* ``E``: earthing (the earthing rules E-01 to E-29 keep their numbers)
+* ``E``: earthing (the earthing rules E-01 to E-30 keep their numbers)
 
 The clause of the standard is kept apart from the caption, so the caption
 reads as the check itself. Numbers are permanent: a retired rule leaves a

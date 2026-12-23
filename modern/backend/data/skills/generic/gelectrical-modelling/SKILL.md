@@ -96,10 +96,12 @@ right).
   board, connect the armour at the source end only and insulate it from the
   TT enclosure, or at the load end only with an RCD at the cable's source
   end. Bus trunking offers `return_conductor` once `width_mm` and
-  `height_mm` are set. The generic line (`element_line`) offers it once
+  `height_mm` are set. For TN-C set `cpe` of the generic line or bus trunking
+  to `Neutral (PEN)`: the earth fault current then returns through the
+  neutral (R0n/X0n, or Rn/Xn of the trunking). The generic line (`element_line`) offers it once
   `return_distance_mm` (D, phases to return conductor) is above 0 and R0g
   is above R. Its R0g/X0g are the loop with the return conductor alone
-  (R0n/X0n: neutral, load flow only); D adds the earth path, and with the
+  (R0n/X0n: with the neutral as return, for the load flow and a PEN); D adds the earth path, and with the
   conductor not connected at both ends the earth return is worked out
   from D. With D = 0 it has no earth coupling. A line with `parallel` > 1
   has `circuit_spacing_m` (m, neighbouring circuits side by side): the

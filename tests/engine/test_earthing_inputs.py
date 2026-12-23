@@ -447,6 +447,21 @@ def test_e21_pen_line_feeds_tn_c():
     assert result[er.E21]['level'] == er.WARNING
 
 
+def test_e30_lists_a_pen_without_resistance():
+    """A generic line with a PEN needs R0n above R: R0n = R + 3*R_PEN"""
+    net, k = radial(trafo_system='TN-C')
+    line = new('element_line', ref='W9', cpe=constants.LINE_CPE_PEN, r_ohm_per_km=0.2, r0n_ohm_per_km=0.2)
+    w9 = net.add(line, 2, 3)
+    result = rules(net, net.build())[er.E30]
+    assert result['fail'] == {w9} and result['level'] == er.WARNING
+    line.set_text_field_value('r0n_ohm_per_km', 0.8)
+    assert er.E30 not in rules(net, net.build())
+    # Not a PEN: R0n does not carry the earth fault current
+    line.set_text_field_value('r0n_ohm_per_km', 0.2)
+    line.set_text_field_value('cpe', constants.LINE_CPE_SEPARATE)
+    assert er.E30 not in rules(net, net.build())
+
+
 # Substation earth, unbonded and isolated neutrals
 
 def test_transformer_earth_networks_from_the_inputs():

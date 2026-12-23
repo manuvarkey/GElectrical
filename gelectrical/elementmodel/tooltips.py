@@ -316,8 +316,8 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'x_ohm_per_km': 'Inductance of the line',
 'c_nf_per_km': 'Capacitance of the line',
 'g_us_per_km': 'Dielectric conductance of the line',
-'r0n_ohm_per_km': 'Zero sequence resistance with return through the neutral (load flow)',
-'x0n_ohm_per_km': 'Zero sequence reactance with return through the neutral (load flow)',
+'r0n_ohm_per_km': 'Zero sequence resistance with return through the neutral, for unbalanced load flow, and for earth faults with a PEN. Same size neutral: 4 x R',
+'x0n_ohm_per_km': 'Zero sequence reactance with return through the neutral, for unbalanced load flow, and for earth faults with a PEN',
 'c0n_nf_per_km': 'Zero sequence capacitance of the line for neutral',
 'r0g_ohm_per_km': 'Zero sequence resistance with return through the armour, screens or PE alone (no earth path)',
 'x0g_ohm_per_km': 'Zero sequence reactance with return through the armour, screens or PE alone (no earth path)',
@@ -334,7 +334,10 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'parallel': '',
 'dcurve': '',
 'in_service': '',
-'return_distance_mm': 'Distance D from the phase conductors to the return conductor (armour, screens or PE), for the earth path in parallel with it. 0: not known, no earth path',
+'cpe': """Conductor that carries the earth fault current back.
+<i>Separate</i>: PE, armour or screens, with R0g and X0g
+<i>Neutral (PEN)</i>: the neutral, with R0n and X0n (TN-C)""",
+'return_distance_mm': 'Distance D from the phase conductors to the return conductor (armour, screens, PE or PEN), for the earth path in parallel with it. 0: not known, no earth path',
 'return_conductor': """Return conductor, with R0g and X0g as its loop. Shown once D is known and R0g is above R.
 <i>Connected at both ends</i>: shares the earth fault current with the ground
 <i>Not connected</i>: earth return only, worked out from D
@@ -485,6 +488,9 @@ only the current of a fault onto themselves, back to the connected end""",
 'in_service': '',
 'r_n_ohm_per_km': 'Resistance of neutral conductor',
 'x_n_ohm_per_km': 'Inductance of neutral conductor',
+'cpe': """Conductor that carries the earth fault current back.
+<i>Separate</i>: enclosure or PE bar, with Rpe and Xp-pe
+<i>Neutral (PEN)</i>: the neutral, with Rn and Xn (TN-C)""",
 'r_pe_ohm_per_km': 'Resistance of the protective conductor (PE): enclosure, PE bar, or both in parallel',
 'x_p_pe_ohm_per_km': 'Reactance of the fault loop from a phase to the protective conductor (PE)',
 'width_mm': 'Outside width of the bus trunking. With the height, it gives the coupling with a current in the ground. 0: not known',

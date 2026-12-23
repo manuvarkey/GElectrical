@@ -21,7 +21,7 @@
 #  MA 02110-1301, USA.
 #
 
-"""Earthing rules E-01 to E-27 of the electrical rules check (ADR 0037 to 0039,
+"""Earthing rules E-01 to E-30 of the electrical rules check (ADR 0037 to 0039,
 0043, 0045, 0047, 0052, 0053).
 
 The rules are :class:`ruleinfo.Rule` objects run by ``rulescheck`` (see
@@ -93,6 +93,8 @@ E27 = ('Changeover or open switch between two TN sources that each bond their ne
        ' conductors and the earth fault current near the sources may be higher than calculated')
 NO_RETURN = 'No earth fault current here: the earthing conductors reach no earth electrode or earthed source'
 NO_NETWORK = 'Earthed neutral not connected to an earth electrode: choose its neutral earth'
+E30 = ('PEN has no resistance: R0n must be higher than R (about 4 x R for a neutral the same size as the phases).'
+       ' The earth fault current shown is too high')
 
 _IEC_41 = 'IEC 60364-4-41 '
 _IEC_1 = 'IEC 60364-1 312.2'
@@ -241,6 +243,11 @@ RULES = (
          check='False', level=WARNING),
     # E-29: earth network inputs (ADR 0047): an earthed source neutral on no network
     Rule('E-29', NO_NETWORK, None, SOURCE_CODES, when='g.neutral_without_network',
+         check='False', level=WARNING),
+    # E-30: a generic line with a PEN whose R0n is not above R. The PEN then
+    # counts as a conductor without resistance, which gives too high a fault
+    # current. The lines are listed; the analysis is unchanged (ADR 0067 D6).
+    Rule('E-30', E30, None, ['element_line'], when='g.pen_without_resistance',
          check='False', level=WARNING),
 )
 earthing_rules = {rule.caption: rule for rule in RULES}
@@ -538,6 +545,16 @@ def _pen_feeds_tn_c(data, ekey, view):
     return all(system in ('TN-C', 'TN-C-S') for system in systems)
 
 
+def _pen_without_resistance(data, ekey, view):
+    """E-30: True for an in-service generic line with a PEN whose R0n leaves
+    no resistance for the PEN (R0n = R + 3*R_PEN). The other lines work out
+    R0n from the conductors, so only the generic line can have it wrong."""
+    element = _element(data, ekey)
+    if not (element.fields['in_service']['value'] and element.has_pen()):
+        return False
+    return element.fields['r0n_ohm_per_km']['value'] <= element.fields['r_ohm_per_km']['value']
+
+
 VIEW_VALUES = {
     'system': lambda d, k, v: d.earthing.element_system(k),
     'is_rcd': lambda d, k, v: is_rcd(_element(d, k)),
@@ -566,6 +583,7 @@ VIEW_VALUES = {
     'electrode_entries': _electrode_entries,
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,
+    'pen_without_resistance': _pen_without_resistance,
     'worked_out_mismatch': _worked_out_mismatch,
     'tn_fed_tt_board': _tn_fed_tt_board,
     'grid_inside_substation': _grid_inside_substation,

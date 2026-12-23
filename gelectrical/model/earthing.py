@@ -37,7 +37,7 @@ This module works on a built :class:`NetworkModel` and imports no GUI code.
 
 The IT faults are in :mod:`itfaults`, the checks on HV earth faults in
 :mod:`hvfaultchecks`, the results made from all of them in
-:mod:`earthingresults` and the rules (E-01 to E-29) in
+:mod:`earthingresults` and the rules (E-01 to E-30) in
 :mod:`earthingrules`.
 """
 

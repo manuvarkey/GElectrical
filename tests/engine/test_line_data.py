@@ -349,3 +349,92 @@ def test_insulation_is_shown_only_for_the_multicore_cable():
     line.set_text_field_value('laying_type', 'UG cable - \n1 core with screen\nTrefoil')
     assert not line.fields['insulation_material']['status_enable']
     assert line.fields['screen_dia']['status_enable']
+
+
+# Neutral as protective conductor (PEN) on bus trunking and the generic line (backlog C79)
+
+F, RHO = 50, 100
+
+
+def _pen_trunking(**values):
+    base = dict(r_ohm_per_km=0.084, x_ohm_per_km=0.023, r_n_ohm_per_km=0.077, x_n_ohm_per_km=0.02,
+                r_pe_ohm_per_km=0.125, x_p_pe_ohm_per_km=0.1, length_km=0.1, r_temp_degree=20,
+                width_mm=0, height_mm=0, cpe=constants.LINE_CPE_PEN)
+    return new('element_line_bus', **{**base, **values})
+
+
+def test_bus_trunking_pen_returns_through_the_neutral():
+    bus = _pen_trunking()
+    assert bus.has_pen() and bus.return_bonding() == 'both'
+    # The earth fault loop is the phase and the neutral: Z1 + Zn
+    assert bus.loop_impedance() == pytest.approx(complex(0.084 + 0.077, 0.023 + 0.02)*0.1, rel=1e-9)
+    assert bus.fields['r0g_ohm_per_km']['value'] == bus.fields['r0n_ohm_per_km']['value']
+    assert bus.fields['x0g_ohm_per_km']['value'] == bus.fields['x0n_ohm_per_km']['value']
+    # The PE data and the connection choice do not apply
+    for code in ('r_pe_ohm_per_km', 'x_p_pe_ohm_per_km', 'i_cw_pe', 'return_conductor'):
+        assert not bus.fields[code]['status_enable'], code
+
+
+@pytest.mark.parametrize('case', ['max', 'min'])
+def test_bus_trunking_pen_with_dimensions_keeps_the_loop(case):
+    bus = _pen_trunking(width_mm=130, height_mm=130, r_temp_degree=40)
+    section = bus.return_path_section(F, RHO, case)
+    assert section.kind == 'coupled'
+    # abs: R0g is stored with 3 decimals
+    assert section.z_loop == pytest.approx(bus.loop_impedance(case), abs=1e-4)
+    k_t = 1 if case == 'max' else 1 + 0.004*(bus.fields['endtemp_degree']['value'] - 20)
+    k_r = bus.resistance_temperature_factor()
+    assert section.z_ss - section.z_cs == pytest.approx(complex(0.077/k_r*k_t, 0.02)*0.1)
+
+
+def test_bus_trunking_pen_ignores_a_stored_open_end():
+    # The choice is hidden with a PEN, so an earlier value must not count
+    bus = _pen_trunking(width_mm=130, height_mm=130, return_conductor='Not connected')
+    assert bus.return_bonding() == 'both' and not bus.earth_return()
+
+
+def test_bus_trunking_pen_rating_follows_the_neutral_size():
+    # Half-size neutral (Rn = 2*R): half the 1 s rating; a larger one is not rated above Icw
+    assert _pen_trunking(i_cw=20, r_n_ohm_per_km=0.168).fields['cpe_sc_current_rating']['value'] == pytest.approx(10)
+    assert _pen_trunking(i_cw=20).fields['cpe_sc_current_rating']['value'] == 20
+
+
+def test_bus_trunking_back_to_pe_restores_the_values():
+    bus, reference = _pen_trunking(i_cw_pe=12), _pen_trunking(i_cw_pe=12, cpe=constants.LINE_CPE_SEPARATE)
+    bus.set_text_field_value('cpe', constants.LINE_CPE_SEPARATE)
+    for code in ('r0g_ohm_per_km', 'x0g_ohm_per_km', 'cpe_sc_current_rating'):
+        assert bus.fields[code]['value'] == reference.fields[code]['value']
+    assert bus.fields['r_pe_ohm_per_km']['status_enable']
+
+
+def _pen_line(**values):
+    base = dict(r_ohm_per_km=0.2, x_ohm_per_km=0.08, r0n_ohm_per_km=0.8, x0n_ohm_per_km=0.32, r0g_ohm_per_km=2.0,
+                x0g_ohm_per_km=0.5, c0n_nf_per_km=11, c0g_nf_per_km=22, r_temp_degree=20, length_km=0.5,
+                return_distance_mm=0, cpe=constants.LINE_CPE_PEN)
+    return new('element_line', **{**base, **values})
+
+
+def test_generic_line_pen_uses_the_neutral_zero_sequence():
+    line = _pen_line()
+    assert line.has_pen() and line.fields['symbol']['value'] == 'PEN'
+    assert line.earth_fault_z0() == pytest.approx((0.8, 0.32))
+    model = line.get_power_model('W', constants.POWER_MODEL_GROUNDFAULT)[0][2]
+    assert (model['r0_ohm_per_km'], model['x0_ohm_per_km'], model['c0_nf_per_km']) == pytest.approx((0.8, 0.32, 11))
+    # Known distance: the PEN shares the fault with the ground, same loop
+    line.set_text_field_value('return_distance_mm', 20)
+    section = line.return_path_section(F, RHO)
+    assert section.kind == 'coupled'
+    assert section.z_loop == pytest.approx(line.loop_impedance(), rel=1e-9)
+    assert not line.fields['return_conductor']['status_enable']
+
+
+def test_line_without_the_cpe_field_keeps_its_return_conductor():
+    """Files saved before the choice existed mean a separate conductor, also
+    where the drawing mark says PEN"""
+    line = _pen_line(cpe=constants.LINE_CPE_SEPARATE, symbol='PEN')
+    model = line.get_model()
+    del model['fields']['cpe']
+    loaded = new('element_line', cpe=constants.LINE_CPE_SEPARATE)
+    loaded.set_model(model)
+    assert not loaded.has_pen() and loaded.fields['symbol']['value'] == 'PEN'
+    assert loaded.earth_fault_z0() == pytest.approx((2.0, 0.5))

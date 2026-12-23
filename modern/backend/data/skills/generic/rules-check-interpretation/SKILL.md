@@ -88,6 +88,7 @@ downstream.
 | E-15 | Voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage | Failed | Uf at each LV busbar outside the substation fed from a transformer with an HV earth fault result, whatever its earthing system; each board has its own entry, the transformer none, from the coupled return path model, for each HV fault against the touch voltage for its clearing time | Lower RE, faster HV protection, more LV electrodes along the PE, or a separate neutral earth RB |
 | E-28 | No earth fault current here: the earthing conductors reach no earth electrode or earthed source | Warning | Busbars at nodes whose return conductors reach no electrode and no source; their L-G current is 0 | Enter an electrode beyond the earth-return line, or a return conductor |
 | E-29 | Earthed neutral not connected to an earth electrode: choose its neutral earth | Warning | Grids, transformer and generator windings with an earthed `neutral_earthing` and an empty `neutral_network` | Set `neutral_network` (often the winding's `body_network`), or *Isolated* for IT |
+| E-30 | PEN has no resistance: R0n must be higher than R | Warning | Generic lines (`element_line`) with `cpe` *Neutral (PEN)* and `r0n_ohm_per_km` not above `r_ohm_per_km`; the fault current shown is too high | Enter R0n and X0n with return through the neutral (about 4·R and 4·X for a neutral the same size as the phases) |
 
 The IT second fault is not checked. Equipment leakage capacitance (filters,
 drives) counts only through `it_c_leak_uf`.

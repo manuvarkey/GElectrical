@@ -1,7 +1,7 @@
 item_name;item_category;designation;r_ohm_per_km;x_ohm_per_km;c_nf_per_km;max_i_ka;type;r0n_ohm_per_km;x0n_ohm_per_km;r0g_ohm_per_km;x0g_ohm_per_km;phase_sc_current_rating;cpe_sc_current_rating;return_distance_mm;conductor_material;insulation_material;r_temp_degree;working_temp_degree;endtemp_degree;c0n_nf_per_km;c0g_nf_per_km
-NAYY 4x50 SE;Underground Cable System;NAYY 4x50 SE;0.642;0.083;210;0.142;Under Ground;0.642;0.249;0.642;0.249;;;;Aluminium;PVC;20;70;160;0;0
-NAYY 4x120 SE;Underground Cable System;NAYY 4x120 SE;0.225;0.08;264;0.242;Under Ground;0.225;0.24;0.225;0.24;;;;Aluminium;PVC;20;70;160;0;0
-NAYY 4x150 SE;Underground Cable System;NAYY 4x150 SE;0.208;0.08;261;0.27;Under Ground;0.208;0.24;0.208;0.24;;;;Aluminium;PVC;20;70;160;0;0
+NAYY 4x50 SE;Underground Cable System;NAYY 4x50 SE;0.642;0.083;210;0.142;Under Ground;2.568;0.332;2.568;0.332;;;;Aluminium;PVC;20;70;160;0;0
+NAYY 4x120 SE;Underground Cable System;NAYY 4x120 SE;0.225;0.08;264;0.242;Under Ground;0.9;0.32;0.9;0.32;;;;Aluminium;PVC;20;70;160;0;0
+NAYY 4x150 SE;Underground Cable System;NAYY 4x150 SE;0.208;0.08;261;0.27;Under Ground;0.832;0.32;0.832;0.32;;;;Aluminium;PVC;20;70;160;0;0
 NA2XS2Y 1x95 RM/25 12/20 kV;Underground Cable System;NA2XS2Y 1x95 RM/25 12/20 kV;0.313;0.132;216;0.252;Under Ground;0.313;0.396;1.04;0.396;;;;Aluminium;XLPE/EPR;20;90;250;216;216
 NA2XS2Y 1x185 RM/25 12/20 kV;Underground Cable System;NA2XS2Y 1x185 RM/25 12/20 kV;0.161;0.117;273;0.362;Under Ground;0.161;0.351;0.888;0.351;;;;Aluminium;XLPE/EPR;20;90;250;273;273
 NA2XS2Y 1x240 RM/25 12/20 kV;Underground Cable System;NA2XS2Y 1x240 RM/25 12/20 kV;0.122;0.112;304;0.421;Under Ground;0.122;0.336;0.849;0.336;;;;Aluminium;XLPE/EPR;20;90;250;304;304
@@ -18,34 +18,38 @@ N2XS(FL)2Y 1x120 RM/35 64/110 kV;Underground Cable System;N2XS(FL)2Y 1x120 RM/35
 N2XS(FL)2Y 1x185 RM/35 64/110 kV;Underground Cable System;N2XS(FL)2Y 1x185 RM/35 64/110 kV;0.099;0.156;125;0.457;Under Ground;0.099;0.468;0.623;0.468;;;;Copper;XLPE/EPR;20;90;250;125;125
 N2XS(FL)2Y 1x240 RM/35 64/110 kV;Underground Cable System;N2XS(FL)2Y 1x240 RM/35 64/110 kV;0.075;0.149;135;0.526;Under Ground;0.075;0.447;0.599;0.447;;;;Copper;XLPE/EPR;20;90;250;135;135
 N2XS(FL)2Y 1x300 RM/35 64/110 kV;Underground Cable System;N2XS(FL)2Y 1x300 RM/35 64/110 kV;0.06;0.144;144;0.588;Under Ground;0.06;0.432;0.584;0.432;;;;Copper;XLPE/EPR;20;90;250;144;144
-15-AL1/3-ST1A 0.4;Overhead Line;15-AL1/3-ST1A 0.4;1.8769;0.35;11;0.105;Over Head;1.8769;1.05;1.8769;1.05;;;;Aluminium;Air;20;70;200;0;0
-24-AL1/4-ST1A 0.4;Overhead Line;24-AL1/4-ST1A 0.4;1.2012;0.335;11.25;0.14;Over Head;1.2012;1.005;1.2012;1.005;;;;Aluminium;Air;20;70;200;0;0
-48-AL1/8-ST1A 0.4;Overhead Line;48-AL1/8-ST1A 0.4;0.5939;0.3;12.2;0.21;Over Head;0.5939;0.9;0.5939;0.9;;;;Aluminium;Air;20;70;200;0;0
-94-AL1/15-ST1A 0.4;Overhead Line;94-AL1/15-ST1A 0.4;0.306;0.29;13.2;0.35;Over Head;0.306;0.87;0.306;0.87;;;;Aluminium;Air;20;70;200;0;0
-34-AL1/6-ST1A 10.0;Overhead Line;34-AL1/6-ST1A 10.0;0.8342;0.36;9.7;0.17;Over Head;0.8342;1.08;0.8342;1.08;;;;Aluminium;Air;20;70;200;0;0
-48-AL1/8-ST1A 10.0;Overhead Line;48-AL1/8-ST1A 10.0;0.5939;0.35;10.1;0.21;Over Head;0.5939;1.05;0.5939;1.05;;;;Aluminium;Air;20;70;200;0;0
-70-AL1/11-ST1A 10.0;Overhead Line;70-AL1/11-ST1A 10.0;0.4132;0.339;10.4;0.29;Over Head;0.4132;1.017;0.4132;1.017;;;;Aluminium;Air;20;70;200;0;0
-94-AL1/15-ST1A 10.0;Overhead Line;94-AL1/15-ST1A 10.0;0.306;0.33;10.75;0.35;Over Head;0.306;0.99;0.306;0.99;;;;Aluminium;Air;20;70;200;0;0
-122-AL1/20-ST1A 10.0;Overhead Line;122-AL1/20-ST1A 10.0;0.2376;0.323;11.1;0.41;Over Head;0.2376;0.969;0.2376;0.969;;;;Aluminium;Air;20;70;200;0;0
-149-AL1/24-ST1A 10.0;Overhead Line;149-AL1/24-ST1A 10.0;0.194;0.315;11.25;0.47;Over Head;0.194;0.945;0.194;0.945;;;;Aluminium;Air;20;70;200;0;0
-34-AL1/6-ST1A 20.0;Overhead Line;34-AL1/6-ST1A 20.0;0.8342;0.382;9.15;0.17;Over Head;0.8342;1.146;0.8342;1.146;;;;Aluminium;Air;20;70;200;0;0
-48-AL1/8-ST1A 20.0;Overhead Line;48-AL1/8-ST1A 20.0;0.5939;0.372;9.5;0.21;Over Head;0.5939;1.116;0.5939;1.116;;;;Aluminium;Air;20;70;200;0;0
-70-AL1/11-ST1A 20.0;Overhead Line;70-AL1/11-ST1A 20.0;0.4132;0.36;9.7;0.29;Over Head;0.4132;1.08;0.4132;1.08;;;;Aluminium;Air;20;70;200;0;0
-94-AL1/15-ST1A 20.0;Overhead Line;94-AL1/15-ST1A 20.0;0.306;0.35;10;0.35;Over Head;0.306;1.05;0.306;1.05;;;;Aluminium;Air;20;70;200;0;0
-122-AL1/20-ST1A 20.0;Overhead Line;122-AL1/20-ST1A 20.0;0.2376;0.344;10.3;0.41;Over Head;0.2376;1.032;0.2376;1.032;;;;Aluminium;Air;20;70;200;0;0
-149-AL1/24-ST1A 20.0;Overhead Line;149-AL1/24-ST1A 20.0;0.194;0.337;10.5;0.47;Over Head;0.194;1.011;0.194;1.011;;;;Aluminium;Air;20;70;200;0;0
-184-AL1/30-ST1A 20.0;Overhead Line;184-AL1/30-ST1A 20.0;0.1571;0.33;10.75;0.535;Over Head;0.1571;0.99;0.1571;0.99;;;;Aluminium;Air;20;70;200;0;0
-243-AL1/39-ST1A 20.0;Overhead Line;243-AL1/39-ST1A 20.0;0.1188;0.32;11;0.645;Over Head;0.1188;0.96;0.1188;0.96;;;;Aluminium;Air;20;70;200;0;0
-48-AL1/8-ST1A 110.0;Overhead Line;48-AL1/8-ST1A 110.0;0.5939;0.46;8;0.21;Over Head;0.5939;1.38;0.5939;1.38;;;;Aluminium;Air;20;70;200;0;0
-70-AL1/11-ST1A 110.0;Overhead Line;70-AL1/11-ST1A 110.0;0.4132;0.45;8.4;0.29;Over Head;0.4132;1.35;0.4132;1.35;;;;Aluminium;Air;20;70;200;0;0
-94-AL1/15-ST1A 110.0;Overhead Line;94-AL1/15-ST1A 110.0;0.306;0.44;8.65;0.35;Over Head;0.306;1.32;0.306;1.32;;;;Aluminium;Air;20;70;200;0;0
-122-AL1/20-ST1A 110.0;Overhead Line;122-AL1/20-ST1A 110.0;0.2376;0.43;8.5;0.41;Over Head;0.2376;1.29;0.2376;1.29;;;;Aluminium;Air;20;70;200;0;0
-149-AL1/24-ST1A 110.0;Overhead Line;149-AL1/24-ST1A 110.0;0.194;0.41;8.75;0.47;Over Head;0.194;1.23;0.194;1.23;;;;Aluminium;Air;20;70;200;0;0
-184-AL1/30-ST1A 110.0;Overhead Line;184-AL1/30-ST1A 110.0;0.1571;0.4;8.8;0.535;Over Head;0.1571;1.2;0.1571;1.2;;;;Aluminium;Air;20;70;200;0;0
-243-AL1/39-ST1A 110.0;Overhead Line;243-AL1/39-ST1A 110.0;0.1188;0.39;9;0.645;Over Head;0.1188;1.17;0.1188;1.17;;;;Aluminium;Air;20;70;200;0;0
-305-AL1/39-ST1A 110.0;Overhead Line;305-AL1/39-ST1A 110.0;0.0949;0.38;9.2;0.74;Over Head;0.0949;1.14;0.0949;1.14;;;;Aluminium;Air;20;70;200;0;0
-490-AL1/64-ST1A 110.0;Overhead Line;490-AL1/64-ST1A 110.0;0.059;0.37;9.75;0.96;Over Head;0.059;1.11;0.059;1.11;;;;Aluminium;Air;20;70;200;0;0
-679-AL1/86-ST1A 110.0;Overhead Line;679-AL1/86-ST1A 110.0;0.042;0.36;9.95;1.15;Over Head;0.042;1.08;0.042;1.08;;;;Aluminium;Air;20;70;200;0;0
+15-AL1/3-ST1A 0.4 3W;Overhead Line 0.4 kV - 3 wire (set Return conductor to Not connected);15-AL1/3-ST1A 0.4 3W;1.8769;0.35;11;0.105;Over Head;10000;10000;2.0249;1.7506;;;552;Aluminium;Air;20;70;200;0;0
+24-AL1/4-ST1A 0.4 3W;Overhead Line 0.4 kV - 3 wire (set Return conductor to Not connected);24-AL1/4-ST1A 0.4 3W;1.2012;0.335;11.25;0.14;Over Head;10000;10000;1.3492;1.7385;;;544;Aluminium;Air;20;70;200;0;0
+48-AL1/8-ST1A 0.4 3W;Overhead Line 0.4 kV - 3 wire (set Return conductor to Not connected);48-AL1/8-ST1A 0.4 3W;0.5939;0.3;12.2;0.21;Over Head;10000;10000;0.7419;1.7422;;;443;Aluminium;Air;20;70;200;0;0
+94-AL1/15-ST1A 0.4 3W;Overhead Line 0.4 kV - 3 wire (set Return conductor to Not connected);94-AL1/15-ST1A 0.4 3W;0.306;0.29;13.2;0.35;Over Head;10000;10000;0.454;1.6965;;;535;Aluminium;Air;20;70;200;0;0
+15-AL1/3-ST1A 0.4 4W;Overhead Line 0.4 kV - 4 wire (set CPE Conductor to Neutral (PEN));15-AL1/3-ST1A 0.4 4W;1.8769;0.35;11;0.105;Over Head;7.5076;1.5381;7.5076;1.5381;;;796;Aluminium;Air;20;70;200;0;0
+24-AL1/4-ST1A 0.4 4W;Overhead Line 0.4 kV - 4 wire (set CPE Conductor to Neutral (PEN));24-AL1/4-ST1A 0.4 4W;1.2012;0.335;11.25;0.14;Over Head;4.8048;1.4781;4.8048;1.4781;;;784;Aluminium;Air;20;70;200;0;0
+48-AL1/8-ST1A 0.4 4W;Overhead Line 0.4 kV - 4 wire (set CPE Conductor to Neutral (PEN));48-AL1/8-ST1A 0.4 4W;0.5939;0.3;12.2;0.21;Over Head;2.3756;1.3381;2.3756;1.3381;;;639;Aluminium;Air;20;70;200;0;0
+94-AL1/15-ST1A 0.4 4W;Overhead Line 0.4 kV - 4 wire (set CPE Conductor to Neutral (PEN));94-AL1/15-ST1A 0.4 4W;0.306;0.29;13.2;0.35;Over Head;1.224;1.2981;1.224;1.2981;;;772;Aluminium;Air;20;70;200;0;0
+34-AL1/6-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);34-AL1/6-ST1A 10.0;0.8342;0.36;9.7;0.17;Over Head;10000;10000;0.9822;1.6542;;;971;Aluminium;Air;20;70;200;0;0
+48-AL1/8-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);48-AL1/8-ST1A 10.0;0.5939;0.35;10.1;0.21;Over Head;10000;10000;0.7419;1.6422;;;981;Aluminium;Air;20;70;200;0;0
+70-AL1/11-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);70-AL1/11-ST1A 10.0;0.4132;0.339;10.4;0.29;Over Head;10000;10000;0.5612;1.6265;;;1006;Aluminium;Air;20;70;200;0;0
+94-AL1/15-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);94-AL1/15-ST1A 10.0;0.306;0.33;10.75;0.35;Over Head;10000;10000;0.454;1.6164;;;1012;Aluminium;Air;20;70;200;0;0
+122-AL1/20-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);122-AL1/20-ST1A 10.0;0.2376;0.323;11.1;0.41;Over Head;10000;10000;0.3856;1.6063;;;1028;Aluminium;Air;20;70;200;0;0
+149-AL1/24-ST1A 10.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);149-AL1/24-ST1A 10.0;0.194;0.315;11.25;0.47;Over Head;10000;10000;0.342;1.6033;;;1002;Aluminium;Air;20;70;200;0;0
+34-AL1/6-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);34-AL1/6-ST1A 20.0;0.8342;0.382;9.15;0.17;Over Head;10000;10000;0.9822;1.6102;;;1378;Aluminium;Air;20;70;200;0;0
+48-AL1/8-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);48-AL1/8-ST1A 20.0;0.5939;0.372;9.5;0.21;Over Head;10000;10000;0.7419;1.5982;;;1393;Aluminium;Air;20;70;200;0;0
+70-AL1/11-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);70-AL1/11-ST1A 20.0;0.4132;0.36;9.7;0.29;Over Head;10000;10000;0.5612;1.5845;;;1405;Aluminium;Air;20;70;200;0;0
+94-AL1/15-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);94-AL1/15-ST1A 20.0;0.306;0.35;10;0.35;Over Head;10000;10000;0.454;1.5764;;;1391;Aluminium;Air;20;70;200;0;0
+122-AL1/20-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);122-AL1/20-ST1A 20.0;0.2376;0.344;10.3;0.41;Over Head;10000;10000;0.3856;1.5643;;;1437;Aluminium;Air;20;70;200;0;0
+149-AL1/24-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);149-AL1/24-ST1A 20.0;0.194;0.337;10.5;0.47;Over Head;10000;10000;0.342;1.5593;;;1421;Aluminium;Air;20;70;200;0;0
+184-AL1/30-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);184-AL1/30-ST1A 20.0;0.1571;0.33;10.75;0.535;Over Head;10000;10000;0.3051;1.5536;;;1412;Aluminium;Air;20;70;200;0;0
+243-AL1/39-ST1A 20.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);243-AL1/39-ST1A 20.0;0.1188;0.32;11;0.645;Over Head;10000;10000;0.2668;1.5472;;;1385;Aluminium;Air;20;70;200;0;0
+48-AL1/8-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);48-AL1/8-ST1A 110.0;0.5939;0.46;8;0.21;Over Head;10000;10000;0.7419;1.4222;;;5652;Aluminium;Air;20;70;200;0;0
+70-AL1/11-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);70-AL1/11-ST1A 110.0;0.4132;0.45;8.4;0.29;Over Head;10000;10000;0.5612;1.4045;;;5885;Aluminium;Air;20;70;200;0;0
+94-AL1/15-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);94-AL1/15-ST1A 110.0;0.306;0.44;8.65;0.35;Over Head;10000;10000;0.454;1.3964;;;5828;Aluminium;Air;20;70;200;0;0
+122-AL1/20-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);122-AL1/20-ST1A 110.0;0.2376;0.43;8.5;0.41;Over Head;10000;10000;0.3856;1.3923;;;5646;Aluminium;Air;20;70;200;0;0
+149-AL1/24-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);149-AL1/24-ST1A 110.0;0.194;0.41;8.75;0.47;Over Head;10000;10000;0.342;1.4133;;;4543;Aluminium;Air;20;70;200;0;0
+184-AL1/30-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);184-AL1/30-ST1A 110.0;0.1571;0.4;8.8;0.535;Over Head;10000;10000;0.3051;1.4136;;;4303;Aluminium;Air;20;70;200;0;0
+243-AL1/39-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);243-AL1/39-ST1A 110.0;0.1188;0.39;9;0.645;Over Head;10000;10000;0.2668;1.4072;;;4220;Aluminium;Air;20;70;200;0;0
+305-AL1/39-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);305-AL1/39-ST1A 110.0;0.0949;0.38;9.2;0.74;Over Head;10000;10000;0.2429;1.4085;;;3975;Aluminium;Air;20;70;200;0;0
+490-AL1/64-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);490-AL1/64-ST1A 110.0;0.059;0.37;9.75;0.96;Over Head;10000;10000;0.207;1.3836;;;4301;Aluminium;Air;20;70;200;0;0
+679-AL1/86-ST1A 110.0;Overhead Line 10 to 110 kV - 3 wire (set Return conductor to Not connected);679-AL1/86-ST1A 110.0;0.042;0.36;9.95;1.15;Over Head;10000;10000;0.19;1.373;;;4315;Aluminium;Air;20;70;200;0;0
 490-AL1/64-ST1A 220.0;Overhead Line;490-AL1/64-ST1A 220.0;0.059;0.285;10;0.96;Over Head;0.059;0.855;0.059;0.855;;;;Aluminium;Air;20;70;200;0;0
 679-AL1/86-ST1A 220.0;Overhead Line;679-AL1/86-ST1A 220.0;0.042;0.275;11.7;1.15;Over Head;0.042;0.825;0.042;0.825;;;;Aluminium;Air;20;70;200;0;0
 490-AL1/64-ST1A 380.0;Overhead Line;490-AL1/64-ST1A 380.0;0.059;0.253;11;0.96;Over Head;0.059;0.759;0.059;0.759;;;;Aluminium;Air;20;70;200;0;0

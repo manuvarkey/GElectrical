@@ -185,6 +185,11 @@ RETURN_BONDING = {RETURN_CONNECTED: 'both', RETURN_SOURCE_END: 'source', RETURN_
 OH_CPE_PEN = 'Neutral (PEN)'
 OH_CPE_NONE = 'None (earth return)'
 OH_CPE_VALUES = (OH_CPE_PEN, OH_CPE_NONE)
+# CPE of the generic line and of bus trunking (backlog C79). The separate
+# conductor comes first: it is what files without the field mean.
+LINE_CPE_SEPARATE = 'Separate (PE, armour or screens)'
+LINE_CPE_PEN = 'Neutral (PEN)'
+LINE_CPE_VALUES = (LINE_CPE_SEPARATE, LINE_CPE_PEN)
 CIRCUIT_TYPE_AUTO = 'Auto'
 CIRCUIT_TYPE_FINAL_SOCKETS = 'Final (socket outlets)'
 CIRCUIT_TYPE_FINAL_FIXED = 'Final (fixed equipment)'
