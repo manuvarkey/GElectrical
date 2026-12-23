@@ -4150,3 +4150,26 @@ Not run: sidecar build, `cargo check`, the desktop app by hand.
 - New rule E-30 (PEN without resistance), with a test. No sample or test project
   uses these library items.
 - `tests/engine`: 1110 passed, 1 skipped, 24 xfailed, plus the E-30 test.
+
+## 2026-12-23 — Earth graph with return bars, connection check, dead sections (branch `claude/network-export-ui-improvements-29b8be`)
+
+[ADR 0068](../decisions/0068-earth-graph-with-return-bars-and-dead-sections.md).
+
+- A section behind an open switch, on a 0.4 kV network: the analysis stopped on
+  *Different voltage levels connected* before, and runs now
+  (`tests/engine/test_pipeline.py`; the test fails without the change).
+- An owner project with an open breaker: run as it is, without its second
+  supply, and with other breakers open. All ran, with the rules check. Nodes
+  without a supply have no fault current, and RA at each node counts the
+  electrodes across the open breaker.
+- Earth graph and connection check made for 16 sample and test projects and
+  looked at for the owner project, `cov_earth_topology` (loops, open devices) and
+  `cov_trafo3w`.
+- `tests/engine`: 1112 passed, 1 skipped, 24 xfailed. `tests/services`: all
+  passed or skipped except the report text of `cov_radial_lv` and
+  `sample__sample`. Baseline: 74 passed, the same two projects differ, by the
+  input *CPE Conductor* of ADR 0067 only.
+- `npm run check` and `npm run build-storybook` passed. e2e: all passed except the
+  three tests that also fail on `master` (two label width tests, the font reset).
+
+Not run: sidecar build, `cargo check`, the desktop app by hand.

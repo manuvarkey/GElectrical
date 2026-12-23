@@ -363,7 +363,7 @@ project uses (targeted tests cover some of them):
 
 Not covered by the M1 baseline: the protection coordination dialog and
 settings spreadsheet export, database application to elements, clipboard
-copy/paste, printing, pandapower HTML/JSON and element-graph exports, link
+copy/paste, printing, pandapower JSON and network graph exports, link
 references dialog, 60 Hz projects, OLTC tap control (`oltc=True`), page
 add/remove/reorder undo, and the legacy UI itself. The Windows CI job runs
 the engine and service tests, not the baseline.

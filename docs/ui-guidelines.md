@@ -27,7 +27,8 @@ two-tone icon grammar, used as references only).
   focus, themed), never `title`. The detail adds to the accessible name
   (help text, shortcut); it does not repeat it.
 - Single-value choices are `<select class="eui-input">` (themed listbox from
-  `EuiDropdowns`) or `QSelect` in inspectors; both present options the same
+  `EuiDropdowns`; the entries of an option group are indented below its bold
+  heading) or `QSelect` in inspectors; both present options the same
   way. Command menus are for commands only, never for picking a value.
 - User-facing text describes GElectrical behaviour only; never mention the GTK
   application or implementation references in labels or messages.

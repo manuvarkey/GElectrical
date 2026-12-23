@@ -243,7 +243,6 @@ Generated from the service registry
 | `export.chart_pdf` | session | `path`, `svg` | Write a graph view to a vector PDF (job). ``svg`` is the SVG document of the graph as drawn by the desktop app (light theme, full range); its size is the page size |
 | `export.drawing_pdf` | session | `path`, `with_results?` | Export all sheets to a vector PDF (job) |
 | `export.earth_html` | session | `path` | Export the graph of the earth network (protective conductors, neutral points, earth networks and their impedances) as HTML (job) |
-| `export.element_graph` | session | `path` | Export the element graph HTML (job) |
 | `export.network_html` | session | `path` | Export the graph of the pandapower network with its tables as HTML (job) |
 | `export.network_json` | session | `path` | Export the pandapower network to JSON (job) |
 | `export.print_pdf` | session | `with_results?` | Drawing PDF for printing (F02 Changed: print through the system PDF viewer). Writes ``<temp>/gelectrical-print/<project>.pdf`` (job); the result ``path`` is opened by the shell |

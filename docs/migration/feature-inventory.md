@@ -134,7 +134,7 @@ Update status only with evidence.
 | F03 | Project report (HTML + PDF) | Jinja2 + WeasyPrint; sections controlled by *Reports* settings | M12 | Done (report text equals the baseline on every project with a report) |
 | F04 | Report graphs | Matplotlib SVG images | M12 | Done (report text parity includes the graph images); 2026-12-01: written as plain SVG by `GraphImage` itself, Matplotlib no longer used (ADR 0028) |
 | F05 | Bill of quantities in report | Aggregated element quantities | M12 | Done (report text parity) |
-| F06 | Analysis export folder | pandapower HTML, element graph HTML, pandapower JSON, report, drawing | M12 | Done (written by a completed run with export on; legacy file set; ADR 0067 adds `earth_network.html` and a new `network.html`) |
+| F06 | Analysis export folder | pandapower HTML, element graph HTML, pandapower JSON, report, drawing | M12 | Done (written by a completed run with export on; legacy file set; ADR 0067 adds `earth_network.html` and a new `network.html`; ADR 0068 replaces the element graph by a connection check in both) |
 | F07 | pandapower JSON export | `pp.to_json` | M12 | Done (M9 export command; F06 folder) |
 
 ## G. Platform and distribution
