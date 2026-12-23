@@ -8,6 +8,27 @@ export interface ShortcutSection {
   items: [keys: string, text: string][];
 }
 
+/** Mouse actions and keys while placing or moving, shown over the drawing (ADR 0067). */
+export function modeShortcuts(
+  mode: "insert" | "paste" | "move",
+  options: { rotatable?: boolean; ports?: number } = {},
+): [keys: string, text: string][] {
+  if (mode === "move")
+    return [
+      ["Click", "Drop the element here"],
+      ["Escape", "Cancel, leave it where it was"],
+      ["Right click", "Cancel"],
+    ];
+  const items: [string, string][] = [
+    ["Click", "Place it"],
+    ["Shift+click", "Place it and continue with another"],
+  ];
+  if (options.rotatable) items.push(["R", "Rotate"]);
+  if ((options.ports ?? 0) > 1) items.push(["C", "Use the next port as the attachment point"]);
+  items.push(["Escape", "Cancel"], ["Right click", "Cancel"]);
+  return items;
+}
+
 export const SHORTCUT_SECTIONS: ShortcutSection[] = [
   {
     title: "General",
@@ -34,7 +55,8 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       ["Ctrl+W", "Draw wire"],
       ["Ctrl+G", "Group selected elements"],
       ["Ctrl+A", "Select all elements"],
-      ["Escape", "Deselect all elements, cancel placing or a wire"],
+      ["Drag", "Pick up an element; click to drop it"],
+      ["Escape", "Deselect all elements, cancel placing, moving or a wire"],
       ["Delete", "Delete selected elements"],
       ["R", "Rotate element while adding (or the selected element)"],
       ["C", "Cycle through ports of element while adding"],

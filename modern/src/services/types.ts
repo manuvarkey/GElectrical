@@ -352,6 +352,49 @@ export interface EarthNetworkOverlay {
   epr: EarthNetworkEpr | null;
 }
 
+/** Judgement of a value in the results overlay (ADR 0067). */
+export type ResultState = "ok" | "near" | "over" | "unknown";
+
+/** One value of the results overlay. */
+export interface ResultValue {
+  /** Element uid or node key. */
+  key: string;
+  ref: string;
+  value: number | null;
+  limit: number | null;
+  /** Null for a result without a limit: `band` then tells its range. */
+  state: ResultState | null;
+  band?: number;
+  text: string;
+  note: string;
+  /** Elements to colour: the element, or the wires and busbars of the node. */
+  uids: string[];
+  /** Sheet uid and position of a node on each of its sheets. */
+  at: [sheet: string, x: number, y: number][];
+}
+
+export interface ResultQuantity {
+  id: string;
+  group: string;
+  caption: string;
+  description: string;
+  over: "node" | "element";
+  limit_caption: string;
+  /** Texts of the ranges of values without a limit, lowest first. */
+  bands: string[];
+  /** Why there are no values, else null. */
+  missing: string | null;
+  values: ResultValue[];
+}
+
+/** Results that can be shown over the drawing (`analysis.overlay`). */
+export interface ResultOverlay {
+  summary: AnalysisSummary;
+  /** Badge text size in drawing units (Drawing Font setting). */
+  font_size: number;
+  quantities: ResultQuantity[];
+}
+
 /** earthnetworks.set entry: no uid for a new network. */
 export interface EarthNetworkInput {
   uid?: string;

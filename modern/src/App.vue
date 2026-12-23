@@ -99,6 +99,8 @@
           :networks="doc.earthNetworks"
           :earthing-focus="doc.earthingFocus"
           :earthing-scope="focusZoneElements(doc.earthing, doc.earthingFocus)"
+          :results="workspace.shownQuantity.value"
+          :results-font-size="doc.resultOverlay?.font_size"
           @update:selection="workspace.select"
           @update:tool="editor.setTool"
           @pointer="shell.pointer.value = $event"
@@ -113,8 +115,20 @@
         <p v-else class="drawing__placeholder">
           {{ workspace.connected.value ? "Loading…" : workspace.backendError.value || "Connecting to the backend…" }}
         </p>
-        <div v-if="doc && doc.earthing && workspace.activeScene.value" class="drawing__panels">
+        <div
+          v-if="doc && workspace.activeScene.value && (doc.earthing || workspace.resultsView.value)"
+          class="drawing__panels"
+        >
+          <ResultsPanel
+            v-if="workspace.resultsView.value"
+            :data="doc.resultOverlay"
+            :quantity="workspace.shownQuantity.value"
+            :completed="!!doc.state.analysis?.completed"
+            @choose="workspace.resultsQuantity.value = $event"
+            @reveal="revealResult"
+          />
           <EarthingPanel
+            v-if="doc.earthing"
             :data="doc.earthing"
             :networks="doc.earthNetworks"
             :focus="doc.earthingFocus"
@@ -124,6 +138,16 @@
             @edit="shell.command('earth-networks')"
           />
         </div>
+        <ModePanel
+          class="drawing__mode"
+          v-if="modePanel"
+          :title="modePanel.title"
+          :shortcuts="modePanel.shortcuts"
+          :insert="insertProperties"
+          :images="editor.images.value"
+          @cancel="cancelMode"
+          @insert-change="editor.setInsertField"
+        />
       </div>
       <template #right>
         <InspectorPanel
@@ -137,7 +161,6 @@
           :has-results="!!doc?.results"
           :stale="!!shell.summary.value?.stale"
           :show-result-graphs="properties.showGraphs.value"
-          :insert="insertProperties"
           :sheet="detail.sheet.value"
           :sheet-values="detail.sheetValues.value"
           :sheet-errors="editor.sheetErrors.value"
@@ -152,7 +175,6 @@
           @select="workspace.select"
           @change="onFieldChange"
           @multiple-change="onMultipleChange"
-          @insert-change="editor.setInsertField"
           @sheet-change="editor.setSheetField"
           @edit="onFieldEdit"
           @database="onDatabase"
@@ -314,11 +336,13 @@ import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";
 import DatabaseDialog from "./components/DatabaseDialog.vue";
 import ProjectSettingsDialog from "./components/ProjectSettingsDialog.vue";
-import InspectorPanel, { type InsertProperties } from "./components/InspectorPanel.vue";
+import InspectorPanel from "./components/InspectorPanel.vue";
 import LinkReferencesDialog from "./components/LinkReferencesDialog.vue";
 import PalettePanel from "./components/PalettePanel.vue";
 import RenumberDialog from "./components/RenumberDialog.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
+import ModePanel, { type InsertProperties } from "./components/ModePanel.vue";
+import ResultsPanel from "./components/ResultsPanel.vue";
 import MessagesPanel from "./components/MessagesPanel.vue";
 import PathDialog from "./components/PathDialog.vue";
 import RecentDialog from "./components/RecentDialog.vue";
@@ -334,6 +358,8 @@ import { useShell, type SchematicHandle } from "./composables/useShell";
 import type { FieldActionId } from "./composables/useProperties";
 import type { BackendClient } from "./services/backend";
 import { CHART_EXPORT } from "./chartExport";
+import { modeShortcuts } from "./shortcuts";
+import type { ResultValue } from "./services/types";
 import { choosePath, isDesktop } from "./services/native";
 
 // Chart dialogs load with ECharts on first use (mounted only while open, so
@@ -394,6 +420,35 @@ const insertProperties = computed<InsertProperties | null>(() => {
     errors: editor.insertErrors.value,
   };
 });
+
+/** Mouse and keys of the current mode, shown over the drawing (ADR 0067). */
+const modePanel = computed(() => {
+  const t = editor.tool.value;
+  if (t.mode === "move") {
+    const code = workspace.activeScene.value?.elements.find((item) => item.id === t.id)?.code;
+    const type = editor.catalog.value?.types.find((item) => item.code === code);
+    return { title: `Move ${type?.name ?? "element"}`, shortcuts: modeShortcuts("move") };
+  }
+  if (t.mode !== "place") return null;
+  const floating = editor.floating.value;
+  const options = { rotatable: floating?.rotatable, ports: floating?.port_count ?? 0 };
+  return t.source.kind === "element"
+    ? { title: `Insert ${editor.insertType.value?.name ?? ""}`, shortcuts: modeShortcuts("insert", options) }
+    : { title: "Paste", shortcuts: modeShortcuts("paste", options) };
+});
+
+function cancelMode() {
+  editor.cancel();
+  shell.schematic.value?.focus();
+}
+
+/** A value of the results panel: select its element or node, on its sheet. */
+async function revealResult(value: ResultValue) {
+  const node = value.at.length > 0;
+  await workspace.reveal(node ? [] : [value.key], node ? [value.key] : []);
+  // Selected to be found, not because of an error
+  if (doc.value) doc.value.highlight = false;
+}
 
 // Selection list images of the shown fields (C01)
 watch(
@@ -467,6 +522,15 @@ function onDatabase(uids: string[]) {
   overflow: auto;
   /* Room for the scroll bar from the start, so the panel never changes width */
   scrollbar-gutter: stable;
+}
+/* Over the title block, where it hides the least of the drawing */
+.drawing__mode {
+  position: absolute;
+  right: var(--eui-space-3);
+  bottom: var(--eui-space-3);
+  z-index: 3;
+  max-height: calc(100% - 2 * var(--eui-space-3));
+  overflow: auto;
 }
 .drawing {
   position: relative;

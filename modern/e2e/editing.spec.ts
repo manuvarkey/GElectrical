@@ -14,6 +14,7 @@ import {
   clickAt,
   dblclickAt,
   dragBetween,
+  moveBetween,
   expectUndo,
   historyOf,
   hoverAt,
@@ -170,9 +171,18 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   ]);
   await expect(canvas(page)).toHaveAttribute("data-tool", "select");
 
-  // B10: drag moves the dragged element by grid steps (in place, one entry)
+  // B10: a drag picks the element up; releasing the button does not drop it, Escape puts it back
   const breaker = sheet.elements[initial[0]!.length]!;
   await dragBetween(page, [720, 184], [752, 184]);
+  await expect(canvas(page)).toHaveAttribute("data-tool", "move");
+  await expect(page.getByTestId("moving")).toBeVisible();
+  await expect(page.getByTestId("mode-panel")).toContainText("Drop the element here");
+  await canvas(page).press("Escape");
+  await expect(canvas(page)).toHaveAttribute("data-tool", "select");
+  await expect(page.getByTestId("mode-panel")).toHaveCount(0);
+  expect((await sheetOf(page.request)).elements.find((e) => e.uid === breaker.uid)!.ports).toEqual(breaker.ports);
+  // A click drops it: moved by grid steps (in place, one entry)
+  await moveBetween(page, [720, 184], [752, 184]);
   await step("Move element(s)");
   sheet = await sheetOf(page.request);
   expect(sheet.elements.find((e) => e.uid === breaker.uid)!.ports).toEqual([
@@ -450,6 +460,8 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   }
   await expectUndo(page.request, "Insert element(s) at None", 2);
   const [a, b] = (await sheetOf(page.request)).elements;
+  // The backend answers before the drawing shows the new elements
+  await expect(page.locator(`[data-id="${b!.uid}"]`)).toHaveAttribute("aria-selected", "true");
   // B08: click, Shift+click toggles
   await clickAt(page, 320, 260);
   await expect(selected(page)).toHaveCount(1);
@@ -488,7 +500,10 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   await expect(statusBar(page)).toContainText(`${Math.round(scale * 100)} %`);
   await ribbon(page, "Home", "add-sheet");
   await expectUndo(page.request, /^Add page at /);
-  await page.getByRole("tablist", { name: "Sheets" }).getByRole("tab").first().click();
+  const sheetTabs = page.getByRole("tablist", { name: "Sheets" }).getByRole("tab");
+  await expect(sheetTabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await sheetTabs.first().click();
+  await expect(sheetTabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(canvas(page)).toHaveAttribute("data-view", zoomed!);
   // Shift with the wheel scrolls horizontally, whether the engine reports
   // the wheel in deltaY (Firefox) or already in deltaX (Chromium, WebKitGTK)

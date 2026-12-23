@@ -14,7 +14,9 @@ export type PlaceSource =
 export type EditorTool =
   | { mode: "select" }
   | { mode: "place"; source: PlaceSource; orientation: Orientation; port: number }
-  | { mode: "wire"; points: Point[] };
+  | { mode: "wire"; points: Point[] }
+  /** A placed element picked up at `start` (drawing units): it follows the pointer until a click drops it. */
+  | { mode: "move"; id: string; start: Point };
 
 export const SELECT_TOOL: EditorTool = { mode: "select" };
 

@@ -47,6 +47,8 @@ export interface RibbonState {
   aiPanel?: boolean;
   /** The earthing systems overlay is shown (ADR 0037). */
   earthing?: boolean;
+  /** The results overlay is shown (ADR 0067). */
+  results?: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
@@ -64,6 +66,16 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
         disabled: offline,
         tooltip:
           "Show the earthing system of every element (TN-S, TN-C, TN-C-S, TT, IT), the earthing zones and the earth networks",
+      },
+      {
+        id: "toggle-results",
+        label: "Results",
+        icon: "chart",
+        pressed: !!state.results,
+        // An overlay that is shown can always be switched off
+        disabled: offline || !(state.anyResults || state.results),
+        tooltip:
+          "Show a result on the drawing: voltage drop, loading, short circuit level, selectivity, overvoltage and others; needs an analysis",
       },
     ],
   };
@@ -283,6 +295,21 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               label: "Network JSON",
               icon: "export",
               tooltip: "pandapower network; needs current results",
+              disabled: offline || state.running || !state.hasResults,
+            },
+            {
+              id: "export-network-graph",
+              label: "Network graph",
+              icon: "power-flow",
+              tooltip: "Web page with a graph of the calculated network and its data; needs current results",
+              disabled: offline || state.running || !state.hasResults,
+            },
+            {
+              id: "export-earth-graph",
+              label: "Earth graph",
+              icon: "ground",
+              tooltip:
+                "Web page with a graph of the earth network: protective conductors, neutral points and earths with their impedances; needs current results",
               disabled: offline || state.running || !state.hasResults,
             },
           ],

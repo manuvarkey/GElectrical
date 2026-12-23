@@ -70,7 +70,16 @@ test("a run with export writes the analysis export folder", async ({ page }) => 
   await waitForNotice(page, "Analysis finished; results exported");
   await expect(statusBar(page)).toContainText("Results current");
   expect(readdirSync(out).sort()).toEqual(
-    ["drawing.pdf", "graph.html", "network.html", "network.json", "report.css", "report.html", "report.pdf"].sort(),
+    [
+      "drawing.pdf",
+      "earth_network.html",
+      "graph.html",
+      "network.html",
+      "network.json",
+      "report.css",
+      "report.html",
+      "report.pdf",
+    ].sort(),
   );
   // Run stored the dialog values in the project (one undo entry, legacy label)
   await expect(page).toHaveTitle(/^\*sample\.gepro/);

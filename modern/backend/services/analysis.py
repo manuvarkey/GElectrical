@@ -18,8 +18,10 @@ import time
 from gelectrical.analysis import (AnalysisSettings, AnalysisResult, AnalysisError, run_analysis,
                                   run_rules_check)
 from gelectrical.analysis.pipeline import POWERFLOW_METHODS
-from gelectrical.core import constants, fields
+from gelectrical.core import constants, fields, style
+from gelectrical.model import resultoverlay
 from gelectrical.reports import export as reports
+from gelectrical.symbols.text import POINTS_TO_UNITS
 
 from .. import document, dto
 from ..protocol import ServiceError, FILE_ERROR, json_safe, invalid, validation, not_found
@@ -169,9 +171,10 @@ NOTES = {
     'Time series': fields.NOTE_TIME_SERIES,
 }
 
-# Files of the analysis export folder, in the order the legacy dialog wrote them (F06)
-EXPORT_FILES = ('network.html', 'graph.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
-                'drawing.pdf')
+# Files of the analysis export folder: those of the legacy dialog in its order
+# (F06), with the earth network graph (ADR 0067) after the power network
+EXPORT_FILES = ('network.html', 'earth_network.html', 'graph.html', 'network.json', 'report.html', 'report.css',
+                'report.pdf', 'drawing.pdf')
 
 
 def report_options(analysis_settings, three_phase, folder):
@@ -184,9 +187,12 @@ def report_options(analysis_settings, three_phase, folder):
 
 def export_folder_files(project, folder, analysis_settings, three_phase, report=None):
     """Write the analysis export folder like ``MainWindow.on_run_analysis``
-    (pandapower HTML, element graph, pandapower JSON, report, drawing)"""
-    steps = (('network.html', 'Exported Pandapower HTML Report.',
+    (power and earth network graphs, element graph, pandapower JSON, report,
+    drawing)"""
+    steps = (('network.html', 'Exported power network graph.',
               lambda: reports.export_html_report(project, os.path.join(folder, 'network.html'))),
+             ('earth_network.html', 'Exported earth network graph.',
+              lambda: reports.export_earth_network(project, os.path.join(folder, 'earth_network.html'))),
              ('graph.html', 'Exported Element graph.',
               lambda: reports.export_element_graph(project, os.path.join(folder, 'graph.html'))),
              ('network.json', 'Exported pandapower network to JSON.',
@@ -321,6 +327,80 @@ def results(ctx, uids=None, nodes=True):
     return json_safe({'summary': state.summary(ctx.session.revision), 'elements': elements,
                       'nodes': state.nodes if nodes else None,
                       'diagnostics': state.diagnostics, 'rules': state.rules})
+
+
+@query('analysis.overlay')
+def overlay(ctx):
+    """Results that can be shown over the drawing (ADR 0067), each with the
+    limit it is judged by.
+
+    Returns ``summary``, ``font_size`` (size of the element text, drawing
+    units) and ``quantities``: ``id``, ``group``, ``caption``, ``description``,
+    ``over`` (*node* or *element*), ``limit_caption``, ``bands`` (texts of the
+    ranges, lowest first; for values without a limit), ``missing`` (why there
+    are no values, else null) and ``values``. A value has ``key`` (element uid
+    or node key), ``ref``, ``text``, ``note``, ``state`` (*ok*, *near*, *over*,
+    *unknown*, or null without a limit), ``band``, ``uids`` (the elements to
+    colour: the element, or the wires and busbars of the node) and ``at``
+    (sheet uid and position of a node on each of its sheets). The values are
+    sorted, those that need attention first. Stale results have no values,
+    since nodes and elements may have changed."""
+    state = _state(ctx, require_completed=True)
+    summary = state.summary(ctx.session.revision)
+    quantities = []
+    network = state.project.networkmodel
+    settings = state.project.get_project_fields(page='Rules Check')
+    uid_of = {(page, index): uid for page, sheet in enumerate(ctx.session.snapshot.sheets)
+              for index, (uid, _model) in enumerate(sheet.elements)} if not summary['stale'] else {}
+    nodes = {node['gnode']: node for node in state.nodes}
+    element_of = {uid: network.base_elements[ekey] for ekey, uid in uid_of.items() if ekey in network.base_elements}
+
+    def reference(uid):
+        element = element_of.get(uid)
+        return str(element.fields.get('ref', {}).get('value') or element.name) if element else ''
+
+    def node_place(gnode):
+        # Wires and busbars belong to one node: they are coloured with its value
+        node = nodes[gnode]
+        uids = [uid for uid in state.node_elements(gnode) if uid in element_of
+                and element_of[uid].code in ('element_wire', 'element_busbar')]
+        first = {}
+        for sheet, x, y in node['positions']:
+            first.setdefault(sheet, [sheet, x, y])
+        busbars = [reference(uid) for uid in uids if element_of[uid].code == 'element_busbar']
+        name = 'Node %s' % gnode + (' (%s)' % ', '.join(busbars) if busbars else '')
+        return {'key': node['key'], 'ref': name, 'uids': uids, 'at': list(first.values())}
+
+    def add(record, entries, missing):
+        rank = {resultoverlay.OVER: 0, resultoverlay.NEAR: 1, resultoverlay.UNKNOWN: 2, resultoverlay.OK: 3}
+        values = sorted(entries, key=lambda item: (rank.get(item['state'], 4), -(item['value'] or 0), item['ref']))
+        quantities.append(dict(record, values=values, missing=None if values else missing))
+
+    # Step 1: results of nodes and elements
+    for quantity in resultoverlay.QUANTITIES:
+        found = {} if summary['stale'] else resultoverlay.overlay_values(quantity, network, state.project.powermodel.node_results,
+                                                                         settings)
+        entries = []
+        for key, entry in found.items():
+            if quantity.over == resultoverlay.NODE:
+                if key in nodes:
+                    entries.append(dict(entry, **node_place(key)))
+            elif key in uid_of:
+                uid = uid_of[key]
+                entries.append(dict(entry, key=uid, ref=reference(uid), uids=[uid], at=[]))
+        add({'id': quantity.id, 'group': quantity.group, 'caption': quantity.caption, 'description': quantity.description,
+             'over': quantity.over, 'limit_caption': quantity.limit_caption, 'bands': resultoverlay.bands(quantity, found)},
+            entries, quantity.missing)
+    # Step 2: rules check, one overlay for all rules and one for each group
+    for name, letter, caption in resultoverlay.rule_groups():
+        found = {} if summary['stale'] or not state.rules else resultoverlay.rule_values(state.rules, letter)
+        entries = [dict(entry, key=uid, ref=reference(uid), uids=[uid], at=[]) for uid, entry in found.items()
+                   if uid in element_of]
+        add({'id': name, 'group': resultoverlay.RULES, 'caption': caption,
+             'description': 'Worst result of each element in the rules check.', 'over': resultoverlay.ELEMENT,
+             'limit_caption': '', 'bands': []}, entries,
+            'Run the rules check first.' if state.rules is None else 'No rule of this group applies.')
+    return json_safe({'summary': summary, 'font_size': style.SCHEM_FONT_SIZE*POINTS_TO_UNITS, 'quantities': quantities})
 
 
 @session_method('analysis.clear')

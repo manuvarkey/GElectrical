@@ -13,10 +13,10 @@ import type {
   CommandResult,
   Coordination,
   CurveField,
-  EarthingData,
   EarthLink,
   EarthNetwork,
   EarthNetworkOverlay,
+  EarthingData,
   ElementCatalog,
   ElementDetail,
   FloatingScene,
@@ -27,18 +27,19 @@ import type {
   LoadProfiles,
   McpSettings,
   McpStatus,
+  ProgramSettings,
   ProjectSettings,
+  ProjectState,
+  RecentProject,
   ReportDefinition,
   ReportPreview,
   ReportSettings,
-  ProjectState,
-  SelectionDetail,
-  RecentProject,
+  ResultOverlay,
   RuntimeInfo,
-  ProgramSettings,
-  ViewValue,
+  SelectionDetail,
   SessionList,
   SheetDetail,
+  ViewValue,
 } from "./types";
 
 export type Orientation = "vertical" | "horizontal";
@@ -190,11 +191,16 @@ export class BackendClient {
   cancelJob = (session: string, job: string) => this.request<unknown>("analysis.cancel", { job }, session);
   job = (session: string, job: string) => this.request<JobInfo>("analysis.job", { job }, session);
   results = (session: string) => this.request<AnalysisResults>("analysis.results", {}, session);
+  resultOverlay = (session: string) => this.request<ResultOverlay>("analysis.overlay", {}, session);
   exportDrawing = (session: string, path: string, withResults: boolean) =>
     this.request<JobStarted>("export.drawing_pdf", { path, with_results: withResults }, session);
   exportReport = (session: string, folder: string) => this.request<JobStarted>("export.report", { folder }, session);
   exportNetworkJson = (session: string, path: string) =>
     this.request<JobStarted>("export.network_json", { path }, session);
+  exportNetworkGraph = (session: string, path: string) =>
+    this.request<JobStarted>("export.network_html", { path }, session);
+  exportEarthGraph = (session: string, path: string) =>
+    this.request<JobStarted>("export.earth_html", { path }, session);
   exportChartPdf = (session: string, path: string, svg: string) =>
     this.request<JobStarted>("export.chart_pdf", { path, svg }, session);
   printPdf = (session: string, withResults: boolean) =>

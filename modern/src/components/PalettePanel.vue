@@ -28,8 +28,9 @@
             :data-tooltip="tooltipText(type.tooltip) || type.name"
             :data-code="type.code"
             @click="emit('insert', type.code)"
+            @pointerleave="onLeave($event, type.code)"
           >
-            <img v-if="iconUrl(type.icon)" class="palette__icon" :src="iconUrl(type.icon)!" alt="" />
+            <img v-if="iconUrl(type.icon)" class="palette__icon" :src="iconUrl(type.icon)!" alt="" draggable="false" />
             <span v-else class="palette__icon" />
             <span class="palette__name">{{ type.name }}</span>
           </button>
@@ -61,6 +62,11 @@ const props = defineProps<{
   activeCode: string | null;
 }>();
 const emit = defineEmits<{ insert: [code: string]; advanced: [value: boolean] }>();
+
+/** Dragged out of the palette: the element follows the pointer, and a click on the drawing places it. */
+function onLeave(event: PointerEvent, code: string) {
+  if (event.buttons === 1) emit("insert", code);
+}
 
 const query = ref("");
 const urls = computed(

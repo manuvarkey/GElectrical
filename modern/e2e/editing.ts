@@ -76,6 +76,13 @@ export async function dragBetween(page: Page, from: [number, number], to: [numbe
   await page.mouse.up();
 }
 
+/** Moves an element: the drag picks it up, a click drops it. */
+export async function moveBetween(page: Page, from: [number, number], to: [number, number]) {
+  await dragBetween(page, from, to);
+  await expect(canvas(page)).toHaveAttribute("data-tool", "move");
+  await clickAt(page, ...to);
+}
+
 export async function sheetOf(request: APIRequestContext, index = 0): Promise<SheetDto> {
   const session = await activeSession(request);
   const state = await backend<{ sheets: { uid: string }[] }>(request, "project.state", {}, session);

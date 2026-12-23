@@ -15,6 +15,7 @@ import type {
   BackendEvent,
   BackendScene,
   EarthingData,
+  ResultOverlay,
   EarthNetworkOverlay,
   JobStarted,
   ProjectState,
@@ -52,6 +53,8 @@ export interface ProjectDocument {
   earthNetworks: EarthNetworkOverlay | null;
   /** Zone or earth network shown alone in the earthing overlay; null shows all zones. */
   earthingFocus: EarthingFocus | null;
+  /** Results overlay (ADR 0067), loaded while it is shown and an analysis has completed; null otherwise. */
+  resultOverlay: ResultOverlay | null;
 }
 
 /** One MCP command as reported by its `changed` event. */
@@ -164,6 +167,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       earthing: null,
       earthNetworks: null,
       earthingFocus: null,
+      resultOverlay: null,
     }) as ProjectDocument;
     documents.value = [...documents.value, doc];
     return doc;
@@ -228,6 +232,34 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       }
   });
 
+  /** Results overlay (ADR 0067): while on, each document's overlay follows its
+   *  results. The chosen result is kept for all documents. */
+  const resultsView = ref(false);
+  const resultsQuantity = ref("voltage_drop");
+  const shownQuantity = computed(() => {
+    const quantities = active.value?.resultOverlay?.quantities ?? [];
+    return quantities.find((item) => item.id === resultsQuantity.value) ?? quantities[0] ?? null;
+  });
+
+  async function loadResultOverlay(doc: ProjectDocument) {
+    const wanted = resultsView.value && doc.state.analysis?.completed;
+    doc.resultOverlay = wanted ? await client.resultOverlay(doc.id) : null;
+  }
+
+  watch([resultsView, activeId], () => {
+    const doc = active.value;
+    if (!doc) return;
+    if (!resultsView.value) for (const item of documents.value) item.resultOverlay = null;
+    else if (!doc.resultOverlay)
+      void loadResultOverlay(doc).catch((error) => report(error, "Could not load the results overlay"));
+  });
+
+  /** One overlay at a time: both colour the elements. */
+  function toggleOverlay(overlay: "earthing" | "results") {
+    earthingView.value = overlay === "earthing" && !earthingView.value;
+    resultsView.value = overlay === "results" && !resultsView.value;
+  }
+
   /** Reloads state, results and the active scene; other sheets reload when shown.
    *  The shown scene is replaced only when the new one has arrived, so the
    *  editor stays mounted (view, focus) across edits. */
@@ -244,14 +276,20 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
     await loadResults(doc);
     await loadEarthing(doc);
+    await loadResultOverlay(doc);
     if (!scenes) {
       await loadScene(doc);
       return;
     }
-    const sheet = doc.activeSheet;
-    const scene = sheet ? await client.scene(doc.id, sheet, true) : null;
-    if (refreshes.get(doc.id) !== token) return;
-    doc.scenes = scene && sheet === doc.activeSheet ? { [sheet]: scene } : {};
+    let sheet: string;
+    let scene: BackendScene | null;
+    // Another sheet may be shown while its scene loads: then load that one
+    do {
+      sheet = doc.activeSheet;
+      scene = sheet ? await client.scene(doc.id, sheet, true) : null;
+      if (refreshes.get(doc.id) !== token) return;
+    } while (sheet !== doc.activeSheet);
+    doc.scenes = scene ? { [sheet]: scene } : {};
     if (scene) {
       // Deleted or undone elements leave the selection
       const present = new Set([...scene.elements.map((e) => e.id), ...(scene.overlay ?? []).map((n) => n.id)]);
@@ -683,6 +721,23 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     await startJob(doc, "export", "Network export", () => client.exportNetworkJson(doc.id, path), path);
   }
 
+  /** Graph of the power network or of the earth network as a web page (ADR 0067). */
+  async function exportGraph(network: "power" | "earth") {
+    const doc = active.value;
+    if (!doc) return;
+    const label = network === "power" ? "Network graph" : "Earth network graph";
+    const path = await choosePath({
+      kind: "save",
+      title: `Export ${label.toLowerCase()}`,
+      defaultPath: suggested(doc, network === "power" ? "_network.html" : "_earth_network.html"),
+      extension: "html",
+      filterName: "Web page",
+    });
+    if (!path) return;
+    const start = network === "power" ? client.exportNetworkGraph : client.exportEarthGraph;
+    await startJob(doc, "export", `${label} export`, () => start(doc.id, path), path);
+  }
+
   /**
    * Undo and redo report the step taken, like the legacy infobar (A18). The
    * legacy "Nothing to undo" is not shown: the commands are disabled then.
@@ -750,11 +805,16 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     exportChartPdf,
     exportReport,
     exportNetworkJson,
+    exportGraph,
     undo,
     redo,
     refreshActive,
     refreshRecent,
     earthingView,
+    resultsView,
+    resultsQuantity,
+    shownQuantity,
+    toggleOverlay,
     removeRecent: async (path: string) => {
       recent.value = await client.removeRecent(path);
     },

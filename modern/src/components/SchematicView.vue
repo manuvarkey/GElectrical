@@ -234,6 +234,56 @@
             <path :d="`M ${end.at[0] - 3} ${end.at[1] - 3} l 6 6 M ${end.at[0] + 3} ${end.at[1] - 3} l -6 6`" />
           </g>
         </g>
+        <g v-if="results" class="sch-results" data-testid="results-overlay" aria-hidden="true">
+          <!-- Results overlay (ADR 0067): the element, or the wires and
+               busbars of the node, in the colour of the value and a badge with
+               a sign and the value -->
+          <rect
+            v-for="item in resultBoxes"
+            :key="item.key"
+            class="sch-result-box"
+            :style="{ color: item.color }"
+            :x="item.x"
+            :y="item.y"
+            :width="item.width"
+            :height="item.height"
+            rx="4"
+          />
+          <g
+            v-for="badge in resultBadges"
+            :key="badge.key"
+            class="sch-result-badge"
+            :data-value="badge.key"
+            :data-state="badge.state ?? undefined"
+            :data-tooltip-heading="badge.heading"
+            :data-tooltip="badge.detail"
+          >
+            <rect
+              class="sch-result-badge__frame"
+              :style="{ color: badge.color }"
+              :x="badge.x"
+              :y="badge.y"
+              :width="badge.width"
+              :height="badge.height"
+              :rx="badge.height / 4"
+            />
+            <g :transform="`translate(${badge.x} ${badge.y}) scale(${badge.height / 16})`">
+              <rect
+                class="sch-result-badge__mark"
+                :style="{ color: badge.color }"
+                x="2"
+                y="2"
+                width="12"
+                height="12"
+                rx="3"
+              />
+              <path v-if="badge.sign" class="sch-result-badge__sign" transform="translate(3 3)" :d="badge.sign" />
+            </g>
+            <text :x="badge.x + badge.height" :y="badge.y + badge.baseline" :font-size="badge.fontSize">
+              {{ badge.text }}
+            </text>
+          </g>
+        </g>
         <g v-if="selectionOutline.length" class="sch-selection" aria-hidden="true">
           <rect
             v-for="[x, y, w, h, id] in selectionOutline"
@@ -248,6 +298,7 @@
         <g
           v-if="dragElement && dragOffset"
           class="sch-ghost"
+          data-testid="moving"
           :transform="`translate(${dragOffset[0]} ${dragOffset[1]})`"
         >
           <g :transform="dragElement.transform"><SceneLayers :layers="dragElement.layers" :show-text="false" /></g>
@@ -284,10 +335,10 @@
       </g>
     </svg>
     <p :id="hintId" class="eui-visually-hidden">
-      Click selects, Shift or Ctrl click adds to the selection, drag on empty space selects by box, drag an element to
-      move it, click a port to draw a wire. R rotates and C changes the attachment port while placing; Enter or a click
-      on a port finishes a wire; Escape cancels. Delete removes the selection, Shift with arrow keys moves it. Square
-      brackets step through elements; arrow keys scroll; Ctrl with the mouse wheel zooms.
+      Click selects, Shift or Ctrl click adds to the selection, drag on empty space selects by box. Drag an element to
+      pick it up, then click to drop it. Click a port to draw a wire. R rotates and C changes the attachment port while
+      placing; Enter or a click on a port finishes a wire; Escape cancels. Delete removes the selection, Shift with
+      arrow keys moves it. Square brackets step through elements; arrow keys scroll; Ctrl with the mouse wheel zooms.
     </p>
   </div>
 </template>
@@ -321,9 +372,16 @@ import {
   type EditorTool,
 } from "../schematic/tools";
 import type { Point, SceneElement } from "../schematic/types";
-import type { BackendScene, EarthingElement, EarthNetworkOverlay, FloatingScene } from "../services/types";
+import type {
+  BackendScene,
+  EarthingElement,
+  EarthNetworkOverlay,
+  FloatingScene,
+  ResultQuantity,
+} from "../services/types";
 import { networkPointLabel, networkPointName } from "../earthNetworks";
 import { EARTHING_STYLES, earthingDisplay, earthingStyle, type EarthingFocus, type EarthingStyle } from "../earthing";
+import { valueColor, valueSign } from "../resultOverlay";
 import { viewSize } from "../viewState";
 
 const props = withDefaults(
@@ -342,6 +400,10 @@ const props = withDefaults(
     earthingFocus?: EarthingFocus | null;
     /** Elements of the zone shown alone (their earth network badges stay); null otherwise. */
     earthingScope?: Set<string> | null;
+    /** Result shown over the drawing (ADR 0067); null hides the results overlay. */
+    results?: ResultQuantity | null;
+    /** Text size of the result badges in drawing units. */
+    resultsFontSize?: number;
   }>(),
   {
     floating: null,
@@ -352,6 +414,8 @@ const props = withDefaults(
     networks: null,
     earthingFocus: null,
     earthingScope: null,
+    results: null,
+    resultsFontSize: 9,
   },
 );
 const selection = defineModel<string[]>("selection", { default: () => [] });
@@ -471,6 +535,65 @@ const networkOpenEnds = computed(() => {
     (overlay.open_ends[element.id] ?? []).map((at, index) => ({ key: `${element.id}-${index}`, at })),
   );
 });
+/** Results overlay (ADR 0067): coloured boxes under the badges. */
+const resultBoxes = computed(() =>
+  (props.results?.values ?? []).flatMap((value) =>
+    value.uids.flatMap((uid) => {
+      const element = byId.value.get(uid);
+      if (!element) return [];
+      const [x, y, w, h] = element.bbox;
+      return [
+        {
+          key: `${value.key}-${uid}`,
+          color: valueColor(value),
+          x: x - 3,
+          y: y - 3,
+          width: Math.max(w, 0) + 6,
+          height: Math.max(h, 0) + 6,
+        },
+      ];
+    }),
+  ),
+);
+/** Captions stand to the right of the symbols, so a node has its badge on the
+ *  left, and an element on the bottom edge of its own box (never on a neighbour). */
+const resultBadges = computed(() => {
+  const fontSize = props.resultsFontSize;
+  const height = fontSize * 1.5;
+  return (props.results?.values ?? []).flatMap((value) => {
+    const element = value.at.length ? undefined : byId.value.get(value.key);
+    const node = value.at.find(([sheet]) => sheet === props.scene.id);
+    // Width estimated from the text (no text measuring in SVG)
+    const width = height + value.text.length * fontSize * 0.6 + fontSize * 0.3;
+    let x: number;
+    let y: number;
+    if (element) {
+      const [left, top, w, h] = element.bbox;
+      x = Math.max(left - 3, left + Math.max(w, 0) + 3 - width);
+      y = top + Math.max(h, 0) + 3 - height / 2;
+    } else if (node) {
+      x = node[1] - 5 - width;
+      y = node[2] - height / 2;
+    } else return [];
+    return [
+      {
+        key: value.key,
+        state: value.state,
+        color: valueColor(value),
+        sign: valueSign(value),
+        text: value.text,
+        heading: value.ref,
+        detail: [`${props.results!.caption}: ${value.text}`, value.note].filter(Boolean).join("\n"),
+        x,
+        y,
+        width,
+        height,
+        fontSize,
+        baseline: height / 2 + fontSize * 0.36,
+      },
+    ];
+  });
+});
 const hintId = `sch-hint-${useId()}`;
 const gesture = shallowRef<Gesture | null>(null);
 const focusId = ref<string | null>(null);
@@ -478,7 +601,6 @@ const pointerWorld = ref<Point>([0, 0]);
 const pointerInside = ref(false);
 const spaceDown = ref(false);
 const box = ref<EuiRect | null>(null);
-const dragOffset = ref<Point | null>(null);
 /** Legacy two-click box selection: a click on empty space with nothing selected starts it. */
 const boxPending = ref<EuiPoint | null>(null);
 let wheelZoom = 0;
@@ -500,9 +622,14 @@ const pointerSnap = computed<Point>(() => snapPoint(pointerWorld.value, props.sc
 const hoverPort = computed<Point | null>(() =>
   pointerInside.value && !gesture.value?.moved ? portAt(pointerWorld.value, props.scene.elements) : null,
 );
-const dragElement = computed(() =>
-  gesture.value?.kind === "drag" ? (byId.value.get(gesture.value.id) ?? null) : null,
-);
+/** The element picked up by a drag; it moves by grid steps with the pointer until a click drops it. */
+const dragElement = computed(() => (tool.value.mode === "move" ? (byId.value.get(tool.value.id) ?? null) : null));
+const dragOffset = computed<Point | null>(() => {
+  const t = tool.value;
+  if (t.mode !== "move") return null;
+  const d = snapDelta(pointerWorld.value[0] - t.start[0], pointerWorld.value[1] - t.start[1], props.scene.grid);
+  return [d.x, d.y];
+});
 const wirePreview = computed(() => {
   const t = tool.value;
   if (t.mode !== "wire" || !t.points.length) return null;
@@ -589,6 +716,14 @@ function onPointerDown(event: PointerEvent) {
     emit("place", snapped, event.shiftKey);
     return;
   }
+  if (t.mode === "move") {
+    // Parity (owner decision Q6): the dragged element moves, not the selection
+    const offset = dragOffset.value;
+    const present = !!dragElement.value;
+    tool.value = { mode: "select" };
+    if (present && offset && (offset[0] || offset[1])) emit("move", [t.id], offset[0], offset[1]);
+    return;
+  }
   if (t.mode === "wire") {
     const onPort = portAt([world.x, world.y], props.scene.elements) !== null;
     if (onPort && t.points.length) finishWire([...t.points, snapped]);
@@ -647,8 +782,10 @@ function onPointerMove(event: PointerEvent) {
   if (!g.moved && screenDistance < 4) return;
   if (!g.moved) gesture.value = { ...g, moved: true };
   if (g.kind === "drag") {
-    const d = snapDelta(world.x - g.start.x, world.y - g.start.y, props.scene.grid);
-    dragOffset.value = [d.x, d.y];
+    // The drag picks the element up; releasing the button does not drop it, a click does
+    gesture.value = null;
+    host.value?.releasePointerCapture?.(event.pointerId);
+    tool.value = { mode: "move", id: g.id, start: [g.start.x, g.start.y] };
   } else {
     box.value = rectFromPoints(g.start, world);
   }
@@ -663,7 +800,7 @@ function onPointerUp(event: PointerEvent) {
     if (g.moved) return;
     const t = tool.value;
     if (g.button === 2) {
-      // Right click cancels placing and wires, otherwise deselects (legacy)
+      // Right click cancels placing, moving and wires, otherwise deselects (legacy)
       if (t.mode !== "select" || boxPending.value) cancelTool();
       else selection.value = [];
     } else if (g.button === 1 && t.mode === "wire") {
@@ -671,13 +808,7 @@ function onPointerUp(event: PointerEvent) {
     }
     return;
   }
-  if (g.kind === "drag") {
-    const offset = dragOffset.value;
-    dragOffset.value = null;
-    // Parity (owner decision Q6): the dragged element moves, not the selection
-    if (offset && (offset[0] || offset[1])) emit("move", [g.id], offset[0], offset[1]);
-    return;
-  }
+  if (g.kind === "drag") return;
   const rect = box.value;
   box.value = null;
   if (g.moved && rect) selectBox(rect, g.toggle);
@@ -995,6 +1126,30 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   pointer-events: all;
   stroke: var(--eui-schematic-warning);
   stroke-width: 1.5;
+}
+.sch-result-box {
+  fill: currentColor;
+  fill-opacity: 0.2;
+  stroke: currentColor;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.sch-result-badge__frame {
+  fill: var(--eui-schematic-background);
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.sch-result-badge__mark {
+  fill: currentColor;
+}
+.sch-result-badge__sign {
+  fill: none;
+  stroke: var(--eui-schematic-background);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sch-result-badge text {
+  fill: var(--eui-schematic-normal);
 }
 .sch-host--highlight .sch-selection rect {
   stroke: var(--eui-schematic-warning);
