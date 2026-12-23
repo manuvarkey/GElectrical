@@ -22,9 +22,9 @@
 #
 
 """Report and drawing exports of a project (moved from ``ProjectModel``, M2
-step 9): power and earth network graphs, pandapower JSON, element graph, report HTML/PDF (the
-:mod:`gelectrical.reports.document` package, ADR 0031) and drawing PDF
-(Cairo). No GTK imports."""
+step 9): power and earth network graphs, pandapower JSON, report
+HTML/PDF (the :mod:`gelectrical.reports.document` package, ADR 0031) and
+drawing PDF (Cairo). No GTK imports."""
 
 import logging, datetime, os, re, shutil, tempfile
 import cairo
@@ -57,11 +57,6 @@ def export_earth_network(project, filename, call_at_exit=None):
     if call_at_exit:
         call_at_exit()
 
-def export_element_graph(project, filename, call_at_exit=None):
-    project.networkmodel.export_element_graph_html(filename)
-    if call_at_exit:
-        call_at_exit()
-    
 def export_json(project, filename, call_at_exit=None):
     project.powermodel.export_json(filename)
     if call_at_exit:

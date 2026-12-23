@@ -9,7 +9,7 @@ import pytest
 
 from conftest import MULTISHEET, ROOT, wait_job
 from gelectrical.model import resultoverlay
-from gelectrical.reports import graphpage, networkgraphs
+from gelectrical.reports import earthdiagram, graphpage, networkchecks, networkgraphs
 
 EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_cases.gepro')
 SETTINGS = {'diagnostics': False, 'powerflow': True, 'pf_method': 'Power flow', 'three_phase': False, 'sc_sym': True,
@@ -87,7 +87,7 @@ def test_overlay_rules_need_a_rules_check(runtime):
         time.sleep(0.02)
     assert found['rules']['values'][0]['state'] == 'over'
     assert re.match(r'^[A-Z]-\d\d', found['rules']['values'][0]['text'])
-    assert all(v['text'] == 'passed' or v['text'].startswith('E-') for v in found['rules_e']['values'])
+    assert all(v['text'] == 'Passed' or v['text'].startswith('E-') for v in found['rules_e']['values'])
 
 
 def test_stale_results_have_no_overlay_values(runtime):
@@ -143,9 +143,28 @@ def test_earth_graph_shows_the_earth_model(runtime):
     line = next(e for e in project.networkmodel.base_elements.values() if e.fields.get('ref', {}).get('value') == 'W1')
     section = line.return_path_section(model.f_hz, model.rho_ohm_m)
     assert names['W1'].lines == ['Z ' + networkgraphs.impedance(section.z_ss - section.z_cs)]
-    # One earth link, joined to both of its networks
+    # One earth link, drawn between its two networks
     link = model.earth_model.links[0]
-    assert (('e', link.a), ('l', link.uid), False) in graph.joins and (('l', link.uid), ('e', link.b), False) in graph.joins
+    assert (graph.items[('l', link.uid)].a, graph.items[('l', link.uid)].b) == (link.a, link.b)
+    # Return conductors connected at one end, and a line without one
+    assert names['W2'].state in (earthdiagram.OPEN_A, earthdiagram.OPEN_B) and 'not connected at node' in names['W2'].lines[0]
+    assert names['W5'].state in (earthdiagram.NONE, earthdiagram.FLOATING)
+
+
+def test_earth_graph_keeps_the_return_conductor_of_open_devices(runtime):
+    project = analyse(runtime, os.path.join(ROOT, 'tests', 'projects', 'cov_earth_topology.gepro'), rules=False).project
+    graph = networkgraphs.earth_graph(project)
+    opened = [item for item in graph.items.values() if isinstance(item, earthdiagram.Branch) and not item.closed]
+    assert {item.title for item in opened} == {'S1', 'K1'}   # an open switch, the free way of a changeover switch
+    assert all(item.state == earthdiagram.CONNECTED for item in opened)
+    # The branches that close a loop are drawn too: every branch reaches both of its nodes
+    body = earthdiagram.svg(graph)[0]
+    numbers = {key: i for i, key in enumerate(graph.items)}
+    for key, item in graph.items.items():
+        if isinstance(item, earthdiagram.Branch):
+            for node in (item.a, item.b):
+                assert 'class="join ret%s" data-ends="%d %d"' % (' pen' if item.pen else '', numbers[key], numbers[('r', node)]) in body
+    assert ('info', 'Open switching devices: S1.') in networkchecks.power_checks(project)
 
 
 def test_graph_files_need_no_connection_and_escape_names(runtime, tmp_path):

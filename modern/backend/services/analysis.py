@@ -172,9 +172,10 @@ NOTES = {
 }
 
 # Files of the analysis export folder: those of the legacy dialog in its order
-# (F06), with the earth network graph (ADR 0067) after the power network
-EXPORT_FILES = ('network.html', 'earth_network.html', 'graph.html', 'network.json', 'report.html', 'report.css',
-                'report.pdf', 'drawing.pdf')
+# (F06), with the earth network graph (ADR 0067) after the power
+# network and without the element graph (ADR 0068)
+EXPORT_FILES = ('network.html', 'earth_network.html', 'network.json', 'report.html', 'report.css', 'report.pdf',
+                'drawing.pdf')
 
 
 def report_options(analysis_settings, three_phase, folder):
@@ -187,14 +188,11 @@ def report_options(analysis_settings, three_phase, folder):
 
 def export_folder_files(project, folder, analysis_settings, three_phase, report=None):
     """Write the analysis export folder like ``MainWindow.on_run_analysis``
-    (power and earth network graphs, element graph, pandapower JSON, report,
-    drawing)"""
+    (power and earth network graphs, pandapower JSON, report, drawing)"""
     steps = (('network.html', 'Exported power network graph.',
               lambda: reports.export_html_report(project, os.path.join(folder, 'network.html'))),
              ('earth_network.html', 'Exported earth network graph.',
               lambda: reports.export_earth_network(project, os.path.join(folder, 'earth_network.html'))),
-             ('graph.html', 'Exported Element graph.',
-              lambda: reports.export_element_graph(project, os.path.join(folder, 'graph.html'))),
              ('network.json', 'Exported pandapower network to JSON.',
               lambda: reports.export_json(project, os.path.join(folder, 'network.json'))),
              ('report', 'Exported HTML, PDF reports.',

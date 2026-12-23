@@ -73,7 +73,6 @@ test("a run with export writes the analysis export folder", async ({ page }) => 
     [
       "drawing.pdf",
       "earth_network.html",
-      "graph.html",
       "network.html",
       "network.json",
       "report.css",

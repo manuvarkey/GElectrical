@@ -24,17 +24,19 @@
   sources, transformers, lines, switching devices and loads,
 * :func:`earth_graph`: the earth network: the protective conductors, the
   neutral points of the sources, the earth networks they are connected to and
-  the impedances between them.
+  the impedances between them (:mod:`.earthdiagram` draws it).
 
 Both only read a finished analysis. The values are those of the analysis; the
 earth impedances come from the same line sections that the return path model
-solves. :mod:`.graphpage` draws the graphs."""
+solves. :mod:`.networkchecks` lists what stands out in each, and
+:mod:`.graphpage` makes the pages."""
 
 import numbers
 
 from ..core import constants
 from ..model import earthnetworks
 from ..model.returnpath import EARTH, PHASE, line_section
+from . import earthdiagram, networkchecks
 from .graphpage import Graph, Item, page
 
 # pandapower tables shown below the network graph, in this order
@@ -250,7 +252,7 @@ def power_page(project):
     """HTML document of the power network with the pandapower tables"""
     net = project.powermodel.power_model
     tables = [(name, net[name]) for name in TABLES if name in net and len(net[name])]
-    return page(power_graph(project), tables, 'pandapower tables')
+    return page(power_graph(project), tables, 'pandapower tables', checks=networkchecks.power_checks(project))
 
 
 # Earth network --------------------------------------------------------------
@@ -271,26 +273,51 @@ def _designation(connection, element, gnode_kv, body_network):
     return 'RE' if connection.network == body_network else 'PE'
 
 
-def _line_item(element, model):
-    """Item of the return conductor of a line, with its impedances.
+def _return_state(network, ekey, u, w):
+    """Where the return conductor of a line is connected: a state of
+    :mod:`.earthdiagram`"""
+    element = network.base_elements[ekey]
+    bonding = element.return_bonding()
+    if bonding == 'both':
+        return earthdiagram.CONNECTED
+    if bonding is None:
+        # Armour or screens that are there but not connected, or no conductor at all
+        there = _value(element.fields, 'return_conductor') == constants.RETURN_NOT_CONNECTED
+        return earthdiagram.FLOATING if there else earthdiagram.NONE
+    # Connected at one end only: which node that is follows from the supply
+    sides = network.topology.sides(ekey)
+    open_nodes = sides.load if bonding == 'source' else sides.source
+    if len(open_nodes) != 1:
+        return earthdiagram.OPEN_ONE   # fed from both ends or from none
+    return earthdiagram.OPEN_A if u in open_nodes else earthdiagram.OPEN_B
+
+
+def _line_branch(network, ekey, u, w, model):
+    """:class:`earthdiagram.Branch` of a line, with its impedances.
 
     The impedances are those of the return path model at 20 °C (highest
     fault current) and at the end temperature (lowest). ``Z`` of the conductor
     is what it adds to the fault loop: the loop less the phase conductor."""
+    element = network.base_elements[ekey]
     cold, hot = (line_section(element, model.f_hz, model.rho_ohm_m, case) for case in ('max', 'min'))
+    state = _return_state(network, ekey, u, w)
+    at_node = {earthdiagram.OPEN_A: u, earthdiagram.OPEN_B: w}.get(state)
+    texts = {earthdiagram.NONE: 'no protective conductor', earthdiagram.FLOATING: 'conductor not connected',
+             earthdiagram.OPEN_ONE: 'conductor connected at the %s end only' % element.return_bonding()}
+    lines = [texts[state]] if state in texts else []
+    if at_node is not None:
+        lines = ['conductor not connected at node %s' % at_node]
     if cold.kind == EARTH:
-        kind, caption = 'earthpath', 'Loop through ground %s' % impedance(cold.z_loop)
-        note = {'source': 'conductor connected at the source end only', 'load': 'conductor connected at the load end only'}
-        lines = [note.get(element.return_bonding(), 'no protective conductor connected'), caption]
+        lines.append('loop through ground %s' % impedance(cold.z_loop))
+    elif cold.kind == PHASE:
+        lines.append('fault loop %s' % impedance(cold.z_loop))
     else:
-        kind = 'pen' if element.has_pen() else 'pe'
-        if cold.kind == PHASE:
-            lines = ['Fault loop %s' % impedance(cold.z_loop)]
-        else:
-            lines = ['Z %s' % impedance(cold.z_ss - cold.z_cs)]
+        lines.append('Z %s' % impedance(cold.z_ss - cold.z_cs))
     rows = [('Line', '%s, %s' % (element.name, number(element.fields['length_km']['value'], 'km')))]
     if 'cpe' in element.fields and _value(element.fields, 'cpe') is not None:
         rows.append(('Protective conductor', ' '.join(str(element.fields['cpe']['value']).split())))
+    if _value(element.fields, 'return_conductor') is not None:
+        rows.append(('Return conductor', element.fields['return_conductor']['value']))
     groups = [('', rows)]
     for heading, section in (('At 20 °C (highest fault current)', cold), ('At end temperature (lowest fault current)', hot)):
         values = []
@@ -300,93 +327,108 @@ def _line_item(element, model):
                        ('Coupling with the phases', impedance(section.z_cs))]
         values.append(('Fault loop, phase and return', impedance(section.z_loop)))
         groups.append((heading, values))
-    return kind, lines, groups
+    return earthdiagram.Branch(_reference(element), lines, groups, u, w, state=state, pen=element.has_pen())
 
 
-def earth_graph(project):
-    """:class:`Graph` of the earth network of a finished analysis: what the
-    return path model solves, before it merges the points joined without
-    impedance"""
-    network, powermodel, earthing = project.networkmodel, project.powermodel, project.analysis.earthing
-    model = earthing.return_path
-    earth = model.earth_model
-    elements = network.base_elements
-    in_service = network.in_service_keys()
-    potentials = earthing.network_potentials()
-    listed = getattr(project, 'earth_networks', None) or {}
-    graph = Graph('Earth network', 'Protective conductors, neutral points and earth networks of the elements in service. '
-                  'Bars are the protective conductor (PE) at a node, numbered as on the drawing. RB: system earth of a '
-                  'neutral. RE: substation or frame earth. RA: earth of an LV installation. Point at a symbol for its '
-                  'impedances; drag to move, scroll to zoom.')
-    voltage = {gnode: earthing.node_voltage(gnode) for gnode in network.global_nodes}
+def _node_voltages(project):
+    """``{gnode: kV}`` of the load flow network, else of the drawing"""
+    earthing, powermodel = project.analysis.earthing, project.powermodel
+    voltage = {gnode: earthing.node_voltage(gnode) for gnode in project.networkmodel.global_nodes}
     if powermodel is not None:
         net = powermodel.power_model
         voltage.update({gnode: float(net.bus.at[bus, 'vn_kv'])
                         for gnode, bus in _power_rows(powermodel)[0].items() if bus in net.bus.index})
+    return voltage
 
-    # Step 1: the branches of the return layer: lines and switching devices
-    links = [(ekey, u, w, closed) for ekey in sorted(elements) if ekey in in_service
-             for u, w, closed in network.element_links(ekey)]
+
+def _add_sources(diagram, project, voltage):
+    """The grids, generators and transformers with their neutral points"""
+    network, model = project.networkmodel, project.analysis.earthing.return_path
+    in_service = network.in_service_keys()
+    windings = {}
+    for _gnode, ekey, suffix in network.source_windings():
+        if ekey in in_service:
+            windings.setdefault(ekey, []).append(suffix)
+    neutral_of = {(c.ekey, c.suffix): c.network for c in model.earth_model.connections if c.kind == earthnetworks.NEUTRAL}
+    for ekey, suffixes in windings.items():
+        element, fields = network.base_elements[ekey], network.base_elements[ekey].fields
+        lines, rows, neutrals = [], [('Source', element.name)], []
+        for suffix in suffixes:
+            earthed = _value(fields, 'neutral_earthing' + suffix) or ''
+            system = earthnetworks.winding_system(element, suffix, model.default_system)
+            z_n = [(caption, _value(fields, code + suffix)) for caption, code in (('RN', 'rn_ohm'), ('XN', 'xn_ohm'))]
+            z_n = ', '.join('%s %s' % (caption, number(value, 'Ω')) for caption, value in z_n if value)
+            name = WINDING_TEXT[suffix].strip()
+            lines += _joined([name, system, 'neutral %s' % earthed.lower() if earthed else None])
+            for caption, text in (('Earthing system', system), ('Neutral earthing', earthed), ('Neutral impedance', z_n)):
+                if text:
+                    rows.append((('%s %s' % (name, caption.lower())).strip() if name else caption, text))
+            neutrals.append((neutral_of.get((ekey, suffix)), z_n))
+        diagram.items[('s', ekey)] = earthdiagram.Source(
+            _reference(element), lines, [('', rows)], KINDS[element.code],
+            tuple(gnode for gnode in dict.fromkeys(network.element_nodes(ekey)) if gnode in voltage), neutrals)
+
+
+def earth_graph(project):
+    """:class:`earthdiagram.EarthDiagram` of a finished analysis: what the
+    return path model solves, before it merges the points joined without
+    impedance"""
+    network, powermodel, earthing = project.networkmodel, project.powermodel, project.analysis.earthing
+    model = earthing.return_path
+    earth, elements = model.earth_model, network.base_elements
+    potentials = earthing.network_potentials()
+    listed = getattr(project, 'earth_networks', None) or {}
+    voltage = _node_voltages(project)
+    diagram = earthdiagram.EarthDiagram('Earth network', 'How the protective conductors, neutral points and earth networks are '
+                                        'connected, with their impedances. Nodes are numbered as on the drawing. RB: system '
+                                        'earth of a neutral. RE: substation or frame earth. RA: earth of an LV installation. '
+                                        'Point at a symbol for its data; drag to move, scroll to zoom. Lines out of service '
+                                        'are left out.')
+
+    # Step 1: the branches of the return layer: lines and switching devices.
+    # An open device keeps its return conductor, so it is listed too.
+    links = [(ekey, u, w, closed) for ekey in sorted(elements) for u, w, closed in network.element_links(ekey)]
+    _add_sources(diagram, project, voltage)
     nodes = {node for _ekey, u, w, _closed in links for node in (u, w)} | {c.gnode for c in earth.connections}
-    nodes |= {gnode for gnode, ekey, _suffix in network.source_windings() if ekey in in_service}
-    _voltage_colours(graph, [voltage.get(node) for node in nodes])
+    nodes |= {node for item in diagram.items.values() for node in item.nodes}
+    for kv in sorted({voltage[node] for node in nodes if voltage.get(node)}, reverse=True):
+        diagram.voltages['%g' % kv] = '%g kV' % kv
 
-    # Step 2: neutral points of the sources first, as the drawing starts there
-    for gnode, ekey, suffix in network.source_windings():
-        if ekey not in in_service:
-            continue
-        element, fields = elements[ekey], elements[ekey].fields
-        neutral = _value(fields, 'neutral_earthing' + suffix) or ''
-        system = earthnetworks.winding_system(element, suffix, model.default_system)
-        z_n = [(caption, _value(fields, code + suffix)) for caption, code in (('RN', 'rn_ohm'), ('XN', 'xn_ohm'))]
-        z_n = ['%s %s' % (caption, number(value, 'Ω')) for caption, value in z_n if value]
-        kv = voltage.get(gnode)
-        graph.roots.append(graph.add(Item(
-            ('s', ekey, suffix), 'star', '%s%s neutral' % (_reference(element), WINDING_TEXT[suffix]),
-            _joined([system, 'neutral %s' % neutral.lower() if neutral else None], z_n),
-            [('', [('Source', element.name), ('Earthing system', system), ('Neutral earthing', neutral)]
-              + [('Neutral impedance', text) for text in z_n])], '%g' % kv if kv else '')))
-
-    # Step 3: protective conductor at each node
+    # Step 2: the nodes
     for node in sorted(nodes):
         results = powermodel.node_results.get(node, {}) if powermodel is not None else {}
-        busbars = _busbars(network, node)
+        busbars, kv = _busbars(network, node), voltage.get(node)
         rise, current = _result(results, 'epr_v'), _result(results, 'i_e_ka')
-        kv = voltage.get(node)
         shown = {code: results[code] for code in ('ikss_ka_1ph_max', 'ikss_ka_1ph_min', 'lg_return_path', 'epr_v',
                                                   'epr_received_v', 'i_e_ka', 'r_reduction') if code in results}
-        graph.add(Item(('r', node), 'bus', 'PE at node %s%s' % (node, ' · %s' % busbars if busbars else ''),
-                       _joined([earthing.node_system.get(node), number(kv, 'kV') if kv else None],
-                               [rise and 'UE %s' % rise, current and 'IE %s' % current]),
-                       [('Earth fault at this node', _rows(shown))], '%g' % kv if kv else ''))
-    for gnode, ekey, suffix in network.source_windings():
-        if ekey in in_service:
-            graph.join(('s', ekey, suffix), ('r', gnode), dotted=True)
+        diagram.items[('r', node)] = earthdiagram.Node(
+            'Node %s%s' % (node, ' · %s' % busbars if busbars else ''),
+            _joined([earthing.node_system.get(node), number(kv, 'kV') if kv else None],
+                    [rise and 'UE %s' % rise, current and 'IE %s' % current]),
+            [('Earth fault at this node', _rows(shown))], '%g' % kv if kv else '')
 
-    # Step 4: lines and switching devices between them
+    # Step 3: lines and switching devices between them
     for index, (ekey, u, w, closed) in enumerate(links):
         element = elements[ekey]
-        kv = voltage.get(u)
         if element.code in constants.LINE_ELEMENT_CODES:
-            kind, lines, details = _line_item(element, model)
+            branch = _line_branch(network, ekey, u, w, model)
         else:
-            kind, lines, details = 'joint', [] if closed else ['open: phases only'], [('', [
-                ('Device', element.name), ('Protective conductor', 'runs through, no impedance')])]
-        key = graph.add(Item(('b', ekey, index), kind, _reference(element), lines, details, '%g' % kv if kv else ''))
-        graph.join(('r', u), key)
-        graph.join(key, ('r', w))
+            branch = earthdiagram.Branch(
+                _reference(element), [] if closed else ['open'],
+                [('', [('Device', element.name), ('Phases', 'closed' if closed else 'open'),
+                       ('Protective conductor', 'connected through, no impedance')])], u, w, device=True, closed=closed)
+        diagram.items[('b', ekey, index)] = branch
 
-    # Step 5: earth networks, with the points connected to each
+    # Step 4: earth networks, with the points connected to each
     for uid, item in earth.networks.items():
-        points = {}
+        points = []
         for connection in earth.members(uid):
             element = elements[connection.ekey]
             body = _value(element.fields, 'body_network' + connection.suffix)
-            text = _designation(connection, element, voltage.get(connection.gnode), body)
-            point = ('s', connection.ekey, connection.suffix) if connection.kind == earthnetworks.NEUTRAL \
-                else ('r', connection.gnode)
-            points.setdefault(point, []).append((text, _reference(element)))
-        names = {text for entries in points.values() for text, _ref in entries if text}
+            points.append((_designation(connection, element, voltage.get(connection.gnode), body), _reference(element)))
+            if connection.kind != earthnetworks.NEUTRAL and (connection.gnode, uid) not in diagram.taps:
+                diagram.taps.append((connection.gnode, uid))
+        names = {text for text, _ref in points if text}
         names = sorted(names - {'PE'} or names)   # PE only where nothing else is connected
         rise = potentials.get(uid)
         rows = [('Resistance to remote earth', number(item.r_earth, 'Ω') if item.r_earth else 'ideal earth (0 Ω)')]
@@ -394,25 +436,23 @@ def earth_graph(project):
             rows.append(('Highest potential rise UE', number(rise, 'V')))
         if (listed.get(uid) or {}).get('notes'):
             rows.append(('Notes', listed[uid]['notes']))
-        connected = [(POINT_TEXT.get(text, 'Exposed parts'), ref) for entries in points.values() for text, ref in entries]
-        key = graph.add(Item(('e', uid), 'earth', item.name,
-                             _joined(['/'.join(names), 'R %s' % number(item.r_earth, 'Ω') if item.r_earth
-                                      else 'ideal earth, 0 Ω'], ['UE max %s' % number(rise, 'V') if rise is not None else None]),
-                             [('', rows), ('Connected to it', list(dict.fromkeys(connected))[:MAX_ROWS])]))
-        for point in points:
-            if point in graph.items:
-                graph.join(point, key)
+        connected = list(dict.fromkeys((POINT_TEXT.get(text, 'Exposed parts'), ref) for text, ref in points))
+        diagram.items[('e', uid)] = earthdiagram.Earth(
+            item.name, _joined(['/'.join(names), 'R %s' % number(item.r_earth, 'Ω') if item.r_earth else 'ideal earth, 0 Ω'],
+                               ['UE max %s' % number(rise, 'V') if rise is not None else None]),
+            [('', rows), ('Connected to it', connected[:MAX_ROWS])], ideal=not item.r_earth)
 
-    # Step 6: conductors between earth networks
+    # Step 5: conductors between earth networks
     records = getattr(project, 'earth_links', None) or {}
     for link in earth.links:
-        key = graph.add(Item(('l', link.uid), 'link', (records.get(link.uid) or {}).get('name') or 'Earth link',
-                             ['Z %s' % impedance(link.z)], [('', [('Impedance', impedance(link.z))])]))
-        graph.join(('e', link.a), key)
-        graph.join(key, ('e', link.b))
-    return graph
+        diagram.items[('l', link.uid)] = earthdiagram.Link(
+            (records.get(link.uid) or {}).get('name') or 'Earth link', ['Z %s' % impedance(link.z)],
+            [('', [('Impedance', impedance(link.z))])], link.a, link.b)
+    return diagram
 
 
 def earth_page(project):
     """HTML document of the earth network"""
-    return page(earth_graph(project))
+    diagram = earth_graph(project)
+    return page(diagram, drawing=earthdiagram.svg(diagram), legend=earthdiagram.legend(diagram), style=earthdiagram.STYLE,
+                checks=networkchecks.earth_checks(project))

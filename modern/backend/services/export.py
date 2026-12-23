@@ -2,8 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Exports (jobs; they never change project state): drawing PDF, project
-report (HTML + PDF), pandapower JSON, power and earth network graphs, element
-graph, graph view PDF.
+report (HTML + PDF), pandapower JSON, power and earth network graphs, graph
+view PDF.
 
 Analysis-based exports use the stored analysis copy and require results of
 the current revision. The drawing PDF uses the analysis copy when its results
@@ -134,12 +134,6 @@ def earth_html(ctx, path):
     """Export the graph of the earth network (protective conductors, neutral
     points, earth networks and their impedances) as HTML (job)"""
     return _analysis_job(ctx, 'earth_html', _output_path(path, '.html'), reports.export_earth_network)
-
-
-@session_method('export.element_graph')
-def element_graph(ctx, path):
-    """Export the element graph HTML (job)"""
-    return _analysis_job(ctx, 'element_graph', _output_path(path, '.html'), reports.export_element_graph)
 
 
 MAX_CHART_SVG = 1_500_000  # characters (the request line limit is 2 MB)

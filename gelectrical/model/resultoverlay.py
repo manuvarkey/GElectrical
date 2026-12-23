@@ -165,7 +165,7 @@ def _entry(quantity, results, fields, settings):
         note = (results.get(quantity.why) or {}).get('value') if quantity.why else None
         if not note:
             return None
-        return {'value': None, 'limit': None, 'state': UNKNOWN, 'text': 'no value', 'note': str(note)}
+        return {'value': None, 'limit': None, 'state': UNKNOWN, 'text': 'No value', 'note': str(note)}
     value, limit = max(values), _limit(quantity, results, fields, settings)
     return {'value': value, 'limit': limit, 'state': None if limit is None else limit_state(value, limit),
             'text': _text(value, quantity.decimals, quantity.unit),
@@ -240,7 +240,7 @@ def rule_values(messages, letter=''):
         state = next(item for item in _WORST if item in states)
         rules = states[state]
         ids = list(dict.fromkeys(rule for rule, _title in rules))
-        text = 'passed' if state == OK else ', '.join(ids[:3]) + (' +%d' % (len(ids) - 3) if len(ids) > 3 else '')
+        text = 'Passed' if state == OK else ', '.join(ids[:3]) + (' +%d' % (len(ids) - 3) if len(ids) > 3 else '')
         note = '%d rules passed' % len(ids) if state == OK else '\n'.join(dict.fromkeys(title for _rule, title in rules))
         entries[uid] = {'value': len(ids) if state != OK else 0, 'limit': None, 'state': state, 'text': text, 'note': note}
     return entries

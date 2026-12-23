@@ -35,7 +35,6 @@ from dataclasses import dataclass, field
 SYMBOL = 32
 ROW = 84
 GAP = 26
-LATE = ('earth', 'link')   # placed after everything else, see layout()
 TITLE_CHAR, LINE_CHAR = 7.4, 6.3   # estimated character widths of the captions
 
 # Line colours, by position. Text never uses them, so they carry only the
@@ -69,13 +68,6 @@ SYMBOLS = {
                                 '<path d="M0 -16V-10"/>'),
     'impedance': ('Impedance', '<rect x="-6" y="-10" width="12" height="20" class="solid"/>' + _WIRE),
     'other': ('Other element', '<rect x="-10" y="-10" width="20" height="20"/>' + _WIRE),
-    'earth': ('Earth network', '<path d="M0 -16V0M-13 0H13M-8.5 5H8.5M-4 10H4"/>'),
-    'star': ('Neutral point of a source', '<circle r="13"/><path d="M0 1V9M0 1 -7 -6M0 1 7 -6M0 13V16"/>'),
-    'pe': ('PE, armour or screens', '<path d="M0 -16V16" stroke-dasharray="5 3"/><path d="M-6 6H6"/>'),
-    'pen': ('PEN conductor', '<path d="M0 -16V16"/><path d="M-6 6H6"/><circle cy="0" r="3" class="solid"/>'),
-    'earthpath': ('Return through the ground only', '<path d="M0 -16q-7 4 0 8t0 8q-7 4 0 8t0 8" stroke-dasharray="2 3"/>'),
-    'joint': ('Switching device (conductor runs through)', '<path d="M0 -16V16"/><circle r="4" class="solid"/>'),
-    'link': ('Earth link', '<rect x="-6" y="-10" width="12" height="20"/>' + _WIRE),
 }
 
 
@@ -137,26 +129,22 @@ def layout(graph):
     starts = [key for key in graph.roots if key in graph.items]
     tops = []
 
-    def walk(queue, late):
+    def walk(queue):
         for key in queue:   # grows while it is read
             for other, index in neighbours[key]:
-                if other not in row and (late or graph.items[other].kind not in LATE):
+                if other not in row:
                     row[other] = row[key] + 1
                     children[key].append(other)
                     tree.add(index)
                     order.append(other)
                     queue.append(other)
 
-    # The conductors first, then the earth networks they reach, so that an
-    # earth network shared by two parts does not pull one below the other
-    for start, late in ([(starts, False)] + [([key], False) for key, item in graph.items.items() if item.kind not in LATE]
-                        + [(None, True)] + [([key], True) for key in graph.items]):
-        queue = list(order) if start is None else [key for key in start if key not in row]
-        if start is not None:
-            tops += queue
-            row.update({key: 0 for key in queue})
-            order += queue
-        walk(queue, late)
+    for start in [starts] + [[key] for key in graph.items]:
+        queue = [key for key in start if key not in row]
+        tops += queue
+        row.update({key: 0 for key in queue})
+        order += queue
+        walk(queue)
 
     # Step 2: width of each item with everything below it, from the bottom up,
     # and its own place within that width
@@ -331,6 +319,7 @@ h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}p{margin:0 
 box-shadow:0 6px 24px #0003;pointer-events:none}
 .tip b{display:block;margin-bottom:2px}.tip h3{font-size:11px;margin:6px 0 2px;color:#5f5f65}
 .tip table{border-collapse:collapse}.tip td{padding:0 10px 0 0;vertical-align:top;font-variant-numeric:tabular-nums}
+.checks{margin:0 0 10px;padding-left:18px;max-width:110ch}.checks .warning b{color:#b45309}
 .tables{overflow-x:auto}.tables table{border-collapse:collapse;margin-bottom:8px}
 .tables th,.tables td{border:1px solid #e4e4e7;padding:2px 6px;text-align:right;white-space:nowrap}
 .tables th{background:#f4f4f5}
@@ -394,26 +383,45 @@ def data_table(name, frame):
     return '<h2>%s</h2><div class="tables"><table><tr>%s</tr>%s</table></div>' % (_escape(name), head, rows)
 
 
-def page(graph, tables=(), tables_title=''):
+def _checks(checks):
+    """List of what stands out: ``[(level, text)]``, level ``'warning'`` or
+    ``'info'``; empty when there is nothing"""
+    rows = ''.join('<li class="%s"><b>%s</b> %s</li>' % (level, {'warning': 'Check:', 'info': 'Note:'}[level], _escape(text))
+                   for level, text in checks)
+    return '<h2>Connection check</h2><ul class="checks">%s</ul>' % (rows or '<li>Nothing stands out.</li>')
+
+
+def page(graph, tables=(), tables_title='', drawing=None, legend=None, style='', checks=None):
     """The HTML document of ``graph``, with the data frames ``tables``
-    (``[(name, frame)]``) below it"""
-    body, width, height, root = svg(graph)
+    (``[(name, frame)]``) below it and the list ``checks`` above it.
+
+    A graph that is drawn elsewhere gives its ``drawing`` (as :func:`svg`),
+    its ``legend`` (``[(SVG of 34 x 26, caption)]``) and its ``style``. It
+    needs ``title``, ``note`` and ``items`` like :class:`Graph`."""
+    body, width, height, root = drawing or svg(graph)
+    if legend is None:
+        legend_list = _legend(graph)
+    else:
+        legend_list = '<ul class="legend" aria-label="Legend">%s</ul>' % ''.join(
+            '<li><svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">%s</svg>%s</li>'
+            % (sign, _escape(caption)) for sign, caption in legend)
     details = [[item.title, [[heading, [[str(name), str(value)] for name, value in rows]]
                              for heading, rows in item.details if rows]] for item in graph.items.values()]
     extra = ''
     if tables:
         extra = '<details><summary>%s</summary>%s</details>' % (
             _escape(tables_title), ''.join(data_table(name, frame) for name, frame in tables))
-    drawing = ('<div class="tools"><button type="button" data-zoom="in" '
+    view = ('<div class="tools"><button type="button" data-zoom="in" '
                'aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button>'
                '<button type="button" data-zoom="fit">Show all</button></div><div class="view"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" data-size="%d %d" data-root="%d" '
                'role="group" aria-label="%s">%s</svg></div>'
                % (width, height, width, height, root, _escape(graph.title), body))
     if not graph.items:
-        drawing = '<p>There is nothing to show in this graph.</p>'
+        view = '<p>There is nothing to show in this graph.</p>'
     return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width"><title>%s</title><style>%s</style></head><body><h1>%s</h1><p>%s</p>%s%s'
             '<div class="tip" role="status" hidden></div>%s<script type="application/json" id="details">%s</script>%s'
-            '</body></html>\n' % (_escape(graph.title), STYLE, _escape(graph.title), _escape(graph.note), _legend(graph),
-                                  drawing, extra, _script_json(details),
+            '</body></html>\n' % (_escape(graph.title), STYLE + style, _escape(graph.title), _escape(graph.note),
+                                  ('' if checks is None else _checks(checks)) + legend_list,
+                                  view, extra, _script_json(details),
                                   '<script>%s</script>' % SCRIPT if graph.items else ''))

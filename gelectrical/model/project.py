@@ -911,10 +911,6 @@ class ProjectModel:
         from ..reports import export
         export.export_earth_network(self, filename, call_at_exit)
 
-    def export_element_graph(self, filename, call_at_exit=None):
-        from ..reports import export
-        export.export_element_graph(self, filename, call_at_exit)
-        
     def export_json(self, filename, call_at_exit=None):
         from ..reports import export
         export.export_json(self, filename, call_at_exit)

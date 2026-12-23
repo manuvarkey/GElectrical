@@ -21,9 +21,8 @@
 #
 #
 
-import logging, json, copy
+import logging, copy
 import numpy as np
-from html import escape
 
 # local files import
 from ..core import constants
@@ -31,20 +30,6 @@ from .topology import NetworkTopology
 
 # Get logger object
 log = logging.getLogger(__name__)
-
-
-class Raw(object):
-    def __init__(self, html):
-        self.html = html
-
-class Tag(object):
-    def __init__(self, name):
-        self.name = name
-
-    def __call__(self, *args, **kwargs):
-        attr = ' ' + ' '.join('%s="%s"' % (k, escape(v)) for k, v in kwargs.items())
-        contents = ''.join(a.html if isinstance(a, Raw) else escape(str(a)) for a in args)
-        return Raw('<%s%s>%s</%s>' % (self.name, attr.rstrip(), contents, self.name))
 
 
 def add_element_edge(graph, u, v, ekey, code, ref):
@@ -395,31 +380,6 @@ class NetworkModel:
                 results.append((gnodes[1], ekey, '_mv'))
                 results.append((gnodes[2], ekey, '_lv'))
         return results
-
-    # Export results routines
-
-    def export_element_graph_html(self, filename):
-        HTML, HEAD, STYLE, BODY, DIV = Tag('html'), Tag('head'), Tag('style'), Tag('body'), Tag('div')
-        TABLE, TR, TH, TD, SCRIPT = Tag('table'), Tag('tr'), Tag('th'), Tag('td'), Tag('script')
-        H2 = Tag('h2')
-        # Style and headers
-        style = 'tr:first {background:#e1e1e1;} th,td {text-align:center; border:1px solid #e1e1e1;}'
-        nodes = [{'id': int(x), 'label': str(x)} for x in self.graph.nodes]
-        edges = [{'from':  int(x), 'to':  int(y), 'label': d['ref']} for (x,y,d) in self.graph.edges(data=True)]
-        nodes_json = json.dumps(nodes)
-        edges_json = json.dumps(edges)
-        script = "var data = {nodes: new vis.DataSet(%s), edges: new vis.DataSet(%s)};" % (nodes_json, edges_json)
-        script += "var container = document.getElementById('net');"
-        script += "var network = new vis.Network(container, data);"
-        script += "network.setOptions({interaction: {zoomView: true}});"
-        page = HTML(
-            HEAD(STYLE(style)),
-            BODY(DIV(id='net', style="border:1px solid #f1f1f1;max-width:90%")),
-            SCRIPT(src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.18.1/vis.min.js"),
-            SCRIPT(Raw(script))
-            )
-        with open(filename, 'w', encoding='utf-8') as fp:
-            fp.write(page.html)
 
     # Private functions
 
