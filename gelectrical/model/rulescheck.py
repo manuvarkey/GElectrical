@@ -378,7 +378,7 @@ ELECTRICAL_RULES = (
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a'),
     # P-03: breaking capacity against the largest fault on the load side
-    Rule('P-03', 'Breaker short circuit current < Fault level', _IEC_43 + '434.5.1',
+    Rule('P-03', 'Device breaking capacity > Maximum fault current', _IEC_43 + '434.5.1',
          constants.PROTECTION_ELEMENT_CODES,
          inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
                  'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')},

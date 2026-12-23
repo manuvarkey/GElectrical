@@ -55,8 +55,8 @@ TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three 
                   ' maximum case.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01
 # and P-02 compare with the disconnection time limit
-TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the lowest earth fault in this circuit '
-                     '(Ik min), compared with the disconnection time limit.')
+TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the lowest fault current in this '
+                     'circuit (Ik min), compared with the disconnection time limit.')
 TOOLTIP_DISC_TIME_FROM = 'Which fault current and which protective device give the disconnection time.'
 TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
                   ' protection device: line to line or line to earth, whichever can occur with the earthing,'
