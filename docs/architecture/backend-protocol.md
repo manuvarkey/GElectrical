@@ -200,6 +200,7 @@ Generated from the service registry
 | `analysis.cancel` | session | `job` | Cancel a job (between stages) |
 | `analysis.clear` | session | - | Clear stored results (not a document change; nothing to undo) |
 | `analysis.job` | session | `job` | State of a job (with its result once finished) |
+| `analysis.overlay` | query | - | Results that can be shown over the drawing (ADR 0067), each with the limit it is judged by. |
 | `analysis.results` | query | `uids?`, `nodes?` | Result fields per element uid, node overlay, diagnostics and rules messages |
 | `analysis.rules_check` | session | - | Run the electrical rules check on the stored results (job) |
 | `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods, the dialog notes and the default export folder (the project file's folder) |
@@ -241,8 +242,9 @@ Generated from the service registry
 | `earthnetworks.set` | command | `networks`, `links?`, `preview?`, `if_revision?` | Replace the earth network list and, if given, the earth link list. Element connections to a network that is left out are cleared (set to none), and so are links to it. |
 | `export.chart_pdf` | session | `path`, `svg` | Write a graph view to a vector PDF (job). ``svg`` is the SVG document of the graph as drawn by the desktop app (light theme, full range); its size is the page size |
 | `export.drawing_pdf` | session | `path`, `with_results?` | Export all sheets to a vector PDF (job) |
+| `export.earth_html` | session | `path` | Export the graph of the earth network (protective conductors, neutral points, earth networks and their impedances) as HTML (job) |
 | `export.element_graph` | session | `path` | Export the element graph HTML (job) |
-| `export.network_html` | session | `path` | Export the pandapower HTML report (job) |
+| `export.network_html` | session | `path` | Export the graph of the pandapower network with its tables as HTML (job) |
 | `export.network_json` | session | `path` | Export the pandapower network to JSON (job) |
 | `export.print_pdf` | session | `with_results?` | Drawing PDF for printing (F02 Changed: print through the system PDF viewer). Writes ``<temp>/gelectrical-print/<project>.pdf`` (job); the result ``path`` is opened by the shell |
 | `export.report` | session | `folder` | Export the project report (report.html, report.css, report.pdf) to a folder (job) |

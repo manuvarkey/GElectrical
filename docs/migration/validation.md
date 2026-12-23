@@ -4100,3 +4100,53 @@ and two backlog items were fixed.
   tests 76 passed. 0 failed.
 - No protocol, file format or frontend code change. Not run: frontend checks,
   sidecar build, the desktop app by hand.
+
+## 2026-12-23 — Network graphs, results overlay, click to drop, neutral as PEN (branch `claude/network-export-ui-improvements-29b8be`)
+
+[ADR 0067](../decisions/0067-network-graphs-results-overlay-and-drawing-modes.md),
+backlog C79.
+
+- Results: no result, node value or rule of an existing project moved. The new
+  input *CPE Conductor* of the generic line and bus trunking changes the
+  structure of `sample__sample` and `cov_radial_lv`
+  ([pending update](regression-baseline.md#61-pending-baseline-update-current),
+  waits for the owner's approval; `tests/baseline/` is untouched).
+- `tests/engine` 1110 passed, 1 skipped, 24 xfailed. The other tests 74
+  passed, 2 failed (`test_baseline.py`: the two projects above).
+  `tests/services`: 2 failed, the report text of the same two projects (the
+  row *CPE Conductor*); all others passed or were skipped (`test_mcp.py` after
+  the export description was shortened to stay in its size budget).
+- `npm run check` and `npm run build-storybook` passed.
+- e2e on Windows: all workflows pass except three that fail in the same way on
+  `master`: the two label width tests of `labels.spec.ts` and the font reset in
+  `properties.spec.ts`. New: `results-overlay.spec.ts`; the move test checks
+  that releasing the button does not drop the element.
+- Seen in the browser: overlay and mode panel, light and dark theme; both
+  graphs of four projects.
+- The analysis of `cov_trafo3w` and `cov_impedance` still stops in the line to
+  earth fault run of pandapower, as recorded in the baseline.
+
+Two faults found on the way, both also on `master`, fixed here:
+
+- `python -m modern.backend` without `--no-log-file` stopped at the start on an
+  import order (`dto.py`). A protocol test starts it that way now.
+- Another sheet chosen while an edit was still loading could leave the drawing
+  on *Loading…* (`useWorkspace.ts`). The cross reference e2e test failed on it
+  4 of 4 times on `master` and passes 4 of 4 times now.
+
+Not run: sidecar build, `cargo check`, the desktop app by hand.
+
+### Neutral and earth return data of the line library (ADR 0067 D6)
+
+- `line.csv`: zero sequence values of 3 NAYY cables, 4 overhead lines of 0.4 kV
+  (now 8 items, 3 wire and 4 wire) and 24 of 10 to 110 kV. R, X, C and Imax are
+  unchanged, and so are the other 74 items.
+- Stored R compared with the wires of a single conductor (EN 50182), X and C
+  with the spacing they need: single conductors up to 110 kV, bundles in X at
+  220 and 380 kV (backlog C86).
+- Fault loops of the LV items read through `Line` agree with the table in the
+  ADR and with a separate calculation, for both CPE choices and for the return
+  conductor connected and not connected.
+- New rule E-30 (PEN without resistance), with a test. No sample or test project
+  uses these library items.
+- `tests/engine`: 1110 passed, 1 skipped, 24 xfailed, plus the E-30 test.

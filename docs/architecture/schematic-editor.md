@@ -192,10 +192,10 @@ Implemented on `feat/m10-schematic-editing`; decisions in
 
 | Part | Location | Notes |
 | --- | --- | --- |
-| Editor view | `modern/src/components/SchematicView.vue` | Backend scene plus transient state: tool, drag ghost, floating model, wire preview, port highlight, rubber band. Emits intents (`place`, `wire`, `move`, `delete`, `rotate`); publishes its viewport in `data-view` for automation |
-| Tools and snapping | `modern/src/schematic/tools.ts` | Tool state (`select`, `place` from the palette or the clipboard, `wire`), legacy zoom steps, display snapping with the engine's rules (first port in the 16-unit pick box, else grid point), drawing keys |
+| Editor view | `modern/src/components/SchematicView.vue` | Backend scene plus transient state: tool, ghost of a picked up element, floating model, wire preview, port highlight, rubber band. Emits intents (`place`, `wire`, `move`, `delete`, `rotate`); publishes its viewport in `data-view` for automation |
+| Tools and snapping | `modern/src/schematic/tools.ts` | Tool state (`select`, `place` from the palette or the clipboard, `wire`, `move`), legacy zoom steps, display snapping with the engine's rules (first port in the 16-unit pick box, else grid point), drawing keys |
 | Commands | `modern/src/composables/useEditor.ts` | One backend command per intent with `if_revision`; insert preview through `drawing.floating_scene`; palette catalogue and icons; clipboard; sheets; references; inspector edits; view memory per sheet |
-| Palette, sheets, inspector, dialogs | `modern/src/components/` | `PalettePanel` (B01, A14), `SheetList` (B18), `InspectorPanel` (B03, B19, element fields), `RenumberDialog` (B16), `LinkReferencesDialog` (B15), `ShortcutsDialog` (A16, `modern/src/shortcuts.ts`) |
+| Palette, sheets, inspector, dialogs | `modern/src/components/` | `PalettePanel` (B01, A14), `SheetList` (B18), `InspectorPanel` (B19, element fields), `ModePanel` (B03; mouse and keys of the mode, ADR 0067), `RenumberDialog` (B16), `LinkReferencesDialog` (B15), `ShortcutsDialog` (A16, `modern/src/shortcuts.ts`) |
 | Backend additions | `modern/backend/services/drawing.py`, `catalog.py` | Query `drawing.floating_scene`; `drawing.paste` `orientation`; insert-time fields update the symbol before anchoring; runtime method `catalog.icons` |
 | Workflows and replay | `modern/e2e/editing.spec.ts`, `tests/schematic/m10_scenario.json`, `tests/services/test_schematic_replay.py` | Every row through the shell; recorded commands replayed against the legacy engine |
 
@@ -204,7 +204,7 @@ Interaction (legacy `gtk/view/drawing.py` unless marked *changed*):
 | Input | Select tool | Placing | Wire |
 | --- | --- | --- | --- |
 | Left click | Port under the pointer: start a wire; element: select (Shift/Ctrl toggles; *changed:* topmost element only, assemblies by their frame); empty space: deselect, or with nothing selected start the two-click box | Place (Shift: place another) | Add the snapped point; on a port after the first point: finish |
-| Left drag | Element: move it by grid steps (*changed:* in place); empty space: box selection (*changed:* drag as well as two clicks) | – | – |
+| Left drag | Element: pick it up; it follows the pointer by grid steps, a click drops it (*changed:* in place, ADR 0067), Escape or right click puts it back; empty space: box selection (*changed:* drag as well as two clicks) | – | – |
 | Double or middle click | – | – | Finish |
 | Right click | Deselect | Cancel | Cancel |
 | Middle, right or Space+left drag | Pan | Pan | Pan |

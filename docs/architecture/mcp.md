@@ -85,7 +85,7 @@ JSON. Write tools are listed only in read-write access.
 | `history` | Undo / redo (one history shared with the desktop) |
 | `run_analysis` | Analysis with optional settings and rules check |
 | `run_rules_check` | Rules check on current results |
-| `export` | `report` (folder), `drawing_pdf`, `network_json`, `network_html`, `protection_settings` |
+| `export` | `report` (folder), `drawing_pdf`, `network_json`, `network_html`, `earth_html`, `protection_settings` |
 | `generate_schematic`, `run_design` | *Later* ([design services](design-services.md), M16) |
 
 Conventions:

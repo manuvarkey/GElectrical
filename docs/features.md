@@ -64,7 +64,7 @@ This module allows various analysis functions to be run for simulating the behav
   - This option selects the type of powerflow analysis to be run. These are described below.
 * - 7
   - Export results of simulation
-  - Export the simulation results to the selected folder. The exported files include pdf drawing, pdf report detailing the electrical network \& simulation results, pandapower html report, connectivity html graph and pandapower json network definition file.
+  - Export the simulation results to the selected folder. The exported files include pdf drawing, pdf report detailing the electrical network \& simulation results, graphs of the power network and of the earth network (web pages), connectivity html graph and pandapower json network definition file.
 * - 8
   - Export folder
   - Folder to which the results of the simulation are to be exported.
@@ -79,6 +79,21 @@ This is a regular power flow analysis but considering diversity factors specifie
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
 
+## Results on the drawing
+(results_overlay)=
+
+*Results* on the *Analysis* and *View* tabs shows one result of the last analysis on the drawing. Choose the result in the panel: voltage drop, loading, losses, short circuit levels, breaking capacity, selectivity, disconnection time, earth potential rise, fault voltage, overvoltage, or the results of the rules check.
+
+- Where the result has a limit, each value is shown as within the limit, above 80 % of the limit, or over the limit. The panel names the limit.
+- Where there is no limit, the values are shown in five steps from light to dark.
+- The list has the values that need attention first. Click one to find it on the drawing.
+- After a change to the project, run the analysis again to see the values.
+
+## Network graphs
+(network_graphs)=
+
+*Network graph* and *Earth graph* on the *Analysis* tab save the calculated network as a web page. The first shows the power network with its main values and the calculation tables. The second shows the earth network: the protective conductors, the neutral points and the earths, with their impedances. Point at an item to see its data.
+
 ## Earthing and earth fault current
 (earthing_fault_current)=
 
@@ -89,6 +104,8 @@ This is a time series power flow analysis with power flow solutions obtained for
 **Line to ground fault current at LV**: where the cables have a protective conductor back to the source (PE, PEN or armour, set by *CPE Conductor*), most of the fault current returns through it, and the earth electrodes on the way carry only a small part. Where a cable has no protective conductor (*CPE Conductor* *None*), the current returns through earth, through the electrode RA of the installation and the source electrode RB in series. With parallel cables, each cable is taken to have its own protective conductor. Meshed networks and parallel sources are calculated as they are, with the earth electrodes of all busbars of the LV network. At MV, 3 x RA of the nearest electrode is added to the zero sequence impedance of the downstream nodes.
 
 **Bus trunking protective conductor**: with its outside *Width W* and *Height H* (mm) entered, bus trunking gets the *Return conductor* choice of cables. Connected at both ends, the fault current returns on the protective conductor (enclosure, PE bar or both, as *Rpe* and *Xp-pe* give it) and partly through the ground, so the protective conductor's own voltage drop raises the earth of the boards it feeds. Not connected, or connected at one end only, the current returns through earth. With W or H at 0 (not known), the protective conductor counts as connected at both ends with no current through the ground, as before.
+
+**Neutral as protective conductor (TN-C)** (`Line`, `Bus Trunking`): set *CPE Conductor* to *Neutral (PEN)*. The earth fault current then returns through the neutral: R0n and X0n of a line, Rn and Xn of bus trunking. Rule E-21 checks that the system is TN-C. The least cross section of a PEN conductor is not checked for these two types, because the section of their neutral is not entered.
 
 **Line data** (`Line`): *Temperature of R values* is the conductor temperature at which R, R0n and R0g are given; catalogues usually give R at 90 °C for XLPE cables. Load flow uses the values as entered; short-circuit calculations convert them to 20 °C (IEC 60909-0). A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV cable laid in ground (from the library). Library items also set the conductor, insulation, temperatures and zero-sequence capacitance. Lines in files from earlier versions keep their values; a line that still holds an IS 7098-2 (A2XFY) library cable with the earlier, too low armour return is corrected when the file is opened.
 

@@ -121,9 +121,9 @@ Checks the scheme for violations of common wiring rules like loading limits, pro
 
 Components side-bar allows insertion of elements into drawing view. On selecting an element in components side-bar, the insertion mode is activated and a floating model is enabled which follows the cursor on the drawing view. This floating model can be added to the drawing view by clicking the `Left Mouse Button`. Multiple models may be added by pressing down `Shift` while clicking the `Left Mouse Button`. To cancel the insertion of the model, use the `Right Mouse Button`. The components side-bar also incorporates a search bar for filtering the list of available elements.
 
-During insertion of the element, the components side-bar is replaced by the insertion view. This view allows manipulation of the element being inserted. Selecting `Rotate` (`R`), rotates the floating model from vertical to horizontal or vice versa. Selecting `Cycle Port` (`C`) selects the point of attachment (relative to the cursor) of the floating model.
+During insertion, a panel over the drawing lists the mouse actions and keys that can be used. The same panel is shown while pasting and while moving an element. Selecting `Rotate` (`R`), rotates the floating model from vertical to horizontal or vice versa. Selecting `Cycle Port` (`C`) selects the point of attachment (relative to the cursor) of the floating model.
 
-Insertion may also display fields which can be modified to modify the behaviour of the floating modal for certain elements like `Bus Bar` or `Text Display Element`.
+The panel may also display fields which can be modified to change the floating model for certain elements like `Bus Bar` or `Text Display Element`.
 
 ## Drawing View
 (drawing_view)=
@@ -136,6 +136,8 @@ Insertion may also display fields which can be modified to modify the behaviour 
 Drawing view allows defining the electrical single line diagram for the project by addition and modification of schematic elements and defining connectivity between elements. The elements are added into the drawing view using the [components side-bar](components_side_bar). The properties of the inserted elements can be viewed in the [properties side-bar](properties_side_bar) by selecting the element in the drawing view. Selected elements can be deleted by pressing the `Delete` button or by selecting the function available in the [project toolbar](project_toolbar).
 
 The elements inserted in the drawing view can be selected using the `Left Mouse Button`. Pressing down `Shift` while selecting allows multiple elements to be selected. 
+
+To move an element, drag it with the `Left Mouse Button`. It follows the cursor after the button is released; click to drop it. Press `Escape` or the `Right Mouse Button` to leave it where it was.
 
 Box selection mode can be entered by clicking `Left Mouse Button` on a blank area of the drawing view. A box selection is shown which follows the mouse cursor. The selection can be finished by clicking `Left Mouse Button`. The elements in the area bounded by the box selection will become selected.
 

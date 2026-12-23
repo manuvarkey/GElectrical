@@ -253,7 +253,8 @@ earth. Electrodes joined through an impedance stay modelled by earth links.
 Bus trunking has only Rpe and Xp-pe, though its library already carries r_n
 and x_n. Add a choice of PE or Neutral (PEN) for the CPE. The *PEN* of the
 generic line is a symbol only: the calculation and E-21 ignore it. IEC LT
-cables and overhead lines already support PEN. Backlog C79.
+cables and overhead lines already support PEN. Backlog C79. Built with
+[ADR 0067](0067-network-graphs-results-overlay-and-drawing-modes.md) D1.
 
 ## What this replaces
 

@@ -78,6 +78,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md) | Fault duration tF and its basis with each permissible value; grid earth fault clearing time (3 s new, not given in stored grids); disconnection time of lines and loads; U1 on the LV nodes of the substation, not the transformer; result categories reviewed (*Ratings*) | Accepted (2026-12-21) |
 | [0065](0065-network-lookup-and-calculation-structure.md) | Structure of network lookups (`NetworkTopology`), fault currents and device duty, return path model as objects, migration registry, named rule inputs, analysis context, split of the earthing, HV fault voltage and selectivity modules; result-changing questions listed apart | Plan agreed 2026-12-21; stages 1 to 5, D1, D2 and D3 implemented |
 | [0066](0066-fault-places-and-grid-earthing.md) | Places of an earth fault (node, grid bus, open end of a return conductor) on one zone solve; grid return layer always on the grid neutral earth, no network copy; no value where a zone cannot be solved; transformer *LV return earth*; E-19 a warning | Accepted (2026-12-23) |
+| [0067](0067-network-graphs-results-overlay-and-drawing-modes.md) | Graphs of the power and earth networks; results overlay with limits; a drag picks up and a click drops; mode panel over the drawing; neutral as PEN on the generic line and bus trunking | Built (2026-12-23); baseline update pending |
 
 ## Template
 

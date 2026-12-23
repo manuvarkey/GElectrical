@@ -135,6 +135,10 @@ two-tone icon grammar, used as references only).
   until resolved; analysis progress in the status bar and bottom panel.
 - **Results overlays** on the schematic are toggleable layers (node voltages,
   fault levels, loading colours, rule violations) and never edit the document.
+  One overlay at a time; states have a sign as well as a colour (ADR 0067).
+- **Modes** (insert, paste, move) show their mouse actions and keys in a panel
+  over the drawing, one per line. A mode ends with a click, Escape or *Cancel*,
+  never by releasing a mouse button.
 - **AI changes** from MCP are highlighted and listed for review.
 
 ## 6. Accessibility
