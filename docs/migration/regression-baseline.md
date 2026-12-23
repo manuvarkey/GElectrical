@@ -125,13 +125,19 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No pending update. The last one, ADR 0065 D3 (*Not checked* for missing
+No pending update. The last one, the caption of rule P-03 in the *Passed* list
+of `rules.json` (48 files of 9 projects), from *Breaker short circuit current <
+Fault level* to *Device breaking capacity > Maximum fault current* (backlog C84),
+was approved by the owner and applied on 2026-12-23. No value, verdict or element
+list changed. In the other lists the wording tool had taken the caption in.
+
+The one before, ADR 0065 D3 (*Not checked* for missing
 data), approved by the owner on 2026-12-23, was applied on 2026-12-23
 (validation log, same date): `rules.json` only, `cov_advanced` P-02 X10
 (balanced runs) and `cov_multisheet` P-01 W13 moved from Failed to the new
 *Not checked* group. No value and no other file changed.
 
-The one before, ADR 0066 (places of an earth fault, grid
+Before that, ADR 0066 (places of an earth fault, grid
 earthing, transformer *LV return earth*, E-19 as a warning), approved by the
 owner on 2026-12-23, was applied on 2026-12-23 (validation log, same date):
 

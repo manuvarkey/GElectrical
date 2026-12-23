@@ -4054,3 +4054,49 @@ verdicts ([ADR 0065 D3 as built](../decisions/0065-network-lookup-and-calculatio
   phase (P-01 W13 Failed to Not checked). No other file was taken over.
 - After the update: `tests/test_baseline.py`, `test_baseline_wording.py` and
   `tests/services/test_analysis_baseline.py` 101 passed, 0 failed.
+
+## 2026-12-23 — Review after ADR 0065; C74 and C75 (branch `claude/refactoring-next-steps-9f0590`)
+
+The code of ADR 0065 was read against its findings and `AGENTS.md`
+([result](../decisions/0065-network-lookup-and-calculation-structure.md#review-after-the-stages)),
+and two backlog items were fixed.
+
+- C75: rule E-19 and the HV fault checks read the earth networks of the return
+  path model, with the project's default earthing system. Before, a source on
+  *Default* was always read as TN-S there. With default TT or IT, a transformer
+  on *Default* with separate RB and RE now gets the E-19 warning, as one set to
+  TT or IT already did.
+- C74: the let-through graph and the curve dialog derive the pre-arcing I²t of
+  a fuse at the grid frequency. In the test (100 A fuse, 60 Hz) 42 479 A²s
+  became 35 399 A²s, the value the selectivity check uses.
+- Tests written on the old code first: the two E-19 cases and the 60 Hz case
+  failed there as described. A service test checks that the curve dialog gets
+  the frequency of the project.
+- Element results, node results and rules check of the 21 projects before and
+  after, balanced power flow, at 50 and 60 Hz, with the stored default
+  earthing system, TT and IT (126 runs): no difference. In 30 of these the
+  analysis stops, as before (`cov_impedance`, `cov_trafo3w`, `cov_xward`,
+  `empty`, `islanded`).
+- Runs: `tests/engine` 1100 passed, 1 skipped (Linux only), 24 xfailed;
+  `tests/services` 290 passed, 16 skipped; `test_baseline.py` and the other
+  tests 76 passed. 0 failed; the baseline is untouched.
+
+### Wording of P-03 and earthing of new sources (C84, C85)
+
+- P-03 now reads *Device breaking capacity > Maximum fault current*; the
+  tooltip of *Disconnection time* says lowest fault current. Taken in with
+  `baseline-accept-wording`: 54 `rules.json` files, one caption line in each.
+- New sources (C85): 9 service tests written on the old code first, all failed
+  there. They check that each selected earth network is in its list, that no
+  unused network is made, the neutral earthing with default TN-S, TT and IT,
+  and one undo entry for an insert.
+- A new three-winding transformer has one common RE for both secondary
+  windings (owner, 2026-12-23); two tests, failing on the old code first.
+- Baseline update approved by the owner: the P-03 caption in the *Passed* list
+  of `rules.json` (48 files), which the wording tool does not take in. Before it,
+  the 18 baseline comparisons that failed differed in this caption only.
+- Final runs: `tests/engine` 1102 passed, 1 skipped (Linux only), 24 xfailed;
+  `tests/services` 299 passed, 16 skipped; `test_baseline.py` and the other
+  tests 76 passed. 0 failed.
+- No protocol, file format or frontend code change. Not run: frontend checks,
+  sidecar build, the desktop app by hand.

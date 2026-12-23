@@ -1,9 +1,11 @@
 # 0065. Structure of network lookups, earthing, protection checks, the return path model and migrations
 
-- Status: Plan and D1 to D5 agreed by the owner (2026-12-21). Stages 1, 1b, 2,
-  3 and 4 are implemented ([stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built),
-  [stage 3](#stage-3-as-built), [stage 4](#stage-4-as-built)), and so are D1 and
-  D2; the rest is proposed. D5 is carried out by
+- Status: Plan and D1 to D5 agreed by the owner (2026-12-21; D4: no change).
+  All stages are implemented ([stage 1](#stage-1-as-built), 1b,
+  [stage 2](#stage-2-as-built), [stage 3](#stage-3-as-built),
+  [stage 4](#stage-4-as-built), [stage 5](#stage-5-as-built)), and so are D1,
+  D2 and D3. What waits for a later need is listed in the
+  [consolidated plan](#consolidated-plan). D5 is carried out by
   [ADR 0066](0066-fault-places-and-grid-earthing.md) (built 2026-12-23, baseline update approved 2026-12-23): grid bus and
   open end as fault places, no value where a zone cannot be solved, and the
   zone-without-electrodes shortcut kept with its reason.
@@ -132,7 +134,7 @@ the same nodes in every case tried (all 16 projects and the ladders).
 **Test gap:** no project measured has a circuit with two protective devices
 feeding it in parallel. The baseline would not notice a change there.
 
-## Decision (proposed)
+## Decision
 
 ### Consolidated plan
 
@@ -379,7 +381,9 @@ cannot all be read is None as a whole, so a check that uses any part of it
 fails; a single value that cannot be read is None. An input that finds no
 element decides the rule at once, and the inputs after it are not read. The
 expressions are checked by the allow-list of `core/expressions.py`
-(ADR 0011), and *missing data means Failed* is kept until D3.
+(ADR 0011), and *missing data means Failed* was kept in this stage. D3 changed that the same
+day: such an input is now missing, and a check that reads it is *Not checked*
+([D3 as built](#d3-as-built)).
 
 **Voltage ratios.** No rule works out a voltage ratio any more, and `refer` is
 no longer a function of the rule expressions. The clearing device input reads
@@ -572,7 +576,7 @@ list), `LOADED` (needs the network nodes, today `finish_v0_to_v1`).
 `set_model` makes two calls: `migrate_stored(document, pages)` before
 loading and `finish_loaded(project, version)` after it.
 
-`earthnetworks.v1_networks` stays where it is: new elements use it too, so
+`earthnetworks.v1_networks` stays where it is: new elements used it too, so
 it is not only migration code.
 
 - **Gain:** order and versions readable in one table; five copies of the
@@ -946,6 +950,29 @@ ADR 0046 and ADR 0060.
 - **Only add a cache to the present methods.** It saves the time but leaves
   F1 to F4, which are the real cost.
 - **One large rewrite.** Rejected: a moved result could not be traced.
+
+## Review after the stages
+
+*Current, 2026-12-23.* The code was read against the findings F1 to F8 and
+`AGENTS.md`.
+
+| Finding | State |
+| --- | --- |
+| F1 same question in several places | Done: `NetworkTopology`, `refer`, `clearing_time`. The earth networks were still built a second time, by rule E-19 and the HV fault checks, and without the project's default system (C75); they now read the one of the return path model |
+| F2 two meanings of "the device above" | Done: named roles in `devices_above` |
+| F3 rule arguments by position, hidden errors | Done: `Rule`, *Not checked*, program errors reported |
+| F4 results through changeable attributes, import circle | Done: `AnalysisContext`; no import circle between the modules of `model/` |
+| F5 return path rebuilt for each question | Done: one `ReturnPathModel` for a run |
+| F6 migration chain | Waits for the next file format change |
+| F7 large functions | Open: `run_powerflow_timeseries` 745 lines, `run_powerflow` 397, `build_power_model` 242. `rules_check` (193 lines) holds the steps of the rule engine as inner functions |
+| F8 modules with several jobs | Done: the modules made from `earthing.py` and `selectivity.py` have 511 lines at most. The rule table `earthingrules.py` has 661 |
+
+C74 and C75 had one cause: a default value of an argument (`frequency_hz=50`,
+`default_system='TN-S'`) hid that a caller did not pass the project setting. These
+arguments no longer have a default in the functions that read device data
+(`device_sc_data`, `LetThrough`, `Selectivity`, the coordination graphs) or build
+the earth networks (`build_earth_model`, `analysis_earth_model`).
+`NetworkModel.earth_model` is removed.
 
 ## Consequences
 

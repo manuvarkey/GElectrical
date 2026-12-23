@@ -193,8 +193,8 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Rule
   - Description
 * - P-03
-  - Breaker short circuit current < Fault level
-  - Checks whether the short circuit current rating specified for breakers are less than the available fault current at the breaker downstream node.
+  - Device breaking capacity > Maximum fault current
+  - Checks that the breaking capacity of each breaker, fuse or contactor is above the largest fault current (three phase or line to earth) on its load side.
 * - P-04
   - Selectivity with upstream device
   - Checks the selectivity of each breaker or fuse with the nearest protection device above it. Fails when the trip curves overlap at 0.1 s or more. The selectivity limit Is is shown in the results; where it is below the largest fault after the device, the warning *Partial selectivity with upstream device* lists the device. Above the instantaneous trip of the upstream device, Is uses the let-through data of the curve files where they have it (ADR 0059).
