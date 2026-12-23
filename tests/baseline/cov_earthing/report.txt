@@ -53,6 +53,14 @@ Earthing systems
 Selectivity
 Analysis results
 1 - Network Node
+2 - Network Node
+3 - Network Node
+4 - Network Node
+5 - Network Node
+6 - Network Node
+7 - Network Node
+8 - Network Node
+9 - Network Node
 10 - Network Node
 11 - Network Node
 12 - Network Node
@@ -63,17 +71,9 @@ Analysis results
 17 - Network Node
 18 - Network Node
 19 - Network Node
-2 - Network Node
 20 - Network Node
 21 - Network Node
 22 - Network Node
-3 - Network Node
-4 - Network Node
-5 - Network Node
-6 - Network Node
-7 - Network Node
-8 - Network Node
-9 - Network Node
 B1 - Bus Bar
 B2 - Bus Bar
 B3 - Bus Bar
@@ -327,7 +327,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -388,7 +388,7 @@ G2 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -449,7 +449,7 @@ G3 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -495,7 +495,7 @@ G4 - Generator
 | 0.0031 Ohm
 | 10
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -544,7 +544,7 @@ G5 - Generator
 | 0.0031 Ohm
 | 10
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -572,10 +572,10 @@ Q1 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -606,7 +606,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -619,10 +619,10 @@ Q2 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -662,7 +662,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 17
 | Drawout type ?
-| False
+| No
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -675,10 +675,10 @@ Q3 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -709,7 +709,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -722,10 +722,10 @@ Q4 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -756,7 +756,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -769,10 +769,10 @@ Q5 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -805,7 +805,7 @@ Q5 - Circuit Breaker
 | Auto
 | 15
 | Drawout type ?
-| False
+| No
 Q6 - Circuit Breaker
 | Sl.No.
 | Description
@@ -818,10 +818,10 @@ Q6 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -852,7 +852,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
@@ -865,10 +865,10 @@ Q7 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -899,7 +899,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
@@ -912,10 +912,10 @@ Q8 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -946,7 +946,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 T1 - Transformer
 | Sl.No.
 | Description
@@ -1015,7 +1015,7 @@ T1 - Transformer
 | Damage curve
 |
 Through-fault category : Auto
-Frequent through faults : True
+Frequent through faults : Yes
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
@@ -1038,7 +1038,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 2.5 %
 | 26
 | OLTC provided ?
-| False
+| No
 |
 | Earthing
 |
@@ -1125,7 +1125,7 @@ T2 - Transformer
 | Damage curve
 |
 Through-fault category : Auto
-Frequent through faults : True
+Frequent through faults : Yes
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
@@ -1148,7 +1148,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 2.5 %
 | 26
 | OLTC provided ?
-| False
+| No
 |
 | Earthing
 |
@@ -1157,7 +1157,7 @@ Inrush current @ 0.01 s : 25 xIn
 | IT
 | 28
 | IMD provided (IT)
-| True
+| Yes
 | 29
 | IMD internal impedance (IT)
 | 0 Ohm
@@ -1166,7 +1166,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 1.0 uF
 | 31
 | Neutral distributed (IT)
-| False
+| No
 | 32
 | Neutral earthing
 | Isolated
@@ -1244,7 +1244,7 @@ T3 - Transformer
 | Damage curve
 |
 Through-fault category : Auto
-Frequent through faults : True
+Frequent through faults : Yes
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
@@ -1267,7 +1267,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 2.5 %
 | 26
 | OLTC provided ?
-| False
+| No
 |
 | Earthing
 |
@@ -1313,7 +1313,7 @@ W1 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1443,7 +1443,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1573,7 +1573,7 @@ W3 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1703,7 +1703,7 @@ W4 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1844,7 +1844,7 @@ W5 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1971,7 +1971,7 @@ W6 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -2098,7 +2098,7 @@ W7 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -2233,10 +2233,10 @@ X1 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2264,10 +2264,10 @@ X2 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2295,10 +2295,10 @@ X3 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2326,10 +2326,10 @@ X4 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2357,10 +2357,10 @@ X5 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2388,10 +2388,10 @@ X6 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -2437,7 +2437,7 @@ Lines
 | 0.030
 | 0.056
 | 1.00
-| True
+| Yes
 | 2.4
 | 0.00000
 | 0.03
@@ -2451,7 +2451,7 @@ Lines
 | 0.030
 | 0.018
 | 1.00
-| True
+| Yes
 | 7.4
 | 0.00000
 | 0.18
@@ -2465,7 +2465,7 @@ Lines
 | 0.030
 | 0.024
 | 1.00
-| True
+| Yes
 | 5.6
 | 0.00000
 | 0.11
@@ -2479,7 +2479,7 @@ Lines
 | 0.030
 | 0.031
 | 1.00
-| True
+| Yes
 | 4.3
 | 0.00000
 | 0.07
@@ -2493,7 +2493,7 @@ Lines
 | 0.030
 | 0.018
 | 1.00
-| True
+| Yes
 | 7.4
 | 0.00000
 | 0.18
@@ -2507,7 +2507,7 @@ Lines
 | 0.030
 | 0.018
 | 1.00
-| True
+| Yes
 | 7.4
 | 0.00000
 | 0.18
@@ -2521,8 +2521,8 @@ Lines
 | 0.030
 | 0.024
 | 1.00
-| True
-| nan
+| Yes
+| –
 | 0.00000
 | 0.00
 | LV Cable (IEC)
@@ -2540,6 +2540,7 @@ Lines
 | 0.00000
 |
 |
+– : the calculation gave no result.
 Loads
 | Sl.No.
 | Reference
@@ -2571,7 +2572,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 2
@@ -2582,7 +2583,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 3
@@ -2593,7 +2594,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 4
@@ -2604,7 +2605,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 5
@@ -2615,7 +2616,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 6
@@ -2626,7 +2627,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | Σ
@@ -2673,7 +2674,7 @@ Switches
 | 63.0
 | C Curve
 |
-| True
+| Yes
 | 2
 | Q2
 |
@@ -2684,7 +2685,7 @@ Switches
 | 16.0
 | C Curve
 | Instantaneous
-| True
+| Yes
 | 3
 | Q3
 |
@@ -2695,7 +2696,7 @@ Switches
 | 25.0
 | C Curve
 |
-| True
+| Yes
 | 4
 | Q4
 |
@@ -2706,7 +2707,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 5
 | Q5
 |
@@ -2717,7 +2718,7 @@ Switches
 | 40.0
 |
 | Instantaneous
-| True
+| Yes
 | 6
 | Q6
 |
@@ -2728,7 +2729,7 @@ Switches
 | 16.0
 | C Curve
 |
-| True
+| Yes
 | 7
 | Q7
 |
@@ -2739,7 +2740,7 @@ Switches
 | 16.0
 | C Curve
 |
-| True
+| Yes
 | 8
 | Q8
 |
@@ -2750,7 +2751,7 @@ Switches
 | 20.0
 | C Curve
 |
-| True
+| Yes
 Nodes
 | Node ID
 | Vn
@@ -2890,7 +2891,7 @@ Nodes
 | 0.00
 | 16
 | 0.415
-| nan
+| –
 | 24.58
 | 22.24
 | 57.18
@@ -2898,7 +2899,7 @@ Nodes
 | 0.00
 | 17
 | 0.415
-| nan
+| –
 | 1.78
 | 1.04
 | 2.57
@@ -2938,12 +2939,13 @@ Nodes
 | 21.45
 | 22
 | 0.415
-| nan
+| –
 | 24.58
 | 22.24
 | 57.18
 | 0.00
 | 0.00
+– : the calculation gave no result.
 Load Profiles
 Flat
 [img]
@@ -2954,31 +2956,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| True
+| Yes
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| True
+| Yes
 | 3
 | Power flow method
 | Power flow
 | 4
 | Unbalanced (three-phase) power flow
-| False
+| No
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| True
+| Yes
 | 6
 | Run line to ground short circuit calculation
-| True
+| Yes
 | 7
 | Display short circuit impedance values
-| False
+| No
 |
 | Simulation Parameters
 |
@@ -2995,18 +2997,68 @@ Analysis options
 | Fault reactance
 | 0 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
-| 2 | TN-C | T1 | - | -
-| 3 | TN-S | G2 | - | -
-| 4 | IT | T2 | Yes | 1
-| 5 | TN-S | G3 | - | -
-| 6 | TT | T3 | - | -
-| 7 | TN-S | G4, G5 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
+| 2
+| TN-C
+| T1
+| –
+| –
+| 3
+| TN-S
+| G2
+| –
+| –
+| 4
+| IT
+| T2
+| Yes
+| 1
+| 5
+| TN-S
+| G3
+| –
+| –
+| 6
+| TT
+| T3
+| –
+| –
+| 7
+| TN-S
+| G4, G5
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Selectivity
-| Sl.No. | Device | Upstream device | Ik max (kA) | Ik min (kA) | Prospective peak (kA) | Prospective I²t (A²s) | Is (kA) | Is from | Selectivity
-| 1 | Q2 | Q1 | 6.58 | 0.28 | 15.81 | 432,358 | 0.08 | Curves | Not selective
+| Sl.No.
+| Device
+| Upstream device
+| Ik max (kA)
+| Ik min (kA)
+| Prospective peak (kA)
+| Prospective I²t (A²s)
+| Is (kA)
+| Is from
+| Selectivity
+| 1
+| Q2
+| Q1
+| 6.58
+| 0.28
+| 15.81
+| 432,358
+| 0.08
+| Curves
+| Not selective
 Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s) are what the fault would let through with no limiting device; no let-through value used in the checks exceeds them.
 Analysis results
 1 - Network Node
@@ -3018,7 +3070,7 @@ Analysis results
 | 11.0 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3061,424 +3113,6 @@ Analysis results
 | 16
 | tF basis (UE permissible)
 | Earth fault at G1, 26.24 kA: no protective device upstream, maximum disconnection time
-10 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 11.0 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.24 kA
-| 5
-| Isc (sym, min)
-| 5.25 kA
-| 6
-| Isc (pk, max)
-| 64.8 kA
-| 7
-| Isc (L-L, min)
-| 4.55 kA
-| 8
-| L-G return path
-| Grid substation earth
-| 9
-| Isc (L-G, max)
-| 26.24 kA
-| 10
-| Isc (L-G, min)
-| 5.25 kA
-| 11
-| UE
-| 0.0 V
-| 12
-| IE
-| 26.243 kA
-| 13
-| r
-| 1.0
-| 14
-| UE permissible
-| 76.0 V
-| 15
-| tF (UE permissible)
-| 5 s
-| 16
-| tF basis (UE permissible)
-| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
-11 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| L-G return path
-| Return path model
-| 9
-| Isc (L-G, max)
-| 26.89 kA
-| 10
-| Isc (L-G, min)
-| 21.45 kA
-| 11
-| U1
-| 240.0 V
-| 12
-| U1/U2 permissible
-| 1440.0 V
-| 13
-| tF (U1/U2 permissible)
-| 5 s
-| 14
-| tF basis (U1/U2 permissible)
-| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
-12 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| L-G return path
-| Return path model
-| 9
-| Isc (L-G, max)
-| 26.89 kA
-| 10
-| Isc (L-G, min)
-| 21.45 kA
-| 11
-| U1
-| 240.0 V
-| 12
-| U1/U2 permissible
-| 1440.0 V
-| 13
-| tF (U1/U2 permissible)
-| 5 s
-| 14
-| tF basis (U1/U2 permissible)
-| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
-13 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0416 < -29.95 pu < deg
-| 3
-| ΔV
-| 0.12 %
-| 4
-| Isc (sym, max)
-| 1.12 kA
-| 5
-| Isc (sym, min)
-| 0.65 kA
-| 6
-| Isc (pk, max)
-| 1.62 kA
-| 7
-| Isc (L-L, min)
-| 0.57 kA
-| 8
-| L-G return path
-| No earth return path
-| 9
-| Isc (L-G, max)
-| 0.0 kA
-| 10
-| Isc (L-G, min)
-| 0.0 kA
-14 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| L-G return path
-| Return path model
-| 9
-| Isc (L-G, max)
-| 26.89 kA
-| 10
-| Isc (L-G, min)
-| 21.45 kA
-| 11
-| U1
-| 240.0 V
-| 12
-| U1/U2 permissible
-| 1440.0 V
-| 13
-| tF (U1/U2 permissible)
-| 5 s
-| 14
-| tF basis (U1/U2 permissible)
-| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
-15 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0416 < -29.95 pu < deg
-| 3
-| ΔV
-| 0.12 %
-| 4
-| Isc (sym, max)
-| 1.12 kA
-| 5
-| Isc (sym, min)
-| 0.65 kA
-| 6
-| Isc (pk, max)
-| 1.62 kA
-| 7
-| Isc (L-L, min)
-| 0.57 kA
-| 8
-| L-G return path
-| No earth return path
-| 9
-| Isc (L-G, max)
-| 0.0 kA
-| 10
-| Isc (L-G, min)
-| 0.0 kA
-16 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| nan < nan pu < deg
-| 3
-| ΔV
-| nan %
-| 4
-| Isc (sym, max)
-| 24.58 kA
-| 5
-| Isc (sym, min)
-| 22.24 kA
-| 6
-| Isc (pk, max)
-| 57.18 kA
-| 7
-| Isc (L-L, min)
-| 19.26 kA
-| 8
-| Isc (L-G, max)
-| 0.0 kA
-| 9
-| Isc (L-G, min)
-| 0.0 kA
-17 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| nan < nan pu < deg
-| 3
-| ΔV
-| nan %
-| 4
-| Isc (sym, max)
-| 1.78 kA
-| 5
-| Isc (sym, min)
-| 1.04 kA
-| 6
-| Isc (pk, max)
-| 2.57 kA
-| 7
-| Isc (L-L, min)
-| 0.9 kA
-| 8
-| Isc (L-G, max)
-| 0.0 kA
-| 9
-| Isc (L-G, min)
-| 0.0 kA
-18 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| Isc (L-G, max)
-| 26.89 kA
-| 9
-| Isc (L-G, min)
-| 21.45 kA
-| 10
-| U1
-| 240.0 V
-| 11
-| U1/U2 permissible
-| 1440.0 V
-| 12
-| tF (U1/U2 permissible)
-| 5 s
-| 13
-| tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
-19 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0426 < -29.99 pu < deg
-| 3
-| ΔV
-| 0.02 %
-| 4
-| Isc (sym, max)
-| 6.58 kA
-| 5
-| Isc (sym, min)
-| 3.96 kA
-| 6
-| Isc (pk, max)
-| 9.49 kA
-| 7
-| Isc (L-L, min)
-| 3.43 kA
-| 8
-| Isc (L-G, max)
-| 3.47 kA
-| 9
-| Isc (L-G, min)
-| 2.05 kA
-| 10
-| Uf
-| 0.0 V
-| 11
-| UTp
-| 76.0 V
-| 12
-| tF (UTp)
-| 5 s
-| 13
-| tF basis (UTp)
-| No HV earth fault found: maximum disconnection time
-| 14
-| U2
-| 240.0 V
-| 15
-| U1/U2 permissible
-| 1440.0 V
-| 16
-| tF (U1/U2 permissible)
-| 5 s
-| 17
-| tF basis (U1/U2 permissible)
-| No HV earth fault found: maximum disconnection time
 2 - Network Node
 | Sl.No.
 | Description
@@ -3488,7 +3122,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3522,135 +3156,6 @@ Analysis results
 | 13
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
-20 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| L-G return path
-| Isolated neutral
-| 9
-| Isc (L-G, max)
-| 0.0 kA
-| 10
-| Isc (L-G, min)
-| 0.0 kA
-| 11
-| Isc (IT 2nd fault, min)
-| 18.58 kA
-| 12
-| IT exposed parts
-| Interconnected
-| 13
-| U1
-| 415.0 V
-| 14
-| U1/U2 permissible
-| 1615.0 V
-| 15
-| tF (U1/U2 permissible)
-| 5 s
-| 16
-| tF basis (U1/U2 permissible)
-| Earth fault at T2, 26.24 kA: no protective device upstream, maximum disconnection time
-21 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0428 < -30.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 26.5 kA
-| 5
-| Isc (sym, min)
-| 20.27 kA
-| 6
-| Isc (pk, max)
-| 60.99 kA
-| 7
-| Isc (L-L, min)
-| 17.55 kA
-| 8
-| L-G return path
-| Return path model
-| 9
-| Isc (L-G, max)
-| 26.89 kA
-| 10
-| Isc (L-G, min)
-| 21.45 kA
-| 11
-| U1
-| 240.0 V
-| 12
-| U1/U2 permissible
-| 1440.0 V
-| 13
-| tF (U1/U2 permissible)
-| 5 s
-| 14
-| tF basis (U1/U2 permissible)
-| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
-22 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| nan < nan pu < deg
-| 3
-| ΔV
-| nan %
-| 4
-| Isc (sym, max)
-| 24.58 kA
-| 5
-| Isc (sym, min)
-| 22.24 kA
-| 6
-| Isc (pk, max)
-| 57.18 kA
-| 7
-| Isc (L-L, min)
-| 19.26 kA
-| 8
-| Isc (L-G, max)
-| 0.0 kA
-| 9
-| Isc (L-G, min)
-| 0.0 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -3660,7 +3165,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0426 < -29.99 pu < deg
+| 1.0426 pu ∠ -29.99°
 | 3
 | ΔV
 | 0.02 %
@@ -3691,7 +3196,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0414 < -29.95 pu < deg
+| 1.0414 pu ∠ -29.95°
 | 3
 | ΔV
 | 0.14 %
@@ -3722,7 +3227,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3765,7 +3270,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.042 < -29.97 pu < deg
+| 1.042 pu ∠ -29.97°
 | 3
 | ΔV
 | 0.08 %
@@ -3796,7 +3301,7 @@ Analysis results
 | 11.0 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3848,7 +3353,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3900,7 +3405,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0423 < -29.98 pu < deg
+| 1.0423 pu ∠ -29.98°
 | 3
 | ΔV
 | 0.05 %
@@ -3931,6 +3436,556 @@ Analysis results
 | 12
 | IT exposed parts
 | Interconnected
+10 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 11.0 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.24 kA
+| 5
+| Isc (sym, min)
+| 5.25 kA
+| 6
+| Isc (pk, max)
+| 64.8 kA
+| 7
+| Isc (L-L, min)
+| 4.55 kA
+| 8
+| L-G return path
+| Grid substation earth
+| 9
+| Isc (L-G, max)
+| 26.24 kA
+| 10
+| Isc (L-G, min)
+| 5.25 kA
+| 11
+| UE
+| 0.0 V
+| 12
+| IE
+| 26.243 kA
+| 13
+| r
+| 1.0
+| 14
+| UE permissible
+| 76.0 V
+| 15
+| tF (UE permissible)
+| 5 s
+| 16
+| tF basis (UE permissible)
+| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
+11 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| L-G return path
+| Return path model
+| 9
+| Isc (L-G, max)
+| 26.89 kA
+| 10
+| Isc (L-G, min)
+| 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
+12 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| L-G return path
+| Return path model
+| 9
+| Isc (L-G, max)
+| 26.89 kA
+| 10
+| Isc (L-G, min)
+| 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
+13 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0416 pu ∠ -29.95°
+| 3
+| ΔV
+| 0.12 %
+| 4
+| Isc (sym, max)
+| 1.12 kA
+| 5
+| Isc (sym, min)
+| 0.65 kA
+| 6
+| Isc (pk, max)
+| 1.62 kA
+| 7
+| Isc (L-L, min)
+| 0.57 kA
+| 8
+| L-G return path
+| No earth return path
+| 9
+| Isc (L-G, max)
+| 0.0 kA
+| 10
+| Isc (L-G, min)
+| 0.0 kA
+14 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| L-G return path
+| Return path model
+| 9
+| Isc (L-G, max)
+| 26.89 kA
+| 10
+| Isc (L-G, min)
+| 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
+15 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0416 pu ∠ -29.95°
+| 3
+| ΔV
+| 0.12 %
+| 4
+| Isc (sym, max)
+| 1.12 kA
+| 5
+| Isc (sym, min)
+| 0.65 kA
+| 6
+| Isc (pk, max)
+| 1.62 kA
+| 7
+| Isc (L-L, min)
+| 0.57 kA
+| 8
+| L-G return path
+| No earth return path
+| 9
+| Isc (L-G, max)
+| 0.0 kA
+| 10
+| Isc (L-G, min)
+| 0.0 kA
+16 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| –
+| 3
+| ΔV
+| –
+| 4
+| Isc (sym, max)
+| 24.58 kA
+| 5
+| Isc (sym, min)
+| 22.24 kA
+| 6
+| Isc (pk, max)
+| 57.18 kA
+| 7
+| Isc (L-L, min)
+| 19.26 kA
+| 8
+| Isc (L-G, max)
+| 0.0 kA
+| 9
+| Isc (L-G, min)
+| 0.0 kA
+– : the calculation gave no result.
+17 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| –
+| 3
+| ΔV
+| –
+| 4
+| Isc (sym, max)
+| 1.78 kA
+| 5
+| Isc (sym, min)
+| 1.04 kA
+| 6
+| Isc (pk, max)
+| 2.57 kA
+| 7
+| Isc (L-L, min)
+| 0.9 kA
+| 8
+| Isc (L-G, max)
+| 0.0 kA
+| 9
+| Isc (L-G, min)
+| 0.0 kA
+– : the calculation gave no result.
+18 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| Isc (L-G, max)
+| 26.89 kA
+| 9
+| Isc (L-G, min)
+| 21.45 kA
+| 10
+| U1
+| 240.0 V
+| 11
+| U1/U2 permissible
+| 1440.0 V
+| 12
+| tF (U1/U2 permissible)
+| 5 s
+| 13
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
+19 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0426 pu ∠ -29.99°
+| 3
+| ΔV
+| 0.02 %
+| 4
+| Isc (sym, max)
+| 6.58 kA
+| 5
+| Isc (sym, min)
+| 3.96 kA
+| 6
+| Isc (pk, max)
+| 9.49 kA
+| 7
+| Isc (L-L, min)
+| 3.43 kA
+| 8
+| Isc (L-G, max)
+| 3.47 kA
+| 9
+| Isc (L-G, min)
+| 2.05 kA
+| 10
+| Uf
+| 0.0 V
+| 11
+| UTp
+| 76.0 V
+| 12
+| tF (UTp)
+| 5 s
+| 13
+| tF basis (UTp)
+| No HV earth fault found: maximum disconnection time
+| 14
+| U2
+| 240.0 V
+| 15
+| U1/U2 permissible
+| 1440.0 V
+| 16
+| tF (U1/U2 permissible)
+| 5 s
+| 17
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
+20 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| L-G return path
+| Isolated neutral
+| 9
+| Isc (L-G, max)
+| 0.0 kA
+| 10
+| Isc (L-G, min)
+| 0.0 kA
+| 11
+| Isc (IT 2nd fault, min)
+| 18.58 kA
+| 12
+| IT exposed parts
+| Interconnected
+| 13
+| U1
+| 415.0 V
+| 14
+| U1/U2 permissible
+| 1615.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| Earth fault at T2, 26.24 kA: no protective device upstream, maximum disconnection time
+21 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0428 pu ∠ -30.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 26.5 kA
+| 5
+| Isc (sym, min)
+| 20.27 kA
+| 6
+| Isc (pk, max)
+| 60.99 kA
+| 7
+| Isc (L-L, min)
+| 17.55 kA
+| 8
+| L-G return path
+| Return path model
+| 9
+| Isc (L-G, max)
+| 26.89 kA
+| 10
+| Isc (L-G, min)
+| 21.45 kA
+| 11
+| U1
+| 240.0 V
+| 12
+| U1/U2 permissible
+| 1440.0 V
+| 13
+| tF (U1/U2 permissible)
+| 5 s
+| 14
+| tF basis (U1/U2 permissible)
+| Earth fault at T3, 26.24 kA: no protective device upstream, maximum disconnection time
+22 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| –
+| 3
+| ΔV
+| –
+| 4
+| Isc (sym, max)
+| 24.58 kA
+| 5
+| Isc (sym, min)
+| 22.24 kA
+| 6
+| Isc (pk, max)
+| 57.18 kA
+| 7
+| Isc (L-L, min)
+| 19.26 kA
+| 8
+| Isc (L-G, max)
+| 0.0 kA
+| 9
+| Isc (L-G, min)
+| 0.0 kA
+– : the calculation gave no result.
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -3940,7 +3995,7 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -3986,7 +4041,7 @@ B2 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0426 < -29.99 pu < deg
+| 1.0426 pu ∠ -29.99°
 | 3
 | ΔV
 | 0.02 %
@@ -4044,7 +4099,7 @@ B3 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -4108,7 +4163,7 @@ B4 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0428 < -30.0 pu < deg
+| 1.0428 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -4157,10 +4212,10 @@ B5 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| nan < nan pu < deg
+| –
 | 3
 | ΔV
-| nan %
+| –
 | 4
 | Isc (sym, max)
 | 24.58 kA
@@ -4182,6 +4237,7 @@ B5 - Bus Bar
 | 10
 | Earthing system
 | TN-S (from G4)
+– : the calculation gave no result.
 G1 - External Grid
 | Sl.No.
 | Description
@@ -4738,7 +4794,7 @@ W7 - LV Cable (IEC)
 | 0
 | 4
 | % Loading
-| nan %
+| –
 | 5
 | P loss
 | 0.0 MW
@@ -4747,7 +4803,7 @@ W7 - LV Cable (IEC)
 | 0 %
 | 7
 | ΔV
-| nan %
+| –
 | 8
 | Vn
 | 0.415 kV
@@ -4763,6 +4819,7 @@ W7 - LV Cable (IEC)
 | 12
 | Disconnection time from
 | Ik min 0.003 kA: below the curve of Q8, not disconnected
+– : the calculation gave no result.
 X1 - Load 3ph
 | Sl.No.
 | Description

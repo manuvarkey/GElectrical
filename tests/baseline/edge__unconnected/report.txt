@@ -115,7 +115,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -155,7 +155,7 @@ W1 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -285,7 +285,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -409,10 +409,10 @@ X1 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -440,10 +440,10 @@ X2 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -489,7 +489,7 @@ Lines
 | 0.020
 | 0.073
 | 1.00
-| True
+| Yes
 | 9.5
 | 0.00000
 | 0.06
@@ -503,7 +503,7 @@ Lines
 | 0.020
 | 0.073
 | 1.00
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -553,7 +553,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 2
@@ -564,7 +564,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | Σ
@@ -613,12 +613,12 @@ Nodes
 | 3.86
 | 3
 | 0.415
-| nan
-| nan
-| nan
-| nan
-| nan
-| nan
+| –
+| –
+| –
+| –
+| –
+| –
 | 4
 | 0.415
 | 0.00
@@ -627,6 +627,7 @@ Nodes
 | 34.35
 | 13.91
 | 6.96
+– : the calculation gave no result.
 Load Profiles
 Flat
 [img]
@@ -637,31 +638,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| True
+| Yes
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| False
+| No
 | 3
 | Power flow method
 | Power flow
 | 4
 | Unbalanced (three-phase) power flow
-| False
+| No
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| False
+| No
 | 6
 | Run line to ground short circuit calculation
-| False
+| No
 | 7
 | Display short circuit impedance values
-| False
+| No
 |
 | Simulation Parameters
 |
@@ -678,8 +679,16 @@ Analysis options
 | Fault reactance
 | 0 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
@@ -691,7 +700,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9996 < 0.02 pu < deg
+| 0.9996 pu ∠ 0.02°
 | 3
 | ΔV
 | 0.04 %
@@ -722,7 +731,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -753,28 +762,29 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| nan < nan pu < deg
+| –
 | 3
 | ΔV
-| nan %
+| –
 | 4
 | Isc (sym, max)
-| nan kA
+| –
 | 5
 | Isc (sym, min)
-| nan kA
+| –
 | 6
 | Isc (pk, max)
-| nan kA
+| –
 | 7
 | Isc (L-L, min)
-| nan kA
+| –
 | 8
 | Isc (L-G, max)
-| nan kA
+| –
 | 9
 | Isc (L-G, min)
-| nan kA
+| –
+– : the calculation gave no result.
 4 - Network Node
 | Sl.No.
 | Description
@@ -784,7 +794,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -818,7 +828,7 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %

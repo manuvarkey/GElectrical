@@ -224,7 +224,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -305,7 +305,7 @@ T1 - Transformer
 | Damage curve
 |
 Through-fault category : Auto
-Frequent through faults : True
+Frequent through faults : Yes
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
@@ -328,7 +328,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 2.5 %
 | 26
 | OLTC provided ?
-| False
+| No
 |
 | Earthing
 |
@@ -371,7 +371,7 @@ W1 - Line (Custom Geometry)
 | Aluminium
 | 7
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -476,7 +476,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 9
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -619,7 +619,7 @@ W3 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -774,7 +774,7 @@ Lines
 | 1.000
 | 0.360
 | 1.00
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -788,7 +788,7 @@ Lines
 | 0.010
 | 0.282
 | 0.76
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -802,7 +802,7 @@ Lines
 | 0.100
 | 0.214
 | 0.76
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -886,31 +886,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| False
+| No
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| False
+| No
 | 3
 | Power flow method
 | Power flow
 | 4
 | Unbalanced (three-phase) power flow
-| False
+| No
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| True
+| Yes
 | 6
 | Run line to ground short circuit calculation
-| False
+| No
 | 7
 | Display short circuit impedance values
-| False
+| No
 |
 | Simulation Parameters
 |
@@ -927,9 +927,21 @@ Analysis options
 | Fault reactance
 | 0 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
-| 2 | TN-S | T1 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
+| 2
+| TN-S
+| T1
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
@@ -941,7 +953,7 @@ Analysis results
 | 11.0 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -996,7 +1008,7 @@ Analysis results
 | 11.0 kV
 | 2
 | V
-| 1.0 < -0.0 pu < deg
+| 1.0 pu ∠ -0.0°
 | 3
 | ΔV
 | -0.0 %
@@ -1051,7 +1063,7 @@ Analysis results
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1097,7 +1109,7 @@ Analysis results
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1155,7 +1167,7 @@ Analysis results
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1213,7 +1225,7 @@ B1 - Bus Bar
 | 11.0 kV
 | 2
 | V
-| 1.0 < -0.0 pu < deg
+| 1.0 pu ∠ -0.0°
 | 3
 | ΔV
 | -0.0 %
@@ -1271,7 +1283,7 @@ B2 - Bus Bar
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1320,7 +1332,7 @@ B3 - Bus Bar
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1381,7 +1393,7 @@ B4 - Bus Bar
 | 0.433 kV
 | 2
 | V
-| 1.0 < -30.0 pu < deg
+| 1.0 pu ∠ -30.0°
 | 3
 | ΔV
 | 0.0 %

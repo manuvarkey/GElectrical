@@ -24,11 +24,11 @@ W1 - LV Cable (IEC)
 W2 - LV Cable (IEC)
 W7 - LV Cable (IEC)
 X1 - Load 3ph
-X10 - Load 3ph
 X2 - Load 1ph
 X5 - Ward Equivalent
 X6 - Load 3ph
 X7 - Load 3ph Asymmetric
+X10 - Load 3ph
 Z3 - Shunt
 Bill of quantities
 Lines
@@ -42,12 +42,6 @@ Analysis options
 Earthing systems
 Analysis results
 1 - Network Node
-10 - Network Node
-11 - Network Node
-12 - Network Node
-13 - Network Node
-14 - Network Node
-15 - Network Node
 2 - Network Node
 3 - Network Node
 4 - Network Node
@@ -56,6 +50,12 @@ Analysis results
 7 - Network Node
 8 - Network Node
 9 - Network Node
+10 - Network Node
+11 - Network Node
+12 - Network Node
+13 - Network Node
+14 - Network Node
+15 - Network Node
 B1 - Bus Bar
 C4 - Shunt Capacitor
 G1 - External Grid
@@ -74,11 +74,11 @@ W1 - LV Cable (IEC)
 W2 - LV Cable (IEC)
 W7 - LV Cable (IEC)
 X1 - Load 3ph
-X10 - Load 3ph
 X2 - Load 1ph
 X5 - Ward Equivalent
 X6 - Load 3ph
 X7 - Load 3ph Asymmetric
+X10 - Load 3ph
 Z3 - Shunt
 Elements
 B1 - Bus Bar
@@ -136,7 +136,7 @@ C4 - Shunt Capacitor
 | 0.415 kV
 | 6
 | In Service ?
-| True
+| Yes
 G1 - External Grid
 | Sl.No.
 | Description
@@ -185,7 +185,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -250,13 +250,13 @@ K9 - Contactor
 | 16 A
 | 7
 | Closed ?
-| True
+| Yes
 | 8
 | Custom ?
-| False
+| No
 | 9
 | Trip unit ?
-| False
+| No
 M9 - Motor 3ph
 | Sl.No.
 | Description
@@ -275,7 +275,7 @@ M9 - Motor 3ph
 | 1
 | 5
 | In Service ?
-| True
+| Yes
 | 6
 | Load Profile
 | Flat
@@ -314,10 +314,10 @@ Q1 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -348,7 +348,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q2 - Fuse
 | Sl.No.
 | Description
@@ -361,10 +361,10 @@ Q2 - Fuse
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV fuses
@@ -394,7 +394,7 @@ Q2 - Fuse
 | Auto
 | 14
 | Switch Disconnector ?
-| True
+| Yes
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -407,10 +407,10 @@ Q3 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -441,7 +441,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q4 - Circuit Breaker
 | Sl.No.
 | Description
@@ -454,10 +454,10 @@ Q4 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -488,7 +488,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -501,10 +501,10 @@ Q5 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -535,7 +535,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q6 - Switch
 | Sl.No.
 | Description
@@ -548,7 +548,7 @@ Q6 - Switch
 |
 | 3
 | Closed ?
-| True
+| Yes
 Q7 - Circuit Breaker
 | Sl.No.
 | Description
@@ -561,10 +561,10 @@ Q7 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -595,7 +595,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 Q8 - Circuit Breaker
 | Sl.No.
 | Description
@@ -608,10 +608,10 @@ Q8 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -642,7 +642,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -670,7 +670,7 @@ W1 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -811,7 +811,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -952,7 +952,7 @@ W7 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -1087,41 +1087,10 @@ X1 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
-| 8
-| Load Profile
-| Flat
-| 9
-| Supply type
-| Socket outlets
-X10 - Load 3ph
-| Sl.No.
-| Description
-| Value
-| 1
-| Reference
-| X10
-| 2
-| Name
-|
-| 3
-| Rated power
-| 6 kVA
-| 4
-| PF
-| 0.8
-| 5
-| DF
-| 1
-| 6
-| Inductive ?
-| True
-| 7
-| In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -1152,10 +1121,10 @@ X2 - Load 1ph
 | C
 | 7
 | Inductive ?
-| True
+| Yes
 | 8
 | In Service ?
-| True
+| Yes
 | 9
 | Load Profile
 | Flat
@@ -1186,7 +1155,7 @@ X5 - Ward Equivalent
 | 0.0005 MVAr
 | 7
 | In Service ?
-| True
+| Yes
 X6 - Load 3ph
 | Sl.No.
 | Description
@@ -1208,10 +1177,10 @@ X6 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| False
+| No
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -1257,11 +1226,42 @@ X7 - Load 3ph Asymmetric
 | wye
 | 12
 | In Service ?
-| True
+| Yes
 | 13
 | Load Profile
 | Flat
 | 14
+| Supply type
+| Socket outlets
+X10 - Load 3ph
+| Sl.No.
+| Description
+| Value
+| 1
+| Reference
+| X10
+| 2
+| Name
+|
+| 3
+| Rated power
+| 6 kVA
+| 4
+| PF
+| 0.8
+| 5
+| DF
+| 1
+| 6
+| Inductive ?
+| Yes
+| 7
+| In Service ?
+| Yes
+| 8
+| Load Profile
+| Flat
+| 9
 | Supply type
 | Socket outlets
 Z3 - Shunt
@@ -1285,7 +1285,7 @@ Z3 - Shunt
 | 0.415 kV
 | 6
 | In Service ?
-| True
+| Yes
 Bill of Quantities
 Lines
 | Sl.No.
@@ -1325,7 +1325,7 @@ Lines
 | 0.030
 | 0.073
 | 1.00
-| True
+| Yes
 | 19.1
 | 0.00002
 | 0.19
@@ -1339,7 +1339,7 @@ Lines
 | 0.020
 | 0.073
 | 1.00
-| True
+| Yes
 | 5.7
 | 0.00000
 | 0.04
@@ -1353,7 +1353,7 @@ Lines
 | 0.030
 | 0.073
 | 1.00
-| True
+| Yes
 | 8.8
 | 0.00000
 | 0.07
@@ -1403,7 +1403,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 2
@@ -1414,7 +1414,7 @@ Loads
 | 0.00+j0.00
 | 0.00+j0.00
 | 2.40+j1.80
-| True
+| Yes
 | Flat
 | Load 1ph
 | 3
@@ -1425,7 +1425,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 4
@@ -1436,7 +1436,7 @@ Loads
 | 3.00+j1.00
 | 1.00+j0.00
 | 0.50+j0.00
-| True
+| Yes
 | Flat
 | Load 3ph Asymmetric
 | 5
@@ -1447,7 +1447,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Motor 3ph
 | 6
@@ -1458,7 +1458,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | Σ
@@ -1505,7 +1505,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 2
 | Q2
 |
@@ -1516,7 +1516,7 @@ Switches
 | 32.0
 | gG IEC
 |
-| True
+| Yes
 | 3
 | Q3
 |
@@ -1527,7 +1527,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 4
 | Q4
 |
@@ -1538,7 +1538,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 5
 | Q5
 |
@@ -1549,7 +1549,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 6
 | Q6
 |
@@ -1560,7 +1560,7 @@ Switches
 |
 |
 |
-| True
+| Yes
 | 7
 | Q7
 |
@@ -1571,7 +1571,7 @@ Switches
 | 32.0
 | C Curve
 |
-| True
+| Yes
 | 8
 | Q8
 |
@@ -1582,7 +1582,7 @@ Switches
 | 40.0
 | C Curve
 |
-| True
+| Yes
 | 9
 | K9
 |
@@ -1593,7 +1593,7 @@ Switches
 | 16.0
 | Class 10A
 |
-| True
+| Yes
 Nodes
 | Node ID
 | Vn
@@ -1725,12 +1725,13 @@ Nodes
 | 11.13
 | 15
 | 0.415
-| nan
-| nan
-| nan
-| nan
-| nan
-| nan
+| –
+| –
+| –
+| –
+| –
+| –
+– : the calculation gave no result.
 Load Profiles
 Flat
 [img]
@@ -1741,31 +1742,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| True
+| Yes
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| False
+| No
 | 3
 | Power flow method
 | Power flow with diversity
 | 4
 | Unbalanced (three-phase) power flow
-| False
+| No
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| False
+| No
 | 6
 | Run line to ground short circuit calculation
-| False
+| No
 | 7
 | Display short circuit impedance values
-| False
+| No
 |
 | Simulation Parameters
 |
@@ -1782,8 +1783,16 @@ Analysis options
 | Fault reactance
 | 0 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
@@ -1795,7 +1804,255 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+2 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 0.9987 pu ∠ 0.05°
+| 3
+| ΔV
+| 0.13 %
+| 4
+| Isc (sym, max)
+| 9.05 kA
+| 5
+| Isc (sym, min)
+| 5.44 kA
+| 6
+| Isc (pk, max)
+| 13.17 kA
+| 7
+| Isc (L-L, min)
+| 4.71 kA
+| 8
+| Isc (L-G, max)
+| 4.12 kA
+| 9
+| Isc (L-G, min)
+| 2.45 kA
+3 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+4 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 0.9997 pu ∠ 0.01°
+| 3
+| ΔV
+| 0.03 %
+| 4
+| Isc (sym, max)
+| 11.84 kA
+| 5
+| Isc (sym, min)
+| 7.06 kA
+| 6
+| Isc (pk, max)
+| 17.6 kA
+| 7
+| Isc (L-L, min)
+| 6.12 kA
+| 8
+| Isc (L-G, max)
+| 5.93 kA
+| 9
+| Isc (L-G, min)
+| 3.55 kA
+5 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+6 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+7 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+8 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
+| 3
+| ΔV
+| 0.0 %
+| 4
+| Isc (sym, max)
+| 20.93 kA
+| 5
+| Isc (sym, min)
+| 11.13 kA
+| 6
+| Isc (pk, max)
+| 51.61 kA
+| 7
+| Isc (L-L, min)
+| 9.64 kA
+| 8
+| Isc (L-G, max)
+| 20.91 kA
+| 9
+| Isc (L-G, min)
+| 11.13 kA
+9 - Network Node
+| Sl.No.
+| Description
+| Value
+| 1
+| Vn
+| 0.415 kV
+| 2
+| V
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1826,7 +2083,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9993 < 0.0 pu < deg
+| 0.9993 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.07 %
@@ -1857,7 +2114,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1888,7 +2145,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1919,7 +2176,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1950,7 +2207,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1984,276 +2241,29 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| nan < nan pu < deg
+| –
 | 3
 | ΔV
-| nan %
+| –
 | 4
 | Isc (sym, max)
-| nan kA
+| –
 | 5
 | Isc (sym, min)
-| nan kA
+| –
 | 6
 | Isc (pk, max)
-| nan kA
+| –
 | 7
 | Isc (L-L, min)
-| nan kA
+| –
 | 8
 | Isc (L-G, max)
-| nan kA
+| –
 | 9
 | Isc (L-G, min)
-| nan kA
-2 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 0.9987 < 0.05 pu < deg
-| 3
-| ΔV
-| 0.13 %
-| 4
-| Isc (sym, max)
-| 9.05 kA
-| 5
-| Isc (sym, min)
-| 5.44 kA
-| 6
-| Isc (pk, max)
-| 13.17 kA
-| 7
-| Isc (L-L, min)
-| 4.71 kA
-| 8
-| Isc (L-G, max)
-| 4.12 kA
-| 9
-| Isc (L-G, min)
-| 2.45 kA
-3 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
-4 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 0.9997 < 0.01 pu < deg
-| 3
-| ΔV
-| 0.03 %
-| 4
-| Isc (sym, max)
-| 11.84 kA
-| 5
-| Isc (sym, min)
-| 7.06 kA
-| 6
-| Isc (pk, max)
-| 17.6 kA
-| 7
-| Isc (L-L, min)
-| 6.12 kA
-| 8
-| Isc (L-G, max)
-| 5.93 kA
-| 9
-| Isc (L-G, min)
-| 3.55 kA
-5 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
-6 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
-7 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
-8 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
-9 - Network Node
-| Sl.No.
-| Description
-| Value
-| 1
-| Vn
-| 0.415 kV
-| 2
-| V
-| 1.0 < 0.0 pu < deg
-| 3
-| ΔV
-| 0.0 %
-| 4
-| Isc (sym, max)
-| 20.93 kA
-| 5
-| Isc (sym, min)
-| 11.13 kA
-| 6
-| Isc (pk, max)
-| 51.61 kA
-| 7
-| Isc (L-L, min)
-| 9.64 kA
-| 8
-| Isc (L-G, max)
-| 20.91 kA
-| 9
-| Isc (L-G, min)
-| 11.13 kA
+| –
+– : the calculation gave no result.
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -2263,7 +2273,7 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -2514,7 +2524,7 @@ W1 - LV Cable (IEC)
 | 19.1 %
 | 5
 | P loss
-| 2e-05 MW
+| 0.00002 MW
 | 6
 | % P Loss
 | 0.19 %
@@ -2653,31 +2663,6 @@ X1 - Load 3ph
 | 8
 | Disconnection time from
 | Ik min 2.452 kA, cleared by Q1
-X10 - Load 3ph
-| Sl.No.
-| Description
-| Value
-| 1
-| P
-| 0.0 MW
-| 2
-| Q
-| 0.0 MVAr
-| 3
-| PF
-| 0
-| 4
-| Earthing system
-| TN-S (from G1)
-| 5
-| Disconnection time limit
-| 0.4 s
-| 6
-| Disconnection time limit basis
-| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
-| 7
-| Disconnection time from
-| No fault current found for the check
 X2 - Load 1ph
 | Sl.No.
 | Description
@@ -2757,6 +2742,31 @@ X7 - Load 3ph Asymmetric
 | 5
 | Disconnection time from
 | Ik min 2.452 kA, cleared by Q7
+X10 - Load 3ph
+| Sl.No.
+| Description
+| Value
+| 1
+| P
+| 0.0 MW
+| 2
+| Q
+| 0.0 MVAr
+| 3
+| PF
+| 0
+| 4
+| Earthing system
+| TN-S (from G1)
+| 5
+| Disconnection time limit
+| 0.4 s
+| 6
+| Disconnection time limit basis
+| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
+| 7
+| Disconnection time from
+| No fault current found for the check
 Z3 - Shunt
 | Sl.No.
 | Description

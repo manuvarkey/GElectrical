@@ -4322,3 +4322,11 @@ Not run: sidecar build and smoke test, `cargo check`, `npm run build-storybook`
   `report.txt`, as in the entry above; no value moved.
 
 Not run: frontend checks and e2e (no frontend change), sidecar, Windows.
+
+### Baseline update of the report text (ADR 0070), 2026-12-23
+
+- Approved by the owner. `report.txt` of 13 projects taken from a capture of
+  commit `b0d03ec`; no other baseline file changed.
+- `tests/test_baseline.py`: 67 passed. `test_report_text_equals_baseline`: its
+  helper now writes the changed settings as the report prints them (Yes and No);
+  all of these tests pass.

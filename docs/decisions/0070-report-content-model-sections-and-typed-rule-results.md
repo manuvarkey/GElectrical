@@ -2,7 +2,7 @@
 
 - Status: Accepted (owner, 2026-12-23); built 2026-12-23 on
   `claude/determined-sagan-estw4i`; the update of `report.txt` in the regression
-  baseline awaits owner approval
+  baseline was approved by the owner and applied on 2026-12-23
 - Date: 2026-12-23
 - Related: [ADR 0031](0031-report-definition-and-settings-refresh.md),
   [ADR 0032](0032-report-font-boq-tables-and-number-format.md),

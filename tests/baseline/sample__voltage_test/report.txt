@@ -129,7 +129,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -169,7 +169,7 @@ W1 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -310,7 +310,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -451,7 +451,7 @@ W3 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -592,7 +592,7 @@ W4 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -733,7 +733,7 @@ W5 - LV Cable (IEC)
 | XLPE/EPR
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -870,10 +870,10 @@ X1 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -901,10 +901,10 @@ X2 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -932,10 +932,10 @@ X3 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -966,10 +966,10 @@ X4 - Load 1ph
 | A
 | 7
 | Inductive ?
-| True
+| Yes
 | 8
 | In Service ?
-| True
+| Yes
 | 9
 | Load Profile
 | Flat
@@ -1000,10 +1000,10 @@ X5 - Load 1ph
 | A
 | 7
 | Inductive ?
-| True
+| Yes
 | 8
 | In Service ?
-| True
+| Yes
 | 9
 | Load Profile
 | Flat
@@ -1049,7 +1049,7 @@ Lines
 | 0.100
 | 0.024
 | 1.00
-| True
+| Yes
 | 5.8
 | 0.00000
 | 0.40
@@ -1063,7 +1063,7 @@ Lines
 | 0.100
 | 0.073
 | 1.00
-| True
+| Yes
 | 19.2
 | 0.00005
 | 0.65
@@ -1077,7 +1077,7 @@ Lines
 | 0.100
 | 0.026
 | 1.00
-| True
+| Yes
 | 16.3
 | 0.00002
 | 2.44
@@ -1091,7 +1091,7 @@ Lines
 | 0.100
 | 0.080
 | 1.00
-| True
+| Yes
 | 53.8
 | 0.00033
 | 3.95
@@ -1105,7 +1105,7 @@ Lines
 | 0.100
 | 0.059
 | 1.00
-| True
+| Yes
 | 23.9
 | 0.00014
 | 1.72
@@ -1155,7 +1155,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 2
@@ -1166,7 +1166,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 3
@@ -1177,7 +1177,7 @@ Loads
 | 0.80+j0.60
 | 0.00+j0.00
 | 0.00+j0.00
-| True
+| Yes
 | Flat
 | Load 1ph
 | 4
@@ -1188,7 +1188,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 5
@@ -1199,7 +1199,7 @@ Loads
 | 8.00+j6.00
 | 0.00+j0.00
 | 0.00+j0.00
-| True
+| Yes
 | Flat
 | Load 1ph
 | Σ
@@ -1288,31 +1288,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| False
+| No
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| True
+| Yes
 | 3
 | Power flow method
 | Power flow
 | 4
 | Unbalanced (three-phase) power flow
-| True
+| Yes
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| False
+| No
 | 6
 | Run line to ground short circuit calculation
-| False
+| No
 | 7
 | Display short circuit impedance values
-| False
+| No
 |
 | Simulation Parameters
 |
@@ -1329,8 +1329,16 @@ Analysis options
 | Fault reactance
 | 0 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
@@ -1342,13 +1350,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9936 < 0.03 pu < deg
+| 0.9936 pu ∠ 0.03°
 | 3
 | Vb
-| 0.9961 < -119.82 pu < deg
+| 0.9961 pu ∠ -119.82°
 | 4
 | Vc
-| 0.9961 < 120.18 pu < deg
+| 0.9961 pu ∠ 120.18°
 | 5
 | ΔV
 | 0.47 %
@@ -1391,13 +1399,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9869 < 0.35 pu < deg
+| 0.9869 pu ∠ 0.35°
 | 3
 | Vb
-| 0.9894 < -119.5 pu < deg
+| 0.9894 pu ∠ -119.5°
 | 4
 | Vc
-| 0.9895 < 120.51 pu < deg
+| 0.9895 pu ∠ 120.51°
 | 5
 | ΔV
 | 1.14 %
@@ -1440,13 +1448,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9822 < 0.54 pu < deg
+| 0.9822 pu ∠ 0.54°
 | 3
 | Vb
-| 1.0001 < -120.51 pu < deg
+| 1.0001 pu ∠ -120.51°
 | 4
 | Vc
-| 1.0097 < 120.29 pu < deg
+| 1.0097 pu ∠ 120.29°
 | 5
 | ΔV
 | 1.61 %
@@ -1489,13 +1497,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9957 < 0.0 pu < deg
+| 0.9957 pu ∠ 0.0°
 | 3
 | Vb
-| 0.9982 < -119.84 pu < deg
+| 0.9982 pu ∠ -119.84°
 | 4
 | Vc
-| 0.9982 < 120.16 pu < deg
+| 0.9982 pu ∠ 120.16°
 | 5
 | ΔV
 | 0.26 %
@@ -1538,13 +1546,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9691 < 0.71 pu < deg
+| 0.9691 pu ∠ 0.71°
 | 3
 | Vb
-| 1.0023 < -120.87 pu < deg
+| 1.0023 pu ∠ -120.87°
 | 4
 | Vc
-| 1.0142 < 120.57 pu < deg
+| 1.0142 pu ∠ 120.57°
 | 5
 | ΔV
 | 2.93 %
@@ -1587,13 +1595,13 @@ Analysis results
 | 0.415 kV
 | 2
 | Va
-| 0.9983 < -0.11 pu < deg
+| 0.9983 pu ∠ -0.11°
 | 3
 | Vb
-| 1.0008 < -119.95 pu < deg
+| 1.0008 pu ∠ -119.95°
 | 4
 | Vc
-| 1.0008 < 120.05 pu < deg
+| 1.0008 pu ∠ 120.05°
 | 5
 | ΔV
 | 0.0 %
@@ -1639,13 +1647,13 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | Va
-| 0.9983 < -0.11 pu < deg
+| 0.9983 pu ∠ -0.11°
 | 3
 | Vb
-| 1.0008 < -119.95 pu < deg
+| 1.0008 pu ∠ -119.95°
 | 4
 | Vc
-| 1.0008 < 120.05 pu < deg
+| 1.0008 pu ∠ 120.05°
 | 5
 | ΔV
 | 0.0 %
@@ -1786,7 +1794,7 @@ W2 - LV Cable (IEC)
 | 19.2 %
 | 8
 | P loss
-| 5e-05 MW
+| 0.00005 MW
 | 9
 | % P Loss
 | 0.65 %
@@ -1838,7 +1846,7 @@ W3 - LV Cable (IEC)
 | 16.3 %
 | 8
 | P loss
-| 2e-05 MW
+| 0.00002 MW
 | 9
 | % P Loss
 | 2.44 %

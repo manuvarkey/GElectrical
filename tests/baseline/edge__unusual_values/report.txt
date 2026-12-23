@@ -128,7 +128,7 @@ G1 - External Grid
 | 0 s
 | 15
 | In Service ?
-| True
+| Yes
 |
 | Earthing
 |
@@ -153,10 +153,10 @@ Q4 - Circuit Breaker
 |
 | 3
 | Closed ?
-| True
+| Yes
 | 4
 | Custom ?
-| False
+| No
 | 5
 | Type
 | LV breakers
@@ -187,7 +187,7 @@ Instantaneous trip time (max) : 0.01 s
 | Auto
 | 14
 | Drawout type ?
-| False
+| No
 T1 - Transformer
 | Sl.No.
 | Description
@@ -256,7 +256,7 @@ T1 - Transformer
 | Damage curve
 |
 Through-fault category : Auto
-Frequent through faults : True
+Frequent through faults : Yes
 Inrush current @ 0.1 s : 12 xIn
 Inrush current @ 0.01 s : 25 xIn
 |
@@ -279,7 +279,7 @@ Inrush current @ 0.01 s : 25 xIn
 | 2.5 %
 | 26
 | OLTC provided ?
-| False
+| No
 |
 | Earthing
 |
@@ -325,7 +325,7 @@ W1 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -458,7 +458,7 @@ W2 - LV Cable (IEC)
 | PVC
 | 9
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -588,7 +588,7 @@ W3 - LV Cable (IEC)
 | PVC
 | 8
 | In Service ?
-| True
+| Yes
 |
 | Parameters
 |
@@ -712,10 +712,10 @@ X1 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -743,10 +743,10 @@ X2 - Load 3ph
 | 0
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -774,10 +774,10 @@ X3 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -805,10 +805,10 @@ X4 - Load 3ph
 | 1
 | 6
 | Inductive ?
-| True
+| Yes
 | 7
 | In Service ?
-| True
+| Yes
 | 8
 | Load Profile
 | Flat
@@ -854,7 +854,7 @@ Lines
 | 0.000
 | 0.073
 | 1.00
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -868,7 +868,7 @@ Lines
 | 2.500
 | 0.073
 | 1.00
-| True
+| Yes
 | 0.0
 | 0.00000
 | 0.00
@@ -882,7 +882,7 @@ Lines
 | 0.100
 | 0.073
 | 1.00
-| True
+| Yes
 | 118.1
 | 0.00198
 | 3.19
@@ -932,7 +932,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 2
@@ -943,7 +943,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 3
@@ -954,7 +954,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | 4
@@ -965,7 +965,7 @@ Loads
 |
 |
 |
-| True
+| Yes
 | Flat
 | Load 3ph
 | Σ
@@ -1012,7 +1012,7 @@ Switches
 | 6.0
 | C Curve
 |
-| True
+| Yes
 Nodes
 | Node ID
 | Vn
@@ -1088,31 +1088,31 @@ Analysis options
 | Value
 | 1
 | Run diagnostics
-| True
+| Yes
 |
 | Power Flow
 |
 | 2
 | Run power flow
-| False
+| No
 | 3
 | Power flow method
 | Power flow
 | 4
 | Unbalanced (three-phase) power flow
-| False
+| No
 |
 | Short Circuit Calculations
 |
 | 5
 | Run symmetric short circuit calculation
-| False
+| No
 | 6
 | Run line to ground short circuit calculation
-| False
+| No
 | 7
 | Display short circuit impedance values
-| True
+| Yes
 |
 | Simulation Parameters
 |
@@ -1129,9 +1129,21 @@ Analysis options
 | Fault reactance
 | 0.01 Ohm
 Earthing systems
-| Sl.No. | Earthing system | Sources | IMD | Additional leakage capacitance (uF)
-| 1 | TN-S | G1 | - | -
-| 2 | TN-S | T1 | - | -
+| Sl.No.
+| Earthing system
+| Sources
+| IMD
+| Additional leakage capacitance (uF)
+| 1
+| TN-S
+| G1
+| –
+| –
+| 2
+| TN-S
+| T1
+| –
+| –
 Disconnection time limits per IEC 60364-4-41 Table 41.1 (230 V row applied up to U0 = 253 V); circuits above 1 kV use the maximum disconnection time. IT first-fault current: capacitance to earth of the lines (C0g, or the operating capacitance C where C0g is not given, which overestimates the fault current) plus the additional leakage capacitance of the sources; equipment leakage is included only through that value.
 Analysis results
 1 - Network Node
@@ -1143,7 +1155,7 @@ Analysis results
 | 11.0 kV
 | 2
 | V
-| 1.0 < 0.0 pu < deg
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
 | 0.0 %
@@ -1213,7 +1225,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9998 < -30.11 pu < deg
+| 0.9998 pu ∠ -30.11°
 | 3
 | ΔV
 | 0.0 %
@@ -1262,7 +1274,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9998 < -30.11 pu < deg
+| 0.9998 pu ∠ -30.11°
 | 3
 | ΔV
 | 0.0 %
@@ -1311,7 +1323,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9679 < -30.32 pu < deg
+| 0.9679 pu ∠ -30.32°
 | 3
 | ΔV
 | 3.19 %
@@ -1360,7 +1372,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9998 < -30.11 pu < deg
+| 0.9998 pu ∠ -30.11°
 | 3
 | ΔV
 | 0.0 %
@@ -1421,7 +1433,7 @@ Analysis results
 | 0.415 kV
 | 2
 | V
-| 0.9998 < -30.11 pu < deg
+| 0.9998 pu ∠ -30.11°
 | 3
 | ΔV
 | 0.0 %
@@ -1482,7 +1494,7 @@ B1 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 0.9998 < -30.11 pu < deg
+| 0.9998 pu ∠ -30.11°
 | 3
 | ΔV
 | 0.0 %

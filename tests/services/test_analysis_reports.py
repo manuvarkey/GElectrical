@@ -24,6 +24,8 @@ import zlib
 import pytest
 
 from conftest import ROOT, RADIAL, SAMPLE, wait_job
+from gelectrical.reports.document.content import Cell
+from gelectrical.reports.document.formatting import format_cell
 from modern.backend.protocol import ServiceError
 
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
@@ -129,12 +131,15 @@ def _stored_setting_lines(text, before, after, fields):
     values in the project first (as the legacy dialog did); the baseline
     capture ran the steps without the dialog. Only the values of the
     settings the run changed are replaced in the expected text."""
+    def printed(value):
+        return format_cell(Cell(value))[0]
+
     captions = {f['caption']: f['code'] for f in fields}
     lines = text.splitlines()
     for i, line in enumerate(lines[:-1]):
         code = captions.get(line.strip('| ').strip())
-        if code and before[code] != after[code] and lines[i + 1].strip('| ').strip() == str(before[code]):
-            lines[i + 1] = lines[i + 1].replace(str(before[code]), str(after[code]))
+        if code and before[code] != after[code] and lines[i + 1].strip('| ').strip() == printed(before[code]):
+            lines[i + 1] = lines[i + 1].replace(printed(before[code]), printed(after[code]))
     return lines
 
 
