@@ -19,17 +19,13 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X6",
+    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X6",
     "type": "warning"
    },
    [
     [
      "element",
      [
-      [
-       0,
-       24
-      ],
       [
        0,
        15
@@ -108,6 +104,25 @@
       [
        0,
        22
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Not checked": [
+  [
+   {
+    "message": "P-02 Automatic disconnection time of load < X s\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at X10\nElements: X10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       24
       ]
      ]
     ]

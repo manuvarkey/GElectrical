@@ -4037,9 +4037,20 @@ verdicts ([ADR 0065 D3 as built](../decisions/0065-network-lookup-and-calculatio
   `test_baseline_wording.py` 72 passed, 4 failed. All 6 failures are the
   intended D3 change in `rules.json` of `cov_advanced` (P-02 X10, balanced
   runs) and `cov_multisheet` (P-01 W13): the new Not checked group. No other
-  result moved. The baseline is not updated: it waits for owner approval.
+  result moved. The owner approved the baseline update on 2026-12-23; see
+  below.
 - Frontend: `npm run check`, `npm run build-storybook` and `npm run e2e` (35
   passed). Only a comment of the messages panel changed; the protocol, the
   schemas, the method docs and the MCP tools did not change
   (`--write-docs` and `--write-schemas` left the files as they were).
 - Not run: the desktop app by hand; the sidecar build (no change there).
+
+### Baseline update (owner approved 2026-12-23)
+
+- Captured `cov_advanced` and `cov_multisheet` with
+  `tools/baseline/capture.py` and copied only the `rules.json` files that
+  differed: `cov_advanced` `pf_bal`, `pfdiv_bal`, `ts_bal` (P-02 X10 Failed to
+  Not checked) and `cov_multisheet` `pf`, `pfdiv`, `ts`, balanced and three
+  phase (P-01 W13 Failed to Not checked). No other file was taken over.
+- After the update: `tests/test_baseline.py`, `test_baseline_wording.py` and
+  `tests/services/test_analysis_baseline.py` 101 passed, 0 failed.

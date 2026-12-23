@@ -164,7 +164,7 @@ holds them for a run. Rules and results never work out a value themselves.
 | 2. Fault voltage and earthing | HV fault checks out of the rules file, `HvFaultStudy`; IT faults and result writing out of `EarthingModel`; `AnalysisContext` | P9, P6, P8 | *Done 2026-12-22.* No import cycle; the value shown is the value checked | Low to medium |
 | 3. Protection | `ProtectionData` split into fault zones, let-through and selectivity | P10 | *Done 2026-12-22.* Disconnection rules free of selectivity code | Low |
 | 4. Return path | `ReturnPathModel` and `ZoneModel`, one join rule | P3, steps 1, 2 and 4, and `ZoneModel` of step 3 | *Done 2026-12-22.* One build per run and node set; short signatures | Medium |
-| 5. Rules | `Rule` class with named inputs; then D3 | P5 | *Done 2026-12-23* ([as built](#stage-5-as-built); D3 [as built](#d3-as-built), baseline update waits for owner approval). A rule can tell missing data from a failed check | Medium |
+| 5. Rules | `Rule` class with named inputs; then D3 | P5 | *Done 2026-12-23* ([as built](#stage-5-as-built); D3 [as built](#d3-as-built), baseline updated, owner approved 2026-12-23). A rule can tell missing data from a failed check | Medium |
 
 Stage 1 comes first. Stages 2 to 5 need only stage 1 and can be done in
 any order. Stage 5 was added when the owner agreed D3. No stage is meant to
@@ -758,7 +758,7 @@ changes. None is part of P1 to P10; each is a change of its own.
 | --- | --- | --- |
 | D1 | Should a contactor without a curve be passed over when the rules look for the clearing device? | **Agreed 2026-12-21.** It does not clear faults. *Implemented and baseline updated 2026-12-22, owner approved.* Only a contactor without a curve is passed over (`devices_above(ekey, CLEARING)`); a breaker or fuse without a curve still fails, as its curve is missing data. Moves P-02 and V-03 of `cov_advanced` M9 to Passed; no other verdict moves |
 | D2 | Apply the HV share of an LV earth fault where the clearing device is on the HV side? | **Agreed 2026-12-21**, with C21. See [D2](#d2-hv-share-of-an-lv-earth-fault). *Implemented 2026-12-22 ([as built](#d2-as-built)), baseline updated, owner approved.* Circuits moved: `sample` W5 and `cov_multisheet` X1 |
-| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5. *Implemented 2026-12-23* ([as built](#d3-as-built)); baseline update waits for owner approval |
+| D3 | Show *Not checked* with a reason when data is missing, instead of *Failed*? | **Agreed 2026-12-21**, after P5. *Implemented 2026-12-23* ([as built](#d3-as-built)), baseline updated, owner approved 2026-12-23 |
 | D4 | Run migrations on elements pasted from an older GElectrical version (C46, C66)? | **Decided 2026-12-21: no**, not important; left as it is |
 | D5a | Fault at the grid bus by the return path model (C63)? | **Agreed 2026-12-21**, after stage 4. See [D5](#d5-one-return-path-model-for-every-earth-fault) |
 | D5b | Fault onto a return conductor open at one end by the return path model? | **Agreed 2026-12-21**, after stage 4 |
@@ -903,7 +903,8 @@ and random switch states), 395 element verdicts moved, all from *Failed* to
 gave no results for part of the network (three phase power flow that stops,
 islanded parts, open switches). In the regression baseline, two moved:
 `cov_advanced` P-02 X10 (balanced: no short circuit result at X10) and
-`cov_multisheet` P-01 W13 (no short circuit result at its load end).
+`cov_multisheet` P-01 W13 (no short circuit result at its load end). The
+owner approved the baseline update on 2026-12-23.
 
 ### D5. One return path model for every earth fault
 
