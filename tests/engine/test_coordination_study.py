@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 Manu Varkey
+
+"""Checks and strips of a coordination study (ADR 0073)"""
+
+import copy
+import math
+
+import pytest
+
+from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import coordinationstudy, ruleinfo, selectivity
+from gelectrical.model.analysiscontext import AnalysisContext
+from gelectrical.model.coordinationstudy import study, with_curves
+from gelectrical.model.selectivity import Device, selectivity_limit, split_range, status_intervals
+from gelectrical.model.shortcircuitdata import ShortCircuitData
+
+from .test_earthing import new
+from .test_selectivity import MCB_C16, MCCB_250, _Node, _radial_mcbs, block, model
+
+
+def spans(intervals):
+    return [(part.status, part.method) for part in intervals]
+
+
+# Intervals
+
+def test_split_range_follows_two_changes_in_one_step():
+    # The status changes twice between two currents that are looked at
+    parts = split_range(lambda i: ('a' if i < 102 else 'b' if i < 103 else 'c', ''), 100, 200)
+    assert [part.status for part in parts] == ['a', 'b', 'c']
+    assert [part.i_hi for part in parts] == pytest.approx([102, 103, 200], rel=1e-4)
+    assert parts[0].i_lo == 100
+    # Without gaps, and nothing for an empty range
+    assert [part.i_lo for part in parts[1:]] == pytest.approx([part.i_hi for part in parts[:-1]], rel=1e-4)
+    assert split_range(lambda i: ('a', ''), 200, 100) == []
+
+
+def test_overlap_in_the_instantaneous_zone_without_data_is_not_proven():
+    down, up = Device(model(*MCB_C16), isc_a=10000), Device(model(*MCCB_250))
+    parts = status_intervals(down, up, 6000)
+    assert spans(parts) == [('selective', 'Curves'), ('not_proven', 'No maker data')]
+    # The upstream breaker can trip from 2 kA on
+    assert parts[0].i_hi == pytest.approx(2000, rel=1e-3) and parts[-1].i_hi == 6000
+
+
+def test_peak_method_moves_the_limit_and_names_itself():
+    # The pair of ADR 0059: Is = 3.59 kA by the peak method
+    down = Device(model(*MCB_C16), ShortCircuitData(block(), 16, 0.415), isc_a=10000)
+    up = Device(model(*MCCB_250))
+    result = selectivity_limit(down, up, 6000)
+    parts = status_intervals(down, up, 6000)
+    assert [part.status for part in parts] == ['selective', 'selective', 'not_selective']
+    assert parts[-1].method == 'Peak' and parts[-1].i_lo == pytest.approx(result.is_a, rel=1e-3)
+
+
+def test_overlap_at_long_times_ends_again():
+    # The upper curve is crossed at long times, and is apart again where the
+    # lower device trips instantaneously
+    down = Device(model([(20, 3600), (100, 100), (100, 0.01), (10000, 0.01)],
+                        [(15, 3600), (80, 5), (80, 0.001), (10000, 0.001)]), isc_a=10000)
+    up = Device(model([(60, 3600), (400, 60), (3000, 0.5), (10000, 0.5)],
+                      [(40, 3600), (90, 60), (1000, 0.3), (10000, 0.3)]))
+    parts = status_intervals(down, up, 5000)
+    assert [part.status for part in parts] == ['selective', 'not_selective', 'selective']
+    assert parts[1].i_hi == pytest.approx(100, rel=1e-3)
+    assert selectivity_limit(down, up, 5000).result == 'Not selective'
+
+
+def test_short_time_withstand_ends_the_selective_range():
+    down = Device(model(*MCB_C16), isc_a=50000)
+    up = Device(model([(300, 3600), (100000, 0.4)], [(250, 3600), (100000, 0.2)]),
+                ShortCircuitData(block(charts=[], limiting=False, icw={'ka': 20, 't_s': 1}), 250, 0.415))
+    parts = status_intervals(down, up, 30000)
+    assert spans(parts) == [('selective', 'Curves'), ('not_selective', 'Short-time delay')]
+    assert parts[1].i_lo == pytest.approx(20000, rel=1e-3)
+
+
+# Generic devices of many ratings against the function that decides Is
+
+def _generic(code, i_n, **values):
+    element = new(code, ref='X')
+    for field, value in values.items():
+        element.set_text_field_value(field, value)
+    element.set_text_field_value('In', i_n)
+    element.calculate_parameters()
+    return element
+
+
+def _device(element):
+    from gelectrical.model.shortcircuitdata import device_sc_data
+    return Device(element.line_protection_model, device_sc_data(element, 0.415, 50),
+                  element.code == 'element_fuse', element.fields['Isc']['value']*1000)
+
+
+@pytest.fixture(scope='module')
+def devices():
+    mcb = dict(type='LV breakers', subtype='MCB', prot_curve_type='C Curve')
+    mccb = dict(type='LV breakers', subtype='MCCB', prot_curve_type='Thermal Magnetic')
+    found = {('mcb', i_n): _device(_generic('element_circuitbreaker', i_n, **mcb)) for i_n in (10, 20, 40, 63)}
+    found.update({('mccb', i_n): _device(_generic('element_circuitbreaker', i_n, **mccb)) for i_n in (100, 250)})
+    found.update({('fuse', i_n): _device(_generic('element_fuse', i_n)) for i_n in (16, 40, 63, 125, 250)})
+    return found
+
+
+@pytest.mark.parametrize('ratio', [1.0, 0.415/11*10])
+@pytest.mark.parametrize('ik_a', [1500, 9000])
+def test_intervals_agree_with_the_selectivity_limit(devices, ik_a, ratio):
+    checked = 0
+    for (_kind1, small), down in devices.items():
+        for (_kind2, large), up in devices.items():
+            if small >= large:
+                continue
+            result = selectivity_limit(down, up, ik_a, ratio)
+            parts = status_intervals(down, up, ik_a, ratio)
+            bad = [part for part in parts if part.status != 'selective']
+            overlap = [part for part in bad if part.status == 'not_selective' and part.method == 'Curves']
+            assert parts[-1].i_hi == result.ik_max_a
+            assert (result.result == 'Total') == (not bad)
+            assert (result.result == 'Not selective') == bool(overlap)
+            if result.result == 'Partial' and result.is_a > parts[0].i_lo:
+                assert bad[0].i_lo == pytest.approx(result.is_a, rel=2e-3)
+            elif bad and bad[0].i_lo < result.is_a*(1 - 2e-3):
+                # Only an overlap narrower than the search step of Is, which
+                # passes over it (backlog C95); the verdict still counts it
+                assert result.result == 'Not selective' and bad[0].i_hi < bad[0].i_lo*selectivity.GRID_FACTOR
+            checked += 1
+    assert checked > 30
+
+
+# The study of a network
+
+def _context(net, nodes):
+    net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
+    context = AnalysisContext(net.model, node_results=nodes)
+    context.write_protection_results()
+    return context
+
+
+def _study(net, k, nodes, refs):
+    return study(_context(net, nodes), [k[ref] for ref in refs], {}, {})
+
+
+def test_checks_come_from_the_network_and_the_selection():
+    net, k, nodes = _radial_mcbs(block())
+    names = {key: ref for ref, key in k.items()}
+
+    def pairs(refs):
+        return [(c['group'], names[c['device']], names[c['element']]) for c in _study(net, k, nodes, refs)['checks']]
+
+    # The order of the selection does not matter
+    expected = [('selectivity', 'Q1', 'Q2'), ('protection', 'Q1', 'W1'), ('protection', 'Q2', 'W2')]
+    assert pairs(['Q1', 'W1', 'Q2', 'W2']) == expected
+    assert sorted(pairs(['W2', 'Q2', 'W1', 'Q1'])) == sorted(expected)
+    # A check needs both of its elements
+    assert pairs(['Q1', 'W2']) == [] and pairs(['Q2']) == []
+
+
+def test_selectivity_check_shows_the_result_of_the_engine():
+    net, k, nodes = _radial_mcbs(block())
+    found = _study(net, k, nodes, ['Q1', 'Q2'])
+    check = found['checks'][0]
+    result = net.model.base_elements[k['Q2']].res_fields
+    assert check['result'] == result['sel_result']['value']
+    strip = check['strips'][0]
+    assert strip['is_a']/1000 == pytest.approx(result['sel_is_ka']['value'], rel=1e-3)
+    assert (strip['fault'], strip['share'], strip['vn_kv'], strip['i_max_a']) == ('max', 1.0, 0.415, 6000)
+    # The peak decides below a breaker with an instantaneous trip
+    assert check['panels'] == ['time', 'peak']
+    values = strip['readout']
+    assert len({len(v) for v in values.values() if isinstance(v, list)}) == 1
+    pickup = selectivity.instantaneous_pickup(Device(net.model.base_elements[k['Q1']].line_protection_model))
+    assert values['peak_limit'] == pytest.approx(math.sqrt(2)*pickup)
+    assert values['peak'][-1] == pytest.approx(3600)
+    assert values['peak_margin_perc'][-1] == pytest.approx((1 - 3600/values['peak_limit'])*100)
+    # Fault range of each device: nodes 4 and 5 have 6 kA
+    ranges = {item['ekey']: item for item in found['ranges']}
+    assert ranges[k['Q2']]['ik_max_a'] == 6000 and ranges[k['Q1']]['ik_max_a'] == 20000
+
+
+def test_line_check_uses_the_let_through_and_the_rule():
+    net, k, nodes = _radial_mcbs(block(charts=[
+        {'in_a': [16], 'un_kv': None, 'i2t': [[0.1, 3e3], [10, 3e5]], 'ipk': []}]), 1.5)
+    check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
+    # 1.8 x 10^5 A2s at 6 kA, above k2S2 of 1.5 mm2: the rule fails
+    assert [(rule['id'], rule['status']) for rule in check['rules']] == [('L-04', ruleinfo.FAILED)]
+    assert check['status'] == ruleinfo.FAILED and check['panels'] == ['time', 'energy']
+    last = check['strips'][0]['intervals'][-1]
+    assert (last['status'], last['method']) == ('not_protected', 'Energy')
+    # It fails from where the let-through reaches k2S2: 30 A2s for each A, and
+    # not more than the prospective Ik2 x 0.01 s
+    limit = check['strips'][0]['readout']['i2t_limit']
+    assert last['i_lo'] == pytest.approx(max(limit/30, math.sqrt(limit/0.01)), rel=0.01)
+
+
+def test_beyond_the_damage_curve_nothing_is_proven():
+    # Without let-through data the damage curve of the line ends at 0.01 s
+    net, k, nodes = _radial_mcbs(w2_xsec=2.5)
+    strip = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]['strips'][0]
+    end = net.model.base_elements[k['W2']].damage_model.linestring_upper.bounds[2]
+    assert end < 6000
+    assert [(p['status'], p['method']) for p in strip['intervals']] == [
+        ('protected', 'Curves'), ('not_proven', 'Beyond the damage curve')]
+    assert strip['intervals'][1]['i_lo'] == pytest.approx(end, rel=1e-3)
+
+
+def test_edited_curves_leave_the_analysis_alone():
+    net, k, nodes = _radial_mcbs()
+    context = _context(net, nodes)
+    old = net.model.base_elements[k['Q2']]
+    before = study(context, [k['Q1'], k['Q2']], {}, {})
+    edited = copy.copy(old)
+    edited.fields = copy.deepcopy(old.fields)
+    edited.line_protection_model = model([(23, 3600), (160, 100), (9000, 90), (10000, 90)],
+                                         [(18, 3600), (80, 50), (10000, 40)])
+    changed = with_curves(context, {k['Q2']: edited})
+    after = study(changed, [k['Q1'], k['Q2']], {}, {})
+    assert after['checks'][0]['result'] == 'Not selective' != before['checks'][0]['result']
+    assert after['ranges'] == before['ranges']
+    assert net.model.base_elements[k['Q2']] is old
+    assert study(context, [k['Q1'], k['Q2']], {}, {}) == before
+    assert with_curves(context, {}) is context
+
+
+def test_what_cannot_be_checked_says_why():
+    net, k, nodes = _radial_mcbs()
+    for values in nodes.values():
+        values.update({code: {'value': 0} for code in ('ikss_ka_3ph_max', 'ikss_ka_1ph_max')})
+    check = _study(net, k, nodes, ['Q1', 'Q2'])['checks'][0]
+    assert (check['status'], check['reason']) == (ruleinfo.NOT_CHECKED, coordinationstudy.REASON_NO_FAULT)
+    assert check['strips'] == []

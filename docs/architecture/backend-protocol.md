@@ -275,6 +275,7 @@ Generated from the service registry
 | `protection.export_settings` | query | `uids`, `path` | Write the coordination fields and parameters of a selection to a spreadsheet (legacy *Export settings*); ``written`` is false when there is nothing to save |
 | `protection.load_curve_file` | command | `uid`, `curve`, `path`, `preview?`, `if_revision?` | Load a protection or damage curve from a JSON data file into an editable curve field (legacy *Load data from file*; the data is checked, never run) |
 | `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `source?`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry). ``source`` ``coordination`` records the coordination view label, ``properties`` the field label of the properties pane parameter dialog. |
+| `protection.study` | query | `uids` | Checks between the selected elements (ADR 0073): selectivity of devices, protection of lines, transformers and motors, and inrush and starting. |
 | `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
 | `recent.remove` | runtime | `path` | Remove a project from the recent projects list |
 | `report.definition` | query | - | Report definition (cover fields, paper, ordered sections), section kinds and limits |

@@ -4430,3 +4430,25 @@ updates it after the report work is merged.
 
 Not run: e2e (no application code changed since the entry above), `cargo check`,
 sidecar, Windows.
+
+## 2026-12-23 — Coordination study in the engine (ADR 0073 stage 3)
+
+On `claude/wizardly-franklin-phk4xt`. No result changes; `tests/baseline/` is not
+updated (see the entry above).
+
+- `tests/engine`: 1200 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped.
+- `tests/test_baseline*.py`: 73 passed, 2 failed (`cov_advanced`, `cov_radial_lv`),
+  the same as in the entry above: only the stored fuse curve differs, no
+  difference in `results.json` or `rules.json`.
+- New tests: the strips against `selectivity_limit` for generic MCB, MCCB and gG
+  pairs; `protection.study` against the stored results and the rules check on
+  ten projects; an edited rating against a new analysis; the curve fields change
+  no fault current.
+- `cov_impedance`, `cov_trafo3w` and `cov_xward` are left out of the project test:
+  their short circuit runs stop with an error, also at the commit before this one.
+- Found: backlog C94 (rule L-04 above the end of the damage curve) and C95 (Is
+  passes over a narrow overlap).
+
+Not run: `npm run check`, Storybook and e2e (no frontend code changed), `cargo
+check`, sidecar, Windows. No project has a pair with let-through data (C92), so
+the energy and peak methods are tested on built networks only.

@@ -1,6 +1,7 @@
 # 0073. Combined protection coordination view
 
-- Status: Accepted (owner, 2026-12-23); stage 1 built, the others not yet
+- Status: Accepted (owner, 2026-12-23); stages 1 and 3 built, stage 2 is
+  [ADR 0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md), the others not yet
 - Date: 2026-12-23
 - Related: backlog C51, C88, C89, C91, C92;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -141,6 +142,12 @@ or remove elements.
 - **Backend:** a new query `protection.study`. `protection.coordination` stays as
   it is. The read-out values are sent on a grid of currents, so TypeScript only
   looks them up.
+  *As built (2026-12-23):* `selectivity.status_intervals` and `split_range` give
+  the intervals; `Selectivity.cases` the comparisons that both the results and
+  the study use. The strips name the method, and why a status is not proven: *No
+  maker data*, or *Beyond the damage curve*. The study does not depend on the
+  rule groups that are switched on. `protection.study` answers with `state`:
+  `current`, `edited` (D7), `stale` or `none`.
 - **EngineeringUI:** a new component `EuiStackedLogPlot`: one ECharts instance
   with one grid per panel and rows of labelled intervals. It knows panels, series
   and intervals, not protection.
@@ -181,6 +188,10 @@ new tests are written on the final curves.
 - `Selectivity.result` has one *Is* per device. The intervals show more, for
   example an overlap that ends again at a higher current. The verdict and Is
   stay those of `selectivity_limit`.
+- A strip can show more than the verdict: L-04 passes a line at currents beyond
+  the end of its damage curve, where the strip says *Not proven* (C94), and Is
+  of a pair that is *Not selective* can lie above the start of a narrow overlap
+  (C95). Both are open points of the engine, not of the view.
 - Until ADR 0074 is built, the line checks do not see an upstream ground release.
   The view says that they cover line protection only.
 

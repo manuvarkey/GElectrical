@@ -1,0 +1,355 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 Manu Varkey
+
+"""The checks between the elements of a coordination study (ADR 0073).
+
+:func:`study` takes a selection of elements, for example an HT fuse, a
+transformer, an LV breaker and its feeders, and finds the checks between them:
+
+- **selectivity**: a device with the nearest device above it,
+- **protection**: the device that clears a fault with the line, transformer or
+  motor below it,
+- **starting**: the same device with the inrush or starting current.
+
+The pairs come from the network, never from the order of the selection. A check
+is given only if both of its elements are selected.
+
+Nothing is decided here. The verdict of a selectivity check is that of
+``model/selectivity.py``, and the verdict of the others is that of the rules
+check. This module adds where along the fault current each status holds (the
+strips of the view) and the values to read there.
+
+All currents are in A. The currents of a strip are fault currents at the voltage
+``vn_kv`` of the lower element.
+"""
+
+import copy
+import math
+
+from ..core import constants
+from . import ruleinfo, rulescheck
+from .analysiscontext import AnalysisContext
+from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
+                             only_switches, refer, result_value)
+from .selectivity import (FAULT_3PH, FAULT_ANY, FAULT_LG, METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN,
+                          RESULT_NONE, RESULT_PARTIAL, curve_currents, earliest_trip, combine,
+                          instantaneous_pickup, selectivity_limit, split_range, status_intervals)
+from .shortcircuitdata import device_sc_data
+from .topology import CLEARING, LINE_CURVE
+
+GROUP_SELECTIVITY = 'selectivity'
+GROUP_PROTECTION = 'protection'
+GROUP_STARTING = 'starting'
+GROUPS = (GROUP_SELECTIVITY, GROUP_PROTECTION, GROUP_STARTING)
+
+# Status of a protection check at one current
+PROTECTED = 'protected'
+NOT_PROTECTED = 'not_protected'
+
+# Why a protection check is not proven at a current
+METHOD_BEYOND = 'Beyond the damage curve'
+
+PANEL_TIME = 'time'
+PANEL_ENERGY = 'energy'
+PANEL_PEAK = 'peak'
+
+# Rules whose verdict each check shows, by the group of the check
+PROTECTION_RULES = ('L-04', 'L-08', 'T-02', 'V-02')
+STARTING_RULES = ('T-03', 'V-03')
+_RULES = {rule.id: rule for rule in rulescheck.ELECTRICAL_RULES}
+# Verdicts from best to worst, to show the worst one of several
+_ORDER = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.WARNED, ruleinfo.FAILED, ruleinfo.PROGRAM_ERROR)
+
+REASON_NO_FAULT = 'No fault current here'
+REASON_NO_TRAFO3W_CURVE = 'There is no damage curve for a three-winding transformer'
+# Points of the read-out for each decade of current
+READOUT_PER_DECADE = 40
+
+
+def study(context, ekeys, sim_settings, rules_settings):
+    """Checks and fault ranges of the elements ``ekeys`` of an analysed network
+    (:class:`AnalysisContext`).
+
+    Returns ``{'ranges': [...], 'checks': [...]}`` with element keys in place
+    of names:
+
+    * a range: ``ekey``, ``vn_kv``, ``ik_max_a``, ``ik_min_a`` (None if not
+      known) and ``isc_a`` (breaking capacity) of each device,
+    * a check: ``group``, ``device`` (the upper one), ``element`` (the lower
+      one), ``status`` (``ruleinfo`` status), ``result`` (words of the
+      selectivity result, else empty), ``reason``, ``rules``, ``panels`` and
+      ``strips``."""
+    network = context.network
+    chosen = [ekey for ekey in dict.fromkeys(ekeys) if ekey in network.base_elements]
+    checks = []
+    # Step 1: the verdicts of the rules for the chosen lines, transformers and
+    # motors, from the same code as the rules check
+    rules = {_RULES[code].caption: _RULES[code] for code in PROTECTION_RULES + STARTING_RULES}
+    verdicts = {}
+    for result in rulescheck.check_rules(context, sim_settings, rules_settings, rules, set(chosen)):
+        verdicts.setdefault(result.ekey, []).append(result)
+    # Step 2: the checks of each element with the chosen devices above it
+    for ekey in chosen:
+        code = network.base_elements[ekey].code
+        if code in constants.PROTECTION_ELEMENT_CODES:
+            if only_switches(network.base_elements[ekey]):
+                continue   # a contactor without a relay clears no fault
+            checks += _selectivity_checks(context, ekey, chosen)
+        elif code in constants.DAMAGE_ELEMENT_CODES or code in constants.TRAFO_ELEMENT_CODES:
+            checks += _protection_checks(context, ekey, chosen, verdicts.get(ekey, []))
+    checks.sort(key=lambda check: GROUPS.index(check['group']))
+    return {'ranges': [_fault_range(context, ekey) for ekey in chosen
+                       if network.base_elements[ekey].code in constants.PROTECTION_ELEMENT_CODES],
+            'checks': checks}
+
+
+def with_curves(context, elements):
+    """An :class:`AnalysisContext` with the same fault currents in which some
+    elements are replaced, ``{ekey: element}``: the same elements with other
+    trip curves. ``context`` and its elements are not changed.
+
+    A trip curve does not change a fault current, so the checks can follow an
+    edit of a curve without a new analysis (ADR 0073 D7)."""
+    if not elements:
+        return context
+    network = copy.copy(context.network)
+    network.base_elements = {**context.network.base_elements, **elements}
+    # The kept answers hold the old elements
+    network._topology = None
+    return AnalysisContext(network, context.earthing, context.powermodel, context.fault_zones.node_results)
+
+
+def _fault_range(context, ekey):
+    """Range of fault currents that a device meets (Ik min to Ik max)"""
+    zones, element = context.fault_zones, context.network.base_elements[ekey]
+    ik_max, ik_min = zones.ik_max(ekey), zones.ik_min(ekey)
+    isc = element.fields.get('Isc', {}).get('value') or 0
+    return {'ekey': ekey, 'vn_kv': result_value(element.res_fields, 'vn_kv'),
+            'ik_max_a': ik_max*1000 if ik_max else None,
+            # 0 (an earth fault with no way back) is kept: no device clears it
+            'ik_min_a': ik_min*1000 if ik_min is not None else None,
+            'isc_a': isc*1000 or None}
+
+
+def _check(group, device, element, status, rules=(), result='', reason='', panels=(PANEL_TIME,), strips=()):
+    return {'group': group, 'device': device, 'element': element, 'status': status, 'result': result,
+            'reason': reason, 'rules': [_shown_rule(rule_result) for rule_result in rules],
+            'panels': list(panels), 'strips': list(strips)}
+
+
+def _shown_rule(result):
+    return {'id': result.rule.id, 'caption': result.rule.caption, 'status': result.status, 'reason': result.reason}
+
+
+def _worst(results):
+    return max((result.status for result in results), key=_ORDER.index)
+
+
+# Read-out values
+
+def _readout_currents(i_lo, i_hi):
+    if not 0 < i_lo < i_hi:
+        return []
+    steps = max(1, math.ceil(math.log10(i_hi/i_lo)*READOUT_PER_DECADE))
+    return [i_lo*(i_hi/i_lo)**(step/steps) for step in range(steps + 1)]
+
+
+def _time(value):
+    """A trip time, or None if the device does not trip"""
+    return None if value is None or value >= NO_TRIP_TIME else value
+
+
+def _strip(fault, share, vn_kv, i_max, intervals, readout, is_a=None, ik_min=None):
+    return {'fault': fault, 'share': share, 'vn_kv': vn_kv, 'i_max_a': i_max, 'is_a': is_a, 'ik_min_a': ik_min,
+            'intervals': [{'i_lo': part.i_lo, 'i_hi': part.i_hi, 'status': part.status, 'method': part.method}
+                          for part in intervals],
+            'readout': readout}
+
+
+# Selectivity
+
+def _selectivity_checks(context, ekey, chosen):
+    """The checks of a device with each chosen device above it"""
+    network, selectivity = context.network, context.selectivity
+    cases = {}
+    for case in selectivity.cases(ekey):
+        cases.setdefault(case.upstream, []).append(case)
+    vn_kv = result_value(network.base_elements[ekey].res_fields, 'vn_kv')
+    ik_min = context.fault_zones.ik_min(ekey)
+    ik_min = ik_min*1000 if ik_min is not None else None
+    checks = []
+    for up_key in sorted(network.topology.devices_above(ekey, LINE_CURVE)):
+        if up_key not in chosen or up_key == ekey:
+            continue
+        results = [(case, selectivity_limit(case.down, case.up, case.ik_a, case.ratio, case.kappa))
+                   for case in cases.get(up_key, [])]
+        results = [(case, result) for case, result in results if result is not None]
+        if not results:
+            has_curve = getattr(network.base_elements[ekey], 'line_protection_model', None) is not None
+            ref = network.base_elements[ekey].fields['ref']['value']
+            checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, ruleinfo.NOT_CHECKED,
+                                 reason=REASON_NO_FAULT if has_curve else '%s has no trip curve' % ref))
+            continue
+        # The verdict is that of the worst type of fault, as in the results
+        worst = combine([result for _case, result in results])
+        status = {RESULT_NONE: ruleinfo.FAILED, RESULT_PARTIAL: ruleinfo.WARNED}.get(worst.result, ruleinfo.PASSED)
+        panels, strips = {PANEL_TIME}, []
+        for case, result in results:
+            intervals = status_intervals(case.down, case.up, case.ik_a, case.ratio, case.kappa)
+            for part in intervals:
+                if part.method.startswith(METHOD_ENERGY):
+                    panels.add(PANEL_ENERGY)
+                elif part.method == METHOD_PEAK:
+                    panels.add(PANEL_PEAK)
+            strips.append(_strip(case.fault, case.share, vn_kv, result.ik_max_a, intervals,
+                                 _pair_readout(case, intervals), result.is_a, ik_min))
+        checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, status, result=worst.result, reason=worst.note or '',
+                             panels=[p for p in (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK) if p in panels],
+                             strips=strips))
+    return checks
+
+
+def _pair_readout(case, intervals):
+    """Values of a pair over the range of its strip, as lists of one length:
+    the clearing time of the lower device, the shortest trip time of the upper
+    one, and what the lower one lets through against what the upper one
+    withstands. The limits are at the lower device, like the currents."""
+    if not intervals:
+        return None
+    currents = _readout_currents(intervals[0].i_lo, intervals[-1].i_hi)
+    down, up = case.down, case.up
+    clear = [curve_clearing_time(down.model, i) for i in currents]
+    trip = [earliest_trip(up.model, i*case.ratio) for i in currents]
+    out = {'current_a': currents, 'clear_s': clear, 'trip_s': trip}
+    out['time_margin_s'] = [b - a if a is not None and b is not None else None for a, b in zip(clear, trip)]
+    if up.fuse:
+        limit = up.sc.i2t_prearc/case.ratio**2 if up.sc is not None and up.sc.i2t_prearc else None
+        if limit and down.sc is not None and down.sc.has_i2t:
+            out.update(_margins('i2t', [down.sc.i2t_limited(i/1000) for i in currents], limit))
+    else:
+        pickup = instantaneous_pickup(up)
+        if pickup and down.sc is not None and down.sc.has_ipk:
+            peaks = [down.sc.ipk_limited(i/1000, case.kappa) for i in currents]
+            out.update(_margins('peak', [p*1000 if p is not None else None for p in peaks],
+                                math.sqrt(2)*pickup/case.ratio))
+    return out
+
+
+def _margins(name, values, limit):
+    """Values against one limit, and the margin in percent of the limit"""
+    return {name: values, name + '_limit': limit,
+            name + '_margin_perc': [None if v is None else (1 - v/limit)*100 for v in values]}
+
+
+# Protection, inrush and starting
+
+def _protection_checks(context, ekey, chosen, verdicts):
+    """The checks of a line, transformer or motor with each chosen device that
+    clears a fault on it"""
+    network = context.network
+    element = network.base_elements[ekey]
+    checks = []
+    for device_key in sorted(network.topology.devices_above(ekey, CLEARING)):
+        if device_key not in chosen:
+            continue
+        if element.code == 'element_transformer3w':
+            checks.append(_check(GROUP_PROTECTION, device_key, ekey, ruleinfo.NOT_CHECKED,
+                                 reason=REASON_NO_TRAFO3W_CURVE))
+            continue
+        # Step 1: the verdicts of the rules
+        protection = [result for result in verdicts if result.rule.id in PROTECTION_RULES]
+        starting = [result for result in verdicts if result.rule.id in STARTING_RULES]
+        if protection:
+            strips, panels = _protection_strips(context, ekey, device_key)
+            checks.append(_check(GROUP_PROTECTION, device_key, ekey, _worst(protection), protection,
+                                 reason='; '.join(r.reason for r in protection if r.reason), panels=panels,
+                                 strips=strips))
+        if starting:
+            checks.append(_check(GROUP_STARTING, device_key, ekey, _worst(starting), starting,
+                                 reason='; '.join(r.reason for r in starting if r.reason)))
+    return checks
+
+
+def _protection_strips(context, ekey, device_key):
+    """``(strips, panels)`` of a device and the damage curve of the element
+    below it"""
+    network = context.network
+    element, device = network.base_elements[ekey], network.base_elements[device_key]
+    model, damage = getattr(device, 'line_protection_model', None), getattr(element, 'damage_model', None)
+    is_line = element.code in constants.LINE_ELEMENT_CODES
+    panels = [PANEL_TIME]
+    if (model is None or model.polygon is None or model.polygon.is_empty or damage is None
+            or damage.linestring_upper is None or damage.linestring_upper.is_empty):
+        return [], panels
+    # Step 1: the largest faults, at the origin of a line or motor circuit and
+    # on the LV side of a transformer, and the voltage its curve is given at
+    is_trafo = element.code in constants.TRAFO_ELEMENT_CODES
+    sides = network.topology.sides(ekey)
+    nodes = node_faults(context.fault_zones.node_results, sides.load if is_trafo else sides.source)
+    ik3, ik1 = largest(node.ik3_max for node in nodes) or 0, largest(node.ik1_max for node in nodes) or 0
+    vn_kv = element.fields['vn_lv_kv']['value'] if is_trafo else largest(node.vn_kv for node in nodes)
+    vn_device = result_value(device.res_fields, 'vn_kv')
+    if not vn_kv or not vn_device or max(ik3, ik1) <= 0:
+        return [], panels
+    ratio = refer(1, vn_kv, vn_device)     # current at the device over that at the element
+    share = earth_fault_at(network.topology, ekey, device_key).share
+    # Step 2: the let-through data, used only as the rule uses it (ADR 0059 §4):
+    # above the current that the device clears in 0.1 s
+    values = (context.let_through.values(ekey) or {}) if is_line else {}
+    sc = device_sc_data(device, vn_device, context.let_through.frequency_hz) if values else None
+    energy = None
+    if sc is not None and values.get('i2t_phase') is not None:
+        energy = (values['curve_i_max'], sc, values['k2s2_phase'])
+        panels.append(PANEL_ENERGY)
+    if values.get('ip_cut') is not None:
+        panels.append(PANEL_PEAK)
+    # Step 3: one strip, or one for each type of fault behind a transformer
+    if share == 1:
+        faults = [(FAULT_ANY, max(ik3, ik1), 1.0)]
+    else:
+        faults = [(FAULT_3PH, ik3, 1.0), (FAULT_LG, ik1, share)]
+    return [_damage_strip(model, damage, fault, ik*1000, ratio*part, part, vn_kv, energy)
+            for fault, ik, part in faults if ik > 0], panels
+
+
+def _damage_strip(model, damage, fault, ik_a, ratio, share, vn_kv, energy):
+    """The strip of a trip curve against a damage curve.
+
+    The device protects the element at a current if it clears it before the
+    damage curve. Below 0.1 s its let-through energy is compared with what the
+    line withstands, if ``energy`` is given: ``(current from which it is used,
+    ShortCircuitData, withstand A²s)``. Beyond the end of the damage curve there
+    is nothing to compare the curves with, so the status is *not proven*."""
+    line = damage.linestring_upper
+    i_lo, i_end = line.bounds[0], line.bounds[2]
+
+    def withstand(current):
+        times = damage.get_time(current, mode='damage')
+        return min(times) if times else None
+
+    def status_at(current):
+        if energy is not None and current > energy[0]:
+            value = energy[1].i2t_limited(current/1000)
+            if value is not None:
+                return (PROTECTED if value <= energy[2] else NOT_PROTECTED), METHOD_ENERGY
+        limit = withstand(current)
+        if limit is None:
+            return NOT_PROVEN, METHOD_BEYOND
+        clear = curve_clearing_time(model, current*ratio)
+        return (PROTECTED if clear is not None and clear <= limit*(1 + 1e-9) else NOT_PROTECTED), METHOD_CURVES
+
+    breaks = curve_currents(line) + [i/ratio for i in curve_currents(model.linestring_upper)] + [i_end]
+    if energy is not None:
+        breaks.append(energy[0])
+    intervals = split_range(status_at, i_lo, ik_a, breaks)
+    readout = None
+    if intervals:
+        currents = _readout_currents(i_lo, ik_a)
+        clear = [_time(model.clearing_time(i*ratio)) for i in currents]
+        limits = [withstand(i) for i in currents]
+        readout = {'current_a': currents, 'clear_s': clear, 'withstand_s': limits,
+                   'time_margin_s': [b - a if a is not None and b is not None else None
+                                     for a, b in zip(clear, limits)]}
+        if energy is not None:
+            readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) for i in currents], energy[2]))
+    return _strip(fault, share, vn_kv, ik_a, intervals, readout)

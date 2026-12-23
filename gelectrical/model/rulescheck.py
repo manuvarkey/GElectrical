@@ -480,7 +480,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
     return by_caption(check_rules(context, sim_settings, rules_settings, rules))
 
 
-def check_rules(context, sim_settings, rules_settings, rules):
+def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     """Run the ``rules`` (``{caption: Rule}``, see :class:`ruleinfo.Rule`) on
     every element of the network.
 
@@ -488,6 +488,7 @@ def check_rules(context, sim_settings, rules_settings, rules):
     context        : AnalysisContext (network and what the analysis worked out)
     sim_settings   : Simulation settings
     rules_settings : Rules check settings
+    ekeys          : keys of the elements to check, or None for all
 
     OUTPUT:
     List of :class:`ruleinfo.RuleResult`, one for each rule and element it
@@ -648,6 +649,8 @@ def check_rules(context, sim_settings, rules_settings, rules):
         return PASSED, None
 
     for eid, element in network.base_elements.items():
+        if ekeys is not None and eid not in ekeys:
+            continue
         g = earthing_data.view(eid)
         p = context.let_through.view(eid)
         for rule_caption, rule in rules.items():

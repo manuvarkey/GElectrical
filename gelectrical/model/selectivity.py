@@ -49,10 +49,16 @@ METHOD_CURVES = 'Curves'
 METHOD_ENERGY = 'Energy'
 METHOD_PEAK = 'Peak'
 METHOD_DELAY = 'Short-time delay'
+METHOD_NO_DATA = 'No maker data'  # only in intervals: why a status is not proven
 
 RESULT_TOTAL = 'Total'
 RESULT_PARTIAL = 'Partial'
 RESULT_NONE = 'Not selective'
+# Status of a pair at one current (:func:`status_intervals`, ADR 0073 D4)
+SELECTIVE = 'selective'
+NOT_SELECTIVE = 'not_selective'
+NOT_PROVEN = 'not_proven'     # the curves overlap below 0.1 s and there is no maker data
+
 _SEVERITY = {RESULT_TOTAL: 0, RESULT_PARTIAL: 1, RESULT_NONE: 2}
 
 
@@ -78,7 +84,7 @@ class SelectivityResult:
 
 # Curve queries
 
-def _tripping_time(model, current):
+def earliest_trip(model, current):
     """Lower curve time at ``current``; None where the device does not trip"""
     t = model.tripping_time(current)
     return None if t is None or t >= NO_TRIP_TIME else t
@@ -136,7 +142,7 @@ def curves_overlap_slow(down, up, ratio, i_max):
 
 def curves_apart(down, up, ratio, current):
     """True if ``down`` clears ``current`` before ``up`` can start to trip"""
-    t_up = _tripping_time(up.model, current*ratio)
+    t_up = earliest_trip(up.model, current*ratio)
     if t_up is None:
         return True
     t_down = curve_clearing_time(down.model, current)
@@ -217,6 +223,102 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
     return SelectivityResult(is_a, method, result, ik, note)
 
 
+@dataclass(frozen=True)
+class Interval:
+    """A range of the fault current in which one status holds"""
+    i_lo: float
+    i_hi: float
+    status: str
+    method: str = ''
+
+
+def curve_currents(line):
+    """Currents (A) of the points of a trip curve"""
+    return [] if line is None or line.is_empty else list(line.xy[0])
+
+
+def split_range(status_at, i_lo, i_hi, breaks=()):
+    """The range ``i_lo`` to ``i_hi`` as a list of :class:`Interval`.
+
+    ``status_at(current)`` gives ``(status, method)``. ``breaks`` are currents
+    at which a curve has a point. Between two of them the curves are straight on
+    log scales and cross at most once, so no overlap is missed."""
+    if not 0 < i_lo < i_hi:
+        return []
+    # Step 1: the currents to look at: equal steps on a log scale, and each
+    # point with the currents just below and above it (a curve may drop straight
+    # down there)
+    steps = max(1, math.ceil(math.log(i_hi/i_lo)/math.log(GRID_FACTOR)))
+    currents = {i_lo*(i_hi/i_lo)**(step/steps) for step in range(steps + 1)} | {i_lo, i_hi}
+    for current in breaks:
+        currents |= {c for c in (current*(1 - 1e-6), current, current*(1 + 1e-6)) if i_lo < c < i_hi}
+    currents = sorted(c for c in currents if i_lo <= c <= i_hi)
+    # Step 2: where the status changes between two of them, find the place by
+    # halving. More than one change in a step is followed one after the other.
+    out = []
+    start, current = currents[0], currents[0]
+    state = status_at(current)
+    for following in currents[1:]:
+        target = status_at(following)
+        while state != target:
+            good, bad, other = current, following, target
+            for _step in range(REFINE_STEPS):
+                middle = math.sqrt(good*bad)
+                found = status_at(middle)
+                if found == state:
+                    good = middle
+                else:
+                    bad, other = middle, found
+            out.append(Interval(start, good, *state))
+            start, current, state = good, bad, other
+        current = following
+    out.append(Interval(start, i_hi, *state))
+    return out
+
+
+def status_intervals(down, up, ik_max_a, ratio=1.0, kappa=None):
+    """How the selectivity of two devices (:class:`Device`) changes with the
+    fault current: a list of :class:`Interval` from the start of the trip
+    curve of ``down`` to its largest fault. The arguments are those of
+    :func:`selectivity_limit`, and the same conditions are used, so the first
+    current that is not selective is Is.
+
+    * Curves apart: selective.
+    * Curves that overlap at 0.1 s or longer: not selective.
+    * From the first overlap on, the maker's data decides where there is any.
+      Where there is none, an overlap below 0.1 s is *not proven*.
+    * Above the short-time withstand Icw of ``up``: not selective.
+
+    Empty if a trip curve or the fault current is missing."""
+    if down.model is None or up.model is None or down.model.polygon is None or up.model.polygon is None:
+        return []
+    if not ik_max_a or ik_max_a <= 0 or ratio <= 0:
+        return []
+    i_max = max(down.isc_a, 0) or ik_max_a
+    ik = min(ik_max_a, i_max)
+    i_lo = max(down.model.polygon.bounds[0], 1e-3)
+    i_curve = _first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_max)
+    holds, name = _method(down, up, ratio, i_curve, kappa) if i_curve is not None else (None, None)
+    icw = up.sc.icw_ka if not up.fuse and up.sc is not None else None
+    cap = icw*1000/ratio if icw else math.inf
+
+    def status_at(current):
+        apart = curves_apart(down, up, ratio, current)
+        if not apart:
+            t_down = curve_clearing_time(down.model, current)
+            if t_down is None or t_down >= CURVE_TIME_LIMIT:
+                return NOT_SELECTIVE, METHOD_CURVES
+        if current > cap:
+            return NOT_SELECTIVE, METHOD_DELAY
+        if holds is not None and current > i_curve:
+            return (SELECTIVE if holds(current) else NOT_SELECTIVE), name
+        return (SELECTIVE, METHOD_CURVES) if apart else (NOT_PROVEN, METHOD_NO_DATA)
+
+    breaks = curve_currents(down.model.linestring_upper) + [i/ratio for i in curve_currents(up.model.linestring_lower)]
+    breaks += [i for i in (i_curve, cap) if i is not None and i < math.inf]
+    return split_range(status_at, i_lo, ik, breaks)
+
+
 def _method(down, up, ratio, i_curve, kappa=None):
     """The method that decides selectivity below 0.1 s, as ``(holds, name)``.
 
@@ -264,6 +366,25 @@ def combine(results):
 
 # Network values
 
+@dataclass(frozen=True)
+class Case:
+    """One comparison of a device with one device above it, for one type of
+    fault"""
+    upstream: tuple               # key of the upstream device
+    down: Device
+    up: Device
+    ik_a: float                   # largest fault at the lower device
+    ratio: float                  # current at the upper device over that at the lower one
+    share: float                  # part of an L-G fault seen above a transformer, else 1
+    kappa: Optional[float]
+    fault: str                    # FAULT_*
+
+
+FAULT_ANY = 'max'                 # the larger of the two (no transformer between)
+FAULT_3PH = '3ph'
+FAULT_LG = 'lg'
+
+
 class Selectivity:
     """Selectivity of the protection devices of a network with the devices
     above them.
@@ -297,6 +418,20 @@ class Selectivity:
         return self._results[ekey]
 
     def _work_out(self, ekey):
+        results = []
+        for case in self.cases(ekey):
+            result = selectivity_limit(case.down, case.up, case.ik_a, case.ratio, case.kappa)
+            if result is not None:
+                result.upstream = case.upstream
+            results.append(result)
+        return combine(results)
+
+    def cases(self, ekey):
+        """The comparisons (:class:`Case`) of a protection device with the
+        nearest devices above it, for each type of fault that is seen
+        differently there"""
+        if not self.node_results:
+            return []
         topology = self.network.topology
         element = self.network.base_elements[ekey]
         # Step 1: the largest three phase and L-G fault currents at the device.
@@ -307,26 +442,22 @@ class Selectivity:
         kappa = largest(node.kappa for node in terminals)
         vn_down = result_value(element.res_fields, 'vn_kv')
         if not ik3 and not ik1:
-            return None
+            return []
         # Step 2: compare with each of the nearest devices above
         down = self._device(element)
-        results = []
+        found = []
         for up_key, up_element in sorted(topology.devices_above(ekey, LINE_CURVE).items()):
             up = self._device(up_element)
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             share = earth_fault_at(topology, ekey, up_key).share
             if abs(ratio - 1) < 1e-9 and share == 1:
-                cases = [(max(ik3 or 0, ik1 or 0), 1.0)]
+                cases = [(max(ik3 or 0, ik1 or 0), 1.0, 1.0, FAULT_ANY)]
             else:
                 # A transformer lies between. The three phase fault changes with
                 # the voltage ratio. The L-G fault also changes with the part of
                 # it that flows on the HV side.
-                cases = [(ik3 or 0, ratio), (ik1 or 0, ratio*share)]
-            for ik, case_ratio in cases:
-                if ik > 0:
-                    result = selectivity_limit(down, up, ik*1000, case_ratio, kappa)
-                    if result is not None:
-                        result.upstream = up_key
-                    results.append(result)
-        return combine(results)
+                cases = [(ik3 or 0, ratio, 1.0, FAULT_3PH), (ik1 or 0, ratio*share, share, FAULT_LG)]
+            found += [Case(up_key, down, up, ik*1000, case_ratio, case_share, kappa, fault)
+                      for ik, case_ratio, case_share, fault in cases if ik > 0]
+        return found

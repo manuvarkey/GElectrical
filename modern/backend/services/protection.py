@@ -17,6 +17,7 @@ from gelectrical.core.fields import (apply_alter_values, get_fields_from_params,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
 from gelectrical.model.coordination import element_voltage, let_through_view, project_dataset, refresh_voltages
+from gelectrical.model.coordinationstudy import study as coordination_study, with_curves
 
 from .. import document
 from ..dto import fields_schema, field_values
@@ -33,6 +34,10 @@ _CURVE_FIELDS = {'pcurve_l': ('In', 'Isc', 'prot_curve_type'), 'pcurve_g': ('I0'
                  'dcurve': ()}
 _MODEL_ATTRIBUTES = {'pcurve_l': 'line_protection_model', 'pcurve_g': 'ground_protection_model',
                      'dcurve': 'damage_model'}
+# Fields that change trip curves and ratings of a device and no fault current:
+# after an edit of these the study uses the fault currents of the analysis
+# (ADR 0073 D7). `test_study_fields_leave_the_fault_currents` checks this.
+STUDY_FIELDS = CURVES[:2] + ('In', 'I0', 'Isc', 'prot_curve_type', 'prot_0_curve_type')
 # Session -> (snapshot, {uid: voltage} or None) of the coordination view
 _VOLTAGE_CACHE = weakref.WeakKeyDictionary()
 
@@ -244,6 +249,90 @@ def coordination(ctx, uids):
     labels = {element.uid: _element_label(element) for element in elements}
     labels.update({key: 'Node %s' % node['ref'] for key, node in zip(node_keys, result_nodes)})
     return json_safe({'graphs': graphs, 'tabs': tabs, 'labels': labels})
+
+
+def _without_study_fields(model):
+    codes = STUDY_FIELDS if model.get('code') in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+    return dict(model, fields={code: value for code, value in model.get('fields', {}).items() if code not in codes})
+
+
+def _curve_edits(before, after):
+    """The uids of the elements whose curves were edited between two
+    snapshots, or None if anything else differs"""
+    if before is after:
+        return []
+    if any(getattr(before, name) != getattr(after, name)
+           for name in ('fields', 'loadprofiles', 'earth_networks', 'earth_links')):
+        return None
+    if len(before.sheets) != len(after.sheets):
+        return None
+    edited = []
+    for sheet_before, sheet_after in zip(before.sheets, after.sheets):
+        if [uid for uid, _model in sheet_before.elements] != [uid for uid, _model in sheet_after.elements]:
+            return None
+        for (uid, model_before), (_uid, model_after) in zip(sheet_before.elements, sheet_after.elements):
+            if model_before is not model_after and model_before != model_after:
+                if _without_study_fields(model_before) != _without_study_fields(model_after):
+                    return None
+                edited.append(uid)
+    return edited
+
+
+def _with_current_curves(analysed, live):
+    """A copy of an analysed element with the curves and ratings of the live
+    one; neither is changed"""
+    element = copy.copy(analysed)
+    codes = STUDY_FIELDS if analysed.code in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+    element.fields = dict(analysed.fields, **{code: copy.deepcopy(live.fields[code])
+                                              for code in codes if code in live.fields})
+    for attribute in _MODEL_ATTRIBUTES.values():
+        model = getattr(live, attribute, None)
+        if hasattr(analysed, attribute):
+            setattr(element, attribute, model.get_evaluated(live.fields) if model is not None else None)
+    return element
+
+
+@query('protection.study')
+def study(ctx, uids):
+    """Checks between the selected elements (ADR 0073): selectivity of devices,
+    protection of lines, transformers and motors, and inrush and starting.
+
+    ``state`` says what they stand on: ``current`` (the analysis), ``edited``
+    (the fault currents of the analysis with curves edited since), ``stale``
+    (something else changed) or ``none`` (no analysis). In the last two cases
+    there are no checks. ``ranges`` has the fault currents each device meets.
+    Each check has its ``status`` (as in the rules check), the graphs it uses
+    (``panels``) and its ``strips``: how the status changes with the fault
+    current, and values to read (``readout``)."""
+    if not isinstance(uids, list) or not uids or not all(isinstance(uid, str) for uid in uids):
+        raise invalid('Expected a list of identifiers', field='uids')
+    live = {entry[3].uid: entry[3] for entry in find_elements(ctx.project, uids)}
+    labels = {uid: _element_label(element) for uid, element in live.items()}
+    state = ctx.session.analysis
+    empty = {'ranges': [], 'checks': [], 'labels': labels}
+    if state is None or state.result is None or not state.result.completed or state.project is None \
+            or state.project.analysis is None:
+        return dict(empty, state='none')
+    edited = [] if state.revision == ctx.session.revision else _curve_edits(state.snapshot, ctx.session.snapshot)
+    if edited is None:
+        return dict(empty, state='stale')
+    # Step 1: the analysed elements, with the curves edited since in copies
+    context = state.project.analysis
+    uid_to_key = {uid: ekey for ekey, uid in state.key_to_uid.items() if ekey in context.network.base_elements}
+    if edited:
+        everywhere = {entry[3].uid: entry[3] for entry in find_elements(ctx.project, edited)}
+        context = with_curves(context, {
+            uid_to_key[uid]: _with_current_curves(context.network.base_elements[uid_to_key[uid]], element)
+            for uid, element in everywhere.items() if uid in uid_to_key})
+    # Step 2: the checks, with identifiers in place of the element keys
+    settings = state.project.get_project_fields(full=True)
+    result = coordination_study(context, [uid_to_key[uid] for uid in live if uid in uid_to_key],
+                                settings['Simulation'], settings['Rules Check'])
+    for item in result['ranges']:
+        item['uid'] = state.key_to_uid[item.pop('ekey')]
+    for check in result['checks']:
+        check['device'], check['element'] = (state.key_to_uid[check[side]] for side in ('device', 'element'))
+    return json_safe(dict(result, state='edited' if edited else 'current', labels=labels))
 
 
 @query('protection.curve_field')

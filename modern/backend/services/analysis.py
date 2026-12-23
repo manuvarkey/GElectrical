@@ -51,6 +51,8 @@ class AnalysisState:
         self.settings = settings
         self.three_phase = three_phase
         self.project = None         # analysed copy (job thread only)
+        self.snapshot = None        # the document as it was analysed
+        self.key_to_uid = {}        # element key of the copy -> uid
         self.result = None          # AnalysisResult
         self.error = None
         self.elements = {}          # uid -> result field records
@@ -259,6 +261,8 @@ def start(ctx, settings=None, rules_check=False, export_folder=None):
         project = document.new_project_from(snapshot, factory)
         project.fields['Simulation']['power_flow_3ph']['value'] = three_phase
         state.project = project
+        state.snapshot = snapshot
+        state.key_to_uid = key_to_uid
         state.result = AnalysisResult(settings=analysis_settings)
 
         def progress(fraction, message):
