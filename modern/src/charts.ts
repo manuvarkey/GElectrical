@@ -40,10 +40,10 @@ const TIME_AXIS = (range: number[]): EuiAxisSpec => ({
 });
 
 /** Level lines of the let-through graphs, drawn as limits on the y axis. */
-const LEVEL_ROLES = new Set(["limit", "withstand", "pre-arcing", "peak-threshold"]);
+export const LEVEL_ROLES = new Set(["limit", "withstand", "pre-arcing", "peak-threshold"]);
 
 /** Axes of a coordination graph: from the backend, else current against time. */
-function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
+export function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
   if (!graph.axes) return { x: CURRENT_AXIS(graph.x_limits), y: TIME_AXIS(graph.y_limits) };
   return {
     x: { ...graph.axes.x, range: [graph.x_limits[0] ?? 1, graph.x_limits[1] ?? 1e5] },

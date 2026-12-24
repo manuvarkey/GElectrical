@@ -9,6 +9,7 @@ files and the settings spreadsheet (D03-D07, milestone M11)."""
 import copy
 import json
 import logging
+import numbers
 import os
 import weakref
 
@@ -16,14 +17,16 @@ from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
-from gelectrical.model.coordination import element_voltage, let_through_view, project_dataset, refresh_voltages
-from gelectrical.model.coordinationstudy import study as coordination_study, with_curves
+from gelectrical.model.coordination import (element_voltage, let_through_view, project_dataset, refresh_voltages,
+                                             voltage_bases)
+from gelectrical.model.coordinationstudy import protection_path, study as coordination_study, with_curves
 
 from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import find_element, find_elements, require_choice, require_str, require_values, validate_field_value
+from .common import (find_element, find_elements, key_to_uid, require_choice, require_str, require_values,
+                     validate_field_value)
 
 log = logging.getLogger(__name__)
 
@@ -84,13 +87,13 @@ def _tab_fields(element, curve, model):
     return fields, model.get_data_fields()
 
 
-def _without_curves(model):
-    fields = model.get('fields', {})
-    return dict(model, fields={code: value for code, value in fields.items() if code not in CURVES})
+def _without_study_fields(model):
+    codes = STUDY_FIELDS if model.get('code') in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+    return dict(model, fields={code: value for code, value in model.get('fields', {}).items() if code not in codes})
 
 
 def _same_network(before, after):
-    """Whether two snapshots differ at most in curve fields (the element
+    """Whether two snapshots differ at most in curves and ratings (the element
     voltages are then equal; unchanged elements are shared objects)"""
     if before is after:
         return True
@@ -102,7 +105,8 @@ def _same_network(before, after):
         for (uid_before, model_before), (uid_after, model_after) in zip(sheet_before.elements, sheet_after.elements):
             if uid_before != uid_after:
                 return False
-            if model_before is not model_after and _without_curves(model_before) != _without_curves(model_after):
+            if model_before is not model_after and \
+                    _without_study_fields(model_before) != _without_study_fields(model_after):
                 return False
     return True
 
@@ -210,7 +214,7 @@ def _item_uid(item, elements, node_keys):
 
 
 @query('protection.coordination')
-def coordination(ctx, uids):
+def coordination(ctx, uids, base=None):
     """Coordination view of a selection (legacy order): line and ground graphs
     (items with role, element uid and curve) and one tab per curve model with
     the element's curve fields and the model parameters; ``labels`` names each
@@ -218,7 +222,13 @@ def coordination(ctx, uids):
     (``N[...]``) in ``uids`` add the node's short circuit currents (symmetrical
     and line to ground, minimum and maximum) from the current analysis; their
     items carry the node key as ``uid``, and ``hidden`` is true for the node
-    markers other than its largest and smallest current (shown at first)."""
+    markers other than its largest and smallest current (shown at first).
+    ``base`` is the voltage (kV) the curves are referred to: one of the
+    ``voltages`` of the answer, ``common`` for the one most elements have, or
+    None for the highest. ``base_kv`` is the one used."""
+    if base is not None and base != 'common' and (
+            isinstance(base, bool) or not isinstance(base, numbers.Real) or not base > 0):
+        raise invalid('Expected a voltage in kV', field='base')
     if not isinstance(uids, list) or not uids:
         raise invalid('Expected a list of identifiers', field='uids')
     keys = [uid for uid in uids if isinstance(uid, str) and uid.startswith('N[')]
@@ -231,8 +241,12 @@ def coordination(ctx, uids):
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     node_keys, result_nodes = _result_nodes(ctx.session, keys)
-    graphs = project_dataset(ctx.project, elements, _voltages(ctx, elements), result_nodes,
-                             _disc_limits(ctx.session, elements), _element_results(ctx.session, elements))
+    voltages = _voltages(ctx, elements)
+    bases, common = voltage_bases(elements, voltages)
+    # A voltage that is no longer there (elements changed) falls back to the default
+    base_kv = common if base == 'common' else base if base in bases else None
+    graphs = project_dataset(ctx.project, elements, voltages, result_nodes, _disc_limits(ctx.session, elements),
+                             _element_results(ctx.session, elements), base_kv)
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],
@@ -248,12 +262,8 @@ def coordination(ctx, uids):
                          'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)}})
     labels = {element.uid: _element_label(element) for element in elements}
     labels.update({key: 'Node %s' % node['ref'] for key, node in zip(node_keys, result_nodes)})
-    return json_safe({'graphs': graphs, 'tabs': tabs, 'labels': labels})
-
-
-def _without_study_fields(model):
-    codes = STUDY_FIELDS if model.get('code') in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
-    return dict(model, fields={code: value for code, value in model.get('fields', {}).items() if code not in codes})
+    return json_safe({'graphs': graphs, 'tabs': tabs, 'labels': labels, 'voltages': bases,
+                      'base_kv': base_kv or max(bases, default=None)})
 
 
 def _curve_edits(before, after):
@@ -303,13 +313,15 @@ def study(ctx, uids):
     there are no checks. ``ranges`` has the fault currents each device meets.
     Each check has its ``status`` (as in the rules check), the graphs it uses
     (``panels``) and its ``strips``: how the status changes with the fault
-    current, and values to read (``readout``)."""
+    current, and values to read (``readout``). ``levels`` gives the currents
+    over which a limit of the let-through graphs is used. Currents are at the
+    voltage ``vn_kv`` of the lower element. ``refs`` names the elements."""
     if not isinstance(uids, list) or not uids or not all(isinstance(uid, str) for uid in uids):
         raise invalid('Expected a list of identifiers', field='uids')
     live = {entry[3].uid: entry[3] for entry in find_elements(ctx.project, uids)}
-    labels = {uid: _element_label(element) for uid, element in live.items()}
+    refs = {uid: element.fields.get('ref', {}).get('value') or element.name for uid, element in live.items()}
     state = ctx.session.analysis
-    empty = {'ranges': [], 'checks': [], 'labels': labels}
+    empty = {'ranges': [], 'checks': [], 'refs': refs}
     if state is None or state.result is None or not state.result.completed or state.project is None \
             or state.project.analysis is None:
         return dict(empty, state='none')
@@ -331,8 +343,40 @@ def study(ctx, uids):
     for item in result['ranges']:
         item['uid'] = state.key_to_uid[item.pop('ekey')]
     for check in result['checks']:
+        for level in check['levels']:
+            level['uid'] = state.key_to_uid[level.pop('ekey')]
         check['device'], check['element'] = (state.key_to_uid[check[side]] for side in ('device', 'element'))
-    return json_safe(dict(result, state='edited' if edited else 'current', labels=labels))
+    return json_safe(dict(result, state='edited' if edited else 'current', refs=refs))
+
+
+@query('protection.path')
+def path(ctx, uid):
+    """The elements to study together with an element (ADR 0075): the devices
+    above that clear a fault on it, the next device below, and the lines,
+    transformers and motors between them, from the supply down, as ``uids``"""
+    _page, _index, _drawing_model, element = find_element(ctx.project, uid)
+    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES + constants.TRAFO_ELEMENT_CODES
+    if element.code not in codes:
+        raise validation('Select a protection device, line, transformer or motor', field='uid')
+    # Step 1: the network, from the analysis if it is current, else built from
+    # the committed state on a copy
+    state = ctx.session.analysis
+    context = state.project.analysis if state is not None and state.project is not None else None
+    if context is not None and state.revision == ctx.session.revision:
+        network, selectivity, keys = context.network, context.selectivity, state.key_to_uid
+    else:
+        project = document.new_project_from(ctx.session.snapshot, ctx.session.project_factory())
+        try:
+            project.setup_base_model(add_node_elements=False)
+        except Exception:
+            log.warning('protection - path - network model not built', exc_info=True)
+            raise validation('The network cannot be followed. Run the diagnostics to see why', field='uid') from None
+        network, selectivity, keys = project.networkmodel, None, key_to_uid(project)
+    # Step 2: the path
+    ekey = next((ekey for ekey, found in keys.items() if found == uid and ekey in network.base_elements), None)
+    if ekey is None:
+        raise validation('The element is not connected', field='uid')
+    return {'uids': [keys[key] for key in protection_path(network, ekey, selectivity)]}
 
 
 @query('protection.curve_field')

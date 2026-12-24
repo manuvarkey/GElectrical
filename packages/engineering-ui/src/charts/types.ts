@@ -60,6 +60,76 @@ export interface EuiLogLogData {
   markers: EuiMarker[];
 }
 
+/** Meaning of an interval; each has its own colour and pattern. */
+export type EuiIntervalTone = "ok" | "bad" | "unknown" | "neutral";
+
+/** Part of a stacked plot that belongs to one of its `groups` (colour, legend entry, highlight). */
+export interface EuiGrouped {
+  group?: string;
+  /** Drawn faint: a second position of a curve, or for reference. */
+  faint?: boolean;
+  /** Drawn faint above this x value. */
+  fadeFrom?: number;
+}
+
+/** Horizontal limit drawn only from `from` to `to`, with its label on the line. */
+export interface EuiLevelLine extends EuiGrouped {
+  id: string;
+  label: string;
+  value: number;
+  from: number;
+  to: number;
+}
+
+export interface EuiStackedPanel {
+  id: string;
+  y: EuiAxisSpec;
+  /** Share of the height (default 1). */
+  weight?: number;
+  bands: (EuiBand & EuiGrouped)[];
+  series: (EuiCurveSeries & EuiGrouped)[];
+  markers: EuiMarker[];
+  levels?: EuiLevelLine[];
+}
+
+export interface EuiRowInterval {
+  from: number;
+  to: number;
+  tone: EuiIntervalTone;
+  /** Drawn in the bar where there is room. */
+  label?: string;
+}
+
+/** Row under the panels: a heading, or a name with a bar of intervals on the common x axis. */
+export interface EuiPlotRow {
+  id: string;
+  label: string;
+  /** Group whose colour the row takes in place of the tone (thin rows). */
+  group?: string;
+  heading?: boolean;
+  /** Thin bar, for a plain range. */
+  thin?: boolean;
+  intervals?: EuiRowInterval[];
+  /** Ticks across the bar. */
+  marks?: number[];
+  /** Part of the bar underlined; the label says what it is. */
+  zone?: { from: number; to: number };
+  /** Can be selected with a click or the keyboard. */
+  selectable?: boolean;
+}
+
+/** Data of `EuiStackedLogPlot`: log-log panels above each other on one x axis. */
+export interface EuiStackedLogData {
+  title?: string;
+  x: EuiAxisSpec;
+  /** What the curves belong to, in colour and legend order. */
+  groups: { id: string; label: string }[];
+  panels: EuiStackedPanel[];
+  rows: EuiPlotRow[];
+  /** Range of x shaded in every panel. */
+  shade?: { from: number; to: number } | null;
+}
+
 /** Line or step series of `EuiSeriesChart`. */
 export interface EuiSeries {
   id: string;
@@ -81,6 +151,7 @@ export interface EuiChartTheme {
   focus: string;
   palette: string[];
   roles: Record<EuiMarkerRole, string>;
+  tones: Record<EuiIntervalTone, string>;
   fontFamily: string;
   fontSize: number;
 }

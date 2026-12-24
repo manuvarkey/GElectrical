@@ -3,7 +3,9 @@
      selected protection devices, damage curves and nodes (line or ground
      protection), and per curve the element fields and curve parameters. Each
      change is one backend command; the plot is redrawn from Python's
-     protection.coordination after it. -->
+     protection.coordination after it. The combined graph (ADR 0075) stacks
+     time, let-through and peak on one current axis, with the checks of
+     protection.study as strips under them. -->
 <template>
   <EuiDialog
     :model-value="!!data"
@@ -25,7 +27,37 @@
       <template #start>
         <div class="coordination__main">
           <div class="coordination__modes">
-            <span class="coordination__radios" role="radiogroup" aria-label="Graph">
+            <span class="coordination__radios" role="radiogroup" aria-label="View">
+              <label class="eui-check">
+                <input
+                  type="radio"
+                  name="coordination-view"
+                  :checked="!combined"
+                  data-testid="coordination-separate"
+                  @change="emit('mode', false)"
+                />Separate
+              </label>
+              <label class="eui-check">
+                <input
+                  type="radio"
+                  name="coordination-view"
+                  :checked="combined"
+                  data-testid="coordination-combined"
+                  @change="emit('mode', true)"
+                />Combined
+              </label>
+            </span>
+            <span class="coordination__divider" aria-hidden="true" />
+            <span v-if="combined" class="coordination__radios" role="group" aria-label="Panels">
+              <label v-for="panel in optionalPanels" :key="panel.id" class="eui-check">
+                <input
+                  type="checkbox"
+                  :checked="panel.on"
+                  @change="panels = { ...panels, [panel.id]: ($event.target as HTMLInputElement).checked }"
+                />{{ panel.label }}
+              </label>
+            </span>
+            <span v-else class="coordination__radios" role="radiogroup" aria-label="Graph">
               <label v-for="mode in modes" :key="mode.id" class="eui-check">
                 <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
               </label>
@@ -69,6 +101,21 @@
                 </div>
               </QMenu>
             </QBtn>
+            <label
+              v-if="voltages.length > 1"
+              class="coordination__voltage"
+              data-tooltip="Voltage that the current axis is drawn for. It moves the curves, not the results."
+            >
+              Voltage
+              <select
+                class="coordination__voltage-list"
+                :value="data.base_kv"
+                data-testid="coordination-voltage"
+                @change="emit('base', Number(($event.target as HTMLSelectElement).value))"
+              >
+                <option v-for="kv in voltages" :key="kv" :value="kv">{{ kv }} kV</option>
+              </select>
+            </label>
             <button
               type="button"
               class="eui-plain-button coordination__side-toggle"
@@ -85,8 +132,21 @@
             </button>
           </div>
           <div class="coordination__plot" data-testid="coordination-plot">
+            <EuiStackedLogPlot
+              v-if="combined && stacked"
+              v-model:selected="selectedCheck"
+              :data="stacked"
+              label="Combined coordination"
+              :show-title="false"
+              :highlight="highlight"
+              :readout="readout"
+              renderer="svg"
+              :exportable="!!exportPdf"
+              export-label="Export PDF"
+              @export="exportPdf?.($event, 'Coordination')"
+            />
             <EuiLogLogPlot
-              v-if="plot"
+              v-else-if="plot"
               :data="plot"
               :label="plot.title || 'Coordination'"
               :show-title="false"
@@ -103,6 +163,45 @@
       </template>
       <template #end>
         <div class="coordination__side">
+          <section v-if="combined" class="coordination__checks" aria-label="Checks" data-testid="coordination-checks">
+            <p v-if="note" class="coordination__note" role="status">{{ note }}</p>
+            <div v-for="group in checkGroups" :key="group.id" class="coordination__check-group">
+              <button
+                type="button"
+                class="eui-plain-button coordination__check-heading"
+                :aria-expanded="openGroups.has(group.id)"
+                @click="toggleGroup(group.id)"
+              >
+                <EuiIcon
+                  name="chevron"
+                  :size="14"
+                  :class="{ 'coordination__check-chevron--open': openGroups.has(group.id) }"
+                />
+                <span class="coordination__check-name">{{ group.label }} ({{ group.checks.length }})</span>
+                <span class="coordination__verdict" :data-status="group.status">{{ groupVerdict(group) }}</span>
+              </button>
+              <template v-if="openGroups.has(group.id)">
+                <button
+                  v-for="check in group.checks"
+                  :key="checkId(check)"
+                  type="button"
+                  class="eui-plain-button coordination__check"
+                  :aria-pressed="selectedCheck === checkId(check)"
+                  @click="selectedCheck = selectedCheck === checkId(check) ? null : checkId(check)"
+                >
+                  <span class="coordination__check-name">{{ checkName(check, study?.refs ?? {}) }}</span>
+                  <span class="coordination__verdict" :data-status="check.status">{{ checkVerdict(check) }}</span>
+                  <span v-for="line in checkReasons(check)" :key="line" class="coordination__reason">{{ line }}</span>
+                </button>
+              </template>
+            </div>
+            <p v-if="checkGroups.length" class="coordination__note">
+              These checks cover line protection. A ground fault trip of the upper device is not checked here. The
+              smallest fault current of a device above a transformer leaves out faults on the other side of it. The
+              underlined part of a strip is the overload range, below the smallest fault current. Curves are faint above
+              the largest fault current of their device{{ faintNote }}.
+            </p>
+          </section>
           <!-- Same dropdown as the inspector's selection fields; the chosen
                curve names itself, so the caption is for assistive technology only -->
           <label class="eui-visually-hidden" :for="`${uid}-tab`">Curve</label>
@@ -165,12 +264,24 @@
 import { computed, ref, useId, watch } from "vue";
 import { QBtn, QMenu, QSelect } from "quasar";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
-import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
+import { EuiLogLogPlot, EuiStackedLogPlot } from "@kavilgroup/engineering-ui/charts";
 import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { coordinationData, coordinationGroups, type CoordinationGroup } from "../charts";
-import type { Coordination } from "../services/types";
+import {
+  checkId,
+  checkName,
+  checkReadout,
+  checkVerdict,
+  combinedData,
+  combinedGraph,
+  studyGroups,
+  studyNote,
+  studyPanels,
+  type StudyGroup,
+} from "../combined";
+import type { Coordination, Study, StudyCheck } from "../services/types";
 import SplitPane from "./SplitPane.vue";
 import { setView, viewBox, viewSize } from "../viewState";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
@@ -178,10 +289,13 @@ import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 const props = withDefaults(
   defineProps<{
     data: Coordination | null;
+    /** Combined graph with the checks; else the separate graphs. */
+    combined?: boolean;
+    study?: Study | null;
     errors?: Record<string, string>;
     parameterErrors?: Record<string, string>;
   }>(),
-  { errors: () => ({}), parameterErrors: () => ({}) },
+  { combined: false, study: null, errors: () => ({}), parameterErrors: () => ({}) },
 );
 /** Curve details pane hidden (kept with the view state). */
 const sideHidden = ref(viewSize("coordination_side_hidden", 0) === 1);
@@ -195,6 +309,8 @@ const size = computed<[number, number]>(() => (props.data ? viewBox("coordinatio
 const emit = defineEmits<{
   close: [];
   export: [];
+  mode: [combined: boolean];
+  base: [kv: number];
   "element-change": [uid: string, change: EuiFieldChange];
   "parameter-change": [uid: string, curve: string, change: EuiFieldChange];
 }>();
@@ -236,13 +352,76 @@ watch(
     if (!open) {
       hidden.value = new Set();
       seen = new Set();
+      panels.value = {};
+      selectedCheck.value = null;
+      groupChoice.value = {};
     }
   },
 );
 
+// -- combined view --------------------------------------------------------------------------
+
+const voltages = computed(() => props.data?.voltages ?? []);
+/** Panels switched on or off by the user; the others follow the checks. */
+const panels = ref<Partial<Record<"energy" | "peak", boolean>>>({});
+const optionalPanels = computed(() => {
+  const used = studyPanels(props.study);
+  return (
+    [
+      ["energy", "Let-through I²t"],
+      ["peak", "Cut-off peak"],
+    ] as const
+  )
+    .filter(([id]) => props.data?.graphs[id])
+    .map(([id, label]) => ({ id, label, on: panels.value[id] ?? used.has(id) }));
+});
+const checkGroups = computed(() => studyGroups(props.study));
+const note = computed(() => studyNote(props.study));
+/** Groups opened or closed by the user; at first those with a problem are open. */
+const groupChoice = ref<Partial<Record<StudyGroup["id"], boolean>>>({});
+const openGroups = computed(
+  () => new Set(checkGroups.value.filter((g) => groupChoice.value[g.id] ?? g.status !== "passed").map((g) => g.id)),
+);
+function toggleGroup(id: StudyGroup["id"]) {
+  groupChoice.value = { ...groupChoice.value, [id]: !openGroups.value.has(id) };
+}
+/** Verdict of the worst check of a group. */
+function groupVerdict(group: StudyGroup): string {
+  return checkVerdict(group.checks.find((check) => check.status === group.status)!);
+}
+/** The second curve of a device above a transformer. */
+const faintNote = computed(() => {
+  const strips = (props.study?.checks ?? []).flatMap((check) => check.strips);
+  return strips.some((strip) => strip.fault === "lg" && strip.share < 1)
+    ? ". A faint second curve shows where a device above a transformer trips on a line to ground fault below it"
+    : "";
+});
+/** Why a check has its verdict: the reasons, and the rules that do not pass. */
+function checkReasons(check: StudyCheck): string[] {
+  const rules = check.rules.filter((rule) => rule.status !== "passed");
+  const named = rules.map((rule) => `${rule.id} ${rule.caption}${rule.reason ? `. Missing data: ${rule.reason}` : ""}`);
+  return named.length ? named : check.reason ? [check.reason] : [];
+}
+const selectedCheck = ref<string | null>(null);
+const chosen = computed(() => props.study?.checks.find((check) => checkId(check) === selectedCheck.value));
+/** The elements of the selected check; the others are dimmed. */
+const highlight = computed(() => (chosen.value ? [chosen.value.device, chosen.value.element] : null));
+const stacked = computed(() =>
+  props.combined && props.data && combinedGraph(props.data)
+    ? combinedData(props.data, props.study, {
+        hidden: hidden.value,
+        panels: panels.value,
+        open: openGroups.value,
+        selected: selectedCheck.value,
+      })
+    : null,
+);
+const readout = (x: number) => (props.data ? checkReadout(chosen.value, props.data, props.study, x) : []);
+
 const groups = computed(() => {
-  const graph = props.data?.graphs[graphId.value];
-  return graph ? coordinationGroups(graph, props.data?.labels) : [];
+  const data = props.data;
+  const graph = props.combined && data ? combinedGraph(data) : data?.graphs[graphId.value];
+  return graph ? coordinationGroups(graph, data?.labels) : [];
 });
 watch(
   groups,
@@ -340,6 +519,96 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 .coordination__radios {
   display: flex;
   gap: var(--eui-space-4);
+}
+.coordination__modes {
+  flex-wrap: wrap;
+}
+.coordination__divider {
+  align-self: stretch;
+  border-left: var(--eui-border-width) solid var(--eui-border);
+}
+.coordination__voltage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eui-space-2);
+  color: var(--eui-text-muted);
+}
+.coordination__voltage-list {
+  height: var(--eui-control-height);
+  padding: 0 var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-raised);
+  color: var(--eui-text);
+  font: inherit;
+}
+.coordination__voltage-list:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+}
+.coordination__checks {
+  flex: 0 1 auto;
+  max-height: 55%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: var(--eui-space-2) var(--eui-space-4);
+  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+}
+.coordination__note {
+  margin: var(--eui-space-2) 0;
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+}
+.coordination__check-heading,
+.coordination__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--eui-space-2);
+  width: 100%;
+  padding: var(--eui-space-2);
+  border-radius: var(--eui-radius);
+  color: var(--eui-text);
+  text-align: left;
+}
+.coordination__check-heading {
+  font-weight: 600;
+}
+.coordination__check {
+  padding-left: calc(14px + var(--eui-space-4));
+}
+.coordination__check-heading:hover,
+.coordination__check:hover {
+  background: var(--eui-hover);
+}
+.coordination__check[aria-pressed="true"] {
+  background: var(--eui-selection);
+  box-shadow: inset 2px 0 0 var(--eui-accent);
+}
+.coordination__check-name {
+  flex: 1;
+}
+.coordination__check-chevron--open {
+  transform: rotate(90deg);
+}
+.coordination__verdict {
+  font-size: var(--eui-font-size-small);
+  font-weight: 600;
+  color: var(--eui-text-muted);
+}
+.coordination__verdict[data-status="passed"] {
+  color: var(--eui-success);
+}
+.coordination__verdict[data-status="warning"] {
+  color: var(--eui-warning);
+}
+.coordination__verdict[data-status="failed"],
+.coordination__verdict[data-status="program_error"] {
+  color: var(--eui-danger);
+}
+.coordination__reason {
+  flex-basis: 100%;
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
 }
 .coordination__curves-button {
   color: var(--eui-accent);

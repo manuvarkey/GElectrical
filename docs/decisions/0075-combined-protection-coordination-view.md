@@ -1,7 +1,7 @@
 # 0075. Combined protection coordination view
 
-- Status: Accepted (owner, 2026-12-23); stages 1 and 3 built, stage 2 is
-  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md), the others not yet
+- Status: Accepted (owner, 2026-12-23); stages 1 to 4 built (stage 2 is
+  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md)), 5 and 6 not yet
 - Date: 2026-12-23
 - Related: backlog C51, C89, C90, C92, C93;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -152,6 +152,25 @@ or remove elements.
   with one grid per panel and rows of labelled intervals. It knows panels, series
   and intervals, not protection.
 - **App:** the *Combined* mode of the coordination dialog.
+
+### D10. As built in stage 4 (2026-12-24)
+
+- The zoom is on the common current axis only. Each panel keeps its whole range
+  of time, energy or peak; *Separate* still zooms both axes.
+- The groups of checks are a list beside the graph, with verdicts and reasons.
+  An open group shows its strips under the panels. A check can be selected in the
+  list, on its strip, or with the bracket keys.
+- The fault range of each device (D5) is a thin bar under the strips.
+- *Overload range* is underlined on the strip and its limit is in the strip's name.
+- *Protection path* (D8) is a command on the Analysis tab. It selects the path on
+  the drawing and opens the combined view. It works without an analysis; the device
+  below is then the one with the largest rating.
+- `protection.coordination` takes the voltage (`base`) and answers with the
+  `voltages` to choose from. `protection.study` gives the currents over which a
+  limit is used (`levels`). `protection.path` gives the path.
+- The view opens in the mode used last, *Separate* the first time.
+- *Ground / Combined* is not offered yet (stage 5). The PDF export of the view has
+  the panels and strips as shown.
 
 ## Stages
 

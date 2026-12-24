@@ -11,7 +11,8 @@ import pytest
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import coordinationstudy, ruleinfo, selectivity
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.coordinationstudy import study, with_curves
+from gelectrical.model.coordination import voltage_bases
+from gelectrical.model.coordinationstudy import protection_path, study, with_curves
 from gelectrical.model.selectivity import Device, selectivity_limit, split_range, status_intervals
 from gelectrical.model.shortcircuitdata import ShortCircuitData
 
@@ -249,3 +250,57 @@ def test_what_cannot_be_checked_says_why():
     check = _study(net, k, nodes, ['Q1', 'Q2'])['checks'][0]
     assert (check['status'], check['reason']) == (ruleinfo.NOT_CHECKED, coordinationstudy.REASON_NO_FAULT)
     assert check['strips'] == []
+
+
+# The path to study together, the ranges of the limits, the voltages (stage 4)
+
+def test_path_goes_from_the_clearing_device_to_the_next_one():
+    net, k, _nodes = _radial_mcbs(block())
+    names = {key: ref for ref, key in k.items()}
+
+    def path(ref):
+        return [names[key] for key in protection_path(net.model, k[ref])]
+
+    # Busbars have no curve, so they are left out
+    assert path('W1') == ['Q1', 'W1', 'Q2']
+    assert path('Q1') == ['Q1', 'W1', 'Q2']
+    # The last device: up to the one above it, and nothing protects below it
+    assert path('Q2') == ['Q1', 'W1', 'Q2']
+    assert path('W2') == ['Q2', 'W2']
+    # Nothing above the transformer clears a fault
+    assert path('T1') == ['T1', 'Q1']
+
+
+def test_elements_between_are_in_order_from_the_supply():
+    net, k, _nodes = _radial_mcbs(block())
+    names = {key: ref for ref, key in k.items()}
+
+    def between(upper, lower):
+        return [names[key] for key in net.model.topology.elements_between(k[upper], k[lower]) if key in names]
+
+    assert [ref for ref in between('T1', 'X1') if ref[0] != 'B'] == ['Q1', 'W1', 'Q2', 'W2']
+    assert [ref for ref in between('Q1', 'Q2') if ref[0] != 'B'] == ['W1']
+    # Against the direction of supply there is no way down
+    assert between('Q2', 'Q1') == []
+
+
+def test_limits_have_the_currents_at_which_they_are_used():
+    net, k, nodes = _radial_mcbs(block())
+    check = _study(net, k, nodes, ['Q1', 'Q2'])['checks'][0]
+    # The peak decides: the limit is the release peak of the upper device
+    assert [(level['ekey'], level['panel'], level['vn_kv']) for level in check['levels']] == [(k['Q1'], 'peak', 0.415)]
+    used = [part for part in check['strips'][0]['intervals'] if part['method'].startswith('Peak')]
+    assert (check['levels'][0]['i_lo'], check['levels'][0]['i_hi']) == (used[0]['i_lo'], used[-1]['i_hi'])
+    # A protection check has the limit of the line, k2S2
+    net, k, nodes = _radial_mcbs(block(charts=[
+        {'in_a': [16], 'un_kv': None, 'i2t': [[0.1, 3e3], [10, 3e5]], 'ipk': []}]), 1.5)
+    check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
+    assert [(level['ekey'], level['panel']) for level in check['levels']] == [(k['W2'], 'energy')]
+
+
+def test_voltages_to_choose_from():
+    breaker, cable, load = new('element_circuitbreaker'), new('element_line_cable'), new('element_load')
+    # Highest first, and the voltage that most elements with a curve have
+    assert voltage_bases([breaker, cable, cable, load], [11, 0.415, 0.415, 33]) == ([11, 0.415], 0.415)
+    assert voltage_bases([breaker, cable], [11, 0.415]) == ([11, 0.415], 0.415)
+    assert voltage_bases([load], [0.415]) == ([], None)

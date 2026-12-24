@@ -17,18 +17,23 @@ export interface EuiPickState {
   flipY: boolean;
 }
 
-export function usePicker(readout: (x: number) => string, enabled: () => boolean) {
+/** `grids`: number of plot areas of the chart (stacked plots share the x axis). */
+export function usePicker(readout: (x: number) => string, enabled: () => boolean, grids: () => number = () => 1) {
   const pick = shallowRef<EuiPickState | null>(null);
   let chart: ECharts | null = null;
 
   function move(event: { offsetX: number; offsetY: number }) {
     if (!chart || !enabled()) return;
     const point = [event.offsetX, event.offsetY];
-    if (!chart.containPixel({ gridIndex: 0 }, point)) {
+    const instance = chart;
+    const gridIndex = Array.from({ length: grids() }, (_, index) => index).find((index) =>
+      instance.containPixel({ gridIndex: index }, point),
+    );
+    if (gridIndex === undefined) {
       pick.value = null;
       return;
     }
-    const [x] = chart.convertFromPixel({ gridIndex: 0 }, point) as number[];
+    const [x] = chart.convertFromPixel({ gridIndex }, point) as number[];
     const html = x === undefined ? "" : readout(x);
     pick.value = html
       ? {

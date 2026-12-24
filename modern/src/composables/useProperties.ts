@@ -12,6 +12,8 @@ import { menuFont, resolveDesktopFont } from "../desktopFont";
 import type {
   DesktopFont,
   Coordination,
+  CoordinationBase,
+  Study,
   CurveField,
   ElementDetail,
   LibraryProfile,
@@ -34,7 +36,7 @@ import type { DatabaseRequest } from "../components/DatabaseDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
 import type { Editor } from "./useEditor";
 import type { Notice, Workspace } from "./useWorkspace";
-import { initViewState } from "../viewState";
+import { initViewState, setView, viewSize } from "../viewState";
 
 type PageErrors = Record<string, Record<string, string>>;
 
@@ -411,13 +413,32 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
   const coordinationErrors = ref<Record<string, string>>({});
   const parameterErrors = ref<Record<string, string>>({});
 
+  /** Combined graph with the checks, or the separate graphs (kept while the view is open). */
+  const coordinationCombined = ref(false);
+  /** Voltage chosen in the view; null for the default of each mode. */
+  const coordinationBase = ref<number | null>(null);
+  const study = shallowRef<Study | null>(null);
+  let coordinationLoad = 0;
+
   async function loadCoordination() {
     const doc = active.value;
     const uids = coordinationUids.value;
     if (!doc || !uids) return;
+    const combined = coordinationCombined.value;
+    const base: CoordinationBase = coordinationBase.value ?? (combined ? "common" : null);
+    const elements = uids.filter((id) => !id.startsWith("N["));
+    const load = ++coordinationLoad;
     try {
-      coordination.value = await client.coordination(doc.id, uids);
+      const [graphs, checks] = await Promise.all([
+        client.coordination(doc.id, uids, base),
+        combined && elements.length ? client.protectionStudy(doc.id, elements) : null,
+      ]);
+      // A later request (another edit or voltage) replaces this one
+      if (load !== coordinationLoad || !coordinationUids.value) return;
+      study.value = checks;
+      coordination.value = graphs;
     } catch (error) {
+      if (load !== coordinationLoad) return;
       coordinationUids.value = null;
       coordination.value = null;
       report(error, "Coordination view unavailable");
@@ -434,12 +455,45 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     coordinationErrors.value = {};
     parameterErrors.value = {};
     coordinationUids.value = [...uids];
+    coordinationBase.value = null;
+    coordinationCombined.value = viewSize("coordination_combined", 0) === 1;
     await loadCoordination();
+  }
+
+  /** Selects the protection path of the selected element and opens the combined view of it. */
+  async function openProtectionPath() {
+    const doc = active.value;
+    const uids = (doc?.selection ?? []).filter((id) => !id.startsWith("N["));
+    if (!doc || uids.length !== 1) {
+      notify({ tone: "warning", title: "Select one device, line, transformer or motor" });
+      return;
+    }
+    try {
+      const path = await client.protectionPath(doc.id, uids[0]!);
+      workspace.select(path.uids);
+    } catch (error) {
+      report(error, "Protection path not found");
+      return;
+    }
+    setView("coordination_combined", 1);
+    await openCoordination();
+  }
+
+  function setCoordinationMode(combined: boolean) {
+    coordinationCombined.value = combined;
+    setView("coordination_combined", combined ? 1 : 0);
+    void loadCoordination();
+  }
+
+  function setCoordinationBase(base: number) {
+    coordinationBase.value = base;
+    void loadCoordination();
   }
 
   function closeCoordination() {
     coordinationUids.value = null;
     coordination.value = null;
+    study.value = null;
   }
 
   watch(
@@ -449,11 +503,14 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
       if (curveRequest.value && curveDetail.value) void loadCurve();
     },
   );
-  // Result node markers follow the analysis results
+  // Result node markers and the checks follow the analysis results
   watch(
     () => active.value?.results,
     () => {
-      if (coordinationUids.value?.some((id) => id.startsWith("N["))) void loadCoordination();
+      if (
+        coordinationCombined.value ? coordinationUids.value : coordinationUids.value?.some((id) => id.startsWith("N["))
+      )
+        void loadCoordination();
     },
   );
 
@@ -553,7 +610,12 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     coordination,
     coordinationErrors,
     parameterErrors,
+    coordinationCombined,
+    study,
     openCoordination,
+    openProtectionPath,
+    setCoordinationMode,
+    setCoordinationBase,
     closeCoordination,
     setCoordinationField,
     setCoordinationParameter,

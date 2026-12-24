@@ -7,7 +7,17 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { activeSession, answerPath, backend, openProject, ribbon, startApp, statusBar, waitForNotice } from "./harness";
+import {
+  activeSession,
+  answerPath,
+  backend,
+  openProject,
+  ribbon,
+  runAnalysis,
+  startApp,
+  statusBar,
+  waitForNotice,
+} from "./harness";
 import { canvas, clickAt, expectUndo, historyOf, sheetOf, type SheetDto } from "./editing";
 
 type Element = SheetDto["elements"][number] & { bounds?: number[] };
@@ -253,6 +263,54 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   expect(existsSync(join(folder, "settings.xlsx"))).toBe(true);
 });
 
+test("combined coordination view: protection path, checks, voltage, edit (ADR 0075)", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const transformer = (await elementsOf(page, "element_transformer"))[0]!;
+  await select(page, transformer);
+  // The path from the HV fuse to the main LV breaker, before an analysis
+  await ribbon(page, "Analysis", "protection-path");
+  const dialog = page.getByRole("dialog", { name: "Coordination view" });
+  const checks = dialog.getByTestId("coordination-checks");
+  await expect(dialog.getByTestId("coordination-combined")).toBeChecked();
+  await expect(dialog.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
+  await expect(checks).toContainText("Run the analysis");
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(statusBar(page)).toContainText("4 selected");
+
+  await runAnalysis(page, { exportFolder: false });
+  await ribbon(page, "Analysis", "coordination");
+  // The groups with a problem are open; the path has a transformer that is not protected
+  const protection = checks.getByRole("button", { name: /Q1 → T1/ });
+  await expect(protection).toContainText("Not protected");
+  await protection.click();
+  await expect(protection).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".eui-stacked__status")).toContainText("Selected: Q1 → T1");
+  await checks.getByRole("button", { name: /^Selectivity/ }).click();
+  await expect(checks.getByRole("button", { name: /Q1 → A1-Q1/ })).toContainText("Total selectivity");
+
+  // The low voltage is the default, as most of the elements are there
+  const voltage = dialog.getByTestId("coordination-voltage");
+  await expect(voltage).toHaveValue("0.415");
+  await expect(dialog.getByTestId("coordination-plot")).toContainText("Current at 0.415 kV");
+  await voltage.selectOption("11");
+  await expect(dialog.getByTestId("coordination-plot")).toContainText("Current at 11 kV");
+
+  // The checks follow an edited rating without a new analysis
+  await dialog.getByTestId("coordination-tab").click();
+  await page.getByRole("option", { name: "A1-Q1 - L", exact: true }).click();
+  const isc = dialog.getByTestId("coordination-fields").locator('[data-field="Isc"] input');
+  await isc.fill("36");
+  await isc.press("Enter");
+  await expect(checks).toContainText("The checks follow your changes");
+  await expect(protection).toContainText("Not protected");
+
+  // The separate graphs are as before, at the highest voltage unless one is chosen
+  await dialog.getByTestId("coordination-separate").check();
+  await expect(dialog.getByRole("radio", { name: "Line protection" })).toBeChecked();
+  await expect(checks).toBeHidden();
+});
+
 test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ page }) => {
   await startApp(page);
   await openProject(page, "sample_files/sample.gepro");
@@ -339,11 +397,11 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
           un_kv: [0.38, 0.415],
           i2t: [
             [1, 1e4],
-            [10, 1e5],
+            [25, 2.5e5],
           ],
           ipk: [
             [1, 1.2],
-            [10, 6],
+            [25, 9],
           ],
         },
       ],
@@ -381,6 +439,17 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
   await expect(view.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
   await view.getByLabel("Cut-off peak").check();
   await expect(view.getByTestId("coordination-plot").locator(".eui-chart svg").first()).toBeVisible();
+
+  // Combined view: the panels that the checks use open on their own
+  await view.getByRole("button", { name: "Close" }).last().click();
+  await runAnalysis(page, { exportFolder: false });
+  await ribbon(page, "Analysis", "coordination");
+  await view.getByTestId("coordination-combined").check();
+  await expect(view.getByRole("checkbox", { name: "Let-through I²t" })).toBeChecked();
+  await expect(view.getByTestId("coordination-plot")).toContainText("Let-through I²t (A²s)");
+  await expect(view.getByTestId("coordination-plot")).toContainText("Fault currents at each device");
+  await view.getByRole("checkbox", { name: "Let-through I²t" }).uncheck();
+  await expect(view.getByTestId("coordination-plot")).not.toContainText("Let-through I²t (A²s)");
 });
 
 test("font chooser with bundled fonts (A11), interface font and selection list images (C01)", async ({ page }) => {

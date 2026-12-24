@@ -4584,3 +4584,28 @@ Checks:
 - `npm run check` passed (EngineeringUI 276, app 43 tests).
 
 Not run: Storybook build, e2e, `cargo check`, sidecar, Windows.
+
+## 2026-12-24 — Combined coordination view (ADR 0075 stage 4, backlog C92)
+
+On `claude/wizardly-franklin-phk4xt`. The view, `EuiStackedLogPlot`, the protection
+path and the choice of voltage. No calculation changed; no result or rule moved.
+
+- `tests/engine`: 1210 passed, 24 xfailed; the four tests added after that run passed
+  with the coordination, selectivity and security tests (185 passed).
+- `tests/services`: 325 passed, 2 skipped, 2 failed in the full run. Both failures were
+  a mistake in the helper of the two new tests. After the correction their file and
+  `test_properties.py` passed (75).
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container, as in the
+  entry above).
+- `npm run check` passed (EngineeringUI 294, app 52 tests). `npm run build-storybook`
+  passed.
+- `npm run e2e`: 38 passed, 2 failed: `labels.spec.ts` for `sample.gepro` and
+  `cov_earthing.gepro`, which failed in this container before this work too.
+- Looked at in the browser: the view in the light theme with the sample project; the
+  dark theme only in the Storybook story.
+- Time to get the curves again after a changed rating in `sample.gepro` (all elements
+  selected): 0.45 s before, about 0.01 s now, because the voltages are kept when only
+  curves or ratings change. The checks take 0.3 to 0.5 s.
+
+Not run: `cargo check`, sidecar, Windows.

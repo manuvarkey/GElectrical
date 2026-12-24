@@ -32,7 +32,7 @@ from .analysiscontext import AnalysisContext
 from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
                              only_switches, refer, result_value)
 from .selectivity import (FAULT_3PH, FAULT_ANY, FAULT_LG, METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN,
-                          RESULT_NONE, RESULT_PARTIAL, curve_currents, earliest_trip, combine,
+                          RESULT_NONE, RESULT_PARTIAL, curve_currents, earliest_trip, combine, SEVERITY,
                           instantaneous_pickup, selectivity_limit, split_range, status_intervals)
 from .shortcircuitdata import device_sc_data
 from .topology import CLEARING, LINE_CURVE
@@ -75,7 +75,8 @@ def study(context, ekeys, sim_settings, rules_settings):
 
     * a range: ``ekey``, ``vn_kv``, ``ik_max_a``, ``ik_min_a`` (None if not
       known) and ``isc_a`` (breaking capacity) of each device,
-    * a check: ``group``, ``device`` (the upper one), ``element`` (the lower
+    * a check: ``levels`` (the currents over which a limit of the let-through
+      graphs is used, see :func:`_level_ranges`), ``group``, ``device`` (the upper one), ``element`` (the lower
       one), ``status`` (``ruleinfo`` status), ``result`` (words of the
       selectivity result, else empty), ``reason``, ``rules``, ``panels`` and
       ``strips``."""
@@ -98,9 +99,44 @@ def study(context, ekeys, sim_settings, rules_settings):
         elif code in constants.DAMAGE_ELEMENT_CODES or code in constants.TRAFO_ELEMENT_CODES:
             checks += _protection_checks(context, ekey, chosen, verdicts.get(ekey, []))
     checks.sort(key=lambda check: GROUPS.index(check['group']))
+    for check in checks:
+        check['levels'] = _level_ranges(check)
     return {'ranges': [_fault_range(context, ekey) for ekey in chosen
                        if network.base_elements[ekey].code in constants.PROTECTION_ELEMENT_CODES],
             'checks': checks}
+
+
+def protection_path(network, ekey, selectivity=None):
+    """Keys of the elements to study together with ``ekey``, from the supply to
+    the loads (ADR 0075 D8): the nearest devices above that clear a fault on it,
+    the element, the next device below, and the lines, transformers and motors
+    between them.
+
+    If there are several devices below, the one with the worst selectivity is
+    taken, or the one with the largest rating if ``selectivity``
+    (:class:`selectivity.Selectivity`) is not given or does not tell."""
+    topology = network.topology
+    codes = (constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+             + constants.TRAFO_ELEMENT_CODES)
+
+    def rank(key):
+        result = selectivity.result(key) if selectivity is not None else None
+        rating = network.base_elements[key].fields.get('In', {}).get('value') or 0
+        return SEVERITY.get(result.result, 0) if result is not None else 0, rating
+
+    # Step 1: up to the devices that clear a fault here
+    path = []
+    for device in sorted(topology.devices_above(ekey, CLEARING)):
+        path += [device, *topology.elements_between(device, ekey)]
+    path.append(ekey)
+    # Step 2: down to the next device. Switches without a trip curve are passed
+    # over, as they protect nothing.
+    below = {key: element for key, element in topology.nearest_below(ekey, constants.PROTECTION_ELEMENT_CODES).items()
+             if not only_switches(element)}
+    if below:
+        device = max(sorted(below), key=rank)
+        path += [*topology.elements_between(ekey, device), device]
+    return [key for key in dict.fromkeys(path) if key == ekey or network.base_elements[key].code in codes]
 
 
 def with_curves(context, elements):
@@ -139,6 +175,28 @@ def _check(group, device, element, status, rules=(), result='', reason='', panel
 
 def _shown_rule(result):
     return {'id': result.rule.id, 'caption': result.rule.caption, 'status': result.status, 'reason': result.reason}
+
+
+def _level_ranges(check):
+    """Where the limits of the let-through graphs matter in a check, as a list
+    of ``{'ekey', 'panel', 'vn_kv', 'i_lo', 'i_hi'}``. The limit belongs to the
+    upper device in a selectivity check (pre-arcing I²t, release peak) and to the
+    line in a protection check (k²S², Ipk). Outside this range the curves
+    decide, so the view does not draw it there."""
+    limited = check['device'] if check['group'] == GROUP_SELECTIVITY else check['element']
+    out = []
+    for panel, method in ((PANEL_ENERGY, METHOD_ENERGY), (PANEL_PEAK, METHOD_PEAK)):
+        if panel not in check['panels']:
+            continue
+        for strip in check['strips']:
+            used = [part for part in strip['intervals'] if part['method'].startswith(method)]
+            # The peak withstand of bus trunking is checked at the largest
+            # fault, and has no interval of its own
+            low = used[0]['i_lo'] if used else strip['intervals'][0]['i_lo'] if strip['intervals'] else None
+            if low is not None:
+                out.append({'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': low,
+                            'i_hi': used[-1]['i_hi'] if used else strip['i_max_a']})
+    return out
 
 
 def _worst(results):

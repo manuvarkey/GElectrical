@@ -27,6 +27,17 @@ The interface is divided into three sections which are indicated by the numbered
     5. Maximum and minimum fault current values for the selected node elements.
 3. This pane allows the modification of protection related parameters of the selected elements so as to acheive co-ordination between elements.
 
+### Combined view
+
+`Combined` shows the line protection curves, the let-through graphs and the result of each check in one view, on one current axis. Select one element and use `Protection path` on the `Analysis` tab to open it for that element with the devices above and below it, and the lines and transformers between them.
+
+- The let-through I²t and cut-off peak graphs are shown by themselves when a check uses them. They can also be switched on and off.
+- `Voltage` sets the voltage that all currents are referred to.
+- The list of checks shows selectivity, protection of lines and transformers, and inrush and starting currents. Select a check to highlight its elements.
+- The strips below the graphs show for which fault currents a check is met, not met or not proven, up to the largest fault current at that place. The thin bars show the smallest and largest fault current at each device.
+- Run the analysis first: the checks need the fault currents. After a change of a curve or a rating in this view the checks follow with the same fault currents. After any other change, run the analysis again.
+- The checks cover line protection. Use `Separate` to see the ground protection curves.
+
 ## Run analysis
 (run_analysis)=
 

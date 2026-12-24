@@ -12,6 +12,7 @@ import type {
   BackendScene,
   CommandResult,
   Coordination,
+  CoordinationBase,
   CurveField,
   EarthLink,
   EarthNetwork,
@@ -40,6 +41,7 @@ import type {
   SessionList,
   SheetDetail,
   ViewValue,
+  Study,
 } from "./types";
 
 export type Orientation = "vertical" | "horizontal";
@@ -147,8 +149,11 @@ export class BackendClient {
   earthNetworkOverlay = (session: string) => this.request<EarthNetworkOverlay>("earthnetworks.overlay", {}, session);
   earthNetworks = (session: string) => this.request<EarthNetwork[]>("earthnetworks.get", {}, session);
   earthLinks = (session: string) => this.request<EarthLink[]>("earthnetworks.links", {}, session);
-  coordination = (session: string, uids: string[]) =>
-    this.request<Coordination>("protection.coordination", { uids }, session);
+  coordination = (session: string, uids: string[], base: CoordinationBase = null) =>
+    this.request<Coordination>("protection.coordination", { uids, base }, session);
+  protectionStudy = (session: string, uids: string[]) => this.request<Study>("protection.study", { uids }, session);
+  protectionPath = (session: string, uid: string) =>
+    this.request<{ uids: string[] }>("protection.path", { uid }, session);
   curveField = (session: string, uid: string, curve: string) =>
     this.request<CurveField>("protection.curve_field", { uid, curve }, session);
   exportProtectionSettings = (session: string, uids: string[], path: string) =>

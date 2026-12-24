@@ -280,10 +280,14 @@
     <CoordinationDialog
       v-if="properties.coordination.value"
       :data="properties.coordination.value"
+      :combined="properties.coordinationCombined.value"
+      :study="properties.study.value"
       :errors="properties.coordinationErrors.value"
       :parameter-errors="properties.parameterErrors.value"
       @close="properties.closeCoordination"
       @export="properties.exportCoordination"
+      @mode="properties.setCoordinationMode"
+      @base="properties.setCoordinationBase"
       @element-change="properties.setCoordinationField"
       @parameter-change="properties.setCoordinationParameter"
     />

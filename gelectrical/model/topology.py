@@ -219,6 +219,23 @@ class NetworkTopology:
         is_load = self.network.base_elements[ekey].code in constants.LOAD_ELEMENT_CODES
         return tuple(sorted(sides.source if is_load else sides.load))
 
+    @remembered
+    def elements_between(self, upper, lower):
+        """Keys of the elements on the way from ``upper`` down to ``lower``,
+        without these two, from top to bottom"""
+        starts, ends = self.sides(upper).load, self.sides(lower).source
+        # A path back through the upper element is not the way down to the lower one
+        above, graph = self.sides(upper).source, self._graph(True)[0]
+        found = dict()
+        for start, end in itertools.product(sorted(starts), sorted(ends)):
+            for path in self._paths(start, end, True):
+                if above.intersection(path):
+                    continue
+                for u, v in zip(path, path[1:]):
+                    for item in edge_elements(graph, u, v):
+                        found.setdefault(item['key'])
+        return tuple(key for key in found if key not in (upper, lower))
+
     # Elements above and below
 
     def _first_matches(self, graph, u, v, codes, results):

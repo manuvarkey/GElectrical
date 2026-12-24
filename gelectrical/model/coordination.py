@@ -287,12 +287,25 @@ def _prospective_peak_lines(bases):
     return out
 
 
+def voltage_bases(elements, voltages=None):
+    """``(voltages, common)`` for the choice of the voltage that the curves are
+    referred to: the voltages (kV) of the elements that have a curve, highest
+    first, and the one that most of them have (the lower one if equal)."""
+    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    if voltages is None:
+        voltages = [element_voltage(element) for element in elements]
+    found = [v for e, v in zip(elements, voltages) if e.code in codes and v]
+    bases = sorted(set(found), reverse=True)
+    return bases, max(bases, key=lambda v: (found.count(v), -v), default=None)
+
+
 def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, result_nodes=(), disc_limits=(),
-                         element_results=None):
+                         element_results=None, base_kv=None):
     """Coordination graphs of ``elements`` (an ordered selection).
     ``max_disc_time`` (s) and ``frequency_hz`` are project settings.
 
-    Curves are referred to the highest voltage of the selection. ``voltages``
+    Curves are referred to ``base_kv``, or to the highest voltage of the
+    selection if it is None. ``voltages``
     (one per element, 0 when unknown) replaces the voltages read from the
     elements (``element_voltage``), for elements whose voltages were found on
     a copy of the project.
@@ -328,14 +341,14 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     if voltages is None:
         voltages = [element_voltage(element) for element in elements]
     voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
-    max_voltage = max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
+    base_voltage = base_kv or max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
 
     line, ground, damage, nodes, limits = [], [], [], [], []
     energy, peak = [], []
     peak_bases = {}   # scale -> voltage of the elements on the peak graph
     for index, element in enumerate(elements):
-        if element.code in codes and max_voltage != 0 and voltages[index] != 0:
-            scale = voltages[index]/max_voltage
+        if element.code in codes and base_voltage != 0 and voltages[index] != 0:
+            scale = voltages[index]/base_voltage
         else:
             scale = 1
 
@@ -374,7 +387,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
     for index, node in enumerate(result_nodes):
         voltage = node.get('voltage') or 0
-        scale = voltage/max_voltage if has_curves and voltage and max_voltage else 1
+        scale = voltage/base_voltage if has_curves and voltage and base_voltage else 1
         markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
         # The largest current sets the maximum short circuit duty and the
         # smallest the disconnection check; the other markers start hidden
@@ -435,13 +448,14 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     return out
 
 
-def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=(), element_results=None):
+def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=(), element_results=None,
+                    base_kv=None):
     """``coordination_dataset`` with the project's maximum disconnection time
     and grid frequency"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
     frequency_hz = project.get_project_fields(page='Simulation')['grid_frequency']['value']
     return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits,
-                                element_results)
+                                element_results, base_kv)
 
 
 def legacy_graph_models(graph):

@@ -81,7 +81,7 @@ def test_study_without_current_fault_currents(runtime):
     uids = [e['uid'] for e in elements]
     empty = runtime.call('protection.study', {'uids': uids})
     assert (empty['state'], empty['checks'], empty['ranges']) == ('none', [], [])
-    assert set(empty['labels']) == set(uids)
+    assert set(empty['refs']) == set(uids)
     analyse(runtime)
     assert runtime.call('protection.study', {'uids': uids})['checks']
     # A change of the network: the fault currents no longer hold
@@ -133,3 +133,59 @@ def test_study_fields_leave_the_fault_currents(runtime):
     assert runtime.call('protection.study', {'uids': uids})['state'] == 'edited'
     analyse(runtime)
     assert faults() == before
+
+
+def refs_of(runtime):
+    return {e['fields']['ref']: e['uid'] for e in elements_of(runtime) if 'ref' in e['fields']}
+
+
+def test_path_goes_from_the_clearing_device_to_the_next_one(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    uid = refs_of(runtime)
+    names = {value: key for key, value in uid.items()}
+
+    def path(ref):
+        return [names[u] for u in runtime.call('protection.path', {'uid': uid[ref]})['uids']]
+
+    # HV breaker, transformer, trunking, main LV breaker, without an analysis
+    expected = ['Q1', 'T1', 'W5', 'A1-Q1']
+    assert path('T1') == expected and path('W5') == expected
+    analyse(runtime)
+    assert path('T1') == expected
+    # A final circuit: nothing below, or the motor of the next board
+    assert path('W3')[0] == 'A1-Q3' and 'W3' in path('W3')
+    # A device: from the device above it to the next one below
+    main = path('A1-Q1')
+    assert main[:4] == expected and len(main) == 5 and main[4].startswith('A1-Q')
+    # Every path is a selection with checks
+    study = runtime.call('protection.study', {'uids': [uid[ref] for ref in expected]})
+    assert {c['group'] for c in study['checks']} == {'selectivity', 'protection', 'starting'}
+    with pytest.raises(ServiceError):
+        grid = next(e['uid'] for e in elements_of(runtime) if e['code'] == 'element_grid')
+        runtime.call('protection.path', {'uid': grid})
+
+
+def test_curves_can_be_referred_to_each_voltage(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    uid = refs_of(runtime)
+    uids = [uid[ref] for ref in ('Q1', 'T1', 'A1-Q1')]
+
+    def view(base=None):
+        return runtime.call('protection.coordination', {'uids': uids, 'base': base})
+
+    def first_x(data, ref):
+        return next(item['model']['xval'][0] for item in data['graphs']['line']['items'] if item['uid'] == uid[ref])
+
+    high = view()
+    assert high['voltages'] == sorted(high['voltages'], reverse=True) and len(high['voltages']) == 2
+    assert high['base_kv'] == high['voltages'][0]
+    low = view(high['voltages'][1])
+    ratio = high['voltages'][0]/high['voltages'][1]
+    for ref in ('Q1', 'T1', 'A1-Q1'):
+        assert first_x(low, ref)/first_x(high, ref) == pytest.approx(ratio, rel=1e-6)
+    # Two of the three elements are at the low voltage
+    assert view('common')['base_kv'] == high['voltages'][1]
+    # A voltage that is not there gives the highest
+    assert view(33)['graphs'] == high['graphs']
+    with pytest.raises(ServiceError):
+        view('high')

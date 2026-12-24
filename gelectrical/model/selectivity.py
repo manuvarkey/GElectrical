@@ -59,7 +59,7 @@ SELECTIVE = 'selective'
 NOT_SELECTIVE = 'not_selective'
 NOT_PROVEN = 'not_proven'     # the curves overlap below 0.1 s and there is no maker data
 
-_SEVERITY = {RESULT_TOTAL: 0, RESULT_PARTIAL: 1, RESULT_NONE: 2}
+SEVERITY = {RESULT_TOTAL: 0, RESULT_PARTIAL: 1, RESULT_NONE: 2}
 
 
 @dataclass
@@ -361,7 +361,7 @@ def combine(results):
     results = [r for r in results if r is not None]
     if not results:
         return None
-    return min(results, key=lambda r: (-_SEVERITY[r.result], r.is_a))
+    return min(results, key=lambda r: (-SEVERITY[r.result], r.is_a))
 
 
 # Network values

@@ -36,7 +36,7 @@ host application.
 | `@kavilgroup/engineering-ui/dialogs` | `EuiDialog` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/inspectors` | `EuiPropertyInspector` (schema-driven) | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/drawing` | Viewport (zoom/pan), grid snapping, box/toggle selection helpers (no components yet) | none |
-| `@kavilgroup/engineering-ui/charts` | `EuiChart` (ECharts adapter, SVG export), `EuiLogLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`, option builders, point-editing helpers | `vue`, `echarts` |
+| `@kavilgroup/engineering-ui/charts` | `EuiChart` (ECharts adapter, SVG export), `EuiLogLogPlot`, `EuiStackedLogPlot`, `EuiCurveEditor`, `EuiSeriesChart`, option builders, point-editing helpers | `vue`, `echarts` |
 | `@kavilgroup/engineering-ui/style.css` | Tokens, Quasar bridge, shared control classes, base and component styles | — |
 
 Planned: `datagrid` (Tabulator), drawing components, `EuiAppMenu`,

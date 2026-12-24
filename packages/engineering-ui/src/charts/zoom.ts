@@ -91,17 +91,22 @@ export function zoomToBox(
   }
 }
 
-/** Plot area of the first grid in pixels (numeric grid margins of the option). */
+/**
+ * Plot area in pixels (numeric grid margins of the option). Stacked grids
+ * share their left and right margins; the area spans all of them.
+ */
 export function plotArea(chart: ECharts): { left: number; top: number; width: number; height: number } {
-  const grid = ((chart.getOption() as { grid?: Record<string, unknown>[] }).grid ?? [])[0] ?? {};
+  const grids = (chart.getOption() as { grid?: Record<string, unknown>[] }).grid ?? [];
   const px = (value: unknown) => (typeof value === "number" ? value : 0);
+  const grid = grids[0] ?? {};
   const left = px(grid.left);
-  const top = px(grid.top);
+  const top = grids.length ? Math.min(...grids.map((g) => px(g.top))) : 0;
+  const bottom = grids.length ? Math.min(...grids.map((g) => px(g.bottom))) : 0;
   return {
     left,
     top,
     width: Math.max(1, chart.getWidth() - left - px(grid.right)),
-    height: Math.max(1, chart.getHeight() - top - px(grid.bottom)),
+    height: Math.max(1, chart.getHeight() - top - bottom),
   };
 }
 

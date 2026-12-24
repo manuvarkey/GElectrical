@@ -17,6 +17,7 @@ export const FALLBACK_CHART_THEME: EuiChartTheme = {
   focus: "#b45309",
   palette: ["#2563eb", "#d97706", "#16a34a", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#9f1239"],
   roles: { limit: "#b91c1c", "fault-max": "#7c2d12", "fault-min": "#0f766e" },
+  tones: { ok: "#166534", bad: "#b91c1c", unknown: "#854d0e", neutral: "#5f5f65" },
   fontFamily: "system-ui, sans-serif",
   fontSize: 12,
 };
@@ -46,6 +47,12 @@ export function readChartTheme(element?: Element | null): EuiChartTheme {
       limit: read("--eui-chart-limit", f.roles.limit),
       "fault-max": read("--eui-chart-fault-max", f.roles["fault-max"]),
       "fault-min": read("--eui-chart-fault-min", f.roles["fault-min"]),
+    },
+    tones: {
+      ok: read("--eui-success", f.tones.ok),
+      bad: read("--eui-danger", f.tones.bad),
+      unknown: read("--eui-warning", f.tones.unknown),
+      neutral: read("--eui-text-muted", f.tones.neutral),
     },
     // Single quotes: ECharts writes the family unescaped into SVG style attributes
     fontFamily: (read("--eui-chart-font-family", "") || read("--eui-font-family", f.fontFamily)).replace(/"/g, "'"),

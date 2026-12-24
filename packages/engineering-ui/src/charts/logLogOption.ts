@@ -66,12 +66,12 @@ export function minorGridValues([min, max]: EuiRange): number[] {
 }
 
 /** log10 of a positive value, else NaN. */
-function lg(value: number): number {
+export function lg(value: number): number {
   return value > 0 ? Math.log10(value) : NaN;
 }
 
 /** Points in log10 space (points with a non-positive coordinate are dropped). */
-function logPoints(points: EuiPoint[]): EuiPoint[] {
+export function logPoints(points: EuiPoint[]): EuiPoint[] {
   return points.map(([x, y]) => [lg(x), lg(y)] as EuiPoint).filter(([x, y]) => Number.isFinite(x + y));
 }
 
@@ -80,7 +80,7 @@ function isWhole(value: number): boolean {
 }
 
 /** Text of a value given in log10 space (pointer labels, read-out). */
-function logValueText(value: number, unit: string): string {
+export function logValueText(value: number, unit: string): string {
   return formatEngineering(Number((10 ** value).toPrecision(4)), unit);
 }
 
@@ -89,7 +89,7 @@ export function logAxisLabel(value: number): string {
   return isWhole(value) ? formatEngineering(Number((10 ** Math.round(value)).toPrecision(12))) : "";
 }
 
-function logAxis(spec: EuiLogLogData["x"], theme: EuiChartTheme, position: "x" | "y") {
+export function logAxis(spec: EuiLogLogData["x"], theme: EuiChartTheme, position: "x" | "y") {
   return {
     type: "value" as const,
     min: lg(spec.range[0]),
