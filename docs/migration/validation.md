@@ -5045,3 +5045,28 @@ Approved by the owner. Projects keep the profiles stored in them; only new selec
   `tests/test_baseline*.py`: 75 passed. `tests/earthing_validation`: 217 passed. Chart fixtures: 0
   problems.
 - Not run: frontend checks (no frontend change), the load profile dialog in the running app.
+
+## 2026-12-24 — Reusable blocks and paste repairs (ADR 0085, branch `claude/fervent-volta-3oar1i`)
+
+Base `8ab7bca`. Linux container with other fonts than the baseline machine.
+
+- `tests/engine`: 1221 passed, 24 xfailed. `tests/services`: 377 passed, 2 skipped
+  (49 of them the new `test_blocks.py`).
+- Every one of the 73 bundled blocks (`BLOCKS=all`) was placed in a new project,
+  supplied, loaded and run (load flow, symmetrical and earth fault). All runs
+  finished, every way was supplied, and each breaker's breaking capacity is above the
+  fault current behind it. One test limit was corrected (a load behind 100 m of the 32 A
+  feeder has 0.54 kA; the test had asked for 1 kA).
+- Rules check of samples of the blocks with a 7 kA supply: remaining messages are
+  listed in ADR 0085 D9.
+- `tests/test_baseline.py`: 64 passed, 3 failed: `cov_advanced`,
+  `cov_earth_topology`, `cov_earthing`, only in the text *Reduced to N %* (fonts, as in
+  the entry before). No value moved. `tests/baseline/` was not changed.
+- Frontend: format, boundaries, licences, type check, application unit tests (61), build and
+  Storybook build passed. The Storybook browser tests of EngineeringUI did not run:
+  the pinned Playwright needs a browser that this container does not have. The
+  package is unchanged.
+- End-to-end (Chromium of the container): 41 passed, with the new `blocks.spec.ts`; 2 failed
+  in `labels.spec.ts`, with the same values on the base commit (fonts).
+- **Not checked:** the packaged application, the values of the bundled blocks by the
+  owner, and the baseline after the merge.

@@ -1,198 +1,141 @@
 # 0085. Reusable blocks of elements
 
-- Status: Proposed (2026-12-24); not built. Scope set by the owner
-  2026-12-24, see [Owner decisions](#owner-decisions) for the open points
+- Status: Built on a branch (2026-12-24), scope and paste rules set by the
+  owner 2026-12-24; the values of the bundled blocks are open for owner review
 - Date: 2026-12-24
 - Related: [ADR 0011](0011-safe-expressions.md) (clipboard payload),
   [ADR 0022](0022-schematic-editing.md) (floating scene, paste),
-  [ADR 0047](0047-earth-networks.md) (earth networks), backlog C66
+  [ADR 0047](0047-earth-networks.md) (earth networks; D5 replaces its copies of
+  networks on paste), backlog C66
 
 ## Context
 
-Users draw the same groups again and again: a transformer incomer, a
-generator with its breaker and cable, a distribution board. Copy and paste
-does this within a session, but nothing keeps such a group for later projects.
+Users draw the same groups again and again: a transformer incomer, a motor
+starter, a distribution board. The owner asked for blocks in the bundled library
+and in the user library, which the user can add and delete. After insertion the
+elements are normal elements. Assemblies inside blocks must work.
 
-The owner asked (2026-12-24) for blocks in the bundled library and in the user
-library, which the user can add and delete. After insertion the elements are
-normal elements. Assemblies inside blocks must work.
+Copy and paste gives most of it. Trials found these gaps in it:
 
-Copy and paste already gives most of it: `drawing.copy` writes a validated JSON
-payload (`model/clipboard.py`), `drawing.floating_scene` previews it and
-`drawing.paste` inserts it as one undo entry. Trials on the current code
-(2026-12-24) found these gaps:
-
-| No. | Found in copy and paste today | Effect |
+| No. | Found in copy and paste | Now |
 | --- | --- | --- |
-| F1 | After a paste, the pasted assembly has no children until the next drawing change. Saving at that moment stores an empty list | **The grouping is lost in the saved file** |
-| F2 | Copying an assembly frame without its children copies an empty frame | A block of an assembly would be empty |
-| F3 | Two pasted elements that shared one earth network each get their own copy (`assign_networks` works per element) | Different earthing, so different earth fault results |
-| F4 | Only the key of a load profile travels (`load_prof_1`). In another project the key may be missing or be another profile | Wrong or missing profile |
-| F5 | References are kept, and *New elements only* renumbering does not see them as new | Duplicate references |
-| F6 | The snap point is the first port of the first element selected. For an assembly this is the corner of its frame | Awkward placement |
-| F7 | Pasted elements do not go through the migrations (C66) | An old block could load with changed defaults |
+| F1 | A pasted assembly had no children until the next drawing change; saving at that moment lost the grouping | Fixed: children are set in the paste itself |
+| F2 | Copying an assembly frame alone copies an empty frame | Fixed for blocks (D4); open for ordinary copy |
+| F3 | Elements that shared an earth network got separate copies of it | D5: no earth connection after a paste |
+| F4 | A load profile key missing in the target project was pasted as it was | D5: reset to the default profile |
+| F5 | References are kept, and *New elements only* does not renumber them | Blocks: reset to `Q?` (D5). Unchanged for paste |
+| F6 | Held at the first port of the first element | Blocks: D6. Unchanged for paste |
+| F7 | Pasted elements do not go through the migrations (C66) | Blocks: migrated when read. Open for paste |
 
 ## Decision
 
 ### D1. A block is a stored copy, not a new element type
 
-No new element code, no change to the engine models and none to the `.gepro`
-format. Inserting makes ordinary elements with their own uids. They keep no
-link to the block: changing or deleting a block never changes a project.
+No new element code and no change to the `.gepro` format. Placing a block makes
+ordinary elements that keep no link to it.
 
 ### D2. Two libraries
 
 | Library | Folder | User may |
 | --- | --- | --- |
-| Bundled | `gelectrical/database/blocks/` (in the sidecar already, as part of `gelectrical/database`) | Insert |
-| User | `<user data>/database/blocks/` | Add, insert, rename, delete |
-
-Both are listed together and marked with their source. A user block may have
-the name of a bundled one. To change a bundled block, insert it, edit the
-elements and save them as a user block.
+| Bundled | `gelectrical/database/blocks/` | Place |
+| User | `<user data>/database/blocks/` | Add, place, delete |
 
 ### D3. File format
 
-One UTF-8 JSON file for each block. The file name is the id (a generated id for
-user blocks), never the name typed by the user.
+One UTF-8 JSON file for each block, named by its id:
 
 ```json
 {"format": "gelectrical-block", "version": 1,
- "name": "Generator incomer", "category": "Sources", "description": "",
- "file_version": "GELECTRICAL_FILE_REFERENCE_VER_2",
+ "name": "SPN DB, 4 way", "category": "Distribution boards, 1 phase",
+ "description": "", "file_version": "GELECTRICAL_FILE_REFERENCE_VER_2",
  "content": {"format": "gelectrical-elements", "version": 1,
-             "elements": [], "assemblies": {}, "earth_networks": {},
-             "earth_links": {}, "load_profiles": {}}}
+             "elements": [], "assemblies": {}}}
 ```
 
-- `content` is the clipboard payload, so there is one format, one validator and
-  one insert path. `earth_links` and `load_profiles` are new optional keys.
-- `file_version` selects the migrations. They run on a copy of the content at
-  insertion; the file is not rewritten.
-- Files are data only: size limits, known element codes, no execution (rule 7).
-  A file that cannot be read is listed as unusable with the reason, and does
-  not hide the others.
-- Writes are atomic (temporary file, then replace).
+`content` is the clipboard payload, so there is one validator and one way in.
+The migrations of element data run when a block is read. A file of another
+version, with unknown elements or damaged is listed with the reason and does not
+hide the others. An id is a plain file name and cannot lead out of the folder.
+Files are written atomically.
+
+`file_version` must be the current project version. The next version of the
+project format has to add its migration of blocks (`READABLE_VERSIONS` in
+`persistence/blocks.py`).
 
 ### D4. Assemblies
 
-1. **Saving.** Selecting an assembly takes in all its children, even if only
-   its frame is selected. A child selected without its frame is saved as a
-   plain element.
-2. **Stored form.** Membership is the position within the block
-   (`assemblies`). The sheet positions in `children_codes` mean nothing outside
-   the source sheet and are stored empty.
-3. **Insertion.** Each assembly gets a new identity and its new children in the
-   same transaction (fixes F1). Members are complete at once for saving,
-   reports, renumbering, moving and ungrouping.
-4. **Several assemblies** in one block are allowed, also with loose elements
-   beside them. An assembly within an assembly is kept if the source has one.
-5. **Numbering.** An inserted assembly is `A?` and its children `G?`, `Q?`.
-   *Renumber, New elements only* then gives `A2`, `A2-G1`, `A2-Q1` (checked).
-6. **Undo** removes frame, children, networks and profiles in one step.
+- Selecting a frame takes in all its elements, and the wires that run between
+  them (an assembly does not list its wires).
+- Membership is stored as positions in the block. Placing sets the new children
+  in the same transaction.
 
-### D5. What insertion does with project data
+### D5. What a paste and a block do with project data
 
-| Data | Rule |
+Owner decision of 2026-12-24: nothing is added to the target project.
+
+| Data | Paste and block |
 | --- | --- |
-| References | Reset to the start value of the element type (`Q?`). Names, ratings and texts are kept |
-| Load profiles | A project profile with the same title and data is used. Otherwise the block's profile is added under a free key |
-| Earth networks | Always new networks, one for each network of the block, so elements that shared an electrode still do (fixes F3). Named after the original and the block. A message lists them, and the user can connect the elements to an existing network in the inspector |
-| Earth links | Copied where both networks are in the block |
-| Protection curves | Already embedded in the fields |
-| Cross references between sheets | Not allowed in a block: saving is refused and names the elements, as an equal reference would join copies electrically |
-| Results | Not stored |
+| Earth networks | **Every** connection to an earth network is removed. The user connects the copies; the rules check lists earthed neutrals without an earth electrode (E-29) |
+| Load profile | Kept if the project has the key, else the default profile. A key that exists but is another profile there cannot be detected |
 
-Earth networks are never joined to existing ones automatically. A wrong shared
-electrode changes earth fault results without any visible sign.
+Blocks only: references go back to `Q?`, so that *Renumber, New elements only*
+numbers them, and cross references are refused, as two copies with one reference
+would be joined electrically. Results are never stored.
 
 ### D6. Snap point
 
-The first element of the block is the one with the topmost, then leftmost port,
-never an assembly frame. `C` cycles through the other ports, as for a paste.
-Blocks are not rotated, as pasted groups are not today.
+The first element is the one with the topmost, then leftmost first port. `C`
+changes the port, as for a paste.
 
 ### D7. Services
 
-| Method | Kind | Purpose |
-| --- | --- | --- |
-| `blocks.list` | query | Blocks of both libraries: id, source, name, category, description, element count, error |
-| `blocks.scene` | query | Vector scene for the preview |
-| `blocks.save` | query | Save the elements `uids` of a sheet as a user block |
-| `blocks.update` | query | Name, category and description of a user block |
-| `blocks.delete` | query | Delete a user block |
-| `drawing.insert_block` | command | Insert at a point: one transaction, undo entry and revision |
-
-The library methods change files and not the project, so they add no undo entry
-or revision, as `protection.export_settings` does. The file handling is in a new
-engine module `gelectrical/persistence/blocks.py`, without backend code.
-`drawing.insert_block` and `drawing.paste` share one insert function.
+`blocks.list`, `blocks.get` (clipboard text), `blocks.save` and `blocks.delete`
+are queries: they change library files, not the project, so they add no undo
+entry (as `protection.export_settings`). Placing uses `drawing.floating_scene`
+and `drawing.paste`; there is no second insert command.
 
 ### D8. User interface
 
-- *Save as block…* in the menu and the context menu of a selection. The dialog
-  asks for name, category (with suggestions) and description, and shows a
-  preview.
-- The palette gets a *Blocks* part below the elements, by category, with the
-  same search. Click or drag to place, as for an element.
-- A user block has *Rename…* and *Delete…* in its context menu, also by
-  keyboard. Delete asks first, as it cannot be undone. A bundled block has
-  neither.
+*Blocks* tab in the left panel: search, categories, click to place, delete with
+a question for the user's own blocks. *Save as block* on the Home tab opens a
+dialog for name, category and description.
 
-## Work plan
+### D9. Bundled blocks
 
-Each phase is a set of commits that passes its own checks.
+`tools/build_blocks.py` draws the 73 blocks with the service commands
+(`pixi run build-blocks`); a test compares the files with its output.
 
-| Phase | Content | Done when |
-| --- | --- | --- |
-| 0. Paste repairs | F1 (membership at once) as a commit of its own, so it can go to `master` early. Then F3 and F4 in the shared insert function, if decision 1 is yes | Save and reopen right after a paste keeps the assembly; undo and redo exact |
-| 1. Engine | `persistence/blocks.py`: read, validate, write, list, delete. Block content from a selection, with D4, D5, D6. Migrations on content | Engine tests below |
-| 2. Services | Methods of D7, schemas, generated method table | Service tests below |
-| 3. Interface | Palette part, save dialog, rename, delete, preview | Component and end-to-end tests, both themes, keyboard |
-| 4. Bundled blocks | Blocks of decision 2, each checked by a load and analysis test | Owner has reviewed the values |
-| 5. Finish | User manual, [project format](../architecture/project-format.md), protocol, frontend and MCP documents, validation log | Merge steps below |
+| Category | Blocks |
+| --- | --- |
+| Distribution boards, 1 phase | SPN, 4/6/8/12 ways, with and without a 30 mA RCCB |
+| Distribution boards, 3 phase | TPN with single pole ways, 4/6/8/12 ways per phase: plain, common RCCB, one RCCB for each phase |
+| Distribution boards, vertical | 4/6/8/12 ways: MCB 63 A or MCCB 125 A incomer with MCBs, MCCB 250 A incomer with MCCBs |
+| Supplies and main boards | Transformer incomer 250 to 2500 kVA, generator incomer 125 to 1000 kVA, mains/DG changeover 100 to 630 A, bus coupler 400 to 2500 A |
+| Outgoing circuits | Feeder 32 to 400 A, direct on line motor 2.2 to 75 kW, capacitor bank 25 to 100 kVAr |
 
-An MCP operation `insert_block` in `edit_drawing` is a small addition after
-phase 2. It changes `tests/services/mcp_tools.json`, so it is done last.
+Ways and incomer ratings follow published ranges:
+[Eaton Memshield 3](https://www.eaton.com/ng/en-gb/catalog/low-voltage-power-distribution-controls-systems/memshield-3-mcb-distribution-board.html),
+[ABB](https://library.e.abb.com/public/c792c755802e447497e02ec78aca7041/Distribution16%20v.02.pdf),
+[Legrand Ekinox3](https://www.legrand.co.in/ecatalogue/qrcode/ekinox3-etpn-dbs).
+The circuit types are the usual ones of LV design programs; the exact list of
+Ecodial could not be confirmed. No maker's source was found for a board with one
+RCCB for each phase; its arrangement is an assumption.
 
-### Tests
+The devices are generic. These values are choices, to be checked by the user:
 
-- **Same result:** draw a feeder, analyse it, save it as a block, insert it in a
-  new project with the same settings and analyse again. All results are equal.
-  Once with a shared earth electrode and once with an own load profile.
-- **Assemblies:** frame only selected; children only; two assemblies with loose
-  elements; an assembly in an assembly; insert twice; save and reopen at once;
-  undo and redo; ungroup, move, delete and renumber after insertion.
-- **Project data:** profile key taken by another profile; networks and links;
-  undo restores the network and profile lists.
-- **Files:** broken JSON, unknown element code, wrong version, too large, ids
-  such as `../x`, a name with special characters, read-only folder, bundled
-  block not deletable.
-- **Old blocks:** a block without a field whose default changed gets the earlier
-  value (as C66 describes for paste).
+- Outgoing 16 A (SPN, TPN), 32 A and 63 A (vertical); RCCB 30 mA.
+- MCB and RCCB 10 kA, MCCB 36 kA, ACB 50 or 65 kA.
+- Generator X''d 0.12 pu, the preset of the program.
+- Overload relay class 20, the lowest class that the starting current of the
+  library motors does not trip (rule V-03).
+- Cables: smallest size for the breaker rating at the preset laying and 100 m.
 
-### Branch and merge
-
-The work stays on its own branch while other tasks run.
-
-- Files likely to conflict: `services/drawing.py`, `model/drawing.py`,
-  `earthnetworks.py`, `useEditor.ts`, `PalettePanel.vue`. New code goes into new
-  modules to keep the changes there small.
-- Left to the end, after merging `master`: the ADR number and index, backlog
-  rows, the generated method table and schemas, and `mcp_tools.json`.
-- **Baseline:** no result should change, since loading and analysing existing
-  projects is not touched. The branch does not update `tests/baseline/`. After
-  the merge the baseline is run once more. A difference is investigated, and
-  accepted only with the owner's approval.
-
-## Owner decisions
-
-1. **Ordinary paste.** Should F3 and F4 also be corrected for copy and paste?
-   Recommended: yes. Pasted elements that shared an electrode then keep sharing
-   one. Saved projects do not change, only later pastes.
-2. **Bundled blocks.** Which ones ship, and with what ratings? Recommended:
-   build the blocks in the application, for the owner to review; until then the
-   bundled list is empty. Values are not invented (rule 1).
+With a 7 kA supply the rules check still reports items on some blocks, for the
+user to settle with real data: disconnection time and protective conductor at
+100 m, let-through energy of small cables behind generic breakers, and
+selectivity between MCBs in a board. The engine needs an external grid, so a
+generator incomer alone cannot be analysed.
 
 ## Alternatives considered
 
@@ -200,19 +143,17 @@ The work stays on its own branch while other tasks run.
   connectivity, results and undo inside elements, and a file format change.
 - **Blocks linked to their copies.** An edit in the library would change
   finished projects and their results.
-- **Blocks stored in the project file.** Changes the format and does not help
-  the next project.
-- **Whole projects as templates.** Do not cover parts of a sheet.
+- **Blocks stored in the project file.** Does not help the next project.
+- **Copying earth networks and load profiles with the block.** Rejected by the
+  owner: a paste adds nothing to the project.
 
 ## Consequences
 
-- Most of the work is shared with paste, and repairs it.
-- A saved block does not follow later improvements of its source.
-- Rotation, blocks over several sheets, inputs asked at insertion, and import
-  and export in the interface are left out. Block files can be copied between
-  user folders.
+- An ordinary copy within one project loses its earth connections too.
+- Rename, rotation, blocks over several sheets and an MCP operation are left
+  out.
+- No result of an existing project changes.
 
 ## Verification
 
-Not built. The findings F1 to F6 were measured with a script on the backend
-runtime on 2026-12-24; F7 is from the backlog.
+See the [validation log](../migration/validation.md), 2026-12-24.

@@ -18,6 +18,7 @@ import type {
   EarthNetwork,
   EarthNetworkOverlay,
   EarthingData,
+  BlockEntry,
   ElementCatalog,
   ElementDetail,
   FloatingScene,
@@ -132,6 +133,12 @@ export class BackendClient {
   floatingScene = (session: string, sheet: string, source: { code: string } | { text: string }, options: Params) =>
     this.request<FloatingScene>("drawing.floating_scene", { sheet, ...source, ...options }, session);
   copy = (session: string, uids: string[]) => this.request<{ text: string }>("drawing.copy", { uids }, session);
+  /** Reusable blocks (ADR 0085); `block` gives clipboard text for drawing.paste. */
+  blocks = () => this.request<{ blocks: BlockEntry[] }>("blocks.list");
+  block = (source: BlockEntry["source"], id: string) => this.request<{ text: string }>("blocks.get", { source, id });
+  saveBlock = (session: string, uids: string[], values: { name: string; category: string; description: string }) =>
+    this.request<{ id: string }>("blocks.save", { uids, ...values }, session);
+  deleteBlock = (id: string) => this.request<{ deleted: string }>("blocks.delete", { id });
   selection = (session: string, uids: string[]) =>
     this.request<SelectionDetail>("drawing.selection", { uids }, session);
   projectSettings = (session: string) => this.request<ProjectSettings>("project.settings", {}, session);

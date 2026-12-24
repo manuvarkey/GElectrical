@@ -47,9 +47,10 @@ explicit encoding argument to `json.dumps` (ASCII escapes are used).
 }
 ```
 
-`r_earth` is in Ohm: 0 is an ideal earth. Clipboard text carries the records of the networks the copied
-elements use under `earth_networks` (`{uid: {name, r_earth, basis,
-notes}}`), so a paste into another project keeps their resistances.
+`r_earth` is in Ohm: 0 is an ideal earth. Clipboard text and blocks carry no
+earth networks: pasted elements are connected to none
+([ADR 0085](../decisions/0085-reusable-blocks.md)). Reusable blocks are files of
+their own (`gelectrical-block`, JSON, ADR 0085 D3), not part of a project.
 
 Only `value` and `type` are stored per field (`misc.get_fields_trunc`). On load,
 `misc.update_fields_dict` copies values onto the current default definitions

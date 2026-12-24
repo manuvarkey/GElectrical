@@ -300,7 +300,12 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
       notify({ tone: "warning", title: "Nothing to paste" });
       return;
     }
-    tool.value = { mode: "place", source: { kind: "paste", text }, orientation: "vertical", port: 0 };
+    placeText(text);
+  }
+
+  /** Places clipboard text; `block` names the library block it comes from (ADR 0085). */
+  function placeText(text: string, block?: { key: string; name: string }) {
+    tool.value = { mode: "place", source: { kind: "paste", text, block }, orientation: "vertical", port: 0 };
   }
 
   // -- assemblies (B13) --------------------------------------------------------------
@@ -441,6 +446,7 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
     copy,
     cut,
     paste,
+    placeText,
     assemble,
     ungroup,
     setFields,

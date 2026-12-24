@@ -7,9 +7,10 @@
 import type { EuiFieldValue } from "@kavilgroup/engineering-ui";
 import type { Orientation, Point, SceneElement } from "./types";
 
-/** What a placement inserts: a palette element with insert-time fields, or clipboard text. */
+/** What a placement inserts: a palette element with insert-time fields, or clipboard text (`block`: from the library). */
 export type PlaceSource =
-  { kind: "element"; code: string; fields: Record<string, EuiFieldValue> } | { kind: "paste"; text: string };
+  | { kind: "element"; code: string; fields: Record<string, EuiFieldValue> }
+  | { kind: "paste"; text: string; block?: { key: string; name: string } };
 
 export type EditorTool =
   | { mode: "select" }

@@ -91,12 +91,14 @@ Assemblies may be used for panels, enclosures or any other logical grouping of e
        Select the elements to be grouped and click on the toolbutton.
     2. Edit existing assembly:\
        Select the new elements to be grouped, existing assembly elements, existing assembly and click on the toolbutton.
+    3. Reuse elements as a block:\
+       The **Blocks** tab next to **Elements** has ready boards, supplies and outgoing circuits. Search for a block, click on it and click on the drawing to place it. The placed elements are normal elements: check their ratings, set the earth networks, connect the loads and renumber the new elements. To keep your own block, select the elements and choose **Save as block**. An assembly is saved with all its elements. Only your own blocks can be deleted.
 4. Assign reference numbers to elements.\
 Reference numbers helps to identify elements. Numbering can be carried out for selected elements only/ new elements only/ for all elements.
 5. Link cross reference element.\
 Cross reference elements allows connecting different parts of the scheme within/ across sheets. This option opens a dialog for linking the selected cross reference element with other cross reference element(s) within the project.
 6. Zoom-in/ Zoom-out [Drawing View](drawing_view).
-7. Cut/ Copy/ Paste elements in [Drawing View](drawing_view).
+7. Cut/ Copy/ Paste elements in [Drawing View](drawing_view). Pasted elements are not connected to any earth network; set it again for the copies.
 8. [Add/ edit daily load profiles.](load_profile)\
 Daily load profiles can be assigned to load elements or static generation elements. This can be used in time series power simulation to model variation of load/ power generation over the day.
 9. [Protection coordination.](protection_coordination)\

@@ -758,6 +758,17 @@ export interface ElementType {
   fields: EuiFieldSchema[];
 }
 
+/** blocks.list: a reusable block (ADR 0085); `error` says why it cannot be used. */
+export interface BlockEntry {
+  id: string;
+  source: "bundled" | "user";
+  name: string;
+  category: string;
+  description: string;
+  count: number;
+  error: string | null;
+}
+
 export interface ElementCatalog {
   groups: string[];
   types: ElementType[];
