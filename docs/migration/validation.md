@@ -5080,3 +5080,18 @@ Base `8ab7bca`. Linux container with other fonts than the baseline machine.
   `blocks.spec.ts` end to end passed.
 - **Not run again:** engine tests, baseline and the other end-to-end files (engine and
   analysis code did not change).
+
+## 2026-12-24 — Reusable blocks: label spacing, two 3 phase DBs, simpler code (ADR 0085 D8 to D11, same branch)
+
+- Bundled library: 61 files, 10 items. The vertical DBs were removed, the ways of a
+  board are 80 pt apart (64 pt before), and the bus coupler is wider. In every block a new
+  test checks that no device or wire reaches into another device with its label; it
+  fails on the 4 way SPN board of the commit before.
+- Every one of the 61 blocks (`BLOCKS=all`) was supplied, loaded and run (load flow,
+  symmetrical and earth fault): all passed.
+- `tests/engine`: 1221 passed, 24 xfailed. `tests/services` without `test_blocks.py`: 328
+  passed, 2 skipped. The other tests of `test_blocks.py` passed.
+- Frontend: format, type check, application unit tests (65) and build passed.
+  `blocks.spec.ts` end to end passed; the panel was looked at in the light and dark theme.
+- **Not run again:** baseline and the other end-to-end files (calculation and drawing
+  code did not change). Label widths were measured with the fonts of this container.

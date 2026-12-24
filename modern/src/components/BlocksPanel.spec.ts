@@ -3,89 +3,90 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { Quasar } from "quasar";
 import BlocksPanel from "./BlocksPanel.vue";
-import type { BlockEntry } from "../services/types";
+import type { BlockItem } from "../services/types";
 
-const block = (values: Partial<BlockEntry>): BlockEntry => ({
-  id: "a",
-  source: "bundled",
-  name: "SPN DB, 4 way",
-  category: "Boards",
-  description: "40 A incomer",
-  family: "",
-  options: {},
-  count: 6,
+const board = (source: BlockItem["source"], name: string, category: string): BlockItem => ({
+  source,
+  category,
+  name,
   error: null,
-  note: null,
-  ...values,
+  variants: ["4", "8"].map((ways) => ({
+    id: `${source}-${ways}`,
+    name: `${name}, ${ways} way`,
+    description: "40 A incomer",
+    options: { Ways: ways },
+  })),
 });
-const BLOCKS = [
-  block({}),
-  block({ id: "b", source: "user", name: "Lift feeder", category: "Mine", description: "" }),
-  block({ id: "c", source: "user", name: "c", category: "", description: "", error: "The file is not a block" }),
-];
+const broken: BlockItem = {
+  source: "user",
+  category: "",
+  name: "c",
+  variants: [{ id: "c", name: "c", description: "", options: {} }],
+  error: "The file is not a block",
+};
+const OWN = board("user", "Site DB", "Boards");
+const STANDARD = board("bundled", "1 phase DB", "Boards");
 
 function mountPanel(props = {}) {
   return mount(BlocksPanel, {
-    props: { blocks: BLOCKS, active: null, ...props },
+    props: { blocks: [OWN, broken, STANDARD], placed: null, ...props },
     global: { plugins: [Quasar] },
     attachTo: document.body,
   });
 }
+type Panel = ReturnType<typeof mountPanel>;
+const search = (panel: Panel, text: string) => panel.get('[data-testid="blocks-search"]').setValue(text);
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
 describe("BlocksPanel", () => {
-  it("lists the blocks by category and places one with a click", async () => {
-    const wrapper = mountPanel({ active: "bundled:a" });
-    expect(wrapper.findAll("summary").map((item) => item.text())).toEqual(["Boards", "Mine", "Other files"]);
-    const item = wrapper.get('[data-block="a"]');
-    expect(item.attributes("aria-pressed")).toBe("true");
-    await item.trigger("click");
-    expect(wrapper.emitted("insert")![0]).toEqual([BLOCKS[0]]);
+  it("shows the user's blocks first, open and apart from the standard ones", () => {
+    const panel = mountPanel();
+    expect(panel.findAll("h3").map((item) => item.text())).toEqual(["My blocks", "Standard blocks"]);
+    expect(panel.findAll("summary").map((item) => item.text())).toEqual(["Boards", "Files with errors", "Boards"]);
+    expect(panel.findAll("details").map((item) => item.element.open)).toEqual([true, true, false]);
+    // Only the user's blocks can be deleted
+    expect(panel.findAll(".blocks__library--user .blocks__delete")).toHaveLength(2);
+    expect(panel.findAll(".blocks__library--bundled .blocks__delete")).toHaveLength(0);
   });
 
-  it("searches in all words and opens the categories found", async () => {
-    const wrapper = mountPanel();
-    await wrapper.get('[data-testid="blocks-search"]').setValue("incomer 4");
-    expect(wrapper.findAll("[data-block]").map((item) => item.attributes("data-block"))).toEqual(["a"]);
-    expect(wrapper.get("details").element.open).toBe(true);
-    await wrapper.get('[data-testid="blocks-search"]').setValue("nothing");
-    expect(wrapper.text()).toContain("No block matches");
+  it("says how to add a block when the user has none", () => {
+    expect(
+      mountPanel({ blocks: [STANDARD] })
+        .get(".blocks__library--user")
+        .text(),
+    ).toContain("Save as block");
   });
 
-  it("shows why a block cannot be used and does not place it", () => {
+  it("places the variant that the search names", async () => {
+    const panel = mountPanel();
+    await search(panel, "8 way 1 phase");
+    expect(panel.findAll("h3").map((item) => item.text())).toEqual(["Standard blocks"]);
+    expect(panel.get("details").element.open).toBe(true);
+    await panel.get("[data-block]").trigger("click");
+    expect(panel.emitted("insert")![0]).toEqual([{ item: STANDARD, variant: STANDARD.variants[1] }]);
+    await search(panel, "nothing");
+    expect(panel.text()).toContain("No block matches");
+  });
+
+  it("shows why a file cannot be used and does not place it", () => {
     const item = mountPanel().get('[data-block="c"]');
     expect(item.attributes("disabled")).toBeDefined();
     expect(item.text()).toContain("The file is not a block");
   });
 
-  it("deletes only blocks of the user, after a question", async () => {
-    const wrapper = mountPanel();
-    expect(wrapper.findAll(".blocks__delete")).toHaveLength(2);
-    await wrapper.get('[aria-label="Delete block Lift feeder"]').trigger("click");
+  it("deletes the variant that is being placed, after a question", async () => {
+    const placed = { item: OWN, variant: OWN.variants[1]! };
+    const panel = mountPanel({ placed });
+    expect(panel.get('[data-block="user-4"]').attributes("aria-pressed")).toBe("true");
+    await panel.get('[aria-label="Delete block Site DB"]').trigger("click");
     await flushPromises();
-    expect(wrapper.emitted("delete")).toBeUndefined();
-    expect(document.body.textContent).toContain("Delete “Lift feeder” from your library?");
+    expect(panel.emitted("delete")).toBeUndefined();
+    expect(document.body.textContent).toContain("Delete “Site DB (Ways: 8)” from your library?");
     [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Delete")!.click();
     await flushPromises();
-    expect(wrapper.emitted("delete")![0]).toEqual([BLOCKS[1]]);
-  });
-
-  it("shows variants as one item and deletes the one that is being placed", async () => {
-    const variants = ["4", "8"].map((ways) =>
-      block({ id: `v${ways}`, source: "user", name: `Mine ${ways} way`, family: "Mine", options: { Ways: ways } }),
-    );
-    const wrapper = mountPanel({ blocks: variants, active: "user:v8" });
-    expect(wrapper.findAll("[data-block]")).toHaveLength(1);
-    expect(wrapper.get("[data-block]").text()).toContain("Options: Ways");
-    await wrapper.get(".blocks__delete").trigger("click");
-    await flushPromises();
-    expect(document.body.textContent).toContain("Delete “Mine (Ways: 8)” from your library?");
-    await wrapper.setProps({ active: null });
-    await wrapper.get('[data-testid="blocks-search"]').setValue("8 way");
-    await wrapper.get("[data-block]").trigger("click");
-    expect(wrapper.emitted("insert")![0]).toEqual([variants[1]]);
+    expect(panel.emitted("delete")![0]).toEqual([placed]);
   });
 });

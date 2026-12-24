@@ -8,8 +8,7 @@ the JSON files.
 
 Where the values come from:
 
-* Boards: the number of ways and the incomer ratings that makers list for
-  SPN and TPN boards (4 to 12 ways, 125 A and 250 A pan assemblies).
+* Boards: the number of ways that makers list for SPN and TPN boards.
 * Breaker ratings: the preferred ratings of IEC 60898-1 and IEC 60947-2 that
   the program offers. Breaking capacity: 10 kA for MCBs, RCCBs (the preset of
   the program) and the lowest common class of the library makers above the
@@ -38,7 +37,9 @@ from gelectrical.persistence import blocks  # noqa: E402
 
 M = 8       # drawing points per symbol unit
 GRID = 16   # wire points stand on this grid
-BAY = 8     # distance between ways, symbol units: on the grid, and 12 ways fit on an A3 sheet
+# Distance between the ways of a board, symbol units: the label of a breaker needs
+# 9; it is on the grid, and 12 ways fit on an A3 sheet
+BAY = 10
 START = (400, 80)
 CPE_CORE = 'As an additional core\nin cable/ conduit'
 CABLE_SIZES = (2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300)
@@ -97,8 +98,8 @@ class Drawing:
         values.update(fields)
         return self.add('element_circuitbreaker', at, **values)
 
-    def busbar(self, at, i_n, isc, ways, bay=BAY, port=0, n_top=1):
-        return self.add('element_busbar', at, port, In=i_n, Isc=isc, n_top=n_top, n_btm=ways, width=bay)
+    def busbar(self, at, i_n, isc, ways, **fields):
+        return self.add('element_busbar', at, In=i_n, Isc=isc, n_top=1, n_btm=ways, **fields)
 
     def cable(self, at, i_n, neutral=True):
         """Cable for a breaker of ``i_n`` amperes, PE as a core of the cable
@@ -130,7 +131,7 @@ def single_phase_board(d, ways, rccb):
     point = d.bottom(d.breaker(START, 'MCB', 40, 'DP', 'Incomer'))[0]
     if rccb:
         point = d.bottom(d.breaker(point, 'RCCB', 40, 'DP', 'RCCB', I0=0.03))[0]
-    bus = d.busbar(point, 63, 10, ways)
+    bus = d.busbar(point, 63, 10, ways, width=BAY)
     for way, port in enumerate(d.bottom(bus), start=1):
         d.breaker(port, 'MCB', 16, 'SP', 'Way %d' % way)
     d.assemble('SPN DB, %d way' % ways, '1 phase' + (', RCCB 30 mA' if rccb else ''))
@@ -142,35 +143,21 @@ def three_phase_board(d, ways, common_rccb=False, phase_rccb=False):
     point = d.bottom(d.breaker(START, 'MCB', 63, 'FP', 'Incomer'))[0]
     if common_rccb:
         point = d.bottom(d.breaker(point, 'RCCB', 63, 'FP', 'RCCB', I0=0.03))[0]
-    drops = d.bottom(d.busbar(point, 100, 10, 3, bay=10))
-    right = drops[-1][0]
-    row_height = 18*M
-    first_row = drops[0][1] + (10*M if phase_rccb else 4*M)
+    drops = d.bottom(d.busbar(point, 100, 10, 3, width=2))
     # The phases drop from right to left, so that no wire crosses a row
     for row, (phase, port) in enumerate(zip('ABC', reversed(drops))):
+        # Step 1: a wire to the middle of the row, right of the drops
+        x = drops[-1][0] + 4*M + ((ways - 1)//2)*BAY*M
+        y = drops[0][1] + 6*M + row*(22 if phase_rccb else 16)*M
+        d.wire(port, (port[0], y - 2*M), (x, y - 2*M), (x, y))
+        # Step 2: the row, fed at the middle port of its busbar
+        feed = (x, y)
         if phase_rccb:
-            port = d.bottom(d.breaker(port, 'RCCB', 63, 'DP', 'RCCB ' + phase, I0=0.03))[0]
-        # Step 1: the row starts to the right of the drops; its busbar is fed
-        # at its (centred) upper port
-        top = first_row + row*row_height
-        feed = (right + 6*M + ((ways - 1)//2)*BAY*M, top)
-        d.wire(port, (port[0], top - 2*M), (feed[0], top - 2*M), feed)
-        bus = d.busbar(feed, 63, 10, ways)
-        # Step 2: its ways
-        for way, outgoing in enumerate(d.bottom(bus), start=1):
+            feed = d.bottom(d.breaker(feed, 'RCCB', 63, 'DP', 'RCCB ' + phase, I0=0.03))[0]
+        for way, outgoing in enumerate(d.bottom(d.busbar(feed, 63, 10, ways, width=BAY)), start=1):
             d.breaker(outgoing, 'MCB', 16, 'SP', '%d%s' % (way, phase))
     note = 'RCCB 30 mA for each phase' if phase_rccb else 'RCCB 30 mA' if common_rccb else 'single pole outgoing'
     d.assemble('TPN DB, %d way' % ways, note)
-
-
-def vertical_board(d, ways, incomer, i_incomer, outgoing, i_outgoing):
-    """Vertical TPN board: triple pole outgoing ways on one busbar"""
-    isc = 36 if outgoing == 'MCCB' else 10
-    point = d.bottom(d.breaker(START, incomer, i_incomer, 'FP', 'Incomer'))[0]
-    bus = d.busbar(point, max(i_incomer, 100), isc, ways, bay=10)
-    for way, port in enumerate(d.bottom(bus), start=1):
-        d.breaker(port, outgoing, i_outgoing, 'TP', 'Way %d' % way)
-    d.assemble('Vertical TPN DB, %d way' % ways, '%s incomer, %s outgoing' % (incomer, outgoing))
 
 
 # Supplies ----------------------------------------------------------------
@@ -234,7 +221,7 @@ def bus_coupler(d, rating):
     coupler = d.breaker((a[0] + 6*M, low), subtype, rating, 'FP', 'Coupler')
     end = d.bottom(coupler)[0]
     d.wire(a, (a[0], low - 2*M), (a[0] + 6*M, low - 2*M), (a[0] + 6*M, low))
-    right_port = (a[0] + 24*M, START[1])
+    right_port = (a[0] + 30*M, START[1])
     right = d.busbar(right_port, rating, isc, 4)
     b = d.bottom(right)[0]
     d.wire(end, (end[0], end[1] + 2*M), (b[0], end[1] + 2*M), b)
@@ -280,7 +267,7 @@ def capacitor_bank(d, kvar):
 # The library -------------------------------------------------------------
 
 NOTE_DB = ' Outgoing ratings are 16 A; change them to suit the circuits.'
-SPN, TPN, VTPN = 'Distribution boards, 1 phase', 'Distribution boards, 3 phase', 'Distribution boards, vertical'
+BOARDS = 'Distribution boards'
 SUPPLY, OUTGOING = 'Supplies and main boards', 'Outgoing circuits'
 
 
@@ -289,40 +276,28 @@ def library():
     arguments)`` of every block. The options tell the variants of a family
     apart; the arguments draw the variant."""
     for n in (4, 6, 8, 12):
-        yield ('spn-%d' % n, 'SPN DB, %d way' % n, SPN,
+        yield ('spn-%d' % n, 'SPN DB, %d way' % n, BOARDS,
                '40 A double pole MCB incomer, single pole MCBs.' + NOTE_DB,
-               'SPN DB', {'Ways': str(n), 'RCCB': 'None'},
+               '1 phase DB', {'Ways': str(n), 'RCCB': 'None'},
                single_phase_board, (n, False))
-        yield ('spn-rccb-%d' % n, 'SPN DB with RCCB, %d way' % n, SPN,
+        yield ('spn-rccb-%d' % n, 'SPN DB with RCCB, %d way' % n, BOARDS,
                '40 A double pole MCB incomer, 40 A 30 mA RCCB, single pole MCBs.' + NOTE_DB,
-               'SPN DB', {'Ways': str(n), 'RCCB': '30 mA'},
+               '1 phase DB', {'Ways': str(n), 'RCCB': '30 mA'},
                single_phase_board, (n, True))
-        yield ('tpn-%d' % n, 'TPN DB, %d way' % n, TPN,
+        yield ('tpn-%d' % n, 'TPN DB, %d way' % n, BOARDS,
                '63 A four pole MCB incomer, %d single pole MCBs on each phase.' % n + NOTE_DB,
-               'TPN DB', {'Ways': str(n), 'RCCB': 'None'},
+               '3 phase DB, normal', {'Ways': str(n), 'RCCB': 'None'},
                three_phase_board, (n,))
-        yield ('tpn-rccb-%d' % n, 'TPN DB with RCCB, %d way' % n, TPN,
+        yield ('tpn-rccb-%d' % n, 'TPN DB with RCCB, %d way' % n, BOARDS,
                '63 A four pole MCB incomer and 63 A 30 mA four pole RCCB, %d single pole MCBs on each phase.' % n
                + NOTE_DB,
-               'TPN DB', {'Ways': str(n), 'RCCB': 'Common, 30 mA'},
+               '3 phase DB, normal', {'Ways': str(n), 'RCCB': '30 mA'},
                three_phase_board, (n, True))
-        yield ('tpn-phase-rccb-%d' % n, 'TPN DB, phase segregated with RCCBs, %d way' % n, TPN,
+        yield ('tpn-phase-rccb-%d' % n, 'TPN DB, phase segregated with RCCBs, %d way' % n, BOARDS,
                '63 A four pole MCB incomer, a 63 A 30 mA double pole RCCB for each phase, %d single pole MCBs'
                ' on each phase.' % n + NOTE_DB,
-               'TPN DB', {'Ways': str(n), 'RCCB': 'Each phase, 30 mA'},
+               '3 phase DB, phase segregated', {'Ways': str(n)},
                three_phase_board, (n, False, True))
-        yield ('vtpn-mcb-mcb-%d' % n, 'Vertical DB, MCB incomer 63 A, MCB outgoing, %d way' % n, VTPN,
-               'Four pole MCB incomer, 32 A triple pole MCBs.',
-               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCB 63 A', 'Outgoing': 'MCB 32 A'},
-               vertical_board, (n, 'MCB', 63, 'MCB', 32))
-        yield ('vtpn-mccb-mcb-%d' % n, 'Vertical DB, MCCB incomer 125 A, MCB outgoing, %d way' % n, VTPN,
-               'Four pole MCCB incomer, 32 A triple pole MCBs.',
-               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCCB 125 A', 'Outgoing': 'MCB 32 A'},
-               vertical_board, (n, 'MCCB', 125, 'MCB', 32))
-        yield ('vtpn-mccb-mccb-%d' % n, 'Vertical DB, MCCB incomer 250 A, MCCB outgoing, %d way' % n, VTPN,
-               'Four pole MCCB incomer, 63 A triple pole MCCBs.',
-               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCCB 250 A', 'Outgoing': 'MCCB 63 A'},
-               vertical_board, (n, 'MCCB', 250, 'MCCB', 63))
     for kva in (250, 500, 630, 1000, 1250, 1600, 2000, 2500):
         yield ('transformer-%d' % kva, 'Transformer incomer, %d kVA' % kva, SUPPLY,
                '11/0.433 kV transformer (IS 1180, level 2), LV main breaker and main busbar.'

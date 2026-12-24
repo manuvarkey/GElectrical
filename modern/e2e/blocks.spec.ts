@@ -47,6 +47,11 @@ test("places, saves and deletes blocks", async ({ page, request }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
+  // The user's blocks stand first
+  await page.getByTestId("blocks-search").fill("");
+  await expect(page.locator(".blocks h3")).toHaveText(["My blocks", "Standard blocks"]);
+  await expect(page.getByRole("region", { name: "My blocks" }).getByText("Site board")).toBeVisible();
+
   // Place it with the keyboard in the same project
   await page.getByTestId("blocks-search").fill("site board");
   await page.getByRole("button", { name: "Site board", exact: true }).press("Enter");

@@ -80,7 +80,7 @@
           <BlocksPanel
             v-show="leftTab === 'blocks'"
             :blocks="shell.blocks.blocks.value"
-            :active="shell.blocks.active.value"
+            :placed="shell.blocks.placed.value"
             :disabled="!doc"
             @insert="insertBlock"
             @delete="shell.blocks.remove"
@@ -406,7 +406,8 @@ import type { FieldActionId } from "./composables/useProperties";
 import type { BackendClient } from "./services/backend";
 import { CHART_EXPORT } from "./chartExport";
 import { modeShortcuts } from "./shortcuts";
-import type { BlockEntry, ResultValue } from "./services/types";
+import type { PlacedBlock } from "./schematic/tools";
+import type { ResultValue } from "./services/types";
 import { isDesktop } from "./services/native";
 
 // Chart dialogs load with ECharts on first use (mounted only while open, so
@@ -494,7 +495,10 @@ const modePanel = computed(() => {
   const options = { rotatable: floating?.rotatable, ports: floating?.port_count ?? 0 };
   return t.source.kind === "element"
     ? { title: `Insert ${editor.insertType.value?.name ?? ""}`, shortcuts: modeShortcuts("insert", options) }
-    : { title: t.source.block ? `Insert ${t.source.block.name}` : "Paste", shortcuts: modeShortcuts("paste", options) };
+    : {
+        title: t.source.block ? `Insert ${t.source.block.item.name}` : "Paste",
+        shortcuts: modeShortcuts("paste", options),
+      };
 });
 
 function cancelMode() {
@@ -528,7 +532,7 @@ function onInsertChange(change: EuiFieldChange) {
   else editor.setInsertField(change);
 }
 
-async function insertBlock(block: BlockEntry) {
+async function insertBlock(block: PlacedBlock) {
   await shell.blocks.insert(block);
   shell.schematic.value?.focus();
 }

@@ -47,7 +47,7 @@ One UTF-8 JSON file for each block, named by its id:
 
 ```json
 {"format": "gelectrical-block", "version": 1,
- "name": "SPN DB, 4 way", "category": "Distribution boards, 1 phase",
+ "name": "SPN DB, 4 way", "category": "Distribution boards",
  "description": "", "file_version": "GELECTRICAL_FILE_REFERENCE_VER_2",
  "content": {"format": "gelectrical-elements", "version": 1,
              "elements": [], "assemblies": {}}}
@@ -97,24 +97,29 @@ and `drawing.paste`; there is no second insert command.
 
 ### D8. User interface
 
-*Blocks* tab in the left panel: search, categories, click to place, delete with
-a question for the user's own blocks. *Save as block* on the Home tab opens a
-dialog for name, category and description.
+*Blocks* tab in the left panel, with one search over two parts: *My blocks* on
+top, marked with the accent colour and open at first, then *Standard blocks*.
+Click to place; delete, with a question, for the user's own blocks only. *Save as
+block* on the Home tab opens a dialog for name, category and description.
 
 ### D9. Bundled blocks
 
-`tools/build_blocks.py` draws the 73 blocks with the service commands
-(`pixi run build-blocks`); a test compares the files with its output.
+`tools/build_blocks.py` draws the 10 blocks with their 61 variants with the
+service commands (`pixi run build-blocks`); a test compares the files with its
+output.
 
-| Category | Blocks |
+| Category | Blocks and options |
 | --- | --- |
-| Distribution boards, 1 phase | SPN, 4/6/8/12 ways, with and without a 30 mA RCCB |
-| Distribution boards, 3 phase | TPN with single pole ways, 4/6/8/12 ways per phase: plain, common RCCB, one RCCB for each phase |
-| Distribution boards, vertical | 4/6/8/12 ways: MCB 63 A or MCCB 125 A incomer with MCBs, MCCB 250 A incomer with MCCBs |
+| Distribution boards | 1 phase DB (ways, RCCB); 3 phase DB, normal (ways, common RCCB); 3 phase DB, phase segregated with a single phase RCCB for each phase (ways). 4, 6, 8 or 12 ways, for each phase in a 3 phase DB |
 | Supplies and main boards | Transformer incomer 250 to 2500 kVA, generator incomer 125 to 1000 kVA, mains/DG changeover 100 to 630 A, bus coupler 400 to 2500 A |
 | Outgoing circuits | Feeder 32 to 400 A, direct on line motor 2.2 to 75 kW, capacitor bank 25 to 100 kVAr |
 
-Ways and incomer ratings follow published ranges:
+Vertical DBs were removed again (owner, 2026-12-24). The ways of a board are
+80 pt apart, main busbars have the program's own bay width (96 pt). A test
+checks in every block that no device or wire reaches into the label of another
+device, also with a long reference (`A10-Q100`).
+
+The numbers of ways follow published ranges:
 [Eaton Memshield 3](https://www.eaton.com/ng/en-gb/catalog/low-voltage-power-distribution-controls-systems/memshield-3-mcb-distribution-board.html),
 [ABB](https://library.e.abb.com/public/c792c755802e447497e02ec78aca7041/Distribution16%20v.02.pdf),
 [Legrand Ekinox3](https://www.legrand.co.in/ecatalogue/qrcode/ekinox3-etpn-dbs).
@@ -124,7 +129,7 @@ RCCB for each phase; its arrangement is an assumption.
 
 The devices are generic. These values are choices, to be checked by the user:
 
-- Outgoing 16 A (SPN, TPN), 32 A and 63 A (vertical); RCCB 30 mA.
+- Outgoing 16 A, incomer 40 A (1 phase) and 63 A (3 phase); RCCB 30 mA.
 - MCB and RCCB 10 kA, MCCB 36 kA, ACB 50 or 65 kA.
 - Generator X''d 0.12 pu, the preset of the program.
 - Overload relay class 20, the lowest class that the starting current of the
@@ -139,28 +144,40 @@ generator incomer alone cannot be analysed.
 
 ### D10. Variants
 
-Owner, 2026-12-24. The 73 bundled blocks are 10 items with options. A file may
-have two more entries:
+Owner, 2026-12-24. A file may have two more entries:
 
 ```json
-"family": "SPN DB", "options": {"Ways": "8", "RCCB": "30 mA"}
+"family": "1 phase DB", "options": {"Ways": "8", "RCCB": "30 mA"}
 ```
 
-- Files of one library, category and family are the variants of one item. The
-  options are labels: their values **select a file**, whose elements are placed
-  as they are. An option never changes a rating or an element.
+- Files with the same library, category, family and option names are the
+  variants of one block. The options are labels: their values **select a file**,
+  whose elements are placed as they are. An option never changes an element.
 - Only variants that exist can be selected. Another value for one option keeps
   as many of the other options as it can.
 - Both libraries use the pattern. The application only reads it: a user saves
   each variant as a block and adds the two entries to the files. Files of saved
   blocks are named after the block (`site-board-3f2a.json`) and have these
   entries on lines of their own on top.
-- A file whose entries cannot be used, whose option names differ from most of
-  its family, or whose options another file has too, is listed as a block of its
-  own with the reason. It can still be placed.
-- The two libraries are not mixed: the same family in both is two items.
+- A file with wrong entries, or with the options of another file, is listed with
+  the reason and cannot be placed until it is corrected.
 - *Delete* removes one file: the variant being placed, else the one that a
   click would place. The question names its options.
+
+### D11. Size of the implementation
+
+Reviewed on 2026-12-24 for a simpler way. All rules about files, families and
+content are in `persistence/blocks.py`; `blocks.list` gives finished blocks with
+their variants, so the frontend groups nothing. The frontend part is in
+`useBlocks.ts` and two components. Every other module has only the connection
+that any new panel or command needs. Placing uses the paste as it is.
+
+Not simplified, with the reason:
+
+- The search for the wires of an assembly (`with_children`): without it a group
+  saved by its frame would lose its connections.
+- The migrations when a block is read: without them an old block would take new
+  preset values, and so other results.
 
 ## Alternatives considered
 

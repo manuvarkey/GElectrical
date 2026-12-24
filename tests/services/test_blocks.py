@@ -59,6 +59,10 @@ def _board(runtime):
     return next(e['uid'] for e in _elements(runtime) if e['code'] == 'element_assembly')
 
 
+def _listed(runtime, source):
+    return [item for item in runtime.call('blocks.list')['blocks'] if item['source'] == source]
+
+
 def _frames(runtime):
     """Codes of the elements in each assembly of the sheet, as stored"""
     model = next(iter(runtime.sessions.values())).project.drawing_models[0]
@@ -108,9 +112,11 @@ def test_save_place_and_delete(runtime, user_library):
     block_id = runtime.call('blocks.save', {'uids': [outer], 'name': 'Board', 'category': 'Mine',
                                             'description': 'Text'})['id']
     assert runtime.call('history.state')['undo_count'] == undo
-    entry = next(b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user')
-    assert entry == {'id': block_id, 'source': 'user', 'name': 'Board', 'category': 'Mine', 'description': 'Text',
-                     'family': '', 'options': {}, 'count': 5, 'error': None, 'note': None}
+    # The blocks of the user come first
+    listed = runtime.call('blocks.list')['blocks']
+    assert listed[0] == {'source': 'user', 'name': 'Board', 'category': 'Mine', 'error': None, 'variants': [
+        {'id': block_id, 'name': 'Board', 'description': 'Text', 'options': {}}]}
+    assert {b['source'] for b in listed[1:]} == {'bundled'}
     # The user finds the file by its name
     assert block_id.startswith('board-') and os.listdir(user_library) == [block_id + '.json']
     text = runtime.call('blocks.get', {'source': 'user', 'id': block_id})['text']
@@ -126,7 +132,7 @@ def test_save_place_and_delete(runtime, user_library):
     assert runtime.call('history.state')['undo_count'] == 1
     # Placed elements do not depend on the block
     runtime.call('blocks.delete', {'id': block_id})
-    assert not [b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user']
+    assert not _listed(runtime, 'user')
     assert len(_elements(runtime)) == 5 and os.listdir(user_library) == []
     with pytest.raises(ServiceError):
         runtime.call('blocks.delete', {'id': block_id})
@@ -186,7 +192,7 @@ def test_a_damaged_file_is_listed_with_its_error(runtime, user_library):
         (user_library / (name + '.json')).write_text(text, encoding='utf-8')
     unknown = {**good, 'content': {**good['content'], 'elements': [{**good['content']['elements'][0], 'code': 'x'}]}}
     (user_library / 'unknown.json').write_text(json.dumps(unknown), encoding='utf-8')
-    listed = {b['id']: b['error'] for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user'}
+    listed = {item['variants'][0]['id']: item['error'] for item in _listed(runtime, 'user')}
     assert set(listed) == set(files) | {'unknown'}
     assert all(listed[name] for name in files)
     for name in listed:
@@ -209,8 +215,8 @@ def test_the_elements_of_the_sample_make_a_block(runtime):
 
 
 def test_variants_of_the_user_follow_the_file_pattern(runtime, user_library):
-    """Families come from entries that the user adds to the files. A file that
-    does not fit is listed on its own with the reason, and still usable"""
+    """Variants come from entries that the user adds to the files. A file
+    with wrong entries is listed on its own with the reason"""
     user_library.mkdir()
     with open(os.path.join(blocks.folder('bundled'), 'spn-4.json'), encoding='utf-8') as fileobj:
         good = json.load(fileobj)
@@ -221,27 +227,18 @@ def test_variants_of_the_user_follow_the_file_pattern(runtime, user_library):
         (user_library / (name + '.json')).write_text(json.dumps(data), encoding='utf-8-sig')
 
     write('a12', family='DB', options={'Ways': 12, 'Type': 'x'})
-    write('a4', family=' DB ', options={'Type': 'x', 'Ways': '4'})
+    write('a4', family='DB', options={'Type': 'x', 'Ways': '4'})
     write('names', family='DB', options={'Way': '6'})
-    write('twin1', family='DB', options={'Ways': '8', 'Type': 'x'})
-    write('twin2', family='DB', options={'Ways': '8', 'Type': 'x'})
     write('other', category='Other', family='DB', options={'Ways': '4'})
+    write('single')
+    write('twin', family='DB', options={'Ways': '12', 'Type': 'x'})
     write('empty', family='DB', options={})
     write('nested', family='DB', options={'Ways': ['4'], 'Type': 'x'})
     write('nofamily', options={'Ways': '4'})
-    listed = {b['id']: b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user'}
-    assert {name for name, b in listed.items() if b['family']} == {'a4', 'a12', 'other'}
-    assert listed['a12']['options'] == {'Ways': '12', 'Type': 'x'}
-    assert [name for name in listed if name in ('a4', 'a12')] == ['a4', 'a12']
-    for name, block in listed.items():
-        assert block['error'] is None and bool(block['note']) == (not block['family']), name
-        assert runtime.call('blocks.get', {'source': 'user', 'id': name})
-
-
-def test_bundled_families(runtime):
-    listed = [b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'bundled']
-    assert len(listed) == len(BUNDLED_IDS) and not any(b['note'] or b['error'] for b in listed)
-    assert len({(b['category'], b['family']) for b in listed}) == 10 and all(b['family'] for b in listed)
+    listed = _listed(runtime, 'user')
+    fine = [(item['name'], [variant['id'] for variant in item['variants']]) for item in listed if not item['error']]
+    assert sorted(fine) == [('DB', ['a4', 'a12']), ('DB', ['names']), ('DB', ['other']), ('single', ['single'])]
+    assert sorted(item['name'] for item in listed if item['error']) == ['empty', 'nested', 'nofamily', 'twin']
 
 
 # The bundled library -----------------------------------------------------
@@ -255,6 +252,40 @@ def test_bundled_files_are_those_of_the_script(tmp_path):
         with open(os.path.join(folder, name), encoding='utf-8') as old, \
                 open(tmp_path / 'new' / name, encoding='utf-8') as new:
             assert json.load(old) == json.load(new), name
+
+
+def test_bundled_list(runtime):
+    listed = _listed(runtime, 'bundled')
+    assert sorted(variant['id'] for item in listed for variant in item['variants']) == sorted(BUNDLED_IDS)
+    assert [item['name'] for item in listed if item['category'] == 'Distribution boards'] == [
+        '1 phase DB', '3 phase DB, normal', '3 phase DB, phase segregated']
+    assert len(listed) == 10 and not any(item['error'] for item in listed)
+
+
+@pytest.mark.parametrize('block_id', BUNDLED_IDS)
+def test_labels_of_bundled_blocks_are_free(runtime, block_id):
+    """No device, with its label, reaches into another one or is crossed by a
+    wire. Numbered as the last of a large project, as that is the widest."""
+    runtime.call('project.new')
+    _paste(runtime, runtime.call('blocks.get', {'source': 'bundled', 'id': block_id})['text'])
+    model = next(iter(runtime.sessions.values())).project.drawing_models[0]
+    boxes, lines = [], []
+    for element in model.elements:
+        if element.code == 'element_wire':
+            lines += [(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+                      for (x1, y1), (x2, y2) in zip(element.points, element.points[1:])]
+        elif element.code not in ('element_assembly', 'element_busbar'):
+            if 'ref' in element.fields:
+                element.set_text_field_value('ref', 'A10-Q100')
+            x, y, width, height = element.get_dimensions()
+            # Devices in a row touch at their ports, and a wire ends there
+            boxes.append((x, y + 2, x + width, y + height - 2))
+
+    def overlap(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+    for index, box in enumerate(boxes):
+        assert not [other for other in boxes[index + 1:] + lines if overlap(box, other)], box
 
 
 def _supply(runtime, block_id, uids):

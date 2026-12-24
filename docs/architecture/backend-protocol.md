@@ -210,7 +210,7 @@ Generated from the service registry
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
 | `blocks.delete` | query | `id` | Delete a block of the user library. Elements placed from it stay |
 | `blocks.get` | query | `source`, `id` | Clipboard text of a block, to be placed with ``drawing.paste`` |
-| `blocks.list` | query | - | Blocks of both libraries (``source``: bundled or user) by category and name; ``error`` says why a block cannot be used. Blocks with the same source, category and ``family`` are variants: their ``options`` select one. ``note`` says why a file is not shown as a variant |
+| `blocks.list` | query | - | Blocks of the user (``source`` user), then the bundled ones, by category and name. The options of the ``variants`` of a block select one, whose ``id`` is used by the other methods; ``error`` says why a file cannot be used |
 | `blocks.save` | query | `uids`, `name`, `category`, `description?` | Save elements of one sheet as a block of the user library; an assembly brings its elements. The project is not changed |
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |

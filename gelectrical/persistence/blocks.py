@@ -36,14 +36,13 @@ Each block is one JSON file named by its id::
      "file_version": <version of the element data, as in project files>,
      "content": <clipboard payload, see model/clipboard.py>}
 
-``family`` and ``options`` are optional. Blocks of one library, category and
-family are variants of one item: the user picks the option values, which
-select the file. Each file is a complete block; an option changes no element.
+``family`` and ``options`` are optional. The files of a family are variants of
+one item: the user picks the option values, which select the file. Each file
+is a complete block; an option changes no element.
 """
 
 import copy
 import json
-import logging
 import os
 import re
 import tempfile
@@ -56,16 +55,13 @@ from ..model.earthnetworks import NETWORK_FIELD_CODES
 from ..elementmodel.registry import ELEMENT_MODELS, STRUCTURAL_MODELS, get_element_class
 from . import migrations
 
-log = logging.getLogger(__name__)
-
 BLOCK_FORMAT = 'gelectrical-block'
 BLOCK_VERSION = 1
 BUNDLED = 'bundled'
 USER = 'user'
-SOURCES = (BUNDLED, USER)
+SOURCES = (USER, BUNDLED)  # in the order of the list
 MAX_NAME = 100
 MAX_DESCRIPTION = 1000
-MAX_OPTIONS = 6
 # Largest block text; the clipboard text that a paste takes has about the same limit
 MAX_CONTENT = 1_800_000
 # File versions whose elements need no more than the migrations of read_block
@@ -115,89 +111,58 @@ def _load(path):
     content = data.get('content')
     if not isinstance(content, dict) or not isinstance(content.get('elements'), list):
         raise BlockError('The block file is not complete')
+    # Users add these two entries by hand, so 8 is taken as "8"
+    family, options = data.setdefault('family', ''), data.setdefault('options', {})
+    if isinstance(options, dict):
+        data['options'] = options = {name: '%g' % value if type(value) in (int, float) else value
+                                     for name, value in options.items()}
+    if not isinstance(family, str) or not isinstance(options, dict) or bool(family) != bool(options) \
+            or not all(isinstance(value, str) for value in options.values()):
+        raise BlockError('Variants need a "family" text and "options" with a text for each name')
     return data
 
 
 def list_blocks():
-    """``[{id, source, name, category, description, family, options, count,
-    error, note}]`` of both libraries, by category and name. A file that
-    cannot be read is listed with its ``error`` and does not hide the others.
-    A variant that does not fit its family is listed as a block of its own,
-    with the reason in ``note``."""
-    blocks = []
+    """``[{source, category, name, variants, error}]``: the blocks of the
+    user, then the bundled ones, by category and name.
+
+    ``variants`` are the files, ``[{id, name, description, options}]``. Files
+    with the same category, family and option names are one item; any other
+    file is an item with one variant. A file that cannot be used is an item
+    of its own with its ``error`` and does not hide the others."""
+    items = {}
     for source in SOURCES:
         try:
             names = sorted(os.listdir(folder(source)))
         except (OSError, BlockError):
             continue  # no such folder yet
-        for name in names:
-            block_id, extension = os.path.splitext(name)
+        for file_name in names:
+            block_id, extension = os.path.splitext(file_name)
             if extension != '.json' or not _ID.fullmatch(block_id):
                 continue
-            entry = {'id': block_id, 'source': source, 'name': block_id, 'category': '', 'description': '',
-                     'family': '', 'options': {}, 'count': 0, 'error': None, 'note': None}
+            variant = {'id': block_id, 'name': block_id, 'description': '', 'options': {}}
+            item = {'source': source, 'category': '', 'name': block_id, 'variants': [variant], 'error': None}
+            key = (source, block_id)
             try:
-                data = _load(os.path.join(folder(source), name))
-                entry.update({key: data[key] for key in ('name', 'category', 'description')})
-                entry['count'] = len(data['content']['elements'])
-                entry['family'], entry['options'], entry['note'] = _variant(data)
+                data = _load(os.path.join(folder(source), file_name))
+                variant.update({name: data[name] for name in ('name', 'description', 'options')})
+                item.update(category=data['category'], name=data['family'] or data['name'])
+                if data['family']:
+                    key = (source, data['category'], data['family'], *sorted(data['options']))
+                    if key in items and variant['options'] in [v['options'] for v in items[key]['variants']]:
+                        key = (source, block_id)
+                        raise BlockError('Another file of "%s" has the same options' % data['family'])
             except BlockError as error:
-                entry['error'] = str(error)
-            blocks.append(entry)
-    _check_families(blocks)
-    # Variants of a family stay together, in the order of their options
-    return sorted(blocks, key=lambda b: (b['category'].lower(), _natural(b['family'] or b['name']), b['source'],
-                                         b['family'], [_natural(value) for value in b['options'].values()],
-                                         _natural(b['name'])))
-
-
-def _variant(data):
-    """``(family, options, note)`` of a block file; no family if the entries
-    are missing or, with a note, if they cannot be used"""
-    family, options = data.get('family'), data.get('options')
-    if family is None and options is None:
-        return '', {}, None
-    if not isinstance(family, str) or not 0 < len(family.strip()) <= MAX_NAME:
-        return '', {}, 'Not shown as a variant: "family" must be a text'
-    if not isinstance(options, dict) or not 0 < len(options) <= MAX_OPTIONS:
-        return '', {}, 'Not shown as a variant: "options" must have 1 to %d entries' % MAX_OPTIONS
-    # Users edit these entries by hand, so 8 is taken as "8"
-    values = {name.strip(): '%g' % value if type(value) in (int, float) else value for name, value in options.items()}
-    if not all(0 < len(text.strip()) <= MAX_NAME if isinstance(text, str) else False
-               for item in values.items() for text in item):
-        return '', {}, 'Not shown as a variant: the names and values in "options" must be texts'
-    return family.strip(), {name: value.strip() for name, value in values.items()}, None
-
-
-def _check_families(blocks):
-    """Take the blocks out of their family that do not fit it, so that the
-    options of a family always select one block"""
-    families = {}
-    for block in blocks:
-        if block['family']:
-            families.setdefault((block['source'], block['category'], block['family']), []).append(block)
-    for members in families.values():
-        # Step 1: all variants have the option names that most of them have
-        names = Counter(tuple(sorted(block['options'])) for block in members).most_common(1)[0][0]
-        fitting = []
-        for block in members:
-            if tuple(sorted(block['options'])) == names:
-                fitting.append(block)
+                item.update(name=block_id, error=str(error))
+            if key in items:
+                items[key]['variants'].append(variant)
             else:
-                _make_single(block, 'its options are not those of the other variants (%s)' % ', '.join(names))
-        # The options come in the same order in every variant
-        order = list(fitting[0]['options'])
-        for block in fitting:
-            block['options'] = {name: block['options'][name] for name in order}
-        # Step 2: no two variants with the same values
-        same = Counter(tuple(block['options'].values()) for block in fitting)
-        for block in fitting:
-            if same[tuple(block['options'].values())] > 1:
-                _make_single(block, 'another variant has the same options')
-
-
-def _make_single(block, reason):
-    block.update(note='Not shown as a variant of "%s": %s' % (block['family'], reason), family='', options={})
+                items[key] = item
+    for item in items.values():
+        # By the option values, in the order of the options in the first file
+        names = list(item['variants'][0]['options'])
+        item['variants'].sort(key=lambda v: [_natural(v['options'][name]) for name in names])
+    return sorted(items.values(), key=lambda i: (SOURCES.index(i['source']), i['category'].lower(), _natural(i['name'])))
 
 
 def _natural(text):
@@ -245,8 +210,8 @@ def write_block(name, category, description, content, block_id=None, target=None
         raise BlockError('The selection is too large for a block')
     if target is None:
         target = folder(USER)
-        same = (name.lower(), category.lower())
-        if any(b['source'] == USER and (b['name'].lower(), b['category'].lower()) == same for b in list_blocks()):
+        if any(item['source'] == USER and item['category'].lower() == category.lower()
+               and name.lower() in [variant['name'].lower() for variant in item['variants']] for item in list_blocks()):
             raise BlockError('There is already a block "%s" in the category "%s"' % (name, category))
         block_id = _new_id(name, target)
     # Written to a temporary file first, so a failure leaves no broken block

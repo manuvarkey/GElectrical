@@ -5,12 +5,19 @@
 // again with the same rules (DrawingModel.get_port_around_coordinate,
 // get_grid_point), so the committed result equals the preview.
 import type { EuiFieldValue } from "@kavilgroup/engineering-ui";
+import type { BlockItem, BlockVariant } from "../services/types";
 import type { Orientation, Point, SceneElement } from "./types";
+
+/** A variant of a library block (ADR 0085). */
+export interface PlacedBlock {
+  item: BlockItem;
+  variant: BlockVariant;
+}
 
 /** What a placement inserts: a palette element with insert-time fields, or clipboard text (`block`: from the library). */
 export type PlaceSource =
   | { kind: "element"; code: string; fields: Record<string, EuiFieldValue> }
-  | { kind: "paste"; text: string; block?: { key: string; name: string } };
+  | { kind: "paste"; text: string; block?: PlacedBlock };
 
 export type EditorTool =
   | { mode: "select" }

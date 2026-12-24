@@ -63,7 +63,7 @@ const emit = defineEmits<{
 const uid = useId();
 const input = ref<HTMLInputElement | null>(null);
 const name = ref("");
-const category = ref("My blocks");
+const category = ref("General");
 const description = ref("");
 
 watch(

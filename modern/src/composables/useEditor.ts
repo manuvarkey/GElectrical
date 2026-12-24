@@ -9,7 +9,7 @@ import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
 import { BackendError } from "../services/backend";
 import { readClipboard, writeClipboard } from "../services/native";
 import type { CommandResult, ElementCatalog, FloatingScene } from "../services/types";
-import { SELECT_TOOL, type EditorTool, type PlaceSource } from "../schematic/tools";
+import { SELECT_TOOL, type EditorTool, type PlaceSource, type PlacedBlock } from "../schematic/tools";
 import type { Point } from "../schematic/types";
 import type { Notice, Workspace } from "./useWorkspace";
 
@@ -303,8 +303,8 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
     placeText(text);
   }
 
-  /** Places clipboard text; `block` names the library block it comes from (ADR 0085). */
-  function placeText(text: string, block?: { key: string; name: string }) {
+  /** Places clipboard text; `block` is the library block it comes from (ADR 0085). */
+  function placeText(text: string, block?: PlacedBlock) {
     tool.value = { mode: "place", source: { kind: "paste", text, block }, orientation: "vertical", port: 0 };
   }
 
