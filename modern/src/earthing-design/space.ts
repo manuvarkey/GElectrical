@@ -7,7 +7,7 @@ import type { ElementMesh, LayoutDetail, PlanPoint, VoltageMap } from "./types";
 export interface Camera {
   /** Turn about the vertical axis (radians). */
   yaw: number;
-  /** Angle of the view above the ground (radians): pi/2 looks straight down. */
+  /** Angle of the view above the ground (radians): pi/2 looks straight down, -pi/2 straight up from below. */
   pitch: number;
   /** Pixels for one metre. */
   scale: number;
@@ -17,7 +17,7 @@ export interface Camera {
 
 export type Point3 = [x: number, y: number, z: number];
 
-export const PITCH_MIN = 0.1;
+export const PITCH_MIN = -Math.PI / 2;
 export const PITCH_MAX = Math.PI / 2;
 
 export function project(camera: Camera, [x, y, z]: Point3): EuiPoint {
@@ -54,8 +54,15 @@ export function fitPoints(camera: Camera, points: readonly Point3[], width: numb
   };
 }
 
+/** The eye is below the ground: what is above it is then behind it. */
+export function fromBelow(camera: Camera): boolean {
+  return camera.pitch < 0;
+}
+
 export interface SurfacePiece {
   corners: Point3[];
+  /** Voltage at the corners (V). */
+  values: number[];
   /** Voltage in the middle (V). */
   value: number;
 }
@@ -89,9 +96,64 @@ export function surface(map: VoltageMap, values: Float32Array, height: number, c
     for (const i of columns) {
       const corners = [point(i, j), point(i + step, j), point(i + step, j + step), point(i, j + step)];
       const value = (at(i, j) + at(i + step, j) + at(i + step, j + step) + at(i, j + step)) / 4;
-      if (!Number.isNaN(value)) pieces.push({ corners, value });
+      if (!Number.isNaN(value))
+        pieces.push({
+          corners,
+          values: [at(i, j), at(i + step, j), at(i + step, j + step), at(i, j + step)],
+          value,
+        });
     }
   return pieces;
+}
+
+type Corner = { point: Point3; value: number };
+
+/** The part of a polygon on one side of a level: `sign` 1 keeps the values above it, -1 those below. */
+function cut(polygon: Corner[], level: number, sign: 1 | -1): Corner[] {
+  const result: Corner[] = [];
+  polygon.forEach((b, index) => {
+    const a = polygon[(index || polygon.length) - 1]!;
+    const inA = sign * (a.value - level) >= 0;
+    const inB = sign * (b.value - level) >= 0;
+    if (inA !== inB) {
+      const t = (level - a.value) / (b.value - a.value);
+      const point = a.point.map((c, axis) => c + t * (b.point[axis]! - c)) as Point3;
+      result.push({ point, value: level });
+    }
+    if (inB) result.push(b);
+  });
+  return result;
+}
+
+export interface SurfaceSlice {
+  points: Point3[];
+  /** Index of the colour band. */
+  band: number;
+  /** Edge on the contour line at the lower end of the band. */
+  line: [Point3, Point3] | null;
+}
+
+/** A piece of the surface divided at the edges of the colour bands, so that these are sharp. */
+export function slices(piece: SurfacePiece, bands: readonly { from: number; to: number }[]): SurfaceSlice[] {
+  const lowest = Math.min(...piece.values);
+  const highest = Math.max(...piece.values);
+  const whole = piece.corners.map((point, index) => ({ point, value: piece.values[index]! }));
+  const result: SurfaceSlice[] = [];
+  bands.forEach((band, index) => {
+    const last = index === bands.length - 1;
+    if ((lowest >= band.to && !last) || (index > 0 && highest < band.from)) return;
+    let polygon = whole;
+    if (index > 0 && lowest < band.from) polygon = cut(polygon, band.from, 1);
+    const edge = index > 0 && lowest < band.from ? polygon.filter((corner) => corner.value === band.from) : [];
+    if (!last && highest > band.to) polygon = cut(polygon, band.to, -1);
+    if (polygon.length > 2)
+      result.push({
+        points: polygon.map((corner) => corner.point),
+        band: index,
+        line: edge.length === 2 ? [edge[0]!.point, edge[1]!.point] : null,
+      });
+  });
+  return result;
 }
 
 /** Pixels between the pointer and an item that still count as on it. */
@@ -115,8 +177,9 @@ function shares(p: EuiPoint, a: EuiPoint, b: EuiPoint, c: EuiPoint): Point3 | nu
   return Math.min(u, v, w) < -1e-9 ? null : [u, v, w];
 }
 
-/** Place on the plan of the point `at` of the screen, if it is on the ground. */
-export function groundAt(camera: Camera, at: EuiPoint): PlanPoint {
+/** Place on the plan of the point `at` of the screen, if it is on the ground; null for a view along the ground. */
+export function groundAt(camera: Camera, at: EuiPoint): PlanPoint | null {
+  if (Math.abs(Math.sin(camera.pitch)) < 0.03) return null;
   const across = (at.x - camera.tx) / camera.scale;
   const away = (camera.ty - at.y) / camera.scale / Math.sin(camera.pitch);
   const cos = Math.cos(camera.yaw);

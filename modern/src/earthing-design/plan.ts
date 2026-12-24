@@ -142,6 +142,65 @@ export function turned(electrode: Pick<Electrode, "values">): FieldValues | null
   return typeof angle === "number" ? { angle: (angle + 90) % 360 } : null;
 }
 
+// -- Outlines ----------------------------------------------------------------------
+
+/** Metal of buildings, equipment and fences has one colour, areas to check another: neither is that of a network. */
+export function outlineColor(kind: string): string {
+  return kind === "area" ? "var(--eui-chart-10)" : "var(--eui-chart-9)";
+}
+
+/** Crosses along a fence, about `gap` apart, as pairs of points. Any unit of length. */
+export function fenceCrosses(points: readonly EuiPoint[], gap: number, size: number): [EuiPoint, EuiPoint][] {
+  const crosses: [EuiPoint, EuiPoint][] = [];
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1]!;
+    const b = points[k]!;
+    const count = Math.min(500, Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / gap)));
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const x = a.x + t * (b.x - a.x);
+      const y = a.y + t * (b.y - a.y);
+      crosses.push([
+        { x: x - size, y: y - size },
+        { x: x + size, y: y + size },
+      ]);
+      crosses.push([
+        { x: x - size, y: y + size },
+        { x: x + size, y: y - size },
+      ]);
+    }
+  }
+  return crosses;
+}
+
+// -- Distance scales ---------------------------------------------------------------
+
+/** Round distance (m) between the numbers of a scale, at least `room` pixels apart. */
+export function scaleStep(pixelsPerMetre: number, room: number): number {
+  const raw = room / pixelsPerMetre;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((factor) => factor * power).find((step) => step >= raw * (1 - 1e-9))!;
+}
+
+export interface ScaleMark {
+  /** m */
+  at: number;
+  /** Number beside a long mark; empty for the short marks between. */
+  text: string;
+}
+
+/** Marks of a scale from `from` to `to` (m). */
+export function scaleMarks(from: number, to: number, pixelsPerMetre: number, room = 56): ScaleMark[] {
+  const step = scaleStep(pixelsPerMetre, room);
+  // 2 is divided into 4 parts, 1 and 5 into 5
+  const parts = String(step / 10 ** Math.floor(Math.log10(step) + 1e-9)).startsWith("2") ? 4 : 5;
+  const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const marks: ScaleMark[] = [];
+  for (let k = Math.ceil((from / step) * parts - 1e-9); (k * step) / parts <= to + 1e-9; k++)
+    marks.push({ at: (k * step) / parts, text: k % parts ? "" : ((k * step) / parts + 0).toFixed(digits) });
+  return marks;
+}
+
 // -- Voltage maps ------------------------------------------------------------------
 
 export function decodeValues(map: Pick<VoltageMap, "values">): Float32Array {
@@ -163,60 +222,38 @@ export function valueAt(map: VoltageMap, values: Float32Array, [x, y]: PlanPoint
   return Number.isNaN(value) ? null : value;
 }
 
+/** A round value, such as the edge of a colour band, without zeros at its end. */
+export function rounded(value: number): string {
+  return String(Number(short(value)));
+}
+
 export type Rgb = [number, number, number];
 
-/** Colours of the bands: one hue from light to dark, and the danger colour above the limit. */
-export function bandColors(bands: readonly MapBand[], hue: Rgb, danger: Rgb, background: Rgb): Rgb[] {
-  const normal = bands.filter((band) => !band.over).length;
-  return bands.map((band, index) => {
-    if (band.over) return danger;
-    const share = normal === 1 ? 0.4 : 0.14 + (0.76 * index) / (normal - 1);
-    return hue.map((c, i) => Math.round(c * share + background[i]! * (1 - share))) as Rgb;
+/** Colours of the bands: light to dark in one hue, and light to dark in the danger colour above the limit. */
+export function bandColors(bands: readonly Pick<MapBand, "over">[], hue: Rgb, danger: Rgb, background: Rgb): Rgb[] {
+  const count = { normal: bands.filter((band) => !band.over).length, over: bands.filter((band) => band.over).length };
+  let normal = 0;
+  let over = 0;
+  return bands.map((band) => {
+    const share = band.over
+      ? count.over === 1
+        ? 1
+        : 0.45 + (0.55 * over++) / (count.over - 1)
+      : count.normal === 1
+        ? 0.4
+        : 0.14 + (0.76 * normal++) / (count.normal - 1);
+    return (band.over ? danger : hue).map((c, i) => Math.round(c * share + background[i]! * (1 - share))) as Rgb;
   });
+}
+
+/** Index of the band of a value. */
+export function bandIndex(bands: readonly Pick<MapBand, "to">[], value: number): number {
+  const index = bands.findIndex((band) => value <= band.to);
+  return index < 0 ? bands.length - 1 : index;
 }
 
 export function rgbText(color: Rgb): string {
   return `rgb(${color.join(", ")})`;
-}
-
-/** Image of a map: RGBA rows from the top (largest y) down, `zoom` pixels for each step between the points. */
-export function mapPixels(
-  map: VoltageMap,
-  values: Float32Array,
-  bands: readonly MapBand[],
-  colors: readonly Rgb[],
-  zoom: number,
-): { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer> } {
-  const width = map.nx * zoom;
-  const height = map.ny * zoom;
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let py = 0; py < height; py++) {
-    // Position in rows of the map; the pixel centre of point j is j
-    const v = Math.min(map.ny - 1, Math.max(0, map.ny - 1 - ((py + 0.5) / zoom - 0.5)));
-    const j = Math.min(map.ny - 2, Math.floor(v));
-    const fv = v - j;
-    for (let px = 0; px < width; px++) {
-      const u = Math.min(map.nx - 1, Math.max(0, (px + 0.5) / zoom - 0.5));
-      const i = Math.min(map.nx - 2, Math.floor(u));
-      const fu = u - i;
-      const at = j * map.nx + i;
-      let value =
-        (values[at]! * (1 - fu) + values[at + 1]! * fu) * (1 - fv) +
-        (values[at + map.nx]! * (1 - fu) + values[at + map.nx + 1]! * fu) * fv;
-      // Beside a gap: the nearest point decides
-      if (Number.isNaN(value)) value = values[Math.round(v) * map.nx + Math.round(u)]!;
-      if (Number.isNaN(value)) continue;
-      let band = bands.findIndex((item) => item.to === null || value <= item.to);
-      if (band < 0) band = bands.length - 1;
-      const offset = (py * width + px) * 4;
-      const color = colors[band]!;
-      data[offset] = color[0];
-      data[offset + 1] = color[1];
-      data[offset + 2] = color[2];
-      data[offset + 3] = 255;
-    }
-  }
-  return { width, height, data };
 }
 
 /** "12.3", "4 560": three significant digits, no exponent. */

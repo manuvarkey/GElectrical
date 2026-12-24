@@ -637,6 +637,24 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     );
   }
 
+  /** Runs the analysis again with the settings of the project; `done` is called with the new results loaded. */
+  async function rerunAnalysis(done: () => Promise<void>) {
+    const doc = active.value;
+    if (!doc) return;
+    await startJob(doc, "analysis", "Analysis", () => client.startAnalysis(doc.id), undefined, {
+      finished: async () => {
+        await refresh(doc, false);
+        const error = doc.state.analysis?.error;
+        if (error) {
+          notify({ tone: "warning", title: "Analysis stopped", text: error });
+          return;
+        }
+        notify({ tone: "success", title: "Analysis finished" });
+        await done();
+      },
+    });
+  }
+
   /** Clears the results and the node markers (E10). */
   async function clearResults() {
     const doc = active.value;
@@ -818,6 +836,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     runJob,
     analysisDialog,
     runAnalysis,
+    rerunAnalysis,
     clearResults,
     printDrawing,
     rulesCheck,

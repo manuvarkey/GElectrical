@@ -1,15 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Centre of the earthing design workbench: tabs of the layouts, the plan,
-     and the panels over it (keys of the current tool, voltage map). -->
+<!-- Centre of the earthing design workbench: the plan or the 3D view, and the
+     panels over it (results, elements in 3D, keys of the current tool). -->
 <template>
   <div ref="root" class="design">
-    <EuiTabs
-      v-if="(design.list?.layouts.length ?? 0) > 1"
-      :model-value="design.layout?.uid ?? ''"
-      :tabs="design.list!.layouts.map((item) => ({ id: item.uid, label: item.name }))"
-      label="Layouts"
-      @update:model-value="design.showLayout"
-    />
     <View3D
       v-if="design.layout && design.space"
       :ref="(instance) => (design.plan = instance as unknown as PlanHandle | null)"
@@ -19,6 +12,10 @@
       v-model:selection="design.selection"
       :mesh="design.mesh"
       :elements="design.showElements"
+      :styles="styles"
+      :lines="design.lines"
+      :grid="design.grid"
+      :inset="inset"
       :dark="dark"
       @pointer="onPointer"
       @delete="design.remove"
@@ -33,6 +30,10 @@
       :layout="design.layout"
       :floating="design.floating"
       :picture="picture"
+      :styles="styles"
+      :lines="design.lines"
+      :grid-shown="design.grid"
+      :inset="inset"
       :initial-view="design.viewFor(design.viewKey)"
       @pointer="onPointer"
       @view="onView"
@@ -63,8 +64,9 @@
         />
       </template>
     </div>
-    <div v-if="design.layout && (design.mapKind || design.space)" class="design__panels">
-      <DrawingPanel v-if="design.space" title="3D view" data-testid="space-panel">
+    <div v-if="design.layout && (design.summary || design.space)" class="design__panels">
+      <DesignResults v-if="design.summary" :design="design" :layout="design.layout" :picture="picture" />
+      <DrawingPanel v-if="design.space" title="3D view" movable data-testid="space-panel">
         <label class="eui-check">
           <input v-model="design.showElements" type="checkbox" />
           Elements of the calculation
@@ -78,34 +80,6 @@
           element.
         </p>
       </DrawingPanel>
-      <DrawingPanel v-if="design.mapKind" :title="mapName" data-testid="map-panel">
-        <p v-if="design.mapNotice" class="design__notice">{{ design.mapNotice }}</p>
-        <template v-else-if="design.map">
-          <p class="design__highest">
-            Highest: <strong>{{ short(design.map.max) }} V</strong>
-            <template v-if="design.map.at">
-              at X {{ design.map.at[0].toFixed(1) }} m, Y {{ design.map.at[1].toFixed(1) }} m
-            </template>
-          </p>
-          <p v-if="design.map.limit !== null" class="design__verdict" :data-ok="design.map.within_limit">
-            <EuiIcon :name="design.map.within_limit ? 'success' : 'error'" :size="16" />
-            {{ design.map.within_limit ? "Within" : "Above" }} the limit of {{ short(design.map.limit) }} V ({{
-              design.map.standard
-            }})
-          </p>
-          <p v-else-if="design.map.kind === 'step'">{{ design.map.standard }} has no limit for the step voltage.</p>
-          <ul v-if="picture" class="design__legend" aria-label="Colours">
-            <li v-for="band in [...picture.bands].reverse()" :key="band.from">
-              <span class="design__swatch" :style="{ background: band.color }" />
-              {{ band.over ? `Above the limit (${short(band.from)} V)` : `${short(band.from)} – ${short(band.to)} V` }}
-            </li>
-          </ul>
-          <p v-if="design.map.everywhere" class="eui-hint">
-            No outline is connected to an earth network, so this is the touch voltage of {{ networkName }} at every
-            place. To check only where metal can be touched, choose an earth network for the outlines.
-          </p>
-        </template>
-      </DrawingPanel>
     </div>
     <ModePanel
       v-if="mode"
@@ -117,6 +91,26 @@
       @insert-change="design.setToolValue"
       @done="design.plan?.focus()"
     />
+    <EuiDialog v-model="design.askAnalysis" title="Run the network analysis?" :width="440">
+      <p class="design__question">
+        The earth resistances have changed, so the results of the network analysis are out of date.
+        <template v-if="design.layout?.fault">
+          The earth currents of this layout come from it (fault at {{ design.layout.fault.name }}) and are taken again
+          after the analysis.
+        </template>
+      </p>
+      <template #actions>
+        <QBtn flat no-caps label="Not now" @click="design.askAnalysis = false" />
+        <QBtn
+          unelevated
+          no-caps
+          color="primary"
+          label="Run analysis"
+          data-testid="run-analysis"
+          @click="design.runAnalysis()"
+        />
+      </template>
+    </EuiDialog>
   </div>
 </template>
 
@@ -124,10 +118,10 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
-import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
-import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
+import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import DrawingPanel from "../components/DrawingPanel.vue";
 import ModePanel, { type InsertProperties } from "../components/ModePanel.vue";
+import DesignResults from "./DesignResults.vue";
 import { mapPicture, type MapPicture } from "./mapPicture";
 import { FULL_SCALE, short } from "./plan";
 import PlanView from "./PlanView.vue";
@@ -152,12 +146,9 @@ watch(
   { immediate: true, flush: "post" },
 );
 
-const mapName = computed(
-  () => props.design.types?.maps.find((item) => item.kind === props.design.mapKind)?.name ?? "Voltage",
-);
-const networkName = computed(
-  () => props.design.layout?.networks.find((item) => item.uid === props.design.network)?.name ?? "",
-);
+const styles = computed(() => props.design.types?.outlines ?? []);
+/** Room at the right that the panels take, so that a fitted drawing is beside them (px). */
+const inset = computed(() => (props.design.summary || props.design.space ? 320 : 0));
 
 // The design is reactive: assigning its fields is the way the workbench keeps the view state
 function onPointer(point: PlanPoint | null, value: number | null) {
@@ -243,10 +234,6 @@ const insert = computed<InsertProperties | null>(() => {
   top: var(--eui-space-3);
   right: var(--eui-space-3);
   z-index: 2;
-  max-height: calc(100% - 2 * var(--eui-space-3));
-  overflow: auto;
-}
-.design__panels {
   display: flex;
   flex-direction: column;
   gap: var(--eui-space-2);
@@ -254,29 +241,8 @@ const insert = computed<InsertProperties | null>(() => {
 .design__panels p {
   margin: 0 0 var(--eui-space-2);
 }
-.design__verdict {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--eui-space-1);
-  color: var(--eui-danger);
-}
-.design__verdict[data-ok="true"] {
-  color: var(--eui-success);
-}
-.design__legend {
-  margin: 0 0 var(--eui-space-2);
-  padding: 0;
-  list-style: none;
-}
-.design__legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-}
-.design__swatch {
-  width: 22px;
-  height: 14px;
-  border: var(--eui-border-width) solid var(--eui-border);
+.design__question {
+  margin: 0;
 }
 .design__mode {
   position: absolute;

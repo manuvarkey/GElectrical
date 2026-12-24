@@ -36,8 +36,10 @@ fences and areas to check.
 - Lengths are in metres, conductor widths and diameters in millimetres. `x` is to
   the right, `y` upwards on the plan, depth positive downwards.
 - Strips have `points`; the other electrodes have `x` and `y`.
+- Current into the soil is positive, current back into the earth network negative.
 - All currents of a layout must be from the **same fault**. Do not combine the
   highest values of different faults.
+- Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is
   calculated, so `edit_earth_networks` cannot change it.
 - The touch voltage is worked out within 1 m of outlines that have a `network`,

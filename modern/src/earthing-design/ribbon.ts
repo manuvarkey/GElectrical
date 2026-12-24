@@ -3,7 +3,6 @@
 // "design-" are handled by useEarthingDesign.
 import type { EuiIconName } from "@kavilgroup/engineering-ui/icons";
 import type { EuiRibbonCommand, EuiRibbonTab } from "@kavilgroup/engineering-ui";
-import type { PlanTool } from "./plan";
 import type { DesignTypes, LayoutDetail, LayoutList, MapKind } from "./types";
 
 export interface DesignRibbonState {
@@ -13,52 +12,30 @@ export interface DesignRibbonState {
   types: DesignTypes | null;
   list: LayoutList | null;
   layout: LayoutDetail | null;
-  network: string | null;
-  tool: PlanTool;
   selected: number;
   copied: number;
   map: MapKind | null;
+  /** The results panel is open. */
+  results: boolean;
   /** The 3D view is shown. */
   space: boolean;
+  grid: boolean;
+  lines: boolean;
 }
 
-const MAP_TOOLTIPS: Record<MapKind, string> = {
-  potential: "Voltage of the ground surface to remote earth",
-  touch: "Voltage between connected metal and the ground within reach of it",
-  step: "Voltage between two points of the ground 1 m apart",
+const MAPS: Record<MapKind, { icon: EuiIconName; tooltip: string }> = {
+  potential: { icon: "surface-potential", tooltip: "Voltage of the ground surface to remote earth" },
+  touch: {
+    icon: "touch-voltage",
+    tooltip: "Voltage between connected metal and the ground within reach of it",
+  },
+  step: { icon: "step-voltage", tooltip: "Voltage between two points of the ground 1 m apart" },
 };
 
 export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
-  const { layout, list, tool } = state;
+  const { layout, list } = state;
   const blocked = !state.connected || !state.editable;
   const noLayout = blocked || !layout;
-  const free = list?.free_networks ?? [];
-
-  const electrodes = (state.types?.electrodes ?? []).map((item): EuiRibbonCommand => {
-    const pressed =
-      (tool.mode === "place" && tool.type === item.type) ||
-      (tool.mode === "draw" && tool.what === "strip" && item.drawn);
-    return {
-      id: `design-draw-${item.type}`,
-      label: item.name,
-      icon: item.icon as EuiIconName,
-      tooltip: item.tooltip,
-      pressed,
-      disabled: noLayout,
-    };
-  });
-  const outlines = (state.types?.outlines ?? []).map((item): EuiRibbonCommand => ({
-    id: `design-outline-${item.kind}`,
-    label: item.name,
-    icon: "outline",
-    small: true,
-    pressed: tool.mode === "draw" && tool.what === "outline" && tool.kind === item.kind,
-    disabled: noLayout,
-    tooltip:
-      item.kind === "area"
-        ? "Draw an area in which the touch voltage is checked everywhere"
-        : `Draw the outline of ${item.kind === "equipment" ? "equipment" : `a ${item.name.toLowerCase()}`} corner by corner`,
-  }));
 
   return {
     id: "design",
@@ -72,9 +49,45 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             id: "design-module",
             label: "Design module",
             icon: "ground",
-            options: [{ value: "earthing", label: "Earthing" }],
+            choice: "switch",
+            options: [
+              {
+                value: "earthing",
+                label: "Earthing",
+                icon: "ground",
+                detail: "Electrodes, earth resistances, touch and step voltage",
+              },
+            ],
             value: "earthing",
             tooltip: "Design module that is shown",
+          },
+        ],
+      },
+      {
+        id: "design-layouts",
+        label: "Layout",
+        commands: [
+          {
+            id: "design-layout",
+            label: "Layout",
+            icon: "sheet",
+            choice: "switch",
+            options: (list?.layouts ?? []).map((item) => ({
+              value: item.uid,
+              label: item.name,
+              icon: "sheet",
+              detail: item.current ? "Calculated" : item.solved ? "Out of date" : "Not calculated",
+            })),
+            value: layout?.uid,
+            disabled: !list?.layouts.length,
+            tooltip: "Layout that is shown",
+          },
+          {
+            id: "design-new-layout",
+            label: "New layout",
+            icon: "plus",
+            disabled: blocked,
+            tooltip: "Add an empty layout. Copy or delete layouts on the Layouts tab of the left panel",
           },
           {
             id: "design-data",
@@ -82,31 +95,6 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             icon: "settings",
             disabled: noLayout,
             tooltip: "Soil, fault duration, limits and earth currents of the layout",
-          },
-        ],
-      },
-      {
-        id: "design-networks",
-        label: "Earth networks",
-        commands: [
-          {
-            id: "design-network",
-            label: "Active network",
-            icon: "ground",
-            options: (layout?.networks ?? []).map((item) => ({ value: item.uid, label: item.name })),
-            value: state.network ?? undefined,
-            disabled: noLayout || !layout.networks.length,
-            tooltip: "Active earth network: new electrodes belong to it",
-          },
-          {
-            id: "design-add-network",
-            label: "Add to plan",
-            icon: "plus",
-            options: free.map((item) => ({ value: item.uid, label: item.name })),
-            disabled: noLayout || !free.length,
-            tooltip: free.length
-              ? "Add an earth network of the project to this layout. Its resistance is then calculated here"
-              : "Every earth network of the project is in a layout. Add one with Earth networks",
           },
           {
             id: "earth-networks",
@@ -117,8 +105,6 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
           },
         ],
       },
-      { id: "design-electrodes", label: "Electrodes", commands: electrodes },
-      { id: "design-outlines", label: "Outlines", commands: outlines },
       {
         id: "design-edit",
         label: "Edit",
@@ -159,6 +145,7 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             id: "design-solve",
             label: "Calculate",
             icon: "calculate",
+            keepLabel: true,
             disabled: noLayout || !layout.electrodes.length || state.running,
             tooltip: "Work out the earth resistances of the layout and write them to the earth networks of the project",
           },
@@ -173,8 +160,31 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
         ],
       },
       {
+        id: "design-results",
+        label: "Results",
+        commands: [
+          {
+            id: "design-results",
+            label: "Summary",
+            icon: "rows",
+            pressed: state.results,
+            disabled: !layout,
+            tooltip: "Panel over the drawing with the earth resistances, the highest voltage and its limit",
+          },
+          ...(state.types?.maps ?? []).map((item): EuiRibbonCommand => ({
+            id: `design-map-${item.kind}`,
+            label: item.name,
+            icon: MAPS[item.kind].icon,
+            keepLabel: true,
+            pressed: state.map === item.kind,
+            disabled: !layout,
+            tooltip: MAPS[item.kind].tooltip,
+          })),
+        ],
+      },
+      {
         id: "design-view",
-        label: "Show",
+        label: "View",
         commands: [
           {
             id: "design-3d",
@@ -184,15 +194,22 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             disabled: !layout,
             tooltip: "Show the electrodes below the ground and the voltage above it, in place of the plan",
           },
-          ...(state.types?.maps ?? []).map((item): EuiRibbonCommand => ({
-            id: `design-map-${item.kind}`,
-            label: item.name,
-            icon: "contour",
+          {
+            id: "design-lines",
+            label: "Contour lines",
+            icon: "contour-lines",
             small: true,
-            pressed: state.map === item.kind,
-            disabled: !layout,
-            tooltip: MAP_TOOLTIPS[item.kind],
-          })),
+            pressed: state.lines,
+            tooltip: "Lines of equal voltage with their values",
+          },
+          {
+            id: "design-grid",
+            label: "Grid",
+            icon: "grid",
+            small: true,
+            pressed: state.grid,
+            tooltip: "Show the grid. Points snap to it also when it is hidden",
+          },
         ],
       },
     ],

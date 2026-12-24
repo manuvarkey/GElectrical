@@ -3,8 +3,9 @@
      outlines on it, the elements of the calculation, and a voltage map as a
      surface above it. Items can be selected and values read at the pointer; the
      plan is where things are drawn and moved.
-     It is drawn on a plain canvas: the ground is always between the eye and
-     the electrodes, so drawing from the bottom up needs no graphics card. -->
+     It is drawn on a plain canvas: everything lies in layers one above the
+     other, so drawing them from the far one to the near one needs no graphics
+     card. From below the ground the order is the other way round. -->
 <template>
   <div
     ref="host"
@@ -26,6 +27,7 @@
     @contextmenu.prevent
   >
     <canvas ref="canvas" class="space__canvas" aria-hidden="true" />
+    <ViewBadges :items="badges" />
     <p :id="hintId" class="space__hint">
       Click to select · drag to turn · right or middle drag to move · Ctrl+wheel to zoom
     </p>
@@ -45,22 +47,36 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
+import { layoutBadges, type ViewBadge } from "./badges";
 import type { MapPicture } from "./mapPicture";
+import ViewBadges from "./ViewBadges.vue";
 import { updateSelection } from "@kavilgroup/engineering-ui/drawing";
-import { FULL_SCALE, networkColor, short, steppedScale, valueAt, ZOOM_LIMITS } from "./plan";
+import {
+  fenceCrosses,
+  FULL_SCALE,
+  networkColor,
+  outlineColor,
+  scaleMarks,
+  short,
+  steppedScale,
+  valueAt,
+  ZOOM_LIMITS,
+} from "./plan";
 import {
   elementAt,
   fitPoints,
+  fromBelow,
   groundAt,
   itemAt,
   project,
+  slices,
   surface,
   surfaceAt,
   turn,
   type Camera,
   type Point3,
 } from "./space";
-import type { ElementMesh, LayoutDetail, PlanPoint } from "./types";
+import type { ElementMesh, LayoutDetail, Outline, OutlineStyle, PlanPoint } from "./types";
 
 const props = defineProps<{
   layout: LayoutDetail;
@@ -69,6 +85,13 @@ const props = defineProps<{
   mesh: ElementMesh | null;
   /** Draw the elements. */
   elements: boolean;
+  styles: OutlineStyle[];
+  /** Contour lines on the surface. */
+  lines: boolean;
+  /** Grid on the ground. */
+  grid: boolean;
+  /** Pixels at the right that panels cover. */
+  inset: number;
   dark: boolean;
 }>();
 const emit = defineEmits<{
@@ -103,6 +126,45 @@ const surfaceHeight = computed(() => 0.25 * Math.max(area.value[2] - area.value[
 const pieces = computed(() =>
   props.picture ? surface(props.picture.map, props.picture.values, surfaceHeight.value, camera.value) : [],
 );
+const below = computed(() => fromBelow(camera.value));
+/** Lowest point of the electrodes (m, not above 0). */
+const lowest = computed(() =>
+  Math.min(
+    0,
+    ...props.layout.electrodes.flatMap((e) => [
+      ...e.shape.lines.map((l) => Math.min(l[2], l[5])),
+      ...e.shape.plates.flat().map((corner) => corner[2]),
+    ]),
+  ),
+);
+
+/** Marks of the distances along two edges of the ground, and of the depth at their corner. */
+const marks = computed(() => {
+  const [x0, y0, x1, y1] = area.value;
+  const step = (length: number) => camera.value.scale * Math.min(1, 30 / length);
+  const along = (from: number, to: number, point: (at: number) => Point3) =>
+    scaleMarks(from, to, step(to - from), 45)
+      .filter((mark) => mark.text)
+      .map((mark) => ({ ...mark, point: point(mark.at) }));
+  return {
+    x: along(x0, x1, (at) => [at, y0, 0]),
+    y: along(y0, y1, (at) => [x0, at, 0]),
+    // Only the greatest depth: the electrodes are close to the surface compared with the size of the plan
+    z: [{ text: `${Number(lowest.value.toFixed(2))}`, point: [x0, y0, lowest.value] as Point3 }],
+  };
+});
+
+const badges = computed(() => {
+  const view = camera.value;
+  const picture = props.picture;
+  const height = (voltage: number) =>
+    picture?.map.max && voltage ? (voltage / picture.map.max) * surfaceHeight.value : 0;
+  const items: ViewBadge[] = layoutBadges(props.layout, props.styles, picture, props.lines, view.scale, ([x, y], v) =>
+    project(view, [x, y, height(v)]),
+  );
+  return items;
+});
+
 const drawnMesh = computed(() => (props.elements ? props.mesh : null));
 
 // -- What is under the pointer ---------------------------------------------------------
@@ -113,7 +175,7 @@ const found = computed(() => {
   const element = drawnMesh.value ? elementAt(drawnMesh.value, camera.value, at) : null;
   const uid = element === null ? itemAt(props.layout, camera.value, at) : drawnMesh.value!.electrode[element]!;
   const place = surfaceAt(pieces.value, camera.value, at);
-  const point = place ?? groundAt(camera.value, at);
+  const point: PlanPoint | null = place ?? groundAt(camera.value, at);
   const value = place && props.picture ? valueAt(props.picture.map, props.picture.values, place) : null;
   const network = (id: string | null) => props.layout.networks.find((item) => item.uid === id)?.name;
   const lines: string[] = [];
@@ -140,7 +202,7 @@ const found = computed(() => {
         : "",
     lines,
     voltage:
-      value === null
+      value === null || !point
         ? ""
         : `${props.picture!.map.name}: ${short(value)} V at X ${point[0].toFixed(1)} m, Y ${point[1].toFixed(1)} m`,
   };
@@ -200,110 +262,181 @@ function draw() {
   context.fillRect(0, 0, width, height);
   context.lineJoin = context.lineCap = "round";
 
-  // Step 1: electrodes, below the ground
-  context.lineWidth = drawnMesh.value ? 1.2 : 2.5;
-  for (const item of props.layout.electrodes) {
-    context.strokeStyle = context.fillStyle = color(style, networkColor(props.layout, item.network));
-    for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines) {
-      line([
-        [x1, y1, z1],
-        [x2, y2, z2],
-      ]);
-      context.stroke();
-    }
-    for (const corners of item.shape.plates) {
-      line(corners, true);
-      context.globalAlpha = 0.35;
-      context.fill();
-      context.globalAlpha = 1;
-      context.stroke();
+  // Step 1: the layers, from the far one to the near one
+  const layers = [electrodes, elements, ground, outlines, voltage];
+  for (const layer of below.value ? [...layers].reverse() : layers) {
+    context.save();
+    layer();
+    context.restore();
+  }
+
+  function electrodes() {
+    context!.lineWidth = drawnMesh.value ? 1.2 : 2.5;
+    for (const item of props.layout.electrodes) {
+      context!.strokeStyle = context!.fillStyle = color(style, networkColor(props.layout, item.network));
+      for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines) {
+        line([
+          [x1, y1, z1],
+          [x2, y2, z2],
+        ]);
+        context!.stroke();
+      }
+      for (const corners of item.shape.plates) {
+        line(corners, true);
+        context!.globalAlpha = 0.35;
+        context!.fill();
+        context!.globalAlpha = 1;
+        context!.stroke();
+      }
     }
   }
 
-  // Step 2: elements, darker where more current flows into the soil
-  if (drawnMesh.value) {
+  /** Elements of the calculation, darker where more current flows into the soil. */
+  function elements() {
+    if (!drawnMesh.value) return;
     const { loc, current, network } = drawnMesh.value;
     const highest = current ? Math.max(...current) : 0;
     const hue = color(style, "--eui-text");
     loc.forEach((place, index) => {
       const { x, y } = at(place);
-      context.fillStyle =
+      context!.fillStyle =
         current && highest > 0 ? hue : color(style, networkColor(props.layout, network[index] ?? null));
-      context.globalAlpha = current && highest > 0 ? 0.15 + (0.85 * current[index]!) / highest : 1;
-      context.beginPath();
-      context.arc(x, y, 3.2, 0, 2 * Math.PI);
-      context.fill();
+      context!.globalAlpha = current && highest > 0 ? 0.15 + (0.85 * current[index]!) / highest : 1;
+      context!.beginPath();
+      context!.arc(x, y, 3.2, 0, 2 * Math.PI);
+      context!.fill();
     });
-    context.globalAlpha = 1;
   }
 
-  // Step 3: the ground with a grid, and the outlines on it
-  const [x0, y0, x1, y1] = area.value;
-  const ground: Point3[] = [
-    [x0, y0, 0],
-    [x1, y0, 0],
-    [x1, y1, 0],
-    [x0, y1, 0],
-  ];
-  line(ground, true);
-  context.fillStyle = color(style, "--eui-schematic-grid");
-  context.globalAlpha = 0.35;
-  context.fill();
-  context.globalAlpha = 1;
-  context.lineWidth = 0.7;
-  context.strokeStyle = color(style, "--eui-border");
-  const step = [1, 5, 10, 50, 100].find((value) => (x1 - x0 + y1 - y0) / value <= 60) ?? 500;
-  for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
-    line([
-      [x, y0, 0],
-      [x, y1, 0],
-    ]);
-    context.stroke();
+  function ground() {
+    const [x0, y0, x1, y1] = area.value;
+    line(
+      [
+        [x0, y0, 0],
+        [x1, y0, 0],
+        [x1, y1, 0],
+        [x0, y1, 0],
+      ],
+      true,
+    );
+    context!.fillStyle = color(style, "--eui-schematic-grid");
+    context!.globalAlpha = 0.35;
+    context!.fill();
+    context!.globalAlpha = 1;
+    context!.lineWidth = 0.7;
+    context!.strokeStyle = color(style, "--eui-schematic-inactive");
+    context!.stroke();
+    if (!props.grid) return;
+    context!.strokeStyle = color(style, "--eui-border");
+    const step = [1, 5, 10, 50, 100].find((value) => (x1 - x0 + y1 - y0) / value <= 60) ?? 500;
+    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
+      line([
+        [x, y0, 0],
+        [x, y1, 0],
+      ]);
+      context!.stroke();
+    }
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
+      line([
+        [x0, y, 0],
+        [x1, y, 0],
+      ]);
+      context!.stroke();
+    }
   }
-  for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
-    line([
-      [x0, y, 0],
-      [x1, y, 0],
-    ]);
-    context.stroke();
+
+  function outlines() {
+    for (const item of props.layout.outlines) {
+      context!.strokeStyle = context!.fillStyle = color(style, outlineColor(item.kind));
+      const points = item.points.map(([x, y]): Point3 => [x, y, 0]);
+      hatch(item);
+      context!.lineWidth = 1.6;
+      context!.setLineDash(item.kind === "area" ? [5, 4] : []);
+      line(points, item.kind !== "fence");
+      context!.stroke();
+      context!.setLineDash([]);
+      if (item.kind !== "fence") continue;
+      const crosses = fenceCrosses(
+        item.points.map(([x, y]) => ({ x, y })),
+        28 / view.scale,
+        3.5 / view.scale,
+      );
+      for (const [a, b] of crosses) {
+        line([
+          [a.x, a.y, 0],
+          [b.x, b.y, 0],
+        ]);
+        context!.stroke();
+      }
+    }
   }
-  context.lineWidth = 1.6;
-  for (const item of props.layout.outlines) {
-    context.strokeStyle = context.fillStyle = color(style, networkColor(props.layout, item.network));
-    context.setLineDash(item.kind === "fence" ? [10, 3, 2, 3] : item.kind === "area" ? [5, 4] : []);
+
+  /** The hatching of the plan, on the ground. */
+  function hatch(item: Outline) {
+    const angles = props.styles.find((s) => s.kind === item.kind)?.hatch ?? [];
+    if (!angles.length) return;
+    const xs = item.points.map((p) => p[0]);
+    const ys = item.points.map((p) => p[1]);
+    const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as const;
+    const radius = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2;
+    const gap = Math.max(9 / view.scale, radius / 150);
+    context!.save();
     line(
       item.points.map(([x, y]): Point3 => [x, y, 0]),
-      item.kind !== "fence",
+      true,
     );
-    context.stroke();
-  }
-  context.setLineDash([]);
-
-  // Step 4: the voltage above the ground
-  const picture = props.picture;
-  if (picture) {
-    context.lineWidth = 0.5;
-    context.globalAlpha = 0.82;
-    for (const piece of pieces.value) {
-      const band = picture.bands.find((item) => item.to === null || piece.value <= item.to) ?? picture.bands.at(-1)!;
-      context.fillStyle = context.strokeStyle = band.color;
-      line(piece.corners, true);
-      context.fill();
-      context.stroke();
+    context!.globalAlpha = 0.07;
+    context!.fill();
+    context!.clip();
+    context!.globalAlpha = 0.55;
+    context!.lineWidth = 0.9;
+    for (const angle of angles) {
+      const cos = Math.cos((angle * Math.PI) / 180);
+      const sin = Math.sin((angle * Math.PI) / 180);
+      const spot = (along: number, across: number): Point3 => [
+        middle[0] + along * cos - across * sin,
+        middle[1] + along * sin + across * cos,
+        0,
+      ];
+      for (let across = Math.ceil(-radius / gap) * gap; across <= radius; across += gap) {
+        line([spot(-radius, across), spot(radius, across)]);
+        context!.stroke();
+      }
     }
-    context.globalAlpha = 1;
+    context!.restore();
   }
 
-  // Step 5: selected items, over everything else so that they can be found:
+  /** The voltage above the ground, divided at the edges of the colours. */
+  function voltage() {
+    const picture = props.picture;
+    if (!picture) return;
+    const ink = color(style, "--eui-text");
+    context!.globalAlpha = 0.82;
+    for (const piece of pieces.value)
+      for (const part of slices(piece, picture.bands)) {
+        context!.lineWidth = 0.5;
+        context!.fillStyle = context!.strokeStyle = picture.bands[part.band]!.color;
+        line(part.points, true);
+        context!.fill();
+        context!.stroke();
+        if (!props.lines || !part.line) continue;
+        context!.strokeStyle = ink;
+        context!.lineWidth = 1;
+        line(part.line);
+        context!.stroke();
+      }
+  }
+
+  // Step 2: selected items, over everything else so that they can be found:
   // a wide band in the colour of the selection, and the item in its own colour
   const selected = color(style, "--eui-schematic-selected");
-  const mark = (points: Point3[], close: boolean, network: string | null) => {
+  const mark = (points: Point3[], close: boolean, own: string) => {
     line(points, close);
     context.strokeStyle = selected;
     context.lineWidth = 10;
     context.globalAlpha = 0.5;
     context.stroke();
-    context.strokeStyle = color(style, networkColor(props.layout, network));
+    context.strokeStyle = color(style, own);
     context.lineWidth = 2.5;
     context.globalAlpha = 1;
     context.stroke();
@@ -316,31 +449,64 @@ function draw() {
           [x2, y2, z2],
         ],
         false,
-        item.network,
+        networkColor(props.layout, item.network),
       );
-    for (const corners of item.shape.plates) mark(corners, true, item.network);
+    for (const corners of item.shape.plates) mark(corners, true, networkColor(props.layout, item.network));
   }
   for (const item of props.layout.outlines.filter((o) => selection.value.includes(o.uid)))
     mark(
       item.points.map(([x, y]): Point3 => [x, y, 0]),
       item.kind !== "fence",
-      item.network,
+      outlineColor(item.kind),
     );
 
-  // Step 6: directions of x and y
-  context.fillStyle = color(style, "--eui-text");
-  context.font = `12px ${style.fontFamily}`;
-  for (const [text, point] of [
-    ["X", [x1, y0, 0]],
-    ["Y", [x0, y1, 0]],
-  ] as [string, Point3][]) {
+  // Step 3: distances along the edges of the ground, and the depth
+  const [x0, y0, x1, y1] = area.value;
+  const centre = at([(x0 + x1) / 2, (y0 + y1) / 2, 0]);
+  context.fillStyle = context.strokeStyle = color(style, "--eui-text");
+  context.lineWidth = 1;
+  context.font = `11px ${style.getPropertyValue("--gel-drawing-font") || "osifont"}, osifont, ${style.fontFamily}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  const label = (point: Point3, text: string) => {
+    // Outwards from the middle of the ground
     const { x, y } = at(point);
-    context.fillText(text, x + 6, y + 4);
+    const length = Math.hypot(x - centre.x, y - centre.y) || 1;
+    const [dx, dy] = [(x - centre.x) / length, (y - centre.y) / length];
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + 5 * dx, y + 5 * dy);
+    context.stroke();
+    context.fillText(text, x + 16 * dx, y + 13 * dy);
+  };
+  for (const mark of marks.value.x) label(mark.point, mark.text);
+  for (const mark of marks.value.y) label(mark.point, mark.text);
+  if (lowest.value < 0 && Math.cos(view.pitch) > 0.2) {
+    line([
+      [x0, y0, 0],
+      [x0, y0, lowest.value],
+    ]);
+    context.stroke();
+    for (const mark of marks.value.z) label(mark.point, mark.text);
   }
+  context.font = `bold ${context.font}`;
+  label([x1, y0, 0], "X (m)");
+  label([x0, y1, 0], "Y (m)");
 }
 
 watch(
-  () => [props.layout, pieces.value, drawnMesh.value, props.dark, camera.value, size.value, selection.value],
+  () => [
+    props.layout,
+    props.styles,
+    pieces.value,
+    drawnMesh.value,
+    props.lines,
+    props.grid,
+    props.dark,
+    camera.value,
+    size.value,
+    selection.value,
+  ],
   redraw,
   { flush: "post" },
 );
@@ -350,15 +516,16 @@ watch(camera, (value) => emit("zoom", value.scale / 1000 / FULL_SCALE));
 
 function fit() {
   const [x0, y0, x1, y1] = area.value;
-  const lowest = Math.min(0, ...props.layout.electrodes.flatMap((e) => e.shape.lines.map((l) => Math.min(l[2], l[5]))));
   const highest = props.picture ? surfaceHeight.value : 0;
-  const points = [lowest, highest].flatMap((z): Point3[] => [
+  const points = [lowest.value, highest].flatMap((z): Point3[] => [
     [x0, y0, z],
     [x1, y0, z],
     [x1, y1, z],
     [x0, y1, z],
   ]);
-  camera.value = fitPoints(camera.value, points, size.value.width, size.value.height);
+  // Beside the panels
+  const { width, height } = size.value;
+  camera.value = fitPoints(camera.value, points, width > 2 * props.inset ? width - props.inset : width, height);
 }
 
 function zoomTo(direction: 1 | -1, x: number, y: number) {

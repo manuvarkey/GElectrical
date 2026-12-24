@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { elementAt, fitPoints, groundAt, itemAt, project, surface, surfaceAt, turn, type Camera } from "./space";
+import {
+  elementAt,
+  fitPoints,
+  fromBelow,
+  groundAt,
+  itemAt,
+  project,
+  slices,
+  surface,
+  surfaceAt,
+  turn,
+  type Camera,
+} from "./space";
 import type { ElementMesh, LayoutDetail, VoltageMap } from "./types";
 
 const top: Camera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
@@ -16,9 +28,11 @@ describe("3D camera", () => {
     expect(project(side, [0, 7, -2]).y).toBeCloseTo(20);
   });
 
-  it("stays above the ground", () => {
+  it("turns from straight above to straight below", () => {
     expect(turn(top, 0, 1).pitch).toBeCloseTo(Math.PI / 2);
-    expect(turn(top, 0, -9).pitch).toBeGreaterThan(0);
+    expect(turn(top, 0, -9).pitch).toBeCloseTo(-Math.PI / 2);
+    expect(fromBelow(top)).toBe(false);
+    expect(fromBelow(turn(top, 0, -9))).toBe(true);
   });
 
   it("fits all points into the screen", () => {
@@ -54,6 +68,28 @@ describe("surface of a map", () => {
     expect(pieces[0]!.value).toBe(5);
   });
 
+  it("divides a piece exactly at the edges of the colours", () => {
+    const flat = { x0: 0, y0: 0, spacing: 1, nx: 2, ny: 2, max: 10 } as VoltageMap;
+    // From 0 V at x = 0 to 10 V at x = 1
+    const [piece] = surface(flat, new Float32Array([0, 10, 0, 10]), 1, top);
+    const parts = slices(piece!, [
+      { from: 0, to: 4 },
+      { from: 4, to: 7 },
+      { from: 7, to: 10 },
+    ]);
+    const width = parts.map((part) => {
+      const xs = part.points.map((point) => point[0]);
+      return [Math.min(...xs), Math.max(...xs)];
+    });
+    expect(width).toEqual([
+      [0, expect.closeTo(0.4)],
+      [expect.closeTo(0.4), expect.closeTo(0.7)],
+      [expect.closeTo(0.7), 1],
+    ]);
+    expect(parts[0]!.line).toBeNull();
+    expect(parts[1]!.line!.map((point) => point[0])).toEqual([expect.closeTo(0.4), expect.closeTo(0.4)]);
+  });
+
   it("draws the pieces at the back first", () => {
     const values = new Float32Array(6).fill(1);
     const first = (yaw: number) => surface(map, values, 1, { ...top, yaw })[0]!.corners[0]![0];
@@ -66,9 +102,13 @@ describe("what is under the pointer", () => {
   const camera: Camera = { yaw: 0.4, pitch: 0.7, scale: 20, tx: 100, ty: 200 };
 
   it("finds the place on the ground", () => {
-    const [x, y] = groundAt(camera, project(camera, [3, -4, 0]));
+    const [x, y] = groundAt(camera, project(camera, [3, -4, 0]))!;
     expect(x).toBeCloseTo(3);
     expect(y).toBeCloseTo(-4);
+    // Also from below, but not along the ground
+    const below = { ...camera, pitch: -0.7 };
+    expect(groundAt(below, project(below, [3, -4, 0]))![0]).toBeCloseTo(3);
+    expect(groundAt({ ...camera, pitch: 0 }, { x: 0, y: 0 })).toBeNull();
   });
 
   it("finds the place on the surface, the front piece first", () => {

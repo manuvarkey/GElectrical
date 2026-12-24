@@ -441,7 +441,7 @@ def electrode_results(layout, names):
         if length:
             rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
                              'conductor.'))
-        rows.append(_row('UE', voltages[network], 'V', 'Voltage of %s, and so of this electrode, to remote earth.'
+        rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'
                          % names.get(network, '')))
         results[item['uid']] = rows
     return results
@@ -466,7 +466,7 @@ def network_results(layout, names):
         if voltages:
             rows += [_row('IE', signed(totals.get(uid, 0)), 'A', 'Current from the earth network into the soil. A negative '
                           'value flows back into it.'),
-                     _row('UE', voltages[uid], 'V', 'Voltage of the earth network to remote earth with the earth currents '
+                     _row('UE', voltages[uid], 'V', 'Size of the voltage of the earth network to remote earth with the earth currents '
                           'of the layout.')]
         results[uid] = rows
     return results

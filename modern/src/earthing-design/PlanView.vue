@@ -39,21 +39,35 @@
             :stroke-width="0.9 / view.scale"
           />
         </pattern>
+        <pattern
+          v-for="item in hatches"
+          :id="item.id"
+          :key="item.id"
+          :width="9 / view.scale"
+          :height="9 / view.scale"
+          patternUnits="userSpaceOnUse"
+          :patternTransform="`rotate(${-item.angle})`"
+        >
+          <path
+            :d="`M 0 ${4.5 / view.scale} H ${9 / view.scale}`"
+            class="plan__hatch"
+            :style="{ stroke: item.color }"
+            :stroke-width="0.9 / view.scale"
+          />
+        </pattern>
       </defs>
       <g :transform="viewportTransform(view)">
-        <image
-          v-if="picture"
-          class="plan__map"
-          data-testid="earthing-map"
-          :href="picture.url"
-          :x="picture.x"
-          :y="picture.y"
-          :width="picture.width"
-          :height="picture.height"
-          preserveAspectRatio="none"
-        />
-        <rect v-bind="visible" :fill="`url(#${uid}-grid)`" class="plan__passive" />
-        <rect v-bind="visible" :fill="`url(#${uid}-major)`" class="plan__passive" />
+        <!-- Colour bands: each covers the higher ones too, which are drawn over it -->
+        <g v-if="picture" class="plan__map" transform="scale(1 -1)" data-testid="earthing-map">
+          <path v-for="band in picture.bands" :key="band.from" :d="band.path" :fill="band.color" fill-rule="evenodd" />
+          <template v-if="lines">
+            <path v-for="line in picture.map.lines" :key="line.value" :d="line.path" class="plan__contour" />
+          </template>
+        </g>
+        <template v-if="gridShown">
+          <rect v-bind="visible" :fill="`url(#${uid}-grid)`" class="plan__passive" />
+          <rect v-bind="visible" :fill="`url(#${uid}-major)`" class="plan__passive" />
+        </template>
         <path
           class="plan__axis"
           :d="`M ${visible.x} 0 H ${visible.x + visible.width} M 0 ${visible.y} V ${visible.y + visible.height}`"
@@ -71,9 +85,11 @@
             :aria-selected="selectedSet.has(item.uid)"
           >
             <path v-if="item.closed" class="plan__outline-fill" :d="item.path" />
+            <path v-for="id in item.hatch" :key="id" class="plan__passive" :d="item.path" :fill="`url(#${id})`" />
             <path class="plan__hit" :d="item.path" />
             <path class="plan__halo" :d="item.path" />
             <path class="plan__outline-line" :d="item.path" />
+            <path v-if="item.crosses" class="plan__outline-line" :d="item.crosses" />
           </g>
         </g>
         <g role="list" aria-label="Electrodes">
@@ -101,35 +117,21 @@
                 :r="(selectedSet.has(item.uid) ? 6 : 4.5) / view.scale"
               />
             </template>
+            <!-- A vertical plate is only a short line from above: a square marks it, also over a strip -->
+            <g
+              v-for="(plate, i) in item.plates"
+              :key="`plate-${i}`"
+              :transform="`translate(${plate.x} ${plate.y}) rotate(${plate.angle}) scale(${1 / view.scale})`"
+            >
+              <rect class="plan__plate" x="-6" y="-6" width="12" height="12" />
+              <path class="plan__plate" d="M -6 0 H 6" />
+            </g>
           </g>
-        </g>
-        <g class="plan__passive" aria-hidden="true">
-          <text
-            v-for="label in labels"
-            :key="label.key"
-            class="plan__label"
-            :class="{ 'plan__label--network': label.strong }"
-            :x="label.x"
-            :y="label.y"
-            :font-size="12 / view.scale"
-            :stroke-width="3 / view.scale"
-          >
-            {{ label.text }}
-          </text>
         </g>
         <g v-if="maximum" class="plan__passive plan__maximum" data-testid="earthing-maximum">
           <path
             :d="`M ${maximum.x - 7 / view.scale} ${maximum.y} H ${maximum.x + 7 / view.scale} M ${maximum.x} ${maximum.y - 7 / view.scale} V ${maximum.y + 7 / view.scale}`"
           />
-          <text
-            class="plan__label plan__label--network"
-            :x="maximum.x + 9 / view.scale"
-            :y="maximum.y - 9 / view.scale"
-            :font-size="12 / view.scale"
-            :stroke-width="3 / view.scale"
-          >
-            {{ maximum.text }}
-          </text>
         </g>
         <g v-if="ghost" class="plan__ghost plan__passive" :data-testid="tool.mode === 'move' ? 'moving' : 'floating'">
           <g :transform="`translate(${ghost.dx} ${ghost.dy})`">
@@ -161,6 +163,26 @@
         <rect v-if="box" class="plan__box plan__passive" v-bind="box" />
       </g>
     </svg>
+    <ViewBadges :items="badges" />
+    <!-- Distances in metres along the upper and the left edge -->
+    <svg
+      class="plan__scales"
+      :width="size.width"
+      :height="size.height"
+      aria-hidden="true"
+      data-testid="distance-scales"
+    >
+      <rect class="plan__scale" :width="size.width" :height="SCALE" />
+      <rect class="plan__scale" :width="SCALE" :height="size.height" />
+      <path class="plan__scale-marks" :d="scales.path" />
+      <text v-for="mark in scales.x" :key="`x${mark.text}`" :x="mark.at + 3" :y="11">{{ mark.text }}</text>
+      <text v-for="mark in scales.y" :key="`y${mark.text}`" :transform="`translate(11 ${mark.at - 3}) rotate(-90)`">
+        {{ mark.text }}
+      </text>
+      <path v-if="pointer" class="plan__scale-pointer" :d="pointerMarks" />
+      <rect class="plan__scale" :width="SCALE" :height="SCALE" />
+      <text :x="SCALE / 2" :y="14" text-anchor="middle">m</text>
+    </svg>
     <p :id="hintId" class="eui-visually-hidden">
       Click selects, Shift or Ctrl click adds to the selection, drag on empty space selects by box. Drag an item to pick
       it up, then click to put it down. Enter finishes a strip or an outline, Backspace removes its last point, R turns
@@ -181,22 +203,27 @@ import {
   updateSelection,
   viewportTransform,
   visibleWorldRect,
+  worldToScreen,
   zoomAt,
   type EuiPoint,
   type EuiRect,
   type EuiViewport,
 } from "@kavilgroup/engineering-ui/drawing";
+import { layoutBadges } from "./badges";
+import ViewBadges from "./ViewBadges.vue";
 import {
   bounds,
+  fenceCrosses,
   FULL_SCALE,
   gridStep,
   majorStep,
   networkColor,
+  outlineColor,
   path,
   planShape,
+  scaleMarks,
   shapePath,
   shapePoints,
-  short,
   snapped,
   snapTargets,
   steppedScale,
@@ -208,13 +235,19 @@ import {
   type PlanTool,
 } from "./plan";
 import type { MapPicture } from "./mapPicture";
-import type { FloatingElectrode, LayoutDetail, PlanPoint } from "./types";
+import type { FloatingElectrode, LayoutDetail, OutlineStyle, PlanPoint } from "./types";
 
 const props = defineProps<{
   layout: LayoutDetail;
   floating: FloatingElectrode | null;
-  /** Voltage map as an image, with its values for the pointer; null shows the plan alone. */
+  /** Voltage map with its colours; null shows the plan alone. */
   picture: MapPicture | null;
+  styles: OutlineStyle[];
+  /** Contour lines of the map. */
+  lines: boolean;
+  gridShown: boolean;
+  /** Pixels at the right that panels cover. */
+  inset: number;
   initialView: EuiViewport | null;
 }>();
 const selection = defineModel<string[]>("selection", { required: true });
@@ -256,30 +289,43 @@ const selectedSet = computed(() => new Set(selection.value));
 const colorOf = (network: string | null) =>
   props.picture ? "var(--eui-schematic-normal)" : networkColor(props.layout, network);
 
+/** Conductors first: plates and rods are drawn over them. */
+const ORDER: Record<string, number> = { plate: 1, rod: 2 };
 const electrodeItems = computed(() =>
-  props.layout.electrodes.map((item) => {
-    const shape = planShape(item.shape);
-    const network = props.layout.networks.find((n) => n.uid === item.network)?.name ?? "";
-    return {
-      uid: item.uid,
-      type: item.type,
-      network: item.network,
-      shape,
-      path: shapePath(shape),
-      bounds: bounds(shapePoints(shape)),
-      color: colorOf(item.network),
-      name: String(item.values.name ?? ""),
-      label: `${item.title}, ${network}`,
-    };
-  }),
+  [...props.layout.electrodes]
+    .sort((a, b) => (ORDER[a.type] ?? 0) - (ORDER[b.type] ?? 0))
+    .map((item) => {
+      const shape = planShape(item.shape);
+      const network = props.layout.networks.find((n) => n.uid === item.network)?.name ?? "";
+      return {
+        uid: item.uid,
+        type: item.type,
+        network: item.network,
+        shape,
+        path: shapePath(shape),
+        bounds: bounds(shapePoints(shape)),
+        plates: shape.polygons.map((corners) => ({
+          x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length,
+          y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length,
+          angle: -Number(item.values.angle ?? 0),
+        })),
+        color: colorOf(item.network),
+        label: `${item.title}, ${network}`,
+      };
+    }),
 );
 
-const KIND_NAMES: Record<string, string> = {
-  building: "Building",
-  equipment: "Equipment",
-  fence: "Fence",
-  area: "Area to check",
-};
+/** Hatching of each kind of outline: one pattern for each direction. */
+const hatches = computed(() =>
+  props.styles.flatMap((style) =>
+    style.hatch.map((angle) => ({
+      id: `${uid}-${style.kind}-${angle}`,
+      kind: style.kind,
+      angle,
+      color: outlineColor(style.kind),
+    })),
+  ),
+);
 const outlineItems = computed(() =>
   props.layout.outlines.map((item) => {
     const points = item.points.map(toWorld);
@@ -290,36 +336,58 @@ const outlineItems = computed(() =>
       closed,
       path: path(points, closed),
       bounds: bounds(points),
-      color: colorOf(item.network),
-      name: item.name || KIND_NAMES[item.kind] || item.kind,
+      color: outlineColor(item.kind),
+      hatch: hatches.value.filter((hatch) => hatch.kind === item.kind).map((hatch) => hatch.id),
+      crosses:
+        item.kind === "fence"
+          ? fenceCrosses(points, 28 / view.value.scale, 3.5 / view.value.scale)
+              .map((line) => path(line))
+              .join(" ")
+          : "",
+      name: item.name || props.styles.find((style) => style.kind === item.kind)?.name || item.kind,
     };
   }),
 );
 
-/** Names on the plan: outlines, named electrodes, and each earth network once at its first electrode. */
-const labels = computed(() => {
-  const gap = 6 / view.value.scale;
-  const items = outlineItems.value.map((item) => ({
-    key: item.uid,
-    text: item.name,
-    strong: false,
-    x: item.bounds.x + gap,
-    y: item.bounds.y + 2.5 * gap,
-  }));
-  const seen = new Set<string>();
-  for (const item of electrodeItems.value) {
-    const first = !seen.has(item.network);
-    seen.add(item.network);
-    const network = props.layout.networks.find((n) => n.uid === item.network)?.name;
-    const text = [first && props.layout.networks.length > 1 ? network : "", item.name].filter(Boolean).join(" · ");
-    if (text) items.push({ key: item.uid, text, strong: first, x: item.bounds.x + gap, y: item.bounds.y - gap });
-  }
-  return items;
-});
+const badges = computed(() =>
+  layoutBadges(props.layout, props.styles, props.picture, props.lines, view.value.scale * 1000, (point) =>
+    worldToScreen(view.value, toWorld(point)),
+  ),
+);
 
 const maximum = computed(() => {
-  const map = props.picture?.map;
-  return map?.at ? { ...toWorld(map.at), text: `Highest ${short(map.max)} V` } : null;
+  const at = props.picture?.map.at;
+  return at ? toWorld(at) : null;
+});
+
+/** Width of the distance scales (px). */
+const SCALE = 20;
+const scales = computed(() => {
+  const { scale, tx, ty } = view.value;
+  const { width, height } = size.value;
+  const metre = scale * 1000;
+  const x = scaleMarks((SCALE - tx) / metre, (width - tx) / metre, metre).map((m) => ({
+    at: tx + m.at * metre,
+    text: m.text,
+  }));
+  const y = scaleMarks((ty - height) / metre, (ty - SCALE) / metre, metre).map((m) => ({
+    at: ty - m.at * metre,
+    text: m.text,
+  }));
+  const from = (text: string) => (text ? 0 : SCALE - 5);
+  return {
+    path: [
+      ...x.map((m) => `M ${m.at} ${from(m.text)} V ${SCALE}`),
+      ...y.map((m) => `M ${from(m.text)} ${m.at} H ${SCALE}`),
+    ].join(" "),
+    x: x.filter((m) => m.text),
+    y: y.filter((m) => m.text),
+  };
+});
+const pointerMarks = computed(() => {
+  if (!pointer.value) return "";
+  const { x, y } = worldToScreen(view.value, pointer.value);
+  return `M ${x} 0 V ${SCALE} M 0 ${y} H ${SCALE}`;
 });
 
 /** The electrode being placed, or the items being moved, at the pointer. */
@@ -387,7 +455,10 @@ function fit() {
   // A single rod has no size: show some ground around it
   const pad = Math.max(1000, 0.05 * Math.max(rect.width, rect.height));
   const wide = { x: rect.x - pad, y: rect.y - pad, width: rect.width + 2 * pad, height: rect.height + 2 * pad };
-  setView(fitRect(wide, size.value.width, size.value.height, 24, ZOOM_LIMITS));
+  // Beside the scales and the panels
+  const width = size.value.width - SCALE - (size.value.width > 2 * props.inset ? props.inset : 0);
+  const fitted = fitRect(wide, width, size.value.height - SCALE, 16, ZOOM_LIMITS);
+  setView({ ...fitted, tx: fitted.tx + SCALE, ty: fitted.ty + SCALE });
 }
 
 function onWheel(event: WheelEvent) {
@@ -446,7 +517,8 @@ function onPointerDown(event: PointerEvent) {
     const last = t.points[t.points.length - 1];
     // A click on the first corner closes an outline
     if (t.what === "outline" && t.points.length > 2 && first && first[0] === next[0] && first[1] === next[1])
-      emit("finish", t.points);
+      // A fence stays closed because its last point is the first one again
+      emit("finish", t.kind === "fence" ? [...t.points, first] : t.points);
     else if (!last || last[0] !== next[0] || last[1] !== next[1]) tool.value = { ...t, points: [...t.points, next] };
     return;
   }
@@ -645,7 +717,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .plan__svg {
   display: block;
-  font-family: var(--eui-font-sans, sans-serif);
+  font-family: var(--gel-drawing-font, osifont), osifont, var(--eui-font-sans, sans-serif);
 }
 .plan__svg path,
 .plan__svg circle,
@@ -713,16 +785,55 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .plan__outline-fill {
   fill: currentColor;
-  fill-opacity: 0.07;
+  fill-opacity: 0.06;
+}
+.plan__hatch {
+  fill: none;
+  stroke-opacity: 0.55;
+  /* As the grid: a fixed width is not drawn in a pattern */
+  vector-effect: none !important;
+}
+.plan__contour {
+  fill: none;
+  stroke: var(--eui-text);
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+}
+.plan__plate {
+  fill: var(--eui-schematic-background);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.plan__item--selected .plan__plate {
+  stroke: var(--eui-schematic-selected);
+}
+.plan__scales {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--gel-drawing-font, osifont), osifont, var(--eui-font-sans, sans-serif);
+  font-size: 11px;
+}
+.plan__scales text {
+  fill: var(--eui-text);
+}
+.plan__scale {
+  fill: var(--eui-panel);
+}
+.plan__scale-marks {
+  fill: none;
+  stroke: var(--eui-text-muted);
+}
+.plan__scale-pointer {
+  fill: none;
+  stroke: var(--eui-accent);
+  stroke-width: 2;
 }
 .plan__outline-line {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
   pointer-events: none;
-}
-.plan__outline--fence .plan__outline-line {
-  stroke-dasharray: 10 3 2 3;
 }
 .plan__outline--area .plan__outline-line {
   stroke-dasharray: 5 4;
@@ -732,9 +843,6 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   stroke: var(--eui-schematic-background);
   paint-order: stroke;
   stroke-linejoin: round;
-}
-.plan__label--network {
-  font-weight: 600;
 }
 .plan__maximum path {
   fill: none;

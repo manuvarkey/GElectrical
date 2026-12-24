@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import {
+  bandColors,
+  bandIndex,
+  fenceCrosses,
   FULL_SCALE,
   gridStep,
-  mapPixels,
   planShape,
+  scaleMarks,
   short,
   snapped,
   steppedScale,
@@ -77,20 +80,19 @@ describe("voltage map", () => {
     expect(valueAt(m, values, [9, 2])).toBeNull();
   });
 
-  it("draws the largest y at the top and leaves gaps transparent", () => {
-    const [m, values] = map([1, 1, 5, NaN], 2, 2);
-    const colors: Rgb[] = [
-      [1, 1, 1],
-      [2, 2, 2],
-    ];
-    const bands = [
-      { from: 0, to: 3, over: false },
-      { from: 3, to: null, over: true },
-    ];
-    const { data } = mapPixels(m, values, bands, colors, 1);
-    expect([...data.slice(0, 4)]).toEqual([2, 2, 2, 255]);
-    expect(data[7]).toBe(0);
-    expect([...data.slice(8, 12)]).toEqual([1, 1, 1, 255]);
+  it("darkens the colours to the highest band, in the danger colour above the limit", () => {
+    const bands = [false, false, true, true].map((over) => ({ over }));
+    const colors = bandColors(bands, [0, 0, 100], [100, 0, 0], [200, 200, 200]);
+    const [low, high, above, highest] = colors as [Rgb, Rgb, Rgb, Rgb];
+    expect(high[2]).toBeLessThan(low[2]);
+    expect(high[0]).toBe(high[1]);
+    expect(above[1]).toBe(above[2]);
+    expect(highest).toEqual([100, 0, 0]);
+  });
+
+  it("finds the band of a value", () => {
+    const bands = [{ to: 50 }, { to: 100 }];
+    expect([bandIndex(bands, 0), bandIndex(bands, 50.1), bandIndex(bands, 100.0001)]).toEqual([0, 1, 1]);
   });
 
   it("writes three significant digits", () => {
@@ -100,6 +102,34 @@ describe("voltage map", () => {
       "4567",
       "0",
       "–",
+    ]);
+  });
+});
+
+describe("scales and fences", () => {
+  it("numbers round distances with room between them", () => {
+    const marks = scaleMarks(-1.2, 6, 20);
+    expect(marks.filter((mark) => mark.text).map((mark) => mark.text)).toEqual(["0", "5"]);
+    expect(marks[0]!.at).toBeCloseTo(-1);
+    expect(marks).toHaveLength(8);
+    expect(scaleMarks(0, 0.5, 400).filter((mark) => mark.text)).toHaveLength(3);
+  });
+
+  it("puts crosses along each side of a fence", () => {
+    const crosses = fenceCrosses(
+      [
+        { x: 0, y: 0 },
+        { x: 30, y: 0 },
+        { x: 30, y: 10 },
+      ],
+      10,
+      1,
+    );
+    // Two strokes for each cross
+    expect(crosses).toHaveLength(8);
+    expect(crosses[0]).toEqual([
+      { x: 4, y: -1 },
+      { x: 6, y: 1 },
     ]);
   });
 });

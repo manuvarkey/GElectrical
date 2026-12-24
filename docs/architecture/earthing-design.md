@@ -39,6 +39,7 @@ warning. Method and element types: ADR 0080 D5.
 **Consistency limit.** The network analysis takes earth networks as independent
 (ADR 0047 section 6). Its earth potential rise therefore differs from that of the
 layout where networks are close together. The report says so.
+[ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (*proposed*) removes this limit.
 
 ## 3. Code
 
@@ -48,7 +49,9 @@ layout where networks are close together. The report says so.
 | `gelectrical/design/registry.py` | Design modules: load, store and migrate their data |
 | `gelectrical/design/earthing/layout.py` | Stored records, their fields and checks, geometry hash, currents |
 | `gelectrical/design/earthing/geometry.py` | Shapes for drawing, extent |
-| `gelectrical/design/earthing/solver.py` | Layout to library model, solve, maps, colour bands, limits, solutions in memory |
+| `gelectrical/design/earthing/solver.py` | Layout to library model, solve, maps, limits, results of electrodes and networks, solutions in memory |
+| `gelectrical/design/earthing/contours.py` | Colour bands and contour lines of a map as vector shapes |
+| `gelectrical/design/earthing/styles.py` | Symbol and hatching of each kind of outline, for the screen and the report |
 | `modern/backend/services/earthing_design.py` | Commands, queries and jobs `earthing_design.*` |
 | `gelectrical/reports/earthingplan.py`, `reports/document/sections/earthingdesign.py` | Printed plan and maps; report section |
 | `modern/src/earthing-design/` | Workbench: see section 5 |
@@ -57,7 +60,7 @@ layout where networks are close together. The report says so.
 
 `proj_design_earthing.json` in the `.gepro` file
 ([project format](project-format.md)). Only **R**, the hash of the geometry and
-soil, and the currents are stored. Element currents and maps are kept in memory
+soil, the currents, and the share of each electrode in the current of each network are stored. Element currents and maps are kept in memory
 (the last four solutions) and worked out again when needed.
 
 - An earth network in a layout is **locked**: `earthnetworks.set` refuses a new
@@ -85,29 +88,38 @@ to it while it is shown.
 
 | Area | Content |
 | --- | --- |
-| Ribbon | Module and design data; active earth network, add one of the project, *Earth networks* dialog; electrodes; outlines; copy, paste, delete; calculate; 3D view and maps |
-| Left panel | *Electrodes*: earth networks of the layout (the active one takes new electrodes) and the palette. *Layouts*: add, copy, rename, delete |
-| Centre | Layout tabs; plan (`PlanView.vue`) or 3D view (`View3D.vue`); legend with the highest value and the limit |
-| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout. *Results*: resistances, transfer resistances, earth currents |
+| Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary and maps; 3D view, contour lines, grid |
+| Left panel | *Elements*: earth networks of the layout (the active one takes new electrodes), electrodes, outlines. *Layouts*: add, copy, rename, delete |
+| Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue`); results panel (`DesignResults.vue`): voltage shown, fault, highest value and limit, colours, steps, table of the earth networks, warnings. It can be moved by its header |
+| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents. *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
 
 **Plan.** World unit 1 mm, y upwards. The grid is 0.1 m when zoomed in and
 steps through 0.5, 1, 5, 10, 50 and 100 m when lines would be closer than 6 px.
 Points snap to the visible grid; typed values are exact. Zoom steps have a
 fixed ratio of 1.2, not the fixed 20 % of the schematic, because a site plan needs a
-much wider range.
+much wider range. Distances are along the upper and the left edge. A fence is an open
+line; a click on its first point closes it, and its last point is then the first one again.
+
+**Text on the drawing** is in badges (`badges.ts`, `ViewBadges.vue`) in the drawing font: symbol of
+each outline, name of each earth network once, typed names, highest value, and values of the
+contour lines where there is room.
 
 **3D view.** Electrodes below the ground, outlines on it, the elements coloured by
 current, and a map as a surface above it. Items can be selected, with their
 properties in the inspector, and the pointer reads the voltage of the surface and the
 current of an electrode or element (`earthing_design.mesh`). Drawing and moving are on
-the plan only. It is drawn on a
+the plan only. It turns freely, also to a view from below: the layers are then drawn
+in the other order. The surface is divided at the edges of the colour bands. It is drawn on a
 plain canvas with a parallel projection (`space.ts`), not with Three.js as
 first planned: nothing in the scene has to be hidden pixel by pixel, there is no
 new dependency, and it does not need WebGL, whose support in WebKitGTK was the main
 risk.
 
-**Maps** come from Python as Base64 `float32` with their colour bands, so the
-screen and the report use the same bands. The frontend only draws them.
+**Maps** come from Python as Base64 `float32` values for the pointer and the 3D surface,
+with colour bands and contour lines as SVG paths. The path of a band covers everything from
+its lower edge upwards; the higher bands are drawn over it, so there are no gaps. The screen
+and the report draw the same shapes. *Voltage steps* and *Area around the layout* are design data
+of the layout; neither changes the resistances.
 
 ## 6. Touch and step voltage
 
@@ -132,7 +144,7 @@ screen and the report use the same bands. The frontend only draws them.
 
 | Item | Note |
 | --- | --- |
-| **Coupling in the network analysis** (*proposed*) | The return path model would use **R⁻¹** for the networks of a layout in place of 1/R each. It changes results: own ADR with before and after values, and owner approval |
+| **Coupling in the network analysis** (*proposed*) | [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md): the return path model would use **R⁻¹** for the networks of a layout in place of 1/R each. It changes results and waits for the owner |
 | Two-layer soil | In the library first |
 | Voltage drop along conductors of large grids | In the library first |
 | Upstream | Bring the changes of the local copy into the `earthing` library |

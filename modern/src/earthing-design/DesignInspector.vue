@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Inspector of the earthing design workbench. Properties: the selected
-     electrodes or outline, or the layout when nothing is selected. Results:
-     the summary of the layout. Values, units and limits come from Python. -->
+     electrodes or outline, or the layout and its earth currents when nothing
+     is selected. Results: those of the selected item, or of the active earth
+     network; the summary of the layout is in DesignResults.vue. Values, units
+     and limits come from Python. -->
 <template>
   <div class="inspector">
     <EuiTabs
@@ -12,7 +14,7 @@
       ]"
       label="Inspector"
     />
-    <div v-show="tab === 'properties'" class="inspector__body">
+    <div v-show="tab === 'properties'" class="inspector__body" data-testid="design-properties">
       <p v-if="!layout" class="inspector__note">No layout.</p>
       <template v-else-if="fields">
         <h2 class="inspector__title">{{ title }}</h2>
@@ -23,7 +25,6 @@
           :errors="design.errors"
           :readonly="!design.editable"
           :label="`Properties of ${title}`"
-          data-testid="design-properties"
           @change="onChange"
         />
         <p v-if="design.errors.points" class="inspector__note inspector__note--error">{{ design.errors.points }}</p>
@@ -37,99 +38,41 @@
       <p v-else class="inspector__note">
         {{ design.selection.length }} items selected. Select electrodes only, or a single outline, to change them.
       </p>
+      <template v-if="layout && !design.selection.length && !design.newFields">
+        <h3 class="inspector__heading">Earth currents</h3>
+        <CurrentsTable class="inspector__table" :design="design" :layout="layout" />
+      </template>
     </div>
     <div v-show="tab === 'results'" class="inspector__body" data-testid="design-results">
       <p v-if="!layout" class="inspector__note">No layout.</p>
+      <p v-else-if="design.selection.length > 1" class="inspector__note">Select one item to see its results.</p>
       <template v-else>
-        <h2 class="inspector__title">{{ layout.name }}</h2>
-        <p v-if="!result" class="inspector__note">Not calculated yet. Draw the electrodes, then choose Calculate.</p>
-        <template v-else>
-          <p v-if="!result.current" class="inspector__note inspector__note--warning" role="note">
-            The layout has changed since these results. Run the calculation again.
-          </p>
-          <h3 class="inspector__heading">Earth resistances</h3>
-          <table class="eui-table inspector__table" data-testid="design-resistances">
-            <thead>
-              <tr>
-                <th scope="col">Earth network</th>
-                <th scope="col" class="eui-numeric" data-tooltip="Resistance of the earth network to remote earth.">
-                  R (Ω)
-                </th>
-                <th
-                  scope="col"
-                  class="eui-numeric"
-                  data-tooltip="Voltage of the earth network to remote earth with the earth currents below."
-                >
-                  UE (V)
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(uid, index) in result.networks" :key="uid">
-                <th scope="row">
-                  <span class="inspector__swatch" :style="{ background: networkColor(layout, uid) }" />{{ name(uid) }}
-                </th>
-                <td class="eui-numeric">{{ short(result.r[index]![index], 4) }}</td>
-                <td class="eui-numeric">{{ short(result.voltages?.[uid]) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <template v-if="pairs.length">
-            <h3
-              class="inspector__heading"
-              data-tooltip="Voltage that 1 A in one earth network causes in the other one through the soil."
-            >
-              Transfer resistances
-            </h3>
-            <table class="eui-table inspector__table" data-testid="design-transfer">
-              <tbody>
-                <tr v-for="pair in pairs" :key="pair.key">
-                  <th scope="row">{{ pair.names }}</th>
-                  <td class="eui-numeric">{{ short(pair.value, 3) }} Ω</td>
-                </tr>
-              </tbody>
-            </table>
-          </template>
-        </template>
-        <h3 class="inspector__heading">Earth currents</h3>
-        <CurrentsTable class="inspector__table" :design="design" :layout="layout" />
-        <h3 class="inspector__heading">Permissible voltages</h3>
-        <table class="eui-table inspector__table">
+        <h2 class="inspector__title">{{ component.title }}</h2>
+        <p v-if="component.note" class="inspector__note" role="note">{{ component.note }}</p>
+        <table v-if="component.rows.length" class="eui-table inspector__table" data-testid="component-results">
           <tbody>
-            <tr>
-              <th scope="row">Touch voltage</th>
-              <td class="eui-numeric">{{ short(layout.limits.touch) }} V</td>
-            </tr>
-            <tr>
-              <th scope="row">Step voltage</th>
-              <td class="eui-numeric">
-                {{ layout.limits.step === null ? "No limit" : `${short(layout.limits.step)} V` }}
-              </td>
+            <tr v-for="row in component.rows" :key="row.caption">
+              <th scope="row" :data-tooltip="row.tooltip">{{ row.caption }}</th>
+              <td class="eui-numeric">{{ short(row.value, 4) }} {{ UNITS[row.unit] ?? row.unit }}</td>
             </tr>
           </tbody>
         </table>
-        <p class="inspector__note">
-          {{ layout.values.limit }}, fault duration {{ layout.values.fault_time }} s. Choose Touch voltage or Step
-          voltage on the Design tab to compare them with the plan.
+        <p v-if="component.verdict" class="inspector__note inspector__verdict" :data-ok="component.verdict.ok">
+          <EuiIcon :name="component.verdict.ok ? 'success' : 'error'" :size="16" />
+          {{ component.verdict.text }}
         </p>
-        <template v-if="result">
-          <h3 class="inspector__heading">Calculation</h3>
-          <p class="inspector__note">
-            Uniform soil of {{ short(layout.rho) }} Ω·m, {{ result.elements }} elements.
-            <template v-if="result.check !== null">
-              With elements of twice the size the resistances differ by up to
-              {{ short(100 * result.check, 2) }} %.
-            </template>
-          </p>
-          <p v-if="!result.check_ok" class="inspector__note inspector__note--warning" role="note">
-            The result still depends on the element size (more than {{ 100 * result.check_limit }} %). Use a smaller
-            element size.
-          </p>
-          <p v-if="pairs.length" class="inspector__note">
-            The network analysis uses the earth resistances, but not the transfer resistances: there, each earth network
-            is independent of the others.
-          </p>
-        </template>
+        <QBtn
+          v-if="component.showTouch"
+          class="eui-compact inspector__button"
+          flat
+          no-caps
+          color="accent"
+          label="Show the touch voltage"
+          @click="design.showMap('touch')"
+        />
+        <p v-if="!design.selection.length" class="eui-hint inspector__note">
+          Select an electrode or an outline to see its results.
+        </p>
       </template>
     </div>
   </div>
@@ -137,19 +80,21 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { QBtn } from "quasar";
 import type { EuiFieldChange, EuiFieldSchema } from "@kavilgroup/engineering-ui";
+import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import CurrentsTable from "./CurrentsTable.vue";
-import { networkColor, short } from "./plan";
+import { short } from "./plan";
 import PointsTable from "./PointsTable.vue";
-import type { FieldValues, PlanPoint } from "./types";
+import type { FieldValues, PlanPoint, ResultRow } from "./types";
 import { changedValue, type EarthingDesign } from "./useEarthingDesign";
 
 const props = defineProps<{ design: EarthingDesign }>();
 const tab = ref("properties");
 const layout = computed(() => props.design.layout);
-const result = computed(() => layout.value?.result ?? null);
+const UNITS: Record<string, string> = { Ohm: "Ω" };
 
 function name(uid: string | null): string {
   return layout.value?.networks.find((item) => item.uid === uid)?.name ?? "";
@@ -248,17 +193,88 @@ watch(
     if (placing) tab.value = "properties";
   },
 );
+// With a voltage on the plan the results of what is selected are of interest
+watch(
+  () => props.design.mapKind,
+  (kind) => {
+    if (kind) tab.value = "results";
+  },
+);
 
-/** Transfer resistance of each pair of earth networks. */
-const pairs = computed(() => {
-  const { networks, r } = result.value ?? { networks: [], r: [] };
-  return networks.flatMap((a, i) =>
-    networks.slice(i + 1).map((b, k) => ({
-      key: `${a}|${b}`,
-      names: `${name(a)} – ${name(b)}`,
-      value: r[i]![i + 1 + k]!,
-    })),
-  );
+interface ComponentResults {
+  title: string;
+  note: string;
+  rows: ResultRow[];
+  verdict?: { ok: boolean; text: string };
+  /** Offer the touch voltage, which this result comes from. */
+  showTouch?: boolean;
+}
+
+/** Results of the selected electrode or outline, or of the active earth network. */
+const component = computed((): ComponentResults => {
+  const { electrodes, outlines, network, map, mapKind } = props.design;
+  const item = layout.value!;
+  const { result } = item;
+  const state = !result
+    ? "Not calculated yet. Draw the electrodes, then choose Calculate."
+    : result.current
+      ? ""
+      : "The layout has changed. Run the calculation again.";
+  const [outline] = outlines;
+  if (outline) {
+    const heading = title.value;
+    if (!outline.network)
+      return {
+        title: heading,
+        rows: [],
+        note: "Not connected to an earth network, so its touch voltage is not checked. Choose the network on the Properties tab.",
+      };
+    const found = mapKind === "touch" ? map?.outlines[outline.uid] : undefined;
+    if (state || !found)
+      return {
+        title: heading,
+        rows: [],
+        note:
+          state ||
+          (mapKind === "touch" ? props.design.mapNotice : "Highest touch voltage: show the touch voltage first."),
+        showTouch: !state && mapKind !== "touch",
+      };
+    const place = `X ${found.at[0].toFixed(1)} m, Y ${found.at[1].toFixed(1)} m`;
+    const limit = map!.limit!;
+    const ok = found.value <= limit;
+    return {
+      title: heading,
+      note: "",
+      rows: [
+        {
+          caption: "Highest touch voltage",
+          value: found.value,
+          unit: "V",
+          tooltip:
+            outline.kind === "area"
+              ? `Between metal of ${name(outline.network)} and the ground in this area, at ${place}.`
+              : `Between this metal and the ground within 1 m of it, at ${place}.`,
+        },
+      ],
+      verdict: { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
+    };
+  }
+  const [electrode] = electrodes;
+  if (electrode) {
+    const rows = result?.electrode_results[electrode.uid] ?? [];
+    return {
+      title: title.value,
+      rows,
+      note:
+        state ||
+        (rows.length
+          ? ""
+          : Object.values(item.currents).some((value) => value)
+            ? "Run the calculation again to see the current of each electrode."
+            : "Enter the earth currents of the layout, or choose a fault, to see the current of this electrode."),
+    };
+  }
+  return { title: name(network) || item.name, rows: (network && result?.network_results[network]) || [], note: state };
 });
 </script>
 
@@ -292,9 +308,6 @@ const pairs = computed(() => {
   margin: var(--eui-space-2) var(--eui-space-4);
   color: var(--eui-text-muted);
 }
-.inspector__note--warning {
-  color: var(--eui-warning);
-}
 .inspector__note--error {
   color: var(--eui-danger);
 }
@@ -307,11 +320,16 @@ const pairs = computed(() => {
   font-weight: 400;
   text-align: left;
 }
-.inspector__swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: var(--eui-space-2);
-  border-radius: 50%;
+.inspector__verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--eui-space-1);
+  color: var(--eui-danger);
+}
+.inspector__verdict[data-ok="true"] {
+  color: var(--eui-success);
+}
+.inspector__button {
+  margin: 0 var(--eui-space-3);
 }
 </style>

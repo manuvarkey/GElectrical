@@ -92,6 +92,20 @@ The 3D view is drawn on a plain canvas and not with Three.js, as the plan had
 proposed: the scene is simple, there is no new dependency, and WebGL in WebKitGTK
 is no longer a risk.
 
+*After the owner's review (2026-12-24):*
+
+- The colour bands and contour lines are **shapes worked out in Python**
+  (`contourpy`, BSD licence, already a dependency of Matplotlib), drawn as they are by
+  the plan and the report. They were an image before.
+- The summary is a panel over the drawing, as in the schematic. The *Results* tab has the
+  results of the selected electrode, outline or earth network.
+- Outlines are told apart by symbol, hatching and colour, the same in the plan, the
+  3D view and the report.
+- A current that flows back out of the soil is negative. For a fault the sign is that of the
+  part in phase with the fault current.
+- When a calculation makes the analysis results out of date, the program asks whether to run
+  the analysis, and then takes the currents of the chosen fault again.
+
 ### D8. Report
 
 A section kind `earthing_design`, left out when the project has no layout, so
@@ -100,8 +114,8 @@ existing reports do not change. Results that are out of date are not printed.
 ## Not decided here
 
 - Coupling between earth networks in the main analysis (phase B8). It changes
-  results, so it needs its own ADR. Until then the analysis takes the networks
-  as independent.
+  results, so it has its own [ADR 0081](0081-soil-coupling-of-earth-networks.md)
+  (*proposed*). Until then the analysis takes the networks as independent.
 
 ## Alternatives considered
 

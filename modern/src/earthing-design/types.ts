@@ -26,10 +26,20 @@ export interface ElectrodeType {
 
 export type MapKind = "potential" | "touch" | "step";
 
+/** A kind of outline and how it is drawn. */
+export interface OutlineStyle {
+  kind: string;
+  name: string;
+  /** SVG path of the symbol: lines on a 24 x 24 grid. */
+  symbol: string;
+  /** Directions of the hatching (degrees, anticlockwise from the horizontal). */
+  hatch: number[];
+}
+
 /** earthing_design.types */
 export interface DesignTypes {
   electrodes: ElectrodeType[];
-  outlines: { kind: string; name: string }[];
+  outlines: OutlineStyle[];
   maps: { kind: MapKind; name: string }[];
 }
 
@@ -81,6 +91,14 @@ export interface Outline {
   points: PlanPoint[];
 }
 
+/** One result of an electrode or an earth network. */
+export interface ResultRow {
+  caption: string;
+  value: number;
+  unit: string;
+  tooltip: string;
+}
+
 export interface LayoutResult {
   networks: string[];
   /** Resistance matrix (ohm) in the order of `networks`: earth resistances on the diagonal, transfer resistances beside it. */
@@ -93,6 +111,9 @@ export interface LayoutResult {
   current: boolean;
   /** Voltage to remote earth by network (V) for the earth currents of the layout; null without currents. */
   voltages: Record<string, number> | null;
+  /** Results by earth network, and by electrode for the earth currents of the layout. */
+  network_results: Record<string, ResultRow[]>;
+  electrode_results: Record<string, ResultRow[]>;
 }
 
 /** earthing_design.layout */
@@ -106,7 +127,7 @@ export interface LayoutDetail {
   networks: LayoutNetwork[];
   electrodes: Electrode[];
   outlines: Outline[];
-  /** Earth current by network (A): as typed, or the magnitudes of the fault currents. */
+  /** Earth current into the soil by network (A), negative back out of it. */
   currents: Record<string, number>;
   /** Fault of the analysis that the currents are from; null if they are typed. `current`: the present results still
    *  have the same currents (null: there are no present results). */
@@ -114,6 +135,8 @@ export interface LayoutDetail {
   extent: [x0: number, y0: number, x1: number, y1: number] | null;
   result: LayoutResult | null;
   limits: { touch: number; step: number | null };
+  /** What the user should look at, with the uids of the items. */
+  warnings: { text: string; uids: string[] }[];
 }
 
 /** Entry of earthing_design.faults: a line-to-earth fault of the last analysis. */
@@ -134,9 +157,22 @@ export interface FaultList {
 /** Colour band of a map (V). */
 export interface MapBand {
   from: number;
-  /** Upper end; null for the band above the limit. */
-  to: number | null;
+  to: number;
+  /** Above the limit. */
   over: boolean;
+  /** SVG path (mm, y upwards) of everything from `from` upwards: the higher bands are drawn over it. */
+  path: string;
+}
+
+/** Contour line of a map. */
+export interface MapLine {
+  /** V */
+  value: number;
+  path: string;
+  /** Where the value is written (m). */
+  label: PlanPoint;
+  /** Length of the longest part (m). */
+  length: number;
 }
 
 /** Result of the earthing_design.map job. */
@@ -157,6 +193,9 @@ export interface VoltageMap {
   limit: number | null;
   within_limit: boolean | null;
   bands: MapBand[];
+  lines: MapLine[];
+  /** Highest touch voltage by outline. */
+  outlines: Record<string, { value: number; at: PlanPoint }>;
   standard: string;
   /** Touch voltage worked out everywhere, because no outline is connected to an earth network. */
   everywhere: boolean;

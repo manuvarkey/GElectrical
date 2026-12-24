@@ -11,6 +11,7 @@ import type { Notice, Workspace } from "../composables/useWorkspace";
 import { earthingDesignClient } from "./client";
 import { gridStep, SELECT, short, turned, type PlanTool } from "./plan";
 import { designRibbonTab } from "./ribbon";
+import { setView, viewSize } from "../viewState";
 import type {
   DesignTypes,
   ElementMesh,
@@ -36,8 +37,6 @@ export interface PlanHandle {
   focus(): void;
 }
 
-const OUTLINE_COMMAND = "design-outline-";
-const DRAW_COMMAND = "design-draw-";
 const MAP_COMMAND = "design-map-";
 
 /** Value of a change of a field: the number, the text or the check mark. */
@@ -65,6 +64,14 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   const mapKind = ref<MapKind | null>(null);
   const map = shallowRef<VoltageMap | null>(null);
   const mapError = ref("");
+  /** The results panel over the drawing is open (a voltage opens it too). */
+  const summary = ref(false);
+  const grid = ref(viewSize("design_grid", 1) === 1);
+  const lines = ref(viewSize("design_lines", 1) === 1);
+  watch(grid, (value) => setView("design_grid", value ? 1 : 0));
+  watch(lines, (value) => setView("design_lines", value ? 1 : 0));
+  /** Asks whether the network analysis, which used the old earth resistances, is to run again. */
+  const askAnalysis = ref(false);
   /** The 3D view is shown in place of the plan. */
   const space = ref(false);
   /** Elements of the calculation in the 3D view. */
@@ -191,9 +198,10 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     await run("remove_network", { network: uid }, "Could not remove the earth network");
   }
 
-  async function setLayoutField(change: EuiFieldChange) {
-    await run("set_layout", { values: { [change.code]: changedValue(change) } }, "Could not change", change.code);
+  async function setLayoutValue(code: string, value: string | boolean | number) {
+    await run("set_layout", { values: { [code]: value } }, "Could not change", code);
   }
+  const setLayoutField = (change: EuiFieldChange) => setLayoutValue(change.code, changedValue(change));
 
   async function setCurrent(uid: string, value: number) {
     const currents = { ...layout.value?.currents, [uid]: value };
@@ -295,7 +303,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     notify({
       tone: "warning",
       title: "Add an earth network to the layout first",
-      text: "Electrodes belong to an earth network. Choose one with Add earth network on the Design tab.",
+      text: "Electrodes belong to an earth network. Choose one under Earth networks in the left panel.",
     });
     return true;
   }
@@ -405,8 +413,12 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       finished: async (job) => {
         const result = await api.jobResult<{ applied: boolean }>(id, job);
         solves.value++;
-        if (result.applied) notify({ tone: "success", title: "Earth resistances calculated" });
-        else
+        if (result.applied) {
+          notify({ tone: "success", title: "Earth resistances calculated" });
+          summary.value = true;
+          const analysis = (await workspace.client.state(id)).analysis;
+          askAnalysis.value = !!analysis?.completed && analysis.stale;
+        } else
           notify({
             tone: "warning",
             title: "The layout changed during the calculation",
@@ -416,12 +428,41 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     });
   }
 
+  /** Runs the network analysis with its last settings, then takes the new currents of the fault of the layout. */
+  async function runAnalysis() {
+    askAnalysis.value = false;
+    const id = session.value;
+    const uid = layout.value?.uid;
+    if (!id || !uid) return;
+    await workspace.rerunAnalysis(async () => {
+      const fault = (await api.layout(id, uid)).fault;
+      if (fault?.current !== false) return;
+      const listed = (await api.faults(id, uid)).faults.some((item) => item.node === fault.node);
+      if (listed && layout.value?.uid === uid) await setCurrentSource(fault.node);
+      else
+        notify({
+          tone: "warning",
+          title: `The analysis has no earth current for the fault at ${fault.name}`,
+          text: "The earth currents of the layout are still the old ones. Choose another fault.",
+        });
+    });
+  }
+
+  function showMap(kind: MapKind | null) {
+    mapKind.value = kind;
+    if (kind) summary.value = true;
+  }
+  function closeResults() {
+    summary.value = false;
+    mapKind.value = null;
+  }
+
   /** What the map depends on; the map is worked out again when this changes. */
   const mapKey = computed(() => {
     const item = layout.value;
     if (!active.value || !mapKind.value || !item?.result?.current) return null;
     if (!Object.values(item.currents).some((value) => value)) return null;
-    const { limit, fault_time, surface_layer, surface_rho, surface_thickness } = item.values;
+    const { limit, fault_time, surface_layer, surface_rho, surface_thickness, map_margin, map_steps } = item.values;
     return JSON.stringify([
       item.uid,
       mapKind.value,
@@ -431,6 +472,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       item.outlines.map((o) => [o.kind, o.network, o.points]),
       mapKind.value === "touch" ? network.value : null,
       [item.rho, item.values.element_size, limit, fault_time, surface_layer, surface_rho, surface_thickness],
+      [map_margin, map_steps],
     ]);
   });
   let shownKey: string | null = null;
@@ -502,24 +544,23 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       types: types.value,
       list: list.value,
       layout: layout.value,
-      network: network.value,
-      tool: tool.value,
       selected: selection.value.length,
       copied: copied.value.length,
       map: mapKind.value,
+      results: summary.value,
       space: space.value,
+      grid: grid.value,
+      lines: lines.value,
     }),
   );
 
   /** A command of the ribbon or a shortcut; true if it was for this workbench. */
   function command(id: string): boolean {
     if (!active.value) return false;
-    if (id.startsWith(DRAW_COMMAND)) startElectrode(id.slice(DRAW_COMMAND.length));
-    else if (id.startsWith(OUTLINE_COMMAND)) startOutline(id.slice(OUTLINE_COMMAND.length));
-    else if (id.startsWith(MAP_COMMAND)) {
+    if (id.startsWith(MAP_COMMAND)) {
       // The button of the map that is shown turns it off
       const kind = id.slice(MAP_COMMAND.length) as MapKind;
-      mapKind.value = mapKind.value === kind ? null : kind;
+      showMap(mapKind.value === kind ? null : kind);
     } else
       switch (id) {
         case "design-3d":
@@ -531,8 +572,18 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
         case "design-solve":
           void solve();
           break;
-        case "design-layout":
+        case "design-new-layout":
           void addLayout();
+          break;
+        case "design-results":
+          if (summary.value) closeResults();
+          else summary.value = true;
+          break;
+        case "design-grid":
+          grid.value = !grid.value;
+          break;
+        case "design-lines":
+          lines.value = !lines.value;
           break;
         case "copy":
         case "design-copy":
@@ -575,8 +626,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   }
 
   function select(id: string, value: string): boolean {
-    if (id === "design-network") setNetwork(value);
-    else if (id === "design-add-network") void addNetwork(value);
+    if (id === "design-layout") showLayout(value);
     else return id === "design-module";
     return true;
   }
@@ -627,6 +677,13 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     mapKind,
     map,
     mapNotice,
+    summary,
+    showMap,
+    closeResults,
+    grid,
+    lines,
+    askAnalysis,
+    runAnalysis,
     dataOpen,
     space,
     showElements,
@@ -648,6 +705,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     addNetwork,
     removeNetwork,
     setLayoutField,
+    setLayoutValue,
     setCurrent,
     setCurrentSource,
     setItems,

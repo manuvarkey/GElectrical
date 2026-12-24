@@ -6,7 +6,7 @@
     <EuiTabs
       v-model="tab"
       :tabs="[
-        { id: 'elements', label: 'Electrodes' },
+        { id: 'elements', label: 'Elements' },
         { id: 'layouts', label: 'Layouts' },
       ]"
       label="Left panel"
@@ -45,14 +45,14 @@
         </p>
         <select
           v-if="design.layout && design.list?.free_networks.length"
-          class="eui-input eui-input--block"
+          class="eui-input eui-input--block left__add"
           aria-label="Add an earth network to the layout"
           data-testid="layout-add-network"
           value=""
           :disabled="!design.editable"
           @change="onAdd"
         >
-          <option value="" disabled>Add an earth network…</option>
+          <option value="" disabled>+ Add an earth network</option>
           <option v-for="item in design.list.free_networks" :key="item.uid" :value="item.uid">{{ item.name }}</option>
         </select>
         <QBtn
@@ -75,6 +75,7 @@
               :class="{ 'left__item--active': electrodeActive(item.type) }"
               :aria-pressed="electrodeActive(item.type)"
               :data-tooltip="item.tooltip"
+              :data-testid="`draw-${item.type}`"
               :disabled="!design.layout || !design.editable"
               @click="design.startElectrode(item.type)"
             >
@@ -93,10 +94,12 @@
               class="left__item"
               :class="{ 'left__item--active': outlineActive(item.kind) }"
               :aria-pressed="outlineActive(item.kind)"
+              :data-tooltip="OUTLINE_TOOLTIPS[item.kind]"
+              :data-testid="`draw-${item.kind}`"
               :disabled="!design.layout || !design.editable"
               @click="design.startOutline(item.kind)"
             >
-              <EuiIcon name="outline" :size="22" />
+              <OutlineSymbol :symbol="item.symbol" :size="22" :style="{ color: outlineColor(item.kind) }" />
               <span class="left__name">{{ item.name }}</span>
             </button>
           </li>
@@ -156,12 +159,19 @@ import { ref } from "vue";
 import { QBtn } from "quasar";
 import { EuiIcon, type EuiIconName } from "@kavilgroup/engineering-ui/icons";
 import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
-import { networkColor, short } from "./plan";
+import OutlineSymbol from "./OutlineSymbol.vue";
+import { networkColor, outlineColor, short } from "./plan";
 import type { EarthingDesign } from "./useEarthingDesign";
 
 const props = defineProps<{ design: EarthingDesign }>();
 const emit = defineEmits<{ networks: [] }>();
 const tab = ref("elements");
+const OUTLINE_TOOLTIPS: Record<string, string> = {
+  building: "Draw the outline of a building corner by corner",
+  equipment: "Draw the outline of equipment corner by corner",
+  fence: "Draw a fence point by point. A click on its first point closes it",
+  area: "Draw an area in which the touch voltage is checked everywhere",
+};
 
 function electrodeActive(type: string): boolean {
   const t = props.design.tool;
@@ -187,18 +197,27 @@ function onAdd(event: Event) {
 .left__body {
   display: flex;
   flex-direction: column;
-  gap: var(--eui-space-2);
+  gap: var(--eui-space-4);
   padding: var(--eui-space-2);
 }
+.left__body > section + section {
+  padding-top: var(--eui-space-3);
+  border-top: var(--eui-border-width) solid var(--eui-border);
+}
 .left__heading {
-  margin: var(--eui-space-2) var(--eui-space-1) var(--eui-space-1);
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
+  margin: var(--eui-space-1) var(--eui-space-1) var(--eui-space-2);
+  font-size: var(--eui-font-size);
   font-weight: 600;
   line-height: var(--eui-line-height);
 }
 .left__hint {
   margin: 0 var(--eui-space-1) var(--eui-space-2);
+}
+/* A dashed frame: a list of things to add, not a choice */
+.left__add {
+  margin-top: var(--eui-space-2);
+  border-style: dashed;
+  background-color: transparent;
 }
 .left__list {
   margin: 0;

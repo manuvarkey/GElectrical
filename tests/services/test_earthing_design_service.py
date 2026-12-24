@@ -169,6 +169,102 @@ def test_maps(runtime, site):
     assert 0 < step['max'] < rise and step['limit'] is None
 
 
+def _area(path):
+    """Area (m²) and bounds of a path of the map, from its millimetre steps"""
+    total, points = 0, []
+    for ring in path.replace('z', '').split('M')[1:]:
+        start, _l, steps = ring.partition('l')
+        moves = np.array([start.split()] + [step.split() for step in _pairs(steps)], dtype=float)/1000
+        corners = np.cumsum(moves, axis=0)
+        x, y = corners.T
+        total += (x @ np.roll(y, -1) - y @ np.roll(x, -1))/2
+        points += corners.tolist()
+    points = np.array(points)
+    return abs(total), (*points.min(axis=0), *points.max(axis=0))
+
+
+def _pairs(text):
+    numbers = text.split()
+    return [' '.join(numbers[k:k+2]) for k in range(0, len(numbers), 2)]
+
+
+def test_bands_and_contour_lines(runtime, site):
+    """The shapes that are drawn agree with the values of the map"""
+    _solve(runtime, site)
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100}})
+    result, values = _map(runtime, site, 'potential')
+    nx, ny, spacing = result['nx'], result['ny'], result['spacing']
+    values = values.reshape(ny, nx)
+    bands = result['bands']
+    assert bands[0]['from'] == 0 and bands[-1]['to'] >= result['max'] > bands[-1]['from']
+    assert [band['to'] for band in bands[:-1]] == [band['from'] for band in bands[1:]]
+    assert _area(bands[0]['path'])[0] == pytest.approx((nx - 1)*(ny - 1)*spacing**2, rel=1e-3)
+    for band in bands[1:]:
+        # The area above a value, against a count of the points above it
+        cells = (values > band['from'])*np.pad(np.ones((ny - 2, nx - 2)), 1, constant_values=.5)
+        assert _area(band['path'])[0] == pytest.approx(cells.sum()*spacing**2, rel=.05, abs=1)
+    assert [line['value'] for line in result['lines']] == [band['from'] for band in bands[1:]]
+    for line in result['lines']:
+        column, row = [round((c - o)/spacing) for c, o in zip(line['label'], (result['x0'], result['y0']))]
+        near = values[max(row - 1, 0):row + 2, max(column - 1, 0):column + 2]
+        assert near.min() <= line['value'] <= near.max()
+
+    # More steps and a larger area, as set in the layout; neither changes the resistances
+    x0 = result['x0']
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'map_steps': 20, 'map_margin': 12}})
+    assert _layout(runtime, site['uid'])['result']['current']
+    more, _values = _map(runtime, site, 'potential')
+    assert len(bands) < len(more['bands']) <= 21
+    assert more['x0'] == pytest.approx(x0 - 7, abs=1) and more['max'] == pytest.approx(result['max'], rel=.02)
+
+
+def test_touch_bands_stop_at_the_limit(runtime, site):
+    _solve(runtime, site)
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 400}})
+    box = {'kind': 'equipment', 'points': [[2, 2], [3, 2], [3, 3], [2, 3]], 'network': site['a']}
+    outline, = _value(runtime, 'earthing_design.add', layout=site['uid'], outlines=[box])
+    result, _values = _map(runtime, site, 'touch')
+    limit = permissible_touch_voltage(.5)
+    assert result['limit'] == pytest.approx(limit) and result['max'] > limit
+    assert [band['over'] for band in result['bands']] == [band['from'] >= limit for band in result['bands']]
+    assert limit in [pytest.approx(band['from']) for band in result['bands']]
+    # Only within 1 m of the equipment, and its highest value is that of the map
+    bounds = _area(result['bands'][0]['path'])[1]
+    assert bounds == pytest.approx((1, 1, 4, 4), abs=.05)
+    assert result['outlines'][outline]['value'] == pytest.approx(result['max'])
+
+
+def test_results_of_components(runtime, site, tmp_path):
+    """The currents of the electrodes add up to those of their networks, also after opening"""
+    rod, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'rod', 'network': site['a'], 'values': dict(ROD, x=0, y=0)}])
+    _solve(runtime, site)
+    assert _layout(runtime, site['uid'])['result']['electrode_results'] == {}
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'],
+                                                'currents': {site['a']: 100, site['b']: -40}})
+    path = str(tmp_path/'site.gepro')
+    runtime.call('project.save_as', {'path': path})
+    runtime.call('project.open', {'path': path})
+    result = _layout(runtime, site['uid'])['result']
+    rows = {uid: {row['caption']: row['value'] for row in rows} for uid, rows in result['electrode_results'].items()}
+    assert rows[site['mesh']]['IE'] + rows[rod]['IE'] == pytest.approx(100, rel=1e-6)
+    assert rows[site['rod']]['IE'] == pytest.approx(-40) and rows[site['rod']]['Share'] == pytest.approx(100)
+    assert rows[site['rod']]['IE per metre'] == pytest.approx(40/3)
+    r = result['r']
+    assert rows[rod]['UE'] == pytest.approx(100*r[0][0] - 40*r[0][1])
+    networks = {row['caption']: row['value'] for row in result['network_results'][site['b']]}
+    assert networks['RE'] == pytest.approx(r[1][1]) and networks['RT to Mesh'] == pytest.approx(r[0][1])
+    assert networks['UE'] == pytest.approx(abs(100*r[0][1] - 40*r[1][1]))
+
+
+def test_electrode_on_another_one_is_reported(runtime, site):
+    assert _layout(runtime, site['uid'])['warnings'] == []
+    copy, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'rod', 'network': site['b'], 'values': ROD}])
+    warning, = _layout(runtime, site['uid'])['warnings']
+    assert copy in warning['uids'] and 'no effect' in warning['text']
+
+
 def test_saved_and_opened(runtime, site, tmp_path):
     _solve(runtime, site)
     path = str(tmp_path/'site.gepro')
@@ -337,6 +433,8 @@ def test_currents_of_a_fault_are_stored(runtime, site, tmp_path):
     loaded = layouts.load(1, data, project)['layouts'][0]
     assert loaded['currents'] == {site['a']: [3.0, -4.0]} and loaded['fault']['name'] == 'B1'
     assert layouts.shown_currents(loaded['currents']) == {site['a']: 5}
+    # Current that comes back out of the soil is negative
+    assert layouts.shown_currents({'x': [-3, 4], 'y': -2.5}) == {'x': -5, 'y': -2.5}
 
 
 def _report(runtime):
