@@ -9,8 +9,9 @@ the JSON files.
 Where the values come from:
 
 * Boards: the number of ways that makers list for SPN and TPN boards.
-* Breaker ratings: the preferred ratings of IEC 60898-1 and IEC 60947-2 that
-  the program offers. Breaking capacity: 10 kA for MCBs, RCCBs (the preset of
+* Ratings: every step of the R10 series (IEC 60059) in the range of the block.
+  320 A stands for the step 315, as in the breaker list of the program.
+  Motors have their own series of standard powers. Breaking capacity: 10 kA for MCBs, RCCBs (the preset of
   the program) and the lowest common class of the library makers above the
   transformer's fault level for MCCBs (36 kA) and ACBs (50 and 65 kA).
 * Transformers and motors: the library items (IS 1180 level 2, IE3).
@@ -43,8 +44,22 @@ BAY = 10
 START = (400, 80)
 CPE_CORE = 'As an additional core\nin cable/ conduit'
 CABLE_SIZES = (2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300)
-MCCB_RATINGS = (16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400, 500, 630)
-ACB_RATINGS = (800, 1000, 1250, 1600, 2000, 2500, 3200, 4000)
+R10 = (1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5, 6.3, 8)  # preferred ratings, IEC 60059
+
+
+def r10(low, high):
+    """Steps of the R10 series from ``low`` to ``high``"""
+    steps = (round(step*10**power, 6) for power in range(5) for step in R10)
+    return [int(step) if step == int(step) else step for step in steps if low <= step <= high]
+
+
+def r10_amperes(low, high):
+    """The same as breaker ratings: makers and the program have 320 A, not 315"""
+    return [320 if step == 315 else 3200 if step == 3150 else step for step in r10(low, high)]
+
+
+MCCB_RATINGS = (16, 20, 25, 32, 40, 50, 63, 80, *r10_amperes(100, 630))
+ACB_RATINGS = r10_amperes(800, 4000)
 U_KV = 0.415
 
 
@@ -260,7 +275,8 @@ def capacitor_bank(d, kvar):
     allows 1.3 times for harmonics, and the capacitance tolerance adds to it"""
     current = kvar/(math.sqrt(3)*U_KV)
     breaker = d.breaker(START, 'MCCB', next_rating(MCCB_RATINGS, 1.5*current), 'TP')
-    contactor = d.add('element_contactor', d.bottom(breaker)[0], type='AC-6b', In=math.ceil(current))
+    contactor = d.add('element_contactor', d.bottom(breaker)[0], type='AC-6b',
+                      In=next_rating(MCCB_RATINGS, current))
     d.add('element_shunt_cap', d.bottom(contactor)[0], q_kvar=-kvar, vn_kv=U_KV)
 
 
@@ -298,44 +314,47 @@ def library():
                ' on each phase.' % n + NOTE_DB,
                '3 phase DB, phase segregated', {'Ways': str(n)},
                three_phase_board, (n, False, True))
-    for kva in (250, 500, 630, 1000, 1250, 1600, 2000, 2500):
+    for kva in r10(250, 2500):
+        if kva == 800:
+            continue  # not in the transformer table of the program (IS 1180)
         yield ('transformer-%d' % kva, 'Transformer incomer, %d kVA' % kva, SUPPLY,
                '11/0.433 kV transformer (IS 1180, level 2), LV main breaker and main busbar.'
                ' Set the earth networks of the transformer.',
                'Transformer incomer', {'Rating': '%d kVA' % kva},
                transformer_supply, (kva,))
-    for kva in (125, 250, 500, 1000):
+    for kva in r10(125, 1000):
         yield ('generator-%d' % kva, 'Generator incomer, %d kVA' % kva, SUPPLY,
                "Generator, main breaker and busbar. X''d is 0.12 pu until you enter the data sheet value. An analysis"
                ' needs an external grid in the network as well.'
                ' Set the earth networks of the generator.',
                'Generator incomer', {'Rating': '%d kVA' % kva},
                generator_supply, (kva,))
-    for rating in (100, 250, 400, 630):
+    for rating in r10_amperes(100, 630):
         yield ('changeover-%d' % rating, 'Mains / DG changeover, %d A' % rating, SUPPLY,
                'Mains and generator breakers, four pole changeover switch and busbar.',
                'Mains / DG changeover', {'Rating': '%d A' % rating},
                changeover_supply, (rating,))
-    for rating in (400, 630, 1000, 1600, 2500):
+    for rating in r10_amperes(400, 2500):
         yield ('coupler-%d' % rating, 'Bus coupler, %d A' % rating, SUPPLY,
                'Two busbar sections with a coupler.',
                'Bus coupler', {'Rating': '%d A' % rating},
                bus_coupler, (rating,))
-    for subtype, i_n in (('MCB', 32), ('MCB', 63), ('MCCB', 100), ('MCCB', 160), ('MCCB', 250), ('MCCB', 400)):
+    for i_n in (rating for rating in MCCB_RATINGS if 32 <= rating <= 400):
+        subtype = 'MCB' if i_n <= 63 else 'MCCB'
         yield ('feeder-%d' % i_n, 'Feeder, %s %d A' % (subtype, i_n), OUTGOING,
                'Four pole breaker and copper XLPE cable in the ground, sized for the breaker. Set the length and'
                ' the laying.',
                'Feeder', {'Breaker': '%d A %s' % (i_n, subtype)},
                feeder, (subtype, i_n))
-    for kw in (2.2, 5.5, 7.5, 11, 15, 22, 30, 37, 45, 55, 75):
+    for kw in (2.2, 3.7, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75):
         yield ('motor-dol-%s' % _text(kw).replace('.', '-'), 'Motor, direct on line, %s kW' % _text(kw), OUTGOING,
                'Magnetic breaker, contactor with overload relay, cable and IE3 motor.',
                'Motor, direct on line', {'Motor': '%s kW, IE3' % _text(kw)},
                motor_starter, (kw,))
-    for kvar in (25, 50, 100):
-        yield ('capacitor-%d' % kvar, 'Capacitor bank, %d kVAr' % kvar, OUTGOING,
+    for kvar in r10(25, 100):
+        yield ('capacitor-%s' % _text(kvar).replace('.', '-'), 'Capacitor bank, %s kVAr' % _text(kvar), OUTGOING,
                'Breaker, contactor and capacitor.',
-               'Capacitor bank', {'Rating': '%d kVAr' % kvar},
+               'Capacitor bank', {'Rating': '%s kVAr' % _text(kvar)},
                capacitor_bank, (kvar,))
 
 

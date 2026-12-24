@@ -5095,3 +5095,13 @@ Base `8ab7bca`. Linux container with other fonts than the baseline machine.
   `blocks.spec.ts` end to end passed; the panel was looked at in the light and dark theme.
 - **Not run again:** baseline and the other end-to-end files (calculation and drawing
   code did not change). Label widths were measured with the fonts of this container.
+
+## 2026-12-24 — Reusable blocks: R10 ratings (ADR 0085 D9, same branch)
+
+- Bundled library: 90 files, still 10 items. The ratings have every R10 step in their
+  ranges, with the exceptions in D9. Of the existing blocks only the three capacitor
+  banks changed: the contactor has the next R10 rating (25 kVAr: 40 A, before 35 A).
+- `tests/services/test_blocks.py` with all 90 blocks (`BLOCKS=all`): 198 passed, among
+  them the load flow and fault runs, the breaking capacity and the label checks.
+- **Not run again:** the other suites (only library files, their build script and
+  documents changed).

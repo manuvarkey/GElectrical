@@ -104,7 +104,7 @@ block* on the Home tab opens a dialog for name, category and description.
 
 ### D9. Bundled blocks
 
-`tools/build_blocks.py` draws the 10 blocks with their 61 variants with the
+`tools/build_blocks.py` draws the 10 blocks with their 90 variants with the
 service commands (`pixi run build-blocks`); a test compares the files with its
 output.
 
@@ -113,6 +113,16 @@ output.
 | Distribution boards | 1 phase DB (ways, RCCB); 3 phase DB, normal (ways, common RCCB); 3 phase DB, phase segregated with a single phase RCCB for each phase (ways). 4, 6, 8 or 12 ways, for each phase in a 3 phase DB |
 | Supplies and main boards | Transformer incomer 250 to 2500 kVA, generator incomer 125 to 1000 kVA, mains/DG changeover 100 to 630 A, bus coupler 400 to 2500 A |
 | Outgoing circuits | Feeder 32 to 400 A, direct on line motor 2.2 to 75 kW, capacitor bank 25 to 100 kVAr |
+
+Ratings have every step of the R10 series (IEC 60059) in these ranges (owner,
+2026-12-24): 1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5, 6.3, 8 and their multiples of ten.
+Exceptions:
+
+- Breakers have 320 A and 3200 A for the steps 315 and 3150, as in the breaker
+  list of the program.
+- There is no 800 kVA transformer: the IS 1180 table of the program has none.
+- Motors have their standard powers, and breaking capacities the usual classes of
+  the makers. Neither is an R10 series.
 
 Vertical DBs were removed again (owner, 2026-12-24). The ways of a board are
 80 pt apart, main busbars have the program's own bay width (96 pt). A test
