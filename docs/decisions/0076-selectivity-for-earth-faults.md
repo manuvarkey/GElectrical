@@ -1,7 +1,7 @@
 # 0076. Selectivity for earth faults with ground releases
 
-- Status: Accepted (owner, 2026-12-23), built 2026-12-24. The new results wait for the
-  owner's approval in the regression baseline
+- Status: Accepted (owner, 2026-12-23), built 2026-12-24. New results approved by the
+  owner and in the regression baseline since 2026-12-24
 - Date: 2026-12-23
 - Related: backlog C94, C73;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -96,8 +96,8 @@ RCD may trip with it at every earth fault. That is correct, and common in practi
 
 ## Consequences
 
-- New results on protection devices, so the baseline changes in structure and
-  needs approval. No present value moves.
+- New results on protection devices, so the baseline changes in structure
+  (approved 2026-12-24). No present value moves.
 - `cov_earth_cases` has one upstream device with a ground curve (Q3 above Q4).
   More cases are needed.
 

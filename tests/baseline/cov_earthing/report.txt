@@ -5310,6 +5310,12 @@ Q2 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Partial
+| 9
+| Both may trip L-G
+| 0.315 to 3.47 kA
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -5374,6 +5380,12 @@ Q6 - Circuit Breaker
 | 4
 | Ik min
 | 0.0 kA
+| 5
+| Selectivity L-G
+| Not selective
+| 6
+| Both may trip L-G
+| 9.99 to 10 kA
 Q7 - Circuit Breaker
 | Sl.No.
 | Description

@@ -5217,6 +5217,9 @@ Q2 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Total
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -5258,6 +5261,12 @@ Q4 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Not selective
+| 9
+| Both may trip L-G
+| 39.4 to 43.8 A
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -5299,6 +5308,12 @@ Q6 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Not proven
+| 9
+| Both may trip L-G
+| 1.05 to 1.8 kA
 Q7 - Circuit Breaker
 | Sl.No.
 | Description

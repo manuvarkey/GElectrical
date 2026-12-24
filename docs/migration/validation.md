@@ -4687,3 +4687,14 @@ Checks:
 - Looked at in the browser in the light theme.
 
 Not run: `cargo check`, sidecar, the packaged Windows app.
+
+## 2026-12-24 — Baseline update for earth fault selectivity (ADR 0076)
+
+Approved by the owner on 2026-12-24. `results.json` (6 runs each) and `report.txt` of
+`cov_earth_cases`, `cov_earth_faults` and `cov_earthing`: the new results of the 7 devices in
+the entry above. Only lines added, none changed or removed. The rows were taken into the
+stored files one by one, so that the fonts of this container do not enter the baseline.
+
+- `tests/engine`: 1226 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container).

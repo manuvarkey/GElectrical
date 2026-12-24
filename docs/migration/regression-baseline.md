@@ -126,6 +126,13 @@ changing display-node handling) requires:
 ### 6.1 Pending baseline update (current)
 
 **None pending.** The last applied one, approved by the owner and applied on
+2026-12-24 (validation log, same date), only adds results. No present value moves:
+
+| File | Change |
+| --- | --- |
+| `results.json`, `report.txt` of `cov_earth_cases`, `cov_earth_faults`, `cov_earthing` | New results `sel_lg_result` and `sel_lg_open` of 7 devices ([ADR 0076](../decisions/0076-selectivity-for-earth-faults.md)) |
+
+The one before, approved by the owner and applied on
 2026-12-24 (validation log, same date), holds two changes. No calculated value moves:
 
 | File | Change |
