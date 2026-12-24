@@ -342,7 +342,7 @@ def test_network_currents_of_a_return_layer_fault():
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
     earth = returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
     solved = returnpath.ZoneModel(nodes, [(0, 1, line)], earth).return_layer_fault(0)
-    from gelectrical.model.returnpath.model import _soil_currents
-    currents = _soil_currents(solved.networks[0], earth)
+    from gelectrical.model.returnpath.solver import soil_currents
+    currents = {uid: -i for uid, i in soil_currents(solved.networks[0], earth).items()}
     assert sum(currents.values()) == pytest.approx(1)
     assert currents['S:1'] == pytest.approx(solved.dz[0]/(line.z_ss + 0.5))

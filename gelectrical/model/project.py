@@ -246,6 +246,10 @@ class ProjectModel:
             element.set_text_field_value(code, uid)
         self.refresh_earth_networks()
 
+    def soil_couplings(self):
+        """Earth networks coupled through the soil (:func:`registry.soil_couplings`)"""
+        return registry_of_designs.soil_couplings(self)
+
     @undoable
     def modify_design(self, module_id, schema, data, text, earth_networks=None):
         """Replace the data of a design module (ADR 0080). ``text`` is the undo

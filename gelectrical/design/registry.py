@@ -49,7 +49,7 @@ PREFIX = 'proj_design_'
 _NAME = re.compile(r'^proj_design_([a-z][a-z0-9_]*)\.json$')
 
 # {module id: module with TITLE, SCHEMA, load(data, project), is_empty(data)
-# and analysis_warnings(project)}
+# analysis_warnings(project) and soil_couplings(project)}
 MODULES = {earthing_layout.MODULE: earthing_layout}
 
 
@@ -57,6 +57,20 @@ def readable(designs, module_id):
     """True if the data of a module is absent or can be used by this version"""
     entry = designs.get(module_id)
     return entry is None or entry['schema'] <= MODULES[module_id].SCHEMA
+
+
+def soil_couplings(project):
+    """Earth networks that the design modules find coupled through the soil: ``[(uids, rows of the resistance matrix in
+    Ohm)]`` (ADR 0081). The network analysis reads this, so a change of it makes its results out of date.
+    ``project`` needs ``designs`` and ``earth_networks`` only."""
+    return [item for module_id, module in MODULES.items() if readable(project.designs, module_id)
+            for item in module.soil_couplings(project)]
+
+
+def coupled_pairs(project):
+    """``[(uid, uid, transfer resistance in Ohm)]`` of the earth networks coupled through the soil"""
+    return [(uids[i], uids[j], r[i][j]) for uids, r in soil_couplings(project)
+            for i in range(len(uids)) for j in range(i + 1, len(uids))]
 
 
 def analysis_messages(project):

@@ -21,6 +21,7 @@ from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
+from gelectrical.design.registry import soil_couplings
 from gelectrical.model.coordination import (element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
@@ -292,7 +293,7 @@ def _curve_edits(before, after):
     if before is after:
         return []
     if any(getattr(before, name) != getattr(after, name)
-           for name in ('fields', 'loadprofiles', 'earth_networks', 'earth_links')):
+           for name in ('fields', 'loadprofiles', 'earth_networks', 'earth_links')) or soil_couplings(before) != soil_couplings(after):
         return None
     if len(before.sheets) != len(after.sheets):
         return None

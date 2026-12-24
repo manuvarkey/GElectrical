@@ -21,7 +21,7 @@ from gelectrical import __version__
 from gelectrical.core import constants
 from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
-from gelectrical.design.registry import to_storage as designs_to_storage
+from gelectrical.design.registry import soil_couplings, to_storage as designs_to_storage
 from gelectrical.model.drawing import DrawingModel
 from gelectrical.model.earthnetworks import stored_links, stored_networks
 
@@ -278,10 +278,12 @@ def _fields_equal(a, b):
 
 def report_only(before, after):
     """Whether ``after`` differs from ``before`` only in the report
-    definition (ADR 0031) or in the data of the design modules (ADR 0080),
-    which the network analysis does not read"""
+    definition (ADR 0031) or in the data of the design modules (ADR 0080).
+    The network analysis reads from these only the earth networks coupled
+    through the soil (ADR 0081)"""
     if (before.sheets != after.sheets or before.loadprofiles != after.loadprofiles
-            or before.earth_networks != after.earth_networks or before.earth_links != after.earth_links):
+            or before.earth_networks != after.earth_networks or before.earth_links != after.earth_links
+            or soil_couplings(before) != soil_couplings(after)):
         return False
     pages = set(before.fields) | set(after.fields)
     for page in pages:

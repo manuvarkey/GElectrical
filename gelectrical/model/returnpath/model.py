@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ..earthnetworks import BODY, NEUTRAL
 from .sections import BOND, PHASE, ZERO
-from .solver import ZoneModel, node_earths
+from .solver import ZoneModel, earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
 
 log = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ class ReturnPathModel:
     def corrections(self, node_vn_kv):
         """Zero-sequence corrections of the line-to-earth fault (ADR 0038, 0043).
 
-        Returns ``{gnode: {'max', 'min', 'basis', 'split', 'earth', 'no_return'}}``
+        Returns ``{gnode: {'max', 'min', 'basis', 'split', 'earth', 'no_return', ...}}``
         for every node in ``node_vn_kv`` (``{gnode: nominal voltage in kV}``, None
         where the voltage is not known):
 
@@ -129,6 +129,12 @@ class ReturnPathModel:
           network leads into the soil in the maximum case, for a unit fault
           current at the node (complex; all for the same fault, ADR 0080).
           Empty where the model was not used. A network of 0 Ohm is left out.
+        * ``rise``: ``{earth network uid: V}``, voltage of each earth network that
+          is coupled to another one through the soil, with the sign of
+          ``transfer`` (complex, for a unit fault current; ADR 0081).
+        * ``earth_current``: current into the soil at the node itself where its
+          earth network is coupled (complex, A), else None: it is then the
+          voltage of ``split`` over the resistance of ``earth``.
 
         Zones that share an earth network are solved with each other's return
         layer attached (:meth:`ZoneSet.model`, ADR 0047).
@@ -209,7 +215,8 @@ class ReturnPathModel:
             earth.setdefault(gnode, sources.get(gnode, 0))
             results[gnode] = _correction(3*solved_max.dz[gnode], 3*solved_min.dz[gnode], BASIS_GRID,
                                          solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode),
-                                         networks=_soil_currents(solved_max.networks[gnode], zone_max.earth))
+                                         **_network_results(gnode, solved_max.networks[gnode], zone_max.earth,
+                                                            grid=True))
         return results
 
     # Fault onto a return conductor open at the far end (ADR 0066 section 2b)
@@ -455,18 +462,25 @@ class ReturnPathModel:
 # Corrections of one zone
 
 def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None, no_return=False, transfer=None,
-                unsolved=False, networks=None):
+                unsolved=False, networks=None, rise=None, earth_current=None):
     """One node entry of :meth:`ReturnPathModel.corrections`"""
     return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {},
             'no_return': no_return, 'transfer': transfer or {}, 'unsolved': unsolved,
-            'networks': networks or {}}
+            'networks': networks or {}, 'rise': rise or {}, 'earth_current': earth_current}
 
 
-def _soil_currents(voltages, earth):
-    """Current into the soil of each earth network (A) from its voltage. The
-    unit fault current of the solve is drawn from the return layer, so the
-    voltage at the fault is negative there; the sign is turned here."""
-    return {uid: -voltage/earth.networks[uid] for uid, voltage in voltages.items()}
+def _network_results(gnode, voltages, earth, grid=False):
+    """The entries ``networks``, ``rise`` and ``earth_current`` of a fault at
+    ``gnode`` from the ``voltages`` of the earth networks.
+
+    The unit fault current of the solve is drawn from the return layer, so the
+    voltage at the fault is negative there; the sign of the currents is turned
+    here. At the grid fault place (``grid``) the voltages of the networks have
+    the turned sign and those of the attached nodes (``transfer``) do not."""
+    currents = {uid: -current for uid, current in soil_currents(voltages, earth).items()}
+    coupled = {uid for coupling in earth.couplings for uid in coupling.networks}
+    return {'networks': currents, 'earth_current': earth_current(gnode, currents, earth),
+            'rise': {uid: -voltages[uid] if grid else voltages[uid] for uid in sorted(coupled)}}
 
 
 def _simple_correction(r_a):
@@ -545,7 +559,7 @@ def _zone_corrections(zone_set, index, r_a):
     earth.update({node: r for node, r in sources.items() if r and node not in earth})
     results.update({g: _correction(3*solved_max.dz[g], 3*solved_min.dz[g], BASIS_MODEL, solved_max.voltages[g],
                                    earth, transfer=solved_max.transfer.get(g),
-                                   networks=_soil_currents(solved_max.networks[g], earth_max))
+                                   **_network_results(g, solved_max.networks[g], earth_max))
                     for g in zone.nodes if g not in no_return})
     return results
 
@@ -579,6 +593,30 @@ def _solidly_earthed(earth, source_nodes):
 
 
 # Voltages of an earth fault, from the corrections and the fault currents
+
+def network_rises(corrections, fault_ka):
+    """``{earth network uid: {fault gnode: V}}``: the voltage of each earth
+    network that is coupled to another one through the soil, for a line-to-earth
+    fault at each node (complex, with the sign of
+    :func:`transferred_phasors`; ADR 0081)"""
+    return _by_place(corrections, fault_ka, 'rise')
+
+
+def transferred_phasors(corrections, fault_ka):
+    """The voltages of :func:`transferred_voltages` for each fault as phasors:
+    ``{gnode: {fault gnode: V}}``"""
+    return _by_place(corrections, fault_ka, 'transfer')
+
+
+def _by_place(corrections, fault_ka, key):
+    results = {}
+    for fault, entry in corrections.items():
+        i_ka = fault_ka.get(fault)
+        if entry.get(key) and i_ka and not entry.get('no_return'):
+            for place, voltage in entry[key].items():
+                results.setdefault(place, {})[fault] = voltage*i_ka*1000
+    return results
+
 
 def transferred_voltages(corrections, fault_ka, per_fault=False):
     """``{gnode: V}``: the highest return-layer voltage (V) that an earth
@@ -626,6 +664,9 @@ def earth_potentials(corrections, fault_ka):
                 # An ideal earth (0 Ohm, a grid's neutral earth) takes all of
                 # the fault current at its own node (ADR 0060)
                 result['i_e_ka'] = abs(voltage)/r_earth*i_ka if r_earth else i_ka
+                # The current of networks coupled through the soil is not U/R (ADR 0081)
+                if r_earth and entry.get('earth_current') is not None:
+                    result['i_e_ka'] = abs(entry['earth_current'])*i_ka
             else:
                 result['epr_received_v'] = max(result['epr_received_v'] or 0.0, epr)
     return results
@@ -636,7 +677,7 @@ def network_currents(corrections, fault_ka):
     network leads into the soil for a line-to-earth fault at each node. The
     currents of one fault are phasors against its fault current, positive
     from the network into the soil; currents of different faults must not be
-    combined. The networks are independent of each other here (ADR 0047)."""
+    combined."""
     results = {}
     for fault, entry in corrections.items():
         i_ka = fault_ka.get(fault)

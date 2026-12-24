@@ -111,6 +111,9 @@ class EarthingModel:
         self.network_currents = dict()  # fault gnode -> {earth network uid: A into the soil} (ADR 0080)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
         self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
+        # For networks coupled through the soil (ADR 0081), complex, for each fault:
+        self.network_rises = dict()  # earth network uid -> {fault gnode: voltage}
+        self.transferred_phasors = dict()  # gnode -> {HV fault gnode: voltage passed on}
         self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
@@ -426,9 +429,11 @@ class EarthingModel:
         self.lg_fault_ka = dict(powermodel.lg_fault_ka)
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
-            self.network_currents = returnpath.network_currents(
-                {g: entry for g, entry in powermodel.lg_corrections.items() if g not in it_nodes},
-                powermodel.lg_fault_ka)
+            corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in it_nodes}
+            self.network_currents = returnpath.network_currents(corrections, powermodel.lg_fault_ka)
+            self.network_rises = returnpath.network_rises(corrections, powermodel.lg_fault_ka)
+            self.transferred_phasors = returnpath.transferred_phasors(powermodel.lg_corrections,
+                                                                      powermodel.lg_fault_ka)
             self.transferred_by_fault = self.run_transferred_voltages(powermodel)
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
@@ -479,7 +484,9 @@ class EarthingModel:
         earth network, for the earthing overlay (ADR 0047 section 7, C29).
 
         A network takes the highest EPR, for a fault at the node or at
-        other nodes, of the nodes that it is connected to. Networks that no
+        other nodes, of the nodes that it is connected to. One that is coupled
+        to others through the soil takes its highest voltage for a fault
+        anywhere, as a fault in another zone can raise it too. Networks that no
         node with an EPR result reaches (joined only by earth links, IT
         nodes, no analysis) get no value."""
         if not self.earth_potentials:
@@ -496,6 +503,8 @@ class EarthingModel:
             for connection in connections:
                 uid = connection.network
                 results[uid] = max(results.get(uid, 0.0), epr)
+        for uid, voltages in self.network_rises.items():
+            results[uid] = max(results.get(uid, 0.0), *(abs(voltage) for voltage in voltages.values()))
         return results
 
     def run_transferred_voltages(self, powermodel):

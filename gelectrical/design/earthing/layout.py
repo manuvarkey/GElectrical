@@ -48,6 +48,8 @@ import math
 import numbers
 from dataclasses import dataclass
 
+import numpy as np
+
 from ...core.fields import get_field_dict
 from ...core.ids import is_uid, new_uid
 
@@ -440,6 +442,11 @@ def analysis_warnings(project):
     now. The network analysis uses the resistance of the project, so its results do not fit the layout."""
     found = []
     for layout in layouts(project):
+        uids, r = _solved_matrix(project, layout)
+        if len(uids) > 1 and not _physical(r):
+            found.append(('The transfer resistances in the layout %s cannot be right. This analysis takes its earth '
+                          'networks as independent of each other. Calculate the layout on the Design tab, then run the '
+                          'analysis again.' % layout['values']['name'], uids))
         if is_current(project, layout):
             continue
         solution = layout['solution']
@@ -457,6 +464,45 @@ def analysis_warnings(project):
                 continue    # no electrodes: the entered value is all there is
             found.append((text + ' Calculate the layout on the Design tab, then run the analysis again.', [uid]))
     return found
+
+
+def _physical(r):
+    """True if a matrix of earth resistances can belong to real electrodes: 1 A in one network causes in another one a
+    voltage of the same sign, no higher than in the first (2 % is left for the accuracy of the calculation), and any
+    currents take power from the supply (positive definite)"""
+    diagonal = np.diag(r)
+    return bool(np.all(diagonal > 0) and np.all(r >= 0) and np.all(r <= 1.02*np.minimum.outer(diagonal, diagonal))
+                and np.linalg.eigvalsh(r)[0] > 1e-9*diagonal.max())
+
+
+def _solved_matrix(project, layout):
+    """``(uids, R)`` of the earth networks of the layout with a calculated resistance that the project still uses. R
+    is symmetric; its diagonal holds the resistances of the project (they are stored with six decimals)."""
+    solution = layout['solution']
+    if not solution:
+        return [], None
+    index = {uid: k for k, uid in enumerate(solution['networks'])}
+    uids = [uid for uid in layout['networks'] if uid in index and uid in project.earth_networks and math.isclose(
+        project.earth_networks[uid]['r_earth'], solution['r'][index[uid]][index[uid]], rel_tol=1e-6, abs_tol=2e-6)]
+    rows = [index[uid] for uid in uids]
+    r = np.array(solution['r'], dtype=float)[np.ix_(rows, rows)]
+    r = (r + r.T)/2
+    r[np.diag_indices(len(uids))] = [project.earth_networks[uid]['r_earth'] for uid in uids]
+    return uids, r
+
+
+def soil_couplings(project):
+    """Earth networks that act on each other through the soil, for the network analysis (ADR 0081):
+    ``[(uids, rows of the resistance matrix in Ohm)]``, one entry for each layout with two or more calculated networks.
+
+    The values are those of the last calculation, also when the layout has changed since: the resistances of the
+    project are from it too, and :func:`analysis_warnings` tells the user."""
+    results = []
+    for layout in layouts(project):
+        uids, r = _solved_matrix(project, layout)
+        if len(uids) > 1 and _physical(r):
+            results.append((tuple(uids), tuple(tuple(row) for row in r.tolist())))
+    return results
 
 
 def _load_solution(solution, networks):

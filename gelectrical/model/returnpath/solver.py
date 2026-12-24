@@ -78,6 +78,11 @@ class _NodalEquations:
         """Admittance ``g`` from node ``a`` to earth"""
         self._add(a, a, g)
 
+    def add_mutual(self, a, b, y):
+        """Current ``y`` times the voltage of node ``b`` that leaves node ``a``
+        to earth (one term beside the diagonal)"""
+        self._add(a, b, y)
+
     def solve(self, injections):
         """Node voltages for each injection case.
 
@@ -123,6 +128,8 @@ class ZoneEarth:
     ``body`` may hold attached nodes too; ``neutral`` holds zone nodes only.
     ``links`` are conductors between two of the ``networks`` (earth links,
     ADR 0047 section 6): branches of the return path model.
+    ``couplings`` hold for ``networks`` that act on each other through the soil
+    (ADR 0081). The inverse of their resistance matrix replaces their shunts 1/R.
 
     Node names are gnodes; network names are their uids."""
     nodes: frozenset = frozenset()     # nodes of the zone being solved
@@ -133,6 +140,7 @@ class ZoneEarth:
     branches: tuple = ()               # (a, b, Z): return conductors of attached zones
     joins: tuple = ()                  # (a, b): attached nodes joined without impedance
     links: tuple = ()                  # (uid, uid, Z): earth links between networks (phase 3c)
+    couplings: tuple = ()              # SoilCoupling between networks that are not ideal
 
     def key(self, node):
         """Return-layer key of a node: the zone's return node, or an attached node"""
@@ -211,13 +219,14 @@ class ZoneSolution:
     * ``voltages[F][k]``: voltage to remote earth (V per A) of each node k
       of the zone earthed through a resistance (electrodes and sources).
       Scaled by the fault current it gives the earth current V/R and the
-      earth potential rise (ADR 0038 section 3);
+      earth potential rise (ADR 0038 section 3). For networks coupled through
+      the soil the current is that of :func:`soil_currents`;
     * ``transfer[F][k]``: return-layer voltage (V per A) at each attached
       node k, the voltage the fault passes on to other zones (ADR 0045).
       Empty without attached zones;
     * ``networks[F][uid]``: voltage to remote earth (V per A) of each earth
-      network with a resistance. V/R is the current it leads into the soil,
-      one value per network also where several networks meet at a node (the
+      network with a resistance. :func:`soil_currents` gives the current it
+      leads into the soil, one value per network also where several networks meet at a node (the
       earthing design needs them all for the same fault, ADR 0080)."""
     dz: dict
     voltages: dict
@@ -252,7 +261,10 @@ class ZoneModel:
       union-find that gives this one node for each layer node.
     * *By a return conductor*, which has an impedance. All return nodes joined in
       either way are one return part. ``earthed`` holds the return parts that
-      reach an earth network. In the others an earth fault has no way back."""
+      reach an earth network. In the others an earth fault has no way back.
+
+    A soil coupling between earth networks (ADR 0081) is in the equations only. It
+    is no conductor, so it changes neither ``layers`` nor ``parts``."""
 
     def __init__(self, nodes, sections, earth, phase_joins=()):
         self.nodes = list(nodes)
@@ -265,8 +277,9 @@ class ZoneModel:
         self.layers = self._join_layers()
 
         # Step 2: how the merged nodes are connected to earth: directly (ideal
-        # networks) or through a resistance ({node: admittance in 1/Ohm})
-        self.ground, self.shunts = self._earth_connections()
+        # networks) or through a resistance ({node: admittance in 1/Ohm}), and
+        # the admittances between two of them through the soil [(a, b, 1/Ohm)]
+        self.ground, self.shunts, self.mutual = self._earth_connections()
 
         # Step 3: the return conductors as [(a, b, Z)] between merged nodes, Z
         # in Ohm: those of the zone, those of the attached zones and the earth
@@ -313,17 +326,40 @@ class ZoneModel:
         return layers
 
     def _earth_connections(self):
-        """``(ground, shunts)``: layer nodes joined straight to earth (ideal
-        networks) and ``{layer node: admittance to earth}``"""
+        """``(ground, shunts, mutual)``: layer nodes joined straight to earth
+        (ideal networks), ``{layer node: admittance to earth}`` and ``[(layer node,
+        layer node, admittance)]`` of the networks coupled through the soil"""
         ground = set()
         shunts = {}
+        mutual = []
+        coupled = {uid for coupling in self.earth.couplings for uid in coupling.networks}
         for uid, r in self.earth.networks.items():
             rep = self.layers[network_key(uid)]
-            if r:
-                shunts[rep] = shunts.get(rep, 0) + 1/r
-            else:
+            if not r:
                 ground.add(rep)
-        return ground, shunts
+            elif uid not in coupled:
+                shunts[rep] = shunts.get(rep, 0) + 1/r
+        # Coupled networks: I = Y*U with Y = R^-1 (ADR 0081). Two of them that are
+        # joined by a conductor without impedance have one voltage, so all four of
+        # their terms add up at one node.
+        for coupling in self.earth.couplings:
+            reps = [self.layers[network_key(uid)] for uid in coupling.networks]
+            y = np.linalg.inv(np.array(coupling.r, dtype=float))
+            for i, a in enumerate(reps):
+                for j, b in enumerate(reps):
+                    if a == b:
+                        shunts[a] = shunts.get(a, 0) + y[i, j]
+                    else:
+                        mutual.append((a, b, y[i, j]))
+        return ground, shunts, mutual
+
+    def _add_earths(self, equations):
+        """Put the earth networks into the equations: their admittances to
+        remote earth, and those between networks coupled through the soil"""
+        for rep, g in self.shunts.items():
+            equations.add_shunt(rep, g)
+        for a, b, y in self.mutual:
+            equations.add_mutual(a, b, y)
 
     # Nodes without an earth return path
 
@@ -477,8 +513,7 @@ class ZoneModel:
                     equations.add_branch(ra, rb, z)
         except np.linalg.LinAlgError:  # a section matrix cannot be inverted
             return equations, None
-        for rep, g in self.shunts.items():
-            equations.add_shunt(rep, g)
+        self._add_earths(equations)
         injections = []
         for node in nodes:
             p, r = layers[('p', node)], layers[('r', node)]
@@ -530,8 +565,7 @@ class ZoneModel:
         for a, b, z in self.conductors:
             if a != b:
                 equations.add_branch(a, b, z)
-        for rep, g in self.shunts.items():
-            equations.add_shunt(rep, g)
+        self._add_earths(equations)
         return unknown, equations
 
     def return_impedances(self):
@@ -609,6 +643,39 @@ class ZoneModel:
         networks = {uid: -voltage(network_key(uid)) for uid, r in earth.networks.items() if r}
         return ZoneSolution({node: voltage(('r', node))}, {node: voltages},
                             {node: transfer} if transfer is not None else {}, {node: networks})
+
+
+def soil_currents(voltages, earth):
+    """``{uid: A}``: current into the soil of each earth network with a
+    resistance, from their ``voltages`` ``{uid: V}``: U/R, and R^-1*U for the
+    networks that are coupled through the soil (ADR 0081)"""
+    results = {uid: voltage/earth.networks[uid] for uid, voltage in voltages.items()}
+    for coupling in earth.couplings:
+        u = np.array([voltages[uid] for uid in coupling.networks], dtype=complex)
+        currents = np.linalg.solve(np.array(coupling.r, dtype=float), u)
+        # A network that nothing feeds has no current, except for rounding
+        currents[np.abs(currents) < 1e-9*np.abs(currents).max(initial=0)] = 0
+        results.update(zip(coupling.networks, currents.tolist()))
+    return results
+
+
+def earth_current(node, currents, earth):
+    """Current into the soil (A) of the earth electrodes at a node of the zone,
+    from the ``currents`` of the networks (:func:`soil_currents`): of those that
+    its earth voltage is for (:func:`_observed_earths`). None if none of them is
+    coupled through the soil: it is then the voltage of the node over its R."""
+    body = {uid for gnode, uid in earth.body if gnode == node}
+    neutral = {uid for gnode, uid in earth.neutral if gnode == node}
+    if body & neutral:
+        uids = body | neutral       # a bonded source has all of them on one point
+    elif body and _parallel([earth.networks[uid] for uid in body]):
+        uids = body                 # the electrode of the exposed parts
+    else:
+        uids = neutral              # a neutral earthed alone
+    coupled = {uid for coupling in earth.couplings for uid in coupling.networks}
+    if not uids & coupled:
+        return None
+    return sum(currents.get(uid, 0j) for uid in uids)
 
 
 def _observed_earths(electrodes, sources, unbonded):

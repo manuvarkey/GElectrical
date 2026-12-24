@@ -61,6 +61,10 @@ transformers; LV and MV alike):
    solver still ties such a part to earth at one node, only so that the
    equations can be solved; a single tie carries no current for faults
    elsewhere.
+   Networks close to each other also act on each other through the soil
+   (ADR 0081): for them the inverse of their resistance matrix stands in
+   place of the shunts 1/R. A fault current from one to the other meets
+   R1 + R2 - 2*R12, and a current into one raises the other.
 4. For a fault at node F, inject a unit current between the phase and return
    nodes of F. The voltage between them is the loop impedance seen from F.
 5. Do the same on the simple network pandapower uses (every line as its
@@ -71,8 +75,8 @@ transformers; LV and MV alike):
 One matrix solve per zone handles all its fault nodes, so meshed networks
 and parallel sources need nothing special.
 
-Zones that share an earth network, or are joined by an open switching
-device, are solved together: the zone being solved gets the return layers
+Zones that share an earth network, have networks coupled through the soil, or
+are joined by an open switching device, are solved together: the zone being solved gets the return layers
 of the others attached (:class:`ZoneEarth`). A zone without supply beyond
 an open device is attached this way: it carries earth current only.
 A transformer's substation earth RE serves both of its sides this way: the
@@ -90,7 +94,8 @@ The modules of the package, each using only the ones above it:
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED,  # noqa: F401
                     WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, earth_potentials,
-                    highest_epr, metallic_groups, network_currents, transferred_voltages)
+                    highest_epr, metallic_groups, network_currents, network_rises, transferred_phasors,
+                    transferred_voltages)
 from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SECTION, Section,  # noqa: F401
                        earth_coupling_per_km, earth_resistance_per_km, earth_return_depth, line_section,
                        parallel_mutual_per_km, reactance_per_km, section_from_loop, section_from_split,

@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..core import constants, standards
-from .earthnetworks import BODY, electrode_entries, linked
+from .earthnetworks import BODY, NEUTRAL, electrode_entries, linked
 from .returnpath import highest_epr
 from .topology import edge_elements, switched_nodes
 
@@ -217,6 +217,7 @@ class HvFaultStudy:
         busbar_at = self.network.topology.busbar_at
         fed_from = {winding.hv_node: winding.ekey for winding in self.windings}
         faults = {fault for values in self.earthing.transferred_by_fault.values() for fault in values}
+        faults |= {fault for winding in self.windings for fault in self._own_neutral_rises(winding)}
         return {fault: self.earthing.fault_duration(busbar_at(fault) or fed_from.get(fault), fault,
                                                     self.earthing.lg_fault_ka.get(fault))
                 for fault in faults}
@@ -271,7 +272,9 @@ class HvFaultStudy:
         the earth potential rise of the HV node.
 
         * LV neutral also connected to RE: it rises with the enclosures, U1 = U0.
-        * LV neutral on its own earth or isolated: U1 = R*IE + U0.
+        * LV neutral on its own earth or isolated: U1 = R*IE + U0. The table
+          takes the two earths as independent. Where they are coupled through the
+          soil the real voltage is lower, so this stays on the safe side.
 
         The limit is U0 + 1200 V for a fault up to 5 s, and U0 + 250 V for a
         longer one (Table 44.A2). For IT see :meth:`FedWinding.system_voltages`.
@@ -352,6 +355,13 @@ class HvFaultStudy:
         enclosure = self.earthing.transferred_by_fault.get(node, {})
         neutral = self._neutral_voltages(winding, zone_nodes, node)
         stress = {f: abs(neutral.get(f, 0.0) - enclosure.get(f, 0.0)) for f in set(enclosure) | set(neutral)}
+        rises = self._own_neutral_rises(winding)
+        if rises:
+            # A neutral on its own earth that the fault raises through the soil:
+            # the two voltages can have opposite signs, so they are phasors here
+            phasors = self.earthing.transferred_phasors.get(node, {})
+            stress = {f: abs(rises.get(f, 0j) - (phasors.get(f, 0j) if f in enclosure else 0j))
+                      for f in set(enclosure) | set(rises)}
         # Step 2: worst fault for each check
         u_system, u0_limit = winding.system_voltages(vn_kv, self.earthing.node_system.get(node))
         uf = _worst_fault(enclosure, self.fault_times, self._default_time, standards.permissible_touch_voltage,
@@ -378,12 +388,25 @@ class HvFaultStudy:
           voltage of RE, which is the voltage at the node of the winding.
         * TT and IT with the neutral on its own earth or isolated: 0, as in IEC
           60364-4-44 Table 44.A1. If an earth link connects that earth to RE, the
-          neutral would rise with RE; this is not taken into account."""
+          neutral would rise with RE; this is not taken into account. A rise
+          through the soil is (:meth:`_own_neutral_rises`)."""
         transferred = self.earthing.transferred_by_fault
         if winding.system in constants.EARTHING_TN_SYSTEMS:
             node = _neutral_node(self.network, self.network.graph_with_status, zone_nodes, board, winding.node)
             return transferred.get(node, {}) if node is not None else {}
         return transferred.get(winding.node, {}) if winding.neutral_on_re else {}
+
+    def _own_neutral_rises(self, winding):
+        """``{HV fault gnode: V}`` (complex): the voltage of the LV neutral of a
+        TT or IT winding on its own earth, if that earth is coupled through the
+        soil to another one that the fault raises (ADR 0081). Empty otherwise."""
+        if winding.system in constants.EARTHING_TN_SYSTEMS or winding.neutral_on_re:
+            return {}
+        earthing = self.earthing
+        uids = {c.network for c in earthing.return_path.earth_model.connections
+                if c.kind == NEUTRAL and c.ekey == winding.ekey and c.suffix == winding.suffix}
+        return {fault: voltage for uid in uids for fault, voltage in earthing.network_rises.get(uid, {}).items()
+                if (earthing.node_voltage(fault) or 0) > constants.LV_LIMIT_KV}
 
     # Step 4: the element each check is reported on
 

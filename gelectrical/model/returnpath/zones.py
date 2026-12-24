@@ -137,7 +137,11 @@ def zone_groups(model, zones):
     An ideal network (0 Ohm) joins nothing: it is the 0 V reference, so
     no voltage passes through it. Grid connections count in their own zone
     only (the upstream neutral is earthed at its own source, C20). Networks
-    joined by earth links count as one here (:meth:`EarthModel.link_groups`)."""
+    joined by earth links count as one here (:meth:`EarthModel.link_groups`).
+
+    Networks coupled through the soil join the zones too (ADR 0081). There a
+    source neutral counts as well, also that of a grid: it leads its own zone's
+    fault current into the soil, which raises the network of the other zone."""
     zone_of = {node: i for i, zone in enumerate(zones) for node in zone.nodes}
     linked_root = model.link_groups()
     groups = UnionFind(range(len(zones)))
@@ -155,6 +159,16 @@ def zone_groups(model, zones):
             groups.union(first[root], i)
         else:
             first[root] = i
+    coupled = model.coupled_networks()
+    if coupled:
+        root_of = model.link_groups(coupled=True)
+        roots = {root_of[uid] for uid in coupled}
+        first = {}
+        for c in model.connections:
+            if c.gnode not in zone_of or root_of[c.network] not in roots:
+                continue
+            if c.network in coupled or (c.kind == BODY and not c.local):
+                groups.union(first.setdefault(root_of[c.network], zone_of[c.gnode]), zone_of[c.gnode])
     result = {}
     for i in range(len(zones)):
         result.setdefault(groups[i], []).append(i)
@@ -217,16 +231,17 @@ class ZoneSet:
         model = self.earth_model
         zone = self.zones[index]
         body, neutral = _own_connections(model, zone)
-        keep, branches, joins, attached_body = self._attached_layers(index, body, case)
+        keep, branches, joins, attached_body = self._attached_layers(index, body, neutral, case)
         body = body + attached_body
         # An earth link can lead on to a network that no node here is connected
-        # to. It takes a part of the earth current too, so it is added
-        uids = model.linked_networks({uid for _node, uid in body + neutral})
+        # to. It takes a part of the earth current too, so it is added. So is a
+        # network coupled through the soil: it is raised by the fault
+        uids = model.linked_networks({uid for _node, uid in body + neutral}, coupled=True)
         links = tuple((link.a, link.b, link.z) for link in model.links if link.a in uids and link.b in uids)
         return ZoneEarth(frozenset(zone.nodes), {uid: model.resistance(uid) for uid in sorted(uids)}, tuple(body),
-                         tuple(neutral), keep, branches, joins, links)
+                         tuple(neutral), keep, branches, joins, links, tuple(model.couplings_between(uids)))
 
-    def _attached_layers(self, index, zone_body, case):
+    def _attached_layers(self, index, zone_body, zone_neutral, case):
         """``(nodes, branches, joins, body)`` of the return layers of the zones
         attached to zone ``index`` (see :meth:`_earth`):
 
@@ -237,7 +252,8 @@ class ZoneSet:
           between it and an attached zone,
         * ``body``: ``(node, network)`` of their connections to earth networks.
 
-        ``zone_body`` are the same connections of the zone itself."""
+        ``zone_body`` are the same connections of the zone itself, ``zone_neutral``
+        those of its source neutrals."""
         model, zones, zone = self.earth_model, self.zones, self.zones[index]
         members = [i for i in self.groups.get(index, [index]) if i != index]
         empty = (frozenset(), (), (), [])
@@ -290,6 +306,13 @@ class ZoneSet:
         for link in model.links:
             if not (model.networks[link.a].ideal or model.networks[link.b].ideal):
                 parts.union(network_key(link.a), network_key(link.b))
+        # A soil coupling passes on a voltage too, also from a neutral's network
+        coupled = model.coupled_networks()
+        for node, uid in zone_neutral:
+            if uid in coupled:
+                parts.union(node, network_key(uid))
+        for coupling in model.couplings:
+            parts.union(*(network_key(uid) for uid in coupling.networks))
         roots = {parts[node] for node in zone_nodes if node in parts.parents}
         keep = frozenset(node for node in member_nodes if node in parts.parents and parts[node] in roots)
         if not keep:

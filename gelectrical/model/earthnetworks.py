@@ -66,8 +66,13 @@ grid's connections count in its own zone only (C20).
 impedance: buried bonding conductors that belong to no line, such as the
 rungs between the parts of a large plant grid. They are a second project
 list, ``ProjectModel.earth_links``: ``{uid: {'name', 'a', 'b', 'r_ohm',
-'x_ohm', 'notes'}}``, with ``a`` and ``b`` network uids. Without links
-every network is independent, as before.
+'x_ohm', 'notes'}}``, with ``a`` and ``b`` network uids.
+
+*Soil couplings* (ADR 0081) hold for networks close to each other: a current
+into one also raises the others through the soil. They come from the layouts of
+the earthing design, as a resistance matrix. The soil is no conductor between the
+networks: a coupling changes currents and voltages, but it joins no networks
+metallically. Without links and couplings every network is independent.
 
 Protective conductors (PE, PEN, armour, screens) are not part of an earth
 network: they stay conductors with impedance in the return layer. A
@@ -134,13 +139,34 @@ class EarthLink:
     z: complex           # impedance (Ohm), never 0
 
 
+@dataclass(frozen=True)
+class SoilCoupling:
+    """Earth networks that act on each other through the soil (ADR 0081).
+
+    ``r`` is their resistance matrix (Ohm, rows as tuples) in the order of
+    ``networks``: U = r*I holds between their voltages to remote earth and their
+    currents into the soil. Its diagonal is the resistance of each network."""
+    networks: tuple      # uids
+    r: tuple
+
+    def restricted(self, uids):
+        """The coupling of those of its networks that are in ``uids``, or None if
+        fewer than two are left. This is exact: a network left out leads no
+        current into the soil, so it has no part in the voltages of the others."""
+        keep = [k for k, uid in enumerate(self.networks) if uid in uids]
+        if len(keep) < 2:
+            return None
+        return SoilCoupling(tuple(self.networks[k] for k in keep), tuple(tuple(self.r[k][m] for m in keep) for k in keep))
+
+
 @dataclass
 class EarthModel:
-    """Earth networks of a project, the connections to them and the links
-    between them"""
+    """Earth networks of a project, the connections to them, and the links and
+    soil couplings between them"""
     networks: dict = field(default_factory=dict)   # {uid: EarthNetwork}
     connections: list = field(default_factory=list)
     links: list = field(default_factory=list)      # [EarthLink]
+    couplings: list = field(default_factory=list)  # [SoilCoupling]
 
     def add_network(self, network):
         """Add ``network`` (once per uid) and return its uid"""
@@ -187,28 +213,44 @@ class EarthModel:
         # to one that has (a rung between two grids)
         used = self.linked_networks({c.network for c in connections})
         links = [link for link in self.links if link.a in used and link.b in used]
-        return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections, links)
+        return EarthModel({uid: n for uid, n in self.networks.items() if uid in used}, connections, links,
+                          self.couplings_between(used))
 
-    def linked_networks(self, uids):
+    def couplings_between(self, uids):
+        """The soil couplings between networks of ``uids``"""
+        return [c for c in (coupling.restricted(uids) for coupling in self.couplings) if c is not None]
+
+    def coupled_networks(self):
+        """The uids of the networks with a soil coupling to another one"""
+        return {uid for coupling in self.couplings for uid in coupling.networks}
+
+    def linked_networks(self, uids, coupled=False):
         """``uids`` and every network joined to one of them, directly or in
-        a chain, by earth links between networks of the model"""
+        a chain, by earth links between networks of the model. With ``coupled``
+        a soil coupling counts too."""
         graph = nx.Graph((link.a, link.b) for link in self.links
                          if link.a in self.networks and link.b in self.networks)
+        if coupled:
+            graph.add_edges_from(pair for coupling in self.couplings
+                                 for pair in zip(coupling.networks, coupling.networks[1:]))
         reached = set(uids)
         for part in nx.connected_components(graph):
             if part & reached:
                 reached |= part
         return reached
 
-    def link_groups(self):
+    def link_groups(self, coupled=False):
         """``{uid: root}`` of the networks joined by links, ideal networks
         left out: an ideal network is the 0 V reference itself, so no
-        voltage passes through it"""
+        voltage passes through it. With ``coupled`` a soil coupling counts too."""
         groups = UnionFind(self.networks)
         for link in self.links:
             if link.a in self.networks and link.b in self.networks and not (self.networks[link.a].ideal
                                                                               or self.networks[link.b].ideal):
                 groups.union(link.a, link.b)
+        if coupled:
+            for coupling in self.couplings:
+                groups.union(*coupling.networks)
         return {uid: groups[uid] for uid in self.networks}
 
 
@@ -647,6 +689,13 @@ def build_earth_model(network, default_system):
             listed_network(record['a'], None)
             listed_network(record['b'], None)
             model.links.append(EarthLink(uid, record['a'], record['b'], complex(record['r_ohm'], record['x_ohm'])))
+
+    # Step 5: networks coupled through the soil (ADR 0081), as far as they are in
+    # the model: one that nothing is connected to leads no current into the soil
+    couplings = getattr(network.project, 'soil_couplings', None)
+    if couplings is not None:
+        model.couplings = [SoilCoupling(uids, r) for uids, r in couplings()]
+        model.couplings = model.couplings_between(model.networks)
     return model
 
 
