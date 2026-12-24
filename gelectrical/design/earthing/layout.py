@@ -169,6 +169,10 @@ LAYOUT_FIELDS = (
           1.0, 1e6, used=lambda v: _ieee80(v) and v['surface_layer']),
     Value('surface_thickness', 'float', 'Surface layer thickness', 'm', 0.1, '', 0.01, 1.0,
           used=lambda v: _ieee80(v) and v['surface_layer']),
+    Value('map_margin', 'float', 'Area around the layout', 'm', 5.0, 'The voltages are calculated up to this distance '
+          'around the electrodes and outlines.', 1.0, 200.0),
+    Value('map_steps', 'int', 'Voltage steps', '', 8, 'Largest number of colours and contour lines of the voltages on '
+          'the plan, in the 3D view and in the report. The limit is always one of the steps.', 2, 30),
 )
 
 _NAME = Value('name', 'str', 'Name', '', '')
@@ -349,9 +353,32 @@ def phasors(currents):
     return {uid: complex(*value) if isinstance(value, list) else complex(value) for uid, value in currents.items()}
 
 
+def signed(value):
+    """Magnitude of a current with its direction: positive into the soil,
+    negative back out of it. The phasors of a fault are relative to the fault
+    current, so the sign is that of the real part."""
+    value = complex(value)
+    return -abs(value) if value.real < 0 else abs(value)
+
+
 def shown_currents(currents):
-    """``{network uid: A}``: typed values as they are, phasors as magnitudes"""
-    return {uid: abs(complex(*value)) if isinstance(value, list) else value for uid, value in currents.items()}
+    """``{network uid: A}``: typed values as they are, phasors as magnitudes
+    with a sign (:func:`signed`)"""
+    return {uid: signed(complex(*value)) if isinstance(value, list) else value for uid, value in currents.items()}
+
+
+def duplicates(layout):
+    """Uids of electrodes that lie exactly on an earlier one of the same type
+    and earth network. The calculation counts such conductors once, so the
+    copy has no effect."""
+    from . import geometry      # geometry imports this module
+    seen, found = set(), []
+    for item in layout['electrodes']:
+        key = (item['network'], item['type'], repr(geometry.display(item)))
+        if key in seen:
+            found.append(item['uid'])
+        seen.add(key)
+    return found
 
 
 def moved(record, dx, dy):
@@ -442,9 +469,14 @@ def _load_solution(solution, networks):
                 and all(isinstance(solution[key], str) for key in ('hash', 'library'))
                 and isinstance(solution['elements'], int)):
             check = solution.get('check')
+            shares = solution.get('electrodes')
+            if not (isinstance(shares, dict) and all(
+                    isinstance(row, list) and len(row) == size and all(_is_current(v) for v in row)
+                    for row in shares.values())):
+                shares = None       # not in files of the first version
             return {'hash': solution['hash'], 'library': solution['library'], 'networks': list(uids),
                     'r': [list(row) for row in r], 'elements': solution['elements'],
-                    'check': float(check) if isinstance(check, numbers.Real) else None}
+                    'check': float(check) if isinstance(check, numbers.Real) else None, 'electrodes': shares}
     except (KeyError, TypeError):
         pass
     return None

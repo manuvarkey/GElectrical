@@ -26,7 +26,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ....core import constants
+from ....core import constants, style
 from ....design.earthing import layout as layouts, solver
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
@@ -44,7 +44,7 @@ PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place alon
                 'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
               'again.')
-PROFILE_SIZE = (640, 260)   # pixels
+PROFILE_SIZE = (532, 230)   # pixels of 0.9 pt: the width of the text on an A4 page
 
 
 def _cm(value):
@@ -108,6 +108,7 @@ class EarthingDesignSection(SectionKind):
         from ... import earthingplan
         names = {uid: context.earth_networks[uid]['name'] for uid in layout['networks']}
         values = layout['values']
+        font = (context.graph_font or (style.REPORT_GRAPH_FONT_FACE,))[0]
 
         # Step 1: design data
         limits = solver.limits(project, layout)
@@ -124,7 +125,8 @@ class EarthingDesignSection(SectionKind):
 
         # Step 2: plan and electrodes
         if layout['electrodes'] or layout['outlines']:
-            blocks.append(Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names))))
+            blocks += [Heading('Plan', anchor + '-plan', 4),
+                       Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names, font=font)))]
         if layout['electrodes']:
             blocks.append(Table('design-electrodes', _columns(
                 ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Size', 28, False),
@@ -141,7 +143,7 @@ class EarthingDesignSection(SectionKind):
             return blocks + [Text((STALE_NOTE,), 'placeholder')]
         blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(layout, names)]
         if any(layouts.phasors(layout['currents']).values()):
-            blocks += self._voltages(context, project, layout, names, limits, anchor, with_maps)
+            blocks += self._voltages(context, project, layout, names, limits, anchor, with_maps, font)
         return blocks
 
     def _resistances(self, layout, names):
@@ -159,6 +161,8 @@ class EarthingDesignSection(SectionKind):
         if layout['fault'] and has_currents:
             blocks.append(Text(('Earth currents: line-to-earth fault at %s, %.3g kA.'
                                 % (layout['fault']['name'], layout['fault']['i_k1_ka']),), 'note'))
+        if any(value < 0 for value in currents.values()):
+            blocks.append(Text(('A negative earth current flows from the soil back into the earth network.',), 'note'))
         pairs = tuple((Cell('%s - %s' % (names[a], names[uids[m]])), Cell(r[k][m], decimals=3, fixed=True))
                       for k, a in enumerate(uids) for m in range(k + 1, len(uids)))
         if pairs:
@@ -173,7 +177,7 @@ class EarthingDesignSection(SectionKind):
             accuracy += ' The result still depends on the element size: use a smaller one.'
         return blocks + [Text((METHOD_NOTE, accuracy), 'note')]
 
-    def _voltages(self, context, project, layout, names, limits, anchor, with_maps):
+    def _voltages(self, context, project, layout, names, limits, anchor, with_maps, font):
         """Touch and step voltages for the earth currents of the layout"""
         from ... import earthingplan
         from ...graph import GraphImage
@@ -182,7 +186,7 @@ class EarthingDesignSection(SectionKind):
         if solved is None:
             solved = solver.solve(project, layout)
             solver.remember(solved)
-        maps, profile = solver.report_maps(layout, solved, layout['currents'])
+        maps, profile = solver.report_maps(project, layout, solved, layout['currents'])
 
         # Step 2: the highest values against the limits
         rows = []
@@ -215,11 +219,11 @@ class EarthingDesignSection(SectionKind):
         models = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': title, 'xval': profile['x'].tolist(),
                    'yval': values.tolist()} for title, values in curves]
         top = max(float(np.nanmax(values)) for _title, values in curves)
-        graph = GraphImage([float(profile['x'][0]), float(profile['x'][-1])], [0, 1.1*top],
-                           'Voltages along the line Y = %.1f m' % profile['y'], 'X (m)', 'Voltage (V)',
+        graph = GraphImage([float(profile['x'][0]), float(profile['x'][-1])], [0, 1.1*top], '', 'X (m)', 'Voltage (V)',
                            graph_params={'marker': False}, font=context.graph_font)
         graph.add_plots(models)
-        blocks.append(Figure(graph.data_url(figsize=PROFILE_SIZE)))
+        blocks += [Heading('Voltages along the line Y = %.1f m' % profile['y'], anchor + '-line', 4),
+                   Figure(graph.data_url(figsize=PROFILE_SIZE))]
         if not maps['touch']['everywhere']:
             blocks.append(Text((PROFILE_NOTE,), 'note'))
 
@@ -227,8 +231,7 @@ class EarthingDesignSection(SectionKind):
         for kind, title in solver.MAPS.items() if with_maps else ():
             if maps[kind]['max'] is None:
                 continue
-            bands = solver.map_bands(maps[kind]['max'], limits.get(kind))
+            # The legend is part of the image, so that both are on one page with the heading
             blocks += [Heading(title, '%s-%s' % (anchor, kind), 4),
-                       Figure(earthingplan.data_url(earthingplan.legend_svg(bands))),
-                       Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names, maps[kind], bands)))]
+                       Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names, maps[kind], font)))]
         return blocks

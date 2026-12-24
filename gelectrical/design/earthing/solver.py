@@ -39,9 +39,9 @@ import shapely
 
 from ...core import standards
 from ...vendor import earthing as library
-from . import geometry
+from . import contours, geometry
 from .layout import (ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, geometry_hash,
-                     phasors, soil_resistivity)
+                     phasors, signed, soil_resistivity)
 
 LIBRARY_VERSION = '2.0.3+gelectrical.1'
 
@@ -49,7 +49,6 @@ MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 MAX_MAP_POINTS = 250000
 TOUCH_REACH = 1.0       # m, from earthed metal to the feet
 STEP = 1.0              # m
-MARGIN = 5.0            # m, shown around the electrodes
 # Difference between the element size and twice that size above which the
 # user is told to use smaller elements
 CHECK_LIMIT = 0.03
@@ -69,7 +68,17 @@ class SolvedLayout:
     def record(self):
         return {'hash': self.hash, 'library': LIBRARY_VERSION, 'networks': list(self.networks),
                 'r': [[float(v) for v in row] for row in self.model.resistance_matrix()],
-                'elements': self.elements, 'check': self.check}
+                'elements': self.elements, 'check': self.check, 'electrodes': self.electrode_shares()}
+
+    def electrode_shares(self):
+        """``{electrode uid: [A for 1 A into each network]}``: the current of
+        each electrode into the soil. With it the currents of the electrodes
+        follow for any earth currents, also when the elements are no longer in
+        memory."""
+        totals = {}
+        for uid, row in zip(self.model.get_mesh()['id'], self.model.I_unit):
+            totals[uid] = totals.get(uid, 0) + row
+        return {uid: [round(float(v), 9) for v in row] for uid, row in totals.items()}
 
 
 def used_networks(layout):
@@ -214,7 +223,8 @@ def limits(project, layout):
 def _axes(layout):
     """Coordinates of the columns and rows of the map"""
     x0, y0, x1, y1 = geometry.extent(layout)
-    x0, y0, x1, y1 = x0 - MARGIN, y0 - MARGIN, x1 + MARGIN, y1 + MARGIN
+    margin = layout['values']['map_margin']
+    x0, y0, x1, y1 = x0 - margin, y0 - margin, x1 + margin, y1 + margin
     # The finest spacing with a moderate number of points; the step voltage
     # needs at most half a metre
     for spacing in (0.1, 0.2, 0.25, 0.5):
@@ -222,7 +232,8 @@ def _axes(layout):
         if nx*ny <= 60000:
             break
     if nx*ny > MAX_MAP_POINTS:
-        raise LayoutError('The layout is too large for a map: %.0f m x %.0f m' % (x1 - x0, y1 - y0))
+        raise LayoutError('The area is too large for a map of the voltages: %.0f m x %.0f m. Use a smaller area around '
+                          'the layout' % (x1 - x0, y1 - y0), 'values.map_margin')
     return x0 + spacing*np.arange(nx), y0 + spacing*np.arange(ny), spacing
 
 
@@ -255,79 +266,123 @@ def _map(x, y, spacing, values, everywhere=False):
     return result
 
 
-def _touch_values(layout, solved, model, x, y, potential, network):
-    """``(values, everywhere)`` of the touch voltage (see :func:`voltage_map`)"""
+def _touch(layout, solved, model, x, y, potential, network):
+    """Touch voltage as ``(values, everywhere, fields, highest)``, see
+    :func:`voltage_map`. ``fields``: ``[(values at every point, region)]`` for
+    the contours, where the region (None: everywhere) is the part of the plan
+    with this touch voltage. ``highest``: ``{outline uid: (V, [x, y])}``."""
     outlines = [item for item in layout['outlines'] if item['network'] in solved.networks]
     if not outlines:
         index = solved.networks.index(network) if network in solved.networks else 0
-        return np.abs(model.V[index] - potential), True
+        values = np.abs(model.V[index] - potential)
+        return values, True, [(values, None)], {}
+
+    # Step 1: the values on the grid, and the highest one of each outline
     values = np.full(potential.shape, np.nan)
     xx, yy = np.meshgrid(x, y)
+    zones, touch, highest = {}, {}, {}
     for outline in outlines:
-        inside = shapely.intersects_xy(_touch_zone(outline), xx, yy)
-        touch = np.abs(model.V[solved.networks.index(outline['network'])] - potential)
-        values[inside] = np.fmax(values[inside], touch[inside])
-    return values, False
+        uid, zone = outline['network'], _touch_zone(outline)
+        if uid not in touch:
+            touch[uid] = np.abs(model.V[solved.networks.index(uid)] - potential)
+        zones.setdefault(uid, []).append(zone)
+        inside = shapely.intersects_xy(zone, xx, yy)
+        values[inside] = np.fmax(values[inside], touch[uid][inside])
+        if np.any(inside):
+            row, column = np.unravel_index(np.argmax(np.where(inside, touch[uid], -1)), inside.shape)
+            highest[outline['uid']] = (float(touch[uid][row, column]), [float(x[column]), float(y[row])])
+
+    # Step 2: parts of the plan with the same networks within reach. The
+    # highest of their touch voltages counts there
+    parts = []
+    for uid, shapes in zones.items():
+        zone, split = shapely.union_all(shapes), []
+        for uids, region in parts:
+            split += [(uids, region.difference(zone)), (uids + [uid], region.intersection(zone))]
+            zone = zone.difference(region)
+        parts = [(uids, region) for uids, region in split + [([uid], zone)] if not region.is_empty]
+    fields = [(np.max([touch[uid] for uid in uids], axis=0), region) for uids, region in parts]
+    return values, False, fields, highest
 
 
-def voltage_map(layout, solved, currents, kind, network=None, progress=None):
+def _finish(layout, item, limit, fields):
+    """Adds the bands and contour lines of a map (see :mod:`.contours`)"""
+    item['bands'], item['lines'] = [], []
+    if item['max'] is not None:
+        bands = map_bands(item['max'], limit, layout['values']['map_steps'])
+        item['bands'], item['lines'] = contours.shapes(item, fields, bands)
+    return item
+
+
+def voltage_map(project, layout, solved, currents, kind, network=None, progress=None, potential=None):
     """Map ``kind`` (:data:`MAPS`) for the earth currents ``{network uid: A}``
     (0 for a network left out), numbers or phasors as in the layout.
 
     The touch voltage is between the metal of each outline that is connected
     to an earth network and the ground within reach of it. If there is no such
-    outline it is worked out everywhere, against ``network``.
+    outline it is worked out everywhere, against ``network``. ``potential``:
+    the surface potential at the points of the map, if it is known.
 
     Returns ``{'x0', 'y0', 'spacing', 'nx', 'ny', 'values' (array, NaN where
-    there is no value), 'max', 'at', 'everywhere'}``."""
+    there is no value), 'max', 'at', 'everywhere', 'limit', 'bands', 'lines',
+    'outlines'}``. ``outlines``: highest touch voltage ``{outline uid:
+    {'value', 'at'}}``."""
     x, y, spacing = _axes(layout)
     model = _with_currents(solved, currents)
+    limit = limits(project, layout).get(kind)
+    highest, everywhere = {}, False
     if kind == 'step':
-        return _map(x, y, spacing, model.step_voltage_map(x, y, STEP, progress))
-    potential = model.surface_potential_map(x, y, progress)
-    if kind == 'potential':
-        return _map(x, y, spacing, np.abs(potential))
-    return _map(x, y, spacing, *_touch_values(layout, solved, model, x, y, potential, network))
+        values = model.step_voltage_map(x, y, STEP, progress)
+        fields = [(values, None)]
+    else:
+        if potential is None:
+            potential = model.surface_potential_map(x, y, progress)
+        if kind == 'potential':
+            values = np.abs(potential)
+            fields = [(values, None)]
+        else:
+            values, everywhere, fields, highest = _touch(layout, solved, model, x, y, potential, network)
+    result = _finish(layout, _map(x, y, spacing, values, everywhere), limit, fields)
+    return dict(result, limit=limit, outlines={uid: {'value': v, 'at': at} for uid, (v, at) in highest.items()})
 
 
-def report_maps(layout, solved, currents):
+def report_maps(project, layout, solved, currents):
     """``(maps, profile)`` for the report: every map of :func:`voltage_map`,
     and the voltages along the line parallel to x through the place of the
     highest touch voltage. The touch voltage of the profile is that of the
     earth network with the highest voltage, at every point of the line."""
-    x, y, spacing = _axes(layout)
     model = _with_currents(solved, currents)
     network = solved.networks[int(np.argmax(np.abs(model.V)))]
+    x, y, spacing = _axes(layout)
     potential = model.surface_potential_map(x, y)
-    maps = {'potential': _map(x, y, spacing, np.abs(potential)),
-            'touch': _map(x, y, spacing, *_touch_values(layout, solved, model, x, y, potential, network)),
-            'step': _map(x, y, spacing, model.step_voltage_map(x, y, STEP))}
+    maps = {kind: voltage_map(project, layout, solved, currents, kind, network, potential=potential) for kind in MAPS}
     # An area to check may lie outside the map, and then has no value
     place = maps['touch']['at'] or maps['potential']['at']
     row = int(round((place[1] - y[0])/spacing))
-    touch = np.abs(model.V[solved.networks.index(network)] - potential[row])
-    return maps, {'x': x, 'y': float(y[row]), 'network': network, 'potential': np.abs(potential[row]), 'touch': touch,
+    potential = potential[row]
+    touch = np.abs(model.V[solved.networks.index(network)] - potential)
+    return maps, {'x': x, 'y': float(y[row]), 'network': network, 'potential': np.abs(potential), 'touch': touch,
                   'step': maps['step']['values'][row]}
 
 
-def map_bands(highest, limit):
-    """``[(from, to, over)]``: colour bands of a map in round steps up to the
-    limit, and one band for everything above the limit (``to`` is None). The
-    screen and the report use the same ones."""
-    over = limit is not None and highest > limit
-    top = limit if over else highest
-    if not top > 0:
+def map_bands(highest, limit, steps):
+    """``[(from, to, over)]``: at most ``steps`` colour bands of a map in
+    round steps up to the highest value. A limit below that is an edge of the
+    bands too; the bands above it have ``over``. The screen and the report use
+    the same ones."""
+    if not highest > 0:
         return [(0.0, 1.0, False)]
-    # The smallest round step that needs at most six bands
-    raw = top/6
+    crossed = limit is not None and 0 < limit < highest
+    # The limit may add one band
+    raw = highest/max(steps - (1 if crossed else 0), 1)
     power = 10.0**math.floor(math.log10(raw))
     step = next(factor*power for factor in (1, 2, 2.5, 5, 10) if factor*power >= raw*(1 - 1e-9))
-    bands = []
-    for k in range(math.ceil(top/step - 1e-9)):
-        bands.append((k*step, min((k + 1)*step, top) if over else (k + 1)*step, False))
-    if over:
-        bands.append((float(limit), None, True))
-    return bands
+    edges = [round(k*step, 9) for k in range(math.ceil(highest/step - 1e-9) + 1)]
+    if crossed:
+        # No narrow band beside the limit
+        edges = [e for e in edges if e in (edges[0], edges[-1]) or abs(e - limit) > 0.2*step]
+        edges = sorted({*edges, float(limit)})
+    return [(a, b, crossed and a >= limit) for a, b in zip(edges, edges[1:])]
 
 
 def current_vector(currents, networks):
@@ -343,3 +398,75 @@ def network_voltages(layout, currents):
     solution = layout['solution']
     voltages = np.array(solution['r']) @ current_vector(currents, solution['networks'])
     return {uid: float(abs(v)) for uid, v in zip(solution['networks'], voltages)}
+
+
+def electrode_currents(layout, currents):
+    """``{electrode uid: complex A}``: current of each electrode into the
+    soil, or None if the solution does not have the shares of the electrodes"""
+    solution = layout['solution']
+    if not solution or solution.get('electrodes') is None:
+        return None
+    vector = current_vector(currents, solution['networks'])
+    return {uid: complex(np.dot(row, vector)) for uid, row in solution['electrodes'].items()}
+
+
+def _row(caption, value, unit, tooltip):
+    return {'caption': caption, 'value': value, 'unit': unit, 'tooltip': tooltip}
+
+
+def electrode_results(layout, names):
+    """``{electrode uid: rows}`` of the results of each electrode for the
+    earth currents of the layout; a row is ``{'caption', 'value', 'unit',
+    'tooltip'}``. ``names``: ``{network uid: name}``"""
+    each = electrode_currents(layout, layout['currents'])
+    if each is None:
+        return {}
+    solution = layout['solution']
+    totals = phasors(layout['currents'])
+    if not any(totals.values()):
+        return {}
+    voltages = network_voltages(layout, layout['currents'])
+    results = {}
+    for item in layout['electrodes']:
+        network = item['network']
+        if network not in solution['networks']:
+            continue
+        current, total = each.get(item['uid'], 0j), abs(totals.get(network, 0))
+        length = sum(math.dist(part.start, part.end) for part in geometry.parts(item) if isinstance(part, geometry.Line))
+        rows = [_row('IE', signed(current), 'A', 'Current from this electrode into the soil. A negative value flows back '
+                     'into it.')]
+        if total:
+            rows.append(_row('Share', 100*abs(current)/total, '%', 'Part of the earth current of %s that this electrode '
+                             'carries.' % names.get(network, '')))
+        if length:
+            rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
+                             'conductor.'))
+        rows.append(_row('UE', voltages[network], 'V', 'Voltage of %s, and so of this electrode, to remote earth.'
+                         % names.get(network, '')))
+        results[item['uid']] = rows
+    return results
+
+
+def network_results(layout, names):
+    """``{network uid: rows}`` of the results of each earth network, rows as
+    in :func:`electrode_results`"""
+    solution = layout['solution']
+    if not solution:
+        return {}
+    uids, r = solution['networks'], solution['r']
+    totals = phasors(layout['currents'])
+    voltages = network_voltages(layout, layout['currents']) if any(totals.values()) else None
+    results = {}
+    for k, uid in enumerate(uids):
+        rows = [_row('RE', r[k][k], 'Ohm', 'Resistance of the earth network to remote earth.')]
+        for m, other in enumerate(uids):
+            if m != k:
+                rows.append(_row('RT to %s' % names.get(other, ''), r[k][m], 'Ohm', 'Transfer resistance: voltage that 1 A '
+                                 'in one earth network causes in the other one through the soil.'))
+        if voltages:
+            rows += [_row('IE', signed(totals.get(uid, 0)), 'A', 'Current from the earth network into the soil. A negative '
+                          'value flows back into it.'),
+                     _row('UE', voltages[uid], 'V', 'Voltage of the earth network to remote earth with the earth currents '
+                          'of the layout.')]
+        results[uid] = rows
+    return results

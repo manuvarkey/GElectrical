@@ -29,22 +29,32 @@ import math
 from html import escape
 
 import numpy as np
+import shapely
+from shapely import affinity
 
-from ..design.earthing import geometry
+from ..design.earthing import geometry, styles
 from ..design.earthing.layout import OUTLINE_KINDS
 
 # Colours of the earth networks in the order of the layout, as on the screen
 NETWORK_COLORS = ('#2563eb', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#9f1239')
 OTHER_COLOR = '#5f5f65'
 INK = '#1f2937'
+METAL = '#64748b'       # buildings, equipment and fences
+CHECKED = '#a21caf'     # areas to check
 GRID = '#d4d4d8'
 BAND_HUE = (37, 99, 235)
-OVER_COLOR = '#b91c1c'
+OVER_HUE = (185, 28, 28)
 
 WIDTH = 480.0           # pt: width of the text on an A4 page
 MAX_HEIGHT = 520.0
-MARGIN = 5.0            # m around a plan without a map, as in the maps
+HALF_PAGE = 300.0       # two plans on a page, with their headings
+MARGIN = 2.0            # m around a plan without a map
 AXIS = 24.0             # pt for the numbers of the axes
+RIGHT = 8.0             # pt for half of the last number
+LEGEND = 13.0           # pt for each row of the legend
+SIZE = 7.5              # pt, text
+HATCH = 6.0             # pt between the lines of the hatching
+BADGE = 11.0            # pt, side of the symbol of an outline
 
 
 def network_color(layout, uid):
@@ -54,14 +64,14 @@ def network_color(layout, uid):
 
 
 def band_colors(bands):
-    """Colours of the bands of a map: one hue from light to dark, and the
-    danger colour above the limit"""
-    normal = sum(1 for _from, _to, over in bands if not over)
+    """Colours of the bands of a map: from light to dark blue, and from light
+    to dark red above the limit"""
     colors = []
-    for k, (_from, _to, over) in enumerate(bands):
-        share = 0.4 if normal == 1 else 0.14 + 0.76*k/(normal - 1)
-        colors.append(OVER_COLOR if over else '#%02x%02x%02x' % tuple(
-            round(c*share + 255*(1 - share)) for c in BAND_HUE))
+    for over, hue, first, last in ((False, BAND_HUE, 0.14, 0.9), (True, OVER_HUE, 0.45, 1.0)):
+        count = sum(1 for band in bands if band['over'] == over)
+        for k in range(count):
+            share = (last if over else 0.4) if count == 1 else first + (last - first)*k/(count - 1)
+            colors.append('#%02x%02x%02x' % tuple(round(c*share + 255*(1 - share)) for c in hue))
     return colors
 
 
@@ -77,161 +87,224 @@ def _tick_step(length, room):
     return next(f*power for f in (1, 2, 5, 10) if f*power >= raw*(1 - 1e-9))
 
 
-def _finer(values, times):
-    """``values`` with straight lines between the points, ``times`` points for
-    each of the grid, so that the edges of the bands are smooth. Next to a gap
-    the nearest point counts."""
-    ny, nx = values.shape
-    v = np.clip((np.arange(ny*times) + 0.5)/times - 0.5, 0, ny - 1)
-    u = np.clip((np.arange(nx*times) + 0.5)/times - 0.5, 0, nx - 1)
-    j, i = np.minimum(v.astype(int), ny - 2), np.minimum(u.astype(int), nx - 2)
-    fv, fu = (v - j)[:, None], (u - i)[None, :]
-    fine = ((values[np.ix_(j, i)]*(1 - fu) + values[np.ix_(j, i + 1)]*fu)*(1 - fv)
-            + (values[np.ix_(j + 1, i)]*(1 - fu) + values[np.ix_(j + 1, i + 1)]*fu)*fv)
-    nearest = values[np.ix_(np.rint(v).astype(int), np.rint(u).astype(int))]
-    return np.where(np.isnan(fine), nearest, fine)
+def _text_width(text, bold=False):
+    """Estimate of the width of a text (pt); the badges have some room"""
+    return len(text)*SIZE*(0.58 if bold else 0.54)
 
 
-def _band_paths(voltage_map, bands, scale, px, py):
-    """One path for each band: rows of the map as thin rectangles"""
-    times = max(1, min(4, int(700/voltage_map['nx'])))
-    values = _finer(voltage_map['values'], times)
-    # Band of each point; -1 where there is no value
-    edges = [to for _from, to, _over in bands if to is not None]
-    index = np.minimum(np.searchsorted(edges, values), len(bands) - 1)
-    index[np.isnan(values)] = -1
-    step = voltage_map['spacing']/times
-    x0 = voltage_map['x0'] - voltage_map['spacing']/2
-    y0 = voltage_map['y0'] - voltage_map['spacing']/2
-    size = step*scale
-    paths = ['']*len(bands)
-    parts = [[] for _band in bands]
-    for row in range(index.shape[0]):
-        line = index[row]
-        # Runs of the same band
-        starts = np.flatnonzero(np.r_[True, line[1:] != line[:-1]])
-        ends = np.r_[starts[1:], len(line)]
-        top = py(y0 + (row + 1)*step)
-        for start, end in zip(starts, ends):
-            if line[start] >= 0:
-                # A little taller, so that no white line shows between the rows
-                parts[line[start]].append('M%.2f %.2fh%.2fv%.2fh%.2fz' % (px(x0 + start*step), top, (end - start)*size,
-                                                                       size + 0.15, -(end - start)*size))
-    for k, items in enumerate(parts):
-        paths[k] = ''.join(items)
-    return paths
+def _badge(x, y, text, color=INK, bold=False):
+    """A text in a box, with its lower left corner at (x, y)"""
+    width, height = _text_width(text, bold) + 6, SIZE + 4
+    return ('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2" fill="#ffffff" stroke="%s" stroke-width="0.6"/>'
+            '<text x="%.2f" y="%.2f"%s>%s</text>'
+            % (x, y - height, width, height, color, x + 3, y - 3.6, ' font-weight="bold"' if bold else '', escape(text)))
 
 
-def plan_svg(layout, names, voltage_map=None, bands=(), font='sans-serif'):
+def _symbol(x, y, kind, color):
+    """The symbol of a kind of outline in a box, upper left corner at (x, y)"""
+    return ('<rect x="%.2f" y="%.2f" width="%.1f" height="%.1f" rx="2" fill="#ffffff" stroke="%s" stroke-width="0.6"/>'
+            '<path transform="translate(%.2f %.2f) scale(%.4f)" d="%s" fill="none" stroke="%s" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round"/>'
+            % (x, y, BADGE, BADGE, color, x + 1.2, y + 1.2, (BADGE - 2.4)/24, styles.SYMBOLS[kind], color))
+
+
+def _hatching(points, angles):
+    """SVG path of the lines of the hatching in a polygon (points in pt)"""
+    area = shapely.Polygon(points).buffer(0)
+    if area.is_empty:
+        return ''
+    out = []
+    for angle in angles:
+        # Horizontal lines over the polygon turned back by the angle
+        # (y is downwards, so the angle changes its sign twice)
+        turned = affinity.rotate(area, angle, origin=(0, 0))
+        x0, y0, x1, y1 = turned.bounds
+        rows = np.arange(math.ceil(y0/HATCH), math.floor(y1/HATCH) + 1)*HATCH
+        lines = shapely.MultiLineString([[(x0 - 1, y), (x1 + 1, y)] for y in rows]).intersection(turned)
+        for line in getattr(affinity.rotate(lines, -angle, origin=(0, 0)), 'geoms', ()):
+            if isinstance(line, shapely.LineString):
+                (xa, ya), (xb, yb) = line.coords[0], line.coords[-1]
+                out.append('M%.2f %.2fL%.2f %.2f' % (xa, ya, xb, yb))
+    return ''.join(out)
+
+
+def _crosses(points, gap=16.0, size=2.2):
+    """SVG path of the crosses along a fence (points in pt)"""
+    line = shapely.LineString(points)
+    count = max(1, round(line.length/gap))
+    out = []
+    for k in range(count):
+        p = line.interpolate((k + 0.5)/count, normalized=True)
+        out.append('M%.2f %.2fl%.2f %.2fm0 %.2fl%.2f %.2f'
+                   % (p.x - size, p.y - size, 2*size, 2*size, -2*size, -2*size, 2*size))
+    return ''.join(out)
+
+
+def _legend(items):
+    """``(entries, rows)`` of the legend for ``(mark, text)`` items: ``(x,
+    row, mark, text)``"""
+    entries, x, row = [], AXIS, 0
+    for color, text in items:
+        width = 28 + _text_width(text)
+        if x + width > WIDTH and entries:
+            x, row = AXIS, row + 1
+        entries.append((x, row, color, text))
+        x += width
+    return entries, row + 1
+
+
+def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
     """SVG text of the plan. ``names``: ``{earth network uid: name}``.
-    ``voltage_map``: a map of :func:`gelectrical.design.earthing.solver.voltage_map`
-    with its ``bands``"""
-    # Step 1: the area in metres and the scale
+    ``voltage_map``: a map of :func:`gelectrical.design.earthing.solver.voltage_map`;
+    its legend is above the plan, in the same image."""
+    # Step 1: the area in metres, the scale and the legend
     if voltage_map is not None:
-        half, spacing = voltage_map['spacing']/2, voltage_map['spacing']
-        x0, y0 = voltage_map['x0'] - half, voltage_map['y0'] - half
-        x1, y1 = x0 + voltage_map['nx']*spacing, y0 + voltage_map['ny']*spacing
+        spacing = voltage_map['spacing']
+        x0, y0 = voltage_map['x0'], voltage_map['y0']
+        x1, y1 = x0 + (voltage_map['nx'] - 1)*spacing, y0 + (voltage_map['ny'] - 1)*spacing
     else:
         x0, y0, x1, y1 = geometry.extent(layout) or (0, 0, 10, 6)
         x0, y0, x1, y1 = x0 - MARGIN, y0 - MARGIN, x1 + MARGIN, y1 + MARGIN
-    scale = min((WIDTH - AXIS)/(x1 - x0), (MAX_HEIGHT - AXIS)/(y1 - y0))
+    # Over the plan alone: the symbols of the outlines; over a map: its colours
+    bands = voltage_map['bands'] if voltage_map is not None else []
+    colors = band_colors(bands)
+    if voltage_map is None:
+        used = {item['kind'] for item in layout['outlines']}
+        entries, rows = _legend([(kind, name) for kind, name in OUTLINE_KINDS.items() if kind in used])
+    else:
+        entries, rows = _legend([(color, '%.0f – %.0f V' % (band['from'], band['to']) if band['to'] >= 10 else
+                                  '%s – %s V' % (_number(band['from']), _number(band['to'])))
+                                 for band, color in zip(bands, colors)])
+    rows = rows if entries else 0
+    top = rows*LEGEND + (3 if rows else 0)
+    scale = (WIDTH - AXIS - RIGHT)/(x1 - x0)
+    # A plan that nearly fits on half a page is made to fit
+    room = HALF_PAGE if scale*(y1 - y0) + AXIS + top <= 1.3*HALF_PAGE else MAX_HEIGHT
+    scale = min(scale, (room - AXIS - top)/(y1 - y0))
     width, height = (x1 - x0)*scale, (y1 - y0)*scale
 
     def px(x):
         return AXIS + (x - x0)*scale
 
     def py(y):
-        return (y1 - y)*scale
+        return top + (y1 - y)*scale
 
     def path(points, close=False):
         return 'M' + 'L'.join('%.2f %.2f' % (px(x), py(y)) for x, y in points) + ('Z' if close else '')
 
     out = ['<svg xmlns="http://www.w3.org/2000/svg" width="%.1fpt" height="%.1fpt" viewBox="0 0 %.1f %.1f" '
-           'font-family="%s" font-size="7.5" fill="%s">'
-           % (width + AXIS + 1, height + AXIS, width + AXIS + 1, height + AXIS, escape(font, quote=True), INK)]
+           'font-family="%s" font-size="%g" fill="%s">'
+           % (width + AXIS + RIGHT, height + AXIS + top, width + AXIS + RIGHT, height + AXIS + top,
+              escape("'%s', sans-serif" % font, quote=True), SIZE, INK)]
+    for x, row, color, text in entries:
+        y = row*LEGEND
+        if color in styles.SYMBOLS:
+            out.append(_symbol(x + 3, y, color, CHECKED if color == 'area' else METAL)
+                       + '<text x="%.1f" y="%.1f">%s</text>' % (x + 17, y + 8, escape(text)))
+            continue
+        out.append('<rect x="%.1f" y="%.1f" width="14" height="8" fill="%s" stroke="%s" stroke-width="0.4"/>'
+                   '<text x="%.1f" y="%.1f">%s</text>' % (x, y + 1, color, INK, x + 17, y + 7.8, text))
 
-    # Step 2: the map
+    # Step 2: the colour bands and the contour lines. A band covers the higher
+    # ones too, which are drawn over it
     if voltage_map is not None:
-        for color, shape in zip(band_colors(bands), _band_paths(voltage_map, bands, scale, px, py)):
-            if shape:
-                out.append('<path d="%s" fill="%s"/>' % (shape, color))
+        place = 'translate(%.3f %.3f) scale(%.6f %.6f)' % (px(0), py(0), scale/1000, -scale/1000)
+        for band, color in zip(bands, colors):
+            if band['path']:
+                out.append('<path transform="%s" d="%s" fill="%s" fill-rule="evenodd"/>' % (place, band['path'], color))
+        for line in voltage_map['lines']:
+            # The width is in millimetres of the plan
+            out.append('<path transform="%s" d="%s" fill="none" stroke="%s" stroke-opacity="0.55" stroke-width="%.2f"/>'
+                       % (place, line['path'], INK, 0.5*1000/scale))
 
     # Step 3: grid with the coordinates in metres
     step = _tick_step(max(x1 - x0, y1 - y0), 10)
     lines, texts = [], []
     for value in np.arange(math.ceil(x0/step - 1e-9), math.floor(x1/step + 1e-9) + 1)*step:
-        lines.append('M%.2f 0V%.2f' % (px(value), height))
-        texts.append('<text x="%.2f" y="%.2f" text-anchor="middle">%s</text>' % (px(value), height + 10, _number(value)))
+        lines.append('M%.2f %.2fV%.2f' % (px(value), top, top + height))
+        texts.append('<text x="%.2f" y="%.2f" text-anchor="middle">%s</text>'
+                     % (px(value), top + height + 10, _number(value)))
     for value in np.arange(math.ceil(y0/step - 1e-9), math.floor(y1/step + 1e-9) + 1)*step:
         lines.append('M%.2f %.2fH%.2f' % (AXIS, py(value), AXIS + width))
-        texts.append('<text x="%.2f" y="%.2f" text-anchor="end">%s</text>' % (AXIS - 3, py(value) + 2.5, _number(value)))
-    out.append('<path d="%s" stroke="%s" stroke-width="0.4" fill="none"/>' % (''.join(lines), GRID))
-    out.append('<rect x="%.2f" y="0.3" width="%.2f" height="%.2f" fill="none" stroke="%s" stroke-width="0.6"/>'
-               % (AXIS, width, height - 0.6, INK))
+        # The name of the axis is at the top
+        if py(value) - top > 14:
+            texts.append('<text x="%.2f" y="%.2f" text-anchor="end">%s</text>'
+                         % (AXIS - 3, py(value) + 2.5, _number(value)))
+    out.append('<path d="%s" stroke="%s" stroke-width="0.4" stroke-opacity="%s" fill="none"/>'
+               % (''.join(lines), GRID, 0.5 if voltage_map is not None else 1))
+    out.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="none" stroke="%s" stroke-width="0.6"/>'
+               % (AXIS, top + 0.3, width, height - 0.6, INK))
     out += texts
-    out.append('<text x="%.2f" y="%.2f" text-anchor="end">X (m)</text><text x="0" y="8">Y (m)</text>'
-               % (AXIS + width, height + 20))
+    out.append('<text x="%.2f" y="%.2f" text-anchor="end">X (m)</text><text x="0" y="%.2f">Y (m)</text>'
+               % (AXIS + width, top + height + 20, top + 8))
 
-    # Step 4: outlines and electrodes. Over a map they are in one colour, as
-    # the colours of the networks would mix with those of the map
-    def color(uid):
-        return INK if voltage_map is not None else network_color(layout, uid)
-
-    labels = []
-    dashes = {'fence': ' stroke-dasharray="7 2 1.5 2"', 'area': ' stroke-dasharray="3.5 2.5"'}
+    # Step 4: outlines, each kind with its own hatching. The frame of the
+    # symbol has the colour of the earth network the metal is connected to
+    marks = []
     for item in layout['outlines']:
-        shape = path(item['points'], close=item['kind'] != 'fence')
-        stroke = color(item['network']) if item['network'] else INK if voltage_map is not None else OTHER_COLOR
-        out.append('<path d="%s" fill="none" stroke="%s" stroke-width="0.9"%s/>'
-                   % (shape, stroke, dashes.get(item['kind'], '')))
-        labels.append((min(x for x, _y in item['points']), max(y for _x, y in item['points']), 3, 9,
-                       item['name'] or OUTLINE_KINDS[item['kind']], False))
-    seen = set()
+        kind = item['kind']
+        points = [(px(x), py(y)) for x, y in item['points']]
+        color = CHECKED if kind == 'area' else METAL
+        if styles.HATCHES[kind]:
+            out.append('<path d="%s" stroke="%s" stroke-width="0.4" stroke-opacity="0.7" fill="none"/>'
+                       % (_hatching(points, styles.HATCHES[kind]), color))
+        out.append('<path d="%s" fill="none" stroke="%s" stroke-width="1"%s/>'
+                   % (path(item['points'], close=kind != 'fence'), color,
+                      ' stroke-dasharray="4 2.5"' if kind == 'area' else ''))
+        if kind == 'fence':
+            out.append('<path d="%s" fill="none" stroke="%s" stroke-width="0.8"/>' % (_crosses(points), color))
+            corner = points[0][0] - BADGE/2, points[0][1] - BADGE/2
+        else:
+            corner = min(x for x, _y in points) + 2.5, min(y for _x, y in points) + 2.5
+        marks.append(_symbol(*corner, kind, network_color(layout, item['network']) if item['network'] else color))
+        if item['name']:
+            marks.append(_badge(corner[0] + BADGE + 1, corner[1] + BADGE, item['name'],
+                                network_color(layout, item['network']) if item['network'] else color))
+
+    # Step 5: electrodes: conductors first, then plates and rods over them.
+    # Over a map they are in one colour, as the colours of the networks would
+    # mix with those of the map
+    points_over, seen = [], set()
     for item in layout['electrodes']:
+        color = INK if voltage_map is not None else network_color(layout, item['network'])
         shape = geometry.display(item)
         points = [p[k:k + 2] for p in shape['lines'] for k in (0, 3)] + [p[:2] for plate in shape['plates'] for p in plate]
-        rods = [p for p in shape['lines'] if p[:2] == p[3:5]]
-        lines = [p for p in shape['lines'] if p[:2] != p[3:5]]
-        d = ''.join(path([p[:2], p[3:5]]) for p in lines) + ''.join(
-            path([p[:2] for p in plate], close=True) for plate in shape['plates'])
+        d = ''.join(path([p[:2], p[3:5]]) for p in shape['lines'] if p[:2] != p[3:5])
         if d:
-            out.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.5" stroke-linejoin="round"/>'
-                       % (d, color(item['network'])))
-        for rod in rods:
-            out.append('<circle cx="%.2f" cy="%.2f" r="2.6" fill="%s" stroke="#ffffff" stroke-width="0.7"/>'
-                       % (px(rod[0]), py(rod[1]), color(item['network'])))
+            out.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.5" stroke-linejoin="round"/>' % (d, color))
+        for rod in shape['lines']:
+            if rod[:2] == rod[3:5]:
+                points_over.append('<circle cx="%.2f" cy="%.2f" r="2.6" fill="%s" stroke="#ffffff" stroke-width="0.7"/>'
+                                   % (px(rod[0]), py(rod[1]), color))
+        for plate in shape['plates']:
+            # Seen from above a vertical plate is only a line: a square marks it
+            points_over.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.5"/>'
+                               % (path([p[:2] for p in plate], close=True), color))
+            x, y = px(sum(p[0] for p in plate)/4), py(sum(p[1] for p in plate)/4)
+            points_over.append('<rect x="%.2f" y="%.2f" width="6.4" height="6.4" fill="#ffffff" stroke="%s" '
+                               'stroke-width="1.2" transform="rotate(%g %.2f %.2f)"/>'
+                               % (x - 3.2, y - 3.2, color, -(item['values'].get('angle') or 0), x, y))
         # Each network is named once, at its first electrode
         first = item['network'] not in seen
         seen.add(item['network'])
         text = ' · '.join(filter(None, (names.get(item['network'], '') if first else '', item['values']['name'])))
         if text:
-            labels.append((min(p[0] for p in points), max(p[1] for p in points), 3, -4, text, first))
+            x = min(px(min(p[0] for p in points)), AXIS + width - _text_width(text, first) - 8)
+            marks.append(_badge(max(x, AXIS + 1), max(py(max(p[1] for p in points)) - 4, top + SIZE + 5), text,
+                                network_color(layout, item['network']), first))
+    out += points_over + marks
 
-    # Step 5: the highest value of the map
+    # Step 6: the highest value of the map
     if voltage_map is not None and voltage_map['at']:
         x, y = px(voltage_map['at'][0]), py(voltage_map['at'][1])
-        out.append('<path d="M%.2f %.2fh10M%.2f %.2fv10" stroke="#ffffff" stroke-width="2.6"/>'
-                   '<path d="M%.2f %.2fh10M%.2f %.2fv10" stroke="%s" stroke-width="1.2"/>'
+        text = '%.0f V' % voltage_map['max']
+        out.append('<path d="M%.2f %.2fh10M%.2f %.2fv10" stroke="#ffffff" stroke-width="2.8"/>'
+                   '<path d="M%.2f %.2fh10M%.2f %.2fv10" stroke="%s" stroke-width="1.3"/>'
                    % (x - 5, y, x, y - 5, x - 5, y, x, y - 5, INK))
-        labels.append((*voltage_map['at'], 6, -5, 'Highest %.0f V' % voltage_map['max'], True))
-    for x, y, dx, dy, text, strong in labels:
-        out.append('<text x="%.2f" y="%.2f" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" '
-                   'paint-order="stroke"%s>%s</text>' % (px(x) + dx, py(y) + dy, ' font-weight="bold"' if strong else '',
-                                                         escape(text)))
+        out.append(_badge(min(x + 5, AXIS + width - _text_width(text, True) - 8), max(y - 4, top + SIZE + 5), text, INK,
+                          True))
     out.append('</svg>')
     return ''.join(out)
-
-
-def legend_svg(bands):
-    """SVG text of the legend of a map, in one row"""
-    out, x = [], 0.0
-    for (low, high, over), color in zip(bands, band_colors(bands)):
-        text = 'above the limit, %.0f V' % low if over else '%s – %s V' % (_number(low), _number(high))
-        out.append('<rect x="%.1f" y="1" width="14" height="8" fill="%s" stroke="%s" stroke-width="0.4"/>'
-                   '<text x="%.1f" y="8">%s</text>' % (x, color, INK, x + 17, text))
-        x += 26 + 4.2*len(text)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%.1fpt" height="11pt" viewBox="0 0 %.1f 11" '
-            'font-family="sans-serif" font-size="7.5" fill="%s">%s</svg>' % (x, x, INK, ''.join(out)))
 
 
 def data_url(svg):

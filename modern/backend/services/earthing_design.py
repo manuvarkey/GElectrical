@@ -16,7 +16,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from gelectrical.design.earthing import geometry, layout as layouts, solver
+from gelectrical.design.earthing import geometry, layout as layouts, solver, styles
 from gelectrical.design.registry import readable
 from gelectrical.model.earthnetworks import BASIS_ENTERED, add_network as new_earth_network
 
@@ -104,6 +104,17 @@ def _fault_state(session, layout):
     return dict(layout['fault'], current=current)
 
 
+def _warnings(layout):
+    """``[{'text', 'uids'}]``: what the user should look at in the layout"""
+    copies = layouts.duplicates(layout)
+    if not copies:
+        return []
+    one = len(copies) == 1
+    return [{'text': '%s exactly on another one of the same type. The calculation counts them once, so %s no effect.'
+                     % ('One electrode lies' if one else '%d electrodes lie' % len(copies),
+                        'it has' if one else 'they have'), 'uids': copies}]
+
+
 def _describe(session, project, layout):
     """Layout with its fields, shapes, networks and results for the desktop"""
     current = layouts.is_current(project, layout)
@@ -116,12 +127,16 @@ def _describe(session, project, layout):
                          'basis': record.get('basis'),
                          'electrodes': sum(1 for item in layout['electrodes'] if item['network'] == uid),
                          'solved': solved})
+    names = {item['uid']: item['name'] for item in networks}
     result = None
     if solution:
-        result = dict(solution, current=current,
+        # The shares of the electrodes are only for the results below
+        result = dict({k: v for k, v in solution.items() if k != 'electrodes'}, current=current,
                       voltages=solver.network_voltages(layout, layout['currents']) if layout['currents'] else None,
                       check_limit=solver.CHECK_LIMIT,
-                      check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT)
+                      check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
+                      network_results=solver.network_results(layout, names),
+                      electrode_results=solver.electrode_results(layout, names) if current else {})
     with _checked():
         limits = solver.limits(project, layout)
     return {'uid': layout['uid'], 'name': layout['values']['name'], 'values': layout['values'],
@@ -129,7 +144,7 @@ def _describe(session, project, layout):
             'rho': layouts.soil_resistivity(project, layout), 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
-            'extent': geometry.extent(layout), 'result': result, 'limits': limits}
+            'extent': geometry.extent(layout), 'result': result, 'limits': limits, 'warnings': _warnings(layout)}
 
 
 @query('earthing_design.types')
@@ -142,7 +157,8 @@ def types(ctx):
                         'field_schema': dto.fields_schema(layouts.fields_of(
                             kind.values, {item.code: item.default for item in kind.values}))}
                        for code, kind in layouts.ELECTRODE_TYPES.items()],
-        'outlines': [{'kind': code, 'name': name} for code, name in layouts.OUTLINE_KINDS.items()],
+        'outlines': [{'kind': code, 'name': name, 'symbol': styles.SYMBOLS[code], 'hatch': styles.HATCHES[code]}
+                     for code, name in layouts.OUTLINE_KINDS.items()],
         'maps': [{'kind': code, 'name': name} for code, name in solver.MAPS.items()]})
 
 
@@ -178,7 +194,8 @@ def faults(ctx, layout):
         voltages = solver.network_voltages(item, currents) if item['solution'] else None
         rows.append({'node': fault['node'], 'name': fault['name'], 'u_kv': fault['u_kv'], 'i_k1_ka': fault['i_k1_ka'],
                      'currents': layouts.shown_currents(currents), 'voltages': voltages})
-    rows.sort(key=lambda row: (-max((row['voltages'] or row['currents']).values(), default=0.0), row['name']))
+    rows.sort(key=lambda row: (-max((abs(v) for v in (row['voltages'] or row['currents']).values()), default=0.0),
+                              row['name']))
     state = ctx.session.analysis
     return json_safe({'faults': rows, 'stale': bool(rows) and state.revision != ctx.session.revision})
 
@@ -461,7 +478,8 @@ def solve(ctx, layout):
 def voltage_map(ctx, layout, kind, currents=None, network=None):
     """Surface potential, touch or step voltage over the plan (job), for ``currents`` ``{network uid: A}`` or those of
     the layout. The result has ``values`` as Base64 of little-endian float32 rows from y0 upwards, NaN where there is
-    no value"""
+    no value; ``bands`` and ``lines`` with SVG paths (mm, y upwards), where the path of a band covers the higher bands
+    too; and ``outlines``, the highest touch voltage ``{outline uid: {value, at}}``"""
     session, project = ctx.session, ctx.project
     item = copy.deepcopy(_layout(project, layout))
     if kind not in solver.MAPS:
@@ -470,7 +488,6 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
         raise validation('Run the earthing calculation first: the layout has no result, or it has changed since')
     with _checked():
         used = item['currents'] if currents is None else layouts.check_currents(item, currents)
-        limits = solver.limits(project, item)
     if not any(layouts.phasors(used).values()):
         raise validation('Enter the earth current of at least one earth network', field='currents')
     frozen = _Frozen(project)
@@ -480,18 +497,16 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
         job.report(0, 'Calculating...', kind)
         model = solved or _solve(frozen, item, job, 0.7)
         with _checked():
-            result = solver.voltage_map(item, model, used, kind, network,
+            result = solver.voltage_map(frozen, item, model, used, kind, network,
                                         lambda part: job.report(0.7 + 0.3*part, 'Calculating...', kind))
         values = result.pop('values')
-        limit = limits.get(kind)
+        limit = result['limit']
         result['within_limit'] = None if limit is None or result['max'] is None else bool(result['max'] <= limit)
         result['min'] = None if result['max'] is None else float(np.nanmin(values))
-        result['bands'] = [{'from': a, 'to': b, 'over': over} for a, b, over in
-                           solver.map_bands(result['max'], limit)] if result['max'] is not None else []
         result['values'] = base64.b64encode(values.astype('<f4').tobytes()).decode('ascii')
         return model, dict(result, layout=layout, kind=kind, name=solver.MAPS[kind],
                            currents=layouts.shown_currents(used),
-                           hash=item['solution']['hash'], limit=limit, standard=item['values']['limit'])
+                           hash=item['solution']['hash'], standard=item['values']['limit'])
 
     def finish(session, job, outcome):
         model, result = outcome

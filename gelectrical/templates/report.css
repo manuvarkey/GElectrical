@@ -497,6 +497,15 @@ section.graph {
   margin-bottom: 0.4cm;
 }
 
+/* Never wider than the text, and not directly below a table */
+section.graph img {
+  max-width: 100%;
+}
+
+table + section.graph {
+  margin-top: 0.4cm;
+}
+
 .flex-parent {
   display: flex;
   align-items: flex-start;
