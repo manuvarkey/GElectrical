@@ -241,7 +241,8 @@ In priority order:
   layouts with electrodes and outlines, resistance matrix, currents of a fault,
   touch and step voltages, 3D view, report section, MCP tools. See
   [earthing design module](architecture/earthing-design.md).
-- **Open:** coupling between earth networks in the network analysis (own ADR, owner
+- **Open:** coupling between earth networks in the network analysis
+  ([ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md), proposed, needs owner
   approval), two-layer soil, voltage drop along conductors, upstreaming the
   changes of the local copy of the library, a try in the packaged application.
 
