@@ -4465,7 +4465,8 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
 
 - **Library** (`gelectrical/vendor/earthing/`): validation suite 217 passed, 14
   informational. Changes and their evidence are listed in its README.
-- **Engine tests:** 1188 passed, 24 xfailed.
+- **Engine tests:** 1188 passed, 24 xfailed. **Services and MCP:** 328 passed, 2 skipped.
+  **Frontend:** `npm run check` and the Storybook build pass.
 - **Baseline:** 64 passed, 3 failed (`cov_advanced`, `cov_earth_topology`,
   `cov_earthing`). The only differences are the notices "Reduced to ... %" of
   report drawings, by 1 % or added. The same three fail in this container on the
@@ -4478,7 +4479,7 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   600 A and 30 A): 2.708 and 13.690 Ohm, transfer 0.834 Ohm, highest touch voltage 889 V.
   The same values in the source tree and in the frozen backend, on the screen and in the
   report. Report section, plan and 3D view looked at.
-- **Browser workflows** (Chromium): both new ones pass. Of the other 38, `labels.spec.ts`
+- **Browser workflows** (Chromium): both new ones pass. Of the other 39, `labels.spec.ts`
   fails for its two projects here, with the same labels and sizes on `af8d393c` (fonts
   of the container).
 - **Frozen backend** (Linux): builds; solve, map and report run in it. The smoke test
