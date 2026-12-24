@@ -4827,4 +4827,23 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   345 passed, 2 skipped; `npm run check` passes; browser workflows 43 passed, the same 2 of
   `labels.spec.ts` failed.
 
+- **Owner's review: views, results and report** (after the merge). Calculated values of
+  the layouts and of the network analysis did not move; the highest voltages of the owner's test
+  project are the same before and after (2344, 4561 and 854 V).
+  - Contours: the area of each band agrees with a count of the map points above its value,
+    each line runs between the points around it, and the bands of the touch voltage have an
+    edge at the limit (service tests).
+  - Currents: those of the electrodes add up to the current of their network, also after saving
+    and opening. Negative currents keep their sign.
+  - Browser workflow: closed fence, results panel, results of an outline, an electrode and a
+    network, steps, contour lines, 3D view from below, and the question whether to run the
+    analysis, after which the fault gives its new currents.
+  - Plan and 3D view looked at in both themes and the report as PDF, with the owner's project.
+- **Soil coupling (ADR 0081, proposed, not built):** the before and after values come from a
+  prototype outside the repository.
+  All suites: engine 1266 passed, 24 xfailed; baseline 75 passed; services and MCP
+  349 passed, 2 skipped; `npm run check` parts and the Storybook build pass; browser workflows 43
+  passed, the same 2 of `labels.spec.ts` failed (fonts of the container). The frozen
+  backend builds, passes the smoke test and draws the three maps of the test project.
+
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK.
