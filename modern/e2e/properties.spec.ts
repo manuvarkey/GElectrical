@@ -281,10 +281,28 @@ test("combined coordination view: protection path, checks, voltage, edit (ADR 00
   await runAnalysis(page, { exportFolder: false });
   await ribbon(page, "Analysis", "coordination");
   // Every group is open; the path has a transformer that is not protected
-  const protection = checks.getByRole("button", { name: /Q1 → T1.*T-02/ });
+  const protection = checks.getByRole("button", { name: /Q1 → T1.*protected/i });
   await expect(protection).toContainText("Not protected");
+  // A cleared selection leaves the curves as they were, each still above its own edge
+  const curves = () =>
+    dialog
+      .getByTestId("coordination-plot")
+      .locator(".eui-chart svg path[stroke-linejoin=round]")
+      .evaluateAll((all) =>
+        all.map((path) =>
+          ["stroke", "stroke-opacity", "stroke-width"].map((name) => path.getAttribute(name)).join(" "),
+        ),
+      );
+  const unselected = await curves();
+  expect(unselected.length).toBeGreaterThan(4);
+  await protection.click();
+  await expect.poll(curves).not.toEqual(unselected);
+  await protection.click();
+  await expect.poll(curves).toEqual(unselected);
   await protection.click();
   await expect(protection).toHaveAttribute("aria-pressed", "true");
+  // The rules that do not pass are in the tooltip
+  await expect(protection).toHaveAttribute("data-tooltip", /T-02/);
   await expect(dialog.locator(".eui-stacked__status")).toContainText("Q1 → T1");
   await expect(dialog.getByTestId("coordination-plot")).toContainText("Ik max = 20.1 kA");
   await checks.getByRole("button", { name: /Q1 → A1-Q1/ }).click();

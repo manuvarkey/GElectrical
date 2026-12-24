@@ -217,11 +217,12 @@
                   type="button"
                   class="eui-plain-button coordination__check"
                   :aria-pressed="selectedCheck === checkId(check)"
+                  :data-tooltip="checkReasons(check).join('\n\n') || undefined"
+                  :data-tooltip-heading="checkName(check, study?.refs ?? {})"
                   @click="selectedCheck = selectedCheck === checkId(check) ? null : checkId(check)"
                 >
                   <span class="coordination__check-name">{{ checkName(check, study?.refs ?? {}) }}</span>
                   <span class="coordination__verdict" :data-status="check.status">{{ checkVerdict(check) }}</span>
-                  <span v-for="line in checkReasons(check)" :key="line" class="coordination__reason">{{ line }}</span>
                 </button>
               </template>
             </div>
@@ -702,11 +703,6 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 .coordination__verdict[data-status="failed"],
 .coordination__verdict[data-status="program_error"] {
   color: var(--eui-danger);
-}
-.coordination__reason {
-  flex-basis: 100%;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
 }
 .coordination__curves-button {
   color: var(--eui-accent);

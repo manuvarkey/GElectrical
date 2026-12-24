@@ -81,7 +81,9 @@ export const stacked: EuiStackedLogData = {
         },
       ],
       markers: [],
-      levels: [{ id: "k2", group: "cable", label: "k²S² W2", value: 1.27e5, from: 43, to: 6000, fill: true }],
+      levels: [
+        { id: "k2", group: "cable", label: "k²S² W2", badge: "k²S² W2", value: 1.27e5, from: 43, to: 6000, fill: true },
+      ],
     },
     {
       id: "peak",
@@ -99,7 +101,9 @@ export const stacked: EuiStackedLogData = {
         },
       ],
       markers: [],
-      levels: [{ id: "ii", group: "upper", label: "Trip peak Q1", value: 2800, from: 2000, to: 6000 }],
+      levels: [
+        { id: "ii", group: "upper", label: "Trip peak Q1", badge: "√2·Ii Q1", value: 2800, from: 2000, to: 6000 },
+      ],
     },
   ],
   markers: [

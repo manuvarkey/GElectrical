@@ -186,7 +186,14 @@ function regions(panel: EuiLogLogPanel, ctx: MarkContext): object[] {
   ];
 }
 
-function band(item: EuiBand, ctx: MarkContext): object {
+/**
+ * Drawing order inside one level. An update puts new series after the old ones,
+ * so an edge that comes back would cover its own curve if the order were left
+ * to the list.
+ */
+const STEP = 0.001;
+
+function band(item: EuiBand, index: number, ctx: MarkContext): object {
   const colour = ctx.colour(item);
   const selected = item.id === ctx.selected;
   const strength = strengthOf(ctx, item);
@@ -205,7 +212,7 @@ function band(item: EuiBand, ctx: MarkContext): object {
     name: ctx.name(item),
     coordinateSystem: "cartesian2d",
     clip: true,
-    z: selected ? 4 : strength === 1 ? 3 : 2,
+    z: (selected ? 4 : strength === 1 ? 3 : 2) + index * STEP,
     data: points.slice(0, 1),
     itemStyle: { color: colour },
     renderItem: polygons([
@@ -215,7 +222,7 @@ function band(item: EuiBand, ctx: MarkContext): object {
   };
 }
 
-function curve(item: EuiCurveSeries, panel: EuiLogLogPanel, ctx: MarkContext): object[] {
+function curve(item: EuiCurveSeries, index: number, panel: EuiLogLogPanel, ctx: MarkContext): object[] {
   const { theme } = ctx;
   const reference = item.role === "reference";
   const colour = ctx.colour(item);
@@ -224,7 +231,8 @@ function curve(item: EuiCurveSeries, panel: EuiLogLogPanel, ctx: MarkContext): o
   const points = logPoints(item.points);
   const [normal, faded] = item.fadeFrom ? splitCurve(points, lg(item.fadeFrom)) : [points, []];
   const width = selected ? 3.5 : reference ? 1.25 : 2.25;
-  const base = { ...ctx.axes, type: "line", clip: true, z: selected ? 6 : strength === 1 ? 5 : 2 };
+  const z = (selected ? 6 : strength === 1 ? 5 : 2) + index * STEP;
+  const base = { ...ctx.axes, type: "line", clip: true, z };
   const out: object[] = [];
   // Step 1: the area on one side of the curve
   if (item.fill) {
@@ -249,6 +257,7 @@ function curve(item: EuiCurveSeries, panel: EuiLogLogPanel, ctx: MarkContext): o
     out.push({
       ...base,
       id: idOf(ctx, `${item.id}/edge`),
+      z: z - STEP / 2,
       data: normal,
       silent: true,
       symbol: "none",
@@ -277,7 +286,7 @@ function curve(item: EuiCurveSeries, panel: EuiLogLogPanel, ctx: MarkContext): o
   return out;
 }
 
-/** Limit over a part of the x axis. Its name is drawn by `levelNames`. */
+/** Limit over a part of the x axis. Its name is a badge on the y axis (`badges`). */
 function level(item: EuiLevelLine, ctx: MarkContext): object {
   const strength = strengthOf(ctx, item);
   const colour = ctx.colour(item);
@@ -312,62 +321,6 @@ function level(item: EuiLevelLine, ctx: MarkContext): object {
       return { type: "group", children };
     }) as CustomSeriesRenderItem,
   };
-}
-
-/**
- * Names of the level lines, at the right end of each. Names that would overlap
- * move left along their line; those that find no room, and those of dimmed
- * lines, are left out (the read-out has them all).
- */
-function levelNames(items: EuiLevelLine[], ctx: MarkContext): object[] {
-  const shown = items.filter((item) => strengthOf(ctx, item) === 1);
-  if (!shown.length) return [];
-  const { theme } = ctx;
-  return [
-    {
-      ...ctx.axes,
-      type: "custom",
-      id: idOf(ctx, "__eui_level_names"),
-      silent: true,
-      clip: true,
-      z: 7,
-      data: [[lg(ctx.x[0]), 0]],
-      renderItem: ((params, api) => {
-        const area = params.coordSys as unknown as { x: number; y: number; width: number };
-        const height = theme.fontSize + 2;
-        const placed: { left: number; right: number; top: number }[] = [];
-        const children: object[] = [];
-        for (const item of shown) {
-          const [x0, y0] = api.coord([lg(item.from), lg(item.value)]) as [number, number];
-          const x1 = api.coord([lg(item.to), lg(item.value)])[0]!;
-          // Under the line where there is no room above it
-          const top = y0 - height - 2 > area.y ? y0 - height - 2 : y0 + 3;
-          const width = item.label.length * theme.fontSize * 0.62;
-          let right = Math.min(x1, area.x + area.width) - 4;
-          const blocker = () =>
-            placed.find((p) => Math.abs(p.top - top) < height && p.left < right + 8 && p.right > right - width - 8);
-          for (let other = blocker(); other; other = blocker()) right = other.left - 9;
-          // A name may be longer than its line, but one that has moved must stay on it
-          const moved = right < Math.min(x1, area.x + area.width) - 4;
-          if (right - width < (moved ? Math.max(x0, area.x) : area.x)) continue;
-          placed.push({ left: right - width, right, top });
-          children.push({
-            type: "text",
-            style: {
-              text: item.label,
-              x: right,
-              y: top,
-              align: "right",
-              verticalAlign: "top",
-              fill: theme.text,
-              font: chartFont(theme),
-            },
-          });
-        }
-        return { type: "group", children };
-      }) as CustomSeriesRenderItem,
-    },
-  ];
 }
 
 /** Marker lines are thin and translucent, below the curves; the label shows under the pointer. */
@@ -433,18 +386,57 @@ export function placeBadges(centres: number[], sizes: number[], low: number, hig
   return out;
 }
 
-/** Badges of the marker lines on the axis they belong to: under the x axis, left of the y axis. */
-export function badges(markers: EuiMarker[], ctx: MarkContext, id = "__eui_badges"): object[] {
-  const items = markers.filter((item) => item.badge && item.value > 0 && isShown(ctx)(item));
+/** Width of a badge in pixels (estimated: the option is built without a canvas). */
+export function badgeWidth(text: string, theme: EuiChartTheme): number {
+  return Math.ceil(text.length * theme.fontSize * 0.62) + 8;
+}
+
+/** Left margin with room for the badges of the y axis next to its name. */
+export function badgeMargin(panels: EuiLogLogPanel[], theme: EuiChartTheme, smallest: number): number {
+  const texts = panels.flatMap((panel) =>
+    [...panel.markers.filter((item) => item.axis === "y"), ...(panel.levels ?? [])].map((item) => item.badge ?? ""),
+  );
+  const widest = Math.max(0, ...texts.map((text) => (text ? badgeWidth(text, theme) : 0)));
+  return Math.max(smallest, widest ? widest + theme.fontSize + 16 : 0);
+}
+
+interface Badge {
+  axis: "x" | "y";
+  value: number;
+  text: string;
+  colour: string;
+  /** Start of a line that does not reach its axis: a faint line joins them. */
+  from?: number;
+}
+
+/**
+ * Badges of the marker and level lines on the axis they belong to: under the
+ * x axis, left of the y axis. Those of dimmed lines are left out.
+ */
+export function badges(panel: Pick<EuiLogLogPanel, "markers" | "levels">, ctx: MarkContext): object[] {
+  const shown = isShown(ctx);
+  const items: Badge[] = [
+    ...panel.markers
+      .filter((item) => item.badge && item.value > 0 && shown(item))
+      .map(({ axis, value, badge, role }) => ({ axis, value, text: badge!, colour: ctx.theme.roles[role] })),
+    ...(panel.levels ?? [])
+      .filter((item) => item.badge && item.value > 0 && shown(item) && strengthOf(ctx, item) === 1)
+      .map((item) => ({
+        axis: "y" as const,
+        value: item.value,
+        text: item.badge!,
+        colour: ctx.colour(item),
+        from: item.from,
+      })),
+  ];
   if (!items.length) return [];
   const { theme } = ctx;
   const height = theme.fontSize + 6;
-  const widthOf = (text: string) => Math.ceil(text.length * theme.fontSize * 0.62) + 8;
   return [
     {
       ...ctx.axes,
       type: "custom",
-      id: idOf(ctx, id),
+      id: idOf(ctx, "__eui_badges"),
       silent: true,
       clip: false,
       z: 7,
@@ -455,32 +447,42 @@ export function badges(markers: EuiMarker[], ctx: MarkContext, id = "__eui_badge
         const children: object[] = [];
         for (const axis of ["x", "y"] as const) {
           // Only the lines inside the zoomed window have a badge
-          const shown = items
+          const inside = items
             .filter((item) => item.axis === axis)
             .map((item) => ({ item, at: api.coord([lg(item.value), lg(item.value)])[axis === "x" ? 0 : 1]! }))
             .filter(({ at }) =>
               axis === "x" ? at >= area.x - 1 && at <= right + 1 : at >= area.y - 1 && at <= bottom + 1,
             );
-          const sizes = shown.map(({ item }) => (axis === "x" ? widthOf(item.badge!) : height));
+          const sizes = inside.map(({ item }) => (axis === "x" ? badgeWidth(item.text, theme) : height));
           const starts =
             axis === "x"
               ? placeBadges(
-                  shown.map(({ at }) => at),
+                  inside.map(({ at }) => at),
                   sizes,
                   0,
                   api.getWidth(),
                 )
               : placeBadges(
-                  shown.map(({ at }) => at),
+                  inside.map(({ at }) => at),
                   sizes,
-                  0,
+                  // Not into the plot area above
+                  area.y - height / 2,
                   bottom,
                 );
-          shown.forEach(({ item, at }, index) => {
+          inside.forEach(({ item, at }, index) => {
             const start = starts[index];
             if (start === null || start === undefined) return;
-            const width = widthOf(item.badge!);
-            const colour = theme.roles[item.role];
+            const width = badgeWidth(item.text, theme);
+            const { colour } = item;
+            if (item.from !== undefined) {
+              const start = Math.min(right, api.coord([lg(item.from), 0])[0]!);
+              if (start > area.x)
+                children.push({
+                  type: "line",
+                  shape: { x1: area.x, y1: at, x2: start, y2: at },
+                  style: { stroke: withAlpha(colour, 0.35), lineWidth: 1 },
+                });
+            }
             const [x, y] = axis === "x" ? [start, bottom + 5] : [area.x - 5 - width, start];
             children.push(
               // From the line to its badge, which may have moved aside
@@ -500,7 +502,7 @@ export function badges(markers: EuiMarker[], ctx: MarkContext, id = "__eui_badge
               {
                 type: "text",
                 style: {
-                  text: item.badge!,
+                  text: item.text,
                   x: x + width / 2,
                   y: y + height / 2,
                   align: "center",
@@ -532,10 +534,9 @@ export function panelSeries(panel: EuiLogLogPanel, ctx: MarkContext): object[] {
   return [
     ...(ctx.minorGrid ? [minorGrid(panel, ctx)] : []),
     ...regions(panel, ctx),
-    ...panel.bands.map((item) => (shown(item) ? band(item, ctx) : placeholder(item))),
-    ...panel.series.flatMap((item) => (shown(item) ? curve(item, panel, ctx) : [placeholder(item)])),
+    ...panel.bands.map((item, index) => (shown(item) ? band(item, index, ctx) : placeholder(item))),
+    ...panel.series.flatMap((item, index) => (shown(item) ? curve(item, index, panel, ctx) : [placeholder(item)])),
     ...(panel.levels ?? []).map((item) => (shown(item) ? level(item, ctx) : placeholder(item))),
-    ...levelNames((panel.levels ?? []).filter(shown), ctx),
     ...panel.markers.map((item) =>
       shown(item) ? marker(item, ctx) : { ...placeholder(item), color: ctx.theme.roles[item.role] },
     ),

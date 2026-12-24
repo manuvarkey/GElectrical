@@ -4637,3 +4637,17 @@ Checks:
 - Looked at in the browser in the light theme; the dark theme only in the story.
 
 Not run: `cargo check`, sidecar, the packaged Windows app.
+
+## 2026-12-24 — Combined coordination view, corrections (ADR 0075 D11)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or curve moved.
+
+- After a selection was cleared, some curves stayed pale: their light background edge was
+  drawn over them, because an update of the chart puts returning series last. Each curve now
+  has a drawing order of its own. The new e2e check fails without the correction.
+- The names of limits are badges on the left axis. The reason of a verdict is in the tooltip
+  of its check.
+
+Checks: `npm run check` passed (EngineeringUI 302, app 54 tests); `npm run build-storybook`
+passed; `npm run e2e`: 39 passed, 2 failed (`labels.spec.ts`, which failed here before too).
+Python tests not run, as no Python changed.

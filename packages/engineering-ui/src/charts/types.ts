@@ -53,14 +53,16 @@ export interface EuiMarker {
   badge?: string;
 }
 
-/** Horizontal limit drawn only from `from` to `to`, with its label on the line. */
+/** Horizontal limit drawn only from `from` to `to`. */
 export interface EuiLevelLine extends EuiGrouped {
   id: string;
   label: string;
   value: number;
   from: number;
   to: number;
-  /** Tints the area above the line. */
+  /** Short name on the y axis; the read-out has the label and the value. */
+  badge?: string;
+  /** Marks the area above the line. */
   fill?: boolean;
 }
 

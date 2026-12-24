@@ -15,7 +15,7 @@ import {
   type EuiStackedLogData,
   type EuiStackedPanel,
 } from "@kavilgroup/engineering-ui/charts";
-import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, modelPoints } from "./charts";
+import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, limitSymbol, modelPoints } from "./charts";
 import type {
   Coordination,
   CoordinationGraph,
@@ -332,8 +332,8 @@ function levelLine(
   if (!used.length || label.includes("k²S² PE")) return null;
   return {
     id,
-    // "k²S² phase W1 = 6.63 × 10⁷ A²s": the read-out has the value
-    label: label.split(" = ")[0]!.replace(" phase", ""),
+    label: label.split(" = ")[0]!,
+    badge: limitSymbol(label),
     group: uid ?? undefined,
     value,
     from: Math.min(...used.map((level) => level.i_lo * scale(level.vn_kv))),

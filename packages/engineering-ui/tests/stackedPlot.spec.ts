@@ -65,6 +65,14 @@ describe("stacked log-log plot", () => {
     expect(opacity(["upper"])).toBeLessThan(0.5);
   });
 
+  it("draws each curve above its own edge and below the next one, whatever the order of the series", () => {
+    const series = build().series as unknown as { id: string; z: number }[];
+    const z = (id: string) => series.find((item) => item.id === id)!.z;
+    expect(z("time/w2/edge")).toBeLessThan(z("time/w2"));
+    expect(z("time/w2")).toBeLessThan(z("time/m1/edge"));
+    expect(z("time/m1/edge")).toBeLessThan(z("time/m1"));
+  });
+
   it("leaves out the rows' grid without rows", () => {
     const option = build({}, { ...stacked, rows: [] });
     expect(option.grid).toHaveLength(3);

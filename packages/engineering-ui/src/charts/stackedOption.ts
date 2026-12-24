@@ -7,7 +7,7 @@
 import type { CustomSeriesRenderItem } from "echarts/types/dist/option";
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
-import { badges, chartFont, hatching, panelSeries, type MarkContext } from "./logLogMarks";
+import { badgeMargin, badges, chartFont, hatching, panelSeries, type MarkContext } from "./logLogMarks";
 import { decadeSpan, lg, logAxis, logPoints, logValueText } from "./logScale";
 import { chartTitle, INSIDE, insideLegend, legendState, pickerLabel } from "./optionParts";
 import { rangeAt, readoutHeader, readoutLine, valueAt } from "./pick";
@@ -322,7 +322,7 @@ export function buildStackedOption(
   const heading = chartTitle(data.title, theme, width);
   const colours = groupColours(data, theme);
   const names = new Map(data.groups.map((group) => [group.id, group.label]));
-  const left = leftMargin(data.rows, theme);
+  const left = badgeMargin(data.panels, theme, leftMargin(data.rows, theme));
 
   // Step 1: place the panels, then the x axis, then the rows
   const top = 10 + heading.height;
@@ -362,6 +362,8 @@ export function buildStackedOption(
     const axis = logAxis(panel.y, theme, "y");
     return {
       ...axis,
+      // At the left edge, clear of the badges
+      nameGap: left - theme.fontSize - 6,
       gridIndex: index,
       axisPointer: { show: picker, snap: false, label: pickerLabel(theme, (v) => logValueText(v, panel.y.unit)) },
     };
@@ -397,7 +399,7 @@ export function buildStackedOption(
     };
     return [
       ...panelSeries({ ...panel, markers: [...panel.markers, ...common] }, context),
-      ...badges(index === last ? [...panel.markers, ...common] : panel.markers, context),
+      ...badges({ ...panel, markers: index === last ? [...panel.markers, ...common] : panel.markers }, context),
     ];
   });
 

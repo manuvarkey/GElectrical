@@ -9,7 +9,7 @@
 
 import type { EuiChartOption } from "./echarts";
 import { axisCaption } from "./format";
-import { badges, panelSeries, type MarkContext } from "./logLogMarks";
+import { badgeMargin, badges, panelSeries, type MarkContext } from "./logLogMarks";
 import { decadeSpan, logAxis, logPoints, logValueText } from "./logScale";
 import { chartTitle, INSIDE, insideLegend, legendState, pickerLabel } from "./optionParts";
 
@@ -129,8 +129,9 @@ export function buildLogLogOption(
 
   const legendItems = [...data.bands, ...data.series, ...(data.levels ?? []), ...data.markers];
   const legendNames = legendItems.map((item) => item.label);
+  const left = compact ? 58 : badgeMargin([data], theme, 64);
   const grid = {
-    left: compact ? 58 : 64,
+    left,
     right: compact ? 10 : 16,
     top: heading.height ? 11 + heading.height : compact ? 8 : 12,
     bottom: compact ? 38 : 44,
@@ -156,6 +157,8 @@ export function buildLogLogOption(
     },
     yAxis: {
       ...logAxis(data.y, theme, "y"),
+      // At the left edge, clear of the badges
+      ...(compact ? {} : { nameGap: left - theme.fontSize - 6 }),
       axisPointer: { show: picker, snap: false, label: pickerLabel(theme, (v) => logValueText(v, yUnit)) },
     },
     axisPointer: { lineStyle: { color: theme.axis, type: "dashed" as const } },
@@ -176,6 +179,6 @@ export function buildLogLogOption(
           { ...INSIDE, yAxisIndex: 0, filterMode: "none", minSpan: decadeSpan(data.y.range) },
         ]
       : undefined,
-    series: [...panelSeries(data, context), ...(compact ? [] : badges(data.markers, context))],
+    series: [...panelSeries(data, context), ...(compact ? [] : badges(data, context))],
   } as EuiChartOption;
 }

@@ -196,7 +196,9 @@ These replace the parts of D5, D6 and D10 that differ.
   let-through curves, which have few; not on trip bands, which are fitted.
 - **Hidden curves:** the legend, the *Curves* list and the read-out use one state. A
   hidden curve stays in the legend.
-- **Side pane:** no status on the headings (a dot on a closed one that has a problem);
+- **Names of limits** (*k²S² W2*, *Ipk W5*) are badges on the left axis; the value is in
+  the read-out.
+- **Side pane:** the reason of a verdict is in the tooltip of its check; no status on the headings (a dot on a closed one that has a problem);
   the notes are in a help popover.
 - Both views share these marks (`logLogMarks.ts` in EngineeringUI).
 
