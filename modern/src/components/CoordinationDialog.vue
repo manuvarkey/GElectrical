@@ -3,7 +3,10 @@
      selected protection devices, damage curves and nodes (line or ground
      protection), and per curve the element fields and curve parameters. Each
      change is one backend command; the plot is redrawn from Python's
-     protection.coordination after it. -->
+     protection.coordination after it. The combined graph (ADR 0075) stacks
+     time, let-through and peak on one current axis, with the checks of
+     protection.study as strips under them. The list of checks and the menu of
+     curves are components of their own. -->
 <template>
   <EuiDialog
     :model-value="!!data"
@@ -25,50 +28,69 @@
       <template #start>
         <div class="coordination__main">
           <div class="coordination__modes">
-            <span class="coordination__radios" role="radiogroup" aria-label="Graph">
+            <span class="coordination__radios" role="radiogroup" aria-label="View">
+              <label class="eui-check">
+                <input
+                  type="radio"
+                  name="coordination-view"
+                  :checked="!combined"
+                  data-testid="coordination-separate"
+                  @change="emit('mode', false)"
+                />Separate
+              </label>
+              <label class="eui-check">
+                <input
+                  type="radio"
+                  name="coordination-view"
+                  :checked="combined"
+                  data-testid="coordination-combined"
+                  @change="emit('mode', true)"
+                />Combined
+              </label>
+            </span>
+            <span class="coordination__divider" aria-hidden="true" />
+            <span v-if="combined && hasGround(data)" class="coordination__radios" role="radiogroup" aria-label="Faults">
+              <label v-for="item in FAULT_MODES" :key="item.id" class="eui-check">
+                <input
+                  v-model="faultChoice"
+                  type="radio"
+                  name="coordination-faults"
+                  :value="item.id"
+                  :data-tooltip="item.help"
+                  :data-testid="`coordination-faults-${item.id}`"
+                />{{ item.label }}
+              </label>
+            </span>
+            <span v-if="combined && faultMode === 'line'" class="coordination__radios" role="group" aria-label="Panels">
+              <label v-for="panel in optionalPanels" :key="panel.id" class="eui-check">
+                <input
+                  type="checkbox"
+                  :checked="panel.on"
+                  @change="panels = { ...panels, [panel.id]: ($event.target as HTMLInputElement).checked }"
+                />{{ panel.label }}
+              </label>
+            </span>
+            <span v-if="!combined" class="coordination__radios" role="radiogroup" aria-label="Graph">
               <label v-for="mode in modes" :key="mode.id" class="eui-check">
                 <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
               </label>
             </span>
-            <QBtn
-              class="eui-compact coordination__curves-button"
-              flat
-              no-caps
-              :label="hiddenCount ? `Curves (${hiddenCount} hidden)` : 'Curves'"
-              icon-right="arrow_drop_down"
-              :disable="!groups.length"
-              data-testid="coordination-curves"
+            <CoordinationCurves v-model:hidden="hidden" :groups="groups" />
+            <label
+              v-if="voltages.length > 1"
+              class="coordination__voltage"
+              data-tooltip="Voltage that the current axis is drawn for. It moves the curves, not the results."
             >
-              <!-- Room kept for the menu's scroll bar so it never covers the curve names -->
-              <QMenu anchor="bottom left" self="top left" style="scrollbar-gutter: stable">
-                <div class="coordination__curves">
-                  <div class="coordination__curves-actions">
-                    <QBtn class="eui-compact" flat no-caps label="Show all" @click="hidden = new Set()" />
-                    <QBtn class="eui-compact" flat no-caps label="Hide all" @click="setAll(false)" />
-                  </div>
-                  <fieldset v-for="group in groups" :key="group.uid ?? ''" class="coordination__curve-group">
-                    <legend class="eui-visually-hidden">{{ group.label }}</legend>
-                    <label class="eui-check coordination__curve-element">
-                      <input
-                        type="checkbox"
-                        :checked="groupState(group) === 'all'"
-                        :indeterminate="groupState(group) === 'some'"
-                        @change="setGroup(group, ($event.target as HTMLInputElement).checked)"
-                      />{{ group.label }}
-                    </label>
-                    <div class="coordination__curve-list">
-                      <label v-for="curve in group.curves" :key="curve.key" class="eui-check coordination__curve">
-                        <input
-                          type="checkbox"
-                          :checked="!hidden.has(curve.key)"
-                          @change="setCurve(curve.key, ($event.target as HTMLInputElement).checked)"
-                        />{{ curve.label }}
-                      </label>
-                    </div>
-                  </fieldset>
-                </div>
-              </QMenu>
-            </QBtn>
+              Voltage
+              <select
+                class="coordination__voltage-list"
+                :value="data.base_kv"
+                data-testid="coordination-voltage"
+                @change="emit('base', Number(($event.target as HTMLSelectElement).value))"
+              >
+                <option v-for="kv in voltages" :key="kv" :value="kv">{{ kv }} kV</option>
+              </select>
+            </label>
             <button
               type="button"
               class="eui-plain-button coordination__side-toggle"
@@ -85,15 +107,32 @@
             </button>
           </div>
           <div class="coordination__plot" data-testid="coordination-plot">
+            <EuiStackedLogPlot
+              v-if="combined && stacked"
+              v-model:selected="selectedCheck"
+              :data="stacked"
+              label="Combined coordination"
+              :show-title="false"
+              :highlight="highlight"
+              :hidden="stacked.hiddenGroups"
+              :readout="readout"
+              renderer="svg"
+              :exportable="!!exportPdf"
+              export-label="Export PDF"
+              @update:hidden="setHiddenGroups"
+              @export="exportPdf?.($event, 'Coordination')"
+            />
             <EuiLogLogPlot
-              v-if="plot"
-              :data="plot"
-              :label="plot.title || 'Coordination'"
+              v-else-if="plot"
+              :data="plot.data"
+              :hidden="plot.hidden"
+              :label="plot.data.title || 'Coordination'"
               :show-title="false"
               renderer="svg"
               :exportable="!!exportPdf"
               export-label="Export PDF"
-              @export="exportPdf?.($event, plot.title || 'Coordination')"
+              @update:hidden="setHiddenItems"
+              @export="exportPdf?.($event, plot.data.title || 'Coordination')"
             />
             <p v-else class="eui-empty coordination__empty">
               Select protection devices, cables, transformers, motors or result nodes to coordinate.
@@ -103,6 +142,15 @@
       </template>
       <template #end>
         <div class="coordination__side">
+          <CoordinationChecks
+            v-if="combined"
+            v-model:selected="selectedCheck"
+            :groups="checkGroups"
+            :open="openGroups"
+            :refs="study?.refs ?? {}"
+            :note="note"
+            @toggle="toggleGroup"
+          />
           <!-- Same dropdown as the inspector's selection fields; the chosen
                curve names itself, so the caption is for assistive technology only -->
           <label class="eui-visually-hidden" :for="`${uid}-tab`">Curve</label>
@@ -163,14 +211,29 @@
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import { QBtn, QMenu, QSelect } from "quasar";
+import { QBtn, QSelect } from "quasar";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
-import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
+import { EuiLogLogPlot, EuiStackedLogPlot } from "@kavilgroup/engineering-ui/charts";
 import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
-import { coordinationData, coordinationGroups, type CoordinationGroup } from "../charts";
-import type { Coordination } from "../services/types";
+import { coordinationData, coordinationGroups, coordinationKey, itemId, withCurves } from "../charts";
+import {
+  checkId,
+  checkReadout,
+  combinedData,
+  combinedGraph,
+  hasGround,
+  studyGroups,
+  studyNote,
+  studyOf,
+  studyPanels,
+  type FaultMode,
+  type StudyGroup,
+} from "../combined";
+import type { Coordination, CoordinationItem, Study } from "../services/types";
+import CoordinationChecks from "./CoordinationChecks.vue";
+import CoordinationCurves from "./CoordinationCurves.vue";
 import SplitPane from "./SplitPane.vue";
 import { setView, viewBox, viewSize } from "../viewState";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
@@ -178,10 +241,13 @@ import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 const props = withDefaults(
   defineProps<{
     data: Coordination | null;
+    /** Combined graph with the checks; else the separate graphs. */
+    combined?: boolean;
+    study?: Study | null;
     errors?: Record<string, string>;
     parameterErrors?: Record<string, string>;
   }>(),
-  { errors: () => ({}), parameterErrors: () => ({}) },
+  { combined: false, study: null, errors: () => ({}), parameterErrors: () => ({}) },
 );
 /** Curve details pane hidden (kept with the view state). */
 const sideHidden = ref(viewSize("coordination_side_hidden", 0) === 1);
@@ -195,6 +261,8 @@ const size = computed<[number, number]>(() => (props.data ? viewBox("coordinatio
 const emit = defineEmits<{
   close: [];
   export: [];
+  mode: [combined: boolean];
+  base: [kv: number];
   "element-change": [uid: string, change: EuiFieldChange];
   "parameter-change": [uid: string, curve: string, change: EuiFieldChange];
 }>();
@@ -236,13 +304,71 @@ watch(
     if (!open) {
       hidden.value = new Set();
       seen = new Set();
+      panels.value = {};
+      selectedCheck.value = null;
+      groupChoice.value = {};
     }
   },
 );
 
+// -- combined view --------------------------------------------------------------------------
+
+const voltages = computed(() => props.data?.voltages ?? []);
+const FAULT_MODES = [
+  { id: "line", label: "Line", help: "All faults, with the line protection." },
+  { id: "ground", label: "Ground", help: "Earth faults, with the ground and the line protection." },
+] as const;
+const faultChoice = ref<FaultMode>("line");
+/** The ground mode needs a ground protection curve in the selection. */
+const faultMode = computed<FaultMode>(() => (hasGround(props.data) ? faultChoice.value : "line"));
+/** The checks of the mode. A selected check of the other mode is not found in it, so it dims nothing. */
+const shownStudy = computed(() => studyOf(props.study, faultMode.value));
+/** Panels switched on or off by the user; the others follow the checks. */
+const panels = ref<Partial<Record<"energy" | "peak", boolean>>>({});
+const optionalPanels = computed(() => {
+  const used = studyPanels(shownStudy.value);
+  return (
+    [
+      ["energy", "Let-through I²t"],
+      ["peak", "Cut-off peak"],
+    ] as const
+  )
+    .filter(([id]) => props.data?.graphs[id])
+    .map(([id, label]) => ({ id, label, on: panels.value[id] ?? used.has(id) }));
+});
+const checkGroups = computed(() => studyGroups(shownStudy.value));
+const note = computed(() => studyNote(shownStudy.value, faultMode.value));
+/** Groups opened or closed by the user; at first all are open. */
+const groupChoice = ref<Partial<Record<StudyGroup["id"], boolean>>>({});
+const openGroups = computed(
+  () => new Set(checkGroups.value.filter((g) => groupChoice.value[g.id] ?? true).map((g) => g.id)),
+);
+function toggleGroup(id: StudyGroup["id"]) {
+  // A check that is no longer listed must not keep the other curves dimmed
+  if (openGroups.value.has(id) && chosen.value?.group === id) selectedCheck.value = null;
+  groupChoice.value = { ...groupChoice.value, [id]: !openGroups.value.has(id) };
+}
+const selectedCheck = ref<string | null>(null);
+const chosen = computed(() => shownStudy.value?.checks.find((check) => checkId(check) === selectedCheck.value));
+/** The elements of the selected check; the others are dimmed. */
+const highlight = computed(() => (chosen.value ? [chosen.value.device, chosen.value.element] : null));
+const stacked = computed(() =>
+  props.combined && props.data && combinedGraph(props.data, faultMode.value)
+    ? combinedData(props.data, props.study, {
+        mode: faultMode.value,
+        hidden: hidden.value,
+        panels: panels.value,
+        open: openGroups.value,
+        selected: selectedCheck.value,
+      })
+    : null,
+);
+const readout = (x: number) => (props.data ? checkReadout(chosen.value, props.data, props.study, x) : []);
+
 const groups = computed(() => {
-  const graph = props.data?.graphs[graphId.value];
-  return graph ? coordinationGroups(graph, props.data?.labels) : [];
+  const data = props.data;
+  const graph = props.combined && data ? combinedGraph(data, faultMode.value) : data?.graphs[graphId.value];
+  return graph ? coordinationGroups(graph, data?.labels) : [];
 });
 watch(
   groups,
@@ -254,46 +380,48 @@ watch(
   },
   { immediate: true },
 );
-const hiddenCount = computed(() =>
-  groups.value.reduce((n, g) => n + g.curves.filter((c) => hidden.value.has(c.key)).length, 0),
-);
-
-function groupState(group: CoordinationGroup): "all" | "some" | "none" {
-  const shown = group.curves.filter((c) => !hidden.value.has(c.key)).length;
-  return shown === group.curves.length ? "all" : shown ? "some" : "none";
-}
-
+/** Shows or hides curves in the plot and in the list. */
 function update(keys: string[], visible: boolean) {
-  const next = new Set(hidden.value);
-  for (const key of keys) {
-    if (visible) next.delete(key);
-    else next.add(key);
-  }
-  hidden.value = next;
+  hidden.value = withCurves(hidden.value, keys, visible);
 }
 
-function setCurve(key: string, visible: boolean) {
-  update([key], visible);
-}
-
-function setGroup(group: CoordinationGroup, visible: boolean) {
-  update(
-    group.curves.map((c) => c.key),
-    visible,
-  );
-}
-
-function setAll(visible: boolean) {
-  update(
-    groups.value.flatMap((g) => g.curves.map((c) => c.key)),
-    visible,
-  );
-}
-
+/**
+ * The separate graph. A curve that is switched off stays in the legend, so that
+ * a click there brings it back; those that start switched off are left out.
+ */
 const plot = computed(() => {
   const graph = props.data?.graphs[graphId.value];
-  return graph ? coordinationData(graph, hidden.value) : null;
+  if (!graph) return null;
+  const isOff = (item: CoordinationItem) => hidden.value.has(coordinationKey(item));
+  const unused = new Set(graph.items.filter((item) => item.hidden && isOff(item)).map(coordinationKey));
+  return {
+    data: coordinationData(graph, unused),
+    hidden: graph.items.flatMap((item, order) => (isOff(item) ? [itemId(item, order)] : [])),
+  };
 });
+/** A legend click in the separate graph. */
+function setHiddenItems(ids: string[]) {
+  const items = props.data?.graphs[graphId.value]?.items ?? [];
+  const keys = (off: boolean) =>
+    items
+      .filter(
+        (item, order) => !hidden.value.has(coordinationKey(item)) === off && ids.includes(itemId(item, order)) === off,
+      )
+      .map(coordinationKey);
+  update(keys(false), true);
+  update(keys(true), false);
+}
+/** A legend click in the combined graph: an element with all of its curves. */
+function setHiddenGroups(uids: string[]) {
+  const before = stacked.value?.hiddenGroups ?? [];
+  for (const group of groups.value) {
+    if (group.uid === null || uids.includes(group.uid) === before.includes(group.uid)) continue;
+    update(
+      group.curves.map((curve) => curve.key),
+      !uids.includes(group.uid),
+    );
+  }
+}
 const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 </script>
 
@@ -334,6 +462,7 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 }
 .coordination__modes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--eui-space-4);
 }
@@ -341,61 +470,27 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
   display: flex;
   gap: var(--eui-space-4);
 }
-.coordination__curves-button {
-  color: var(--eui-accent);
+.coordination__divider {
+  align-self: stretch;
+  border-left: var(--eui-border-width) solid var(--eui-border);
 }
-.coordination__curves {
-  padding: var(--eui-space-3) var(--eui-space-6) var(--eui-space-5) var(--eui-space-4);
-}
-.coordination__curves-actions {
-  display: flex;
+.coordination__voltage {
+  display: inline-flex;
+  align-items: center;
   gap: var(--eui-space-2);
-  padding-bottom: var(--eui-space-3);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+  color: var(--eui-text-muted);
 }
-.coordination__curve-group {
-  display: flex;
-  flex-direction: column;
-  margin: var(--eui-space-4) 0 0;
-  padding: 0;
-  border: 0;
+.coordination__voltage-list {
+  height: var(--eui-control-height);
+  padding: 0 var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-raised);
+  color: var(--eui-text);
+  font: inherit;
 }
-.coordination__curve-element {
-  padding: var(--eui-space-2) 0;
-  font-weight: 600;
-}
-/* Tree guides: a vertical line below the element's checkbox and a tick to
-   each curve; the line stops at the last curve. */
-.coordination__curve-list {
-  --guide-x: 7.5px;
-  --guide-indent: 22px;
-}
-.coordination__curve {
-  position: relative;
-  padding: var(--eui-space-2) 0 var(--eui-space-2) var(--guide-indent);
-}
-.coordination__curve::before,
-.coordination__curve::after {
-  content: "";
-  position: absolute;
-  left: var(--guide-x);
-  border-color: var(--eui-border);
-  border-style: solid;
-  border-width: 0;
-  pointer-events: none;
-}
-.coordination__curve::before {
-  top: 0;
-  bottom: 0;
-  border-left-width: var(--eui-border-width);
-}
-.coordination__curve:last-child::before {
-  bottom: 50%;
-}
-.coordination__curve::after {
-  top: 50%;
-  width: calc(var(--guide-indent) - var(--guide-x) - 4px);
-  border-top-width: var(--eui-border-width);
+.coordination__voltage-list:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
 .coordination__side-toggle {
   display: inline-flex;

@@ -59,8 +59,9 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-/** Read-out heading: the axis caption and the pointer value. */
+/** Read-out heading: the axis caption and the pointer value, or a name alone. */
 export function readoutHeader(caption: string, value: string): string {
+  if (!value) return `<div class="eui-chart-readout__head"><strong>${escapeHtml(caption)}</strong></div>`;
   return `<div class="eui-chart-readout__head">${escapeHtml(caption)}: <strong>${escapeHtml(value)}</strong></div>`;
 }
 

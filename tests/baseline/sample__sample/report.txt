@@ -75,6 +75,11 @@ Earth fault voltages
 Protection devices
 Selectivity
 Loads
+Protection coordination
+Q1
+A1-Q1
+A1-Q2
+A2-Q1
 Main graphs
 Detailed results
 1 - Network Node
@@ -2776,6 +2781,150 @@ Loads
 |
 |
 |
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: A1-Q3.
+Q1
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| A1-Q1
+| Total selectivity
+| 12.92
+| 18.97
+| 25.68
+|
+| Protection
+| T1
+| Not protected
+|
+| 20.09
+|
+| T-02 Transformer protection by upstream breaker
+| Protection
+| W5
+| Not protected
+|
+| 20.09
+|
+| L-04 Line protection by upstream breaker
+| Inrush and starting
+| T1
+| Passed
+|
+|
+|
+|
+A1-Q1
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| A1-Q2
+| Partial selectivity
+| 0.41
+| 18.97
+| 4.03
+|
+| Selectivity
+| A1-Q3
+| Partial selectivity
+| 0.35
+| 18.97
+| 4.03
+|
+| Selectivity
+| A1-Q4
+| Partial selectivity
+| 12.92
+| 18.97
+| 4.03
+|
+A1-Q2
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| A2-Q1
+| Not selective
+| 0.41
+| 5.41
+| 0.40
+|
+| Protection
+| W2
+| Protected
+|
+| 18.97
+|
+|
+A2-Q1
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| M1
+| Not protected
+|
+| 5.41
+|
+| V-02 Motor protection by upstream breaker
+| Inrush and starting
+| M1
+| Failed
+|
+|
+|
+| V-03 Motor inrush current coordination with upstream breaker
 Main graphs
 The element with the highest value of each result over the day. The graphs of every element can be printed in the detailed results.
 Highest voltage drop: Node 5

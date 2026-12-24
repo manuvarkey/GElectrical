@@ -341,6 +341,7 @@ const KIND_ICONS: Partial<Record<ReportKind, EuiIconName>> = {
   loadprofiles: "chart",
   earthing: "ground",
   schedules: "rows",
+  coordination: "chart",
   graphs: "chart",
   analysis: "calculate",
   notes: "edit",

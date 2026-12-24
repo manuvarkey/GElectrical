@@ -46,7 +46,7 @@ above it continues past it.
 import functools
 
 from ..core import constants
-from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, largest, node_faults
+from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, device_model, largest, node_faults
 
 # Neutral earthing of an MV source that keeps the earth fault current small.
 # L-G faults of such a system are not counted for Ik min (ADR 0059 addendum A2)
@@ -87,6 +87,41 @@ class FaultZones:
                         if element.code in constants.PROTECTION_ELEMENT_CODES
                         and getattr(element, 'line_protection_model', None) is not None)
         return {node: zone for zone in self.network.topology.zones(cut_keys=cut) for node in zone}
+
+    @functools.cached_property
+    def _earth_zone_of(self):
+        """The same zones for earth faults: they also end at a device that has
+        only a ground protection curve, for example an RCCB"""
+        cut = frozenset(ekey for ekey, element in self.network.base_elements.items()
+                        if element.code in constants.PROTECTION_ELEMENT_CODES and device_model(element) is not None)
+        return {node: zone for zone in self.network.topology.zones(cut_keys=cut) for node in zone}
+
+    def earth_fault_range(self, ekey):
+        """``(smallest, largest, reason)``: the L-G fault currents (kA) in the
+        zone that a device protects, for the earth fault selectivity (ADR 0076).
+
+        ``reason`` is empty, or says why there is no range: ``'unknown'`` (a
+        return path could not be solved), ``'not counted'`` (:meth:`_ll_only`
+        everywhere) or ``'none'`` (no current flows)."""
+        # Step 1: the nodes of the zone where L-G faults count. The largest
+        # fault is at the terminals of the device.
+        terminals = set(self.network.element_nodes(ekey))
+        nodes = set()
+        for gnode in self.network.topology.sides(ekey).load or terminals:
+            nodes |= self._earth_zone_of.get(gnode, {gnode})
+        if any(self.lg_unknown(gnode) for gnode in nodes):
+            return None, None, 'unknown'
+        counted = {gnode for gnode in nodes if not self._ll_only(gnode)}
+        if not counted:
+            return None, None, 'not counted'
+        # Step 2: the currents. A fault with no way back (0 kA) trips nothing.
+        lowest = [self.node_min_faults(gnode).get(LINE_EARTH) for gnode in counted]
+        lowest = [value for value in lowest if value]
+        top = largest(node.ik1_max for node in node_faults(
+            self.node_results, {gnode for gnode in terminals if not self._ll_only(gnode)} or counted))
+        if not lowest or not top:
+            return None, None, 'none'
+        return min(lowest), top, ''
 
     @functools.cached_property
     def _three_wire_nodes(self):

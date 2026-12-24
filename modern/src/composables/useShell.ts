@@ -579,6 +579,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "coordination":
         void properties.openCoordination();
         break;
+      case "protection-path":
+        void properties.openProtectionPath();
+        break;
       case "help":
         void openWebPage(HELP_URL);
         break;

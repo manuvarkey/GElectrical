@@ -11,7 +11,7 @@ interface LegendGroup {
   y: number;
   draggable?: boolean;
   getBoundingRect(): { x: number; y: number; width: number; height: number };
-  on(event: "dragend", handler: () => void): void;
+  on(event: "dragstart" | "dragend", handler: () => void): void;
 }
 /** The legend's background panel (ECharts draws it silent, so only the item rows took the pointer). */
 interface LegendBackground {
@@ -80,7 +80,14 @@ export function useLegendDrag(): {
     }
     if (prepared.has(group)) return;
     prepared.add(group);
+    // A press without a move also ends a drag. Placing the legend then would
+    // redraw it before the click arrives, and the click on an entry is lost.
+    let from = { x: group.x, y: group.y };
+    group.on("dragstart", () => {
+      from = { x: group.x, y: group.y };
+    });
     group.on("dragend", () => {
+      if (group.x === from.x && group.y === from.y) return;
       const rect = group.getBoundingRect();
       const next = legendPositionAt({ x: group.x + rect.x, y: group.y + rect.y }, rect, {
         width: chart.getWidth(),

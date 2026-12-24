@@ -13,10 +13,31 @@
   "/proj_fields/Rules Check/check_voltage_loads",
   "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": "<list 113 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/data/curve_l",
+   "stored": "<list 4 items>"
+  },
+  {
+   "loaded": "<list 113 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/data/curve_u",
+   "stored": "<list 4 items>"
+  },
+  {
+   "loaded": "<list 227 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 9 items>"
+  },
+  {
+   "loaded": "<list 227 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 9 items>"
+  }
+ ],
  "counts": {
   "added": 12,
-  "changed": 0,
+  "changed": 4,
   "removed": 25
  },
  "removed": [

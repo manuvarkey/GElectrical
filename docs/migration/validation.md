@@ -4459,6 +4459,325 @@ Not run: frontend checks and e2e (no frontend change), `cargo check`, sidecar, W
 - `tests/test_baseline.py` and the report text tests of the services run again with
   it: 83 passed, 2 skipped.
 
+## 2026-12-23 — Plan of the combined coordination view (ADR 0074 to 0076, proposed)
+
+Documentation only, on `claude/wizardly-franklin-phk4xt`. Measured with scratch
+scripts in the `test` environment; no code changed:
+
+- Is marker: after an analysis of `sample.gepro`, five devices of the analysed
+  copy have `sel_is_ka`, none of the live project, and `protection.coordination`
+  gives no `selectivity-limit` item. The same for all other projects opened (C89).
+- Prospective peak line at 11 kV for LV faults: 25 kA gives 49.9 kA, the engine
+  function 74.2 kA; 50 kA gives 100.4 kA and 148.5 kA (C90).
+- 17 device pairs with a selectivity result, none with let-through data.
+- gG curves rebuilt from four points: table in ADR 0074.
+- Relative links of the changed documents and `git diff --check`: no fault.
+
+Not run: test suites, frontend checks and Sphinx (no code or manual page changed).
+
+## 2026-12-23 — Coordination view defects C89 and C90 (ADR 0075 stage 1)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or file of
+`tests/baseline/` changes.
+
+- Is marker: `protection.coordination` takes the results of the current analysis.
+  `sample.gepro` now has the marker of all five devices with an Is; none without
+  an analysis or after an edit. New test.
+- Prospective peak line: one line for each voltage on the peak graph, with n at
+  the current at the device. 25 kA at 415 V drawn at 11 kV is 74.2 kA (was
+  49.9 kA). New test. Chart fixture `coordination-sample-s1.json` regenerated:
+  only this line moves.
+- Two tests that expected no change of the view after an analysis now leave the
+  Is markers out of the comparison.
+- `tests/engine` 1156 passed, 24 xfailed; `tests/services` 312 passed, 2 skipped;
+  `tests/test_baseline*.py` 75 passed.
+- `npm run check` passed (EngineeringUI 276, app 43 tests); `npm run
+  build-storybook` passed. e2e: 37 passed, 2 failed (`labels.spec.ts`, as in the
+  entries above). Browser: the installed Chromium headless shell 1243, not the
+  1254 that the pinned Playwright asks for.
+
+Not run: a look at the view by eye in both themes, `cargo check`, sidecar, Windows.
+
+## 2026-12-23 — Generic gG fuse curves (ADR 0074, stage 2 of ADR 0075)
+
+On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated: the owner
+updates it after the report work is merged.
+
+- `tests/engine` with the new `test_fuse_curves.py`: 1184 passed, 24 xfailed, and one
+  failure, the chart fixtures, since regenerated (`coordination-advanced.json`,
+  `coordination-radial-lv.json`: the fuse curve only).
+- `tests/services`: 312 passed, 2 skipped.
+- `tests/test_baseline*.py`: 73 passed, **2 failed as expected** (`cov_advanced`,
+  `cov_radial_lv`). A capture of both against the baseline: `results.json` and
+  `rules.json` equal; the stored fuse curve differs in `curves.json`, `model.json`
+  and `d8.json`.
+- `test_generic_gg_fuse_follows_gates` now looks for the gates in the curve; it
+  expected a list of the four gates alone.
+- Before/after values: ADR 0074. `npm run check` passed.
+
+Not run: e2e (no application code changed since the entry above), `cargo check`,
+sidecar, Windows.
+
+## 2026-12-23 — Coordination study in the engine (ADR 0075 stage 3)
+
+On `claude/wizardly-franklin-phk4xt`. No result changes; `tests/baseline/` is not
+updated (see the entry above).
+
+- `tests/engine`: 1200 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped.
+- `tests/test_baseline*.py`: 73 passed, 2 failed (`cov_advanced`, `cov_radial_lv`),
+  the same as in the entry above: only the stored fuse curve differs, no
+  difference in `results.json` or `rules.json`.
+- New tests: the strips against `selectivity_limit` for generic MCB, MCCB and gG
+  pairs; `protection.study` against the stored results and the rules check on
+  ten projects; an edited rating against a new analysis; the curve fields change
+  no fault current.
+- `cov_impedance`, `cov_trafo3w` and `cov_xward` are left out of the project test:
+  their short circuit runs stop with an error, also at the commit before this one.
+- Found: backlog C95 (rule L-04 above the end of the damage curve) and C96 (Is
+  passes over a narrow overlap).
+
+Not run: `npm run check`, Storybook and e2e (no frontend code changed), `cargo
+check`, sidecar, Windows. No project has a pair with let-through data (C93), so
+the energy and peak methods are tested on built networks only.
+
+## 2026-12-24 — Rule L-04 beyond the end of the damage curve (ADR 0077, backlog C95)
+
+On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated.
+
+- 19 L-04 verdicts in `cov_earth_cases`, `cov_earth_faults`, `cov_earth_topology` and
+  `cov_earthing` go from *Passed* to *Not checked* (table in the ADR). No calculated
+  value moves; no other rule changes.
+- `tests/engine`: 1201 passed, 24 xfailed.
+- `tests/services`: 321 passed, 2 skipped, **4 failed as expected**
+  (`test_analysis_baseline.py`, the four projects above).
+- `tests/test_baseline*.py`: 69 passed, **6 failed as expected**: the same four, and
+  `cov_advanced` and `cov_radial_lv` (ADR 0074).
+
+Not run: frontend checks and e2e (no frontend code changed), `cargo check`, sidecar,
+Windows.
+
+## 2026-12-24 — Merge of master and baseline update (ADR 0074, ADR 0077)
+
+On `claude/wizardly-franklin-phk4xt`, after the merge of master (`af8d393`). Master
+took ADR 0072, 0073 and backlog C88 for the report work, so the ADRs of this branch
+are now 0074 to 0077 and its backlog items C89 to C96. The commit messages before
+the merge have the old numbers (ADR 0072 to 0075, C88 to C95).
+
+Baseline, approved by the owner:
+
+- `rules.json` and `report.txt` of `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`: only L-04 changes, 19 lines from Passed to
+  Not checked.
+- `curves.json`, `model.json`, `d8.json` of `cov_advanced`, `cov_radial_lv`: the curve
+  of one generic gG fuse each.
+- Only the differences between a capture of master and one of this branch, both made
+  in the same container, were taken over. `results.json` is not touched.
+
+Checks:
+
+- `tests/engine`: 1210 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, **3 failed**: `cov_advanced`,
+  `cov_earth_topology`, `cov_earthing`, only in the text *Reduced to N %* of the report
+  drawings (1 % apart, or 98 to 99 % against no reduction). Plain master fails the same
+  way in this container: the size of the drawing depends on the installed fonts. The
+  baseline keeps the values of master.
+- `npm run check` passed (EngineeringUI 276, app 43 tests).
+
+Not run: Storybook build, e2e, `cargo check`, sidecar, Windows.
+
+## 2026-12-24 — Combined coordination view (ADR 0075 stage 4, backlog C92)
+
+On `claude/wizardly-franklin-phk4xt`. The view, `EuiStackedLogPlot`, the protection
+path and the choice of voltage. No calculation changed; no result or rule moved.
+
+- `tests/engine`: 1210 passed, 24 xfailed; the four tests added after that run passed
+  with the coordination, selectivity and security tests (185 passed).
+- `tests/services`: 325 passed, 2 skipped, 2 failed in the full run. Both failures were
+  a mistake in the helper of the two new tests. After the correction their file and
+  `test_properties.py` passed (75).
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container, as in the
+  entry above).
+- `npm run check` passed (EngineeringUI 294, app 52 tests). `npm run build-storybook`
+  passed.
+- `npm run e2e`: 38 passed, 2 failed: `labels.spec.ts` for `sample.gepro` and
+  `cov_earthing.gepro`, which failed in this container before this work too.
+- Looked at in the browser: the view in the light theme with the sample project; the
+  dark theme only in the Storybook story.
+- Time to get the curves again after a changed rating in `sample.gepro` (all elements
+  selected): 0.45 s before, about 0.01 s now, because the voltages are kept when only
+  curves or ratings change. The checks take 0.3 to 0.5 s.
+
+Not run: `cargo check`, sidecar, Windows.
+
+## 2026-12-24 — Combined coordination view after review (ADR 0075 D11)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or curve moved. The
+study answers with two more facts, the graph that decides each part of a range and the
+range of the limits of a line.
+
+Defects corrected:
+
+- Box zoom panned a zoomed graph in Edge and in the WebView2 of the Windows app, where
+  the chart library listens to pointer events. The new e2e test runs as Edge; it fails
+  without the correction.
+- A mouse click on a legend entry did nothing, because the legend was redrawn at the end
+  of each press. The read-out now leaves out what the legend hides.
+- The combined view had no points on damage, starting and let-through curves.
+
+Checks:
+
+- `tests/engine`: 1215 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container).
+- `npm run check` passed (EngineeringUI 301, app 54 tests); `npm run build-storybook`
+  passed.
+- `npm run e2e`: 39 passed, 2 failed (`labels.spec.ts`, which failed here before too).
+- Chart fixtures written anew: only the role of the prospective lines changed.
+- Looked at in the browser in the light theme; the dark theme only in the story.
+
+Not run: `cargo check`, sidecar, the packaged Windows app.
+
+## 2026-12-24 — Combined coordination view, corrections (ADR 0075 D11)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or curve moved.
+
+- After a selection was cleared, some curves stayed pale: their light background edge was
+  drawn over them, because an update of the chart puts returning series last. Each curve now
+  has a drawing order of its own. The new e2e check fails without the correction.
+- The names of limits are badges on the left axis. The reason of a verdict is in the tooltip
+  of its check.
+
+Checks: `npm run check` passed (EngineeringUI 302, app 54 tests); `npm run build-storybook`
+passed; `npm run e2e`: 39 passed, 2 failed (`labels.spec.ts`, which failed here before too).
+Python tests not run, as no Python changed.
+
+## 2026-12-24 — Earth fault selectivity (ADR 0076, backlog C94)
+
+On `claude/wizardly-franklin-phk4xt`. New results `sel_lg_result` and `sel_lg_open` on
+protection devices. No present value, rule or curve moved. **The baseline is not updated: it
+waits for the owner's approval.**
+
+New results (`sample_files/` and `tests/projects/`; no other project has a pair with a ground
+release or an RCD):
+
+| Project | Device below | Selectivity L-G | Both may trip |
+| --- | --- | --- | --- |
+| `cov_earth_cases` | Q2 below Q1 | Total | |
+| | Q4 below Q3 | Not selective | 39.4 to 43.8 A |
+| | Q6 below Q5 | Not proven | 1.05 to 1.8 kA |
+| `cov_earth_faults` | Q5 below Q4 | Total | |
+| | Q6 below Q5 | Not selective | 1.08 to 1.2 A |
+| `cov_earthing` | Q2 below Q1 | Partial | 0.315 to 3.47 kA |
+| | Q6 below Q5 | Not selective | at 10 kA (Isc of Q6) |
+
+Hand-worked pairs in `tests/engine/test_earth_selectivity.py`: ground release above a fuse
+(limit 3218 A), above a ground release, above a breaker without one, *Selective* and
+*Instantaneous* RCD above an RCD, across a Dyn transformer, and the peak method.
+
+Checks:
+
+- `tests/engine`: 1226 passed, 24 xfailed.
+- `tests/services`: 324 passed, 2 skipped, 3 failed (baseline of the three projects above).
+- `tests/test_baseline*.py`: 70 passed, 5 failed. `cov_earth_cases`, `cov_earth_faults` and
+  `cov_earthing` have the new results, as additions only. `cov_advanced`, `cov_earth_topology`
+  (and `cov_earthing`) differ in the text *Reduced to N %* (fonts of this container).
+- `npm run check` passed (EngineeringUI 302, app 57 tests). `npm run e2e`: 40 passed, 2 failed
+  (`labels.spec.ts`, which failed here before too).
+- Looked at in the browser in the light theme.
+
+Not run: `cargo check`, sidecar, the packaged Windows app.
+
+## 2026-12-24 — Baseline update for earth fault selectivity (ADR 0076)
+
+Approved by the owner on 2026-12-24. `results.json` (6 runs each) and `report.txt` of
+`cov_earth_cases`, `cov_earth_faults` and `cov_earthing`: the new results of the 7 devices in
+the entry above. Only lines added, none changed or removed. The rows were taken into the
+stored files one by one, so that the fonts of this container do not enter the baseline.
+
+- `tests/engine`: 1226 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container).
+
+## 2026-12-24 — Protection coordination in the PDF report (ADR 0078, backlog C51)
+
+New report section. No result, rule or curve moves: only `report.txt` differs from the
+baseline, all other data files are equal within its tolerances. The PNG drawings were not
+compared (other fonts in this container).
+
+- `tests/engine`: 1245 passed, 24 xfailed. `tests/engine/test_report_coordination.py` checks
+  that each check of the study is in one table with the same verdict and values.
+- `tests/services`: 325 passed, 2 skipped, 2 failed (report text of `sample__sample` and
+  `cov_multisheet`, see below).
+- `tests/test_baseline*.py`: 67 passed, 8 failed, all in `report.txt`: `sample__sample`,
+  `cov_multisheet`, `cov_radial_lv`, `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`, `cov_advanced`. A separate capture shows two added
+  blocks in each (table of contents and the section) and no removed line, apart from the
+  text *Reduced to N %* (C97). **The baseline is not updated**; it waits for approval.
+- `npm run check` passed (EngineeringUI 302, app 57 tests). `npm run e2e`: 40 passed, 2 failed
+  (`labels.spec.ts`, which failed here before too).
+- `bundle-backend` and `sidecar-smoke` passed on Linux.
+- Pages of `sample`, `cov_multisheet`, `cov_earth_faults` and `cov_earthing` looked at.
+
+After these runs the figures were put in order from the supply down, and the note got the
+names of devices with an unchecked line. `tests/engine`, `test_analysis_reports.py` and the
+capture of the 8 projects were run again with this; the other checks were not.
+
+Not run: `cargo check` (no change in the shell), the packaged Windows app.
+
+## 2026-12-24 — Review of the coordination work (ADR 0075 to 0078)
+
+Review for modularity, maintainability and documentation. No result, rule or verdict changes.
+
+Defects corrected:
+
+- Report: an Ik min of 0 A (earth fault with no way back) was printed as an empty cell. It is
+  0.00 now (Q7 of `cov_earth_faults`).
+- Report: the shared curve of equal devices was pale above the Ik max of the first of them, now
+  above the largest. No project of the baseline shows a difference.
+- View: the limits of one element shared a key, so the PE limit of a cable and the Ipk of bus
+  trunking were not in the *Curves* list and were switched with another limit.
+
+Structure:
+
+- Words that view and report share come from the engine only (`group_label`, `symbol`). The PE
+  limit has a role of its own; both had looked for it in the title.
+- `build_plot` (report) and `combinedData` (view) are in steps. The list of checks and the
+  menu of curves are components of their own, out of `CoordinationDialog.vue`.
+- One place each for the present analysis in `protection.py`, the panel of a method, the time
+  margins, and a network with replaced elements (`NetworkModel.with_elements`).
+
+Checks:
+
+- Report figures, tables and the study of 8 projects compared with the version before: equal,
+  apart from the Ik min above. The chart fixtures differ only in ids.
+- `tests/engine`: 1242 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped, 2 failed.
+  `tests/test_baseline*.py`: 67 passed, 8 failed. All failures are the report text of the 8
+  projects in the entry above, which waits for approval.
+- `npm run check` (EngineeringUI 302, app 58 tests) and the Storybook build passed.
+  `npm run e2e`: 40 passed, 2 failed (`labels.spec.ts`, as before). The key of a limit was
+  changed after this; `npm run check` and the coordination tests of the e2e suite ran again.
+- The dialog looked at in the light theme.
+
+Not run: the sidecar bundle again (no new module or data file), `cargo check`, the packaged
+Windows app.
+
+## 2026-12-24 — Baseline update for the coordination section of the report (ADR 0078)
+
+Approved by the owner on 2026-12-24. Only `report.txt` of 8 projects:
+
+- `sample__sample`, `cov_multisheet`, `cov_radial_lv`, `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`, `cov_advanced`: the section *Protection coordination*
+  and its entries in the table of contents. Only lines added.
+- The text *Reduced to N %* in three of them, as in CI (C97): `cov_advanced` 4 lines more,
+  `cov_earth_topology` 5 in place of 3, `cov_earthing` 2 changed.
+
+Each changed line was checked to be one of these two kinds before the files were taken in.
+
+- `tests/test_baseline*.py`: 75 passed.
+- `test_analysis_reports.py` and `test_analysis_baseline.py`: 41 passed, 2 skipped.
+- Not run again, as only baseline files and documents changed: the other suites.
+
 ### Earthing design module (ADR 0080), 2026-12-24
 
 Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
@@ -4486,5 +4805,11 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   passes only after replacing GLib in the bundle: PyInstaller took the older GLib of this
   machine instead of the pinned one, and Pango then did not load. This does not come from the
   module, but can happen on any build machine with its own GLib.
+
+- **With `master` merged in** (`4eb861bc`, protection coordination): baseline 67 passed, so
+  the three failures above are gone with the updated baseline; engine 1266 passed, 24
+  xfailed; services and MCP 344 passed, 2 skipped; `npm run check` and the Storybook build
+  pass; browser workflows 42 passed, the same 2 of `labels.spec.ts` failed. The frozen
+  backend was not built again.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK.

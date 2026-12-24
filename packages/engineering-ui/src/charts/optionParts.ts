@@ -30,6 +30,8 @@ export function insideLegend(
     : { left: unset, top: grid.top + 8, right: grid.right + 8 };
   return {
     show: true,
+    // Above every curve
+    z: 10,
     type: "scroll" as const,
     orient: "vertical" as const,
     ...place,
@@ -51,6 +53,16 @@ export function insideLegend(
     pageIconInactiveColor: theme.border,
     pageTextStyle: textStyle,
   };
+}
+
+/** `selected` map of a legend: an entry is off when all of its items are hidden. */
+export function legendState<T extends { label: string }>(
+  items: T[],
+  hidden: (item: T) => boolean,
+): Record<string, boolean> {
+  const state: Record<string, boolean> = {};
+  for (const item of items) state[item.label] = (state[item.label] ?? false) || !hidden(item);
+  return state;
 }
 
 /** Axis pointer label of the point picker. */

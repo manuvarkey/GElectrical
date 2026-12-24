@@ -18,7 +18,7 @@ Protection coordination provides a convinient interface to view and edit paramet
 
 The interface is divided into three sections which are indicated by the numbered markers in the above figure. These are described below.
 
-1. This combobox allows switching between `Line Protection` and `Ground Protection` coordination curves for breaker elements.
+1. This choice switches between the `Line protection` and `Ground protection` curves of the breakers, and the `Let-through I²t` and `Cut-off peak` graphs where an element has such data. `Separate` and `Combined` switch between these graphs and the combined view described below.
 2. This view displays the time-current co-ordination curves for the selected elements. The various curves displayed are enumerated below.
     1. Breaker/ fuse time-current operation curves. Below the hatched portion, the device will not operate. Above the hatched portion, the device will operate. Inside the hatched portion, the device may or may not operate.
     2. Cable damage curve. The operating point should be below the damage curve to prevent damage to the cable.
@@ -26,6 +26,26 @@ The interface is divided into three sections which are indicated by the numbered
     4. Maximum disconnection time for automatic disconnection of supply.
     5. Maximum and minimum fault current values for the selected node elements.
 3. This pane allows the modification of protection related parameters of the selected elements so as to acheive co-ordination between elements.
+
+### Combined view
+
+`Combined` shows the line protection curves, the let-through graphs and the result of each check in one view, on one current axis. Select one element and use `Protection path` on the `Analysis` tab to open it for that element with the devices above and below it, and the lines and transformers between them.
+
+- The let-through I²t and cut-off peak graphs are shown by themselves when a check uses them. They can also be switched on and off.
+- `Voltage` sets the voltage that all currents are referred to.
+- The list of checks shows selectivity, protection of lines and transformers, and inrush and starting currents.
+- Each bar below the graphs is one check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The grey parts are outside the check. Point at a bar for details.
+- Select a check to see its smallest and largest fault current (`Ik min`, `Ik max`) and the selectivity limit (`Is`) on the axis. The tint shows the bar on the graph that decides it.
+- Click a name in the legend to hide or show its curves.
+- Run the analysis first: the checks need the fault currents. After a change of a curve or a rating in this view the checks follow with the same fault currents. After any other change, run the analysis again.
+- `Ground` (shown when a selected device has a ground release or is an RCD) checks the selectivity for earth faults. It shows the ground and the line curves of the devices, and compares the first one of each to act, over the earth fault currents after the lower device. After an analysis the same result is listed with the device as `Selectivity L-G`, and `Both may trip L-G` gives the earth fault currents at which the upstream device may trip too. *Not proven* means that the curves overlap only below 0.1 s and there is no let-through data to decide.
+
+### Protection coordination in the report
+
+The PDF report has a section `Protection coordination`. It has a figure for each protection device with the devices, lines, transformers and motors below it, like the `Combined` view, and a table with the result of each check and the reason. Two options are in the report settings:
+
+- `Earth fault figures`: a second figure where a ground release or an RCD takes part.
+- `All final circuits`: also the devices that protect only lines and have no failed check. Without it the report only names them, and says which of them have a line that could not be checked.
 
 ## Run analysis
 (run_analysis)=

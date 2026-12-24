@@ -25,6 +25,7 @@
       :class="{ 'eui-series-chart__plot--box': boxZoom.active.value }"
       @keydown="onKeydown"
       @wheel.capture="onWheel"
+      @pointerdown.capture="boxZoom.onPointerDown"
       @mousedown.capture="boxZoom.onMouseDown"
     >
       <EuiChart ref="chartRef" :option="option" :label="chartLabel" :renderer="renderer" @ready="onReady" />
@@ -63,6 +64,7 @@ import { exportChartTheme } from "./theme";
 import { useChartTheme } from "./useChartTheme";
 import { useLegendDrag } from "./useLegendDrag";
 import { useBoxZoom } from "./useBoxZoom";
+import { onLegendToggle, withHidden } from "./useLegendToggle";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiAxisSpec, EuiSeries } from "./types";
@@ -104,6 +106,8 @@ const props = withDefaults(defineProps<EuiSeriesChartProps>(), {
   compact: false,
   largeThreshold: 2000,
 });
+/** Ids of series that are not drawn (v-model:hidden); a click on a legend entry changes it. */
+const hidden = defineModel<string[]>("hidden", { default: () => [] });
 const emit = defineEmits<{
   /** SVG document of the chart in the light theme with title and legend (the host saves it). */
   export: [svg: string];
@@ -134,12 +138,14 @@ const option = computed(() =>
     legend: !props.compact && showLegend.value,
     legendPosition: legendDrag.position.value,
     picker: props.picker,
+    hidden: hidden.value,
     largeThreshold: props.largeThreshold,
   }),
 );
 
 const { pick, attach } = usePicker(
-  (x) => seriesReadout(props.series, theme.value, { x: props.x, y: props.y, step: props.step }, x),
+  (x) =>
+    seriesReadout(props.series, theme.value, { x: props.x, y: props.y, step: props.step, hidden: hidden.value }, x),
   () => props.picker,
 );
 
@@ -147,6 +153,10 @@ function onReady(instance: ECharts) {
   chart.value = instance;
   attach(instance);
   legendDrag.attach(instance);
+  onLegendToggle(instance, (name, shown) => {
+    const ids = props.series.filter((item) => item.label === name).map((item) => item.id);
+    hidden.value = withHidden(hidden.value, ids, shown);
+  });
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -193,6 +203,7 @@ function exportDocument(width?: number, height?: number): string {
     legend: showLegend.value,
     legendPosition: legendDrag.position.value,
     picker: false,
+    hidden: hidden.value,
     largeThreshold: props.largeThreshold,
   });
   return renderSvg({ ...exported, backgroundColor: exportTheme.background }, w, h);

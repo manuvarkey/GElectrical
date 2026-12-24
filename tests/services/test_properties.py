@@ -339,13 +339,38 @@ def test_coordination_of_result_nodes(runtime):
     # With a curve the markers are referred to the curve voltage; the curve is unchanged
     alone = runtime.call('protection.coordination', {'uids': [breaker]})
     both = runtime.call('protection.coordination', {'uids': [breaker, node['key']]})
-    assert both['graphs']['line']['items'][:len(alone['graphs']['line']['items'])] == alone['graphs']['line']['items']
+    assert [i for i in both['graphs']['line']['items'] if i['uid'] != node['key']] == alone['graphs']['line']['items']
     assert both['tabs'] == alone['tabs']
 
     # Stale results: no markers
     runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'ref': 'CBX'}})
     data = runtime.call('protection.coordination', {'uids': [node['key']]})
     assert not any(i['uid'] == node['key'] for g in data['graphs'].values() for i in g['items'])
+
+
+def test_coordination_marks_the_selectivity_limit(runtime):
+    """After an analysis the view marks Is of each device that has one, at the
+    current referred to the graph voltage; stale results give no marker"""
+    runtime.call('project.open', {'path': SAMPLE})
+    devices = [e['uid'] for e in elements_of(runtime, constants.PROTECTION_ELEMENT_CODES)]
+
+    def marks():
+        items = runtime.call('protection.coordination', {'uids': devices})['graphs']['line']['items']
+        return {i['uid']: i['model'] for i in items if i['role'] == 'selectivity-limit'}
+
+    assert marks() == {}
+    assert wait_job(runtime, runtime.call('analysis.start', {})['job'])['status'] == 'finished'
+    results = {uid: {r['code']: r['value'] for r in records}
+               for uid, records in runtime.call('analysis.results')['elements'].items()}
+    expected = {uid: results[uid]['sel_is_ka'] for uid in devices if 'sel_is_ka' in results.get(uid, {})}
+    top = max(results[uid]['vn_kv'] for uid in devices)
+    found = marks()
+    assert expected and set(found) == set(expected)
+    for uid, is_ka in expected.items():
+        assert found[uid]['xval'][0] == pytest.approx(is_ka*1000*results[uid]['vn_kv']/top)
+        assert '= %.2f kA' % is_ka in found[uid]['title']
+    runtime.call('drawing.set_fields', {'uids': [devices[0]], 'values': {'ref': 'CBX'}})
+    assert marks() == {}
 
 
 def test_coordination_hv_side_marker(runtime):
@@ -400,12 +425,14 @@ def test_coordination_refers_curves_to_the_highest_voltage(runtime):
 
     # Curves unchanged after an analysis (results stay in the analysis copy);
     # the single disconnection time line becomes one line per circuit limit (ADR 0037)
+    # and the selectivity limits Is are added (ADR 0059)
     job = runtime.call('analysis.start', {})['job']
     assert wait_job(runtime, job)['status'] == 'finished'
     after = runtime.call('protection.coordination', {'uids': uids})['graphs']
 
     def without_limits(graphs):
-        return {name: [item for item in graph['items'] if item['role'] != 'limit'] for name, graph in graphs.items()}
+        return {name: [item for item in graph['items'] if item['role'] not in ('limit', 'selectivity-limit')]
+                for name, graph in graphs.items()}
 
     assert without_limits(after) == without_limits(data['graphs'])
     limits = sorted({item['model']['yval'][0] for item in after['line']['items'] if item['role'] == 'limit'})

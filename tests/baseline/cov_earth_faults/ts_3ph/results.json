@@ -5422,6 +5422,22 @@
    "unit": "kA",
    "value": 0.0010834395640077954
   },
+  "sel_lg_result": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Selectivity L-G",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Total"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5504,6 +5520,38 @@
    "type": "float",
    "unit": "kA",
    "value": 0.03724429393215925
+  },
+  "sel_lg_open": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Both may trip L-G",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "1.08 to 1.2 A"
+  },
+  "sel_lg_result": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Selectivity L-G",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Not selective"
   },
   "sel_method": {
    "alter_structure": false,

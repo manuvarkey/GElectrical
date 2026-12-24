@@ -26,6 +26,7 @@
       :class="{ 'eui-loglog__plot--box': boxZoom.active.value }"
       @keydown="onKeydown"
       @wheel.capture="onWheel"
+      @pointerdown.capture="boxZoom.onPointerDown"
       @mousedown.capture="boxZoom.onMouseDown"
     >
       <EuiChart
@@ -75,6 +76,7 @@ import { exportChartTheme } from "./theme";
 import { useChartTheme } from "./useChartTheme";
 import { useLegendDrag } from "./useLegendDrag";
 import { useBoxZoom } from "./useBoxZoom";
+import { onLegendToggle, withHidden } from "./useLegendToggle";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
 import type { EuiLogLogData } from "./types";
@@ -117,6 +119,8 @@ const props = withDefaults(defineProps<EuiLogLogPlotProps>(), {
   picker: true,
   compact: false,
 });
+/** Ids of items that are not drawn (v-model:hidden); a click on a legend entry changes it. */
+const hidden = defineModel<string[]>("hidden", { default: () => [] });
 const emit = defineEmits<{
   "update:selected": [id: string | null];
   select: [id: string | null];
@@ -139,8 +143,10 @@ function setLegend(show: boolean) {
   if (!show) legendDrag.reset();
 }
 const chartLabel = computed(() => props.label || props.data.title || "Log-log plot");
-const selectable = computed(() => [...props.data.bands, ...props.data.series]);
-const legendCount = computed(() => selectable.value.length + props.data.markers.length);
+const selectable = computed(() =>
+  [...props.data.bands, ...props.data.series].filter((item) => !hidden.value.includes(item.id)),
+);
+const legendCount = computed(() => props.data.bands.length + props.data.series.length + props.data.markers.length);
 const option = computed(() =>
   buildLogLogOption(props.showTitle ? props.data : { ...props.data, title: undefined }, theme.value, {
     selected: props.selected,
@@ -151,6 +157,7 @@ const option = computed(() =>
     zoom: true,
     compact: props.compact,
     picker: props.picker,
+    hidden: hidden.value,
   }),
 );
 const statusText = computed(() => {
@@ -164,7 +171,7 @@ function select(id: string | null) {
 }
 
 const { pick, attach } = usePicker(
-  (lx) => logLogReadout(props.data, theme.value, lx),
+  (lx) => logLogReadout(props.data, theme.value, lx, hidden.value),
   () => props.picker,
 );
 
@@ -172,6 +179,11 @@ function onReady(instance: ECharts) {
   chart.value = instance;
   attach(instance);
   legendDrag.attach(instance);
+  onLegendToggle(instance, (name, shown) => {
+    const { bands, series, levels = [], markers } = props.data;
+    const ids = [...bands, ...series, ...levels, ...markers].filter((item) => item.label === name).map((i) => i.id);
+    hidden.value = withHidden(hidden.value, ids, shown);
+  });
 }
 
 function onClick(event: EuiChartClick) {
@@ -243,6 +255,7 @@ function exportDocument(width?: number, height?: number): string {
     legendPosition: legendDrag.position.value,
     zoom: false,
     picker: false,
+    hidden: hidden.value,
   });
   return renderSvg({ ...exported, backgroundColor: exportTheme.background }, w, h);
 }

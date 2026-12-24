@@ -50,7 +50,7 @@ packages/engineering-ui/
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
 │   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, defaults and reset), EuiResultList, EuiMessageList
-│   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiCurveEditor, EuiSeriesChart
+│   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiStackedLogPlot, EuiCurveEditor, EuiSeriesChart
 │   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList
 │   └── index.ts            # root export: theme + icons + types only

@@ -51,7 +51,8 @@ The rules check reads the values as ``p`` in its rule expressions
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import curve_clearing_time, device_model, earth_fault_at, largest, node_faults, result_value
-from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data
+from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data, prospective_i2t
+from .ruleinfo import MissingData
 from .topology import CLEARING
 
 
@@ -155,6 +156,31 @@ class LetThrough:
                 out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
         return out if len(out) > 1 else None
 
+    def missing_energy(self, ekey):
+        """What is missing to show that a line withstands its largest fault, in
+        plain words, or None if nothing is.
+
+        The damage curve of a line ends at 0.01 s. A fault that carries more
+        energy in that time than the line withstands lies beyond its end. Only
+        the let-through energy of the device can show that the line is protected
+        there (IEC 60364-4-43 434.5.2, ADR 0077)."""
+        element = self.network.base_elements[ekey]
+        topology = self.network.topology
+        nodes = node_faults(self.node_results, topology.sides(ekey).source)
+        ik = max([largest(node.ik3_max for node in nodes) or 0, largest(node.ik1_max for node in nodes) or 0])
+        parallel = element.fields.get('parallel', {}).get('value') or 1
+        withstand = (element.fields['phase_sc_current_rating']['value']*1000*parallel)**2
+        if prospective_i2t(ik) <= withstand*(1 + 1e-9) or (self.values(ekey) or {}).get('i2t_phase') is not None:
+            return None
+        devices = topology.devices_above(ekey, CLEARING)
+        refs = ', '.join(sorted(device.fields['ref']['value'] for device in devices.values()))
+        # Say why maker's data would not be used, where it would not
+        if len(devices) > 1:
+            return 'let-through energy (I²t) for the largest fault, as %s feed the line in parallel' % refs
+        if any(earth_fault_at(topology, ekey, key).transformed for key in devices):
+            return 'let-through energy (I²t) for the largest fault, as %s is on the other side of a transformer' % refs
+        return 'let-through energy (I²t) of %s for the largest fault' % refs
+
     def view(self, ekey):
         """The values of one element as the rules read them (``p``)"""
         return LetThroughView(self, ekey)
@@ -172,11 +198,18 @@ class LetThroughView:
         self.ekey = ekey
 
     def get(self, name):
+        if name == 'lt_known':
+            reason = self.let_through.missing_energy(self.ekey)
+            if reason is not None:
+                raise MissingData(reason)
         values = self.let_through.values(self.ekey)
-        return VIEW_VALUES[name](values) if values else None
+        return VIEW_VALUES[name](values) if values or name == 'lt_known' else None
 
 
 VIEW_VALUES = {
+    # True, or MissingData if only a let-through value can show that the phase
+    # conductors withstand the largest fault and there is none (ADR 0077)
+    'lt_known': lambda v: True,
     # Phase conductors: let-through energy at the largest fault, the energy they
     # withstand, and the current up to which the trip curve is still checked
     'lt_i2t': lambda v: v.get('i2t_phase'),

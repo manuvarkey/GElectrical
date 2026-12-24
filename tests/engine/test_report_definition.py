@@ -27,7 +27,7 @@ def test_defaults():
     spec = ReportSpec.parse(None)
     assert [s.kind for s in spec.sections] == [
         'summary', 'rulescheck', 'basis', 'drawings', 'overlays', 'elements', 'boq', 'loadprofiles', 'earthing',
-        'earthing_design', 'schedules', 'graphs', 'analysis']
+        'earthing_design', 'schedules', 'coordination', 'graphs', 'analysis']
     assert all(s.enabled for s in spec.sections)
     assert spec.stored() is None
     assert ReportSpec.parse(spec.to_dict()) == spec
@@ -42,7 +42,7 @@ def test_missing_sections_are_added_after_their_predecessor():
                                           {'id': 'boq', 'kind': 'boq'}]})
     assert [s.id for s in spec.sections] == [
         'summary', 'rulescheck', 'basis', 'drawings', 'overlays', 'elements', 'analysis', 'n1', 'boq', 'loadprofiles',
-        'earthing', 'earthing_design', 'schedules', 'graphs']
+        'earthing', 'earthing_design', 'schedules', 'coordination', 'graphs']
 
 
 @pytest.mark.parametrize('value', [

@@ -310,6 +310,76 @@
    ]
   ]
  ],
+ "Electrical Rules Check - Not checked": [
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q2 for the largest fault\nElements: W2",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q6 for the largest fault\nElements: W5",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       23
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q7 for the largest fault\nElements: W6",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       26
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q8 for the largest fault\nElements: W7",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       32
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
  "Electrical Rules Check - Passed": [
   [
    "E-01 Earthing system override allowed below the upstream system\nStandard: IEC 60364-1 312.2\nElements: B2",
@@ -750,32 +820,6 @@
       [
        0,
        32
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W5, W2, W7, W6",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       23
-      ],
-      [
-       0,
-       7
-      ],
-      [
-       0,
-       32
-      ],
-      [
-       0,
-       26
       ]
      ]
     ]

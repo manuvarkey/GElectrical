@@ -289,6 +289,10 @@ ELECTRICAL_RULES = (
     # The device currents (its curve, its rated current and the current up to
     # which its curve is checked) are converted to the voltage of the line by
     # the factor to_line before they are compared.
+    # Last, p.lt_known: a fault that carries more energy in 0.01 s than the line
+    # withstands lies beyond the end of the damage curve, so the curves say
+    # nothing about it. Without the let-through energy the rule is not checked
+    # (ADR 0077).
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
@@ -302,7 +306,8 @@ ELECTRICAL_RULES = (
                "scale=device.to_line) "
                "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.ik1_max_a, scale=device.to_line/device.lg_share)) "
-               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line"),
+               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line "
+               "and p.lt_known"),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing in
@@ -480,7 +485,7 @@ def rules_check(context, sim_settings, rules_settings, rules):
     return by_caption(check_rules(context, sim_settings, rules_settings, rules))
 
 
-def check_rules(context, sim_settings, rules_settings, rules):
+def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     """Run the ``rules`` (``{caption: Rule}``, see :class:`ruleinfo.Rule`) on
     every element of the network.
 
@@ -488,6 +493,7 @@ def check_rules(context, sim_settings, rules_settings, rules):
     context        : AnalysisContext (network and what the analysis worked out)
     sim_settings   : Simulation settings
     rules_settings : Rules check settings
+    ekeys          : keys of the elements to check, or None for all
 
     OUTPUT:
     List of :class:`ruleinfo.RuleResult`, one for each rule and element it
@@ -634,6 +640,10 @@ def check_rules(context, sim_settings, rules_settings, rules):
                     return FAILED, None
                 reasons.append(missing[error.name].reason)
                 continue
+            except MissingData as error:
+                # The check itself says what it lacks
+                reasons.append(error.reason)
+                continue
             except ExpressionError:
                 if as_none:
                     return FAILED, None
@@ -648,6 +658,8 @@ def check_rules(context, sim_settings, rules_settings, rules):
         return PASSED, None
 
     for eid, element in network.base_elements.items():
+        if ekeys is not None and eid not in ekeys:
+            continue
         g = earthing_data.view(eid)
         p = context.let_through.view(eid)
         for rule_caption, rule in rules.items():

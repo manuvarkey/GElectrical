@@ -551,6 +551,161 @@
    ]
   ]
  ],
+ "Electrical Rules Check - Not checked": [
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q1 for the largest fault\nElements: W1",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q10 for the largest fault\nElements: W5",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       33
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q12 for the largest fault\nElements: W6",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       38
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q15 for the largest fault\nElements: W8",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q16 for the largest fault\nElements: W9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       58
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q17 for the largest fault\nElements: W10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       63
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q2 for the largest fault\nElements: W2",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       10
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q4 for the largest fault\nElements: W3",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       18
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q7 for the largest fault\nElements: W4",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       24
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
  "Electrical Rules Check - Passed": [
   [
    "E-02 Sources of a zone have the same earthing system\nStandard: IEC 60364-1 312.2\nElements: T1, T2, T7, G10, T12, G1, G7, G12, G2, T4, G23, G4, T10",
@@ -1028,52 +1183,6 @@
   ],
   [
    "L-03 Line loss % < 3 %\nElements: W8, W1, W2, W10, W9, W6, W3, W4, W5",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       52
-      ],
-      [
-       0,
-       4
-      ],
-      [
-       0,
-       10
-      ],
-      [
-       0,
-       63
-      ],
-      [
-       0,
-       58
-      ],
-      [
-       0,
-       38
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       0,
-       33
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W8, W1, W2, W10, W9, W6, W3, W4, W5",
    [
     [
      "element",

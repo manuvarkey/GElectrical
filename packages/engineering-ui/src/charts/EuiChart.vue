@@ -22,9 +22,15 @@ export interface EuiChartProps {
   renderer?: EuiChartRenderer;
   /** Replace the whole option on change (resets zoom); default merges and replaces series. */
   notMerge?: boolean;
+  /** Parts of the option replaced on a change; add grids and axes when their number changes. */
+  replace?: string[];
 }
 
-const props = withDefaults(defineProps<EuiChartProps>(), { renderer: "canvas", notMerge: false });
+const props = withDefaults(defineProps<EuiChartProps>(), {
+  renderer: "canvas",
+  notMerge: false,
+  replace: () => ["series"],
+});
 const emit = defineEmits<{
   ready: [chart: ECharts];
   click: [event: EuiChartClick];
@@ -35,7 +41,7 @@ const chart = shallowRef<ECharts | null>(null);
 let observer: ResizeObserver | undefined;
 
 function apply(option: EuiChartOption) {
-  chart.value?.setOption(option, props.notMerge ? { notMerge: true } : { replaceMerge: ["series"] });
+  chart.value?.setOption(option, props.notMerge ? { notMerge: true } : { replaceMerge: props.replace });
 }
 
 onMounted(() => {

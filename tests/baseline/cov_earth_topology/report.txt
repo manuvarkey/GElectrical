@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -82,6 +83,9 @@ Earth fault voltages
 Protection devices
 Selectivity
 Loads
+Protection coordination
+Q4
+Q7
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -209,8 +213,8 @@ Rules check
 | 6
 | 19
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
 | 19
 | 31
@@ -226,8 +230,8 @@ Overview
 | 6
 | 19
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
 | 19
 | 31
@@ -299,6 +303,28 @@ These checks are not met. Please review them.
 | Changeover or open switch between two TN sources that each bond their neutral to PE: neutral switched (four-pole). Otherwise the neutral joins both bonds, neutral current flows in the protective conductors and the earth fault current near the sources may be higher than calculated
 | IEC 60364-4-44 444.4.7
 | K1, S1
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q3 for the largest fault
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W8, W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q8 for the largest fault
+| W10
 Passed
 | Rule
 | Check
@@ -319,7 +345,7 @@ Passed
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W3, W5, W6, W8, W9, W10
+| W5, W6
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
@@ -566,28 +592,30 @@ Standards
 | L-01
 Drawings
 Sheet 1 (1/1)
+Reduced to 98 %: parts of the drawing are outside the frame of the sheet
 [img]
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Earthing - Sheet 1 (1/1)
-Reduced to 93 %: parts of the drawing are outside the frame of the sheet
+Reduced to 92 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]TN-S
 RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
 Voltage drop ΔV - Sheet 1 (1/1)
-Reduced to 98 %: parts of the drawing are outside the frame of the sheet
+Reduced to 97 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]Within the limit
 Limit: Maximum voltage drop at loads (project setting)
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Loading - Sheet 1 (1/1)
+Reduced to 98 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]Within the limit
 Limit: Rated current
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Short circuit level: Three phase, maximum - Sheet 1 (1/1)
-Reduced to 97 %: parts of the drawing are outside the frame of the sheet
+Reduced to 96 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]0.79 to 10.79 kA [img]10.79 to 20.79 kA [img]20.79 to 30.80 kA [img]30.80 to 40.80 kA [img]40.80 to 50.80 kA
 Drawing PROJECT/ELEC/SLD/1, Rev. A
@@ -4320,6 +4348,112 @@ Loads
 |
 |
 |
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: Q3, Q5, Q8.
+Of these, a line could not be checked below: Q3, Q8.
+Q4
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q5
+| Not selective
+| 0.23
+| 2.65
+| 0.0372
+|
+| Protection
+| W4
+| Not protected
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker
+| Protection
+| W6
+| Protected
+|
+| 2.65
+|
+|
+Q7
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q8
+| Not selective
+| 0.26
+| 4.31
+| 0.0475
+|
+| Protection
+| T5
+| Not protected
+|
+|
+|
+| T-02 Transformer protection by upstream breaker
+| Protection
+| W8
+| Not checked
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+| Protection
+| T6
+| Not protected
+|
+|
+|
+| T-02 Transformer protection by upstream breaker
+| Protection
+| W9
+| Not checked
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+| Inrush and starting
+| T5
+| Failed
+|
+|
+|
+| T-03 Transformer inrush current coordination with upstream breaker
+| Inrush and starting
+| T6
+| Failed
+|
+|
+|
+| T-03 Transformer inrush current coordination with upstream breaker
 Detailed results
 1 - Network Node
 | Sl.No.

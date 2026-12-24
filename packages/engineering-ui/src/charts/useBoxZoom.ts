@@ -83,12 +83,27 @@ export function useBoxZoom(chart: ShallowRef<ECharts | null>, axes: EuiZoomAxis[
     finish(false);
   }
 
+  /** The chart where a press starts a box, else null. */
+  function startsBox(event: MouseEvent): ECharts | null {
+    const instance = chart.value;
+    if (!instance || event.button !== 0 || !(active.value || event.shiftKey)) return null;
+    return inside(instance, chartPoint(event, instance)) ? instance : null;
+  }
+
+  /**
+   * Capture-phase pointerdown on the element around the chart. In Edge (also
+   * WebView2) the chart listens to pointer events in place of mouse events, and
+   * would pan while the box is drawn. The mousedown that follows starts the box.
+   */
+  function onPointerDown(event: PointerEvent) {
+    if (startsBox(event)) event.stopPropagation();
+  }
+
   /** Capture-phase mousedown on the element around the chart. */
   function onMouseDown(event: MouseEvent) {
-    const instance = chart.value;
-    if (!instance || event.button !== 0 || !(active.value || event.shiftKey)) return;
+    const instance = startsBox(event);
+    if (!instance) return;
     const point = chartPoint(event, instance);
-    if (!inside(instance, point)) return;
     // Keep the press from the chart: no panning, legend drag or click
     event.stopPropagation();
     event.preventDefault();
@@ -108,5 +123,5 @@ export function useBoxZoom(chart: ShallowRef<ECharts | null>, axes: EuiZoomAxis[
 
   onBeforeUnmount(() => finish(false));
 
-  return { active: active as Readonly<Ref<boolean>>, box, toggle, onMouseDown };
+  return { active: active as Readonly<Ref<boolean>>, box, toggle, onPointerDown, onMouseDown };
 }

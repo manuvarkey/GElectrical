@@ -2,13 +2,14 @@
 // Presentation of backend graph models in the EngineeringUI chart types.
 // Only shapes data for display: every point and limit comes from Python
 // (protection.coordination, field values, load profiles).
-import type {
-  EuiAxisSpec,
-  EuiBand,
-  EuiCurveSeries,
-  EuiLogLogData,
-  EuiMarker,
-  EuiPoint,
+import {
+  formatEngineering,
+  type EuiAxisSpec,
+  type EuiBand,
+  type EuiCurveSeries,
+  type EuiLogLogData,
+  type EuiMarker,
+  type EuiPoint,
 } from "@kavilgroup/engineering-ui/charts";
 import type {
   CoordinationGraph,
@@ -40,10 +41,10 @@ const TIME_AXIS = (range: number[]): EuiAxisSpec => ({
 });
 
 /** Level lines of the let-through graphs, drawn as limits on the y axis. */
-const LEVEL_ROLES = new Set(["limit", "withstand", "pre-arcing", "peak-threshold"]);
+export const LEVEL_ROLES = new Set(["limit", "withstand", "withstand-pe", "pre-arcing", "peak-threshold"]);
 
 /** Axes of a coordination graph: from the backend, else current against time. */
-function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
+export function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
   if (!graph.axes) return { x: CURRENT_AXIS(graph.x_limits), y: TIME_AXIS(graph.y_limits) };
   return {
     x: { ...graph.axes.x, range: [graph.x_limits[0] ?? 1, graph.x_limits[1] ?? 1e5] },
@@ -53,7 +54,19 @@ function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec }
 
 /** Stable key of a coordination item (element or node, curve and role) for showing or hiding it. */
 export function coordinationKey(item: CoordinationItem): string {
-  return `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+  const key = `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+  // An element can have several limits (Icw²t and Ipk of bus trunking): the short name tells them apart
+  if (item.symbol) return `${key}|${item.symbol}`;
+  // One prospective line per voltage: the title tells them apart
+  return item.role === "prospective" ? `${key}|${item.model.title}` : key;
+}
+
+/** Short text of a marker on its axis: symbol and value, or symbol and element of a let-through limit. */
+function markerBadge(item: CoordinationItem, value: number): string | undefined {
+  if (item.role === "limit") return formatEngineering(value, "s", 3);
+  if (item.role === "selectivity-limit") return `Is = ${formatEngineering(value, "A", 3)}`;
+  if (LEVEL_ROLES.has(item.role)) return item.symbol;
+  return `Ik ${item.role.includes("-lg-") ? "L-G " : ""}${item.role.endsWith("-min") ? "min" : "max"} = ${formatEngineering(value, "A", 3)}`;
 }
 
 /** The legacy view adds empty damage and starting curves with no title; they are not drawn. */
@@ -93,6 +106,20 @@ export function coordinationGroups(graph: CoordinationGraph, labels: Record<stri
   return groups;
 }
 
+/** The hidden curves after some of them are shown or hidden. */
+export function withCurves(hidden: ReadonlySet<string>, keys: string[], visible: boolean): Set<string> {
+  const next = new Set(hidden);
+  for (const key of keys) {
+    if (visible) next.delete(key);
+    else next.add(key);
+  }
+  return next;
+}
+
+/** Id of an item in the plot. */
+export const itemId = (item: CoordinationItem, order: number) =>
+  `${item.uid ?? item.role}.${item.curve ?? item.role}.${order}`;
+
 /** `EuiLogLogPlot` data of a coordination graph (same mapping as the M8 fixtures), without the `hidden` curves. */
 export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<string>): EuiLogLogData {
   const bands: EuiBand[] = [];
@@ -100,15 +127,16 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
   const markers: EuiMarker[] = [];
   graph.items.forEach((item, order) => {
     if (hidden?.has(coordinationKey(item))) return;
-    const key = `${item.uid ?? item.role}.${item.curve ?? item.role}.${order}`;
+    const key = itemId(item, order);
     const model = item.model;
     if (item.role === "device") bands.push({ id: key, label: model.title, points: modelPoints(model) });
     else if (item.role === "let-through") {
       if (model.xval.length)
         series.push({ id: key, label: model.title, role: "curve", points: modelPoints(model), showPoints: true });
     } else if (item.role === "prospective") {
-      // Reference line of what a fault lets through with no limiting device, drawn dotted
-      if (model.xval.length) series.push({ id: key, label: model.title, role: "starting", points: modelPoints(model) });
+      // What a fault lets through with no limiting device
+      if (model.xval.length)
+        series.push({ id: key, label: model.title, role: "reference", points: modelPoints(model) });
     } else if (item.role === "damage" || item.role === "starting") {
       // The legacy view adds empty curves with no title
       if (model.xval.length)
@@ -125,7 +153,7 @@ export function coordinationData(graph: CoordinationGraph, hidden?: ReadonlySet<
           : item.role.endsWith("-min")
             ? "fault-min"
             : "fault-max";
-      markers.push({ id: key, label: model.title, role, axis, value });
+      markers.push({ id: key, label: model.title, role, axis, value, badge: markerBadge(item, value) });
     }
   });
   return { title: graph.title, ...graphAxes(graph), bands, series, markers };

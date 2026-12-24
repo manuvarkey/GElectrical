@@ -296,6 +296,14 @@ class NetworkModel:
             self._topology = NetworkTopology(self)
         return self._topology
 
+    def with_elements(self, elements):
+        """The same network with some elements replaced, ``{ekey: element}``.
+        This network is not changed."""
+        network = copy.copy(self)
+        network.base_elements = {**self.base_elements, **elements}
+        network._topology = None    # its kept answers hold the old elements
+        return network
+
     def _display_nodes(self, ekey, gnodes):
         """``{(page, gnode): node element}`` of ``gnodes`` on the page of an
         element"""

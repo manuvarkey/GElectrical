@@ -17,19 +17,34 @@ export interface EuiPickState {
   flipY: boolean;
 }
 
-export function usePicker(readout: (x: number) => string, enabled: () => boolean) {
+export interface EuiPickerOptions {
+  /** Number of plot areas of the chart (stacked plots share the x axis). */
+  grids?: () => number;
+  /**
+   * Read-out for parts of the chart outside the plot areas, for a pointer at
+   * `y` pixels and `x` in axis units; null where there is none.
+   */
+  outside?: (x: number, y: number) => string | null;
+}
+
+export function usePicker(readout: (x: number) => string, enabled: () => boolean, options: EuiPickerOptions = {}) {
   const pick = shallowRef<EuiPickState | null>(null);
   let chart: ECharts | null = null;
 
+  function htmlAt(instance: ECharts, point: [number, number]): string {
+    const count = options.grids?.() ?? 1;
+    const inside = Array.from({ length: count }, (_, index) => index).find((index) =>
+      instance.containPixel({ gridIndex: index }, point),
+    );
+    if (inside === undefined && !options.outside) return "";
+    const [x] = instance.convertFromPixel({ gridIndex: inside ?? 0 }, point) as number[];
+    if (x === undefined) return "";
+    return inside === undefined ? (options.outside!(x, point[1]) ?? "") : readout(x);
+  }
+
   function move(event: { offsetX: number; offsetY: number }) {
     if (!chart || !enabled()) return;
-    const point = [event.offsetX, event.offsetY];
-    if (!chart.containPixel({ gridIndex: 0 }, point)) {
-      pick.value = null;
-      return;
-    }
-    const [x] = chart.convertFromPixel({ gridIndex: 0 }, point) as number[];
-    const html = x === undefined ? "" : readout(x);
+    const html = htmlAt(chart, [event.offsetX, event.offsetY]);
     pick.value = html
       ? {
           html,

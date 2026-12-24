@@ -15,6 +15,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import protectionresults
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.earthing import EarthingModel
+from gelectrical.model.earthselectivity import EarthSelectivity
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.selectivity import Selectivity
@@ -31,11 +32,12 @@ def parts(net, nodes, earthing=None, it_faults=None):
     hz = earthing.frequency_hz if earthing is not None else 50
     zones, lines = FaultZones(net.model, nodes, earthing), LetThrough(net.model, nodes, hz)
     pairs = Selectivity(net.model, nodes, hz)
+    earth_pairs = EarthSelectivity(net.model, zones, pairs)
     disconnection = Disconnection(net.model, zones, earthing, it_faults)
     return SimpleNamespace(
         ik_min=zones.ik_min, node_min_faults=zones.node_min_faults, selectivity=pairs.result, let_through=lines.values,
         faults=disconnection.faults, time=disconnection.time, trip=disconnection.trip_check,
-        write=lambda: protectionresults.write_element_results(net.model, zones, pairs, disconnection, lines))
+        write=lambda: protectionresults.write_element_results(net.model, zones, pairs, earth_pairs, disconnection, lines))
 
 
 def earthing_of(net, **settings):

@@ -270,6 +270,14 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               disabled: offline || !(selected || nodesSelected),
               tooltip: "Time-current coordination of the selected protection devices, cables, transformers and nodes",
             },
+            {
+              id: "protection-path",
+              label: "Protection path",
+              icon: "power-flow",
+              disabled: offline || !selected,
+              tooltip:
+                "Selects the selected element with the device above that protects it, the next device below and what is between them, and shows their coordination",
+            },
           ],
         },
         {

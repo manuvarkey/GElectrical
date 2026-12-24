@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -81,6 +82,14 @@ Earth fault voltages
 Protection devices
 Selectivity
 Loads
+Protection coordination
+Q1
+Q1 - Earth faults
+Q3
+Q3 - Earth faults
+Q5
+Q5 - Earth faults
+Q7
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -202,10 +211,10 @@ Rules check
 | 3
 | 6
 | Not checked
-| 0
-| 0
+| 1
+| 2
 | Passed
-| 23
+| 22
 | 25
 Rules check
 Overview
@@ -219,10 +228,10 @@ Overview
 | 3
 | 6
 | Not checked
-| 0
-| 0
+| 1
+| 2
 | Passed
-| 23
+| 22
 | 25
 Failed
 These checks are not met.
@@ -296,6 +305,23 @@ These checks are not met. Please review them.
 | TT board fed from a TN system: RCD at the source end of its incoming cable, unless the board is class II up to its own RCD, which the data does not show
 | IEC 60364-4-41 411.5
 | B4
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q9 for the largest fault
+| W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W5
 Passed
 | Rule
 | Check
@@ -313,10 +339,6 @@ Passed
 | Line loss % < 3 %
 |
 | W1, W2, W3, W4, W5, W8, W9
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
-| W5, W9
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
@@ -3105,7 +3127,7 @@ Lines
 | 1.29
 | 0.01
 | 0.40
-| Passed
+| L-04
 Transformers
 | Reference
 | Rating
@@ -3740,6 +3762,199 @@ Loads
 |
 |
 |
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: Q9.
+Of these, a line could not be checked below: Q9.
+Q1
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q2
+| Not selective
+| 0.0394
+| 6.52
+| 0.0838
+|
+| Protection
+| W2
+| Not protected
+|
+| 26.16
+|
+| L-04 Line protection by upstream breaker
+Q1 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q2
+| Total selectivity
+| 0.0394
+| 0.0438
+|
+|
+Q3
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q4
+| Not selective
+| 0.0394
+| 6.52
+| 0.0838
+|
+| Protection
+| W3
+| Not protected
+|
+| 26.16
+|
+| L-04 Line protection by upstream breaker
+Q3 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q4
+| Not selective
+| 0.0394
+| 0.0438
+|
+|
+Q5
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q6
+| Not selective
+| 1.05
+| 6.52
+| 0.0838
+|
+| Protection
+| W4
+| Not protected
+|
+| 26.16
+|
+| L-04 Line protection by upstream breaker
+Q5 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q6
+| Not proven
+| 1.05
+| 1.80
+|
+|
+Q7
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q8
+| Not selective
+| 0.0110
+| 4.29
+| 0.0372
+|
+| Protection
+| W5
+| Not checked
+|
+| 26.16
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
 Detailed results
 1 - Network Node
 | Sl.No.
@@ -5203,6 +5418,9 @@ Q2 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Total
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -5244,6 +5462,12 @@ Q4 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Not selective
+| 9
+| Both may trip L-G
+| 39.4 to 43.8 A
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -5285,6 +5509,12 @@ Q6 - Circuit Breaker
 | 7
 | Selectivity
 | Not selective
+| 8
+| Selectivity L-G
+| Not proven
+| 9
+| Both may trip L-G
+| 1.05 to 1.8 kA
 Q7 - Circuit Breaker
 | Sl.No.
 | Description

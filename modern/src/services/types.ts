@@ -487,6 +487,7 @@ export interface CoordinationItem {
     | "let-through"
     /** Level lines of the let-through graphs: withstand of a line, fuse pre-arcing I²t, breaker peak threshold. */
     | "withstand"
+    | "withstand-pe"
     | "pre-arcing"
     | "peak-threshold"
     /** Prospective (non-limiting) reference line of the let-through graphs: Ik² × 0.01 s, n × √2 × Ik. */
@@ -496,6 +497,8 @@ export interface CoordinationItem {
   model: GraphModel;
   /** Shown only on request at first (node markers other than the largest and smallest current). */
   hidden?: boolean;
+  /** Short name of a limit of the let-through graphs (k²S² W1). */
+  symbol?: string;
 }
 
 export interface CoordinationGraph {
@@ -529,6 +532,74 @@ export interface Coordination {
   tabs: CoordinationTab[];
   /** Element and result node names by uid (reference and type). */
   labels?: Record<string, string>;
+  /** Voltages (kV) of the elements, highest first, and the one the curves are referred to. */
+  voltages?: number[];
+  base_kv?: number | null;
+}
+
+/** Voltage the curves are referred to: a voltage in kV, the one most elements have, or the highest (null). */
+export type CoordinationBase = number | "common" | null;
+
+export type StudyPanel = "time" | "energy" | "peak";
+export type StudyStatus = "passed" | "failed" | "warning" | "not_checked" | "program_error";
+
+/** How a check stands over the fault current, for one type of fault. Currents are in A at `vn_kv`. */
+export interface StudyStrip {
+  /** Largest of both, three phase, or L-G fault. */
+  fault: "max" | "3ph" | "lg";
+  /** Part of the fault current that the upper device sees (L-G fault behind a transformer). */
+  share: number;
+  vn_kv: number | null;
+  i_max_a: number;
+  is_a: number | null;
+  ik_min_a: number | null;
+  intervals: {
+    i_lo: number;
+    i_hi: number;
+    status: "selective" | "not_selective" | "not_proven" | "no_trip" | "protected" | "not_protected";
+    method: string;
+    /** Graph that shows why the status holds. */
+    panel: StudyPanel;
+  }[];
+  /** Values at the currents `current_a`: lists of the same length, and the limits. */
+  readout: ({ current_a: number[] } & Record<string, (number | null)[] | number>) | null;
+}
+
+export interface StudyCheck {
+  /** `earth`: selectivity for earth faults (ADR 0076). */
+  group: "selectivity" | "earth" | "protection" | "starting";
+  /** Name of the group. */
+  group_label: string;
+  /** The upper device. */
+  device: string;
+  /** The lower device, line, transformer or motor. */
+  element: string;
+  status: StudyStatus;
+  /** Selectivity: Total, Partial or Not selective; for earth faults also Not proven. */
+  result: string;
+  /** The verdict in words, and why: the rules that do not pass, or the reason. */
+  verdict: string;
+  reasons: string[];
+  reason: string;
+  rules: { id: string; caption: string; status: StudyStatus; reason: string }[];
+  panels: StudyPanel[];
+  strips: StudyStrip[];
+  levels: { uid: string; panel: StudyPanel; vn_kv: number | null; i_lo: number; i_hi: number }[];
+}
+
+/** protection.study */
+export interface Study {
+  state: "current" | "edited" | "stale" | "none";
+  checks: StudyCheck[];
+  ranges: {
+    uid: string;
+    vn_kv: number | null;
+    ik_max_a: number | null;
+    ik_min_a: number | null;
+    isc_a: number | null;
+  }[];
+  /** References of the elements by uid. */
+  refs: Record<string, string>;
 }
 
 export interface ResultField {
