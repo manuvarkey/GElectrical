@@ -91,9 +91,9 @@ as with an earth link (ADR 0047, 3c).
 - Measured transfer resistances can follow later with the same model. They would need a check
   that the matrix is physical (`R12` not above the smaller of `R11` and `R22`).
 
-- A matrix that no electrodes can have is not used, and the analysis warns. The check: symmetric
-  part positive definite, no negative value, and no transfer resistance above the
-  resistance of either network.
+- A matrix that no electrodes can have is left out when a file is read. The layout then counts
+  as not calculated, and the analysis warns. The check: symmetric, positive definite, no
+  negative value, and no transfer resistance above the resistance of either network.
 - Deleting the layout, or taking a network out of it, makes the analysis results out of date.
 
 ## Effect on results

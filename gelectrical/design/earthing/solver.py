@@ -40,8 +40,8 @@ import shapely
 from ...core import standards
 from ...vendor import earthing as library
 from . import contours, geometry
-from .layout import (ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, geometry_hash,
-                     phasors, signed, soil_resistivity)
+from .layout import (ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, element_size,
+                     geometry_hash, phasors, signed, soil_resistivity)
 
 LIBRARY_VERSION = '2.0.3+gelectrical.1'
 
@@ -104,7 +104,7 @@ def build(layout, rho, scale=1.0):
         for electrode in layout['electrodes']:
             if electrode['network'] != uid:
                 continue
-            size = (electrode['values']['element_size'] or layout['values']['element_size'])*scale
+            size = element_size(layout, electrode)*scale
             for part in geometry.parts(electrode):
                 if isinstance(part, geometry.Plate):
                     model.add_plate(part.centre, part.width, part.height, n_cap=part.normal, h_cap=part.up,
@@ -122,7 +122,7 @@ def _estimate(layout, scale):
     too large is refused at once"""
     count = 0
     for electrode in layout['electrodes']:
-        size = (electrode['values']['element_size'] or layout['values']['element_size'])*scale
+        size = element_size(layout, electrode)*scale
         for part in geometry.parts(electrode):
             if isinstance(part, geometry.Plate):
                 count += max(1, part.width/size)*max(1, part.height/size)

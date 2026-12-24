@@ -66,7 +66,7 @@ def test_solve_writes_the_resistances(runtime, site):
     network = library.Network(100, 1)
     network.add_mesh([0, 0, -.5], 10, 10, 3, 3, .05)
     network.add_subnet(0)
-    network.add_rod([15, 5, -.5], .008, 3)
+    network.add_rod([15, 5, -.5], .008, 3, size=.3)     # 10 pieces, as 0.5 m is long for it
     network.generate_model_fast(.5, lines=True)
     network.solve_model()
     r = network.resistance_matrix()

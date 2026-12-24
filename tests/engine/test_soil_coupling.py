@@ -13,7 +13,7 @@ from gelectrical import analysis, persistence, undo
 from gelectrical.core import constants
 from gelectrical.design.earthing import layout as layouts
 from gelectrical.model import earthnetworks, returnpath
-from gelectrical.model.earthnetworks import SoilCoupling
+from gelectrical.model.earthnetworks import BODY, SoilCoupling
 from gelectrical.model.hvfaultchecks import HvFaultStudy
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.returnpath import COUPLED, EARTH, Section, ZoneModel, zone_earth
@@ -101,8 +101,6 @@ def test_networks_far_apart_are_independent():
     for coupled in (_tt(rm=0.0), _tt(rm=1e-9)):
         one, two = (ZoneModel([0, 1], [(0, 1, LINE)], earth).solve() for earth in (plain, coupled))
         assert two.dz[1] == pytest.approx(one.dz[1], rel=1e-8)
-    # Without a coupling the current is the voltage over R, exactly as before
-    assert earth_current(1, {}, plain) is None
 
 
 def test_restricted_to_the_networks_in_use():
@@ -167,7 +165,7 @@ def test_neutral_earth_beside_the_substation_earth_and_the_stress_voltage():
 
     _earthing, _rb, before = study(False)
     earthing, rb, after = study(True)
-    rises = {f: v for f, v in earthing.network_rises[rb].items() if earthing.node_voltage(f) > constants.LV_LIMIT_KV}
+    rises = {f: v for f, v in earthing.coupled_voltages[rb].items() if earthing.node_voltage(f) > constants.LV_LIMIT_KV}
     for fault, rise in rises.items():
         assert abs(rise) == pytest.approx(0.5*abs(earthing.network_currents[fault]['N4']), rel=1e-6)
     assert max(map(abs, rises.values())) > 500
@@ -180,7 +178,7 @@ def test_neutral_earth_beside_the_substation_earth_and_the_stress_voltage():
         changes.add('up' if board.us.value > before[node].us.value else 'down')
     assert changes == {'up', 'down'}
     # The overlay shows this voltage for the neutral's network
-    assert earthing.network_potentials()[rb] == pytest.approx(max(abs(v) for v in earthing.network_rises[rb].values()))
+    assert earthing.network_potentials()[rb] == pytest.approx(max(abs(v) for v in earthing.coupled_voltages[rb].values()))
 
 
 def test_voltages_of_the_analysis_are_those_of_the_layout():
@@ -208,6 +206,14 @@ def test_voltages_of_the_analysis_are_those_of_the_layout():
                    for c in model.at_node(fault) if c.network in currents)
         compared += 1
     assert compared >= 3
+    # The voltages passed on to other zones are those of the networks there, also in their sign
+    compared = 0
+    for node, voltages in earthing.transferred_phasors.items():
+        for uid in {c.network for c in model.at_node(node) if c.kind == BODY and c.network in uids}:
+            for fault, voltage in voltages.items():
+                compared += 1
+                assert voltage == pytest.approx(earthing.coupled_voltages[uid][fault], rel=1e-6, abs=1e-6)
+    assert compared > 10
 
 
 # The matrix of the layouts
@@ -223,18 +229,22 @@ def _with_solution(r, r_earth, networks=('N1', 'N2'), listed=None):
 
 
 def test_couplings_of_a_layout():
-    r = [[4.0000004, 1.0], [1.002, 5.0]]
+    r = [[4.0000004, 1.0], [1.0, 5.0]]
     (uids, matrix), = layouts.soil_couplings(_with_solution(r, {'N1': 4.0, 'N2': 5.0}))
-    # Symmetric, with the resistances that the project uses
-    assert uids == ('N1', 'N2') and matrix == ((4.0, pytest.approx(1.001)), (pytest.approx(1.001), 5.0))
+    # The diagonal has the resistances that the project uses
+    assert uids == ('N1', 'N2') and matrix == ((4.0, 1.0), (1.0, 5.0))
     # A network that has left the layout, or has another resistance now, is not coupled
     assert layouts.soil_couplings(_with_solution(r, {'N1': 4.0, 'N2': 5.0}, listed=['N1'])) == []
     assert layouts.soil_couplings(_with_solution(r, {'N1': 4.0, 'N2': 7.0})) == []
     assert layouts.soil_couplings(_with_solution(r, {'N1': 0.0, 'N2': 5.0})) == []
 
 
-@pytest.mark.parametrize('rm', [-1.0, 4.5, 40.0])
-def test_a_matrix_that_no_electrodes_can_have_is_not_used(rm):
-    project = _with_solution([[4.0, rm], [rm, 5.0]], {'N1': 4.0, 'N2': 5.0})
-    assert layouts.soil_couplings(project) == []
-    assert any('cannot be right' in text for text, _uids in layouts.analysis_warnings(project))
+@pytest.mark.parametrize('r12, r21, used', [
+    (1.0, 1.0, True), (-1.0, -1.0, False), (4.5, 4.5, False), (40.0, 40.0, False), (1.0, 1.2, False)])
+def test_a_matrix_that_no_electrodes_can_have_is_not_read(r12, r21, used):
+    """From a damaged file: the layout then counts as not calculated"""
+    project = _with_solution([[4.0, r12], [r21, 5.0]], {'N1': 4.0, 'N2': 5.0})
+    entry = project.designs['earthing']
+    entry['data'] = layouts.load(layouts.SCHEMA, entry['data'], project)
+    assert bool(layouts.layouts(project)[0]['solution']) == used
+    assert bool(layouts.soil_couplings(project)) == used

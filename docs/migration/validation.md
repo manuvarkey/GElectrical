@@ -4867,6 +4867,19 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
     `npm run check` parts pass; browser workflows 43 passed, the same 2 of
     `labels.spec.ts` failed (fonts of the container). Dialog *Earth networks* looked at in both themes,
     report as PDF.
+- **Soil coupling simplified, element size** (same day):
+  - The voltages of coupled networks are now R·I of the currents already in the results, not an extra
+    output of the model. The same 22 values as before move on the owner's test project, with
+    the same numbers.
+  - Element size: short electrodes get at least about 10 elements (table in ADR 0080 D5;
+    `tests/engine/test_earthing_element_size.py`). On the owner's test project *RE T1* goes from
+    4.3007 to 4.2961 Ω (-0.1 %) and *RB G1* from 4.5466 to 4.5466 Ω at the next calculation.
+    A layout that was calculated before counts as out of date once.
+  - Touch voltage of IEEE 80 Annex B Example 1 against an independent solution: 921.3 V and
+    921.5 V; the published value is 984.3 V (reason in `gelectrical/vendor/earthing/README.md`).
+  - All suites: engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and
+    MCP 350 passed, 2 skipped; browser tests of the earthing pages 7 passed. The other browser
+    tests were not repeated, as no frontend code changed.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
 after the soil coupling.

@@ -42,6 +42,18 @@ surface), 2026-12-24:
 | 100 mm | Discs | +2.0 % | +0.9 % | +8.1 % | +22.2 % |
 | 100 mm | Lines | -0.2 % | -0.9 % | -1.6 % | 0.0 % |
 
-IEEE 80 Annex B with lines and 0.5 m elements: Example 1 2.645 Ohm (2.67) and
-mesh voltage 965 V (984.3); Example 2 with rods 2.489 Ohm (2.52) and 712 V
-(756.2).
+IEEE 80 Annex B with lines and 0.5 m elements, against the published values:
+
+| Example | Resistance | Touch, mesh centre | Touch, worst in mesh |
+| --- | --- | --- | --- |
+| 1: no rods | 2.645 Ohm (2.67, -0.9 %) | 921 V (984.3, -6.4 %) | 965 V |
+| 2: 20 rods | 2.489 Ohm (2.52, -1.2 %) | 694 V (756.2, -8.2 %) | 712 V |
+
+With 1 m and 0.3 m elements the values are the same within 0.1 %. The published
+touch voltages are higher because the published resistances are: the touch
+voltage is a small difference of two large voltages, so 1 % of the resistance is
+about 5 % of it. An independent solution of Example 1 (thin wires of 10 mm, energy
+method, no code of this library; 2026-12-24) gives 2.6455 Ohm and 921.5 V. That
+method cannot give a resistance below the true one, so 2.67 Ohm is slightly high
+for this conductor. With discs of 0.2 m the example is within 1 % of the
+published values.

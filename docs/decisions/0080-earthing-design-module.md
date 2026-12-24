@@ -64,6 +64,25 @@ cases run with the test suite (`tests/earthing_validation/`).
   0 % for a 16 mm rod, up to +24 % for a 100 mm rod with *smaller* elements.
   With lines it stays within about 2 % of the published formulas at any size
   from 1 m to 0.05 m. The default element size is 0.5 m.
+- **Element size** (2026-12-24): a value of the layout, 0.5 m. An electrode without its own
+  value gets at least about 10 elements along it (a plate or mesh: along the shorter side), so
+  a short one gets smaller elements. There is no project setting: with this rule there is
+  little reason to change the value. Deviation of the resistance from one with much
+  smaller elements:
+
+  | Electrode | 0.5 m only | With the rule |
+  | --- | --- | --- |
+  | Rod 1.2 m | +4.3 % | +1.1 % |
+  | Rod 3 m | +1.4 % | +0.9 % |
+  | Plate 0.3 m x 0.3 m | +3.4 % | +0.3 % |
+  | Plate 1.2 m x 0.6 m | +8.3 % | +0.1 % |
+  | Strip 2 m | +2.4 % | +1.1 % |
+  | Mesh 10 m x 10 m | 0.0 % | 0.0 % |
+
+  The library's validation notes ask for rod elements of 3 to 4 diameters and strip elements of
+  4 to 8 widths. That holds for discs only; line sources do not need it. For plates, which
+  stay discs, they ask for a fifth of the side or less, and the rule keeps to that. For a mesh,
+  touch and step voltages change by about 1 % or less from 0.5 m to 0.1 m.
 - Every solve is repeated with elements twice as long. A change of more than
   3 % gives a warning.
 - Maps are for earth currents of one fault, by superposition. The currents

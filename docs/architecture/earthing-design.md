@@ -45,8 +45,8 @@ analysis and of the layout agree:
   `ProjectModel.soil_couplings`; the engine's `EarthModel` holds them as `SoilCoupling`.
 - It takes the last calculated matrix, also when the drawing has changed since (the
   analysis warns then), but only for networks that are still in the layout and still have the
-  resistance of that calculation. A matrix that is physically impossible is left out, with a
-  warning.
+  resistance of that calculation. A matrix that is physically impossible is left out when the
+  file is read, and the layout counts as not calculated.
 - The coupling is no conductor: it changes no earthing system (TN, TT, IT).
 - Networks of different layouts are independent of each other.
 - The *Earth networks* dialog, MCP `get_topology` (`soil_couplings`) and the report list the

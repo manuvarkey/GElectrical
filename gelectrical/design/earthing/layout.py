@@ -161,7 +161,7 @@ LAYOUT_FIELDS = (
     Value('rho', 'float', 'Soil resistivity', 'Ohm.m', 100.0, 'Resistivity of the soil at the depth of the electrodes. '
           'The soil is taken as uniform.', 0.1, 1e5, used=_own_soil),
     Value('element_size', 'float', 'Element size', 'm', 0.5, 'Length of the pieces the electrodes are divided into for '
-          'the calculation. Smaller is more accurate and slower.', 0.05, 10.0),
+          'the calculation. A short electrode gets smaller ones, about 10 along it.', 0.05, 10.0),
     Value('limit', 'str', 'Limits', '', LIMIT_IS3043, 'Standard of the permissible touch and step voltage.',
           choices=LIMITS),
     Value('fault_time', 'float', 'Fault duration', 's', 0.5, 'Time until the earth fault is cleared.', 0.02, 100.0),
@@ -182,7 +182,7 @@ _X = Value('x', 'float', 'X', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
 _Y = Value('y', 'float', 'Y', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
 _ANGLE = Value('angle', 'float', 'Angle', 'deg', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
 _SIZE = Value('element_size', 'float', 'Element size', 'm', 0.0, 'Element size of this electrode. 0: as set for the '
-              'layout.', 0.0, 10.0)
+              'layout, or smaller for a short electrode.', 0.0, 10.0)
 _DEPTH = _length('depth', 'Depth', 0.5, 'Depth of the conductor below the ground surface.', 0.05, 100.0)
 _CONDUCTOR = (
     Value('conductor', 'str', 'Conductor', '', CONDUCTOR_STRIP, choices=(CONDUCTOR_STRIP, CONDUCTOR_ROUND)),
@@ -226,6 +226,11 @@ ELECTRODE_TYPES = {
               'width.', 2, 200),
         _ANGLE, _DEPTH, *_CONDUCTOR, _SIZE)),
 }
+
+
+# Values with the size of an electrode, for the size of its pieces
+_EXTENT = {'rod': ('length',), 'plate': ('width', 'height'), 'mesh': ('length_x', 'length_y')}
+MIN_PIECES = 10
 
 
 # Records -------------------------------------------------------------------
@@ -422,13 +427,27 @@ def soil_resistivity(project, layout):
     return float(project.fields['Earthing']['soil_resistivity']['value'])
 
 
+def element_size(layout, electrode):
+    """Length (m) of the pieces an electrode is divided into: its own value, or that of the layout with at least about
+    MIN_PIECES along the electrode (along the shorter side of a plate or mesh). A 0.6 m plate would else have only
+    4 pieces of 0.5 m, and a resistance that is 3 % high."""
+    values = electrode['values']
+    if values['element_size']:
+        return values['element_size']
+    if electrode['type'] == 'strip':
+        extent = sum(math.dist(a, b) for a, b in zip(electrode['points'], electrode['points'][1:]))
+    else:
+        extent = min(values[code] for code in _EXTENT[electrode['type']])
+    return min(layout['values']['element_size'], extent/MIN_PIECES)
+
+
 def geometry_hash(project, layout):
     """Identifies everything the resistances depend on. A solution with
     another hash is out of date."""
     electrodes = [dict(item, values={k: v for k, v in item['values'].items() if k != 'name'})
                   for item in layout['electrodes']]
-    data = [soil_resistivity(project, layout), layout['values']['element_size'],
-            sorted(electrodes, key=lambda item: item['uid'])]
+    data = [soil_resistivity(project, layout),
+            sorted(([item, element_size(layout, item)] for item in electrodes), key=lambda pair: pair[0]['uid'])]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode('utf-8')).hexdigest()
 
 
@@ -442,11 +461,6 @@ def analysis_warnings(project):
     now. The network analysis uses the resistance of the project, so its results do not fit the layout."""
     found = []
     for layout in layouts(project):
-        uids, r = _solved_matrix(project, layout)
-        if len(uids) > 1 and not _physical(r):
-            found.append(('The transfer resistances in the layout %s cannot be right. This analysis takes its earth '
-                          'networks as independent of each other. Calculate the layout on the Design tab, then run the '
-                          'analysis again.' % layout['values']['name'], uids))
         if is_current(project, layout):
             continue
         solution = layout['solution']
@@ -466,54 +480,46 @@ def analysis_warnings(project):
     return found
 
 
-def _physical(r):
-    """True if a matrix of earth resistances can belong to real electrodes: 1 A in one network causes in another one a
-    voltage of the same sign, no higher than in the first (2 % is left for the accuracy of the calculation), and any
-    currents take power from the supply (positive definite)"""
-    diagonal = np.diag(r)
-    return bool(np.all(diagonal > 0) and np.all(r >= 0) and np.all(r <= 1.02*np.minimum.outer(diagonal, diagonal))
-                and np.linalg.eigvalsh(r)[0] > 1e-9*diagonal.max())
-
-
-def _solved_matrix(project, layout):
-    """``(uids, R)`` of the earth networks of the layout with a calculated resistance that the project still uses. R
-    is symmetric; its diagonal holds the resistances of the project (they are stored with six decimals)."""
-    solution = layout['solution']
-    if not solution:
-        return [], None
-    index = {uid: k for k, uid in enumerate(solution['networks'])}
-    uids = [uid for uid in layout['networks'] if uid in index and uid in project.earth_networks and math.isclose(
-        project.earth_networks[uid]['r_earth'], solution['r'][index[uid]][index[uid]], rel_tol=1e-6, abs_tol=2e-6)]
-    rows = [index[uid] for uid in uids]
-    r = np.array(solution['r'], dtype=float)[np.ix_(rows, rows)]
-    r = (r + r.T)/2
-    r[np.diag_indices(len(uids))] = [project.earth_networks[uid]['r_earth'] for uid in uids]
-    return uids, r
-
-
 def soil_couplings(project):
     """Earth networks that act on each other through the soil, for the network analysis (ADR 0081):
     ``[(uids, rows of the resistance matrix in Ohm)]``, one entry for each layout with two or more calculated networks.
 
     The values are those of the last calculation, also when the layout has changed since: the resistances of the
-    project are from it too, and :func:`analysis_warnings` tells the user."""
+    project are from it too, and :func:`analysis_warnings` tells the user. A network that has left the layout, or has
+    another resistance in the project, is left out."""
     results = []
     for layout in layouts(project):
-        uids, r = _solved_matrix(project, layout)
-        if len(uids) > 1 and _physical(r):
-            results.append((tuple(uids), tuple(tuple(row) for row in r.tolist())))
+        solution = layout['solution'] or {'networks': [], 'r': []}
+        # The project has the resistances with six decimals. They are the diagonal here, so both agree exactly.
+        own = {uid: project.earth_networks[uid]['r_earth'] for uid in layout['networks']}
+        keep = [k for k, uid in enumerate(solution['networks'])
+                if uid in own and math.isclose(own[uid], solution['r'][k][k], rel_tol=1e-6, abs_tol=2e-6)]
+        uids = tuple(solution['networks'][k] for k in keep)
+        if len(keep) > 1:
+            results.append((uids, tuple(tuple(own[uid] if k == m else solution['r'][k][m] for m in keep)
+                                        for k, uid in zip(keep, uids))))
     return results
 
 
+def _physical(r):
+    """True if real electrodes can have this resistance matrix: it is symmetric, 1 A in one network causes in another
+    one a voltage of the same sign and no higher than in the first (2 % is left for the accuracy of the calculation),
+    and any currents take power from the supply (positive definite)"""
+    r = np.array(r)
+    own = np.diag(r)
+    return bool(np.all(own > 0) and np.allclose(r, r.T, atol=0) and np.all(r >= 0)
+                and np.all(r <= 1.02*np.minimum.outer(own, own)) and np.linalg.eigvalsh(r)[0] > 0)
+
+
 def _load_solution(solution, networks):
-    """The stored solution, or None if it is not complete"""
+    """The stored solution, or None if it is not complete or not possible"""
     try:
         uids, r = solution['networks'], solution['r']
         size = len(uids)
         if (size and all(uid in networks for uid in uids) and len(r) == size
                 and all(len(row) == size and all(isinstance(v, float) and math.isfinite(v) for v in row) for row in r)
                 and all(isinstance(solution[key], str) for key in ('hash', 'library'))
-                and isinstance(solution['elements'], int)):
+                and isinstance(solution['elements'], int) and _physical(r)):
             check = solution.get('check')
             shares = solution.get('electrodes')
             if not (isinstance(shares, dict) and all(
