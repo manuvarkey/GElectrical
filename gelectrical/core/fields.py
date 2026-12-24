@@ -442,6 +442,9 @@ def validate_protection_data_struct(data_struct, code):
                     from ..model.shortcircuitdata import validate_let_through
                     if code != 'pcurve_l' or validate_let_through(data_struct['let_through']):
                         return False
+                # Name of the library curve file (ADR 0079)
+                if not isinstance(data_struct.get('library', ''), str):
+                    return False
                 return True
     return False
 

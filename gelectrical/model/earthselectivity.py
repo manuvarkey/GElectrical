@@ -124,8 +124,8 @@ def earth_intervals(pair, i_lo, i_hi):
     * The ground release of the upper device can trip first: not selective. It
       has no let-through data to compare with, so the curves decide.
     * Only its line releases can: as in the line check. An overlap at 0.1 s or
-      longer is not selective. Below that the maker's data decides, and without
-      it the pair is *not proven*.
+      longer is not selective. Below that the maker's selectivity table or
+      data decides, and without them the pair is *not proven*.
     * Above the short-time withstand Icw of the upper breaker: not selective."""
     up, ratio = pair.up, pair.line_ratio
     # Step 1: where the line releases of the upper device start to overlap, and
@@ -136,9 +136,9 @@ def earth_intervals(pair, i_lo, i_hi):
         return t_up is None or (t_down is not None and t_down < t_up)
 
     i_line = selectivity.first_failure(line_apart, i_lo, i_hi) if up.model else None
-    holds, name = (None, None)
-    if i_line is not None and pair.down.model is not None:
-        holds, name = selectivity.fast_method(pair.down, up, ratio, i_line, pair.kappa)
+    start, holds, name = (None, None, None)
+    if up.model is not None and pair.down.model is not None:
+        start, holds, name = selectivity.short_circuit_method(pair.down, up, ratio, i_line, pair.kappa)
     icw = up.sc.icw_ka if not up.fuse and up.sc is not None else None
     cap = icw*1000/ratio if icw else math.inf
 
@@ -154,12 +154,12 @@ def earth_intervals(pair, i_lo, i_hi):
             return NOT_SELECTIVE, METHOD_CURVES
         if current > cap:
             return NOT_SELECTIVE, METHOD_DELAY
-        if holds is not None and current >= i_line:
+        if holds is not None and current >= start:
             return (SELECTIVE if holds(current) else NOT_SELECTIVE), name
         return (SELECTIVE, METHOD_CURVES) if apart else (NOT_PROVEN, METHOD_NO_DATA)
 
     # Step 3: follow it over the range
-    breaks = [i for i in (i_line, cap) if i is not None and i < math.inf]
+    breaks = [i for i in (i_line, start, cap) if i is not None and i < math.inf]
     for model in (pair.down.ground, pair.down.model):
         breaks += curve_currents(model.linestring_upper) if model else []
     for model, factor in ((up.ground, pair.ground_ratio), (up.model, ratio)):

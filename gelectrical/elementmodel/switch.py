@@ -352,11 +352,12 @@ class ProtectionDevice(Switch):
                 self.line_protection_model.update_parameters(self.fields['pcurve_l']['value']['parameters'])
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
-            # The let-through block of a library curve file stays with the
-            # curves (ADR 0059)
+            # The let-through block of a library curve file and the name of the
+            # file stay with the curves (ADR 0059, 0079)
             self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
                                     self.fields['pcurve_l']['value']['data'],
-                                    let_through=self.fields['pcurve_l']['value'].get('let_through'))
+                                    let_through=self.fields['pcurve_l']['value'].get('let_through'),
+                                    library=self.fields['pcurve_l']['value'].get('library'))
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         else:
             self.fields['pcurve_l']['value'] = None
@@ -996,7 +997,8 @@ Adds a contactor element used for on-load switching of loads.
         elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
             self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
                                     self.fields['pcurve_l']['value']['data'],
-                                    let_through=self.fields['pcurve_l']['value'].get('let_through'))
+                                    let_through=self.fields['pcurve_l']['value'].get('let_through'),
+                                    library=self.fields['pcurve_l']['value'].get('library'))
             self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
         else:
             self.fields['pcurve_l']['value'] = None

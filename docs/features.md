@@ -234,7 +234,7 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Checks that the breaking capacity of each breaker, fuse or contactor is above the largest fault current (three phase or line to earth) on its load side.
 * - P-04
   - Selectivity with upstream device
-  - Checks the selectivity of each breaker or fuse with the nearest protection device above it. Fails when the trip curves overlap at 0.1 s or more. The selectivity limit Is is shown in the results; where it is below the largest fault after the device, the warning *Partial selectivity with upstream device* lists the device. Above the instantaneous trip of the upstream device, Is uses the let-through data of the curve files where they have it (ADR 0059).
+  - Checks the selectivity of each breaker or fuse with the nearest protection device above it. Fails when the trip curves overlap at 0.1 s or more. The selectivity limit Is is shown in the results; where it is below the largest fault after the device, the warning *Partial selectivity with upstream device* lists the device. Above the instantaneous trip of the upstream device, Is is the value of the maker's selectivity table where there is one for the pair (Legrand DPX3 160 and 250 above DX3 10 kA), else it uses the let-through data of the curve files where they have it. A table is used for devices loaded from the library, with the pickup currents of the upstream device at their largest setting. Load the library item again for a device of an older project.
 ```
 
 ### Rules for Loads

@@ -147,6 +147,10 @@ def validate_database_item(fields, item, data_path):
                             log.error('validate_database_item - let-through data of %s left out: %s',
                                       params_filename, '; '.join(errors))
                             del data_struct['let_through']
+                    # The file name says which device this is. The selectivity
+                    # tables of the makers look it up (ADR 0079).
+                    if code == 'pcurve_l':
+                        data_struct['library'] = posixpath.join(subdir, data_filename or params_filename)
                     validated = data_struct
                     if data_filename:
                         valuepath = os.path.normpath(os.path.join(dirname, subdir, data_filename))

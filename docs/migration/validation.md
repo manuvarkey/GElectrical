@@ -4777,3 +4777,20 @@ Each changed line was checked to be one of these two kinds before the files were
 - `tests/test_baseline*.py`: 75 passed.
 - `test_analysis_reports.py` and `test_analysis_baseline.py`: 41 passed, 2 skipped.
 - Not run again, as only baseline files and documents changed: the other suites.
+
+## 2026-12-24 — Selectivity tables of the makers (ADR 0079, backlog C52)
+
+On `claude/great-keller-gnxuj0`. Is of Legrand DPX3 160 and 250 over DX3 6000 A / 10 kA is taken
+from the maker's table, for devices applied from the library from now on.
+
+- Tables: extracted from the text of F01591EN/02 pages 41 and 43 and compared with the images of the
+  pages. The 54 rows of these tables, and of the tables of older devices beside them, are equal in
+  F01298EN/03. One cell is taken from the newer guide EXB15015.
+- Values that move: 335 of the 374 pairs with a cell, at 10 kA (242 partial to total, 93 partial with a
+  higher Is); 39 stay not selective. Without the table no pair gets an Is above its cell.
+- `tests/engine`: 1280 passed, 24 xfailed. `tests/services`: 328 passed, 2 skipped.
+  `tests/test_baseline*.py`: 75 passed, no baseline file changed. After these runs only the order of
+  two imports changed; the selectivity, coordination and earth fault tests ran again.
+
+Not run: the frontend checks and e2e (no frontend change), the sidecar bundle (the new files are in
+`gelectrical/database`, which its specification includes), `cargo check`.

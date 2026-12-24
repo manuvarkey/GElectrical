@@ -87,6 +87,9 @@ missing keys keep defaults. This is the de facto migration mechanism.
   fuse pre-arcing I²t, Icw, Ii min; [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)).
   It comes with the library curve file and is kept as it is; a value without
   it is a device without data. Format in `gelectrical/model/shortcircuitdata.py`.
+- A `pcurve_l` applied from the library also holds `library`, the name of its curve
+  file (`mcb_legrand/params_c.json`), by which the makers' selectivity tables know the device
+  ([ADR 0079](../decisions/0079-maker-selectivity-tables.md)). Additive: without it no table is used.
 - Cross-sheet connectivity is defined by equal `ref` values on
   `element_reference`/`element_reference_box` elements.
 

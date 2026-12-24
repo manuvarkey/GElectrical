@@ -90,6 +90,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0076](0076-selectivity-for-earth-faults.md) | Selectivity for earth faults with ground releases, shown as results before it becomes a rule | Accepted (2026-12-23), built 2026-12-24 |
 | [0077](0077-line-rule-beyond-the-damage-curve.md) | Rule L-04 is not checked beyond the end of the damage curve without let-through data | Accepted (2026-12-24), built |
 | [0078](0078-protection-coordination-in-the-report.md) | Protection coordination in the PDF report, one figure for each upper device | Accepted (2026-12-24), built |
+| [0079](0079-maker-selectivity-tables.md) | Selectivity tables of the makers looked up before the calculation; library curves keep the name of their file; Legrand DPX3 over DX3 supplied | Built (2026-12-24), values for review |
 
 ## Template
 

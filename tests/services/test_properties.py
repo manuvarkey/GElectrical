@@ -373,6 +373,40 @@ def test_coordination_marks_the_selectivity_limit(runtime):
     assert marks() == {}
 
 
+def test_library_devices_use_the_selectivity_table_of_the_maker(runtime, tmp_path):
+    """Two breakers loaded from the library take Is from the table of the maker,
+    also after the project is saved and opened again (ADR 0079)"""
+    runtime.call('project.open', {'path': SAMPLE})
+
+    def limits():
+        assert wait_job(runtime, runtime.call('analysis.start', {})['job'])['status'] == 'finished'
+        refs = {e['uid']: runtime.call('drawing.element', {'uid': e['uid']})['fields']['ref']
+                for e in elements_of(runtime, ('element_circuitbreaker',))}
+        found = {}
+        for uid, records in runtime.call('analysis.results')['elements'].items():
+            values = {r['code']: r['value'] for r in records}
+            if uid in refs and 'sel_is_ka' in values:
+                found[refs[uid]] = (values['sel_is_ka'], values['sel_method'])
+        return found
+
+    before = limits()
+    assert before and not any('table' in method for _is, method in before.values())
+    # A2-Q1 is fed through one of A1-Q2 to A1-Q4
+    items = {'A2-Q1': ('MCB - Legrand DX3', '32A, C Curve')}
+    items.update({'A1-Q%d' % number: ('MCCB - Legrand DPX3', '100A, TM, DPX3 160') for number in (2, 3, 4)})
+    for element in elements_of(runtime, ('element_circuitbreaker',)):
+        ref = runtime.call('drawing.element', {'uid': element['uid']})['fields']['ref']
+        if ref in items:
+            category, item = items[ref]
+            runtime.call('library.apply', {'uid': element['uid'], 'category': category, 'item': item})
+    after = limits()
+    assert after['A2-Q1'] == (4, 'Maker selectivity table, Legrand F01591EN/02, 400 V selectivity table used at 415 V')
+    path = str(tmp_path / 'saved.gepro')
+    runtime.call('project.save_as', {'path': path})
+    runtime.call('project.open', {'path': path})
+    assert limits() == after
+
+
 def test_coordination_hv_side_marker(runtime):
     """With protection at a higher voltage, an LV node fed by a Dyn
     transformer adds its L-G currents seen on the HV side (C10): the referred
