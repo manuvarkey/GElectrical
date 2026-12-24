@@ -145,14 +145,15 @@ def test_a_new_source_offers_its_own_earth_networks(runtime, code):
     assert networks == chosen - {''}
 
 
-def test_a_pasted_source_offers_its_own_earth_networks(runtime):
+def test_a_pasted_source_offers_the_earth_networks_and_has_none(runtime):
     uid, _ = _source_fields(runtime, 'element_transformer')
     text = runtime.call('drawing.copy', {'uids': [uid]})['text']
     copy_uid = runtime.call('drawing.paste', {'sheet': first_sheet(runtime), 'text': text, 'x': 1600,
                                               'y': 400})['value']['uids'][0]
     element = runtime.call('drawing.element', {'uid': copy_uid})
     field = next(f for f in element['field_schema'] if f['code'] == 'body_network')
-    assert element['fields']['body_network'] in [option['value'] for option in field['selection_list']]
+    assert element['fields']['body_network'] == ''
+    assert len(field['selection_list']) > 1
 
 
 @pytest.mark.parametrize('code', SOURCES)

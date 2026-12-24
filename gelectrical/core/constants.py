@@ -225,3 +225,10 @@ def default_load_profile():
     """Return a new copy of the default load profiles (no shared state, D4)."""
     import copy
     return copy.deepcopy(DEFAULT_LOAD_PROFILE)
+
+
+def default_profile_key(loadprofiles):
+    """Key of the profile used where an element names one that is not in
+    ``loadprofiles``: the default profile, else the first of the list."""
+    key = next(iter(DEFAULT_LOAD_PROFILE))
+    return key if key in loadprofiles else next(iter(loadprofiles), key)

@@ -481,66 +481,36 @@ def assign_networks(networks, element):
       conductors. The windings of a three-winding transformer share it: its
       tank and neutrals stand on the same substation earth (owner,
       2026-12-23). Older files keep one RE for each winding.
-    * A pasted element (``element.clipboard_networks`` set, the records
-      copied with it) gets copies of the networks it refers to, so a copied
-      board or transformer has its own electrodes (with the same
-      resistance), not a connection to those of the original. Points that
-      shared a network share the copy. The resistance comes from the copied
-      records (uids differ between projects), else from the list; a network
-      found in neither gets the default electrode resistance (10 Ohm).
+    * A pasted element (``element.pasted``) is on no network (owner,
+      2026-12-24, ADR 0085). Its electrodes are neither those of the
+      original nor known, and copies would separate elements that shared
+      one. The user connects them.
     * A new element inserted with a network already chosen (insert fields)
       keeps it.
     """
-    ref = _ref(element, '')
-    copies = dict()
-    copied = getattr(element, 'clipboard_networks', None)
-    pasted = copied is not None
-    copied = copied or {}
-
-    def copy_of(uid, prefix, tail):
-        if not pasted:
-            return uid if uid in networks else constants.EARTH_NETWORK_NONE
-        if uid not in copies:
-            record = copied.get(uid) or networks.get(uid)
-            copies[uid] = add_network(networks, '%s %s%s' % (prefix, ref, tail),
-                                      record['r_earth'] if record else constants.EARTH_ELECTRODE_DEFAULT_OHM)
-        return copies[uid]
-
     fields = element.fields
-    if BUSBAR_NETWORK_CODE in fields:
-        uid = fields[BUSBAR_NETWORK_CODE]['value']
-        if uid:
-            fields[BUSBAR_NETWORK_CODE]['value'] = copy_of(uid, 'RA', '')
-    if element.code == 'element_grid' and 'neutral_network' in fields:
-        uid = fields['neutral_network']['value']
-        fields['neutral_network']['value'] = (copy_of(uid, 'RB', '') if uid
-                                              else add_network(networks, 'RB %s' % ref, 0))
-    suffixes = winding_suffixes(element.code)
-    bodies = [fields.get('body_network' + suffix, {}).get('value') for suffix in suffixes]
-    substation_earth = None  # RE of a new element, shared by its windings
-    for suffix in suffixes:
+    if getattr(element, 'pasted', False):
+        for code in network_field_codes(element):
+            fields[code]['value'] = constants.EARTH_NETWORK_NONE
+        return
+    ref = _ref(element, '')
+    # Step 1: a grid's own neutral earth
+    if element.code == 'element_grid' and 'neutral_network' in fields and not fields['neutral_network']['value']:
+        fields['neutral_network']['value'] = add_network(networks, 'RB %s' % ref, 0)
+    # Step 2: the substation earth of the windings without any network
+    substation_earth = None  # shared by the windings of the element
+    for suffix in winding_suffixes(element.code):
         codes = [code + suffix for code in WINDING_NETWORK_CODES]
-        if not all(code in fields for code in codes):
+        if not all(code in fields for code in codes) or any(fields[code]['value'] for code in codes):
             continue
-        if not any(fields[code]['value'] for code in codes):
-            if substation_earth is None:
-                substation_earth = add_network(networks, 'RE %s' % ref, 0)
-            for code in codes:
-                fields[code]['value'] = substation_earth
-            continue
-        # The name of a copy says which winding it belongs to, unless the
-        # windings share one earth
-        label = suffix.lstrip('_').upper()
-        tail = ' ' + label if label and len(set(bodies)) > 1 else ''
-        # codes: neutral, body. A neutral on the body network (linked) keeps sharing the copy
-        for code, prefix in zip(codes, ('RB', 'RE')):
-            uid = fields[code]['value']
-            if uid:
-                fields[code]['value'] = copy_of(uid, 'RE' if uid == fields[codes[1]]['value'] else prefix, tail)
-    # *LV return earth* of a two-winding transformer: a network it names is
-    # copied with the others (the same copy where it shares one of them)
-    if fields.get(RETURN_NETWORK_CODE, {}).get('value'):
-        fields[RETURN_NETWORK_CODE]['value'] = copy_of(fields[RETURN_NETWORK_CODE]['value'], 'RE', ' LV')
+        if substation_earth is None:
+            substation_earth = add_network(networks, 'RE %s' % ref, 0)
+        for code in codes:
+            fields[code]['value'] = substation_earth
+    # Step 3: a chosen network that is not in the list counts as none
+    for code in network_field_codes(element):
+        if fields[code]['value'] not in networks:
+            fields[code]['value'] = constants.EARTH_NETWORK_NONE
 
 
 # Presets of the declared earthing system (ADR 0047 section 4a) ----------

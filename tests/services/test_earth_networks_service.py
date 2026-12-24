@@ -3,6 +3,8 @@ list commands and the presets of the declared earthing system"""
 
 import os
 
+import pytest
+
 from conftest import ROOT, SAMPLE, first_sheet, wait_job
 
 COV_EARTHING = os.path.join(ROOT, 'tests', 'projects', 'cov_earthing.gepro')
@@ -154,30 +156,25 @@ def test_new_default_system_changes_no_element(runtime):
     assert _fields(runtime, uid) == before
 
 
-def test_paste_into_another_project_copies_the_network_records(runtime):
+@pytest.mark.parametrize('target', [SAMPLE, COV_EARTHING])
+def test_a_pasted_element_has_no_earth_connection(runtime, target):
+    """In the same and in another project (which may use the same uid for
+    another network): the copy joins no network and none is added (ADR 0085)"""
     runtime.call('project.open', {'path': SAMPLE})
     trafo = _element(runtime, 'element_transformer')
-    body = _fields(runtime, trafo['uid'])['body_network']
-    items = [{k: v for k, v in item.items() if k != 'members'} for item in _networks(runtime).values()]
-    for item in items:
-        if item['uid'] == body:
-            item['r_earth'] = 4.0
-    runtime.call('earthnetworks.set', {'networks': items})
+    assert _fields(runtime, trafo['uid'])['body_network']
     text = runtime.call('drawing.copy', {'uids': [trafo['uid']]})['text']
-    # Another project with its own N1, N2, ...: same uids, other networks
-    runtime.call('project.open', {'path': COV_EARTHING})
-    target = _networks(runtime)
-    assert body in target and target[body]['r_earth'] != 4.0
+    if target != SAMPLE:
+        runtime.call('project.open', {'path': target})
+    before = _networks(runtime)
     result = runtime.call('drawing.paste', {'sheet': first_sheet(runtime), 'text': text, 'x': 4000, 'y': 4000})
-    uid = result['value']['uids'][0]
-    fields = _fields(runtime, uid)
-    networks = _networks(runtime)
-    assert fields['body_network'] not in target
-    assert networks[fields['body_network']]['r_earth'] == 4.0
-    assert networks[fields['body_network']]['members'] == [uid]
-    assert all(networks[uid_]['r_earth'] == target[uid_]['r_earth'] for uid_ in target)
+    fields = _fields(runtime, result['value']['uids'][0])
+    assert fields['body_network'] == fields['neutral_network'] == ''
+    assert _networks(runtime) == before
     runtime.call('history.undo')
-    assert _networks(runtime) == target
+    runtime.call('history.redo')
+    fields = _fields(runtime, result['value']['uids'][0])
+    assert fields['body_network'] == fields['neutral_network'] == '' and _networks(runtime) == before
 
 
 def test_overlay_marks_connections_and_open_return_ends(runtime):
