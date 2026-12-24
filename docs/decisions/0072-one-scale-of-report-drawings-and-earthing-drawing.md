@@ -3,6 +3,7 @@
 - Status: Requested by the owner on 2026-12-23; the details are as built, on
   `claude/determined-sagan-estw4i`
 - Date: 2026-12-23
+- Changed by: [ADR 0073](0073-report-drawings-at-full-size-on-their-own-paper.md) (D1)
 - Changes: [ADR 0071](0071-report-schedules-drawings-and-shared-overlay-layout.md) D5 and D6
 
 ## Context

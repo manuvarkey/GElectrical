@@ -42,7 +42,7 @@ from .context import ReportContext
 from .content import KeyValues, Sheet, Table, Text
 from .formatting import NO_RESULT_NOTE, format_cell, has_no_result
 from .sections import REGISTRY
-from .sheetsize import common_scale, fit_sheets
+from .sheetsize import BOX_FONT_SIZE, BOX_LINE_HEIGHT, BOX_PADDING
 from .specification import read_stored
 
 
@@ -129,10 +129,16 @@ class SectionView:
         return self.section.id
 
     @property
+    def drawing_pages(self):
+        """True for a section of drawings: its title is not printed, as each
+        page has the size of its sheet (ADR 0073 D2)"""
+        return bool(self.blocks) and isinstance(self.blocks[0], Sheet)
+
+    @property
     def page(self):
         """Page style of the first page: that of its drawing, as another one
         would leave the heading alone on a page"""
-        if self.blocks and isinstance(self.blocks[0], Sheet):
+        if self.drawing_pages:
             return self.blocks[0].page
         return self.section.page_orientation
 
@@ -160,11 +166,13 @@ def build_sections(context, spec):
             blocks = REGISTRY[section.kind].blocks(context, section)
             if blocks is not None:
                 views.append(SectionView(section, _with_notes(blocks)))
-    # The drawings of all sections have one scale
-    scale = common_scale([block for view in views for block in view.blocks if isinstance(block, Sheet)], context.paper)
-    for view in views:
-        view.blocks = fit_sheets(view.blocks, context.paper, scale)
     return views
+
+
+def sheet_frames(views):
+    """Frames of the sheets drawn in the sections, one for each page style"""
+    frames = {block.frame.page: block.frame for view in views for block in view.blocks if isinstance(block, Sheet)}
+    return [frames[page] for page in sorted(frames)]
 
 
 def _with_notes(blocks):
@@ -209,13 +217,17 @@ def report_graph_font(spec):
     return family or style.REPORT_GRAPH_FONT_FACE, max(min(float(size), float(text_size) - 1), 4.0)
 
 
-def render_css(info, spec, env=None, preview=False):
+def render_css(info, spec, env=None, preview=False, frames=()):
+    """Stylesheet of the report. ``frames``: :class:`.sheetsize.Frame` of the
+    drawn sheets; each has a page style of its size (ADR 0073)"""
     env = env or report_environment()
     family, size = report_font(spec)
     css = env.get_template('report.css').render({
         'report_font': css_string(family),
         'report_font_size': size,
         'paper': spec.paper,
+        'frames': frames,
+        'box': {'font_size': BOX_FONT_SIZE, 'line_height': BOX_LINE_HEIGHT, 'padding': BOX_PADDING},
         'footer_left': css_string(footer_text(info, spec)),
         'footer_right': css_string(constants.PROGRAM_NAME + ' ' + info.program_version),
         'preview': preview})
@@ -234,12 +246,14 @@ def render_report(project, options, spec=None, preview=False):
     env = report_environment()
     context = ReportContext.of_project(project, options, graph_font=report_graph_font(spec), preview=preview,
                                        paper=spec.paper)
-    css = render_css(context.info, spec, env, preview)
+    # The sections first: the stylesheet has a page style for each sheet drawn
+    sections = build_sections(context, spec)
+    css = render_css(context.info, spec, env, preview, sheet_frames(sections))
     html = env.get_template('report.html').render({
         'info': context.info,
         'creator': constants.PROGRAM_NAME + ' ' + context.info.program_version,
         'spec': spec,
-        'sections': build_sections(context, spec),
+        'sections': sections,
         'preview': preview,
         'preview_css': css if preview else '',
         'preview_csp': PREVIEW_CSP})

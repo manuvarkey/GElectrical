@@ -1,10 +1,34 @@
-{#- A drawing on a page of its own, with the legend of its results. -#}
-<section class="sheet {{block.page}}">
-  <h3 id="{{block.anchor}}">{{block.text}}</h3>
-  {%- if block.legend or block.note %}
-  <p class="sheet-legend">
-    {%- for figure, words in block.legend %}<span><img src="{{figure.source}}">{{words}}</span> {% endfor -%}
-    {%- if block.note %}<span>{{block.note}}</span>{% endif %}</p>
+{#- A drawing at full size on a page of the size of its sheet, or fitted to the
+    report paper (ADR 0073). The heading goes to the top strip of the frame; the
+    corners of the drawing area are marked; the legend goes to a box over the
+    drawing where the title block was, or to the next page. -#}
+{%- macro legend_box() -%}
+  {%- if block.legend %}<p class="sheet-legend">
+    {%- for figure, words in block.legend %}<span><img src="{{figure.source}}">{{words}}</span> {% endfor -%}</p>{% endif %}
+  {%- if block.note %}<p>{{block.note}}</p>{% endif %}
+  {%- if block.ident %}<p class="sheet-ident">{{block.ident}}</p>{% endif %}
+{%- endmacro %}
+<section id="{{block.anchor}}" class="sheet {{block.page}}">
+  {%- set legend_page = not block.box and (block.legend or block.note) %}
+  {%- set notices = [block.notice] if block.notice else [] %}
+  {%- if legend_page and not preview %}{% set notices = notices + ['Legend on the next page'] %}{% endif %}
+  <div class="sheet-heading"><h3>{{block.text}}</h3>
+    {%- if notices %} <span class="sheet-notice">{{notices|join('. ')}}</span>{% endif %}</div>
+  {#- 0.5 mm less than the drawing, so that rounding never adds a page #}
+  {%- set body_height = block.height - 0.5 %}
+  <div class="sheet-body" style="width: {{block.width}}mm; height: {{'%.2f'|format(body_height)}}mm">
+    <img class="sheet-drawing" src="{{block.figure.source}}" style="width: {{block.width}}mm; height: {{block.height}}mm">
+    {%- if block.area %}
+    <div class="sheet-corners" style="width: {{block.area[0]}}mm; height: {{'%.2f'|format(block.area[1] - 0.5)}}mm">
+      <span class="top-left"></span><span class="top-right"></span><span class="bottom-left"></span><span class="bottom-right"></span></div>
+    {%- endif %}
+    {%- if block.box %}
+    {#- Held at the bottom of its place, as high as its text #}
+    <div class="sheet-box" style="left: {{block.box[0]}}mm; bottom: {{'%.2f'|format(body_height - block.box[1] - block.box[3])}}mm; width: {{block.box[2]}}mm; max-height: {{block.box[3]}}mm">
+      {{- legend_box() }}</div>
+    {%- endif %}
+  </div>
+  {%- if legend_page %}
+  <div class="sheet-box sheet-legend-page">{{ legend_box() }}</div>
   {%- endif %}
-  <img class="sheet-drawing" src="{{block.figure.source}}" style="width: {{block.width}}mm; height: {{block.height}}mm">
 </section>

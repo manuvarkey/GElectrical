@@ -124,22 +124,37 @@ class Graphs:
 
 @dataclass(frozen=True)
 class Sheet:
-    """A drawing on a page of its own. ``width`` and ``height``: size in mm. A
-    section gives the size of the drawing itself; ``sheetsize`` sets the printed
-    size and ``page``, the page style of the stylesheet (``portrait``,
-    ``landscape``, ``a3-portrait`` or ``a3-landscape``). ``legend``: ``(Figure or
-    None, words)`` entries. ``text``, ``anchor`` and ``level`` as for a
-    :class:`Heading`, as it has an entry in the table of contents."""
+    """A drawing on a page of the size of its sheet, or of the report paper
+    (ADR 0073). ``frame``: :class:`.sheetsize.Frame` of the page. ``area``:
+    printed size of the drawing area of the sheet, mm, marked at its corners.
+    ``width`` and ``height``: printed size of the drawing, mm; ``scale``: of
+    the drawing, below 1 when it is fitted to the report paper or reduced to
+    fit its frame. ``box``: ``(x, y, width, height)``
+    of the legend box over the drawing, mm, or None for the legend on the next
+    page. ``legend``: ``(Figure or None, words)`` entries; ``ident``: drawing
+    number and revision; ``notice``: words after the title when the drawing
+    is not at full size. ``text``, ``anchor`` and ``level`` as for a :class:`Heading`, as it
+    has an entry in the table of contents."""
     text: str
     anchor: str
     figure: Figure
     width: float
     height: float
-    page: str = ''
+    frame: object = None
+    area: tuple = None
+    scale: float = 1
+    box: tuple = None
     legend: tuple = ()
     note: str = ''
+    ident: str = ''
+    notice: str = ''
     level: int = 3
     block = 'sheet'
+
+    @property
+    def page(self):
+        """Page style of the stylesheet"""
+        return self.frame.page if self.frame is not None else ''
 
 
 @dataclass(frozen=True)

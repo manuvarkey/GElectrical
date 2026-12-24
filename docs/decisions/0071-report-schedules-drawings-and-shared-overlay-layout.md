@@ -74,6 +74,8 @@ unbalanced.
   drawn. The page is the paper of the report, portrait or landscape, whichever
   shows more. If the drawing would be smaller than 70 % of its size, it is A3.
   A drawing is never enlarged. Since ADR 0072 all drawings have one scale.
+  Replaced by [ADR 0073](0073-report-drawings-at-full-size-on-their-own-paper.md):
+  each drawing at full size on a page of the size of its sheet.
 - Node numbers are shown, with an option to leave them out.
 - *Results on drawings* prints the chosen results of the results overlay, each
   with a legend.
