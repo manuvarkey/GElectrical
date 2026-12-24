@@ -26,6 +26,7 @@ import type {
   ProjectSettings,
   ReportDefinition,
   ReportSettings,
+  SoilCoupling,
 } from "../services/types";
 import type { GraphView } from "../charts";
 
@@ -374,6 +375,8 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
   const networkEditor = shallowRef<EarthNetwork[] | null>(null);
   /** Earth links between the networks (phase 3c), loaded with the networks. */
   const networkLinks = shallowRef<EarthLink[]>([]);
+  /** Networks coupled through the soil, from the earthing design (read only). */
+  const networkCouplings = shallowRef<SoilCoupling[]>([]);
   /** Network the editor shows first (an earth field's value), or "" for none. */
   const networkStart = ref("");
   const networkError = ref("");
@@ -384,8 +387,13 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     networkError.value = "";
     networkStart.value = start;
     try {
-      const [networks, links] = await Promise.all([client.earthNetworks(doc.id), client.earthLinks(doc.id)]);
+      const [networks, links, couplings] = await Promise.all([
+        client.earthNetworks(doc.id),
+        client.earthLinks(doc.id),
+        client.soilCouplings(doc.id),
+      ]);
       networkLinks.value = links;
+      networkCouplings.value = couplings;
       networkEditor.value = networks;
     } catch (error) {
       report(error, "Earth networks unavailable");
@@ -603,6 +611,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     applyLoadProfiles,
     networkEditor,
     networkLinks,
+    networkCouplings,
     networkStart,
     networkError,
     openEarthNetworks,

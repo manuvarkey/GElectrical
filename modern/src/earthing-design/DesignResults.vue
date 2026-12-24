@@ -168,7 +168,7 @@ const about = computed(() => {
     lines.push(`With elements of twice the size the resistances differ by up to ${short(100 * item.check, 2)} %.`);
   if (item.networks.length > 1)
     lines.push(
-      "The network analysis uses the earth resistances, but not the transfer resistances: there, each earth network is independent.",
+      "The network analysis uses the earth resistances and the transfer resistances, so its voltages agree with these.",
     );
   return lines.join("\n");
 });

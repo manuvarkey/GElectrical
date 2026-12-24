@@ -42,6 +42,7 @@ import type {
   SheetDetail,
   ViewValue,
   Study,
+  SoilCoupling,
 } from "./types";
 
 export type Orientation = "vertical" | "horizontal";
@@ -148,6 +149,7 @@ export class BackendClient {
   profileLibrary = (session: string) => this.request<LibraryProfile[]>("loadprofiles.library", {}, session);
   earthNetworkOverlay = (session: string) => this.request<EarthNetworkOverlay>("earthnetworks.overlay", {}, session);
   earthNetworks = (session: string) => this.request<EarthNetwork[]>("earthnetworks.get", {}, session);
+  soilCouplings = (session: string) => this.request<SoilCoupling[]>("earthnetworks.couplings", {}, session);
   earthLinks = (session: string) => this.request<EarthLink[]>("earthnetworks.links", {}, session);
   coordination = (session: string, uids: string[], base: CoordinationBase = null) =>
     this.request<Coordination>("protection.coordination", { uids, base }, session);

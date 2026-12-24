@@ -265,6 +265,35 @@ def test_electrode_on_another_one_is_reported(runtime, site):
     assert copy in warning['uids'] and 'no effect' in warning['text']
 
 
+def test_soil_coupling_and_the_analysis_results(runtime, site):
+    """The transfer resistance goes to the network analysis: a change of it makes the results out of date"""
+    assert runtime.call('earthnetworks.couplings') == []
+    _solve(runtime, site)
+    r = _layout(runtime, site['uid'])['result']['r']
+    assert runtime.call('earthnetworks.couplings') == [
+        {'a': site['a'], 'b': site['b'], 'r_ohm': pytest.approx(r[0][1]), 'layout': 'Site'}]
+
+    def stale():
+        return runtime.call('analysis.status')['results']['stale']
+
+    def analyse():
+        job = runtime.call('analysis.start', {})
+        assert wait_job(runtime, job['job'])['status'] == 'finished' and not stale()
+
+    analyse()
+    # Drawing changes neither the resistances nor the coupling that the analysis uses
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']],
+                                         'changes': {'values': {'length': 4}}})
+    assert not stale() and runtime.call('earthnetworks.couplings')
+    # Without the layout the networks are independent, though their resistances stay
+    before = {uid: n['r_earth'] for uid, n in _networks(runtime).items()}
+    runtime.call('earthing_design.remove_layout', {'layout': site['uid']})
+    assert {uid: n['r_earth'] for uid, n in _networks(runtime).items()} == before
+    assert runtime.call('earthnetworks.couplings') == [] and stale()
+    runtime.call('history.undo')
+    assert runtime.call('earthnetworks.couplings')
+
+
 def test_saved_and_opened(runtime, site, tmp_path):
     _solve(runtime, site)
     path = str(tmp_path/'site.gepro')
@@ -415,6 +444,16 @@ def test_currents_of_a_fault_of_the_analysis(runtime):
     result, _values = _map(runtime, {'uid': uid}, 'potential')
     assert result['max'] < max(fault['voltages'].values())
 
+    # The report has the layout as it is now, and says when the analysis has moved on from the currents in the layout
+    html = _report(runtime)
+    assert 'Earth currents: line-to-earth fault' in html and 'earlier network analysis' not in html
+    runtime.call('earthing_design.set', {'layout': uid, 'uids': [e['uid'] for e in layout['electrodes']],
+                                         'changes': {'values': {'length': 6}}})
+    _solve(runtime, {'uid': uid})
+    job = runtime.call('analysis.start', {})
+    assert wait_job(runtime, job['job'])['status'] == 'finished'
+    assert _layout(runtime, uid)['fault']['current'] is False and 'earlier network analysis' in _report(runtime)
+
     # Values typed by the user replace those of the fault
     runtime.call('earthing_design.set_layout', {'layout': uid, 'currents': {networks[0]: 5}})
     layout = _layout(runtime, uid)
@@ -454,6 +493,7 @@ def test_report_section(runtime, site):
     r = _layout(runtime, site['uid'])['result']['r']
     assert '%.3f' % r[0][0] in html and '%.3f' % r[0][1] in html
     assert 'uniform soil' in html and 'Highest (V)' not in html
+    assert 'Soil coupling between earth networks' in html
 
     # With earth currents: the highest voltages are those of the maps on the screen
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 200, site['b']: 5}})

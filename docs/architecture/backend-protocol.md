@@ -255,6 +255,7 @@ Generated from the service registry
 | `earthing_design.solve` | session | `layout` | Work out the earth resistances of a layout (job; result: ``applied``, false if the layout changed meanwhile). The resistances are written into the earth networks of the project |
 | `earthing_design.types` | query | - | Electrode types with their fields and default values, and the kinds of outline |
 | `earthing_design.use_fault` | command | `layout`, `node`, `preview?`, `if_revision?` | Take the earth currents of the layout from a fault of the last analysis (``node`` from earthing_design.faults). They stay as they are until this is called again |
+| `earthnetworks.couplings` | query | - | Pairs of earth networks that act on each other through the soil, from the earthing layouts (read only): ``[{a, b, r_ohm, layout}]`` with the transfer resistance and the name of the layout. The network analysis uses them (ADR 0081) |
 | `earthnetworks.get` | query | - | Earth networks of the project, each with the elements connected to it |
 | `earthnetworks.links` | query | - | Earth links between the networks of the project (conductors that belong to no line) |
 | `earthnetworks.overlay` | query | - | Earth networks for the earthing overlay (ADR 0047 §7), from the inputs, with the worst earth potential rise of the last analysis. |

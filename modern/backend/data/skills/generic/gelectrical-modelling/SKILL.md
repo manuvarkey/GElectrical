@@ -68,7 +68,9 @@ right).
   x_ohm, name, notes}], delete: [uid]} adds or changes *earth links*,
   buried conductors between two networks that belong to no line, with an
   impedance in Ohm, never 0: for no impedance use one network; listed by
-  `get_topology` as `earth_links`). Elements
+  `get_topology` as `earth_links`). `soil_couplings` there lists the networks
+  that act on each other through the soil, with their transfer resistance; it
+  comes from the earthing layouts and is read only. Elements
   connect to a network by its uid: busbar `earth_network` (its exposed
   parts; empty = earthed only through the protective conductors; RA at LV,
   RE above 1 kV); transformer and generator windings `neutral_network`

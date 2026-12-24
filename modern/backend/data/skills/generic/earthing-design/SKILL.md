@@ -53,8 +53,9 @@ fences and areas to check.
 
 - Uniform soil. Layered soil is not covered.
 - Each earth network is at one voltage: no voltage drop along its conductors.
-- The network analysis takes earth networks as independent. Transfer resistances
-  between them are in the layout result only.
+- The network analysis uses the transfer resistances between the earth networks of
+  one layout (`soil_couplings` of `get_topology`). Networks in different layouts are
+  independent of each other, so put earths that are close together in one layout.
 - With IS 3043 / IEC 61936-1 there is a limit for the touch voltage only. The
   calculated value is the voltage without a person, which is higher than that
   across the body, so the comparison is on the safe side.

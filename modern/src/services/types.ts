@@ -428,6 +428,16 @@ export interface EarthNetworkInput {
   notes: string;
 }
 
+/** earthnetworks.couplings entry (ADR 0081): two earth networks that act on each other through the soil. */
+export interface SoilCoupling {
+  a: string;
+  b: string;
+  /** Transfer resistance (ohm). */
+  r_ohm: number;
+  /** Name of the earthing layout it comes from. */
+  layout: string;
+}
+
 /** earthnetworks.links entry (ADR 0047 phase 3c): a conductor between two earth networks. */
 export interface EarthLink {
   uid: string;

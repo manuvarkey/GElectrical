@@ -399,7 +399,8 @@ def get_topology(owner, args):
         else:
             connected.append({'key': node['key'], 'members': members})
     return {'nodes': connected, 'unconnected_ports': unconnected, 'refs': refs,
-            'earth_networks': owner.call('earthnetworks.get'), 'earth_links': owner.call('earthnetworks.links')}
+            'earth_networks': owner.call('earthnetworks.get'), 'earth_links': owner.call('earthnetworks.links'),
+            'soil_couplings': owner.call('earthnetworks.couplings')}
 
 
 @tool('search_library',

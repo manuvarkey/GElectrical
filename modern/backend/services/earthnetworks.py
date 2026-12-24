@@ -21,6 +21,7 @@ import math
 import numbers
 
 from gelectrical.design.earthing import layout as earthing_layouts
+from gelectrical.design.registry import coupled_pairs
 from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.networkmodel import NetworkModel
@@ -146,6 +147,16 @@ def get_links(ctx):
     """Earth links between the networks of the project (conductors that
     belong to no line)"""
     return json_safe(earthnetworks.stored_links(ctx.project.earth_links))
+
+
+@query('earthnetworks.couplings')
+def get_couplings(ctx):
+    """Pairs of earth networks that act on each other through the soil, from the earthing layouts (read only):
+    ``[{a, b, r_ohm, layout}]`` with the transfer resistance and the name of the layout. The network analysis uses
+    them (ADR 0081)"""
+    layout_of = earthing_layouts.locked_networks(ctx.project)
+    return json_safe([{'a': a, 'b': b, 'r_ohm': r_ohm, 'layout': layout_of[a]['values']['name']}
+                      for a, b, r_ohm in coupled_pairs(ctx.project)])
 
 
 @command('earthnetworks.set', label='Update earth networks')

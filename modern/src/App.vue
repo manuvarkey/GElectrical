@@ -282,6 +282,7 @@
       v-if="properties.networkEditor.value"
       :networks="properties.networkEditor.value"
       :links="properties.networkLinks.value"
+      :couplings="properties.networkCouplings.value"
       :start="properties.networkStart.value"
       :error="properties.networkError.value"
       @close="properties.networkEditor.value = null"

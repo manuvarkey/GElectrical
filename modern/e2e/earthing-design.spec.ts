@@ -303,6 +303,11 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   const row = page.getByTestId("network-table").locator("tbody tr").first();
   await expect(row.getByTestId("network-r")).toHaveAttribute("readonly", "");
   await expect(row.getByTestId("network-delete")).toBeDisabled();
+  // and what the networks do to each other through the soil
+  const coupling = page.getByTestId("coupling-table").locator("tbody tr");
+  await expect(coupling).toHaveCount(1);
+  await expect(coupling).toContainText("Substation earth");
+  await expect(coupling).toContainText("Neutral earth");
 });
 
 test("takes the earth currents from a fault of the analysis", async ({ page }) => {

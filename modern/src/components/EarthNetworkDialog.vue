@@ -196,6 +196,34 @@
           @click="addLink"
         />
       </div>
+      <template v-if="couplings?.length">
+        <h3 class="networks__heading">Soil coupling</h3>
+        <p class="networks__intro">
+          Earth networks close to each other: a current into one also raises the voltage of the other through the soil.
+          The transfer resistance is that voltage for 1 A. It is calculated in the earthing design, and the network
+          analysis uses it.
+        </p>
+        <div class="networks__scroll networks__scroll--links">
+          <table class="eui-table networks__table" aria-label="Soil coupling" data-testid="coupling-table">
+            <thead>
+              <tr>
+                <th scope="col">Network</th>
+                <th scope="col">Network</th>
+                <th scope="col" class="networks__r">Transfer resistance (Ω)</th>
+                <th scope="col">Layout</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in couplings" :key="`${item.a}-${item.b}`">
+                <td>{{ networkName(item.a) }}</td>
+                <td>{{ networkName(item.b) }}</td>
+                <td class="networks__r eui-numeric">{{ Number(item.r_ohm.toPrecision(4)) }}</td>
+                <td>{{ item.layout }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
       <p v-if="linkProblem" class="networks__error" role="status">{{ linkProblem }}</p>
       <p v-if="error" class="networks__error" role="alert">{{ error }}</p>
     </div>
@@ -218,16 +246,19 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { QBtn } from "quasar";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
-import type { EarthLink, EarthLinkInput, EarthNetwork, EarthNetworkInput } from "../services/types";
+import type { EarthLink, EarthLinkInput, EarthNetwork, EarthNetworkInput, SoilCoupling } from "../services/types";
 
 const props = defineProps<{
   networks: EarthNetwork[] | null;
   /** Earth links between the networks (phase 3c). */
   links?: EarthLink[];
+  /** Networks coupled through the soil, from the earthing design (read only). */
+  couplings?: SoilCoupling[];
   /** Network to show first (the one chosen in the field the dialog was opened from). */
   start?: string;
   error?: string;
 }>();
+const networkName = (uid: string) => props.networks?.find((network) => network.uid === uid)?.name ?? "";
 const emit = defineEmits<{ close: []; apply: [networks: EarthNetworkInput[], links: EarthLinkInput[]] }>();
 
 interface Row {
