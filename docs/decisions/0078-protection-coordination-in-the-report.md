@@ -35,7 +35,8 @@ on its figure; a main breaker has its feeders.
 - The figure is the combined view on paper: time, I²t and peak graphs on one current axis,
   the last two where a check uses them, and a bar for each check with tick, cross or question
   mark. Hatched protection curves, limits as badges on the axis, pale above Ik max.
-- Elements with the same curves (equal feeders) are drawn once, with one name entry.
+- Elements with the same curves (equal feeders) are drawn once, with one name entry. The curve
+  is pale above the largest Ik max of them.
 - Below it a table: check, element, result, Ik min, Ik max, Is, and the reason. What the
   view shows in tooltips must be in words on paper.
 
@@ -47,10 +48,14 @@ on its figure; a main breaker has its feeders.
 
 - The checks are those of `coordinationstudy.study`, the curves those of
   `coordination_dataset`, as in the view. The report calculates nothing.
-- The words of a verdict, its reasons and the short names of the limits move from the
-  frontend to the engine (`verdict`, `reasons`, `symbol`), so view and report cannot differ.
+- What both show in words comes from the engine: the name of a group, the verdict and its
+  reasons (`group_label`, `verdict`, `reasons` of a check) and the short names of the limits
+  (`symbol` of a graph item). So view and report cannot differ.
+- An item is told by its role, never by its title. The k²S² of the protective conductor has
+  the role `withstand-pe`, as these checks do not use it.
 - The layout exists twice: `combined.ts` for the interactive graph, `coordinationgraph.py`
-  for the SVG. They place the same data; neither decides a status.
+  for the SVG. They place the same data; neither decides a status. A change of the layout
+  (second curve for an L-G fault, range of the axes, limits) must be made in both.
 
 ## Alternatives considered
 

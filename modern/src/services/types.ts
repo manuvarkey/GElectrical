@@ -485,6 +485,7 @@ export interface CoordinationItem {
     | "let-through"
     /** Level lines of the let-through graphs: withstand of a line, fuse pre-arcing I²t, breaker peak threshold. */
     | "withstand"
+    | "withstand-pe"
     | "pre-arcing"
     | "peak-threshold"
     /** Prospective (non-limiting) reference line of the let-through graphs: Ik² × 0.01 s, n × √2 × Ik. */
@@ -565,6 +566,8 @@ export interface StudyStrip {
 export interface StudyCheck {
   /** `earth`: selectivity for earth faults (ADR 0076). */
   group: "selectivity" | "earth" | "protection" | "starting";
+  /** Name of the group. */
+  group_label: string;
   /** The upper device. */
   device: string;
   /** The lower device, line, transformer or motor. */

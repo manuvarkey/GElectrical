@@ -192,7 +192,7 @@ def earth_result(pair, intervals):
 
     if states == {SELECTIVE}:
         result = RESULT_TOTAL
-    elif any(part.status == NOT_SELECTIVE and part.method == METHOD_CURVES 
+    elif any(part.status == NOT_SELECTIVE and part.method == METHOD_CURVES
              and _slow_overlap(pair, part) for part in parts):
         result = RESULT_NONE
     elif SELECTIVE in states:

@@ -113,6 +113,8 @@ LOAD_ELEMENT_CODES = ('element_load', 'element_asymmetric_load', 'element_single
 SWITCH_ELEMENT_CODES = ('element_switch', 'element_circuitbreaker', 'element_fuse', 'element_contactor')
 PROTECTION_ELEMENT_CODES = ('element_circuitbreaker', 'element_fuse', 'element_contactor')
 DAMAGE_ELEMENT_CODES = ('element_async_motor_3ph', 'element_async_motor_1ph','element_line','element_line_cable','element_line_custom', 'element_line_bus','element_transformer')
+# Elements with a trip curve or a damage curve
+CURVE_ELEMENT_CODES = PROTECTION_ELEMENT_CODES + DAMAGE_ELEMENT_CODES
 SUPPLY_ELEMENT_CODES = ('element_grid', 'element_generator', 'element_staticgenerator', 'element_single_phase_staticgenerator')
 DISPLAY_ELEMENT_CODES = ('element_display_node', )
 # Earthing systems (ADR 0037)

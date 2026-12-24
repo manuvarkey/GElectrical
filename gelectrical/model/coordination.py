@@ -3,19 +3,17 @@
 
 """Protection coordination data set of a selection of elements (headless).
 
-Reproduces the curves the legacy coordination view
-(``gelectrical/gtk/view/protection.py``, ``ProtectionViewDialog``) plots for
-the same selection: protection bands scaled to the highest voltage of the
-selection, damage and starting curves, the maximum disconnection time line
-and the minimum and maximum fault current markers of display nodes.
+:func:`coordination_dataset` gives the graphs of the coordination view: trip
+curves referred to one voltage, damage and starting curves, disconnection time
+limits, fault currents, and the let-through I²t and cut-off peak graphs.
+:func:`let_through_view` gives the graphs of one curve field.
 
-Each item carries a presentation ``role`` so that renderers (Matplotlib
-report graphs, ECharts in the modern UI) need not guess from titles. Graph
-models keep the legacy format ``{"mode", "title", "xval", "yval"}`` and the
-legacy order (which sets the legacy colours).
+Each item carries a presentation ``role``, so that what draws it (the charts of
+the application, ``reports/coordinationgraph.py``) need not guess from titles.
+Graph models keep the format ``{"mode", "title", "xval", "yval"}`` and the order
+of the first version of the view, as the order sets the colours.
 
-Milestone M8 uses this for chart fixtures; M11 (D03-D06) moves the legacy
-dialog and the ``protection.coordination`` service onto it.
+The checks between the elements are in ``model/coordinationstudy.py``.
 """
 
 import logging
@@ -46,12 +44,13 @@ ROLE_SELECTIVITY = 'selectivity-limit'
 # trunking, fuse pre-arcing I²t, peak trip threshold of a breaker)
 ROLE_LET_THROUGH = 'let-through'
 ROLE_WITHSTAND = 'withstand'
+ROLE_WITHSTAND_PE = 'withstand-pe'     # of the protective conductor of a line
 ROLE_PREARC = 'pre-arcing'
 ROLE_PEAK_THRESHOLD = 'peak-threshold'
 # Prospective (non-limiting) reference line of the let-through graphs: what a
 # fault lets through with no limiting device (ADR 0059 addendum A1)
 ROLE_PROSPECTIVE = 'prospective'
-LEVEL_ROLES = (ROLE_WITHSTAND, ROLE_PREARC, ROLE_PEAK_THRESHOLD)
+LEVEL_ROLES = (ROLE_WITHSTAND, ROLE_WITHSTAND_PE, ROLE_PREARC, ROLE_PEAK_THRESHOLD)
 # Axes of the graphs: prospective current against time, I²t or peak
 # (wide at the low end: values referred to a higher voltage get small)
 LT_CURRENT_LIMITS = (10, 200e3)
@@ -71,7 +70,7 @@ MARKER_SPAN = (1e-8, 1e8)  # extent of the legacy marker lines
 
 
 def element_voltage(element):
-    """Voltage the legacy view uses for scaling (0 when unknown)"""
+    """Voltage (kV) that the curve of an element is given at (0 when unknown)"""
     try:
         if element.code in constants.TRAFO_ELEMENT_CODES:
             return element.fields['vn_lv_kv']['value']
@@ -82,8 +81,7 @@ def element_voltage(element):
 
 
 def refresh_voltages(project):
-    """Element voltages for the coordination view (legacy
-    ``ProjectModel.prepare_protection_coordination``): builds the network
+    """Element voltages for the coordination view: builds the network
     and power flow models and copies the nominal node voltages into the
     elements' ``res_fields``. Changes the project's analysis state, so the
     modern backend calls it on a detached copy."""
@@ -175,15 +173,6 @@ def _level(title, value):
             'xval': list(MARKER_SPAN), 'yval': [value, value]}
 
 
-def level_symbol(title):
-    """Symbol and element of a limit of the let-through graphs, from its title:
-    ``k²S² phase W1 = 6.63 × 10⁷ A²s`` is ``k²S² W1``"""
-    text = title.split(' = ')[0]
-    for part, short in ((' phase', ''), ('² t', '²t'), (' × Ii min', '·Ii'), ('Pre-arcing', 'Arc')):
-        text = text.replace(part, short)
-    return text
-
-
 _SUPERSCRIPT = str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹')
 
 
@@ -198,7 +187,9 @@ def _format_si(value, unit):
 
 def let_through_items(element, voltage, scale, frequency_hz):
     """Items of one element on the let-through (``'energy'``) and cut-off
-    peak (``'peak'``) graphs: ``{'energy': [(role, model)], 'peak': [...]}``.
+    peak (``'peak'``) graphs: ``{'energy': [(role, model, symbol)], 'peak':
+    [...]}``. ``symbol`` is the short name of a limit (``k²S² W1``), None for a
+    curve.
 
     Values are referred to the graph voltage as the time-current graph does:
     current and peak by ``scale``, I²t by its square; titles give the values
@@ -219,46 +210,49 @@ def let_through_items(element, voltage, scale, frequency_hz):
         if points:
             out['energy'].append((ROLE_LET_THROUGH, {
                 'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'I²t {}{}'.format(ref, note),
-                'xval': [i*1000*scale for i, _v in points], 'yval': [v*scale**2 for _i, v in points]}))
+                'xval': [i*1000*scale for i, _v in points], 'yval': [v*scale**2 for _i, v in points]}, None))
         if sc is not None and sc.has_ipk:
             points = [(i, v) for i, v in sc.chart['ipk'] if v is not None]
             out['peak'].append((ROLE_LET_THROUGH, {
                 'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'Cut-off peak {}{}'.format(ref, note),
-                'xval': [i*1000*scale for i, _v in points], 'yval': [v*1000*scale for _i, v in points]}))
+                'xval': [i*1000*scale for i, _v in points], 'yval': [v*1000*scale for _i, v in points]}, None))
         # Step 2: what an upstream device can stand: pre-arcing I²t of a
         # fuse, the peak at which a breaker's instantaneous release acts
         prearc = sc.i2t_prearc if sc is not None else None
         if prearc:
             derived = ' (derived from the cut-off chart)' if sc.prearc_source == 'derived' else ''
             out['energy'].append((ROLE_PREARC, _level(
-                'Pre-arcing I²t {} = {}{}'.format(ref, _format_si(prearc, 'A²s'), derived), prearc*scale**2)))
+                'Pre-arcing I²t {} = {}{}'.format(ref, _format_si(prearc, 'A²s'), derived), prearc*scale**2),
+                                  'Arc I²t {}'.format(ref)))
         model = getattr(element, 'line_protection_model', None)
         if element.code != 'element_fuse' and model is not None and model.polygon is not None:
             pickup = instantaneous_pickup(Device(model, sc, False, 0))
             if pickup:
                 value = 2**0.5*pickup
                 out['peak'].append((ROLE_PEAK_THRESHOLD, _level(
-                    '√2 × Ii min {} = {:0.2f} kA'.format(ref, value/1000), value*scale)))
+                    '√2 × Ii min {} = {:0.2f} kA'.format(ref, value/1000), value*scale), '√2·Ii {}'.format(ref)))
     # Step 3: withstand of lines: k²S² of the conductors, Icw² t and the
     # peak withstand Ipk of bus trunking
     if element.code in constants.LINE_ELEMENT_CODES:
         fields = element.fields
         parallel = fields.get('parallel', {}).get('value') or 1
         bus = element.code == 'element_line_bus'
-        for code, caption in (('phase_sc_current_rating', 'Icw² t' if bus else 'k²S² phase'),
-                              ('cpe_sc_current_rating', 'k²S² PE')):
+        for role, code, caption, symbol in (
+                (ROLE_WITHSTAND, 'phase_sc_current_rating', 'Icw² t' if bus else 'k²S² phase', 'Icw²t' if bus else 'k²S²'),
+                (ROLE_WITHSTAND_PE, 'cpe_sc_current_rating', 'k²S² PE', 'k²S² PE')):
             rating = fields.get(code, {}).get('value')
             if isinstance(rating, (int, float)) and not isinstance(rating, bool) and rating > 0:
                 value = (rating*1000*parallel)**2
-                out['energy'].append((ROLE_WITHSTAND, _level(
-                    '{} {} = {}'.format(caption, ref, _format_si(value, 'A²s')), value*scale**2)))
+                out['energy'].append((role, _level(
+                    '{} {} = {}'.format(caption, ref, _format_si(value, 'A²s')), value*scale**2),
+                                      '{} {}'.format(symbol, ref)))
             if bus:
                 break
         peak = fields.get('i_pk', {}).get('value') if bus else None
         if isinstance(peak, (int, float)) and not isinstance(peak, bool) and peak > 0:
             value = peak*1000*parallel
             out['peak'].append((ROLE_WITHSTAND, _level('Ipk {} = {:0.2f} kA'.format(ref, value/1000),
-                                                       value*scale)))
+                                                       value*scale), 'Ipk {}'.format(ref)))
     return out
 
 
@@ -300,7 +294,7 @@ def voltage_bases(elements, voltages=None):
     """``(voltages, common)`` for the choice of the voltage that the curves are
     referred to: the voltages (kV) of the elements that have a curve, highest
     first, and the one that most of them have (the lower one if equal)."""
-    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    codes = constants.CURVE_ELEMENT_CODES
     if voltages is None:
         voltages = [element_voltage(element) for element in elements]
     found = [v for e, v in zip(elements, voltages) if e.code in codes and v]
@@ -314,13 +308,12 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     ``max_disc_time`` (s) and ``frequency_hz`` are project settings.
 
     Curves are referred to ``base_kv``, or to the highest voltage of the
-    selection if it is None. ``voltages``
-    (one per element, 0 when unknown) replaces the voltages read from the
-    elements (``element_voltage``), for elements whose voltages were found on
-    a copy of the project.
+    selection if it is None. ``voltages`` (one per element, 0 when unknown)
+    replaces the voltages read from the elements (``element_voltage``), for
+    elements whose voltages were found on a copy of the project.
 
-    Returns ``{'line': graph, 'ground': graph}`` with graphs present only when
-    the legacy view shows them. A graph is ``{'title', 'x_limits', 'y_limits',
+    Returns ``{'line': graph, 'ground': graph}``, each only if there is
+    something to draw on it. A graph is ``{'title', 'x_limits', 'y_limits',
     'x_label', 'y_label', 'items'}``; items are ``{'role', 'element',
     'curve', 'model'}`` where ``element`` indexes ``elements`` (None for the
     disconnection time line) and ``curve`` is the element field code.
@@ -347,7 +340,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     one limit line is drawn per distinct value in place of the single
     ``max_disc_time`` line.
     """
-    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    codes = constants.CURVE_ELEMENT_CODES
     if voltages is None:
         voltages = [element_voltage(element) for element in elements]
     voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
@@ -362,11 +355,9 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
         else:
             scale = 1
 
-        def item(role, curve, model):
+        def item(role, curve, model, symbol=None):
             out = {'role': role, 'element': index, 'curve': curve, 'model': model}
-            if role in LEVEL_ROLES:
-                out['symbol'] = level_symbol(model['title'])
-            return out
+            return dict(out, symbol=symbol) if symbol else out
 
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             for curve, attribute, target in (('pcurve_l', 'line_protection_model', line),
@@ -390,10 +381,9 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
             nodes.append(item(role, None, model))
         if element.code in codes:
             extra = let_through_items(element, voltages[index], scale, frequency_hz)
-            energy.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model)
-                          for role, model in extra['energy'])
-            peak.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model)
-                        for role, model in extra['peak'])
+            for found, target in ((extra['energy'], energy), (extra['peak'], peak)):
+                target.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model, symbol)
+                              for role, model, symbol in found)
             if extra['peak']:
                 peak_bases[scale] = voltages[index]
 
@@ -472,7 +462,7 @@ def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limi
 
 
 def legacy_graph_models(graph):
-    """Graph models in legacy order, as ``GraphView.add_plots`` receives them"""
+    """Graph models of a graph, in the order in which they are drawn"""
     return [item['model'] for item in graph['items']]
 
 

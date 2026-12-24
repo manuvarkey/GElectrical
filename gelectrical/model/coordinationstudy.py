@@ -17,15 +17,15 @@ The pairs come from the network, never from the order of the selection. A check
 is given only if both of its elements are selected.
 
 Nothing is decided here. The verdict of a selectivity check is that of
-``model/selectivity.py`` or ``model/earthselectivity.py``, and the verdict of the others is that of the rules
-check. This module adds where along the fault current each status holds (the
-strips of the view) and the values to read there.
+``model/selectivity.py`` or ``model/earthselectivity.py``, and the verdict of the
+others is that of the rules check. This module adds where along the fault current
+each status holds (the strips of the view), the values to read there, and the
+verdict in words. The view and the report both show what it gives.
 
 All currents are in A. The currents of a strip are fault currents at the voltage
 ``vn_kv`` of the lower element.
 """
 
-import copy
 import math
 
 from ..core import constants
@@ -35,7 +35,7 @@ from .earthselectivity import RESULT_NOT_PROVEN
 from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
                              only_switches, refer, result_value)
 from .selectivity import (FAULT_3PH, FAULT_ANY, FAULT_LG, METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN,
-                          RESULT_NONE, RESULT_PARTIAL, curve_currents, earliest_trip, combine, SEVERITY,
+                          RESULT_NONE, RESULT_PARTIAL, RESULT_TOTAL, curve_currents, earliest_trip, combine, SEVERITY,
                           instantaneous_pickup, selectivity_limit, split_range, status_intervals)
 from .shortcircuitdata import device_sc_data
 from .topology import CLEARING, LINE_CURVE
@@ -50,6 +50,10 @@ GROUPS = (GROUP_SELECTIVITY, GROUP_EARTH, GROUP_PROTECTION, GROUP_STARTING)
 GROUP_LABELS = {GROUP_SELECTIVITY: 'Selectivity', GROUP_EARTH: 'Earth fault selectivity',
                 GROUP_PROTECTION: 'Protection', GROUP_STARTING: 'Inrush and starting'}
 
+# Elements that can take part in a study
+STUDY_ELEMENT_CODES = constants.PROTECTION_ELEMENT_CODES + tuple(
+    dict.fromkeys(constants.DAMAGE_ELEMENT_CODES + constants.TRAFO_ELEMENT_CODES))
+
 # Status of a protection check at one current
 PROTECTED = 'protected'
 NOT_PROTECTED = 'not_protected'
@@ -60,6 +64,7 @@ METHOD_BEYOND = 'Beyond the damage curve'
 PANEL_TIME = 'time'
 PANEL_ENERGY = 'energy'
 PANEL_PEAK = 'peak'
+PANELS = (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK)
 
 # Rules whose verdict each check shows, by the group of the check
 PROTECTION_RULES = ('L-04', 'L-08', 'T-02', 'V-02')
@@ -83,15 +88,25 @@ def study(context, ekeys, sim_settings, rules_settings):
     (:class:`AnalysisContext`).
 
     Returns ``{'ranges': [...], 'checks': [...]}`` with element keys in place
-    of names:
+    of names. A range has the fault currents of one device:
 
-    * a range: ``ekey``, ``vn_kv``, ``ik_max_a``, ``ik_min_a`` (None if not
-      known) and ``isc_a`` (breaking capacity) of each device,
-    * a check: ``levels`` (the currents over which a limit of the let-through
-      graphs is used, see :func:`_level_ranges`), ``group``, ``device`` (the upper one), ``element`` (the lower
-      one), ``status`` (``ruleinfo`` status), ``result`` (words of the
-      selectivity result, else empty), ``verdict`` and ``reasons`` (for the
-      user), ``reason``, ``rules``, ``panels`` and ``strips``."""
+    * ``ekey``, ``vn_kv``, ``isc_a`` (breaking capacity),
+    * ``ik_max_a``, ``ik_min_a``: None if not known.
+
+    A check has:
+
+    * ``group`` and ``group_label``, its name for the user,
+    * ``device`` (the upper element) and ``element`` (the lower one),
+    * ``status``: a ``ruleinfo`` status, and ``result``: the selectivity result
+      in the words of the results, else empty,
+    * ``verdict`` and ``reasons``: both in words for the user,
+    * ``reason`` and ``rules``: what the reasons are made of,
+    * ``panels``: the graphs it uses,
+    * ``strips``: see :func:`_strip`,
+    * ``levels``: the currents over which a limit of the let-through graphs is
+      used, see :func:`_level_ranges`.
+
+    The checks are in the order of ``GROUPS``."""
     network = context.network
     chosen = [ekey for ekey in dict.fromkeys(ekeys) if ekey in network.base_elements]
     checks = []
@@ -109,7 +124,7 @@ def study(context, ekeys, sim_settings, rules_settings):
                 continue   # a contactor without a relay clears no fault
             checks += _selectivity_checks(context, ekey, chosen)
             checks += _earth_checks(context, ekey, chosen)
-        elif code in constants.DAMAGE_ELEMENT_CODES or code in constants.TRAFO_ELEMENT_CODES:
+        elif code in STUDY_ELEMENT_CODES:
             checks += _protection_checks(context, ekey, chosen, verdicts.get(ekey, []))
     checks.sort(key=lambda check: GROUPS.index(check['group']))
     for check in checks:
@@ -129,8 +144,6 @@ def protection_path(network, ekey, selectivity=None):
     taken, or the one with the largest rating if ``selectivity``
     (:class:`selectivity.Selectivity`) is not given or does not tell."""
     topology = network.topology
-    codes = (constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
-             + constants.TRAFO_ELEMENT_CODES)
 
     def rank(key):
         result = selectivity.result(key) if selectivity is not None else None
@@ -149,7 +162,7 @@ def protection_path(network, ekey, selectivity=None):
     if below:
         device = max(sorted(below), key=rank)
         path += [*topology.elements_between(ekey, device), device]
-    return [key for key in dict.fromkeys(path) if key == ekey or network.base_elements[key].code in codes]
+    return [key for key in dict.fromkeys(path) if key == ekey or network.base_elements[key].code in STUDY_ELEMENT_CODES]
 
 
 def with_curves(context, elements):
@@ -161,11 +174,7 @@ def with_curves(context, elements):
     edit of a curve without a new analysis (ADR 0075 D7)."""
     if not elements:
         return context
-    network = copy.copy(context.network)
-    network.base_elements = {**context.network.base_elements, **elements}
-    # The kept answers hold the old elements
-    network._topology = None
-    return AnalysisContext(network, context.earthing, context.powermodel, context.fault_zones.node_results)
+    return AnalysisContext(context.network.with_elements(elements), context.earthing, context.powermodel, context.fault_zones.node_results)
 
 
 def _fault_range(context, ekey):
@@ -181,9 +190,10 @@ def _fault_range(context, ekey):
 
 
 def _verdict(group, status, result):
-    """The verdict of a check in words"""
+    """The verdict of a check in words. *Total* and *Partial* need the word
+    selectivity, *Not selective* and *Not proven* do not."""
     if result:
-        return result if result.startswith('Not') else '%s selectivity' % result
+        return '%s selectivity' % result if result in (RESULT_TOTAL, RESULT_PARTIAL) else result
     return (_PROTECTION_VERDICTS.get(status) if group == GROUP_PROTECTION else None) or _VERDICTS[status]
 
 
@@ -195,10 +205,10 @@ def _reasons(rules, reason):
 
 
 def _check(group, device, element, status, rules=(), result='', reason='', panels=(PANEL_TIME,), strips=()):
-    return {'group': group, 'device': device, 'element': element, 'status': status, 'result': result,
+    return {'group': group, 'group_label': GROUP_LABELS[group], 'device': device, 'element': element, 'status': status, 'result': result,
             'verdict': _verdict(group, status, result), 'reasons': _reasons(rules, reason),
             'reason': reason, 'rules': [_shown_rule(rule_result) for rule_result in rules],
-            'panels': list(panels), 'strips': list(strips)}
+            'panels': [panel for panel in PANELS if panel in panels], 'strips': list(strips)}
 
 
 def _shown_rule(result):
@@ -259,10 +269,14 @@ def _panel_of(method):
     return PANEL_PEAK if method.startswith(METHOD_PEAK) else PANEL_TIME
 
 
-def _strip(fault, share, vn_kv, i_max, intervals, readout, is_a=None, ik_min=None):
+def _strip(fault, share, vn_kv, i_max, intervals, readout, is_a=None, ik_min=None, panel=None):
+    """A check over the currents of one type of fault: its largest fault, Ik min
+    and Is, the part of the current that the upper device sees (``share``), the
+    intervals with the graph that decides each (``panel`` if it is always the
+    same one), and values to read"""
     return {'fault': fault, 'share': share, 'vn_kv': vn_kv, 'i_max_a': i_max, 'is_a': is_a, 'ik_min_a': ik_min,
             'intervals': [{'i_lo': part.i_lo, 'i_hi': part.i_hi, 'status': part.status, 'method': part.method,
-                           'panel': _panel_of(part.method)}
+                           'panel': panel or _panel_of(part.method)}
                           for part in intervals],
             'readout': readout}
 
@@ -294,19 +308,14 @@ def _selectivity_checks(context, ekey, chosen):
         # The verdict is that of the worst type of fault, as in the results
         worst = combine([result for _case, result in results])
         status = {RESULT_NONE: ruleinfo.FAILED, RESULT_PARTIAL: ruleinfo.WARNED}.get(worst.result, ruleinfo.PASSED)
-        panels, strips = {PANEL_TIME}, []
+        strips = []
         for case, result in results:
             intervals = status_intervals(case.down, case.up, case.ik_a, case.ratio, case.kappa)
-            for part in intervals:
-                if part.method.startswith(METHOD_ENERGY):
-                    panels.add(PANEL_ENERGY)
-                elif part.method == METHOD_PEAK:
-                    panels.add(PANEL_PEAK)
             strips.append(_strip(case.fault, case.share, vn_kv, result.ik_max_a, intervals,
                                  _pair_readout(case, intervals), result.is_a, ik_min))
+        decided_on = {part['panel'] for strip in strips for part in strip['intervals']}
         checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, status, result=worst.result, reason=worst.note or '',
-                             panels=[p for p in (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK) if p in panels],
-                             strips=strips))
+                             panels={PANEL_TIME} | decided_on, strips=strips))
     return checks
 
 
@@ -323,20 +332,18 @@ def _earth_checks(context, ekey, chosen):
         strips = []
         if result.intervals:
             i_lo, i_hi = result.intervals[0].i_lo, result.intervals[-1].i_hi
-            strip = _strip(FAULT_LG, result.pair.share, vn_kv, i_hi, result.intervals,
-                           _earth_readout(result.pair, i_lo, i_hi), ik_min=i_lo)
-            for part in strip['intervals']:
-                part['panel'] = PANEL_TIME
-            strips.append(strip)
+            strips.append(_strip(FAULT_LG, result.pair.share, vn_kv, i_hi, result.intervals,
+                                 _earth_readout(result.pair, i_lo, i_hi), ik_min=i_lo, panel=PANEL_TIME))
         checks.append(_check(GROUP_EARTH, result.upstream, ekey, status, result=result.result, reason=result.reason,
                              strips=strips))
     return checks
 
 
-def _times_readout(currents, clear, trip):
-    """Clearing times of the lower device, trip times of the upper one, and the margin"""
-    return {'current_a': currents, 'clear_s': clear, 'trip_s': trip,
-            'time_margin_s': [b - a if a is not None and b is not None else None for a, b in zip(clear, trip)]}
+def _times_readout(currents, clear, limit, name='trip_s'):
+    """The times in which a fault is cleared, the times ``limit`` before which that
+    must happen (the upper device trips, or a line is damaged), and the margin"""
+    return {'current_a': currents, 'clear_s': clear, name: limit,
+            'time_margin_s': [b - a if a is not None and b is not None else None for a, b in zip(clear, limit)]}
 
 
 def _earth_readout(pair, i_lo, i_hi):
@@ -480,11 +487,8 @@ def _damage_strip(model, damage, fault, ik_a, ratio, share, vn_kv, energy):
     readout = None
     if intervals:
         currents = _readout_currents(i_lo, ik_a)
-        clear = [_time(model.clearing_time(i*ratio)) for i in currents]
-        limits = [withstand(i) for i in currents]
-        readout = {'current_a': currents, 'clear_s': clear, 'withstand_s': limits,
-                   'time_margin_s': [b - a if a is not None and b is not None else None
-                                     for a, b in zip(clear, limits)]}
+        readout = _times_readout(currents, [_time(model.clearing_time(i*ratio)) for i in currents],
+                                 [withstand(i) for i in currents], 'withstand_s')
         if energy is not None:
             readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) for i in currents], energy[2]))
     return _strip(fault, share, vn_kv, ik_a, intervals, readout)

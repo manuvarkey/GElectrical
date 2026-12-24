@@ -12,7 +12,7 @@ import math
 from ....core import constants
 from ....model import ruleinfo
 from ....model.coordination import coordination_dataset, voltage_bases
-from ....model.coordinationstudy import GROUP_EARTH, GROUP_LABELS, GROUP_PROTECTION, study
+from ....model.coordinationstudy import GROUP_EARTH, GROUP_PROTECTION, study
 from ..columns import W_NAME, W_NUM, Column, ColumnTable, build_table
 from ..content import Cell, Figure, Heading, Text
 from ..context import reference
@@ -23,8 +23,9 @@ INTRO = ('Each figure shows one protection device with the devices, lines, trans
          'the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark '
          'where it is not proven. The black mark on a bar is the selectivity limit Is.')
 MAX_BELOW = 8   # elements below the device in one figure, to keep the curves apart
+# Style of a verdict, as in the section of the rules check
 STATUS = {ruleinfo.PASSED: 'passed', ruleinfo.WARNED: 'warning', ruleinfo.FAILED: 'failed',
-          ruleinfo.NOT_CHECKED: 'not_checked', ruleinfo.PROGRAM_ERROR: 'failed'}
+          ruleinfo.NOT_CHECKED: 'not_checked', ruleinfo.PROGRAM_ERROR: 'not_checked'}
 
 TABLE = ColumnTable('coordination_checks', 'Checks', (
     Column('group', 'Check', weight=16),
@@ -37,12 +38,13 @@ TABLE = ColumnTable('coordination_checks', 'Checks', (
 
 
 def _ka(current):
-    """A current (A) in kA with two decimals, or more where it is small: an earth
-    fault of 1.08 A is 0.00108 kA, not 0.00"""
-    if not current:
+    """A current (A) in kA with two decimals, or with three figures where it is
+    small: an earth fault of 1.08 A is 0.00108 kA, not 0.00. Empty if it is not
+    known; 0 (an earth fault with no way back) is shown."""
+    if current is None:
         return ''
-    decimals = max(2, 2 - math.floor(math.log10(current/1000)))
-    return Cell(current/1000, decimals=decimals if current < 100 else 2, fixed=True)
+    decimals = 2 - math.floor(math.log10(current/1000)) if 0 < current < 100 else 2
+    return Cell(current/1000, decimals=decimals, fixed=True)
 
 
 def _rows(checks, elements):
@@ -54,7 +56,7 @@ def _rows(checks, elements):
         limits = [strip['is_a'] for strip in strips if strip['is_a'] is not None]
         lowest = [strip['ik_min_a'] for strip in strips if strip['ik_min_a'] is not None]
         highest = max((strip['i_max_a'] for strip in strips), default=None)
-        rows.append({'group': GROUP_LABELS[check['group']], 'element': reference(elements[check['element']]),
+        rows.append({'group': check['group_label'], 'element': reference(elements[check['element']]),
                      'result': Cell(check['verdict'], status=STATUS[check['status']]),
                      'ik_min': _ka(min(lowest, default=None)),
                      'ik_max': _ka(highest),

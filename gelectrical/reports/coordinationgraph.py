@@ -20,9 +20,9 @@ from html import escape
 
 from ..core import constants
 from ..model.coordination import (LEVEL_ROLES, ROLE_DAMAGE, ROLE_DEVICE, ROLE_LET_THROUGH, ROLE_LIMIT, ROLE_PROSPECTIVE,
-                                  ROLE_STARTING)
+                                  ROLE_STARTING, ROLE_WITHSTAND_PE)
 from ..model.coordinationstudy import (GROUP_EARTH, GROUP_PROTECTION, GROUP_SELECTIVITY, NOT_PROTECTED, PANEL_ENERGY,
-                                       PANEL_PEAK, PANEL_TIME, PROTECTED)
+                                       PANEL_PEAK, PANEL_TIME, PANELS, PROTECTED)
 from ..model.earthselectivity import NO_TRIP
 from ..model.selectivity import FAULT_LG, NOT_PROVEN, NOT_SELECTIVE, SELECTIVE
 from .graph import Axis, _num, _text_width
@@ -48,6 +48,8 @@ MARGIN = 3
 FADED = 0.3                    # opacity of a curve above the largest fault
 MAX_LABEL = 26                 # letters of a row label
 
+CURVE_ROLES = (ROLE_DEVICE, ROLE_LET_THROUGH, ROLE_DAMAGE, ROLE_STARTING)
+# Graph of ``coordination_dataset`` on each panel, and the names of the panels
 _GRAPHS = {PANEL_TIME: 'line', PANEL_ENERGY: 'energy', PANEL_PEAK: 'peak'}
 _PANEL_NAMES = {PANEL_TIME: 'Time (s)', PANEL_ENERGY: 'I²t (A²s)', PANEL_PEAK: 'Peak (A)'}
 
@@ -121,111 +123,151 @@ def build_plot(graphs, checks, ranges, elements, base_kv, ground=False):
     ``checks`` and ``ranges``: from ``coordinationstudy.study``, only those to
     show. ``ground``: the earth fault figure, with the ground and the line
     curves on the time graph alone."""
-    keys = list(elements)
+    return _Builder(graphs, checks, ranges, elements, base_kv, ground).plot()
 
-    def scale(vn_kv):
-        return vn_kv/base_kv if vn_kv and base_kv else 1.0
 
-    joined = _same_curves(graphs, keys, ground)
-    distinct = list(dict.fromkeys(joined.values()))
-    colours = {key: COLOURS[distinct.index(joined[key]) % len(COLOURS)] for key in keys}
-    top = {item['ekey']: item['ik_max_a']*scale(item['vn_kv']) for item in ranges if item['ik_max_a']}
-    # An upper device sees only a part of an L-G fault behind a transformer: for
-    # that fault its line curve lies further to the right
-    shifts = {check['device']: 1/strip['share'] for check in checks for strip in check['strips']
-              if strip['fault'] == FAULT_LG and strip['share'] < 1}
-    used = {PANEL_TIME} | {panel for check in checks for panel in check['panels']}
-    limits = [level for check in checks for level in check['levels']]
-    panels, shown, notes = [], set(), {}
+class _Builder:
+    """The steps of :func:`build_plot`, with what they share"""
 
-    # Step 1: the graphs that a check uses
-    for panel in (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK):
-        graph = graphs.get(_GRAPHS[panel])
-        if panel not in used or (ground and panel != PANEL_TIME) or graph is None:
-            continue
-        items = list(graph['items'])
-        if ground and 'ground' in graphs:
-            items = [item for item in items if item['role'] == ROLE_DEVICE] + list(graphs['ground']['items'])
+    def __init__(self, graphs, checks, ranges, elements, base_kv, ground):
+        self.checks, self.ranges, self.elements, self.base_kv = checks, ranges, elements, base_kv
+        self.keys = list(elements)
+        self.graphs = {panel: graphs[name] for panel, name in _GRAPHS.items() if name in graphs}
+        if ground:
+            self.graphs = {PANEL_TIME: self._ground_graph(graphs)}
+        # Elements with the same curves are drawn once, as the first of them
+        self.first = self._same_curves()
+        self.distinct = list(dict.fromkeys(self.first.values()))
+        self.colours = {key: COLOURS[self.distinct.index(self.first[key]) % len(COLOURS)] for key in self.keys}
+        # Largest fault of each device. A curve that stands for several is pale
+        # only above the largest of them.
+        self.faults = {item['ekey']: item['ik_max_a']*self.scale(item['vn_kv']) for item in ranges if item['ik_max_a']}
+        # An upper device sees only a part of an L-G fault behind a transformer:
+        # for that fault its line curve lies further to the right
+        self.shifts = {check['device']: 1/strip['share'] for check in checks for strip in check['strips']
+                       if strip['fault'] == FAULT_LG and strip['share'] < 1}
+        self.shown, self.notes = set(), {}
+
+    def scale(self, vn_kv):
+        """Factor from a current at ``vn_kv`` to the current of the axis"""
+        return vn_kv/self.base_kv if vn_kv and self.base_kv else 1.0
+
+    def plot(self):
+        # Step 1: the graphs that a check uses, the time graph always
+        used = {PANEL_TIME} | {panel for check in self.checks for panel in check['panels']}
+        panels = tuple(self._panel(panel) for panel in PANELS if panel in used and panel in self.graphs)
+        # Step 2: the current axis, the bars and the names
+        x_limits = self._x_limits(panels)
+        voltages = {item['vn_kv'] for item in self.ranges if item['vn_kv']}
+        x_label = 'Current at %g kV (A)' % self.base_kv if self.base_kv and len(voltages) > 1 else 'Current (A)'
+        return Plot(x_label, x_limits, panels, self._bars(x_limits), self._names(), tuple(self.notes.items()))
+
+    @staticmethod
+    def _ground_graph(graphs):
+        """The time graph for earth faults: the ground graph with the line curves
+        of the devices, as the first release to act counts"""
+        lines = [item for item in graphs['line']['items'] if item['role'] == ROLE_DEVICE] if 'line' in graphs else []
+        return dict(graphs['ground'], items=lines + graphs['ground']['items'])
+
+    def _key(self, item):
+        return self.keys[item['element']] if item['element'] is not None else None
+
+    def _same_curves(self):
+        """``{key: first key with the same curves}``. The feeders of a board
+        often have equal devices, and their curves would cover each other."""
+        curves = {key: [] for key in self.keys}
+        for panel, graph in self.graphs.items():
+            for item in graph['items']:
+                if item['role'] in CURVE_ROLES + LEVEL_ROLES and len(item['model']['xval']):
+                    curves[self._key(item)].append((panel, item['role'], tuple(item['model']['xval']),
+                                                    tuple(item['model']['yval'])))
+        first = {}
+        return {key: first.setdefault(tuple(curves[key]), key) if curves[key] else key for key in self.keys}
+
+    def _panel(self, panel):
+        graph = self.graphs[panel]
         curves, levels = [], []
-        for item in items:
-            key = keys[item['element']] if item['element'] is not None else None
-            model, role = item['model'], item['role']
-            if not len(model['xval']):
+        for item in graph['items']:
+            if not len(item['model']['xval']):
                 continue
-            points = tuple(zip(map(float, model['xval']), map(float, model['yval'])))
-            if role in (ROLE_DEVICE, ROLE_LET_THROUGH, ROLE_DAMAGE, ROLE_STARTING):
-                shown.add(key)
-                if joined[key] != key:
-                    continue   # drawn with the first element that has these curves
-                device = role in (ROLE_DEVICE, ROLE_LET_THROUGH)
-                curve = Curve(role, colours[key], points, role == ROLE_DEVICE, top.get(key, math.inf) if device else math.inf)
-                curves.append(curve)
-                if curve.fade_from < max(x for x, _y in points):
-                    notes['faded'] = 'Pale: above the largest fault current'
-                if role == ROLE_DEVICE and item['curve'] != 'pcurve_g' and key in shifts:
-                    curves.append(replace(curve, points=tuple((x*shifts[key], y) for x, y in points), faint=True))
-                    notes['shifted'] = 'Pale, second curve: as seen for an L-G fault below the transformer'
-                if role in (ROLE_DAMAGE, ROLE_STARTING):
-                    notes[role] = 'Damage curve' if role == ROLE_DAMAGE else 'Inrush or starting current'
-            elif role == ROLE_PROSPECTIVE:
-                curves.append(Curve(role, COLOUR_REFERENCE, points))
-                notes[role] = 'Without current limiting'
-            elif role == ROLE_LIMIT:
+            points = tuple(zip(map(float, item['model']['xval']), map(float, item['model']['yval'])))
+            if item['role'] in CURVE_ROLES:
+                curves += self._element_curves(item, points)
+            elif item['role'] == ROLE_PROSPECTIVE:
+                curves.append(Curve(item['role'], COLOUR_REFERENCE, points))
+                self.notes[item['role']] = 'Without current limiting'
+            elif item['role'] == ROLE_LIMIT:
                 levels.append(Level(points[0][1], '%g s' % points[0][1], COLOUR_LIMIT, dashed=True))
-            elif item.get('symbol'):
-                # A limit of a line or device, over the currents at which a check uses it
-                spans = [level for level in limits if level['ekey'] == key and level['panel'] == panel]
-                if spans and not item['symbol'].startswith('k²S² PE'):
-                    levels.append(Level(points[0][1], item['symbol'], colours[key],
-                                        min(level['i_lo']*scale(level['vn_kv']) for level in spans),
-                                        max(level['i_hi']*scale(level['vn_kv']) for level in spans)))
+            elif item['role'] in LEVEL_ROLES:
+                levels += self._element_level(item, points[0][1], panel)
         y_limits = tuple(graph['y_limits'][:2])
         if panel != PANEL_TIME:
             values = [y for curve in curves if curve.kind != ROLE_PROSPECTIVE for _x, y in curve.points]
             found = _decades(values + [level.value for level in levels])
             # Two decades or more, so that a limit alone does not fill the graph
             y_limits = (min(found[0], found[1]/100), found[1]) if found else y_limits
-        panels.append(Panel(_PANEL_NAMES[panel], y_limits, tuple(curves), tuple(levels)))
+        return Panel(_PANEL_NAMES[panel], y_limits, tuple(curves), tuple(levels))
 
-    # Step 2: the current axis, from where the first curve starts to the largest fault
-    starts = [min(x for x, _y in curve.points) for panel in panels for curve in panel.curves
-              if curve.kind != ROLE_PROSPECTIVE]
-    faults = list(top.values()) + [strip['i_max_a']*scale(strip['vn_kv']) for check in checks for strip in check['strips']]
-    ends = [x for panel in panels for curve in panel.curves if curve.kind == ROLE_DEVICE for x, _y in curve.points]
-    x_limits = _decades(starts + (faults or ends)) or tuple(constants.GRAPH_PROT_CURRENT_LIMITS[:2])
+    def _element_curves(self, item, points):
+        """The curve of an element, with a second one for L-G faults if needed"""
+        key, role = self._key(item), item['role']
+        self.shown.add(key)
+        if self.first[key] != key:
+            return []
+        fade_from = math.inf
+        if role in (ROLE_DEVICE, ROLE_LET_THROUGH):
+            fade_from = max(self.faults.get(other, math.inf) for other in self.keys if self.first[other] == key)
+        curve = Curve(role, self.colours[key], points, role == ROLE_DEVICE, fade_from)
+        out = [curve]
+        if fade_from < max(x for x, _y in points):
+            self.notes['faded'] = 'Pale: above the largest fault current'
+        if role == ROLE_DEVICE and item['curve'] != 'pcurve_g' and key in self.shifts:
+            out.append(replace(curve, points=tuple((x*self.shifts[key], y) for x, y in points), faint=True))
+            self.notes['shifted'] = 'Pale, second curve: as seen for an L-G fault below the transformer'
+        if role in (ROLE_DAMAGE, ROLE_STARTING):
+            self.notes[role] = 'Damage curve' if role == ROLE_DAMAGE else 'Inrush or starting current'
+        return out
 
-    # Step 3: the bars
-    bars, group = [], None
-    for check in checks:
-        for index, strip in enumerate(strip for strip in check['strips'] if strip['intervals']):
-            bars.append(_bar(check, strip, index, scale(strip['vn_kv']), x_limits, elements, check['group'] != group))
-            group = check['group']
-    voltages = {item['vn_kv'] for item in ranges if item['vn_kv']}
-    # Step 4: the names; elements with the same curves have one entry
-    names = []
-    for first in distinct:
-        members = [elements[key] for key in keys if joined[key] == first and key in shown]
-        if members:
-            names.append(('%s (%s)' % (', '.join(str(e.fields['ref']['value']) for e in members), members[0].name),
-                          colours[first], members[0].code in constants.PROTECTION_ELEMENT_CODES))
-    return Plot('Current at %g kV (A)' % base_kv if base_kv and len(voltages) > 1 else 'Current (A)', x_limits,
-                tuple(panels), tuple(bars), tuple(names), tuple(notes.items()))
+    def _element_level(self, item, value, panel):
+        """The limit of a line or device, over the currents at which a check uses
+        it. The checks do not use the limit of the protective conductor."""
+        key = self._key(item)
+        spans = [level for check in self.checks for level in check['levels']
+                 if level['ekey'] == key and level['panel'] == panel]
+        if not spans or item['role'] == ROLE_WITHSTAND_PE:
+            return []
+        return [Level(value, item['symbol'], self.colours[key],
+                      min(level['i_lo']*self.scale(level['vn_kv']) for level in spans),
+                      max(level['i_hi']*self.scale(level['vn_kv']) for level in spans))]
 
+    def _x_limits(self, panels):
+        """From where the first curve starts to the largest fault"""
+        curves = [curve for panel in panels for curve in panel.curves if curve.kind != ROLE_PROSPECTIVE]
+        starts = [min(x for x, _y in curve.points) for curve in curves]
+        faults = list(self.faults.values())
+        faults += [strip['i_max_a']*self.scale(strip['vn_kv']) for check in self.checks for strip in check['strips']]
+        ends = [x for curve in curves if curve.kind == ROLE_DEVICE for x, _y in curve.points]
+        return _decades(starts + (faults or ends)) or tuple(constants.GRAPH_PROT_CURRENT_LIMITS[:2])
 
-def _same_curves(graphs, keys, ground):
-    """``{key: first key with the same curves}``. The feeders of a board often
-    have equal devices, and their curves would cover each other."""
-    roles = (ROLE_DEVICE, ROLE_LET_THROUGH, ROLE_DAMAGE, ROLE_STARTING, *LEVEL_ROLES)
-    curves = {key: [] for key in keys}
-    for name, graph in graphs.items():
-        if name == 'ground' and not ground:
-            continue
-        for item in graph['items']:
-            if item['role'] in roles and item['element'] is not None and len(item['model']['xval']):
-                curves[keys[item['element']]].append((name, item['role'], tuple(item['model']['xval']),
-                                                      tuple(item['model']['yval'])))
-    first = {}
-    return {key: first.setdefault(tuple(curves[key]), key) if curves[key] else key for key in keys}
+    def _bars(self, x_limits):
+        bars, group = [], None
+        for check in self.checks:
+            for index, strip in enumerate(strip for strip in check['strips'] if strip['intervals']):
+                bars.append(_bar(check, strip, index, self.scale(strip['vn_kv']), x_limits, self.elements,
+                                 check['group'] != group))
+                group = check['group']
+        return tuple(bars)
+
+    def _names(self):
+        """One entry for the elements with the same curves"""
+        names = []
+        for first in self.distinct:
+            members = [self.elements[key] for key in self.keys if self.first[key] == first and key in self.shown]
+            if members:
+                refs = ', '.join(str(element.fields['ref']['value']) for element in members)
+                names.append(('%s (%s)' % (refs, members[0].name), self.colours[first],
+                              members[0].code in constants.PROTECTION_ELEMENT_CODES))
+        return tuple(names)
 
 
 def pair_name(check, elements):

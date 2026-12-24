@@ -41,7 +41,7 @@ const TIME_AXIS = (range: number[]): EuiAxisSpec => ({
 });
 
 /** Level lines of the let-through graphs, drawn as limits on the y axis. */
-export const LEVEL_ROLES = new Set(["limit", "withstand", "pre-arcing", "peak-threshold"]);
+export const LEVEL_ROLES = new Set(["limit", "withstand", "withstand-pe", "pre-arcing", "peak-threshold"]);
 
 /** Axes of a coordination graph: from the backend, else current against time. */
 export function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxisSpec } {
@@ -55,6 +55,8 @@ export function graphAxes(graph: CoordinationGraph): { x: EuiAxisSpec; y: EuiAxi
 /** Stable key of a coordination item (element or node, curve and role) for showing or hiding it. */
 export function coordinationKey(item: CoordinationItem): string {
   const key = `${item.uid ?? ""}|${item.curve ?? ""}|${item.role}`;
+  // An element can have several limits (Icw²t and Ipk of bus trunking): the short name tells them apart
+  if (item.symbol) return `${key}|${item.symbol}`;
   // One prospective line per voltage: the title tells them apart
   return item.role === "prospective" ? `${key}|${item.model.title}` : key;
 }
@@ -102,6 +104,16 @@ export function coordinationGroups(graph: CoordinationGraph, labels: Record<stri
       group.curves.push({ key, label: item.model.title || item.role, hidden: !!item.hidden });
   }
   return groups;
+}
+
+/** The hidden curves after some of them are shown or hidden. */
+export function withCurves(hidden: ReadonlySet<string>, keys: string[], visible: boolean): Set<string> {
+  const next = new Set(hidden);
+  for (const key of keys) {
+    if (visible) next.delete(key);
+    else next.add(key);
+  }
+  return next;
 }
 
 /** Id of an item in the plot. */

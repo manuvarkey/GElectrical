@@ -4724,3 +4724,40 @@ names of devices with an unchecked line. `tests/engine`, `test_analysis_reports.
 capture of the 8 projects were run again with this; the other checks were not.
 
 Not run: `cargo check` (no change in the shell), the packaged Windows app.
+
+## 2026-12-24 — Review of the coordination work (ADR 0075 to 0078)
+
+Review for modularity, maintainability and documentation. No result, rule or verdict changes.
+
+Defects corrected:
+
+- Report: an Ik min of 0 A (earth fault with no way back) was printed as an empty cell. It is
+  0.00 now (Q7 of `cov_earth_faults`).
+- Report: the shared curve of equal devices was pale above the Ik max of the first of them, now
+  above the largest. No project of the baseline shows a difference.
+- View: the limits of one element shared a key, so the PE limit of a cable and the Ipk of bus
+  trunking were not in the *Curves* list and were switched with another limit.
+
+Structure:
+
+- Words that view and report share come from the engine only (`group_label`, `symbol`). The PE
+  limit has a role of its own; both had looked for it in the title.
+- `build_plot` (report) and `combinedData` (view) are in steps. The list of checks and the
+  menu of curves are components of their own, out of `CoordinationDialog.vue`.
+- One place each for the present analysis in `protection.py`, the panel of a method, the time
+  margins, and a network with replaced elements (`NetworkModel.with_elements`).
+
+Checks:
+
+- Report figures, tables and the study of 8 projects compared with the version before: equal,
+  apart from the Ik min above. The chart fixtures differ only in ids.
+- `tests/engine`: 1242 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped, 2 failed.
+  `tests/test_baseline*.py`: 67 passed, 8 failed. All failures are the report text of the 8
+  projects in the entry above, which waits for approval.
+- `npm run check` (EngineeringUI 302, app 58 tests) and the Storybook build passed.
+  `npm run e2e`: 40 passed, 2 failed (`labels.spec.ts`, as before). The key of a limit was
+  changed after this; `npm run check` and the coordination tests of the e2e suite ran again.
+- The dialog looked at in the light theme.
+
+Not run: the sidecar bundle again (no new module or data file), `cargo check`, the packaged
+Windows app.

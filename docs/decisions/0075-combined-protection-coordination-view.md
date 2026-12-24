@@ -1,7 +1,10 @@
 # 0075. Combined protection coordination view
 
-- Status: Accepted (owner, 2026-12-23); stages 1 to 4 built (stage 2 is
-  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md)), 5 and 6 not yet
+- Status: Accepted (owner, 2026-12-23); all stages built by 2026-12-24 (stage 2 is
+  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md), stage 5
+  [ADR 0076](0076-selectivity-for-earth-faults.md), stage 6
+  [ADR 0078](0078-protection-coordination-in-the-report.md)). **D11 is the present view**; it
+  replaces what differs in D4, D5, D6 and D10
 - Date: 2026-12-23
 - Related: backlog C51, C89, C90, C92, C93;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -170,12 +173,12 @@ or remove elements.
   `voltages` to choose from. `protection.study` gives the currents over which a
   limit is used (`levels`). `protection.path` gives the path.
 - The view opens in the mode used last, *Separate* the first time.
-- *Ground / Combined* came with stage 5. D11 changes a part of this list. The PDF export of the view has
-  the panels and strips as shown.
+- *Ground / Combined* came with stage 5. The PDF export of the view has the panels and strips
+  as shown.
 
 ### D11. Changes after review (owner, 2026-12-24)
 
-These replace the parts of D5, D6 and D10 that differ.
+These replace the parts of D4, D5, D6 and D10 that differ.
 
 - **Bars:** one low bar for each check, its name (*Q1 → T1*) on the left and all else
   in the tooltip. A tick, a cross or a question mark says what holds. Grey parts,
@@ -199,8 +202,8 @@ These replace the parts of D5, D6 and D10 that differ.
   hidden curve stays in the legend.
 - **Names of limits** (*k²S² W2*, *Ipk W5*) are badges on the left axis; the value is in
   the read-out.
-- **Side pane:** the reason of a verdict is in the tooltip of its check; no status on the headings (a dot on a closed one that has a problem);
-  the notes are in a help popover.
+- **Side pane:** the reason of a verdict is in the tooltip of its check. A heading has no
+  status, only a dot if it is closed and has a problem. The notes are in a help popover.
 - Both views share these marks (`logLogMarks.ts` in EngineeringUI).
 
 ## Stages
@@ -238,13 +241,12 @@ new tests are written on the final curves.
 - `Selectivity.result` has one *Is* per device. The intervals show more, for
   example an overlap that ends again at a higher current. The verdict and Is
   stay those of `selectivity_limit`.
-- A strip can show more than the verdict: Is
-  of a pair that is *Not selective* can lie above the start of a narrow overlap
-  (C96), an open point of the engine, not of the view. Rule L-04 passed a line
+- A strip can show more than the verdict: Is of a pair that is *Not selective* can lie above
+  the start of a narrow overlap (C96), an open point of the engine, not of the view. Rule L-04 passed a line
   beyond the end of its damage curve; since [ADR 0077](0077-line-rule-beyond-the-damage-curve.md)
   it is *Not checked* there, where the strip says *Not proven*.
 - The line checks do not see an upstream ground release. The checks of ADR 0076 do.
-  The view says that they cover line protection only.
+  The *Line* choice says in its tooltip that it covers the line protection.
 
 ## Verification
 

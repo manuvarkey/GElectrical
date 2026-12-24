@@ -12,6 +12,7 @@ import {
   studyOf,
   studyPanels,
 } from "./combined";
+import { coordinationData, coordinationGroups, coordinationKey, withCurves } from "./charts";
 import type { Coordination, CoordinationItem, Study, StudyCheck, StudyStrip } from "./services/types";
 
 const item = (role: CoordinationItem["role"], uid: string | null, title: string, x: number[], y: number[]) =>
@@ -52,7 +53,7 @@ const view: Coordination = {
       [
         item("let-through", "q", "I²t Q1", [1000, 10000], [1e4, 1e5]),
         { ...item("withstand", "w", "k²S² phase W1 = 127,000 A²s", [1e-8, 1e8], [1.27e5, 1.27e5]), symbol: "k²S² W1" },
-        item("withstand", "w", "k²S² PE W1 = 1,000 A²s", [1e-8, 1e8], [1e3, 1e3]),
+        item("withstand-pe", "w", "k²S² PE W1 = 1,000 A²s", [1e-8, 1e8], [1e3, 1e3]),
         item("prospective", null, "Prospective I²t", [10, 1e5], [1, 1e8]),
       ],
       "Let-through I²t",
@@ -78,6 +79,7 @@ const strip = (values: Partial<StudyStrip>): StudyStrip => ({
 });
 const check = (values: Partial<StudyCheck>): StudyCheck => ({
   group: "selectivity",
+  group_label: "Selectivity",
   device: "f",
   element: "q",
   status: "passed",
@@ -117,6 +119,7 @@ const partial = check({
 });
 const cable = check({
   group: "protection",
+  group_label: "Protection",
   device: "q",
   element: "w",
   status: "failed",
@@ -271,6 +274,17 @@ describe("combined coordination view", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it("lists each limit of an element apart", () => {
+    const cable = coordinationGroups(view.graphs.energy!).find((group) => group.uid === "w")!;
+    expect(cable.curves.map((curve) => curve.label.split(" = ")[0])).toEqual(["k²S² phase W1", "k²S² PE W1"]);
+    const hidden = withCurves(new Set(["other"]), [cable.curves[1]!.key], false);
+    expect(coordinationData(view.graphs.energy!, hidden).markers.map((marker) => marker.badge)).toEqual(["k²S² W1"]);
+    expect([...withCurves(hidden, [cable.curves[1]!.key], true)]).toEqual(["other"]);
+    // Two limits with one role, on two graphs
+    const limit = (symbol: string) => ({ ...item("withstand", "b", symbol, [1, 2], [5, 5]), symbol });
+    expect(coordinationKey(limit("Icw²t W5"))).not.toBe(coordinationKey(limit("Ipk W5")));
+  });
+
   it("keeps an element in the legend when its curves are switched off", () => {
     const off = new Set(["q|pcurve_l|device", "q||let-through", "q|null|let-through"]);
     const data = combinedData(view, study, { hidden: off });
@@ -295,6 +309,7 @@ describe("ground mode (ADR 0076)", () => {
   };
   const earth: StudyCheck = {
     group: "earth",
+    group_label: "Earth fault selectivity",
     device: "f",
     element: "q",
     status: "failed",
@@ -317,7 +332,13 @@ describe("ground mode (ADR 0076)", () => {
       }),
     ],
   };
-  const line: StudyCheck = { ...earth, group: "selectivity", result: "Total", status: "passed" };
+  const line: StudyCheck = {
+    ...earth,
+    group: "selectivity",
+    group_label: "Selectivity",
+    result: "Total",
+    status: "passed",
+  };
   const study: Study = { state: "current", checks: [line, earth], ranges: [], refs: { f: "F1", q: "Q1" } };
 
   it("is offered only with a ground curve", () => {

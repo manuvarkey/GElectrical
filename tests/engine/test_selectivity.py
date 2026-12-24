@@ -500,7 +500,10 @@ def test_let_through_graphs_of_the_coordination_view():
     rating = w2.fields['phase_sc_current_rating']['value']*1000
     levels = by_role(energy, coordination.ROLE_WITHSTAND)
     assert levels[0]['element'] == 2 and levels[0]['model']['yval'] == [pytest.approx(rating**2)]*2
-    assert levels[0]['model']['title'].startswith('k²S² phase W2 = ')
+    assert levels[0]['model']['title'].startswith('k²S² phase W2 = ') and levels[0]['symbol'] == 'k²S² W2'
+    # The protective conductor has a role of its own, so that each can be switched off
+    assert len(levels) == 1
+    assert [item['symbol'] for item in by_role(energy, coordination.ROLE_WITHSTAND_PE)] in ([], ['k²S² PE W2'])
     # Q1 and Q2 have instantaneous trips: the peak at which they act, √2 x Ii min
     thresholds = by_role(peak, coordination.ROLE_PEAK_THRESHOLD)
     assert [item['element'] for item in thresholds] == [0, 1]
@@ -525,7 +528,7 @@ def test_generic_gg_fuse_shows_its_pre_arcing_i2t():
     fuse.set_text_field_value('In', 63)
     fuse.calculate_parameters()
     items = coordination.let_through_items(fuse, 0.415, 1, 50)
-    levels = [model for role, model in items['energy'] if role == coordination.ROLE_PREARC]
+    levels = [model for role, model, symbol in items['energy'] if role == coordination.ROLE_PREARC and symbol == 'Arc I²t F1']
     assert levels and levels[0]['yval'] == [9000, 9000]
     assert levels[0]['title'] == 'Pre-arcing I²t F1 = 9,000 A²s'
     # A fuse has no instantaneous release

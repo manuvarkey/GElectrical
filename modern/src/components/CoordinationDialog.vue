@@ -5,7 +5,8 @@
      change is one backend command; the plot is redrawn from Python's
      protection.coordination after it. The combined graph (ADR 0075) stacks
      time, let-through and peak on one current axis, with the checks of
-     protection.study as strips under them. -->
+     protection.study as strips under them. The list of checks and the menu of
+     curves are components of their own. -->
 <template>
   <EuiDialog
     :model-value="!!data"
@@ -74,45 +75,7 @@
                 <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
               </label>
             </span>
-            <QBtn
-              class="eui-compact coordination__curves-button"
-              flat
-              no-caps
-              :label="hiddenCount ? `Curves (${hiddenCount} hidden)` : 'Curves'"
-              icon-right="arrow_drop_down"
-              :disable="!groups.length"
-              data-testid="coordination-curves"
-            >
-              <!-- Room kept for the menu's scroll bar so it never covers the curve names -->
-              <QMenu anchor="bottom left" self="top left" style="scrollbar-gutter: stable">
-                <div class="coordination__curves">
-                  <div class="coordination__curves-actions">
-                    <QBtn class="eui-compact" flat no-caps label="Show all" @click="hidden = new Set()" />
-                    <QBtn class="eui-compact" flat no-caps label="Hide all" @click="setAll(false)" />
-                  </div>
-                  <fieldset v-for="group in groups" :key="group.uid ?? ''" class="coordination__curve-group">
-                    <legend class="eui-visually-hidden">{{ group.label }}</legend>
-                    <label class="eui-check coordination__curve-element">
-                      <input
-                        type="checkbox"
-                        :checked="groupState(group) === 'all'"
-                        :indeterminate="groupState(group) === 'some'"
-                        @change="setGroup(group, ($event.target as HTMLInputElement).checked)"
-                      />{{ group.label }}
-                    </label>
-                    <div class="coordination__curve-list">
-                      <label v-for="curve in group.curves" :key="curve.key" class="eui-check coordination__curve">
-                        <input
-                          type="checkbox"
-                          :checked="!hidden.has(curve.key)"
-                          @change="setCurve(curve.key, ($event.target as HTMLInputElement).checked)"
-                        />{{ curve.label }}
-                      </label>
-                    </div>
-                  </fieldset>
-                </div>
-              </QMenu>
-            </QBtn>
+            <CoordinationCurves v-model:hidden="hidden" :groups="groups" />
             <label
               v-if="voltages.length > 1"
               class="coordination__voltage"
@@ -179,66 +142,15 @@
       </template>
       <template #end>
         <div class="coordination__side">
-          <section v-if="combined" class="coordination__checks" aria-label="Checks" data-testid="coordination-checks">
-            <div class="coordination__checks-bar">
-              <p class="coordination__note" role="status">{{ note }}</p>
-              <button
-                type="button"
-                class="eui-plain-button coordination__help"
-                aria-label="About the checks"
-                data-testid="coordination-help"
-              >
-                <EuiIcon name="help" :size="16" />
-                <QMenu anchor="bottom right" self="top right">
-                  <dl class="coordination__help-text">
-                    <template v-for="[term, text] in HELP" :key="term">
-                      <dt>{{ term }}</dt>
-                      <dd>{{ text }}</dd>
-                    </template>
-                  </dl>
-                </QMenu>
-              </button>
-            </div>
-            <div v-for="group in checkGroups" :key="group.id" class="coordination__check-group">
-              <button
-                type="button"
-                class="eui-plain-button coordination__check-heading"
-                :aria-expanded="openGroups.has(group.id)"
-                @click="toggleGroup(group.id)"
-              >
-                <EuiIcon
-                  name="chevron"
-                  :size="14"
-                  :class="{ 'coordination__check-chevron--open': openGroups.has(group.id) }"
-                />
-                <span class="coordination__check-name">{{ group.label }} ({{ group.checks.length }})</span>
-                <!-- A closed group still shows that something in it does not pass -->
-                <span
-                  v-if="!openGroups.has(group.id) && group.status !== 'passed'"
-                  class="coordination__dot"
-                  :data-status="group.status"
-                  role="img"
-                  :aria-label="groupVerdict(group)"
-                  :data-tooltip="groupVerdict(group)"
-                />
-              </button>
-              <template v-if="openGroups.has(group.id)">
-                <button
-                  v-for="check in group.checks"
-                  :key="checkId(check)"
-                  type="button"
-                  class="eui-plain-button coordination__check"
-                  :aria-pressed="selectedCheck === checkId(check)"
-                  :data-tooltip="check.reasons.join('\n\n') || undefined"
-                  :data-tooltip-heading="checkName(check, study?.refs ?? {})"
-                  @click="selectedCheck = selectedCheck === checkId(check) ? null : checkId(check)"
-                >
-                  <span class="coordination__check-name">{{ checkName(check, study?.refs ?? {}) }}</span>
-                  <span class="coordination__verdict" :data-status="check.status">{{ check.verdict }}</span>
-                </button>
-              </template>
-            </div>
-          </section>
+          <CoordinationChecks
+            v-if="combined"
+            v-model:selected="selectedCheck"
+            :groups="checkGroups"
+            :open="openGroups"
+            :refs="study?.refs ?? {}"
+            :note="note"
+            @toggle="toggleGroup"
+          />
           <!-- Same dropdown as the inspector's selection fields; the chosen
                curve names itself, so the caption is for assistive technology only -->
           <label class="eui-visually-hidden" :for="`${uid}-tab`">Curve</label>
@@ -299,16 +211,15 @@
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import { QBtn, QMenu, QSelect } from "quasar";
+import { QBtn, QSelect } from "quasar";
 import type { EuiFieldChange } from "@kavilgroup/engineering-ui";
 import { EuiLogLogPlot, EuiStackedLogPlot } from "@kavilgroup/engineering-ui/charts";
 import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
-import { coordinationData, coordinationGroups, coordinationKey, itemId, type CoordinationGroup } from "../charts";
+import { coordinationData, coordinationGroups, coordinationKey, itemId, withCurves } from "../charts";
 import {
   checkId,
-  checkName,
   checkReadout,
   combinedData,
   combinedGraph,
@@ -320,7 +231,9 @@ import {
   type FaultMode,
   type StudyGroup,
 } from "../combined";
-import type { Coordination, CoordinationItem, Study, StudyCheck } from "../services/types";
+import type { Coordination, CoordinationItem, Study } from "../services/types";
+import CoordinationChecks from "./CoordinationChecks.vue";
+import CoordinationCurves from "./CoordinationCurves.vue";
 import SplitPane from "./SplitPane.vue";
 import { setView, viewBox, viewSize } from "../viewState";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
@@ -435,20 +348,6 @@ function toggleGroup(id: StudyGroup["id"]) {
   if (openGroups.value.has(id) && chosen.value?.group === id) selectedCheck.value = null;
   groupChoice.value = { ...groupChoice.value, [id]: !openGroups.value.has(id) };
 }
-/** Verdict of the worst check of a group. */
-function groupVerdict(group: StudyGroup): string {
-  return group.checks.find((check) => check.status === group.status)!.verdict;
-}
-/** Help of the combined view: what the graph shows. */
-const HELP = [
-  ["Bars", "Currents at which a check is met (tick), not met (cross) or not proven (question mark)."],
-  ["Tinted range", "The bar of the selected check, on the graph that decides it."],
-  ["Faint curves", "Above the largest fault current of the device."],
-  ["Second faint curve", "Where a device above a transformer trips on an L-G fault below it."],
-  ["Is", "Selectivity limit: up to this current only the lower device trips."],
-  ["Ik min", "Not known for faults on the other side of a transformer."],
-  ["Ground", "Earth faults with the ground and line curves of both devices. The first to act counts."],
-] as const;
 const selectedCheck = ref<string | null>(null);
 const chosen = computed(() => shownStudy.value?.checks.find((check) => checkId(check) === selectedCheck.value));
 /** The elements of the selected check; the others are dimmed. */
@@ -481,40 +380,9 @@ watch(
   },
   { immediate: true },
 );
-const hiddenCount = computed(() =>
-  groups.value.reduce((n, g) => n + g.curves.filter((c) => hidden.value.has(c.key)).length, 0),
-);
-
-function groupState(group: CoordinationGroup): "all" | "some" | "none" {
-  const shown = group.curves.filter((c) => !hidden.value.has(c.key)).length;
-  return shown === group.curves.length ? "all" : shown ? "some" : "none";
-}
-
+/** Shows or hides curves in the plot and in the list. */
 function update(keys: string[], visible: boolean) {
-  const next = new Set(hidden.value);
-  for (const key of keys) {
-    if (visible) next.delete(key);
-    else next.add(key);
-  }
-  hidden.value = next;
-}
-
-function setCurve(key: string, visible: boolean) {
-  update([key], visible);
-}
-
-function setGroup(group: CoordinationGroup, visible: boolean) {
-  update(
-    group.curves.map((c) => c.key),
-    visible,
-  );
-}
-
-function setAll(visible: boolean) {
-  update(
-    groups.value.flatMap((g) => g.curves.map((c) => c.key)),
-    visible,
-  );
+  hidden.value = withCurves(hidden.value, keys, visible);
 }
 
 /**
@@ -548,7 +416,10 @@ function setHiddenGroups(uids: string[]) {
   const before = stacked.value?.hiddenGroups ?? [];
   for (const group of groups.value) {
     if (group.uid === null || uids.includes(group.uid) === before.includes(group.uid)) continue;
-    setGroup(group, !uids.includes(group.uid));
+    update(
+      group.curves.map((curve) => curve.key),
+      !uids.includes(group.uid),
+    );
   }
 }
 const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
@@ -591,15 +462,13 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 }
 .coordination__modes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--eui-space-4);
 }
 .coordination__radios {
   display: flex;
   gap: var(--eui-space-4);
-}
-.coordination__modes {
-  flex-wrap: wrap;
 }
 .coordination__divider {
   align-self: stretch;
@@ -622,163 +491,6 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 }
 .coordination__voltage-list:focus-visible {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
-}
-.coordination__checks {
-  flex: 0 1 auto;
-  max-height: 55%;
-  overflow: auto;
-  scrollbar-gutter: stable;
-  padding: var(--eui-space-2) var(--eui-space-4);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-}
-.coordination__checks-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--eui-space-2);
-}
-.coordination__help {
-  margin-left: auto;
-  padding: var(--eui-space-1);
-  border-radius: var(--eui-radius);
-  color: var(--eui-text-muted);
-}
-.coordination__help:hover {
-  background: var(--eui-hover);
-  color: var(--eui-text);
-}
-.coordination__help-text {
-  max-width: 320px;
-  margin: 0;
-  padding: var(--eui-space-4) var(--eui-space-5);
-  font-size: var(--eui-font-size-small);
-}
-.coordination__help-text dt {
-  font-weight: 600;
-}
-.coordination__help-text dd {
-  margin: 0 0 var(--eui-space-3);
-  color: var(--eui-text-muted);
-}
-.coordination__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--eui-text-muted);
-}
-.coordination__dot[data-status="warning"] {
-  background: var(--eui-warning);
-}
-.coordination__dot[data-status="failed"],
-.coordination__dot[data-status="program_error"] {
-  background: var(--eui-danger);
-}
-.coordination__note {
-  margin: var(--eui-space-1) 0;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-}
-.coordination__check-heading,
-.coordination__check {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--eui-space-2);
-  width: 100%;
-  padding: var(--eui-space-2);
-  border-radius: var(--eui-radius);
-  color: var(--eui-text);
-  text-align: left;
-}
-.coordination__check-heading {
-  font-weight: 600;
-}
-.coordination__check {
-  padding-left: calc(14px + var(--eui-space-4));
-}
-.coordination__check-heading:hover,
-.coordination__check:hover {
-  background: var(--eui-hover);
-}
-.coordination__check[aria-pressed="true"] {
-  background: var(--eui-selection);
-  box-shadow: inset 2px 0 0 var(--eui-accent);
-}
-.coordination__check-name {
-  flex: 1;
-}
-.coordination__check-chevron--open {
-  transform: rotate(90deg);
-}
-.coordination__verdict {
-  font-size: var(--eui-font-size-small);
-  font-weight: 600;
-  color: var(--eui-text-muted);
-}
-.coordination__verdict[data-status="passed"] {
-  color: var(--eui-success);
-}
-.coordination__verdict[data-status="warning"] {
-  color: var(--eui-warning);
-}
-.coordination__verdict[data-status="failed"],
-.coordination__verdict[data-status="program_error"] {
-  color: var(--eui-danger);
-}
-.coordination__curves-button {
-  color: var(--eui-accent);
-}
-.coordination__curves {
-  padding: var(--eui-space-3) var(--eui-space-6) var(--eui-space-5) var(--eui-space-4);
-}
-.coordination__curves-actions {
-  display: flex;
-  gap: var(--eui-space-2);
-  padding-bottom: var(--eui-space-3);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
-}
-.coordination__curve-group {
-  display: flex;
-  flex-direction: column;
-  margin: var(--eui-space-4) 0 0;
-  padding: 0;
-  border: 0;
-}
-.coordination__curve-element {
-  padding: var(--eui-space-2) 0;
-  font-weight: 600;
-}
-/* Tree guides: a vertical line below the element's checkbox and a tick to
-   each curve; the line stops at the last curve. */
-.coordination__curve-list {
-  --guide-x: 7.5px;
-  --guide-indent: 22px;
-}
-.coordination__curve {
-  position: relative;
-  padding: var(--eui-space-2) 0 var(--eui-space-2) var(--guide-indent);
-}
-.coordination__curve::before,
-.coordination__curve::after {
-  content: "";
-  position: absolute;
-  left: var(--guide-x);
-  border-color: var(--eui-border);
-  border-style: solid;
-  border-width: 0;
-  pointer-events: none;
-}
-.coordination__curve::before {
-  top: 0;
-  bottom: 0;
-  border-left-width: var(--eui-border-width);
-}
-.coordination__curve:last-child::before {
-  bottom: 50%;
-}
-.coordination__curve::after {
-  top: 50%;
-  width: calc(var(--guide-indent) - var(--guide-x) - 4px);
-  border-top-width: var(--eui-border-width);
 }
 .coordination__side-toggle {
   display: inline-flex;

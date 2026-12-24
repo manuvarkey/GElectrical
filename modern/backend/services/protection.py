@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Protection curves of elements, the coordination view data set (legacy
-``ProtectionViewDialog``: curves scaled to the highest voltage, node fault
-currents, disconnection time marker), protection parameter changes, curve
-files and the settings spreadsheet (D03-D07, milestone M11)."""
+"""Protection curves of elements, the coordination view (its graphs, the checks
+between the elements and the protection path), protection parameter changes,
+curve files and the settings spreadsheet.
+
+The graphs come from ``gelectrical/model/coordination.py`` and the checks from
+``gelectrical/model/coordinationstudy.py``. This module finds the elements, the
+voltages and the analysis that they stand on, and puts identifiers in place of
+the element keys."""
 
 import copy
 import json
@@ -19,7 +23,8 @@ from gelectrical.core.fields import (apply_alter_values, get_fields_from_params,
 from gelectrical.core.undoable import get_undoable_set_field, group
 from gelectrical.model.coordination import (element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
-from gelectrical.model.coordinationstudy import protection_path, study as coordination_study, with_curves
+from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
+                                                 with_curves)
 
 from .. import document
 from ..dto import fields_schema, field_values
@@ -87,8 +92,13 @@ def _tab_fields(element, curve, model):
     return fields, model.get_data_fields()
 
 
+def _study_fields(code):
+    """The fields of an element type that a study follows without a new analysis"""
+    return STUDY_FIELDS if code in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+
+
 def _without_study_fields(model):
-    codes = STUDY_FIELDS if model.get('code') in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+    codes = _study_fields(model.get('code'))
     return dict(model, fields={code: value for code, value in model.get('fields', {}).items() if code not in codes})
 
 
@@ -139,7 +149,7 @@ def _voltages(ctx, elements):
     the power flow model (``prepare_protection_coordination``); analysis runs
     on detached copies here, so the live elements carry no voltages and the
     refresh is done on a copy of the committed state."""
-    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+    codes = constants.CURVE_ELEMENT_CODES
     if not any(element.code in codes for element in elements):
         return None
     voltages = _snapshot_voltages(ctx.session)
@@ -148,11 +158,22 @@ def _voltages(ctx, elements):
     return [voltages.get(element.uid, 0) for element in elements]
 
 
+def _completed(state):
+    """True if an analysis has results, of this or an earlier revision"""
+    return state is not None and state.result is not None and state.result.completed
+
+
+def _current_analysis(session):
+    """The analysis of the present revision, or None without one"""
+    state = session.analysis
+    return state if _completed(state) and state.revision == session.revision else None
+
+
 def _disc_limits(session, elements):
     """``[(ref, seconds)]``: disconnection time limits of the selected lines
     and loads from the current analysis (ADR 0037); empty without results"""
-    state = session.analysis
-    if state is None or state.result is None or not state.result.completed or state.revision != session.revision:
+    state = _current_analysis(session)
+    if state is None:
         return []
     limits = []
     for element in elements:
@@ -167,8 +188,8 @@ def _element_results(session, elements):
     """``{code: value}`` results of each element from the current analysis,
     empty where there are none. The analysis runs on a copy, so the elements
     of the project itself carry no results."""
-    state = session.analysis
-    if state is None or state.result is None or not state.result.completed or state.revision != session.revision:
+    state = _current_analysis(session)
+    if state is None:
         return [{} for _element in elements]
     return [{record['code']: record['value'] for record in state.elements.get(getattr(element, 'uid', None)) or []}
             for element in elements]
@@ -178,9 +199,8 @@ def _result_nodes(session, keys):
     """Result nodes (``N[...]`` keys of the node overlay) of the current
     analysis for the coordination view; nodes without current results are
     left out"""
-    state = session.analysis
-    if not keys or state is None or state.result is None or not state.result.completed \
-            or state.revision != session.revision:
+    state = _current_analysis(session)
+    if not keys or state is None:
         return [], []
     by_key = {node['key']: node for node in state.nodes}
     # HV share of a node's L-G fault current (C10): a property of the
@@ -292,7 +312,7 @@ def _with_current_curves(analysed, live):
     """A copy of an analysed element with the curves and ratings of the live
     one; neither is changed"""
     element = copy.copy(analysed)
-    codes = STUDY_FIELDS if analysed.code in constants.PROTECTION_ELEMENT_CODES else ('dcurve',)
+    codes = _study_fields(analysed.code)
     element.fields = dict(analysed.fields, **{code: copy.deepcopy(live.fields[code])
                                               for code in codes if code in live.fields})
     for attribute in _MODEL_ATTRIBUTES.values():
@@ -313,7 +333,7 @@ def study(ctx, uids):
     (something else changed) or ``none`` (no analysis). In the last two cases
     there are no checks. ``ranges`` has the fault currents each device meets.
     Each check has its ``status`` (as in the rules check), the graphs it uses
-    (``panels``) and its ``strips``: how the status changes with the fault
+    (``panels``), its ``verdict`` and ``reasons`` in words, and its ``strips``: how the status changes with the fault
     current, and values to read (``readout``). ``levels`` gives the currents
     over which a limit of the let-through graphs is used. Currents are at the
     voltage ``vn_kv`` of the lower element. ``refs`` names the elements."""
@@ -323,8 +343,7 @@ def study(ctx, uids):
     refs = {uid: element.fields.get('ref', {}).get('value') or element.name for uid, element in live.items()}
     state = ctx.session.analysis
     empty = {'ranges': [], 'checks': [], 'refs': refs}
-    if state is None or state.result is None or not state.result.completed or state.project is None \
-            or state.project.analysis is None:
+    if not _completed(state) or state.project is None or state.project.analysis is None:
         return dict(empty, state='none')
     edited = [] if state.revision == ctx.session.revision else _curve_edits(state.snapshot, ctx.session.snapshot)
     if edited is None:
@@ -356,8 +375,7 @@ def path(ctx, uid):
     above that clear a fault on it, the next device below, and the lines,
     transformers and motors between them, from the supply down, as ``uids``"""
     _page, _index, _drawing_model, element = find_element(ctx.project, uid)
-    codes = constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES + constants.TRAFO_ELEMENT_CODES
-    if element.code not in codes:
+    if element.code not in STUDY_ELEMENT_CODES:
         raise validation('Select a protection device, line, transformer or motor', field='uid')
     # Step 1: the network, from the analysis if it is current, else built from
     # the committed state on a copy

@@ -18,7 +18,7 @@ Protection coordination provides a convinient interface to view and edit paramet
 
 The interface is divided into three sections which are indicated by the numbered markers in the above figure. These are described below.
 
-1. This combobox allows switching between `Line Protection` and `Ground Protection` coordination curves for breaker elements.
+1. This choice switches between the `Line protection` and `Ground protection` curves of the breakers, and the `Let-through I²t` and `Cut-off peak` graphs where an element has such data. `Separate` and `Combined` switch between these graphs and the combined view described below.
 2. This view displays the time-current co-ordination curves for the selected elements. The various curves displayed are enumerated below.
     1. Breaker/ fuse time-current operation curves. Below the hatched portion, the device will not operate. Above the hatched portion, the device will operate. Inside the hatched portion, the device may or may not operate.
     2. Cable damage curve. The operating point should be below the damage curve to prevent damage to the cable.
@@ -42,7 +42,10 @@ The interface is divided into three sections which are indicated by the numbered
 
 ### Protection coordination in the report
 
-The PDF report has a section `Protection coordination`: a figure for each protection device with the devices, lines, transformers and motors below it, like the `Combined` view, and a table with the result of each check and the reason. Devices that protect only lines are left out while no check of them fails; the report settings have an option to print them all. Pairs with a ground release or an RCD have a second figure for earth faults.
+The PDF report has a section `Protection coordination`. It has a figure for each protection device with the devices, lines, transformers and motors below it, like the `Combined` view, and a table with the result of each check and the reason. Two options are in the report settings:
+
+- `Earth fault figures`: a second figure where a ground release or an RCD takes part.
+- `All final circuits`: also the devices that protect only lines and have no failed check. Without it the report only names them, and says which of them have a line that could not be checked.
 
 ## Run analysis
 (run_analysis)=

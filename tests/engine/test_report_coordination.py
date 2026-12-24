@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 import pytest
 
 from gelectrical.model import ruleinfo
-from gelectrical.model.coordination import level_symbol
+from gelectrical.model.coordination import LEVEL_ROLES, coordination_dataset, voltage_bases
 from gelectrical.model.coordinationstudy import GROUP_EARTH, GROUP_LABELS, _reasons, _verdict, study
 from gelectrical.reports.coordinationgraph import BAD, NONE, OK, UNKNOWN, _hatch, _spread, build_plot, draw_plot
 from gelectrical.reports.document.context import reference
@@ -105,13 +105,14 @@ def test_many_feeders_make_several_figures(sample, monkeypatch):
 
 def test_small_currents_keep_their_figures():
     assert _ka(1.08).value == 0.00108 and _ka(1.08).decimals == 5
-    assert _ka(18970).decimals == 2 and _ka(0) == '' and _ka(None) == ''
+    assert _ka(18970).decimals == 2 and _ka(None) == ''
+    # 0 is a value: an earth fault with no way back
+    assert (_ka(0).value, _ka(0).decimals) == (0, 2)
 
 
 # The figure
 
 def _plot(context, device, ground=False):
-    from gelectrical.model.coordination import coordination_dataset, voltage_bases
     found, elements = _study(context)
     checks = [c for c in found['checks'] if reference(elements[c['device']]) == device
               and (c['group'] == GROUP_EARTH) == ground]
@@ -148,6 +149,17 @@ def test_equal_curves_are_drawn_once(sample):
     assert [name for name, _colour, _device in plot.names] == ['A1-Q1 (Circuit Breaker)',
                                                               'A1-Q2, A1-Q3, A1-Q4 (Circuit Breaker)']
     assert len(plot.panels[0].curves) == 2 and len(plot.bars) == 3
+
+
+def test_a_shared_curve_is_pale_above_the_largest_fault_of_its_devices(sample):
+    found, elements = _study(sample)
+    keys = {reference(element): key for key, element in elements.items() if 'ref' in element.fields}
+    chosen = {keys[ref]: elements[keys[ref]] for ref in ('A1-Q2', 'A1-Q3', 'A1-Q4')}
+    graphs = coordination_dataset(list(chosen.values()), 5, 50)
+    faults = dict(zip(chosen, (3000, 9000, 6000)))
+    ranges = [dict(item, ik_max_a=faults[item['ekey']]) for item in found['ranges'] if item['ekey'] in chosen]
+    curve, = build_plot(graphs, [], ranges, chosen, None).panels[0].curves
+    assert curve.fade_from == 9000
 
 
 def test_earth_fault_figure_has_ground_and_line_curves(earthing):
@@ -189,8 +201,13 @@ def test_words_of_a_check():
     assert _reasons([], 'No fault current here') == ['No fault current here'] and _reasons([], '') == []
 
 
-@pytest.mark.parametrize('title, symbol', [
-    ('k²S² phase W1 = 6.63 × 10⁷ A²s', 'k²S² W1'), ('Icw² t W5 = 1 × 10⁹ A²s', 'Icw²t W5'), ('Ipk W5 = 66.00 kA', 'Ipk W5'),
-    ('Pre-arcing I²t F1 = 9,000 A²s', 'Arc I²t F1'), ('√2 × Ii min Q1 = 2.83 kA', '√2·Ii Q1')])
-def test_symbols_of_limits(title, symbol):
-    assert level_symbol(title) == symbol
+def test_symbols_of_limits(sample):
+    """Short names of the limits, for the badges on the axis"""
+    elements = {reference(element): element for element in sample.analysis.network.base_elements.values()
+                if 'ref' in element.fields}
+    chosen = [elements[ref] for ref in ('Q1', 'A1-Q1', 'W5', 'W2')]
+    graphs = coordination_dataset(chosen, 5, 50)
+    symbols = [item.get('symbol') for name in ('energy', 'peak') for item in graphs[name]['items']
+               if item['role'] in LEVEL_ROLES]
+    assert {'Icw²t W5', 'k²S² W2', '√2·Ii A1-Q1', 'Ipk W5'} <= set(symbols)
+    assert None not in symbols

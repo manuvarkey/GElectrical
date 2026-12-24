@@ -2,8 +2,9 @@
 // Combined coordination view (ADR 0075): puts the graphs of
 // protection.coordination and the checks of protection.study into the data of
 // EuiStackedLogPlot. Every verdict, limit and value comes from Python; this
-// module chooses words, places currents on the common axis and hides what the
-// user has switched off.
+// module places currents on the common axis, names what a tooltip shows and
+// hides what the user has switched off. The report draws the same data in
+// gelectrical/reports/coordinationgraph.py (ADR 0078): keep the two alike.
 import {
   formatEngineering,
   type EuiAxisSpec,
@@ -19,19 +20,13 @@ import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, modelPoints } from "./
 import type {
   Coordination,
   CoordinationGraph,
+  CoordinationItem,
   Study,
   StudyCheck,
   StudyPanel,
   StudyStatus,
   StudyStrip,
 } from "./services/types";
-
-export const GROUP_LABELS: Record<StudyCheck["group"], string> = {
-  selectivity: "Selectivity",
-  earth: "Earth fault selectivity",
-  protection: "Protection",
-  starting: "Inrush and starting",
-};
 
 /** Short names of the y axes: the panels are low. */
 const PANEL_NAMES = { time: "Time", energy: "I²t", peak: "Peak" } as const;
@@ -66,13 +61,13 @@ export interface StudyGroup {
   checks: StudyCheck[];
 }
 
-/** Checks by group, each with its worst status. */
+/** Checks by group, each with its worst status, in the order of the study. */
 export function studyGroups(study: Study | null): StudyGroup[] {
-  return (Object.keys(GROUP_LABELS) as StudyCheck["group"][]).flatMap((id) => {
-    const checks = study?.checks.filter((check) => check.group === id) ?? [];
-    if (!checks.length) return [];
+  const all = study?.checks ?? [];
+  return [...new Set(all.map((check) => check.group))].map((id) => {
+    const checks = all.filter((check) => check.group === id);
     const worst = Math.max(...checks.map((check) => SEVERITY.indexOf(check.status)));
-    return [{ id, label: GROUP_LABELS[id], status: SEVERITY[worst]!, checks }];
+    return { id, label: checks[0]!.group_label, status: SEVERITY[worst]!, checks };
   });
 }
 
@@ -157,6 +152,142 @@ function decades(values: number[], fallback: [number, number]): [number, number]
   return [10 ** low, 10 ** Math.max(high, low + 1)];
 }
 
+/** The checks placed on the axis, as the steps of `combinedData` need them. */
+interface Placement {
+  study: Study | null;
+  /** Factor from a current at a voltage to the current of the axis. */
+  scale: (vn: number | null) => number;
+  /** Largest fault of a device on the axis: its curve is drawn faint above it. */
+  fadeFrom: (uid: string | null) => number | undefined;
+  /**
+   * An upper device sees only a part of an L-G fault behind a transformer: its
+   * curve for that fault lies further to the right, by this factor.
+   */
+  shifts: Map<string, number>;
+  chosen?: StudyCheck;
+  /** Strip of the selected check that is shown on the panels. */
+  strip?: StudyStrip;
+}
+
+function placement(study: Study | null, base: number | null, selected: string | null): Placement {
+  const scale = (vn: number | null) => (vn && base ? vn / base : 1);
+  const ranges = new Map((study?.ranges ?? []).map((range) => [range.uid, range]));
+  const shifts = new Map<string, number>();
+  for (const check of study?.checks ?? []) {
+    for (const strip of check.strips)
+      if (strip.fault === "lg" && strip.share < 1) shifts.set(check.device, 1 / strip.share);
+  }
+  const chosen = study?.checks.find((check) => checkId(check) === selected);
+  return {
+    study,
+    scale,
+    shifts,
+    chosen,
+    strip: mainStrip(chosen),
+    fadeFrom: (uid) => {
+      const range = uid ? ranges.get(uid) : undefined;
+      return range?.ik_max_a ? range.ik_max_a * scale(range.vn_kv) : undefined;
+    },
+  };
+}
+
+/** Roles of the curves of an element; the other items are limits, markers and reference lines. */
+const CURVE_ROLES: ReadonlySet<string> = new Set(["device", "damage", "starting", "let-through"]);
+
+/** One panel without the switched off items, and the fault currents that cross every panel. */
+function stackedPanel(
+  id: StudyPanel,
+  graph: CoordinationGraph,
+  place: Placement,
+  isOff: (item: CoordinationItem) => boolean,
+): { panel: EuiStackedPanel; common: EuiMarker[] } {
+  const { chosen, strip, scale, fadeFrom } = place;
+  const common: EuiMarker[] = [];
+  const panel: EuiStackedPanel = {
+    id,
+    y: { ...graphAxes(graph).y, label: PANEL_NAMES[id] },
+    weight: id === "time" ? 1.8 : 1,
+    bands: [],
+    series: [],
+    markers: [],
+    levels: [],
+  };
+  graph.items.forEach((item, order) => {
+    if (!item.model.xval.length || isOff(item)) return;
+    const key = itemId(item, order);
+    const group = item.uid ?? undefined;
+    const points = modelPoints(item.model);
+    const label = item.model.title;
+    if (item.role === "device") {
+      // A ground release sees no part of a fault behind such a transformer
+      const shift = item.curve === "pcurve_g" ? undefined : place.shifts.get(item.uid ?? "");
+      // The curve for the fault of the selected check is the strong one
+      const other = !!shift && chosen?.device === item.uid && strip?.fault === "lg";
+      panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), faint: other });
+      if (shift) {
+        const moved = points.map(([x, y]) => [x * shift, y] as [number, number]);
+        panel.bands.push({ id: `${key}.lg`, label: `${label} (L-G)`, group, points: moved, faint: !other });
+      }
+    } else if (item.role === "let-through") {
+      panel.series.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), showPoints: true });
+    } else if (item.role === "prospective") {
+      panel.series.push({ id: key, label, points, role: "reference" });
+    } else if (item.role === "damage" || item.role === "starting") {
+      // The side of the curve on which the element is damaged, or the device must not trip
+      const fills = chosen?.element === item.uid && (chosen!.group === "starting") === (item.role === "starting");
+      const fill = !fills ? undefined : item.role === "damage" ? ("above" as const) : ("below" as const);
+      panel.series.push({ id: key, label, group, points, role: item.role, showPoints: true, fill });
+    } else if (LEVEL_ROLES.has(item.role) && item.role !== "limit") {
+      const level = levelLine(place, id, item, key, points[0]![1]);
+      if (level) panel.levels!.push(level);
+    } else if (item.role !== "selectivity-limit") {
+      // Is is marked on the strips
+      const marker = markerLine(item.role, key, label, points[0]!);
+      // Fault currents cross every panel, a time limit only its own
+      if (marker) (marker.axis === "x" ? common : panel.markers).push(marker);
+    }
+  });
+  // The range of the selected check, in the panel that decides each part of it
+  panel.regions = (strip?.intervals ?? [])
+    .filter((part) => part.panel === id)
+    .map((part) => ({
+      from: part.i_lo * scale(strip!.vn_kv),
+      to: part.i_hi * scale(strip!.vn_kv),
+      tone: INTERVALS[part.status].tone,
+    }));
+  if (id !== "time") {
+    const values = [
+      ...panel.series.filter((curve) => curve.group).flatMap((curve) => curve.points.map((point) => point[1])),
+      ...panel.levels!.map((level) => level.value),
+    ];
+    // Two decades or more, so that a limit alone does not fill the panel
+    const [low, high] = decades(values, panel.y.range);
+    panel.y = { ...panel.y, range: [Math.min(low, high / 100), high] };
+  }
+  return { panel, common };
+}
+
+/** Range of the common axis, from where the first curve starts to the largest fault. */
+function currentRange(
+  panels: EuiStackedPanel[],
+  common: EuiMarker[],
+  { study, scale }: Placement,
+  fallback: [number, number],
+): [number, number] {
+  const starts = panels.flatMap((panel) =>
+    [...panel.bands, ...panel.series.filter((curve) => curve.group)].map((curve) =>
+      Math.min(...curve.points.map((point) => point[0])),
+    ),
+  );
+  const faults = [
+    ...(study?.ranges ?? []).map((range) => (range.ik_max_a ?? 0) * scale(range.vn_kv)),
+    ...(study?.checks ?? []).flatMap((check) => check.strips.map((strip) => strip.i_max_a * scale(strip.vn_kv))),
+    ...common.map((marker) => marker.value),
+  ];
+  const curveEnds = panels.flatMap((panel) => panel.bands.flatMap((band) => band.points.map((point) => point[0])));
+  return decades([...starts, ...(faults.some((value) => value > 0) ? faults : curveEnds)], fallback);
+}
+
 /** Data of the combined plot. Currents of the checks are moved to the voltage of the curves. */
 export function combinedData(
   source: Coordination,
@@ -167,143 +298,44 @@ export function combinedData(
   const study = studyOf(allChecks, mode);
   const view = mode === "ground" ? { ...source, graphs: groundGraphs(source) } : source;
   const base = view.base_kv ?? null;
-  const scale = (vn: number | null) => (vn && base ? vn / base : 1);
   const refs = study?.refs ?? {};
   const labels = view.labels ?? {};
-  const ranges = new Map((study?.ranges ?? []).map((range) => [range.uid, range]));
-  const used = studyPanels(study);
-  const chosen = study?.checks.find((check) => checkId(check) === selected);
-
-  /** Largest fault of a device on the axis: its curve is drawn faint above it. */
-  const fadeFrom = (uid: string | null) => {
-    const range = uid ? ranges.get(uid) : undefined;
-    return range?.ik_max_a ? range.ik_max_a * scale(range.vn_kv) : undefined;
-  };
-  /** An upper device sees only a part of an L-G fault behind a transformer: its curve lies further right. */
-  const shifts = new Map<string, number>();
-  for (const check of study?.checks ?? []) {
-    for (const strip of check.strips)
-      if (strip.fault === "lg" && strip.share < 1) shifts.set(check.device, 1 / strip.share);
-  }
+  const place = placement(study, base, selected);
+  const isOff = (item: CoordinationItem) => !!hidden?.has(coordinationKey(item));
 
   // Step 1: the panels
+  const used = studyPanels(study);
   const shown = (["time", "energy", "peak"] as const).filter(
     (id) => view.graphs[PANEL_GRAPHS[id]] && (id === "time" || (panels[id] ?? used.has(id))),
   );
-  /** Elements with a curve in the shown panels, and those with one that is not switched off. */
-  const present = new Set<string>();
-  const visible = new Set<string>();
-  const common: EuiMarker[] = [];
-  const chosenStrip = mainStrip(chosen);
-  const built: EuiStackedPanel[] = shown.map((id) => {
-    const graph = view.graphs[PANEL_GRAPHS[id]]!;
-    const panel: EuiStackedPanel = {
-      id,
-      y: { ...graphAxes(graph).y, label: PANEL_NAMES[id] },
-      weight: id === "time" ? 1.8 : 1,
-      bands: [],
-      series: [],
-      markers: [],
-      levels: [],
-    };
-    graph.items.forEach((item, order) => {
-      if (!item.model.xval.length) return;
-      const off = !!hidden?.has(coordinationKey(item));
-      const key = itemId(item, order);
-      const group = item.uid ?? undefined;
-      const points = modelPoints(item.model);
-      const label = item.model.title;
-      const drawn = ["device", "damage", "starting", "let-through"].includes(item.role);
-      if (group && drawn) {
-        present.add(group);
-        if (!off) visible.add(group);
-      }
-      if (off) return;
-      if (item.role === "device") {
-        // A ground release sees no part of a fault behind such a transformer
-        const shift = item.curve === "pcurve_g" ? undefined : shifts.get(item.uid ?? "");
-        // The curve for the fault of the selected check is the strong one
-        const other = !!shift && chosen?.device === item.uid && chosenStrip?.fault === "lg";
-        panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), faint: other });
-        if (shift) {
-          const moved = points.map(([x, y]) => [x * shift, y] as [number, number]);
-          panel.bands.push({
-            id: `${key}.lg`,
-            label: `${label} (L-G)`,
-            group,
-            points: moved,
-            faint: !other,
-          });
-        }
-      } else if (item.role === "let-through") {
-        panel.series.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), showPoints: true });
-      } else if (item.role === "prospective") {
-        panel.series.push({ id: key, label, points, role: "reference" });
-      } else if (item.role === "damage" || item.role === "starting") {
-        // The side of the curve on which the element is damaged, or the device must not trip
-        const fills = chosen?.element === item.uid && (chosen!.group === "starting") === (item.role === "starting");
-        const fill = !fills ? undefined : item.role === "damage" ? ("above" as const) : ("below" as const);
-        panel.series.push({ id: key, label, group, points, role: item.role, showPoints: true, fill });
-      } else if (LEVEL_ROLES.has(item.role) && item.role !== "limit") {
-        const level = levelLine(study, id, item.uid, key, label, item.symbol, points[0]![1], scale);
-        const withstand = item.role === "withstand" && chosen?.group === "protection" && chosen.element === item.uid;
-        if (level) panel.levels!.push({ ...level, fill: withstand });
-      } else if (item.role !== "selectivity-limit") {
-        // Is is marked on the strips
-        const marker = markerLine(item.role, key, label, points[0]!);
-        // Fault currents cross every panel, a time limit only its own
-        if (marker) (marker.axis === "x" ? common : panel.markers).push(marker);
-      }
-    });
-    // The range of the selected check, in the panel that decides each part of it
-    panel.regions = (chosenStrip?.intervals ?? [])
-      .filter((part) => part.panel === id)
-      .map((part) => ({
-        from: part.i_lo * scale(chosenStrip!.vn_kv),
-        to: part.i_hi * scale(chosenStrip!.vn_kv),
-        tone: INTERVALS[part.status].tone,
-      }));
-    if (id !== "time") {
-      const values = [
-        ...panel.series.filter((curve) => curve.group).flatMap((curve) => curve.points.map((point) => point[1])),
-        ...panel.levels!.map((level) => level.value),
-      ];
-      // Two decades or more, so that a limit alone does not fill the panel
-      const [low, high] = decades(values, panel.y.range);
-      panel.y = { ...panel.y, range: [Math.min(low, high / 100), high] };
-    }
-    return panel;
-  });
+  const built = shown.map((id) => stackedPanel(id, view.graphs[PANEL_GRAPHS[id]]!, place, isOff));
+  const drawn = built.map((part) => part.panel);
+  const common = built.flatMap((part) => part.common);
 
-  // Step 2: the common axis, from where the first curve starts to the largest fault
-  const starts = built.flatMap((panel) =>
-    [...panel.bands, ...panel.series.filter((curve) => curve.group)].map((c) =>
-      Math.min(...c.points.map((point) => point[0])),
-    ),
-  );
-  const faults = [
-    ...[...ranges.values()].map((range) => (range.ik_max_a ?? 0) * scale(range.vn_kv)),
-    ...(study?.checks ?? []).flatMap((check) => check.strips.map((strip) => strip.i_max_a * scale(strip.vn_kv))),
-    ...common.map((marker) => marker.value),
-  ];
+  // Step 2: the common axis and the rows
   const line = view.graphs.line ?? view.graphs.energy ?? view.graphs.peak;
   const axis: EuiAxisSpec = line ? graphAxes(line).x : { label: "Current", unit: "A", range: [1, 1e5] };
-  const curveEnds = built.flatMap((panel) => panel.bands.flatMap((band) => band.points.map((point) => point[0])));
-  const range = decades([...starts, ...(faults.some((value) => value > 0) ? faults : curveEnds)], axis.range);
+  const range = currentRange(drawn, common, place, axis.range);
   const voltages = view.voltages ?? [];
+  const rows = combinedRows(study, refs, place.scale, open, range);
+  if (place.strip) common.push(...checkMarkers(place.strip, place.scale(place.strip.vn_kv)));
 
-  // Step 3: the rows
-  const rows = combinedRows(study, refs, scale, open, range);
-  const order = [...new Set(line ? line.items.map((item) => item.uid) : [])].filter((uid): uid is string => !!uid);
-  for (const uid of present) if (!order.includes(uid)) order.push(uid);
-
-  if (chosenStrip) common.push(...checkMarkers(chosenStrip, scale(chosenStrip.vn_kv)));
+  // Step 3: the legend, one entry for each element with a curve in a shown panel
+  const curves = shown
+    .flatMap((id) => view.graphs[PANEL_GRAPHS[id]]!.items)
+    .filter((item) => item.uid && CURVE_ROLES.has(item.role) && item.model.xval.length);
+  const present = new Set(curves.map((item) => item.uid!));
+  const visible = new Set(curves.filter((item) => !isOff(item)).map((item) => item.uid!));
+  // In the order of the first graph, so that an element keeps its colour
+  const order = new Set([...(line?.items ?? []).map((item) => item.uid), ...present]);
   return {
     title: "Coordination",
     x: { ...axis, label: voltages.length > 1 && base ? `Current at ${base} kV` : "Current", range },
-    groups: order.filter((uid) => present.has(uid)).map((uid) => ({ id: uid, label: labels[uid] ?? refs[uid] ?? uid })),
+    groups: [...order]
+      .filter((uid): uid is string => !!uid && present.has(uid))
+      .map((uid) => ({ id: uid, label: labels[uid] ?? refs[uid] ?? uid })),
     hiddenGroups: [...present].filter((uid) => !visible.has(uid)),
-    panels: built,
+    panels: drawn,
     markers: common,
     rows,
   };
@@ -325,26 +357,26 @@ function checkMarkers(strip: StudyStrip, at: number): EuiMarker[] {
 
 /** A limit of the let-through panels, over the currents at which a check uses it; none if no check does. */
 function levelLine(
-  study: Study | null,
+  { study, chosen, scale }: Placement,
   panel: StudyPanel,
-  uid: string | null,
+  item: CoordinationItem,
   id: string,
-  label: string,
-  symbol: string | undefined,
   value: number,
-  scale: (vn: number | null) => number,
 ): EuiLevelLine | null {
-  const used = (study?.checks ?? []).flatMap((c) => c.levels).filter((l) => l.uid === uid && l.panel === panel);
   // The limit of the protective conductor is not part of these checks
-  if (!used.length || label.includes("k²S² PE")) return null;
+  if (item.role === "withstand-pe") return null;
+  const used = (study?.checks ?? []).flatMap((c) => c.levels).filter((l) => l.uid === item.uid && l.panel === panel);
+  if (!used.length) return null;
   return {
     id,
-    label: label.split(" = ")[0]!,
-    badge: symbol,
-    group: uid ?? undefined,
+    label: item.model.title.split(" = ")[0]!,
+    badge: item.symbol,
+    group: item.uid ?? undefined,
     value,
     from: Math.min(...used.map((level) => level.i_lo * scale(level.vn_kv))),
     to: Math.max(...used.map((level) => level.i_hi * scale(level.vn_kv))),
+    // The side on which the line of the selected check is damaged
+    fill: item.role === "withstand" && chosen?.group === "protection" && chosen.element === item.uid,
   };
 }
 
