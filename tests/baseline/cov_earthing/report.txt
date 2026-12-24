@@ -81,6 +81,12 @@ Earth fault voltages
 Protection devices
 Selectivity
 Loads
+Protection coordination
+Q1
+Q1 - Earth faults
+Q3
+Q4
+Q5 - Earth faults
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -642,7 +648,7 @@ Reduced to 94 %: parts of the drawing are outside the frame of the sheet
 [img]
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Earthing - Sheet 1 (1/1)
-Reduced to 91 %: parts of the drawing are outside the frame of the sheet
+Reduced to 90 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]TN-S [img]TN-C [img]TN-C-S [img]TT [img]IT
 RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
@@ -661,7 +667,7 @@ Reduced to 94 %: parts of the drawing are outside the frame of the sheet
 Limit: Rated current
 Drawing PROJECT/ELEC/SLD/1, Rev. A
 Short circuit level: Three phase, maximum - Sheet 1 (1/1)
-Reduced to 94 %: parts of the drawing are outside the frame of the sheet
+Reduced to 93 %: parts of the drawing are outside the frame of the sheet
 [img]
 [img]0.97 to 6.08 kA [img]6.08 to 11.18 kA [img]11.18 to 16.29 kA [img]16.29 to 21.39 kA [img]21.39 to 26.50 kA
 Drawing PROJECT/ELEC/SLD/1, Rev. A
@@ -3999,6 +4005,132 @@ Loads
 |
 |
 – : the calculation gave no result.
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: Q2, Q6, Q7, Q8.
+Of these, a line could not be checked below: Q2, Q6, Q7, Q8.
+Q1
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q2
+| Not selective
+| 0.28
+| 6.58
+| 0.0838
+|
+| Protection
+| W1
+| Not protected
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker
+Q1 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q2
+| Partial selectivity
+| 0.28
+| 3.47
+|
+|
+Q3
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| W3
+| Not protected
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker
+Q4
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| W4
+| Not protected
+|
+| 26.50
+|
+| L-04 Line protection by upstream breaker
+Q5 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q6
+| Not selective
+| 9.99
+| 10.00
+|
+|
 Detailed results
 1 - Network Node
 | Sl.No.

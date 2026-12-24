@@ -4761,3 +4761,19 @@ Checks:
 
 Not run: the sidecar bundle again (no new module or data file), `cargo check`, the packaged
 Windows app.
+
+## 2026-12-24 — Baseline update for the coordination section of the report (ADR 0078)
+
+Approved by the owner on 2026-12-24. Only `report.txt` of 8 projects:
+
+- `sample__sample`, `cov_multisheet`, `cov_radial_lv`, `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`, `cov_advanced`: the section *Protection coordination*
+  and its entries in the table of contents. Only lines added.
+- The text *Reduced to N %* in three of them, as in CI (C97): `cov_advanced` 4 lines more,
+  `cov_earth_topology` 5 in place of 3, `cov_earthing` 2 changed.
+
+Each changed line was checked to be one of these two kinds before the files were taken in.
+
+- `tests/test_baseline*.py`: 75 passed.
+- `test_analysis_reports.py` and `test_analysis_baseline.py`: 41 passed, 2 skipped.
+- Not run again, as only baseline files and documents changed: the other suites.

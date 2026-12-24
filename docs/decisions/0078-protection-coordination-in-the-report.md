@@ -1,7 +1,7 @@
 # 0078. Protection coordination in the PDF report
 
-- Status: Proposed, built 2026-12-24 for review by the owner. The baseline of the report
-  text waits for approval
+- Status: Accepted (owner, 2026-12-24), built 2026-12-24. Baseline of the report text approved
+  and applied the same day
 - Date: 2026-12-24
 - Related: backlog C51; [ADR 0075](0075-combined-protection-coordination-view.md) stage 6,
   [ADR 0070](0070-report-content-model-sections-and-typed-rule-results.md),

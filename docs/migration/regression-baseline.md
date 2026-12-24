@@ -126,6 +126,14 @@ changing display-node handling) requires:
 ### 6.1 Pending baseline update (current)
 
 **None pending.** The last applied one, approved by the owner and applied on
+2026-12-24 (validation log, same date), changes report text only. No value moves:
+
+| File | Change |
+| --- | --- |
+| `report.txt` of `sample__sample`, `cov_multisheet`, `cov_radial_lv`, `cov_earth_cases`, `cov_earth_faults`, `cov_earth_topology`, `cov_earthing`, `cov_advanced` | New section *Protection coordination* ([ADR 0078](../decisions/0078-protection-coordination-in-the-report.md)) |
+| `report.txt` of `cov_advanced`, `cov_earth_topology`, `cov_earthing` | Lines *Reduced to N %* as CI gives them (backlog C97) |
+
+The one before, approved by the owner and applied on
 2026-12-24 (validation log, same date), only adds results. No present value moves:
 
 | File | Change |

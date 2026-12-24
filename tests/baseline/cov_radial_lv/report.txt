@@ -67,6 +67,9 @@ Nodes and busbars
 Earth fault voltages
 Protection devices
 Loads
+Protection coordination
+Q3
+Q6
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -2742,6 +2745,69 @@ Loads
 |
 |
 |
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: Q1, Q2, Q5.
+Q3
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| W3
+| Not protected
+|
+| 15.21
+|
+| L-04 Line protection by upstream breaker; L-08 Bus trunking peak withstand current > Peak fault current
+Q6
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| W6
+| Protected
+|
+| 15.21
+|
+|
+| Protection
+| M6
+| Not protected
+|
+| 9.42
+|
+| V-02 Motor protection by upstream breaker
+| Inrush and starting
+| M6
+| Failed
+|
+|
+|
+| V-03 Motor inrush current coordination with upstream breaker
 Detailed results
 1 - Network Node
 | Sl.No.

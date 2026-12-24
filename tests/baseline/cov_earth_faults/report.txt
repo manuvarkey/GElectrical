@@ -112,6 +112,17 @@ Earth fault voltages
 Protection devices
 Selectivity
 Loads
+Protection coordination
+Q2
+Q4
+Q4 - Earth faults
+Q5 - Earth faults
+Q7
+Q7 - Earth faults
+Q8 - Earth faults
+Q10
+Q12
+Q14
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -6530,6 +6541,287 @@ Loads
 |
 |
 – : the calculation gave no result.
+Protection coordination
+Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
+Not shown, as they protect only lines and no check fails: Q1, Q15, Q16, Q17.
+Of these, a line could not be checked below: Q1, Q15, Q16, Q17.
+Q2
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q3
+| Not selective
+| 1.30
+| 4.31
+| 0.0372
+|
+| Protection
+| W2
+| Not checked
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q2 for the largest fault
+Q4
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q5
+| Not checked
+|
+|
+|
+| Q5 has no trip curve
+| Selectivity
+| Q6
+| Not selective
+| 0.00108
+| 4.31
+| 0.0372
+|
+| Protection
+| W3
+| Not checked
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q4 for the largest fault
+Q4 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q5
+| Total selectivity
+| 0.00108
+| 0.00120
+|
+|
+Q5 - Earth faults
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q6
+| Not selective
+| 0.00108
+| 0.00120
+|
+|
+Q7
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q8
+| Not checked
+|
+|
+|
+| Q8 has no trip curve
+| Selectivity
+| Q9
+| Not selective
+| 0.00
+| 4.31
+| 0.0372
+|
+| Protection
+| W4
+| Not checked
+|
+| 26.89
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+Q7 - Earth faults
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q8
+| Not checked
+|
+|
+|
+| No earth fault current here
+Q8 - Earth faults
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Earth fault selectivity
+| Q9
+| Not checked
+|
+|
+|
+| No earth fault current here
+Q10
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q11
+| Not selective
+| 2.21
+| 4.31
+| 0.0372
+|
+| Protection
+| W5
+| Not checked
+|
+| 26.50
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q10 for the largest fault
+Q12
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q13
+| Not selective
+| 2.21
+| 4.31
+| 0.0372
+|
+| Protection
+| W6
+| Not checked
+|
+| 26.50
+|
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q12 for the largest fault
+Q14
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Protection
+| W7
+| Not protected
+|
+| 26.50
+|
+| L-04 Line protection by upstream breaker
 Detailed results
 1 - Network Node
 | Sl.No.
