@@ -66,7 +66,10 @@ cases run with the test suite (`tests/earthing_validation/`).
   from 1 m to 0.05 m. The default element size is 0.5 m.
 - Every solve is repeated with elements twice as long. A change of more than
   3 % gives a warning.
-- Maps are for earth currents of one fault, by superposition.
+- Maps are for earth currents of one fault, by superposition. The currents
+  are typed, or taken from a line-to-earth fault of the last analysis with their
+  angles. For this the return path model also gives the current from each earth
+  network into the soil. It is an extra output; no existing result changes.
 
 ### D6. Touch voltage
 
@@ -85,6 +88,15 @@ The *Design* ribbon tab opens the workbench of the design module. The other
 drawing tabs return to the single-line diagram. The document rail, bottom
 panel, undo and status bar are shared.
 
+The 3D view is drawn on a plain canvas and not with Three.js, as the plan had
+proposed: the scene is simple, there is no new dependency, and WebGL in WebKitGTK
+is no longer a risk.
+
+### D8. Report
+
+A section kind `earthing_design`, left out when the project has no layout, so
+existing reports do not change. Results that are out of date are not printed.
+
 ## Not decided here
 
 - Coupling between earth networks in the main analysis (phase B8). It changes
@@ -102,5 +114,7 @@ panel, undo and status bar are shared.
 
 ## Verification
 
-`tests/engine/test_earthing_library.py`, `tests/services/test_earthing_design_service.py`,
+`tests/engine/test_earthing_library.py`, `tests/engine/test_returnpath_model.py`
+(currents of each earth network), `tests/services/test_earthing_design_service.py`,
+`modern/e2e/earthing-design.spec.ts`,
 `tests/earthing_validation/` (231 cases: 217 passed, 14 informational).

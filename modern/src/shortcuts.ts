@@ -79,4 +79,15 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       ["Space+drag", "Pan (also middle or right drag)"],
     ],
   },
+  {
+    title: "Earthing design",
+    items: [
+      ["Enter", "Finish a strip or an outline (also a double click)"],
+      ["Backspace", "Remove the last point"],
+      ["Shift", "Straight along X or Y while drawing"],
+      ["R", "Turn an electrode by 90°"],
+      ["Shift+Arrow", "Move the selection by one grid step"],
+      ["Drag Arrow", "Turn the 3D view"],
+    ],
+  },
 ];

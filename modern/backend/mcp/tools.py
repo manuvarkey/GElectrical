@@ -28,6 +28,7 @@ Every result is ``{"data", "revision", "warnings"}``; errors are
 
 import asyncio
 import os
+import time
 
 from gelectrical.core import constants
 from gelectrical.core.database import load_database
@@ -206,6 +207,7 @@ GUIDE = (
     'Elements connect where ports coincide or through wires; check get_topology after edits.',
     'Analyse: run_analysis (waits up to wait seconds, then poll get_results with job); run_rules_check; '
     'export. Save explicitly with project action=save.',
+    'Earthing: get_earthing_design, edit_earthing_design, run_earthing_design; read the skill earthing-design first.',
     'Pass if_revision from the last response to protect against concurrent desktop edits; preview=true '
     'shows the change set without applying it.',
 )
@@ -518,6 +520,24 @@ def get_protection(owner, args):
     return {'elements': owner.call('protection.curves', {'uids': uids})}
 
 
+@tool('get_earthing_design', 'Earthing layouts: without layout, the list and the electrode types; with layout uid, its '
+                             'content, resistances and earth faults of the last analysis.', {'layout': S})
+def get_earthing_design(owner, args):
+    require_session(owner)
+    if args.get('layout') is None:
+        types = owner.call('earthing_design.types')
+        fields = {item['type']: {'values': item['values'], 'points': item['drawn'],
+                                 'fields': compact_fields(item['field_schema'])} for item in types['electrodes']}
+        return dict(owner.call('earthing_design.layouts'), electrode_types=fields,
+                    outline_kinds={item['kind']: item['name'] for item in types['outlines']})
+    layout = owner.call('earthing_design.layout', {'layout': args['layout']})
+    layout['fields'] = compact_fields(layout.pop('field_schema'))
+    # The shape is for drawing; the fields are listed with the types
+    layout['electrodes'] = [{k: v for k, v in item.items() if k not in ('shape', 'field_schema')}
+                            for item in layout['electrodes']]
+    return dict(layout, faults=owner.call('earthing_design.faults', {'layout': args['layout']}))
+
+
 # -- write tools: document transactions -----------------------------------------
 
 DRAWING_OPS = {
@@ -822,18 +842,83 @@ def edit_load_profiles(owner, args):
     return transaction(owner, args, 'Update load profiles', lambda: apply_load_profiles(owner, args))
 
 
+EARTHING_OPS = ('add_layout', 'remove_layout', 'set_layout', 'use_fault', 'add_network', 'remove_network', 'add', 'set',
+                'delete', 'move', 'copy')
+
+
+def apply_earthing_design(owner, args, refs, prefix=''):
+    """Ops on earthing layouts: each is the command ``earthing_design.<op>`` with its arguments"""
+    ops = args.get('ops')
+    require(isinstance(ops, list) and 0 < len(ops) <= MAX_OPS, 'Give 1 to %d ops' % MAX_OPS, field='ops')
+    results = []
+    for number, op in enumerate(ops):
+        field = 'ops[%d]' % number
+        try:
+            results.append(_earthing_op(owner, op, refs, field))
+        except (ServiceError, ToolError) as error:
+            raise _prefixed(error, field)
+    return results
+
+
+def _earthing_op(owner, op, refs, field):
+    require(isinstance(op, dict) and op.get('op') in EARTHING_OPS, 'Unknown op', field=field + '.op',
+            allowed=list(EARTHING_OPS))
+    params = {k: v for k, v in op.items() if k not in ('op', 'ref')}
+    # Step 1: "$ref" of layouts, earth networks, electrodes and outlines made earlier
+    for key in ('layout', 'copy_from', 'network'):
+        if key in params:
+            params[key] = refs.resolve(params[key], '%s.%s' % (field, key))
+    if isinstance(params.get('uids'), list):
+        params['uids'] = [refs.resolve(uid, field + '.uids') for uid in params['uids']]
+    if isinstance(params.get('currents'), dict):
+        params['currents'] = {refs.resolve(uid, field + '.currents'): v for uid, v in params['currents'].items()}
+    if isinstance(params.get('changes'), dict) and 'network' in params['changes']:
+        params['changes'] = dict(params['changes'], network=refs.resolve(params['changes']['network'],
+                                                                         field + '.changes.network'))
+    labels = []
+    for key in ('electrodes', 'outlines'):
+        records = params.get(key)
+        if isinstance(records, list) and all(isinstance(record, dict) for record in records):
+            labels += [(record.get('ref'), '%s.%s[%d].ref' % (field, key, k)) for k, record in enumerate(records)]
+            params[key] = [{k: refs.resolve(v, '%s.%s.network' % (field, key)) if k == 'network' else v
+                            for k, v in record.items() if k != 'ref'} for record in records]
+    # Step 2: the command, and the labels of what it made
+    value = owner.call('earthing_design.' + op['op'], params)['value']
+    if op['op'] == 'add_layout':
+        refs.add(op.get('ref'), value, field + '.ref')
+    elif op['op'] == 'add':
+        for (label, place), uid in zip(labels, value):
+            refs.add(label, uid, place)
+    return value
+
+
+@tool('edit_earthing_design',
+      'Earthing layout ops in one undo step: add_layout{name,ref}, remove_layout, '
+      'set_layout{values,currents:{network:A}}, use_fault{node}, add_network{network}, remove_network, add{electrodes:[{type,network,values,points,ref}],'
+      'outlines:[{kind,name,network,points}]}, set{uids,changes}, delete{uids}, move, copy{uids,dx,dy,network}. '
+      'Metres; all but add_layout take layout.',
+      {'ops': arr({'type': 'object', 'properties': {'op': enum(*EARTHING_OPS)}, 'required': ['op']}, MAX_OPS)},
+      ('ops',), write=True, transaction=True, destructive=True)
+def edit_earthing_design(owner, args):
+    ops = args.get('ops')
+    count = len(ops) if isinstance(ops, list) else 0
+    return transaction(owner, args, 'Edit earthing layout (%d operations)' % count,
+                       lambda: {'ops': apply_earthing_design(owner, args, Refs())})
+
+
 BATCH_TOOLS = {
     'edit_drawing': lambda owner, args, refs, prefix: {'ops': apply_drawing_ops(owner, args.get('ops'), refs,
                                                                                 prefix + '.ops')},
     'apply_library_item': apply_library,
     'edit_load_profiles': apply_load_profiles,
     'edit_earth_networks': apply_earth_networks,
+    'edit_earthing_design': apply_earthing_design,
     'set_project_settings': apply_project_settings,
 }
 
 
 @tool('batch', 'Several writes in one transaction and one undo step; refs are shared. '
-               'tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, '
+               'tools: edit_drawing, apply_library_item, edit_load_profiles, edit_earthing_design, set_project_settings{values}, '
                'edit_earth_networks{set,delete,links{set,delete}}.',
       {'ops': arr(obj({'tool': enum(*BATCH_TOOLS), 'arguments': ANY_OBJ}, ('tool', 'arguments')), 50)},
       ('ops',), write=True, transaction=True, destructive=True)
@@ -974,6 +1059,49 @@ async def run_rules_check(server, args):
     started = await server.owner_call(lambda owner: owner.call('analysis.rules_check'))
     job = await server.wait_job(started['job'], wait)
     return await server.owner_call(lambda owner: _finished_analysis(owner, job))
+
+
+@tool('run_earthing_design',
+      'Earth resistances of a layout (written to its earth networks), then the highest surface potential, touch and '
+      'step voltage for its earth currents; waits up to wait s.',
+      {'layout': S, 'wait': {'type': 'number'}}, ('layout',), write=True, kind='async')
+async def run_earthing_design(server, args):
+    deadline = time.monotonic() + _wait(args)
+    layout = {'layout': args.get('layout')}
+
+    async def finished(method, params):
+        """Result of a job, or None if it needs more time"""
+        started = await server.owner_call(lambda owner: owner.call(method, params))
+        job = await server.wait_job(started['job'], max(0.0, deadline - time.monotonic()))
+        if job['status'] in ('queued', 'running'):
+            return None
+        if job['status'] != 'finished':
+            error = job.get('error') or {}
+            raise ToolError(ERROR_CODES.get(error.get('code'), 'job_failed'),
+                            error.get('message', 'The calculation was stopped'))
+        return job['result']
+
+    # Step 1: the resistances, if they are not up to date
+    state = await server.owner_call(lambda owner: owner.call('earthing_design.layout', layout))
+    if not (state['result'] and state['result']['current']):
+        solved = await finished('earthing_design.solve', layout)
+        if solved is None:
+            return {'finished': False, 'hint': 'Still running: call run_earthing_design again for the results.'}
+        if not solved['applied']:
+            raise ToolError('conflict', 'The layout changed during the calculation', hint='Run it again.')
+        state = await server.owner_call(lambda owner: owner.call('earthing_design.layout', layout))
+    data = {'finished': True, 'result': state['result'], 'networks': state['networks'], 'limits': state['limits']}
+    # Step 2: the voltages. Only their highest values, as a map has thousands of points
+    if not any(state['currents'].values()):
+        data['hint'] = 'Set earth currents (set_layout or use_fault) to get touch and step voltages.'
+        return data
+    data['voltages'] = {}
+    for kind in ('potential', 'touch', 'step'):
+        result = await finished('earthing_design.map', dict(layout, kind=kind))
+        if result is None:
+            return dict(data, finished=False, hint='Still running: call run_earthing_design again for the rest.')
+        data['voltages'][kind] = {k: result[k] for k in ('max', 'at', 'limit', 'within_limit', 'everywhere')}
+    return data
 
 
 EXPORTS = {

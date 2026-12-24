@@ -119,6 +119,23 @@ This is a time series power flow analysis with power flow solutions obtained for
 
 **Additional leakage capacitance (IT)**: capacitance to earth of the IT system, all three phases together, that the cable data does not include, for example EMC/RFI filters of drives, UPS and electronic equipment, motor windings, and cables without capacitance data. It is added to the capacitance of the lines of the IT zone for the first-fault current Id.
 
+## Earthing design
+(earthing_design)=
+
+The *Design* tab works out the resistance of earth networks from their electrodes, and the touch and step voltages on the site. *Home* or *Analysis* returns to the single-line diagram.
+
+1. Add a layout (*Layouts* on the left). A layout is one site plan. In *Properties*, check the soil resistivity (the project value, or a measured value of this site), the fault duration and the limits to use.
+2. *Add to plan*: choose the earth networks of the project that are on this site. *Earth networks* opens the list of the project, where new ones can be added. In a layout the resistance is calculated, so it can no longer be typed there.
+3. Click an earth network on the left to make it the active one, then place its electrodes: *Rod or pipe*, *Plate*, *Strip* (click each point, *Enter* to finish) and *Mesh*. Points snap to the grid, which is 0.1 m when zoomed in. Exact values can be typed in *Properties*.
+4. Draw buildings, equipment and fences. Choose the earth network that equipment or a fence is connected to: the touch voltage is worked out within 1 m of it. *Area to check* marks another area where the touch voltage matters.
+5. *Calculate*. *Results* lists the resistance of each earth network and the transfer resistance between them: the voltage that 1 A in one network causes in the other one. The resistances go to the project as one step that can be undone.
+6. Enter the earth currents in *Results*, or run the network analysis with *Line-to-ground short circuit* and choose a fault. The fault with the highest voltage is first in the list.
+7. *Surface potential*, *Touch voltage* and *Step voltage* show the values on the plan. Red is above the limit. *3D view* shows the electrodes below the ground and the voltage above it.
+
+The report has a section for each layout, with the plan, the electrodes, the resistances and the voltages.
+
+**Limits of the calculation**: the soil is uniform, and all parts of an earth network are at the same voltage. The network analysis takes the earth networks as independent of each other; the transfer resistances are used in the layout only. IS 3043 / IEC 61936-1 gives a limit for the touch voltage only. The voltage shown is that without a person, which is higher than the voltage across the body, so the comparison is on the safe side.
+
 ## Run electrical rules check
 (elec_rules_check)=
 

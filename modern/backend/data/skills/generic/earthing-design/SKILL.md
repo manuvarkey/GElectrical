@@ -1,0 +1,60 @@
+---
+name: earthing-design
+description: Earthing layouts - electrodes, earth resistances, touch and step voltages (edit_earthing_design, run_earthing_design).
+---
+
+# Earthing design
+
+A **layout** is one site plan, calculated as one problem. It holds **earth
+networks** of the project (each is one body of connected electrodes at one
+voltage), their **electrodes** and **outlines** of buildings, equipment,
+fences and areas to check.
+
+## Steps
+
+1. `get_earthing_design` without a layout: the layouts, earth networks that
+   can be added, and the electrode types with their fields, units and default
+   values.
+2. Agree the inputs with the user: soil resistivity (project settings page
+   `Earthing`, or the layout's own value), fault duration, which limits apply.
+   Do not assume a soil resistivity; ask for a measured value.
+3. `edit_earthing_design`: `add_layout`, `add_network`, `add` electrodes and
+   outlines, `set_layout`. Give `ref` to new objects and use `"$ref"` later in
+   the same call. In `batch`, a network made by `edit_earth_networks` can be
+   used in the same way.
+4. `run_earthing_design`. The resistances go to the earth networks of the
+   project as one undo step.
+5. Earth currents: `run_analysis` with `sc_gf`, then `get_earthing_design` with
+   the layout lists `faults` (highest earth potential rise first); take one with
+   `use_fault`, or type known values with `set_layout` `currents`. Then
+   `run_earthing_design` again for the highest touch and step voltage.
+6. Compare `voltages` with their `limit` and report the place of the highest
+   value (`at`).
+
+## Rules
+
+- Lengths are in metres, conductor widths and diameters in millimetres. `x` is to
+  the right, `y` upwards on the plan, depth positive downwards.
+- Strips have `points`; the other electrodes have `x` and `y`.
+- All currents of a layout must be from the **same fault**. Do not combine the
+  highest values of different faults.
+- An earth network is in one layout only. In a layout its resistance is
+  calculated, so `edit_earth_networks` cannot change it.
+- The touch voltage is worked out within 1 m of outlines that have a `network`,
+  and inside outlines of the kind `area`. Connect the outline of each exposed
+  metal part to its earth network. Without any, `everywhere` is true and the value is
+  for the whole plan, which is far too high for a design check.
+- A new resistance makes the analysis results out of date, and changes the fault
+  currents. Repeat steps 4 and 5 until they agree.
+
+## Limits of the method - tell the user
+
+- Uniform soil. Layered soil is not covered.
+- Each earth network is at one voltage: no voltage drop along its conductors.
+- The network analysis takes earth networks as independent. Transfer resistances
+  between them are in the layout result only.
+- With IS 3043 / IEC 61936-1 there is a limit for the touch voltage only. The
+  calculated value is the voltage without a person, which is higher than that
+  across the body, so the comparison is on the safe side.
+- `check` in the result is the change of the resistance with elements twice as
+  long. When `check_ok` is false, use a smaller `element_size`.

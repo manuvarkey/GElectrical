@@ -169,7 +169,8 @@ before that release join the chain without a new version (owner,
 `proj_design_<module>.json`, one for each design module that has data:
 `{"module", "schema", "data"}`. The first is `proj_design_earthing.json`, with
 `data` `{"layouts": [...]}`; its records are described and checked in
-`gelectrical/design/earthing/layout.py`. A file without designs has no such
+`gelectrical/design/earthing/layout.py`. Earth currents of a layout are numbers
+(A), or `[re, im]` when they were taken from a fault; `fault` then names it. A file without designs has no such
 member. A member of an unknown module or of a newer schema is kept as stored.
 Program versions before the module ignore the members and drop them on save.
 

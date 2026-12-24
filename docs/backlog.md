@@ -25,7 +25,7 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 | Item | What | Priority |
 | --- | --- | --- |
 | E07 *Also open* | Separate body earth RE of a generator; RE of a three-winding transformer at its HV node (with C07) | Normal |
-| E08 | Earthing calculation module on the owner's `earthing` library | Future work |
+| E08 | Earthing calculation module: coupling in the network analysis, two-layer soil, upstreaming | Built; follow-up open |
 | C07 | Three-winding transformer zero sequence | Normal |
 | C17 | Neutral impedance of generators and three-winding transformers | Normal |
 | C19 | Earth faults in isolated and impedance-earthed systems (C0 in pandapower) | Normal, ADR needed |
@@ -38,8 +38,7 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 
 1. C07 three-winding transformer zero sequence (also E07 *Also open*).
 2. C19 isolated and impedance-earthed systems.
-3. E08 earthing calculation module on the owner's `earthing` library
-   (future work, now that the module is stable).
+3. E08 follow-up: coupling between earth networks in the network analysis.
 4. C03 Selectivity.
 5. R01–R04 Manual, release notes and distribution, once the application has
    stabilised (owner, 2026-12-01).
@@ -236,31 +235,15 @@ In priority order:
 - **Results:** new rules entries.
 - **Size:** small to medium.
 
-### E08 Earthing calculation module (future work)
+### E08 Earthing calculation module (built, on its own branch)
 
-- **Owner:** 2026-12-16; replaces phase 4 of
-  [ADR 0047](decisions/0047-earth-networks.md) (mutual resistances and the
-  earthing design module), which is dropped. Start after the current
-  earthing module is stabilised; needs its own ADR.
-- **Scope:** a custom earthing system calculation module on the owner's
-  [`earthing`](https://github.com/manuvarkey/Earthing) library (ADR 0047
-  section 10) that works out the parameters the current model uses: the
-  earth resistance of each earth network, and the coupling between
-  networks through the soil (mutual resistance), so they no longer have to
-  be entered as single values.
-  - Interface to add earth electrodes to a network: rod, pipe, plate,
-    strip, grid (mesh) and combinations, with their dimensions, depth and
-    location; or a measured earth resistance instead of geometry.
-  - Soil: resistivity (and surface layer for the touch and step limits).
-  - Results: R of each network (with its basis: calculated, measured or
-    entered), mutual resistances between networks, later mesh, step and
-    touch voltages of a grid with the analysed earth current IE.
-- **Prerequisites:** upstream change in `earthing` to import Matplotlib
-  only in its plotting functions (today at import, which would load a
-  plotting backend in the headless sidecar); the package through
-  `pixi add --pypi` and in the sidecar spec.
-- **Plan (proposed, 2026-12-24):** [earthing design module](architecture/earthing-design.md).
-- **Size:** large (engine, solver integration, UI, ADR).
+- **Done (2026-12-24, [ADR 0080](decisions/0080-earthing-design-module.md)):**
+  layouts with electrodes and outlines, resistance matrix, currents of a fault,
+  touch and step voltages, 3D view, report section, MCP tools. See
+  [earthing design module](architecture/earthing-design.md).
+- **Open:** coupling between earth networks in the network analysis (own ADR, owner
+  approval), two-layer soil, voltage drop along conductors, upstreaming the
+  changes of the local copy of the library, a try in the packaged application.
 
 ### E05 IT second fault
 

@@ -40,6 +40,8 @@ TRANSFER_NOTE = ('The transfer resistance is the voltage that 1 A in one earth n
                  'others.')
 IS3043_NOTE = ('The touch voltage is that without a person, which is higher than the voltage across the body, so the '
                'comparison with the limit is on the safe side. %s has no limit for the step voltage.')
+PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
+                'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
               'again.')
 PROFILE_SIZE = (640, 260)   # pixels
@@ -218,6 +220,8 @@ class EarthingDesignSection(SectionKind):
                            graph_params={'marker': False}, font=context.graph_font)
         graph.add_plots(models)
         blocks.append(Figure(graph.data_url(figsize=PROFILE_SIZE)))
+        if not maps['touch']['everywhere']:
+            blocks.append(Text((PROFILE_NOTE,), 'note'))
 
         # Step 4: the maps
         for kind, title in solver.MAPS.items() if with_maps else ():

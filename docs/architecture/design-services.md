@@ -1,9 +1,9 @@
 # Design services (future capability)
 
 Status: **proposed framework**, for modules that are a form of inputs and results.
-The first design module, earthing, is a workbench with its own drawing and is
-being built ([ADR 0080](../decisions/0080-earthing-design-module.md),
-[plan](earthing-design.md)); its data registry `gelectrical/design/registry.py` is
+The first design module, earthing, is a workbench with its own drawing
+([ADR 0080](../decisions/0080-earthing-design-module.md),
+[module](earthing-design.md), *current*); its data registry `gelectrical/design/registry.py` is
 *current* and is for every module.
 Navigation: [index](../README.md) · [backend](backend.md) ·
 [MCP](mcp.md) · [roadmap](../roadmap.md).

@@ -60,7 +60,7 @@ authentication, envelope and serialization rules on top of it.
 ## 3. Tool surface
 
 `tools/list` is authoritative; its contract (names, schemas) is snapshotted in
-`tests/services/mcp_tools.json` with a budget of 9,000 characters of compact
+`tests/services/mcp_tools.json` with a budget of 10,800 characters of compact
 JSON. Write tools are listed only in read-write access.
 
 | Read tools | Purpose |
@@ -74,17 +74,20 @@ JSON. Write tools are listed only in read-write access.
 | `get_results` | Analysis summary, element and node results with one unit table (graphs on request); `job` returns a job state |
 | `get_messages` | Diagnostics and rules-check messages, optional severity filter |
 | `get_protection` | Evaluated protection and damage curves of up to 20 elements |
+| `get_earthing_design` | Earthing layouts and electrode types; with `layout`, its content, resistances and the earth faults of the last analysis |
 
 | Write tools | Purpose |
 | --- | --- |
 | `edit_drawing` | Ops in one transaction: `insert` (`x, y` or `at: {uid, port}`, insert-time `fields`, orientation, attachment port), `set_fields`, `move`, `rotate`, `delete`, `add_wire` (`points` or `from`/`to` ports), `edit_wire`, `assemble`, `ungroup`, `link_references`, `renumber`, `add_sheet`, `remove_sheet`, `reorder_sheet`, `set_sheet_fields` |
 | `apply_library_item` | Copy database values into an element (or several of its type) |
 | `edit_load_profiles` | Set (create or replace) and delete load profiles |
-| `batch` | `edit_drawing`, `apply_library_item`, `edit_load_profiles`, `set_project_settings` in one transaction and one undo entry; refs shared |
+| `edit_earthing_design` | Ops on earthing layouts, each the command `earthing_design.<op>` ([ADR 0080](../decisions/0080-earthing-design-module.md)) |
+| `batch` | `edit_drawing`, `apply_library_item`, `edit_load_profiles`, `edit_earthing_design`, `edit_earth_networks`, `set_project_settings` in one transaction and one undo entry; refs shared |
 | `project` | `new`, `open`, `save`, `save_as`, `set_settings` |
 | `history` | Undo / redo (one history shared with the desktop) |
 | `run_analysis` | Analysis with optional settings and rules check |
 | `run_rules_check` | Rules check on current results |
+| `run_earthing_design` | Earth resistances of a layout, then the highest surface potential, touch and step voltage for its earth currents |
 | `export` | `report` (folder), `drawing_pdf`, `network_json`, `network_html`, `earth_html`, `protection_settings` |
 | `generate_schematic`, `run_design` | *Later* ([design services](design-services.md), M16) |
 
@@ -97,7 +100,7 @@ Conventions:
 - `add_wire` with `from`/`to` stores an orthogonal route as a plain wire;
   `get_topology` reports the resulting connectivity.
 - Transaction tools (`edit_drawing`, `apply_library_item`,
-  `edit_load_profiles`, `batch`, `project`) accept `preview` and
+  `edit_load_profiles`, `edit_earthing_design`, `batch`, `project`) accept `preview` and
   `if_revision`. Every result is `{data, revision, warnings}` (structured
   content and the same compact JSON as text); errors are `{code, message,
   field?, allowed?, hint?}` with field paths such as `ops[3].values.In`.
@@ -144,8 +147,9 @@ Engineering guidance is loaded on demand, not embedded in tool descriptions.
 - `get_state` lists skills with one-line descriptions; `resources/read`
   returns the content. The `shared` library, when present, is published with
   the selected one.
-- Shipped (M13) in the `generic` library: `gelectrical-modelling` (with
-  `references/elements`) and `rules-check-interpretation`.
+- Shipped in the `generic` library: `gelectrical-modelling` (with
+  `references/elements`), `rules-check-interpretation` (both M13) and
+  `earthing-design` (ADR 0080).
 
 Planned skills (content to be written with references to the standards in
 force; reuse GEstimator's Indian LV distribution and lightning skills where they

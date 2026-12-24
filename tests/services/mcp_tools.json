@@ -197,6 +197,22 @@
   }
  },
  {
+  "name": "get_earthing_design",
+  "description": "Earthing layouts: without layout, the list and the electrode types; with layout uid, its content, resistances and earth faults of the last analysis.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "layout": {
+     "type": "string"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true
+  }
+ },
+ {
   "name": "edit_drawing",
   "description": "Drawing ops in one undo step. insert{code,x,y|at{uid,port},fields,orientation,attachment_port}, set_fields{uids,values}, add_wire{points|from,to}, move{uids,dx,dy}, rotate, delete, edit_wire, assemble, ungroup, link_references, renumber, add_sheet, remove_sheet, reorder_sheet, set_sheet_fields. ref names a created object; \"$ref\" uses it.",
   "inputSchema": {
@@ -451,8 +467,58 @@
   }
  },
  {
+  "name": "edit_earthing_design",
+  "description": "Earthing layout ops in one undo step: add_layout{name,ref}, remove_layout, set_layout{values,currents:{network:A}}, use_fault{node}, add_network{network}, remove_network, add{electrodes:[{type,network,values,points,ref}],outlines:[{kind,name,network,points}]}, set{uids,changes}, delete{uids}, move, copy{uids,dx,dy,network}. Metres; all but add_layout take layout.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "ops": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "op": {
+        "enum": [
+         "add_layout",
+         "remove_layout",
+         "set_layout",
+         "use_fault",
+         "add_network",
+         "remove_network",
+         "add",
+         "set",
+         "delete",
+         "move",
+         "copy"
+        ]
+       }
+      },
+      "required": [
+       "op"
+      ]
+     },
+     "maxItems": 500
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "if_revision": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "ops"
+   ]
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true
+  }
+ },
+ {
   "name": "batch",
-  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, set_project_settings{values}, edit_earth_networks{set,delete,links{set,delete}}.",
+  "description": "Several writes in one transaction and one undo step; refs are shared. tools: edit_drawing, apply_library_item, edit_load_profiles, edit_earthing_design, set_project_settings{values}, edit_earth_networks{set,delete,links{set,delete}}.",
   "inputSchema": {
    "type": "object",
    "additionalProperties": false,
@@ -469,6 +535,7 @@
          "apply_library_item",
          "edit_load_profiles",
          "edit_earth_networks",
+         "edit_earthing_design",
          "set_project_settings"
         ]
        },
@@ -621,6 +688,29 @@
      "type": "number"
     }
    }
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false
+  }
+ },
+ {
+  "name": "run_earthing_design",
+  "description": "Earth resistances of a layout (written to its earth networks), then the highest surface potential, touch and step voltage for its earth currents; waits up to wait s.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "layout": {
+     "type": "string"
+    },
+    "wait": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "layout"
+   ]
   },
   "annotations": {
    "readOnlyHint": false,

@@ -56,7 +56,9 @@ two-tone icon grammar, used as references only).
   unsaved mark, theme and shortcuts buttons and, in the desktop window, the
   window buttons; its empty parts move the window.
 - Context-sensitive **ribbon** below the header bar with tabs Home (clipboard,
-  editing, drawing, sheet and project commands), Analysis, Assistant, View
+  editing, drawing, sheet and project commands), Analysis, Design (design
+  modules, which take the place of the drawing and side panels while the tab is
+  used; Home and Analysis return to the drawing), Assistant, View
   and contextual tabs (for example a selected
   element type). Short captions, icons and explanatory tooltips; measured
   overflow (GEstimator `RibbonToolbar` behaviour). Small commands (icon

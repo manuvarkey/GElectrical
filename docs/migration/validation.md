@@ -4458,3 +4458,32 @@ Not run: frontend checks and e2e (no frontend change), `cargo check`, sidecar, W
   lines of their own, notices of reduced drawings); no calculated value moved.
 - `tests/test_baseline.py` and the report text tests of the services run again with
   it: 83 passed, 2 skipped.
+
+### Earthing design module (ADR 0080), 2026-12-24
+
+Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
+
+- **Library** (`gelectrical/vendor/earthing/`): validation suite 217 passed, 14
+  informational. Changes and their evidence are listed in its README.
+- **Engine tests:** 1188 passed, 24 xfailed.
+- **Baseline:** 64 passed, 3 failed (`cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`). The only differences are the notices "Reduced to ... %" of
+  report drawings, by 1 % or added. The same three fail in this container on the
+  commit before the module (text widths of its fonts). No calculated value moved;
+  `tests/baseline/` is not changed.
+- **Current of each earth network:** new output of the return path model. A test
+  checks that the currents of a fault add up to 0, and that the largest one is the earth
+  current IE that the model already gave.
+- **Sample site** (mesh 20 x 12 m with four rods, plate and strip 10 m away, 100 Ohm.m,
+  600 A and 30 A): 2.708 and 13.690 Ohm, transfer 0.834 Ohm, highest touch voltage 889 V.
+  The same values in the source tree and in the frozen backend, on the screen and in the
+  report. Report section, plan and 3D view looked at.
+- **Browser workflows** (Chromium): both new ones pass. Of the other 38, `labels.spec.ts`
+  fails for its two projects here, with the same labels and sizes on `af8d393c` (fonts
+  of the container).
+- **Frozen backend** (Linux): builds; solve, map and report run in it. The smoke test
+  passes only after replacing GLib in the bundle: PyInstaller took the older GLib of this
+  machine instead of the pinned one, and Pango then did not load. This does not come from the
+  module, but can happen on any build machine with its own GLib.
+
+Not run: `cargo check` (no Rust change), Windows, WebKitGTK.

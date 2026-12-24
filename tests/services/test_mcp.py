@@ -22,12 +22,12 @@ from mcp_build import reference_script
 TOOLS_SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mcp_tools.json')
 VOLTAGE_TEST = os.path.join(ROOT, 'sample_files', 'cable_voltage_drop_test', 'voltage_test.gepro')
 READ_TOOLS = ['get_state', 'describe_elements', 'get_drawing', 'get_elements', 'get_topology', 'search_library',
-              'get_results', 'get_messages', 'get_protection']
-WRITE_TOOLS = ['edit_drawing', 'apply_library_item', 'edit_load_profiles', 'batch', 'project', 'history',
-               'run_analysis', 'run_rules_check', 'export']
+              'get_results', 'get_messages', 'get_protection', 'get_earthing_design']
+WRITE_TOOLS = ['edit_drawing', 'apply_library_item', 'edit_load_profiles', 'edit_earthing_design', 'batch', 'project',
+               'history', 'run_analysis', 'run_rules_check', 'run_earthing_design', 'export']
 # tools/list of the read-write mode, compact JSON (schemas are part of every
 # assistant's context; grow this budget only deliberately)
-SCHEMA_BUDGET = 9000
+SCHEMA_BUDGET = 10800
 PF_BAL = {'diagnostics': True, 'powerflow': True, 'pf_method': 'Power flow', 'three_phase': False,
           'sc_sym': True, 'sc_gf': True}
 
@@ -418,6 +418,43 @@ def test_batch_edits_earth_links(runtime, client):
     assert error['code'] == 'invalid_arguments'
     client.call('batch', {'ops': [{'tool': 'edit_earth_networks', 'arguments': {'links': {'delete': ['L1']}}}]})
     assert client.call('get_topology')['data']['earth_links'] == []
+
+
+def test_earthing_design_tools(runtime, client):
+    """A new earth network with a layout in one batch, then the resistance and the voltages"""
+    types = client.call('get_earthing_design')['data']
+    assert types['layouts'] == [] and types['electrode_types']['strip']['points']
+    result = client.call('batch', {'ops': [
+        {'tool': 'edit_earth_networks', 'arguments': {'set': [{'name': 'Site earth', 'r_earth': 10, 'ref': 'e'}]}},
+        {'tool': 'edit_earthing_design', 'arguments': {'ops': [
+            {'op': 'add_layout', 'name': 'Site', 'ref': 'l'},
+            {'op': 'add_network', 'layout': '$l', 'network': '$e'},
+            {'op': 'add', 'layout': '$l',
+             'electrodes': [{'type': 'rod', 'network': '$e', 'values': {'x': 0, 'y': 0}, 'ref': 'rod'},
+                            {'type': 'strip', 'network': '$e', 'points': [[0, 0], [6, 0]]}],
+             'outlines': [{'kind': 'equipment', 'network': '$e', 'points': [[1, 1], [2, 1], [2, 2], [1, 2]]}]},
+            {'op': 'set', 'layout': '$l', 'uids': ['$rod'], 'changes': {'values': {'length': 4}}}]}}]})
+    layout = result['data']['result'][1][0]
+    network = result['data']['result'][0]['created']['e']
+    detail = client.call('get_earthing_design', {'layout': layout})['data']
+    assert [e['type'] for e in detail['electrodes']] == ['rod', 'strip'] and detail['faults']['faults'] == []
+    assert detail['electrodes'][0]['values']['length'] == 4 and 'shape' not in detail['electrodes'][0]
+
+    # The resistance goes to the project; there are no voltages without a current
+    data = client.call('run_earthing_design', {'layout': layout})['data']
+    r = data['result']['r'][0][0]
+    listed = client.call('get_topology')['data']['earth_networks'][0]
+    assert data['finished'] and 'voltages' not in data and listed['r_earth'] == pytest.approx(r, abs=1e-6)
+    client.call('edit_earthing_design', {'ops': [{'op': 'set_layout', 'layout': layout, 'currents': {network: 10}}]})
+    voltages = client.call('run_earthing_design', {'layout': layout})['data']['voltages']
+    assert 0 < voltages['touch']['max'] < 10*r and voltages['touch']['within_limit'] is True
+    assert not voltages['touch']['everywhere'] and 'values' not in voltages['touch']
+
+    error = client.error('edit_earthing_design', {'ops': [{'op': 'add_network', 'layout': layout, 'network': 'N9'}]})
+    assert error['code'] == 'not_found' and error['field'] == 'ops[0].network'
+    error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks',
+                                            'arguments': {'set': [{'uid': network, 'r_earth': 1}]}}]})
+    assert 'Site' in error['message']
 
 
 def test_apply_library_item(runtime, client):
