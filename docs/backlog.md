@@ -259,6 +259,7 @@ In priority order:
   only in its plotting functions (today at import, which would load a
   plotting backend in the headless sidecar); the package through
   `pixi add --pypi` and in the sidecar spec.
+- **Plan (proposed, 2026-12-24):** [earthing design module](architecture/earthing-design.md).
 - **Size:** large (engine, solver integration, UI, ADR).
 
 ### E05 IT second fault
