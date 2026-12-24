@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""``protection.study`` on analysed projects (ADR 0073)"""
+"""``protection.study`` on analysed projects (ADR 0075)"""
 
 import glob
 import os

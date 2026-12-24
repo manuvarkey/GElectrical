@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Smooth trip curves of generic gG fuses (ADR 0072)"""
+"""Smooth trip curves of generic gG fuses (ADR 0074)"""
 
 import csv
 import os

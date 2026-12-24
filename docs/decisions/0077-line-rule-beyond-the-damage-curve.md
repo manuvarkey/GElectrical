@@ -1,11 +1,11 @@
-# 0075. Rule L-04 is not checked beyond the end of the damage curve without let-through data
+# 0077. Rule L-04 is not checked beyond the end of the damage curve without let-through data
 
 - Status: Accepted (owner, 2026-12-24); built 2026-12-24. `tests/baseline/` is not
-  updated yet: it waits for the owner's report work, with ADR 0072
+  updated yet: it waits for the owner's report work, with ADR 0074
 - Date: 2026-12-24
-- Related: backlog C94; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
+- Related: backlog C95; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0065](0065-network-lookup-and-calculation-structure.md) D3,
-  [ADR 0073](0073-combined-protection-coordination-view.md)
+  [ADR 0075](0075-combined-protection-coordination-view.md)
 
 ## Context
 
@@ -107,10 +107,10 @@ needs an update (`rules.json`).
 
 ## Verification
 
-Run on 2026-12-24, on the code of ADR 0073 stage 3:
+Run on 2026-12-24, on the code of ADR 0075 stage 3:
 
 - `tests/engine`: 1201 passed, 24 xfailed, with new tests for the limit at
   3.57 kA, a line that still fails, and a line with data.
 - `tests/services`: 321 passed, 2 skipped, 4 failed; `tests/test_baseline*.py`: 69
   passed, 6 failed. The failures are the baselines of the four projects above,
-  and the two that wait for [ADR 0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md).
+  and the two that wait for [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md).

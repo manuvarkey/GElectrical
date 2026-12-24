@@ -590,7 +590,7 @@ Adds a fuse element used for the protection of circuit elements.
                                     (i_max_5, 5),
                                     (I_max_0_1, 0.1),
                                     (i_max_0_01, 0.01)]
-                        # A smooth curve through the gates (ADR 0072)
+                        # A smooth curve through the gates (ADR 0074)
                         curve_u = [('point', *row) for row in trip_curve_points(u_points)]
                         l_points = [ (In*i_nf, t_conv*3600),
                                     (i_min_10, 10),

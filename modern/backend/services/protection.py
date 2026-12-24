@@ -36,7 +36,7 @@ _MODEL_ATTRIBUTES = {'pcurve_l': 'line_protection_model', 'pcurve_g': 'ground_pr
                      'dcurve': 'damage_model'}
 # Fields that change trip curves and ratings of a device and no fault current:
 # after an edit of these the study uses the fault currents of the analysis
-# (ADR 0073 D7). `test_study_fields_leave_the_fault_currents` checks this.
+# (ADR 0075 D7). `test_study_fields_leave_the_fault_currents` checks this.
 STUDY_FIELDS = CURVES[:2] + ('In', 'I0', 'Isc', 'prot_curve_type', 'prot_0_curve_type')
 # Session -> (snapshot, {uid: voltage} or None) of the coordination view
 _VOLTAGE_CACHE = weakref.WeakKeyDictionary()
@@ -294,7 +294,7 @@ def _with_current_curves(analysed, live):
 
 @query('protection.study')
 def study(ctx, uids):
-    """Checks between the selected elements (ADR 0073): selectivity of devices,
+    """Checks between the selected elements (ADR 0075): selectivity of devices,
     protection of lines, transformers and motors, and inrush and starting.
 
     ``state`` says what they stand on: ``current`` (the analysis), ``edited``

@@ -115,7 +115,7 @@ def trip_curve_points(gates, per_decade=20):
     time falling from each to the next), as ``[(A, s), ...]``.
 
     The gates are joined by a piecewise cubic Hermite polynomial (PCHIP) that
-    gives log I from log t (ADR 0072). It does not overshoot, so the current
+    gives log I from log t (ADR 0074). It does not overshoot, so the current
     rises steadily as the time falls. The gates themselves are kept exactly.
     ``per_decade`` is the number of points for each decade of time.
 

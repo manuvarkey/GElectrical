@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Checks and strips of a coordination study (ADR 0073)"""
+"""Checks and strips of a coordination study (ADR 0075)"""
 
 import copy
 import math
@@ -122,7 +122,7 @@ def test_intervals_agree_with_the_selectivity_limit(devices, ik_a, ratio):
                 assert bad[0].i_lo == pytest.approx(result.is_a, rel=2e-3)
             elif bad and bad[0].i_lo < result.is_a*(1 - 2e-3):
                 # Only an overlap narrower than the search step of Is, which
-                # passes over it (backlog C95); the verdict still counts it
+                # passes over it (backlog C96); the verdict still counts it
                 assert result.result == 'Not selective' and bad[0].i_hi < bad[0].i_lo*selectivity.GRID_FACTOR
             checked += 1
     assert checked > 30
@@ -202,7 +202,7 @@ def test_beyond_the_damage_curve_nothing_is_proven():
     assert [(p['status'], p['method']) for p in strip['intervals']] == [
         ('protected', 'Curves'), ('not_proven', 'Beyond the damage curve')]
     assert strip['intervals'][1]['i_lo'] == pytest.approx(end, rel=1e-3)
-    # Rule L-04 does not pass there either (ADR 0075)
+    # Rule L-04 does not pass there either (ADR 0077)
     check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
     assert (check['status'], check['reason']) == (
         ruleinfo.NOT_CHECKED, 'let-through energy (I²t) of Q2 for the largest fault')

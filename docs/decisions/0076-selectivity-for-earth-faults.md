@@ -1,11 +1,11 @@
-# 0074. Selectivity for earth faults with ground releases
+# 0076. Selectivity for earth faults with ground releases
 
 - Status: Accepted (owner, 2026-12-23), not built
 - Date: 2026-12-23
-- Related: backlog C93, C73;
+- Related: backlog C94, C73;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0044](0044-transformer-protection-and-core-return-x0.md),
-  [ADR 0073](0073-combined-protection-coordination-view.md)
+  [ADR 0075](0075-combined-protection-coordination-view.md)
 
 ## Context
 

@@ -1,11 +1,11 @@
-# 0072. Generic gG fuse curves by monotone interpolation between the gates
+# 0074. Generic gG fuse curves by monotone interpolation between the gates
 
 - Status: Accepted (owner, 2026-12-23); built 2026-12-23. The values in
   *Before and after* wait for approval; `tests/baseline/` is not updated yet
   ([regression baseline §6](../migration/regression-baseline.md#6-intentional-changes))
 - Date: 2026-12-23
-- Related: backlog C90, C16; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
-  [ADR 0073](0073-combined-protection-coordination-view.md)
+- Related: backlog C91, C16; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
+  [ADR 0075](0075-combined-protection-coordination-view.md)
 
 ## Context
 

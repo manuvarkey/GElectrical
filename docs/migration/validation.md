@@ -4372,23 +4372,23 @@ change), `cargo check`, sidecar build and smoke test, Windows.
 Not run: frontend checks and e2e (no frontend change since the entry above),
 `cargo check`, sidecar, Windows.
 
-## 2026-12-23 — Plan of the combined coordination view (ADR 0072 to 0074, proposed)
+## 2026-12-23 — Plan of the combined coordination view (ADR 0074 to 0076, proposed)
 
 Documentation only, on `claude/wizardly-franklin-phk4xt`. Measured with scratch
 scripts in the `test` environment; no code changed:
 
 - Is marker: after an analysis of `sample.gepro`, five devices of the analysed
   copy have `sel_is_ka`, none of the live project, and `protection.coordination`
-  gives no `selectivity-limit` item. The same for all other projects opened (C88).
+  gives no `selectivity-limit` item. The same for all other projects opened (C89).
 - Prospective peak line at 11 kV for LV faults: 25 kA gives 49.9 kA, the engine
-  function 74.2 kA; 50 kA gives 100.4 kA and 148.5 kA (C89).
+  function 74.2 kA; 50 kA gives 100.4 kA and 148.5 kA (C90).
 - 17 device pairs with a selectivity result, none with let-through data.
-- gG curves rebuilt from four points: table in ADR 0072.
+- gG curves rebuilt from four points: table in ADR 0074.
 - Relative links of the changed documents and `git diff --check`: no fault.
 
 Not run: test suites, frontend checks and Sphinx (no code or manual page changed).
 
-## 2026-12-23 — Coordination view defects C88 and C89 (ADR 0073 stage 1)
+## 2026-12-23 — Coordination view defects C89 and C90 (ADR 0075 stage 1)
 
 On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or file of
 `tests/baseline/` changes.
@@ -4411,7 +4411,7 @@ On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or file of
 
 Not run: a look at the view by eye in both themes, `cargo check`, sidecar, Windows.
 
-## 2026-12-23 — Generic gG fuse curves (ADR 0072, stage 2 of ADR 0073)
+## 2026-12-23 — Generic gG fuse curves (ADR 0074, stage 2 of ADR 0075)
 
 On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated: the owner
 updates it after the report work is merged.
@@ -4426,12 +4426,12 @@ updates it after the report work is merged.
   and `d8.json`.
 - `test_generic_gg_fuse_follows_gates` now looks for the gates in the curve; it
   expected a list of the four gates alone.
-- Before/after values: ADR 0072. `npm run check` passed.
+- Before/after values: ADR 0074. `npm run check` passed.
 
 Not run: e2e (no application code changed since the entry above), `cargo check`,
 sidecar, Windows.
 
-## 2026-12-23 — Coordination study in the engine (ADR 0073 stage 3)
+## 2026-12-23 — Coordination study in the engine (ADR 0075 stage 3)
 
 On `claude/wizardly-franklin-phk4xt`. No result changes; `tests/baseline/` is not
 updated (see the entry above).
@@ -4446,14 +4446,14 @@ updated (see the entry above).
   no fault current.
 - `cov_impedance`, `cov_trafo3w` and `cov_xward` are left out of the project test:
   their short circuit runs stop with an error, also at the commit before this one.
-- Found: backlog C94 (rule L-04 above the end of the damage curve) and C95 (Is
+- Found: backlog C95 (rule L-04 above the end of the damage curve) and C96 (Is
   passes over a narrow overlap).
 
 Not run: `npm run check`, Storybook and e2e (no frontend code changed), `cargo
-check`, sidecar, Windows. No project has a pair with let-through data (C92), so
+check`, sidecar, Windows. No project has a pair with let-through data (C93), so
 the energy and peak methods are tested on built networks only.
 
-## 2026-12-24 — Rule L-04 beyond the end of the damage curve (ADR 0075, backlog C94)
+## 2026-12-24 — Rule L-04 beyond the end of the damage curve (ADR 0077, backlog C95)
 
 On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated.
 
@@ -4464,7 +4464,7 @@ On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated.
 - `tests/services`: 321 passed, 2 skipped, **4 failed as expected**
   (`test_analysis_baseline.py`, the four projects above).
 - `tests/test_baseline*.py`: 69 passed, **6 failed as expected**: the same four, and
-  `cov_advanced` and `cov_radial_lv` (ADR 0072).
+  `cov_advanced` and `cov_radial_lv` (ADR 0074).
 
 Not run: frontend checks and e2e (no frontend code changed), `cargo check`, sidecar,
 Windows.

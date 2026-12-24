@@ -1,14 +1,14 @@
-# 0073. Combined protection coordination view
+# 0075. Combined protection coordination view
 
 - Status: Accepted (owner, 2026-12-23); stages 1 and 3 built, stage 2 is
-  [ADR 0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md), the others not yet
+  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md), the others not yet
 - Date: 2026-12-23
-- Related: backlog C51, C88, C89, C91, C92;
+- Related: backlog C51, C89, C90, C92, C93;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0006](0006-charts.md), [ADR 0029](0029-header-bar-and-graph-views.md),
   [ADR 0065](0065-network-lookup-and-calculation-structure.md),
-  [ADR 0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md),
-  [ADR 0074](0074-selectivity-for-earth-faults.md)
+  [ADR 0074](0074-generic-gg-fuse-curves-by-monotone-interpolation.md),
+  [ADR 0076](0076-selectivity-for-earth-faults.md)
 
 ## Context
 
@@ -21,11 +21,11 @@ their verdicts or where along the current they hold.
 
 Two defects were found while reviewing the view:
 
-- **The Is marker is never drawn** (C88). `selectivity_marker` reads the results
+- **The Is marker is never drawn** (C89). `selectivity_marker` reads the results
   of the live project, but the analysis writes them to its own copy. On
   `sample.gepro` five devices have an Is and no marker is shown.
 - **The prospective peak line is too low when curves are referred to a higher
-  voltage** (C89). The factor n is taken at the referred current. For 25 kA at
+  voltage** (C90). The factor n is taken at the referred current. For 25 kA at
   415 V drawn at 11 kV the line shows 49.9 kA in place of 74.2 kA. Display only.
 
 ## Decision
@@ -35,9 +35,9 @@ Two defects were found while reviewing the view:
 | | Separate | Combined |
 | --- | --- | --- |
 | **Line** | Time, I²t and peak graphs, as today | Time panel, I²t and peak panels, line checks |
-| **Ground** | Ground graph, as today | Time panel with ground and line curves, checks of ADR 0074 |
+| **Ground** | Ground graph, as today | Time panel with ground and line curves, checks of ADR 0076 |
 
-*Separate* keeps the present graphs. *Ground / Combined* comes with ADR 0074.
+*Separate* keeps the present graphs. *Ground / Combined* comes with ADR 0076.
 
 ### D2. The whole selection is shown
 
@@ -159,11 +159,11 @@ Each stage is its own branch and review.
 
 | Stage | Content | Results change? |
 | --- | --- | --- |
-| 1 | Defects C88 and C89, with tests | No; two displayed items corrected |
-| 2 | gG curves, ADR 0072 | **Yes**, needs approval |
+| 1 | Defects C89 and C90, with tests | No; two displayed items corrected |
+| 2 | gG curves, ADR 0074 | **Yes**, needs approval |
 | 3 | Engine: intervals, checks, ranges; `protection.study` | No |
 | 4 | `EuiStackedLogPlot` and *Line / Combined*, protection path, follow an edit | No |
-| 5 | L-G selectivity, ADR 0074, and *Ground / Combined* | New results |
+| 5 | L-G selectivity, ADR 0076, and *Ground / Combined* | New results |
 | 6 | Combined graph in the PDF report (C51) | Report content |
 
 Stages 1, 3 and 4 do not depend on stage 2. Doing it before them means that the
@@ -190,10 +190,10 @@ new tests are written on the final curves.
   stay those of `selectivity_limit`.
 - A strip can show more than the verdict: Is
   of a pair that is *Not selective* can lie above the start of a narrow overlap
-  (C95), an open point of the engine, not of the view. Rule L-04 passed a line
-  beyond the end of its damage curve; since [ADR 0075](0075-line-rule-beyond-the-damage-curve.md)
+  (C96), an open point of the engine, not of the view. Rule L-04 passed a line
+  beyond the end of its damage curve; since [ADR 0077](0077-line-rule-beyond-the-damage-curve.md)
   it is *Not checked* there, where the strip says *Not proven*.
-- Until ADR 0074 is built, the line checks do not see an upstream ground release.
+- Until ADR 0076 is built, the line checks do not see an upstream ground release.
   The view says that they cover line protection only.
 
 ## Verification

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""The checks between the elements of a coordination study (ADR 0073).
+"""The checks between the elements of a coordination study (ADR 0075).
 
 :func:`study` takes a selection of elements, for example an HT fuse, a
 transformer, an LV breaker and its feeders, and finds the checks between them:
@@ -109,7 +109,7 @@ def with_curves(context, elements):
     trip curves. ``context`` and its elements are not changed.
 
     A trip curve does not change a fault current, so the checks can follow an
-    edit of a curve without a new analysis (ADR 0073 D7)."""
+    edit of a curve without a new analysis (ADR 0075 D7)."""
     if not elements:
         return context
     network = copy.copy(context.network)

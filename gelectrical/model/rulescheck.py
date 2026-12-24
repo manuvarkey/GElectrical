@@ -292,7 +292,7 @@ ELECTRICAL_RULES = (
     # Last, p.lt_known: a fault that carries more energy in 0.01 s than the line
     # withstands lies beyond the end of the damage curve, so the curves say
     # nothing about it. Without the let-through energy the rule is not checked
-    # (ADR 0075).
+    # (ADR 0077).
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),

@@ -318,7 +318,7 @@ def test_generic_gg_fuse_follows_gates(i_n):
     i2t_min, i2t_max = GG_I2T[i_n]
     hours, i_nf, i_f = gg_conventional(i_n)
     # The curve starts and ends at a gate and goes through the others (the
-    # points between them are those of ADR 0072)
+    # points between them are those of ADR 0074)
     upper = {t: i for _kind, i, t in curves['curve_u']}
     lower = {t: i for _kind, i, t in curves['curve_l']}
     gates_u = {hours*3600: i_f, 5: i_max_5, 0.1: i_max_01, 0.01: math.sqrt(i2t_max*1000/0.01)}

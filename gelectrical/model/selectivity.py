@@ -54,7 +54,7 @@ METHOD_NO_DATA = 'No maker data'  # only in intervals: why a status is not prove
 RESULT_TOTAL = 'Total'
 RESULT_PARTIAL = 'Partial'
 RESULT_NONE = 'Not selective'
-# Status of a pair at one current (:func:`status_intervals`, ADR 0073 D4)
+# Status of a pair at one current (:func:`status_intervals`, ADR 0075 D4)
 SELECTIVE = 'selective'
 NOT_SELECTIVE = 'not_selective'
 NOT_PROVEN = 'not_proven'     # the curves overlap below 0.1 s and there is no maker data

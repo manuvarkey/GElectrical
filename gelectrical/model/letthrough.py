@@ -163,7 +163,7 @@ class LetThrough:
         The damage curve of a line ends at 0.01 s. A fault that carries more
         energy in that time than the line withstands lies beyond its end. Only
         the let-through energy of the device can show that the line is protected
-        there (IEC 60364-4-43 434.5.2, ADR 0075)."""
+        there (IEC 60364-4-43 434.5.2, ADR 0077)."""
         element = self.network.base_elements[ekey]
         topology = self.network.topology
         nodes = node_faults(self.node_results, topology.sides(ekey).source)
@@ -208,7 +208,7 @@ class LetThroughView:
 
 VIEW_VALUES = {
     # True, or MissingData if only a let-through value can show that the phase
-    # conductors withstand the largest fault and there is none (ADR 0075)
+    # conductors withstand the largest fault and there is none (ADR 0077)
     'lt_known': lambda v: True,
     # Phase conductors: let-through energy at the largest fault, the energy they
     # withstand, and the current up to which the trip curve is still checked
