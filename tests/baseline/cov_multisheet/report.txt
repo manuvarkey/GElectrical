@@ -22,22 +22,22 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Supply
-Board
-Annex
-Earthing - Supply
-Earthing - Board
-Earthing - Annex
+Supply (1/3)
+Board (2/3)
+Annex (3/3)
+Earthing - Supply (1/3)
+Earthing - Board (2/3)
+Earthing - Annex (3/3)
 Results on drawings
-Voltage drop ΔV - Supply
-Voltage drop ΔV - Board
-Voltage drop ΔV - Annex
-Loading - Supply
-Loading - Board
-Loading - Annex
-Short circuit level: Three phase, maximum - Supply
-Short circuit level: Three phase, maximum - Board
-Short circuit level: Three phase, maximum - Annex
+Voltage drop ΔV - Supply (1/3)
+Voltage drop ΔV - Board (2/3)
+Voltage drop ΔV - Annex (3/3)
+Loading - Supply (1/3)
+Loading - Board (2/3)
+Loading - Annex (3/3)
+Short circuit level: Three phase, maximum - Supply (1/3)
+Short circuit level: Three phase, maximum - Board (2/3)
+Short circuit level: Three phase, maximum - Annex (3/3)
 Elements
 A? - Assembly
 A? - Assembly
@@ -575,49 +575,73 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Supply
+Supply (1/3)
 [img]
-Board
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Board (2/3)
 [img]
-Annex
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Annex (3/3)
 [img]
-Earthing - Supply
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Supply (1/3)
 [img]
-Earthing - Board
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Board (2/3)
 [img]
-Earthing - Annex
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Annex (3/3)
 [img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Supply
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Supply (1/3)
 [img]
-Voltage drop ΔV - Board
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Board (2/3)
 [img]
-Voltage drop ΔV - Annex
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Annex (3/3)
 [img]
-Loading - Supply
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Supply (1/3)
 [img]
-Loading - Board
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Board (2/3)
 [img]
-Loading - Annex
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Annex (3/3)
 [img]
-Short circuit level: Three phase, maximum - Supply
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Supply (1/3)
+[img]
 [img]2.66 to 4.22 kA [img]4.22 to 5.79 kA [img]5.79 to 7.36 kA [img]7.36 to 8.93 kA [img]8.93 to 10.50 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Board (2/3)
 [img]
-Short circuit level: Three phase, maximum - Board
 [img]2.66 to 4.22 kA [img]4.22 to 5.79 kA [img]5.79 to 7.36 kA [img]7.36 to 8.93 kA [img]8.93 to 10.50 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Annex (3/3)
 [img]
-Short circuit level: Three phase, maximum - Annex
 [img]2.66 to 4.22 kA [img]4.22 to 5.79 kA [img]5.79 to 7.36 kA [img]7.36 to 8.93 kA [img]8.93 to 10.50 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 A? - Assembly
 | Sl.No.

@@ -22,12 +22,12 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Sheet 1
-Earthing - Sheet 1
+Sheet 1 (1/1)
+Earthing - Sheet 1 (1/1)
 Results on drawings
-Voltage drop ΔV - Sheet 1
-Loading - Sheet 1
-Short circuit level: Three phase, maximum - Sheet 1
+Voltage drop ΔV - Sheet 1 (1/1)
+Loading - Sheet 1 (1/1)
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
 Elements
 B1 - Bus Bar
 B2 - Bus Bar
@@ -420,21 +420,29 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Sheet 1
+Sheet 1 (1/1)
 [img]
-Earthing - Sheet 1
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 1 (1/1)
 [img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Sheet 1
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Sheet 1 (1/1)
 [img]
-Loading - Sheet 1
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 1 (1/1)
 [img]
-Short circuit level: Three phase, maximum - Sheet 1
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
+[img]
 [img]6.90 to 9.19 kA [img]9.19 to 11.49 kA [img]11.49 to 13.78 kA [img]13.78 to 16.08 kA [img]16.08 to 18.37 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 B1 - Bus Bar
 | Sl.No.

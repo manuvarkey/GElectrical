@@ -23,16 +23,16 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Main scheme
-Sub
-Earthing - Main scheme
-Earthing - Sub
+Main scheme (1/2)
+Sub (2/2)
+Earthing - Main scheme (1/2)
+Earthing - Sub (2/2)
 Results on drawings
-Voltage drop ΔV - Main scheme
-Voltage drop ΔV - Sub
-Loading - Main scheme
-Short circuit level: Three phase, maximum - Main scheme
-Short circuit level: Three phase, maximum - Sub
+Voltage drop ΔV - Main scheme (1/2)
+Voltage drop ΔV - Sub (2/2)
+Loading - Main scheme (1/2)
+Short circuit level: Three phase, maximum - Main scheme (1/2)
+Short circuit level: Three phase, maximum - Sub (2/2)
 Elements
 A1 - Assembly
 A1-B1 - Bus Bar
@@ -549,32 +549,46 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Main scheme
+Main scheme (1/2)
 [img]
-Sub
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sub (2/2)
 [img]
-Earthing - Main scheme
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Main scheme (1/2)
 [img]
-Earthing - Sub
-[img]TN-S RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sub (2/2)
 [img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Main scheme
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Main scheme (1/2)
 [img]
-Voltage drop ΔV - Sub
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sub (2/2)
 [img]
-Loading - Main scheme
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Main scheme (1/2)
 [img]
-Short circuit level: Three phase, maximum - Main scheme
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Main scheme (1/2)
+[img]
 [img]4.70 to 9.01 kA [img]9.01 to 13.32 kA [img]13.32 to 17.63 kA [img]17.63 to 21.94 kA [img]21.94 to 26.25 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sub (2/2)
 [img]
-Short circuit level: Three phase, maximum - Sub
 [img]4.70 to 9.01 kA [img]9.01 to 13.32 kA [img]13.32 to 17.63 kA [img]17.63 to 21.94 kA [img]21.94 to 26.25 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 A1 - Assembly
 | Sl.No.

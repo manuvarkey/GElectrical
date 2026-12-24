@@ -21,12 +21,12 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Sheet 1
-Earthing - Sheet 1
+Sheet 1 (1/1)
+Earthing - Sheet 1 (1/1)
 Results on drawings
-Voltage drop ΔV - Sheet 1
-Loading - Sheet 1
-Short circuit level: Three phase, maximum - Sheet 1
+Voltage drop ΔV - Sheet 1 (1/1)
+Loading - Sheet 1 (1/1)
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
 Elements
 B1 - Bus Bar
 B2 - Bus Bar
@@ -578,21 +578,34 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Sheet 1
+Sheet 1 (1/1)
+Reduced to 94 %: parts of the drawing are outside the frame of the sheet
 [img]
-Earthing - Sheet 1
-[img]TN-S [img]TT [img]Protective conductor not connected at this end RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 1 (1/1)
+Reduced to 93 %: parts of the drawing are outside the frame of the sheet
 [img]
+[img]TN-S [img]TT [img]Protective conductor not connected at this end
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Sheet 1
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Sheet 1 (1/1)
+Reduced to 94 %: parts of the drawing are outside the frame of the sheet
 [img]
-Loading - Sheet 1
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 1 (1/1)
+Reduced to 94 %: parts of the drawing are outside the frame of the sheet
 [img]
-Short circuit level: Three phase, maximum - Sheet 1
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
+Reduced to 94 %: parts of the drawing are outside the frame of the sheet
+[img]
 [img]4.28 to 8.67 kA [img]8.67 to 13.06 kA [img]13.06 to 17.46 kA [img]17.46 to 21.85 kA [img]21.85 to 26.24 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 B1 - Bus Bar
 | Sl.No.
