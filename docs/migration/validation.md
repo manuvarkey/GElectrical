@@ -4698,3 +4698,29 @@ stored files one by one, so that the fonts of this container do not enter the ba
 - `tests/engine`: 1226 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
 - `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
   `cov_earthing`, only in the text *Reduced to N %* (fonts of this container).
+
+## 2026-12-24 — Protection coordination in the PDF report (ADR 0078, backlog C51)
+
+New report section. No result, rule or curve moves: only `report.txt` differs from the
+baseline, all other data files are equal within its tolerances. The PNG drawings were not
+compared (other fonts in this container).
+
+- `tests/engine`: 1245 passed, 24 xfailed. `tests/engine/test_report_coordination.py` checks
+  that each check of the study is in one table with the same verdict and values.
+- `tests/services`: 325 passed, 2 skipped, 2 failed (report text of `sample__sample` and
+  `cov_multisheet`, see below).
+- `tests/test_baseline*.py`: 67 passed, 8 failed, all in `report.txt`: `sample__sample`,
+  `cov_multisheet`, `cov_radial_lv`, `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`, `cov_advanced`. A separate capture shows two added
+  blocks in each (table of contents and the section) and no removed line, apart from the
+  text *Reduced to N %* (C97). **The baseline is not updated**; it waits for approval.
+- `npm run check` passed (EngineeringUI 302, app 57 tests). `npm run e2e`: 40 passed, 2 failed
+  (`labels.spec.ts`, which failed here before too).
+- `bundle-backend` and `sidecar-smoke` passed on Linux.
+- Pages of `sample`, `cov_multisheet`, `cov_earth_faults` and `cov_earthing` looked at.
+
+After these runs the figures were put in order from the supply down, and the note got the
+names of devices with an unchecked line. `tests/engine`, `test_analysis_reports.py` and the
+capture of the 8 projects were run again with this; the other checks were not.
+
+Not run: `cargo check` (no change in the shell), the packaged Windows app.

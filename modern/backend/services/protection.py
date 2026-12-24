@@ -251,7 +251,7 @@ def coordination(ctx, uids, base=None):
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],
                                 'uid': _item_uid(item, elements, node_keys)},
-                               **({'hidden': True} if item.get('hidden') else {}))
+                               **{key: item[key] for key in ('hidden', 'symbol') if item.get(key)})
                           for item in graph['items']]
     tabs = []
     for element in elements:

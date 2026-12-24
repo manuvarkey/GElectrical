@@ -89,6 +89,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0075](0075-combined-protection-coordination-view.md) | Combined coordination view: time, I²t and peak on one current axis for a whole supply path, strips with the engine's verdicts, fault ranges, staged plan | Accepted (2026-12-23), stages 1 to 4 built |
 | [0076](0076-selectivity-for-earth-faults.md) | Selectivity for earth faults with ground releases, shown as results before it becomes a rule | Accepted (2026-12-23), built 2026-12-24 |
 | [0077](0077-line-rule-beyond-the-damage-curve.md) | Rule L-04 is not checked beyond the end of the damage curve without let-through data | Accepted (2026-12-24), built |
+| [0078](0078-protection-coordination-in-the-report.md) | Protection coordination in the PDF report, one figure for each upper device | Proposed (2026-12-24), built for review |
 
 ## Template
 

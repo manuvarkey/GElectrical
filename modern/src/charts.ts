@@ -59,21 +59,11 @@ export function coordinationKey(item: CoordinationItem): string {
   return item.role === "prospective" ? `${key}|${item.model.title}` : key;
 }
 
-/** Symbol and element of a limit, from its title: "k²S² phase W1 = 6.63 × 10⁷ A²s" is "k²S² W1". */
-export function limitSymbol(title: string): string {
-  return title
-    .split(" = ")[0]!
-    .replace(" phase", "")
-    .replace("² t", "²t")
-    .replace(" × Ii min", "·Ii")
-    .replace("Pre-arcing", "Arc");
-}
-
 /** Short text of a marker on its axis: symbol and value, or symbol and element of a let-through limit. */
 function markerBadge(item: CoordinationItem, value: number): string | undefined {
   if (item.role === "limit") return formatEngineering(value, "s", 3);
   if (item.role === "selectivity-limit") return `Is = ${formatEngineering(value, "A", 3)}`;
-  if (LEVEL_ROLES.has(item.role)) return limitSymbol(item.model.title);
+  if (LEVEL_ROLES.has(item.role)) return item.symbol;
   return `Ik ${item.role.includes("-lg-") ? "L-G " : ""}${item.role.endsWith("-min") ? "min" : "max"} = ${formatEngineering(value, "A", 3)}`;
 }
 

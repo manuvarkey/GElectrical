@@ -189,7 +189,7 @@ def test_sections_say_what_is_missing():
     html, _css = render_report(project, {}, preview=True)
     assert 'The main results appear here after the analysis is run.' in html
     assert 'Results of the rules check appear here' in html
-    for kind, title in (('schedules', 'Schedules'), ('graphs', 'Main graphs'), ('analysis', 'Detailed results')):
+    for kind, title in (('schedules', 'Schedules'), ('coordination', 'Protection coordination'), ('graphs', 'Main graphs'), ('analysis', 'Detailed results')):
         assert '<article id="%s"' % kind in html and title + ': appears here after' in html
     # Without a preview they are left out; what needs no results is there
     html, _css = render_report(project, {})

@@ -175,6 +175,15 @@ def _level(title, value):
             'xval': list(MARKER_SPAN), 'yval': [value, value]}
 
 
+def level_symbol(title):
+    """Symbol and element of a limit of the let-through graphs, from its title:
+    ``k²S² phase W1 = 6.63 × 10⁷ A²s`` is ``k²S² W1``"""
+    text = title.split(' = ')[0]
+    for part, short in ((' phase', ''), ('² t', '²t'), (' × Ii min', '·Ii'), ('Pre-arcing', 'Arc')):
+        text = text.replace(part, short)
+    return text
+
+
 _SUPERSCRIPT = str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹')
 
 
@@ -330,7 +339,8 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     ``'energy'`` and ``'peak'`` graphs (ADR 0059) hold the let-through I²t and
     cut-off peak of devices with let-through data, against the level lines
     of ``let_through_items``, with the fault markers and Is. Each graph has
-    ``'axes'`` (label and unit of x and y) for renderers.
+    ``'axes'`` (label and unit of x and y) for renderers. The level lines have
+    a short name (``'symbol'``).
 
     ``disc_limits`` (``[(ref, seconds)]``, ADR 0037) are the disconnection
     time limits of the selected lines and loads from the analysis results;
@@ -353,7 +363,10 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
             scale = 1
 
         def item(role, curve, model):
-            return {'role': role, 'element': index, 'curve': curve, 'model': model}
+            out = {'role': role, 'element': index, 'curve': curve, 'model': model}
+            if role in LEVEL_ROLES:
+                out['symbol'] = level_symbol(model['title'])
+            return out
 
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             for curve, attribute, target in (('pcurve_l', 'line_protection_model', line),

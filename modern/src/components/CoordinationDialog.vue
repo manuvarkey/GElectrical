@@ -229,12 +229,12 @@
                   type="button"
                   class="eui-plain-button coordination__check"
                   :aria-pressed="selectedCheck === checkId(check)"
-                  :data-tooltip="checkReasons(check).join('\n\n') || undefined"
+                  :data-tooltip="check.reasons.join('\n\n') || undefined"
                   :data-tooltip-heading="checkName(check, study?.refs ?? {})"
                   @click="selectedCheck = selectedCheck === checkId(check) ? null : checkId(check)"
                 >
                   <span class="coordination__check-name">{{ checkName(check, study?.refs ?? {}) }}</span>
-                  <span class="coordination__verdict" :data-status="check.status">{{ checkVerdict(check) }}</span>
+                  <span class="coordination__verdict" :data-status="check.status">{{ check.verdict }}</span>
                 </button>
               </template>
             </div>
@@ -310,7 +310,6 @@ import {
   checkId,
   checkName,
   checkReadout,
-  checkVerdict,
   combinedData,
   combinedGraph,
   hasGround,
@@ -438,7 +437,7 @@ function toggleGroup(id: StudyGroup["id"]) {
 }
 /** Verdict of the worst check of a group. */
 function groupVerdict(group: StudyGroup): string {
-  return checkVerdict(group.checks.find((check) => check.status === group.status)!);
+  return group.checks.find((check) => check.status === group.status)!.verdict;
 }
 /** Help of the combined view: what the graph shows. */
 const HELP = [
@@ -450,12 +449,6 @@ const HELP = [
   ["Ik min", "Not known for faults on the other side of a transformer."],
   ["Ground", "Earth faults with the ground and line curves of both devices. The first to act counts."],
 ] as const;
-/** Why a check has its verdict: the reasons, and the rules that do not pass. */
-function checkReasons(check: StudyCheck): string[] {
-  const rules = check.rules.filter((rule) => rule.status !== "passed");
-  const named = rules.map((rule) => `${rule.id} ${rule.caption}${rule.reason ? `. Missing data: ${rule.reason}` : ""}`);
-  return named.length ? named : check.reason ? [check.reason] : [];
-}
 const selectedCheck = ref<string | null>(null);
 const chosen = computed(() => shownStudy.value?.checks.find((check) => checkId(check) === selectedCheck.value));
 /** The elements of the selected check; the others are dimmed. */

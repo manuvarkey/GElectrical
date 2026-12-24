@@ -314,6 +314,9 @@ table.columns tr.total td {
   border-top: 1pt solid #4f6070;
 }
 
+/* The checks of a coordination figure stay together */
+table.coordination_checks {break-inside: avoid;}
+
 /* Tables whose columns have fixed widths, for example the rules check */
 table.fixed {table-layout: fixed; width: 100%;}
 table.fixed th.num,

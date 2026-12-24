@@ -4,7 +4,6 @@ import {
   checkId,
   checkName,
   checkReadout,
-  checkVerdict,
   combinedData,
   combinedGraph,
   hasGround,
@@ -52,7 +51,7 @@ const view: Coordination = {
     energy: graph(
       [
         item("let-through", "q", "I²t Q1", [1000, 10000], [1e4, 1e5]),
-        item("withstand", "w", "k²S² phase W1 = 127,000 A²s", [1e-8, 1e8], [1.27e5, 1.27e5]),
+        { ...item("withstand", "w", "k²S² phase W1 = 127,000 A²s", [1e-8, 1e8], [1.27e5, 1.27e5]), symbol: "k²S² W1" },
         item("withstand", "w", "k²S² PE W1 = 1,000 A²s", [1e-8, 1e8], [1e3, 1e3]),
         item("prospective", null, "Prospective I²t", [10, 1e5], [1, 1e8]),
       ],
@@ -83,6 +82,8 @@ const check = (values: Partial<StudyCheck>): StudyCheck => ({
   element: "q",
   status: "passed",
   result: "Total",
+  verdict: "Total selectivity",
+  reasons: [],
   reason: "",
   rules: [],
   panels: ["time"],
@@ -94,6 +95,7 @@ const check = (values: Partial<StudyCheck>): StudyCheck => ({
 const partial = check({
   status: "warning",
   result: "Partial",
+  verdict: "Partial selectivity",
   strips: [
     strip({
       fault: "lg",
@@ -246,16 +248,12 @@ describe("combined coordination view", () => {
     expect(checkReadout(undefined, view, study, 990)).toEqual([]);
   });
 
-  it("groups the checks with their worst status and words", () => {
+  it("groups the checks with their worst status", () => {
     expect(studyGroups(study).map((group) => [group.label, group.status])).toEqual([
       ["Selectivity", "warning"],
       ["Protection", "failed"],
     ]);
     expect(checkName(cable, study.refs)).toBe("Q1 → W1");
-    expect(checkVerdict(partial)).toBe("Partial selectivity");
-    expect(checkVerdict(check({ status: "failed", result: "Not selective" }))).toBe("Not selective");
-    expect(checkVerdict(check({ status: "not_checked", result: "" }))).toBe("Not checked");
-    expect(checkVerdict(check({ group: "starting", result: "" }))).toBe("Passed");
   });
 
   it("says what the checks stand on", () => {
@@ -301,6 +299,8 @@ describe("ground mode (ADR 0076)", () => {
     element: "q",
     status: "failed",
     result: "Not selective",
+    verdict: "Not selective",
+    reasons: [],
     reason: "",
     rules: [],
     panels: ["time"],
@@ -328,7 +328,6 @@ describe("ground mode (ADR 0076)", () => {
   it("keeps the checks of the two modes apart", () => {
     expect(studyOf(study, "line")!.checks).toEqual([line]);
     expect(studyOf(study, "ground")!.checks).toEqual([earth]);
-    expect(checkVerdict({ ...earth, result: "Not proven" })).toBe("Not proven");
     expect(studyNote(studyOf({ ...study, checks: [line] }, "ground"), "ground")).toContain("ground release");
   });
 

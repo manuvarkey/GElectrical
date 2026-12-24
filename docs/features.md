@@ -40,6 +40,10 @@ The interface is divided into three sections which are indicated by the numbered
 - Run the analysis first: the checks need the fault currents. After a change of a curve or a rating in this view the checks follow with the same fault currents. After any other change, run the analysis again.
 - `Ground` (shown when a selected device has a ground release or is an RCD) checks the selectivity for earth faults. It shows the ground and the line curves of the devices, and compares the first one of each to act, over the earth fault currents after the lower device. After an analysis the same result is listed with the device as `Selectivity L-G`, and `Both may trip L-G` gives the earth fault currents at which the upstream device may trip too. *Not proven* means that the curves overlap only below 0.1 s and there is no let-through data to decide.
 
+### Protection coordination in the report
+
+The PDF report has a section `Protection coordination`: a figure for each protection device with the devices, lines, transformers and motors below it, like the `Combined` view, and a table with the result of each check and the reason. Devices that protect only lines are left out while no check of them fails; the report settings have an option to print them all. Pairs with a ground release or an RCD have a second figure for earth faults.
+
 ## Run analysis
 (run_analysis)=
 

@@ -46,6 +46,10 @@ GROUP_PROTECTION = 'protection'
 GROUP_STARTING = 'starting'
 GROUPS = (GROUP_SELECTIVITY, GROUP_EARTH, GROUP_PROTECTION, GROUP_STARTING)
 
+# Names of the groups for the user
+GROUP_LABELS = {GROUP_SELECTIVITY: 'Selectivity', GROUP_EARTH: 'Earth fault selectivity',
+                GROUP_PROTECTION: 'Protection', GROUP_STARTING: 'Inrush and starting'}
+
 # Status of a protection check at one current
 PROTECTED = 'protected'
 NOT_PROTECTED = 'not_protected'
@@ -63,6 +67,10 @@ STARTING_RULES = ('T-03', 'V-03')
 _RULES = {rule.id: rule for rule in rulescheck.ELECTRICAL_RULES}
 # Verdicts from best to worst, to show the worst one of several
 _ORDER = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.WARNED, ruleinfo.FAILED, ruleinfo.PROGRAM_ERROR)
+
+_VERDICTS = {ruleinfo.PASSED: 'Passed', ruleinfo.FAILED: 'Failed', ruleinfo.WARNED: 'Warning',
+             ruleinfo.NOT_CHECKED: 'Not checked', ruleinfo.PROGRAM_ERROR: 'Program error'}
+_PROTECTION_VERDICTS = {ruleinfo.PASSED: 'Protected', ruleinfo.FAILED: 'Not protected'}
 
 REASON_NO_FAULT = 'No fault current here'
 REASON_NO_TRAFO3W_CURVE = 'There is no damage curve for a three-winding transformer'
@@ -82,8 +90,8 @@ def study(context, ekeys, sim_settings, rules_settings):
     * a check: ``levels`` (the currents over which a limit of the let-through
       graphs is used, see :func:`_level_ranges`), ``group``, ``device`` (the upper one), ``element`` (the lower
       one), ``status`` (``ruleinfo`` status), ``result`` (words of the
-      selectivity result, else empty), ``reason``, ``rules``, ``panels`` and
-      ``strips``."""
+      selectivity result, else empty), ``verdict`` and ``reasons`` (for the
+      user), ``reason``, ``rules``, ``panels`` and ``strips``."""
     network = context.network
     chosen = [ekey for ekey in dict.fromkeys(ekeys) if ekey in network.base_elements]
     checks = []
@@ -172,8 +180,23 @@ def _fault_range(context, ekey):
             'isc_a': isc*1000 or None}
 
 
+def _verdict(group, status, result):
+    """The verdict of a check in words"""
+    if result:
+        return result if result.startswith('Not') else '%s selectivity' % result
+    return (_PROTECTION_VERDICTS.get(status) if group == GROUP_PROTECTION else None) or _VERDICTS[status]
+
+
+def _reasons(rules, reason):
+    """Why a check has its verdict: the rules that do not pass, else its reason"""
+    named = ['%s %s%s' % (rule.rule.id, rule.rule.caption, '. Missing data: %s' % rule.reason if rule.reason else '')
+             for rule in rules if rule.status != ruleinfo.PASSED]
+    return named or ([reason] if reason else [])
+
+
 def _check(group, device, element, status, rules=(), result='', reason='', panels=(PANEL_TIME,), strips=()):
     return {'group': group, 'device': device, 'element': element, 'status': status, 'result': result,
+            'verdict': _verdict(group, status, result), 'reasons': _reasons(rules, reason),
             'reason': reason, 'rules': [_shown_rule(rule_result) for rule_result in rules],
             'panels': list(panels), 'strips': list(strips)}
 

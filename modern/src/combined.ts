@@ -15,7 +15,7 @@ import {
   type EuiStackedLogData,
   type EuiStackedPanel,
 } from "@kavilgroup/engineering-ui/charts";
-import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, limitSymbol, modelPoints } from "./charts";
+import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, modelPoints } from "./charts";
 import type {
   Coordination,
   CoordinationGraph,
@@ -47,27 +47,10 @@ const INTERVALS: Record<StudyStrip["intervals"][number]["status"], { tone: EuiIn
   not_protected: { tone: "bad", detail: "Not protected" },
 };
 
-const STATUS_WORDS: Record<StudyStatus, string> = {
-  passed: "Passed",
-  failed: "Failed",
-  warning: "Warning",
-  not_checked: "Not checked",
-  program_error: "Program error",
-};
-const PROTECTION_WORDS: Partial<Record<StudyStatus, string>> = { passed: "Protected", failed: "Not protected" };
-
 const SEVERITY: StudyStatus[] = ["passed", "not_checked", "warning", "failed", "program_error"];
 
 export function checkId(check: StudyCheck): string {
   return `${check.group}|${check.device}|${check.element}`;
-}
-
-/** Verdict of a check in words. */
-export function checkVerdict(check: StudyCheck): string {
-  if ((check.group === "selectivity" || check.group === "earth") && check.result) {
-    return check.result.startsWith("Not") ? check.result : `${check.result} selectivity`;
-  }
-  return (check.group === "protection" ? PROTECTION_WORDS[check.status] : undefined) ?? STATUS_WORDS[check.status];
 }
 
 /** The two elements of a check, from the supply down. */
@@ -262,7 +245,7 @@ export function combinedData(
         const fill = !fills ? undefined : item.role === "damage" ? ("above" as const) : ("below" as const);
         panel.series.push({ id: key, label, group, points, role: item.role, showPoints: true, fill });
       } else if (LEVEL_ROLES.has(item.role) && item.role !== "limit") {
-        const level = levelLine(study, id, item.uid, key, label, points[0]![1], scale);
+        const level = levelLine(study, id, item.uid, key, label, item.symbol, points[0]![1], scale);
         const withstand = item.role === "withstand" && chosen?.group === "protection" && chosen.element === item.uid;
         if (level) panel.levels!.push({ ...level, fill: withstand });
       } else if (item.role !== "selectivity-limit") {
@@ -347,6 +330,7 @@ function levelLine(
   uid: string | null,
   id: string,
   label: string,
+  symbol: string | undefined,
   value: number,
   scale: (vn: number | null) => number,
 ): EuiLevelLine | null {
@@ -356,7 +340,7 @@ function levelLine(
   return {
     id,
     label: label.split(" = ")[0]!,
-    badge: limitSymbol(label),
+    badge: symbol,
     group: uid ?? undefined,
     value,
     from: Math.min(...used.map((level) => level.i_lo * scale(level.vn_kv))),
@@ -404,7 +388,7 @@ function combinedRows(
           label: index ? "L-G" : checkName(check, refs),
           title: `${checkName(check, refs)}${fault ? `, ${fault}` : ""}`,
           detail: [
-            { label: "Result", value: checkVerdict(check) },
+            { label: "Result", value: check.verdict },
             ...(limit === null ? [] : [{ label: "Is", value: amps(limit) }]),
             {
               label: `Faults at ${names[1]}`,

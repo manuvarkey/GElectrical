@@ -33,6 +33,7 @@ test("report settings: cover, notes section, preview and apply", async ({ page }
 
   // Every section is on; an option drawn from the backend
   await expect(preview).toHaveAttribute("srcdoc", /id="schedules"/);
+  await expect(preview).toHaveAttribute("srcdoc", /id="coordination"/);
   await expect(preview).toHaveAttribute("srcdoc", /The rules check was not run for these results\./);
   await dialog.getByRole("button", { name: "Edit Rules check" }).click();
   await dialog.getByRole("checkbox", { name: "List the passed checks" }).uncheck();

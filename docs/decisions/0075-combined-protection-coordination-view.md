@@ -214,7 +214,7 @@ Each stage is its own branch and review.
 | 3 | Engine: intervals, checks, ranges; `protection.study` | No |
 | 4 | `EuiStackedLogPlot` and *Line / Combined*, protection path, follow an edit | No |
 | 5 | L-G selectivity, ADR 0076, and *Ground / Combined* | New results |
-| 6 | Combined graph in the PDF report (C51) | Report content |
+| 6 | Combined graph in the PDF report (C51), [ADR 0078](0078-protection-coordination-in-the-report.md) | Report content |
 
 Stages 1, 3 and 4 do not depend on stage 2. Doing it before them means that the
 new tests are written on the final curves.

@@ -494,6 +494,8 @@ export interface CoordinationItem {
   model: GraphModel;
   /** Shown only on request at first (node markers other than the largest and smallest current). */
   hidden?: boolean;
+  /** Short name of a limit of the let-through graphs (k²S² W1). */
+  symbol?: string;
 }
 
 export interface CoordinationGraph {
@@ -570,6 +572,9 @@ export interface StudyCheck {
   status: StudyStatus;
   /** Selectivity: Total, Partial or Not selective; for earth faults also Not proven. */
   result: string;
+  /** The verdict in words, and why: the rules that do not pass, or the reason. */
+  verdict: string;
+  reasons: string[];
   reason: string;
   rules: { id: string; caption: string; status: StudyStatus; reason: string }[];
   panels: StudyPanel[];
