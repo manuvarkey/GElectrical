@@ -4880,6 +4880,16 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   - All suites: engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and
     MCP 350 passed, 2 skipped; browser tests of the earthing pages 7 passed. The other browser
     tests were not repeated, as no frontend code changed.
+- **Fault duration of a layout from the network analysis** (owner, same day; ADR 0080 D6):
+  - The touch voltage limit of the layout equals *UE permissible* of the analysis for each HV
+    fault with one in `cov_earth_cases` (service test). Owner's test project: fault at G1, W1 5 s and
+    76 V, before 199 V; fault at Q1, T1 0.053 s and 478 V, before 199 V. No value of the network
+    analysis moved.
+  - Published library 2.0.3 against the line sources of the local copy: table in
+    `gelectrical/vendor/earthing/README.md`.
+  - All suites: engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP
+    352 passed, 2 skipped; app Vitest 83 passed; browser tests of the earthing design 3 passed. The other
+    browser tests were not repeated.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
 after the soil coupling.

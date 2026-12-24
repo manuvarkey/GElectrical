@@ -222,6 +222,21 @@ class HvFaultStudy:
                                                     self.earthing.lg_fault_ka.get(fault))
                 for fault in faults}
 
+    def fault_time(self, node):
+        """``(t_f, basis)`` of an earth fault at any node, LV too, for the earthing
+        design (ADR 0080 D6). It is the time that the checks here use for that
+        fault. If two of them use different devices, the longer time counts."""
+        times = []
+        if node in self.hv_earths:
+            check, _ekey = self.hv_earths[node]
+            times.append((check.t_f, check.basis))
+        if node in self.fault_times:
+            times.append(self.fault_times[node])
+        if times:
+            return max(times, key=lambda item: item[0])
+        ekey = self.network.topology.busbar_at(node) or (self._electrodes.get(node) or [None])[0]
+        return self.earthing.fault_duration(ekey, node, self.earthing.lg_fault_ka.get(node))
+
     @property
     def _default_time(self):
         """The ``(t_f, basis)`` used for an HV fault that is not in

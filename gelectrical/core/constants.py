@@ -98,6 +98,7 @@ POWER_MODEL_POWERFLOW = 0
 POWER_MODEL_LINEFAULT = 1
 POWER_MODEL_GROUNDFAULT = 2
 # Low voltage limit (kV): IEC 60364 covers up to 1000 V AC
+NEVER_CLEARED_S = 1e6  # fault duration (s) where the protective devices do not trip
 LV_LIMIT_KV = 1.0
 # Classification of elements
 ADVANCED_ELEMENTS = ('element_asymmetric_load', 'element_ward', 'element_xward',

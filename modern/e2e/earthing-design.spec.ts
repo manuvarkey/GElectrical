@@ -336,6 +336,16 @@ test("takes the earth currents from a fault of the analysis", async ({ page }) =
   const source = page.getByTestId("design-properties").getByTestId("current-source");
   await source.selectOption({ index: 1 });
   await expect(page.getByTestId("earth-currents")).toContainText("Earth fault at");
+  // The limits are for the time of this fault, until the user enters another one
+  const duration = page.getByTestId("fault-duration");
+  await expect(duration).toContainText("Earth fault at");
+  await page.getByRole("combobox", { name: "Fault duration from" }).click();
+  await page.getByRole("option", { name: "Value entered here" }).click();
+  await expect(duration).toContainText("0.5 s");
+  await expect(duration).toContainText("Entered in the layout");
+  await page.getByRole("combobox", { name: "Fault duration from" }).click();
+  await page.getByRole("option", { name: "Fault of the analysis" }).click();
+  await expect(duration).not.toContainText("Entered in the layout");
   await command(page, "design-map-potential").click();
   await expect(page.getByTestId("map-panel")).toContainText("Highest");
 

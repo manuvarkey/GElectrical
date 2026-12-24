@@ -60,10 +60,13 @@
             <template v-if="map.limit !== null"
               >, {{ map.within_limit ? "within" : "above" }} the limit of {{ short(map.limit) }} V</template
             >
-            <template v-else-if="map.kind === 'step'">, no limit</template>
+            <template v-else-if="map.kind !== 'potential'">, no limit</template>
           </span>
         </p>
         <p v-else role="note">No place to check is inside the area of the calculation.</p>
+        <p v-if="map.kind === 'touch' && map.limit === null" class="results__warning" role="note">
+          {{ layout.limits.note }}
+        </p>
         <p v-if="map.everywhere" class="eui-hint" :data-tooltip="EVERYWHERE">
           Touch voltage of {{ networkName }} everywhere
         </p>
@@ -154,10 +157,10 @@ const networkName = computed(() => name(props.design.network));
 const limitText = computed(() => {
   const place = map.value?.at ? `At X ${map.value.at[0].toFixed(1)} m, Y ${map.value.at[1].toFixed(1)} m. ` : "";
   if (map.value?.kind === "potential") return place;
-  const { limit, fault_time } = props.layout.values;
+  const { duration, limits, values } = props.layout;
   return map.value?.limit === null
-    ? `${place}${limit} has no limit for this voltage.`
-    : `${place}Limit of ${limit} for a fault duration of ${fault_time} s.`;
+    ? `${place}${limits.note}`
+    : `${place}Limit of ${values.limit} for this fault duration: ${duration.text}.\n${duration.basis}`;
 });
 
 const about = computed(() => {

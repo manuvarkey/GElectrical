@@ -50,6 +50,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ...core import constants
 from ...core.fields import get_field_dict
 from ...core.ids import is_uid, new_uid
 
@@ -69,6 +70,8 @@ BASIS_DESIGN = 'Earthing design'   # basis of a calculated earth resistance
 
 SOIL_PROJECT = 'Project value'
 SOIL_OWN = 'Own value'
+TIME_FAULT = 'Fault of the analysis'
+TIME_OWN = 'Value entered here'
 CONDUCTOR_STRIP = 'Strip'
 CONDUCTOR_ROUND = 'Round'
 PLATE_VERTICAL = 'Vertical'
@@ -146,6 +149,11 @@ def _length(code, caption, default, tooltip='', minimum=0.001, maximum=1000.0, u
     return Value(code, 'float', caption, unit, default, tooltip, minimum, maximum)
 
 
+def _own_time(values):
+    # The service adds this: only it knows whether a fault is chosen
+    return values.get('own_time', True)
+
+
 def _own_soil(values):
     return values['soil'] == SOIL_OWN
 
@@ -164,7 +172,11 @@ LAYOUT_FIELDS = (
           'the calculation. A short electrode gets smaller ones, about 10 along it.', 0.05, 10.0),
     Value('limit', 'str', 'Limits', '', LIMIT_IS3043, 'Standard of the permissible touch and step voltage.',
           choices=LIMITS),
-    Value('fault_time', 'float', 'Fault duration', 's', 0.5, 'Time until the earth fault is cleared.', 0.02, 100.0),
+    Value('fault_time_from', 'str', 'Fault duration from', '', TIME_FAULT, 'Fault of the analysis: the time in which the '
+          'protection clears the chosen fault. If no fault is chosen, the value entered here is used.',
+          choices=(TIME_FAULT, TIME_OWN)),
+    Value('fault_time', 'float', 'Fault duration', 's', 0.5, 'Time until the earth fault is cleared.', 0.02, 100.0,
+          used=_own_time),
     Value('surface_layer', 'bool', 'Surface layer', '', False, 'Layer of crushed rock or similar on the ground.',
           used=_ieee80),
     Value('surface_rho', 'float', 'Surface layer resistivity', 'Ohm.m', 2500.0, 'Resistivity of the wet surface layer.',
@@ -345,14 +357,35 @@ def check_currents(layout, currents, path='currents'):
 
 
 def check_fault(fault, path='fault'):
-    """``{'node', 'name', 'i_k1_ka'}``: key and name of the node with the
-    earth fault and its fault current, or None"""
+    """``{'node', 'name', 'i_k1_ka', 't_s', 'basis'}``: key and name of the node with the earth fault, its fault current,
+    how long it lasts and which device gives this time; or None. Without a time (files of the first version) ``t_s``
+    is None."""
     if fault is None:
         return None
     if (not isinstance(fault, dict) or not all(isinstance(fault.get(key), str) for key in ('node', 'name'))
             or not _is_current(fault.get('i_k1_ka'))):
         raise LayoutError('Expected a fault', path)
-    return {'node': fault['node'], 'name': fault['name'], 'i_k1_ka': float(fault['i_k1_ka'])}
+    t_s, basis = fault.get('t_s'), fault.get('basis')
+    timed = _is_current(t_s) and t_s > 0 and isinstance(basis, str)
+    return {'node': fault['node'], 'name': fault['name'], 'i_k1_ka': float(fault['i_k1_ka']),
+            't_s': float(t_s) if timed else None, 'basis': basis if timed else ''}
+
+
+def own_fault_time(layout):
+    """True if the fault duration is the value entered in the layout, and not that of the chosen fault"""
+    fault = layout['fault']
+    return layout['values']['fault_time_from'] == TIME_OWN or fault is None or fault['t_s'] is None
+
+
+def fault_time(layout):
+    """``(t_s, basis)``: the fault duration (s) that the limits of the layout are for, and where it comes from"""
+    if own_fault_time(layout):
+        return layout['values']['fault_time'], 'Entered in the layout'
+    return layout['fault']['t_s'], layout['fault']['basis']
+
+
+def time_text(t_s):
+    return 'not cleared' if t_s >= constants.NEVER_CLEARED_S else '%.3g s' % t_s
 
 
 def phasors(currents):

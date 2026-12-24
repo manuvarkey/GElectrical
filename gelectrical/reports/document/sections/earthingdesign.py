@@ -38,22 +38,27 @@ METHOD_NOTE = ('The resistances are calculated for uniform soil, with each earth
 TRANSFER_NOTE = ('The transfer resistance is the voltage that 1 A in one earth network causes in the other one through '
                  'the soil. The network analysis uses it too.')
 IS3043_NOTE = ('The touch voltage is that without a person, which is higher than the voltage across the body, so the '
-               'comparison with the limit is on the safe side. %s has no limit for the step voltage.')
+               'comparison with the limit is on the safe side.')
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
               'again.')
-OLD_FAULT_NOTE = ('Attention: these earth currents are from an earlier network analysis. The present one has no earth '
-                  'fault with these currents. Choose the fault again on the Design tab to use its present currents.')
+OLD_FAULT_NOTE = ('Attention: these earth currents and the fault duration are from an earlier network analysis. The '
+                  'present one has no earth fault with these values. Choose the fault again on the Design tab to use '
+                  'its present values.')
 PROFILE_SIZE = (532, 230)   # pixels of 0.9 pt: the width of the text on an A4 page
 
 
-def _in_analysis(earthing, currents):
-    """False if the analysis has worked out earth faults, but none of them with these currents (phasors
-    ``{uid: [real, imaginary]}`` stored in the layout with six decimals)"""
-    faults = earthing.network_currents
-    return not faults or any(all(abs(complex(*value) - fault.get(uid, 0)) <= 1e-5 for uid, value in currents.items())
-                             for fault in faults.values())
+def _in_analysis(analysis, layout):
+    """False if the analysis has worked out earth faults, but none of them with the currents of the layout (phasors
+    ``{uid: [real, imaginary]}`` stored with six decimals) and the fault duration it uses"""
+    faults = analysis.earthing.network_currents if analysis is not None else {}
+
+    def same(node, currents):
+        return (all(abs(complex(*value) - currents.get(uid, 0)) <= 1e-5 for uid, value in layout['currents'].items())
+                and (layout['values']['fault_time_from'] == layouts.TIME_OWN
+                     or layout['fault']['t_s'] == analysis.hv_faults.fault_time(node)[0]))
+    return not faults or any(same(node, currents) for node, currents in faults.items())
 
 
 def _cm(value):
@@ -121,10 +126,12 @@ class EarthingDesignSection(SectionKind):
 
         # Step 1: design data
         limits = solver.limits(project, layout)
+        t_s, basis = layouts.fault_time(layout)
         rows = [Row('Soil resistivity (uniform)', Cell(layouts.soil_resistivity(project, layout), 'Ohm.m')),
                 Row('Limits of the touch and step voltage', Cell(values['limit'])),
-                Row('Fault duration', Cell(values['fault_time'], 's')),
-                Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0))]
+                Row('Fault duration', Cell(layouts.time_text(t_s))), Row('Fault duration from', Cell(basis))]
+        if limits['touch'] is not None:
+            rows.append(Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0)))
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
@@ -170,7 +177,7 @@ class EarthingDesignSection(SectionKind):
         if layout['fault'] and has_currents:
             blocks.append(Text(('Earth currents: line-to-earth fault at %s, %.3g kA.'
                                 % (layout['fault']['name'], layout['fault']['i_k1_ka']),), 'note'))
-            if not _in_analysis(context.earthing, layout['currents']):
+            if not _in_analysis(context.analysis, layout):
                 blocks.append(Text((OLD_FAULT_NOTE,), 'note'))
         if any(value < 0 for value in currents.values()):
             blocks.append(Text(('A negative earth current flows from the soil back into the earth network.',), 'note'))
@@ -219,8 +226,10 @@ class EarthingDesignSection(SectionKind):
         else:
             notes.append('The touch voltage is checked within %g m of the outlines that are connected to an earth network, '
                          'and in the areas to check.' % solver.TOUCH_REACH)
-        if limits['step'] is None:
-            notes.append(IS3043_NOTE % layout['values']['limit'])
+        if layout['values']['limit'] == layouts.LIMIT_IS3043:
+            notes.append(IS3043_NOTE)
+        if limits['note']:
+            notes.append(limits['note'])
         blocks.append(Text(tuple(notes), 'note'))
 
         # Step 3: voltages along a line through the place of the highest touch voltage

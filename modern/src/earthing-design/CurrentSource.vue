@@ -15,15 +15,24 @@
       <!-- The fault that was chosen, also when the present results do not have it -->
       <option v-if="layout.fault && !listed" :value="layout.fault.node">Fault at {{ layout.fault.name }}</option>
       <option v-for="item in design.faults?.faults ?? []" :key="item.node" :value="item.node">
-        Fault at {{ item.name }} ({{ short(highest(item)) }} {{ item.voltages ? "V" : "A" }})
+        Fault at {{ item.name }} ({{ short(highest(item)) }} {{ item.voltages ? "V" : "A" }}, {{ item.duration }})
       </option>
     </select>
     <p v-if="layout.fault && layout.fault.current !== true" class="source__note" role="note">
       {{
         layout.fault.current === null
           ? "From an earlier analysis. Run the analysis to check these currents."
-          : "The present analysis has other currents for this fault. Choose the fault again to use them."
+          : "The present analysis has other currents or another duration for this fault."
       }}
+      <button
+        v-if="layout.fault.current === false && listed"
+        type="button"
+        class="source__link"
+        :disabled="!design.editable"
+        @click="design.setCurrentSource(layout.fault.node)"
+      >
+        Use them
+      </button>
     </p>
   </div>
 </template>
@@ -56,5 +65,14 @@ function highest(fault: EarthFault): number {
 .source__note {
   margin: var(--eui-space-1) 0 0;
   color: var(--eui-warning);
+}
+.source__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--eui-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

@@ -39,6 +39,10 @@
     <p v-if="layout.fault" class="eui-hint">
       Earth fault at {{ layout.fault.name }}, {{ short(layout.fault.i_k1_ka) }} kA
     </p>
+    <p class="eui-hint" data-testid="fault-duration">
+      Fault duration for the limits: {{ layout.duration.text }}
+      <template v-if="layout.fault"><br />{{ layout.duration.basis }}</template>
+    </p>
   </div>
 </template>
 

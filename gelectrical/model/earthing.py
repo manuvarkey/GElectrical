@@ -55,7 +55,6 @@ log = logging.getLogger(__name__)
 PROTECTIVE_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
 FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
-NEVER_CLEARED_S = 1e6  # fault duration (s) where the devices do not trip
 
 # Upper U0 limit of each Table 41.1 row (U0 = Un/sqrt(3)).
 # - 120 V and 400 V get 1 % extra: U0 of the IEC 60038 voltages 120/208 V
@@ -373,7 +372,7 @@ class EarthingModel:
             if duty.outcome == CLEARED:
                 return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
             reason = 'no tripping curve for' if duty.outcome == NO_CURVE else 'below the curve of'
-            t_f = NEVER_CLEARED_S if duty.t_s is None else duty.t_s
+            t_f = constants.NEVER_CLEARED_S if duty.t_s is None else duty.t_s
             return t_f, '%s: %s %s, not cleared' % (fault, reason, duty.ref)
 
         # Step 3: no device drawn: the utility's clearing time, the longest

@@ -130,11 +130,13 @@ export interface LayoutDetail {
   /** Earth current into the soil by network (A), negative back out of it. */
   currents: Record<string, number>;
   /** Fault of the analysis that the currents are from; null if they are typed. `current`: the present results still
-   *  have the same currents (null: there are no present results). */
+   *  have the same currents and duration (null: there are no present results). */
   fault: { node: string; name: string; i_k1_ka: number; current: boolean | null } | null;
+  /** Fault duration that the limits are for, and where it comes from. */
+  duration: { text: string; basis: string };
   extent: [x0: number, y0: number, x1: number, y1: number] | null;
   result: LayoutResult | null;
-  limits: { touch: number; step: number | null };
+  limits: { touch: number | null; step: number | null; note: string };
   /** What the user should look at, with the uids of the items. */
   warnings: { text: string; uids: string[] }[];
 }
@@ -145,6 +147,9 @@ export interface EarthFault {
   name: string;
   u_kv: number | null;
   i_k1_ka: number;
+  /** How long the fault lasts, and which device gives this time. */
+  duration: string;
+  basis: string;
   currents: Record<string, number>;
   voltages: Record<string, number> | null;
 }

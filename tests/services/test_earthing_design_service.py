@@ -9,7 +9,9 @@ import numpy as np
 import pytest
 
 from conftest import RADIAL, ROOT, SAMPLE, wait_job
+from gelectrical.core import constants
 from gelectrical.core.standards import permissible_touch_voltage
+from gelectrical.design.earthing import layout as layouts
 from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
 
@@ -294,6 +296,69 @@ def test_soil_coupling_and_the_analysis_results(runtime, site):
     assert runtime.call('earthnetworks.couplings')
 
 
+def test_fault_duration_of_the_analysis_and_an_own_value(runtime):
+    runtime.call('project.open', {'path': os.path.join(ROOT, 'tests', 'projects', 'cov_earth_cases.gepro')})
+    uid = _value(runtime, 'earthing_design.add_layout', name='Site')
+    for network, item in _networks(runtime).items():
+        if item['r_earth']:
+            runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
+
+    def fields():
+        return {item['code'] for item in _layout(runtime, uid)['field_schema'] if item.get('enabled', True)}
+
+    # Without a fault the entered value counts
+    layout = _layout(runtime, uid)
+    assert layout['duration']['text'] == '0.5 s' and 'fault_time' in fields()
+    assert layout['limits']['touch'] == pytest.approx(permissible_touch_voltage(.5))
+
+    assert wait_job(runtime, runtime.call('analysis.start', {})['job'])['status'] == 'finished'
+    nodes = {node['key']: {row['caption']: row['value'] for row in node['results']}
+             for node in runtime.call('analysis.results')['nodes']}
+    compared = 0
+    for fault in runtime.call('earthing_design.faults', {'layout': uid})['faults']:
+        rows = nodes[fault['node']]
+        if not rows.get('UE permissible'):
+            continue
+        # The limit is the one that the network analysis has for UE of the same fault
+        runtime.call('earthing_design.use_fault', {'layout': uid, 'node': fault['node']})
+        layout = _layout(runtime, uid)
+        assert layout['limits']['touch'] == pytest.approx(rows['UE permissible'])
+        assert layout['duration'] == {'text': fault['duration'], 'basis': rows['tF basis (UE permissible)']}
+        assert layout['fault']['current'] and 'fault_time' not in fields()
+        compared += 1
+    assert compared >= 3
+
+    # An own value overrides it, and the fault stays
+    runtime.call('earthing_design.set_layout', {'layout': uid, 'values': {'fault_time_from': 'Value entered here'}})
+    runtime.call('earthing_design.set_layout', {'layout': uid, 'values': {'fault_time': .2}})
+    layout = _layout(runtime, uid)
+    assert layout['duration']['text'] == '0.2 s' and layout['fault'] and 'fault_time' in fields()
+    assert layout['limits']['touch'] == pytest.approx(permissible_touch_voltage(.2))
+
+
+def test_limits_for_long_and_short_faults(runtime, site):
+    def limits(standard, t_s):
+        runtime.call('earthing_design.set_layout', {'layout': site['uid'],
+                                                    'values': {'limit': standard, 'fault_time': t_s}})
+        return _layout(runtime, site['uid'])['limits']
+    # IEEE 80 is for faults of up to 3 s
+    assert limits('IEEE 80, 70 kg', 3.0)['touch'] > 50
+    long = limits('IEEE 80, 70 kg', 5.0)
+    assert long['touch'] is None and long['step'] is None and 'up to 3 s' in long['note']
+    assert limits('IEEE 80, 70 kg', .02) == limits('IEEE 80, 70 kg', .03)
+    # IS 3043 has a value for any duration
+    assert limits('IS 3043 / IEC 61936-1', 100.0)['touch'] == 75
+    # A fault that is never cleared
+    fault = {'node': 'N[1]', 'name': 'B1', 'i_k1_ka': 1.5, 't_s': constants.NEVER_CLEARED_S, 'basis': 'Q1, not cleared'}
+    layout = dict(layouts.new_layout('Site'), fault=layouts.check_fault(fault))
+    assert layouts.fault_time(layout) == (constants.NEVER_CLEARED_S, 'Q1, not cleared')
+    assert layouts.time_text(constants.NEVER_CLEARED_S) == 'not cleared'
+    # A fault of an older file has no duration
+    del fault['t_s']
+    layout['fault'] = layouts.check_fault(fault)
+    assert layouts.fault_time(layout)[0] == .5
+
+
 def test_saved_and_opened(runtime, site, tmp_path):
     _solve(runtime, site)
     path = str(tmp_path/'site.gepro')
@@ -430,8 +495,11 @@ def test_currents_of_a_fault_of_the_analysis(runtime):
     listed = runtime.call('earthing_design.faults', {'layout': uid})
     assert not listed['stale'] and listed['faults']
     fault = listed['faults'][0]
-    highest = [max(row['voltages'].values()) for row in listed['faults']]
-    assert highest == sorted(highest, reverse=True) and highest[0] > 0
+    # The worst first: against the touch voltage that is permissible for the time each fault lasts
+    times = {row['node']: row['t_s'] for row in runtime.sessions[next(iter(runtime.sessions))].analysis.network_faults}
+    margins = [max(row['voltages'].values())/permissible_touch_voltage(times[row['node']])
+               for row in listed['faults']]
+    assert margins == sorted(margins, reverse=True) and margins[0] > 0
     assert fault['name'] and not fault['name'].startswith('N[')
 
     runtime.call('earthing_design.use_fault', {'layout': uid, 'node': fault['node']})
@@ -468,7 +536,6 @@ def test_currents_of_a_fault_are_stored(runtime, site, tmp_path):
     data = json.loads(json.dumps(project.designs['earthing']['data']))
     data['layouts'][0]['currents'] = {site['a']: [3, -4]}
     data['layouts'][0]['fault'] = {'node': 'N[1]', 'name': 'B1', 'i_k1_ka': 1.5}
-    from gelectrical.design.earthing import layout as layouts
     loaded = layouts.load(1, data, project)['layouts'][0]
     assert loaded['currents'] == {site['a']: [3.0, -4.0]} and loaded['fault']['name'] == 'B1'
     assert layouts.shown_currents(loaded['currents']) == {site['a']: 5}

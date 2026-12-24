@@ -41,7 +41,7 @@ from ...core import standards
 from ...vendor import earthing as library
 from . import contours, geometry
 from .layout import (ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, element_size,
-                     geometry_hash, phasors, signed, soil_resistivity)
+                     fault_time, geometry_hash, phasors, signed, soil_resistivity)
 
 LIBRARY_VERSION = '2.0.3+gelectrical.1'
 
@@ -52,6 +52,8 @@ STEP = 1.0              # m
 # Difference between the element size and twice that size above which the
 # user is told to use smaller elements
 CHECK_LIMIT = 0.03
+# Fault durations (s) that the body current formula of IEEE 80 is for
+IEEE80_SHORTEST_S, IEEE80_LONGEST_S = 0.03, 3.0
 
 MAPS = {'potential': 'Surface potential', 'touch': 'Touch voltage', 'step': 'Step voltage'}
 
@@ -193,29 +195,39 @@ def remembered(geometry):
 
 # Limits --------------------------------------------------------------------
 
-def limits(project, layout):
-    """``{'touch': V, 'step': V or None}``: permissible voltages.
+def limits(project, layout, t_s=None):
+    """``{'touch': V or None, 'step': V or None, 'note': text}``: permissible voltages for the fault duration of the
+    layout, or for ``t_s``. ``note`` says why a limit is missing.
 
     * IS 3043 / IEC 61936-1: UTp is the voltage across the body. The maps give
       the voltage without a person, which is higher, so the comparison is on
       the safe side. The standard gives no limit for the step voltage.
-    * IEEE 80 includes the resistance of the feet on the surface layer.
+    * IEEE 80 includes the resistance of the feet on the surface layer. Its body current formula is from tests of 0.03 s to 3 s:
+      a shorter fault gets the limit for 0.03 s, a longer one none.
     * ENA TS 41-24 includes the resistance of the shoes.
     """
     values = layout['values']
-    limit, t = values['limit'], values['fault_time']
+    limit, t = values['limit'], fault_time(layout)[0] if t_s is None else t_s
     if limit == LIMIT_IS3043:
-        return {'touch': standards.permissible_touch_voltage(t), 'step': None}
+        return {'touch': standards.permissible_touch_voltage(t), 'step': None,
+                'note': '%s has no limit for the step voltage.' % limit}
     if limit == LIMIT_TS4124:
+        t = max(t, 0.1)     # the shortest time of the tables
         step = library.step_limit_ts4124(t, 'shoes_soil')
-        return {'touch': float(library.touch_limit_ts4124(t, 'shoes_soil')),
-                'step': float(step) if math.isfinite(step) else None}
+        given = math.isfinite(step)
+        return {'touch': float(library.touch_limit_ts4124(t, 'shoes_soil')), 'step': float(step) if given else None,
+                'note': '' if given else '%s has no limit for the step voltage at this fault duration.' % limit}
+    if t > IEEE80_LONGEST_S:
+        return {'touch': None, 'step': None,
+                'note': 'IEEE 80 has limits for faults of up to %g s only. Choose another standard, or a protection that '
+                        'clears this fault faster.' % IEEE80_LONGEST_S}
+    t = max(t, IEEE80_SHORTEST_S)
     rho = soil_resistivity(project, layout)
     # Without a surface layer the feet stand on the soil itself
     surface = (values['surface_rho'], values['surface_thickness']) if values['surface_layer'] else (rho, 0.1)
     touch, step = ((library.e_touch_50, library.e_step_50) if limit == LIMIT_IEEE80_50
                    else (library.e_touch_70, library.e_step_70))
-    return {'touch': float(touch(rho, *surface, t)), 'step': float(step(rho, *surface, t))}
+    return {'touch': float(touch(rho, *surface, t)), 'step': float(step(rho, *surface, t)), 'note': ''}
 
 
 # Voltages on the ground surface --------------------------------------------

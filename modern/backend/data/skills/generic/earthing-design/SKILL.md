@@ -39,6 +39,12 @@ fences and areas to check.
 - Current into the soil is positive, current back into the earth network negative.
 - All currents of a layout must be from the **same fault**. Do not combine the
   highest values of different faults.
+- `use_fault` takes the currents and the duration of the fault (`duration` of the
+  layout: the time in which the protection clears it, and which device). The
+  limits are for this time. For another time set `fault_time_from` to `Value
+  entered here` and `fault_time` in s, and tell the user. Without a fault,
+  `fault_time` is used. A limit of null has its reason in `limits.note`.
+- The faults are listed with the worst first, for its voltage and duration.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is
   calculated, so `edit_earth_networks` cannot change it.

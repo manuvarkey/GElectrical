@@ -101,6 +101,20 @@ and 70 kg with a surface layer, and ENA TS 41-24. UTp is a voltage across the
 body while the map is the voltage without a person, so that comparison is on
 the safe side.
 
+**Fault duration** (owner, 2026-12-24): a layout with a chosen fault uses the time in which the
+protection clears that fault, the same time as the checks E-14, E-15 and E-22 use
+(`HvFaultStudy.fault_time`). If two of them use different devices for a fault, the longer time counts.
+*Fault duration from: Value entered here* overrides it. Without a chosen fault the entered
+value is used, 0.5 s by default. Before, the entered value was always used: 199 V in place of
+76 V for a fault of 5 s in the owner's test project.
+
+- The time is stored with the fault, as the currents are. If the present analysis has another
+  one, the layout and the report say so.
+- The list of faults has the worst first: UE against the permissible touch voltage for the time
+  of each fault, not the highest voltage.
+- IEEE 80 has no limit for more than 3 s, because its body current formula is from tests of
+  0.03 s to 3 s. A longer fault gets no limit, and the interface and the report say why.
+
 ### D7. Workbench
 
 The *Design* ribbon tab opens the workbench of the design module. The other

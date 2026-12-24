@@ -462,7 +462,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     const item = layout.value;
     if (!active.value || !mapKind.value || !item?.result?.current) return null;
     if (!Object.values(item.currents).some((value) => value)) return null;
-    const { limit, fault_time, surface_layer, surface_rho, surface_thickness, map_margin, map_steps } = item.values;
+    const { map_margin, map_steps } = item.values;
     return JSON.stringify([
       item.uid,
       mapKind.value,
@@ -471,7 +471,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       item.electrodes.map((e) => [e.network, e.shape]),
       item.outlines.map((o) => [o.kind, o.network, o.points]),
       mapKind.value === "touch" ? network.value : null,
-      [item.rho, item.values.element_size, limit, fault_time, surface_layer, surface_rho, surface_thickness],
+      [item.rho, item.values.element_size, item.values.limit, item.limits, item.duration],
       [map_margin, map_steps],
     ]);
   });

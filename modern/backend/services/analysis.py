@@ -97,8 +97,9 @@ def _key_to_uid(snapshot):
 
 def _network_faults(project, identities):
     """Current of every earth network into the soil for a line-to-earth fault at each node, for the earthing design
-    (ADR 0080): ``[{node, name, u_kv, i_k1_ka, currents: {uid: [real, imaginary] in A}}]``. The name of a node is that
-    of its busbars, otherwise of the elements on it"""
+    (ADR 0080): ``[{node, name, u_kv, i_k1_ka, t_s, basis, currents: {uid: [real, imaginary] in A}}]``. The name of a
+    node is that of its busbars, otherwise of the elements on it. ``t_s`` is how long the fault lasts, as in the checks
+    of the HV earth faults, and ``basis`` which device gives this time"""
     elements = {element.uid: element for model in project.drawing_models for element in model.elements
                 if element.code not in constants.DISPLAY_ELEMENT_CODES}
 
@@ -112,11 +113,16 @@ def _network_faults(project, identities):
         chosen = sorted(refs.get(True) or refs.get(False) or ['Unnamed node'])
         return ', '.join(chosen[:3]) + (', ...' if len(chosen) > 3 else '')
 
-    earthing = project.analysis.earthing
-    return [{'node': identities[gnode]['key'], 'name': name(identities[gnode]), 'u_kv': earthing.node_voltage(gnode),
-             'i_k1_ka': float(earthing.lg_fault_ka[gnode]),
-             'currents': {uid: [round(i.real, 6), round(i.imag, 6)] for uid, i in currents.items()}}
-            for gnode, currents in earthing.network_currents.items() if gnode in identities]
+    earthing, study = project.analysis.earthing, project.analysis.hv_faults
+    results = []
+    for gnode, currents in earthing.network_currents.items():
+        if gnode in identities:
+            t_s, basis = study.fault_time(gnode)
+            results.append({
+                'node': identities[gnode]['key'], 'name': name(identities[gnode]), 'u_kv': earthing.node_voltage(gnode),
+                'i_k1_ka': float(earthing.lg_fault_ka[gnode]), 't_s': float(t_s), 'basis': basis,
+                'currents': {uid: [round(i.real, 6), round(i.imag, 6)] for uid, i in currents.items()}})
+    return results
 
 
 def _collect(state, project, key_to_uid):

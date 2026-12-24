@@ -92,15 +92,17 @@ def _fault_currents(layout, fault):
 
 
 def _fault_state(session, layout):
-    """The fault that the currents are from. ``current``: the present analysis results still give the same currents;
-    None if there are no present results"""
+    """The fault that the currents are from. ``current``: the present analysis results still give the same currents, and
+    the same duration where the layout uses it; None if there are no present results"""
     if layout['fault'] is None:
         return None
     state = session.analysis
     current = None
     if state is not None and state.result is not None and state.result.completed and state.revision == session.revision:
         fault = _faults(session, layout).get(layout['fault']['node'])
-        current = fault is not None and _fault_currents(layout, fault) == layout['currents']
+        current = (fault is not None and _fault_currents(layout, fault) == layout['currents']
+                   and (layout['values']['fault_time_from'] == layouts.TIME_OWN
+                        or fault['t_s'] == layout['fault']['t_s']))
     return dict(layout['fault'], current=current)
 
 
@@ -139,12 +141,15 @@ def _describe(session, project, layout):
                       electrode_results=solver.electrode_results(layout, names) if current else {})
     with _checked():
         limits = solver.limits(project, layout)
+    t_s, basis = layouts.fault_time(layout)
+    values = dict(layout['values'], own_time=layouts.own_fault_time(layout))
     return {'uid': layout['uid'], 'name': layout['values']['name'], 'values': layout['values'],
-            'field_schema': dto.fields_schema(layouts.fields_of(layouts.LAYOUT_FIELDS, layout['values'])),
+            'field_schema': dto.fields_schema(layouts.fields_of(layouts.LAYOUT_FIELDS, values)),
             'rho': layouts.soil_resistivity(project, layout), 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
-            'extent': geometry.extent(layout), 'result': result, 'limits': limits, 'warnings': _warnings(layout)}
+            'extent': geometry.extent(layout), 'result': result, 'limits': limits,
+            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout)}
 
 
 @query('earthing_design.types')
@@ -185,17 +190,23 @@ def get_layout(ctx, layout):
 @query('earthing_design.faults')
 def faults(ctx, layout):
     """Earth faults of the last analysis with the currents that the earth networks of the layout lead into the soil,
-    the highest earth potential rise first. ``voltages`` are worked out with the resistances of the layout, so they
-    include the effect of the networks on each other (None before the calculation)"""
+    the worst first: the highest earth potential rise against the permissible touch voltage for the time the fault lasts
+    (``duration``, ``basis``). ``voltages`` are worked out with the resistances of the layout, so they include the effect
+    of the networks on each other (None before the calculation)"""
     item = _layout(ctx.project, layout)
-    rows = []
+    own = item['values']['fault_time'] if item['values']['fault_time_from'] == layouts.TIME_OWN else None
+    rows, margins = [], {}
     for fault in _faults(ctx.session, item).values():
         currents = _fault_currents(item, fault)
         voltages = solver.network_voltages(item, currents) if item['solution'] else None
         rows.append({'node': fault['node'], 'name': fault['name'], 'u_kv': fault['u_kv'], 'i_k1_ka': fault['i_k1_ka'],
+                     'duration': layouts.time_text(fault['t_s']), 'basis': fault['basis'],
                      'currents': layouts.shown_currents(currents), 'voltages': voltages})
-    rows.sort(key=lambda row: (-max((abs(v) for v in (row['voltages'] or row['currents']).values()), default=0.0),
-                              row['name']))
+        # Without a limit (IEEE 80, a long fault) the highest voltage decides, before all faults with one
+        limit = solver.limits(ctx.project, item, own or fault['t_s'])['touch']
+        highest = max((abs(v) for v in (voltages or rows[-1]['currents']).values()), default=0.0)
+        margins[fault['node']] = (limit is not None or not highest, -highest/(limit or 1), fault['name'])
+    rows.sort(key=lambda row: margins[row['node']])
     state = ctx.session.analysis
     return json_safe({'faults': rows, 'stale': bool(rows) and state.revision != ctx.session.revision})
 
@@ -277,7 +288,7 @@ def set_layout(ctx, layout, values=None, currents=None):
 
 @command('earthing_design.use_fault')
 def use_fault(ctx, layout, node):
-    """Take the earth currents of the layout from a fault of the last analysis (``node`` from earthing_design.faults).
+    """Take the earth currents and the duration of a fault of the last analysis (``node`` from earthing_design.faults).
     They stay as they are until this is called again"""
     with _edit(ctx, layout, 'Earth currents of a fault') as item:
         fault = _faults(ctx.session, item).get(node)
