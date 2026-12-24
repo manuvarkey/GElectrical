@@ -1,7 +1,7 @@
 # 0075. Rule L-04 is not checked beyond the end of the damage curve without let-through data
 
-- Status: Proposed (2026-12-24); waits for owner approval of the values below.
-  Tried out and measured, not in the code
+- Status: Accepted (owner, 2026-12-24); built 2026-12-24. `tests/baseline/` is not
+  updated yet: it waits for the owner's report work, with ADR 0072
 - Date: 2026-12-24
 - Related: backlog C94; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0065](0065-network-lookup-and-calculation-structure.md) D3,
@@ -23,7 +23,7 @@ Example: a 2.5 mm² cable withstands 127,449 A²s, and its damage curve ends at
 carries 6,250,000 A²s in 0.01 s. A current-limiting MCB may well protect the
 cable, but nothing in the project shows it.
 
-## Decision (proposed)
+## Decision
 
 L-04 is **Not checked** when all of these hold:
 
@@ -33,6 +33,11 @@ L-04 is **Not checked** when all of these hold:
    the phase conductors withstand: Ik² × 0.01 s > k²S² (Icw² × 1 s for bus
    trunking).
 3. There is no let-through energy to use for the line.
+
+The largest fault is the calculated one of the analysis at the source end of the
+line, the larger of the three-phase and L-G fault, as in the curve comparison of
+the rule. Neither the breaking capacity of the device nor the end of its trip
+curve is used in its place.
 
 The message names what is missing:
 
@@ -102,7 +107,7 @@ needs an update (`rules.json`).
 
 ## Verification
 
-Trial on 2026-12-24, on the code of ADR 0073 stage 3:
+Run on 2026-12-24, on the code of ADR 0073 stage 3:
 
 - `tests/engine`: 1201 passed, 24 xfailed, with new tests for the limit at
   3.57 kA, a line that still fails, and a line with data.

@@ -4452,3 +4452,19 @@ updated (see the entry above).
 Not run: `npm run check`, Storybook and e2e (no frontend code changed), `cargo
 check`, sidecar, Windows. No project has a pair with let-through data (C92), so
 the energy and peak methods are tested on built networks only.
+
+## 2026-12-24 — Rule L-04 beyond the end of the damage curve (ADR 0075, backlog C94)
+
+On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated.
+
+- 19 L-04 verdicts in `cov_earth_cases`, `cov_earth_faults`, `cov_earth_topology` and
+  `cov_earthing` go from *Passed* to *Not checked* (table in the ADR). No calculated
+  value moves; no other rule changes.
+- `tests/engine`: 1201 passed, 24 xfailed.
+- `tests/services`: 321 passed, 2 skipped, **4 failed as expected**
+  (`test_analysis_baseline.py`, the four projects above).
+- `tests/test_baseline*.py`: 69 passed, **6 failed as expected**: the same four, and
+  `cov_advanced` and `cov_radial_lv` (ADR 0072).
+
+Not run: frontend checks and e2e (no frontend code changed), `cargo check`, sidecar,
+Windows.

@@ -86,7 +86,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0072](0072-generic-gg-fuse-curves-by-monotone-interpolation.md) | Generic gG fuse curves through the IEC 60269-1 gates by PCHIP (log I from log t) in place of straight lines | Built (2026-12-23); baseline update to be approved |
 | [0073](0073-combined-protection-coordination-view.md) | Combined coordination view: time, I²t and peak on one current axis for a whole supply path, strips with the engine's verdicts, fault ranges, staged plan | Accepted (2026-12-23), stages 1 to 3 built |
 | [0074](0074-selectivity-for-earth-faults.md) | Selectivity for earth faults with ground releases, shown as results before it becomes a rule | Accepted (2026-12-23), not built |
-| [0075](0075-line-rule-beyond-the-damage-curve.md) | Rule L-04 is not checked beyond the end of the damage curve without let-through data | Proposed (2026-12-24) |
+| [0075](0075-line-rule-beyond-the-damage-curve.md) | Rule L-04 is not checked beyond the end of the damage curve without let-through data | Accepted (2026-12-24), built |
 
 ## Template
 

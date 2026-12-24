@@ -188,10 +188,11 @@ new tests are written on the final curves.
 - `Selectivity.result` has one *Is* per device. The intervals show more, for
   example an overlap that ends again at a higher current. The verdict and Is
   stay those of `selectivity_limit`.
-- A strip can show more than the verdict: L-04 passes a line at currents beyond
-  the end of its damage curve, where the strip says *Not proven* (C94), and Is
+- A strip can show more than the verdict: Is
   of a pair that is *Not selective* can lie above the start of a narrow overlap
-  (C95). Both are open points of the engine, not of the view.
+  (C95), an open point of the engine, not of the view. Rule L-04 passed a line
+  beyond the end of its damage curve; since [ADR 0075](0075-line-rule-beyond-the-damage-curve.md)
+  it is *Not checked* there, where the strip says *Not proven*.
 - Until ADR 0074 is built, the line checks do not see an upstream ground release.
   The view says that they cover line protection only.
 

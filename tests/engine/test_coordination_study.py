@@ -202,6 +202,26 @@ def test_beyond_the_damage_curve_nothing_is_proven():
     assert [(p['status'], p['method']) for p in strip['intervals']] == [
         ('protected', 'Curves'), ('not_proven', 'Beyond the damage curve')]
     assert strip['intervals'][1]['i_lo'] == pytest.approx(end, rel=1e-3)
+    # Rule L-04 does not pass there either (ADR 0075)
+    check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
+    assert (check['status'], check['reason']) == (
+        ruleinfo.NOT_CHECKED, 'let-through energy (I²t) of Q2 for the largest fault')
+
+
+def test_line_rule_passes_up_to_the_end_of_the_damage_curve():
+    # 2.5 mm2: the damage curve ends at 3.57 kA. Below it the curves decide.
+    def status(ik_ka, **kwargs):
+        net, k, nodes = _radial_mcbs(**kwargs)
+        for values in nodes.values():
+            values.update({code: {'value': ik_ka} for code in ('ikss_ka_3ph_max', 'ikss_ka_1ph_max')})
+        return _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]['status']
+
+    assert status(3.5, w2_xsec=2.5) == ruleinfo.PASSED
+    assert status(3.6, w2_xsec=2.5) == ruleinfo.NOT_CHECKED
+    # A line that fails by its curves still fails, and data decides again
+    assert status(6, w2_xsec=1.5) == ruleinfo.FAILED
+    data = block(charts=[{'in_a': [16], 'un_kv': None, 'i2t': [[0.1, 1e3], [10, 1e5]], 'ipk': []}])
+    assert status(6, down_block=data, w2_xsec=2.5) == ruleinfo.PASSED
 
 
 def test_edited_curves_leave_the_analysis_alone():
