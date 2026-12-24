@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -286,10 +287,10 @@ Rules check
 | 8
 | 21
 | Not checked
-| 0
-| 0
+| 1
+| 9
 | Passed
-| 23
+| 22
 | 53
 Rules check
 Overview
@@ -303,10 +304,10 @@ Overview
 | 8
 | 21
 | Not checked
-| 0
-| 0
+| 1
+| 9
 | Passed
-| 23
+| 22
 | 53
 Failed
 These checks are not met.
@@ -440,6 +441,58 @@ These checks are not met. Please review them.
 | Earthed neutral not connected to an earth electrode: choose its neutral earth
 |
 | G23
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q1 for the largest fault
+| W1
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q2 for the largest fault
+| W2
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q4 for the largest fault
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W4
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q10 for the largest fault
+| W5
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q12 for the largest fault
+| W6
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q15 for the largest fault
+| W8
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q16 for the largest fault
+| W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q17 for the largest fault
+| W10
 Passed
 | Rule
 | Check
@@ -456,10 +509,6 @@ Passed
 | L-03
 | Line loss % < 3 %
 |
-| W1, W2, W3, W4, W5, W6, W8, W9, W10
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
 | W1, W2, W3, W4, W5, W6, W8, W9, W10
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
@@ -5294,7 +5343,7 @@ Lines
 | 1.30
 | 0.01
 | 5.00
-| Passed
+| L-04
 | W3
 | 8 → 33
 | 1

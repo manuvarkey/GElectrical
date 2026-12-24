@@ -4555,3 +4555,32 @@ On `claude/wizardly-franklin-phk4xt`. `tests/baseline/` is not updated.
 
 Not run: frontend checks and e2e (no frontend code changed), `cargo check`, sidecar,
 Windows.
+
+## 2026-12-24 — Merge of master and baseline update (ADR 0074, ADR 0077)
+
+On `claude/wizardly-franklin-phk4xt`, after the merge of master (`af8d393`). Master
+took ADR 0072, 0073 and backlog C88 for the report work, so the ADRs of this branch
+are now 0074 to 0077 and its backlog items C89 to C96. The commit messages before
+the merge have the old numbers (ADR 0072 to 0075, C88 to C95).
+
+Baseline, approved by the owner:
+
+- `rules.json` and `report.txt` of `cov_earth_cases`, `cov_earth_faults`,
+  `cov_earth_topology`, `cov_earthing`: only L-04 changes, 19 lines from Passed to
+  Not checked.
+- `curves.json`, `model.json`, `d8.json` of `cov_advanced`, `cov_radial_lv`: the curve
+  of one generic gG fuse each.
+- Only the differences between a capture of master and one of this branch, both made
+  in the same container, were taken over. `results.json` is not touched.
+
+Checks:
+
+- `tests/engine`: 1210 passed, 24 xfailed. `tests/services`: 325 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, **3 failed**: `cov_advanced`,
+  `cov_earth_topology`, `cov_earthing`, only in the text *Reduced to N %* of the report
+  drawings (1 % apart, or 98 to 99 % against no reduction). Plain master fails the same
+  way in this container: the size of the drawing depends on the installed fonts. The
+  baseline keeps the values of master.
+- `npm run check` passed (EngineeringUI 276, app 43 tests).
+
+Not run: Storybook build, e2e, `cargo check`, sidecar, Windows.

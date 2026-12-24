@@ -125,7 +125,15 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**None pending.** The last applied one, [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md),
+**None pending.** The last applied one, approved by the owner and applied on
+2026-12-24 (validation log, same date), holds two changes. No calculated value moves:
+
+| File | Change |
+| --- | --- |
+| `rules.json`, `report.txt` of `cov_earth_cases`, `cov_earth_faults`, `cov_earth_topology`, `cov_earthing` | Rule L-04 of 19 lines from Passed to Not checked ([ADR 0077](../decisions/0077-line-rule-beyond-the-damage-curve.md)) |
+| `curves.json`, `model.json`, `d8.json` of `cov_advanced`, `cov_radial_lv` | Curve of one generic gG fuse each ([ADR 0074](../decisions/0074-generic-gg-fuse-curves-by-monotone-interpolation.md)) |
+
+Before that, [ADR 0071](../decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md),
 was approved by the owner and applied on 2026-12-23. No value moves. `rules.json` of 16 projects, `model.json` and `d8.json` of 21,
 `report.txt` of 13:
 

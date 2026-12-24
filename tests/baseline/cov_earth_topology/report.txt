@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -209,8 +210,8 @@ Rules check
 | 6
 | 19
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
 | 19
 | 31
@@ -226,8 +227,8 @@ Overview
 | 6
 | 19
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
 | 19
 | 31
@@ -299,6 +300,28 @@ These checks are not met. Please review them.
 | Changeover or open switch between two TN sources that each bond their neutral to PE: neutral switched (four-pole). Otherwise the neutral joins both bonds, neutral current flows in the protective conductors and the earth fault current near the sources may be higher than calculated
 | IEC 60364-4-44 444.4.7
 | K1, S1
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q3 for the largest fault
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W8, W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q8 for the largest fault
+| W10
 Passed
 | Rule
 | Check
@@ -319,7 +342,7 @@ Passed
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W3, W5, W6, W8, W9, W10
+| W5, W6
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2

@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -202,10 +203,10 @@ Rules check
 | 3
 | 6
 | Not checked
-| 0
-| 0
+| 1
+| 2
 | Passed
-| 23
+| 22
 | 25
 Rules check
 Overview
@@ -219,10 +220,10 @@ Overview
 | 3
 | 6
 | Not checked
-| 0
-| 0
+| 1
+| 2
 | Passed
-| 23
+| 22
 | 25
 Failed
 These checks are not met.
@@ -296,6 +297,23 @@ These checks are not met. Please review them.
 | TT board fed from a TN system: RCD at the source end of its incoming cable, unless the board is class II up to its own RCD, which the data does not show
 | IEC 60364-4-41 411.5
 | B4
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q9 for the largest fault
+| W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W5
 Passed
 | Rule
 | Check
@@ -313,10 +331,6 @@ Passed
 | Line loss % < 3 %
 |
 | W1, W2, W3, W4, W5, W8, W9
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
-| W5, W9
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
@@ -3105,7 +3119,7 @@ Lines
 | 1.29
 | 0.01
 | 0.40
-| Passed
+| L-04
 Transformers
 | Reference
 | Rating

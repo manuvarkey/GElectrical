@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -205,10 +206,10 @@ Rules check
 | 4
 | 9
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
-| 29
+| 28
 | 28
 Rules check
 Overview
@@ -222,10 +223,10 @@ Overview
 | 4
 | 9
 | Not checked
-| 0
-| 0
+| 1
+| 4
 | Passed
-| 29
+| 28
 | 28
 Failed
 These checks are not met.
@@ -307,6 +308,33 @@ These checks are not met. Please review them.
 | Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line
 |
 | T1, T2, T3
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q2 for the largest fault
+| W2
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q6 for the largest fault
+| W5
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q7 for the largest fault
+| W6
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q8 for the largest fault
+| W7
 Passed
 | Rule
 | Check
@@ -324,10 +352,6 @@ Passed
 | Line loss % < 3 %
 |
 | W1, W2, W3, W4, W5, W6, W7
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
-| W2, W5, W6, W7
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2

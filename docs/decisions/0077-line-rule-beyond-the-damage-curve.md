@@ -1,7 +1,7 @@
 # 0077. Rule L-04 is not checked beyond the end of the damage curve without let-through data
 
-- Status: Accepted (owner, 2026-12-24); built 2026-12-24. `tests/baseline/` is not
-  updated yet: it waits for the owner's report work, with ADR 0074
+- Status: Accepted (owner, 2026-12-24); built 2026-12-24, with
+  the baseline update
 - Date: 2026-12-24
 - Related: backlog C95; [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
   [ADR 0065](0065-network-lookup-and-calculation-structure.md) D3,
@@ -80,7 +80,7 @@ short circuit results with all runs on. 19 verdicts change, all from *Passed* to
 | cov_earthing | W7 | Q8 | 24.6 | 4.6 |
 
 The three sample projects do not change. The baseline of the four projects above
-needs an update (`rules.json`).
+is updated (`rules.json`, `report.txt`).
 
 ## Alternatives considered
 
