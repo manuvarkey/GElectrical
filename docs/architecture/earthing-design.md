@@ -36,10 +36,21 @@ Soil is uniform, and each earth network is at one voltage. The result says how
 much the resistances change with elements twice as long; more than 3 % gives a
 warning. Method and element types: ADR 0080 D5.
 
-**Consistency limit.** The network analysis takes earth networks as independent
-(ADR 0047 section 6). Its earth potential rise therefore differs from that of the
-layout where networks are close together. The report says so.
-[ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (*proposed*) removes this limit.
+**Coupling in the network analysis** (*current*,
+[ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md)). The return path model uses
+**R⁻¹** for the networks of a layout, in place of 1/R for each. So the voltages of the
+analysis and of the layout agree:
+
+- `layout.soil_couplings(project)` gives the matrices, through `design/registry.py` and
+  `ProjectModel.soil_couplings`; the engine's `EarthModel` holds them as `SoilCoupling`.
+- It takes the last calculated matrix, also when the drawing has changed since (the
+  analysis warns then), but only for networks that are still in the layout and still have the
+  resistance of that calculation. A matrix that is physically impossible is left out, with a
+  warning.
+- The coupling is no conductor: it changes no earthing system (TN, TT, IT).
+- Networks of different layouts are independent of each other.
+- The *Earth networks* dialog, MCP `get_topology` (`soil_couplings`) and the report list the
+  transfer resistances.
 
 ## 3. Code
 
@@ -144,7 +155,6 @@ of the layout; neither changes the resistances.
 
 | Item | Note |
 | --- | --- |
-| **Coupling in the network analysis** (*proposed*) | [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md): the return path model would use **R⁻¹** for the networks of a layout in place of 1/R each. It changes results and waits for the owner |
 | Two-layer soil | In the library first |
 | Voltage drop along conductors of large grids | In the library first |
 | Upstream | Bring the changes of the local copy into the `earthing` library |

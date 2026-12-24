@@ -115,7 +115,7 @@ existing reports do not change. Results that are out of date are not printed.
 
 - Coupling between earth networks in the main analysis (phase B8). It changes
   results, so it has its own [ADR 0081](0081-soil-coupling-of-earth-networks.md)
-  (*proposed*). Until then the analysis takes the networks as independent.
+  (accepted and built later).
 
 ## Alternatives considered
 

@@ -4839,11 +4839,34 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
     network, steps, contour lines, 3D view from below, and the question whether to run the
     analysis, after which the fault gives its new currents.
   - Plan and 3D view looked at in both themes and the report as PDF, with the owner's project.
-- **Soil coupling (ADR 0081, proposed, not built):** the before and after values come from a
-  prototype outside the repository.
-  All suites: engine 1266 passed, 24 xfailed; baseline 75 passed; services and MCP
+- All suites: engine 1266 passed, 24 xfailed; baseline 75 passed; services and MCP
   349 passed, 2 skipped; `npm run check` parts and the Storybook build pass; browser workflows 43
   passed, the same 2 of `labels.spec.ts` failed (fonts of the container). The frozen
   backend builds, passes the smoke test and draws the three maps of the test project.
 
-Not run: `cargo check` (no Rust change), Windows, WebKitGTK.
+- **Soil coupling in the network analysis (ADR 0081, accepted by the owner and built):**
+  results change for projects with an earthing layout of two or more networks.
+  - Closed formulas (`tests/engine/test_soil_coupling.py`): fault between two networks
+    `R11 + R22 − 2·R12`; two bonded networks `(R11·R22 − R12²)/(R11 + R22 − 2·R12)`;
+    transferred voltage `R12·I` on a network without current; three networks with a conductor
+    against the loop equations; `R12` = 0 equals independent networks; the earthing systems
+    and RA do not change.
+  - Voltages of the analysis equal **R**·I of the layout for the HV faults of
+    `cov_earth_cases` with couplings between all its networks.
+  - LV neutral on its own earth near RE: U2 falls for enclosures on RE and rises for the others.
+  - Owner's test project, fault at Q1, T1: 740.9 A to 943.1 A, UE of *RE T1* 3187 V to 3093 V (layout
+    2430 V to 3093 V), clearing time 0.183 s to 0.053 s. 22 of 10 572 values moved (16 numbers,
+    6 texts), all for this fault. Table in ADR 0081.
+  - No value moved in `sample_files/sample.gepro`, `cov_earth_cases` and `cov_earthing`
+    (coupling on and off), and `tests/baseline/` is unchanged.
+  - Found and fixed: the report took the layouts as they were when the analysis ran, so earth
+    currents chosen afterwards were missing. It also says now when the analysis has other
+    currents than the layout.
+  - All suites: engine 1279 passed, 24 xfailed; baseline 75 passed; services and MCP 350 passed, 2
+    skipped;
+    `npm run check` parts pass; browser workflows 43 passed, the same 2 of
+    `labels.spec.ts` failed (fonts of the container). Dialog *Earth networks* looked at in both themes,
+    report as PDF.
+
+Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
+after the soil coupling.

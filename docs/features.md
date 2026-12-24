@@ -154,7 +154,7 @@ The *Design* tab works out the resistance of earth networks from their electrode
 
 The report has a section for each layout, with the plan, the electrodes, the resistances and the voltages.
 
-**Limits of the calculation**: the soil is uniform, and all parts of an earth network are at the same voltage. The network analysis takes the earth networks as independent of each other; the transfer resistances are used in the layout only. IS 3043 / IEC 61936-1 gives a limit for the touch voltage only. The voltage shown is that without a person, which is higher than the voltage across the body, so the comparison is on the safe side.
+**Limits of the calculation**: the soil is uniform, and all parts of an earth network are at the same voltage. The network analysis uses the transfer resistances between the earth networks of one layout. Networks in different layouts are taken as independent of each other, so draw earths that are close together in one layout. IS 3043 / IEC 61936-1 gives a limit for the touch voltage only. The voltage shown is that without a person, which is higher than the voltage across the body, so the comparison is on the safe side.
 
 ## Run electrical rules check
 (elec_rules_check)=

@@ -1,7 +1,7 @@
 # 0081. Soil coupling of the earth networks of a layout in the network analysis
 
-- Status: **Proposed** (2026-12-24). Nothing is built: results of the network analysis
-  change, so this waits for the owner
+- Status: **Accepted** (owner, 2026-12-24), built. It changes results of the network
+  analysis for projects with an earthing layout
 - Date: 2026-12-24
 - Related: backlog E08; [ADR 0080](0080-earthing-design-module.md),
   [ADR 0047](0047-earth-networks.md) section 6 (*mutual resistance*),
@@ -16,14 +16,14 @@ its earth networks:
 - `R12`: transfer resistance, the voltage that 1 A into one network causes in the other
   one through the soil.
 
-The network analysis uses only `R11` and `R22`. Each earth network is a shunt 1/R to
-remote earth, independent of the others. So close networks have a wrong fault current,
-and the voltages of the analysis and of the layout do not agree. In the owner's test
+Before this decision the network analysis used only `R11` and `R22`. Each earth network was a
+shunt 1/R to remote earth, independent of the others. So close networks had a wrong fault
+current, and the voltages of the analysis and of the layout did not agree. In the owner's test
 project (11 kV, generator earth *RB G1* and transformer earth *RE T1*, 6 m apart) the loop of
-an earth fault at T1 is taken as `R11 + R22` = 8.85 Ω, but it is
+an earth fault at T1 was taken as `R11 + R22` = 8.85 Ω, but it is
 `R11 + R22 - 2·R12` = 6.81 Ω.
 
-## Decision (proposed)
+## Decision
 
 ### D1. The full resistance matrix
 
@@ -40,7 +40,7 @@ of the return layer alone.
 
 For two networks:
 
-| Fault path | Today | With coupling |
+| Fault path | Before | With coupling |
 | --- | --- | --- |
 | Out of network 1, back into network 2 | R11 + R22 | R11 + R22 − 2·R12: **higher** fault current |
 | Both bonded together, to remote earth | R11 ∥ R22 | (R11·R22 − R12²)/(R11 + R22 − 2·R12): **higher** resistance and voltage |
@@ -51,6 +51,18 @@ For two networks:
 The current of an earth network is I = **Y**·U, no longer U/R. This applies to every place
 that divides by R: the currents of a fault for the layout, the electrode current IE and
 the reduction factor r.
+
+### D2a. LV neutrals raised through the soil
+
+A TT or IT transformer can have its LV neutral on its own earth network RB, close to
+the substation earth RE. An HV earth fault then raises RB by the transferred voltage
+`R12`·I, though no fault current goes into RB. So:
+
+- the stress voltage U2 (rule E-22) is taken between enclosures and this raised neutral, with the
+  phase angles of both. It falls for enclosures on RE and rises for enclosures with an earth of
+  their own;
+- U1 keeps the formula of IEC 60364-4-44 Table 44.A1, which has the neutral at 0. That
+  is on the safe side.
 
 ### D3. What stays the same
 
@@ -79,16 +91,22 @@ as with an earth link (ADR 0047, 3c).
 - Measured transfer resistances can follow later with the same model. They would need a check
   that the matrix is physical (`R12` not above the smaller of `R11` and `R22`).
 
+- A matrix that no electrodes can have is not used, and the analysis warns. The check: symmetric
+  part positive definite, no negative value, and no transfer resistance above the
+  resistance of either network.
+- Deleting the layout, or taking a network out of it, makes the analysis results out of date.
+
 ## Effect on results
 
 Only projects that have a layout with two or more earth networks and a result can change. No
 project of `tests/projects/` or `sample_files/` has a layout, so `tests/baseline/` does not
 move.
 
-The owner's test project, calculated with a prototype of D1 (kept outside the repository).
+The owner's test project:
+
 R11 = 4.301 Ω (*RE T1*), R22 = 4.547 Ω (*RB G1*), R12 = 1.021 Ω:
 
-| Value | Today | With coupling |
+| Value | Before | With coupling |
 | --- | --- | --- |
 | Earth fault current at Q1, T1 (11 kV), maximum | 740.9 A | **943.1 A** (+27 %) |
 | – minimum | 639.7 A | **800.2 A** (+25 %) |
@@ -100,15 +118,15 @@ R11 = 4.301 Ω (*RE T1*), R22 = 4.547 Ω (*RB G1*), R12 = 1.021 Ω:
 | Time in which Q1 clears the fault | 0.183 s | **0.053 s** |
 | UTp for that time | 434 V | **478 V** |
 | Earth fault current at G1, W1 (11 kV) | 1501.1 A | 1501.1 A |
+| IE at Q1, T1 | 0.741 kA | **0.943 kA** |
+| Reduction factor r at Q1, T1 | 1.0 | 1.0 |
 | All LV earth faults | – | unchanged |
 
-Of the 10 586 values in the results, 17 move, all of them for this fault. The LV faults do not,
+Of the 10 572 values in the results 22 move (16 numbers and 6 texts with them), all of them for
+this fault. The LV faults do not,
 because the TN-S system returns through the protective conductor and not through the soil.
-After the change the analysis and the layout give the same voltages, and all touch and step
+Now the analysis and the layout give the same voltages, and all touch and step
 voltages of the layout for this fault rise in proportion to the current (+27 %).
-
-The prototype has D1 and the fault currents of D2. It does not have IE and r, which it
-showed as 719 A and 0.76; with D2 they are 943 A and 1.0.
 
 **Hand check:** with 8.848 Ω the current is 740.9 A and with 6.806 Ω 943.1 A. The ratio is
 1.273 and that of the resistances 1.300. The difference is the rest of the loop: source,
@@ -130,9 +148,11 @@ transformer and line.
 - **Transferred voltages only, currents as today:** the voltages would be those of a wrong
   current.
 
-## Verification (when built)
+## Verification
 
 - Two and three coupled networks against closed formulas (table in D1).
-- A layout with networks far apart gives the results of today.
+- Networks far apart (`R12` = 0) give the results of independent networks.
 - Voltages of the analysis against those of the layout, for every fault.
 - `tests/baseline/` unchanged; the values above for the test project.
+- Tests: `tests/engine/test_soil_coupling.py`, `tests/services/test_earthing_design_service.py`;
+  evidence in the [validation log](../migration/validation.md).

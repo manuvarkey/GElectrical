@@ -25,7 +25,7 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 | Item | What | Priority |
 | --- | --- | --- |
 | E07 *Also open* | Separate body earth RE of a generator; RE of a three-winding transformer at its HV node (with C07) | Normal |
-| E08 | Earthing calculation module: coupling in the network analysis, two-layer soil, upstreaming | Built; follow-up open |
+| E08 | Earthing calculation module: two-layer soil, upstreaming | Built; follow-up open |
 | C07 | Three-winding transformer zero sequence | Normal |
 | C17 | Neutral impedance of generators and three-winding transformers | Normal |
 | C19 | Earth faults in isolated and impedance-earthed systems (C0 in pandapower) | Normal, ADR needed |
@@ -38,7 +38,7 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 
 1. C07 three-winding transformer zero sequence (also E07 *Also open*).
 2. C19 isolated and impedance-earthed systems.
-3. E08 follow-up: coupling between earth networks in the network analysis.
+3. E08 follow-up: two-layer soil.
 4. C03 Selectivity.
 5. R01–R04 Manual, release notes and distribution, once the application has
    stabilised (owner, 2026-12-01).
@@ -241,9 +241,9 @@ In priority order:
   layouts with electrodes and outlines, resistance matrix, currents of a fault,
   touch and step voltages, 3D view, report section, MCP tools. See
   [earthing design module](architecture/earthing-design.md).
-- **Open:** coupling between earth networks in the network analysis
-  ([ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md), proposed, needs owner
-  approval), two-layer soil, voltage drop along conductors, upstreaming the
+- **Done (2026-12-24, [ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md)):**
+  coupling through the soil between the earth networks of a layout, in the network analysis.
+- **Open:** two-layer soil, voltage drop along conductors, upstreaming the
   changes of the local copy of the library, a try in the packaged application.
 
 ### E05 IT second fault

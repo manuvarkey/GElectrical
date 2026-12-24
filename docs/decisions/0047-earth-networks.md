@@ -194,7 +194,9 @@ TT rod 5 m from a substation grid sits in its voltage rise. Every network
 is taken as independent: its earth resistance is to remote earth, with no
 earth-side coupling to the others. Coupling through the soil belongs to
 the future earthing calculation module (backlog E08), which works out
-electrodes together from their geometry.
+electrodes together from their geometry. *Update 2026-12-24:* networks of one
+earthing layout are now coupled through the soil
+([ADR 0081](0081-soil-coupling-of-earth-networks.md)); all others stay independent.
 
 ### 7. Overlay and inspector
 
