@@ -137,7 +137,37 @@ user to settle with real data: disconnection time and protective conductor at
 selectivity between MCBs in a board. The engine needs an external grid, so a
 generator incomer alone cannot be analysed.
 
+### D10. Variants
+
+Owner, 2026-12-24. The 73 bundled blocks are 10 items with options. A file may
+have two more entries:
+
+```json
+"family": "SPN DB", "options": {"Ways": "8", "RCCB": "30 mA"}
+```
+
+- Files of one library, category and family are the variants of one item. The
+  options are labels: their values **select a file**, whose elements are placed
+  as they are. An option never changes a rating or an element.
+- Only variants that exist can be selected. Another value for one option keeps
+  as many of the other options as it can.
+- Both libraries use the pattern. The application only reads it: a user saves
+  each variant as a block and adds the two entries to the files. Files of saved
+  blocks are named after the block (`site-board-3f2a.json`) and have these
+  entries on lines of their own on top.
+- A file whose entries cannot be used, whose option names differ from most of
+  its family, or whose options another file has too, is listed as a block of its
+  own with the reason. It can still be placed.
+- The two libraries are not mixed: the same family in both is two items.
+- *Delete* removes one file: the variant being placed, else the one that a
+  click would place. The question names its options.
+
 ## Alternatives considered
+
+- **One file with all variants of a family.** Large, and hard to edit by hand.
+- **Drawing boards from entered values.** Any number of ways, but the drawing
+  code moves into the application, and users cannot define their own. Can be
+  added later behind the same options.
 
 - **A group element with one symbol and hidden contents.** Needs ports,
   connectivity, results and undo inside elements, and a file format change.

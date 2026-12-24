@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Blocks panel (ADR 0085): the bundled and the user's reusable blocks by
-     category. A click takes a block to the drawing, where it is placed like a
-     paste. Only blocks of the user can be deleted, after a question. -->
+     category, the variants of a family as one item. A click takes a block to the
+     drawing, where it is placed like a paste and the options can be changed. Only blocks of the user can be deleted, after a question. -->
 <template>
   <section class="blocks" aria-label="Blocks">
     <div class="eui-search">
@@ -26,27 +26,29 @@
     >
       <summary class="blocks__heading"><EuiIcon name="chevron" :size="14" />{{ group.name }}</summary>
       <ul class="blocks__list">
-        <li v-for="block in group.blocks" :key="`${block.source}:${block.id}`" class="blocks__row">
+        <li v-for="item in group.items" :key="item.key" class="blocks__row">
           <button
             type="button"
             class="blocks__item"
-            :class="{ 'blocks__item--active': isActive(block) }"
-            :aria-pressed="isActive(block)"
-            :disabled="!!block.error || disabled"
-            :data-tooltip="block.error ?? tooltip(block)"
-            :data-block="block.id"
-            @click="emit('insert', block)"
+            :class="{ 'blocks__item--active': isActive(item) }"
+            :aria-pressed="isActive(item)"
+            :disabled="!!item.selected.error || disabled"
+            :data-tooltip="tooltip(item)"
+            :data-block="item.selected.id"
+            @click="emit('insert', item.selected)"
           >
-            <span class="blocks__name">{{ block.name }}</span>
-            <span v-if="block.error" class="blocks__error">Cannot be used: {{ block.error }}</span>
+            <span class="blocks__name">{{ item.name }}</span>
+            <span v-if="item.selected.error" class="blocks__detail">Cannot be used: {{ item.selected.error }}</span>
+            <span v-else-if="item.selected.note" class="blocks__detail">{{ item.selected.note }}</span>
+            <span v-else-if="item.variants.length > 1" class="blocks__detail">{{ optionNames(item) }}</span>
           </button>
           <button
-            v-if="block.source === 'user'"
+            v-if="item.selected.source === 'user'"
             type="button"
             class="blocks__delete"
-            :aria-label="`Delete block ${block.name}`"
+            :aria-label="`Delete block ${item.name}`"
             data-tooltip="Delete this block from your library"
-            @click="toDelete = block"
+            @click="toDelete = placed(item) ?? item.selected"
           >
             <EuiIcon name="trash" :size="16" />
           </button>
@@ -64,7 +66,10 @@
       @apply="confirmDelete"
       @cancel="toDelete = null"
     >
-      <p>Delete “{{ toDelete?.name }}” from your library? This cannot be undone. Elements placed from it stay.</p>
+      <p>
+        Delete “{{ toDelete && variantLabel(toDelete) }}” from your library? This cannot be undone. Elements placed from
+        it stay.
+      </p>
     </EuiDialog>
   </section>
 </template>
@@ -73,6 +78,7 @@
 import { computed, ref } from "vue";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
+import { blockItems, blockKey, variantLabel, type BlockItem } from "../blocks";
 import type { BlockEntry } from "../services/types";
 
 const props = defineProps<{
@@ -94,12 +100,21 @@ function onToggle(name: string, open: boolean) {
   else opened.value.delete(name);
 }
 
-function isActive(block: BlockEntry) {
-  return props.active === `${block.source}:${block.id}`;
+/** The variant of the item that is being placed. */
+function placed(item: BlockItem) {
+  return item.variants.find((block) => blockKey(block) === props.active);
 }
 
-function tooltip(block: BlockEntry) {
-  return block.description || block.name;
+function isActive(item: BlockItem) {
+  return !!placed(item);
+}
+
+function optionNames(item: BlockItem) {
+  return `Options: ${Object.keys(item.selected.options).join(", ")}`;
+}
+
+function tooltip({ selected }: BlockItem) {
+  return selected.error ?? (selected.description || selected.name);
 }
 
 function confirmDelete() {
@@ -107,17 +122,14 @@ function confirmDelete() {
   toDelete.value = null;
 }
 
-/** Categories in the order of the list; each word of the search has to match. */
+/** Categories in the order of the list. */
 const groups = computed(() => {
-  const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
-  const byName = new Map<string, BlockEntry[]>();
-  for (const block of props.blocks ?? []) {
-    const text = `${block.name} ${block.category} ${block.description}`.toLowerCase();
-    if (!words.every((word) => text.includes(word))) continue;
-    const name = block.category || "Other files";
-    byName.set(name, [...(byName.get(name) ?? []), block]);
+  const byName = new Map<string, BlockItem[]>();
+  for (const item of blockItems(props.blocks ?? [], query.value)) {
+    const name = item.category || "Other files";
+    byName.set(name, [...(byName.get(name) ?? []), item]);
   }
-  return [...byName].map(([name, blocks]) => ({ name, blocks }));
+  return [...byName].map(([name, items]) => ({ name, items }));
 });
 </script>
 
@@ -186,7 +198,8 @@ const groups = computed(() => {
 .blocks__heading:focus-visible {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
-.blocks__error {
+.blocks__detail {
+  color: var(--eui-text-muted);
   font-size: var(--eui-font-size-small);
 }
 .blocks__delete {

@@ -182,7 +182,7 @@
           :insert="insertProperties"
           :images="editor.images.value"
           @cancel="cancelMode"
-          @insert-change="editor.setInsertField"
+          @insert-change="onInsertChange"
           @done="shell.schematic.value?.focus()"
         />
       </div>
@@ -468,6 +468,7 @@ const insertCode = computed(() => {
 
 /** Insert-time properties (B03): the fields marked `floating` of the element being placed. */
 const insertProperties = computed<InsertProperties | null>(() => {
+  if (shell.blocks.options.value) return shell.blocks.options.value;
   const type = editor.insertType.value;
   if (!type) return null;
   const floating = editor.floating.value;
@@ -519,6 +520,12 @@ watch(
 function startInsert(code: string) {
   editor.startInsert(code);
   shell.schematic.value?.focus();
+}
+
+/** Options of a block select another variant; other insert fields belong to the element. */
+function onInsertChange(change: EuiFieldChange) {
+  if (shell.blocks.options.value) void shell.blocks.setOption(change);
+  else editor.setInsertField(change);
 }
 
 async function insertBlock(block: BlockEntry) {

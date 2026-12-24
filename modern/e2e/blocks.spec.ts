@@ -14,6 +14,15 @@ test("places, saves and deletes blocks", async ({ page, request }) => {
   await page.getByTestId("blocks-search").fill("spn rccb 4 way");
   await page.locator('[data-block="spn-rccb-4"]').click();
   await expect(canvas(page)).toHaveAttribute("data-tool", "place");
+  // Its options select another variant: 6 ways, the RCCB stays
+  const options = page.getByTestId("insert-properties");
+  const choose = async (value: string) => {
+    await options.getByRole("combobox", { name: "Ways" }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+    await expect(options.getByRole("combobox", { name: "Ways" })).toHaveValue(value);
+  };
+  await choose("6");
+  await expect(page.locator('[data-block="spn-rccb-4"]')).toHaveAttribute("aria-pressed", "true");
   await hoverAt(page, 400, 160);
   await expect(page.getByTestId("floating")).toBeVisible();
   await clickAt(page, 400, 160);
@@ -21,7 +30,7 @@ test("places, saves and deletes blocks", async ({ page, request }) => {
   await expect(canvas(page)).toHaveAttribute("data-tool", "select");
   const board = await sheetOf(request);
   expect(board.elements.filter((element) => element.code === "element_assembly")).toHaveLength(1);
-  expect(board.elements).toHaveLength(8);
+  expect(board.elements).toHaveLength(10);
 
   // The placed elements are selected: save them as a block of the user
   await ribbon(page, "Home", "save-block");
@@ -45,11 +54,11 @@ test("places, saves and deletes blocks", async ({ page, request }) => {
   await hoverAt(page, 400, 480);
   await expect(page.getByTestId("floating")).toBeVisible();
   await clickAt(page, 400, 480);
-  await expect.poll(async () => (await sheetOf(request)).elements.length).toBe(16);
+  await expect.poll(async () => (await sheetOf(request)).elements.length).toBe(20);
 
   // Delete it; the elements stay
   await page.getByRole("button", { name: "Delete block Site board" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No block matches")).toBeVisible();
-  expect((await sheetOf(request)).elements).toHaveLength(16);
+  expect((await sheetOf(request)).elements).toHaveLength(20);
 });

@@ -110,7 +110,9 @@ def test_save_place_and_delete(runtime, user_library):
     assert runtime.call('history.state')['undo_count'] == undo
     entry = next(b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user')
     assert entry == {'id': block_id, 'source': 'user', 'name': 'Board', 'category': 'Mine', 'description': 'Text',
-                     'count': 5, 'error': None}
+                     'family': '', 'options': {}, 'count': 5, 'error': None, 'note': None}
+    # The user finds the file by its name
+    assert block_id.startswith('board-') and os.listdir(user_library) == [block_id + '.json']
     text = runtime.call('blocks.get', {'source': 'user', 'id': block_id})['text']
     models = json.loads(text)['elements']
     # Held at the free end on top; nothing of the source project is kept
@@ -204,6 +206,42 @@ def test_the_elements_of_the_sample_make_a_block(runtime):
     runtime.call('project.new')
     _paste(runtime, text)
     assert sorted(e['code'] for e in _elements(runtime)) == sorted(e['code'] for e in sheet if e['uid'] in uids)
+
+
+def test_variants_of_the_user_follow_the_file_pattern(runtime, user_library):
+    """Families come from entries that the user adds to the files. A file that
+    does not fit is listed on its own with the reason, and still usable"""
+    user_library.mkdir()
+    with open(os.path.join(blocks.folder('bundled'), 'spn-4.json'), encoding='utf-8') as fileobj:
+        good = json.load(fileobj)
+
+    def write(name, **values):
+        data = {**{k: v for k, v in good.items() if k not in ('family', 'options')}, 'name': name, **values}
+        # With the byte order mark of some editors
+        (user_library / (name + '.json')).write_text(json.dumps(data), encoding='utf-8-sig')
+
+    write('a12', family='DB', options={'Ways': 12, 'Type': 'x'})
+    write('a4', family=' DB ', options={'Type': 'x', 'Ways': '4'})
+    write('names', family='DB', options={'Way': '6'})
+    write('twin1', family='DB', options={'Ways': '8', 'Type': 'x'})
+    write('twin2', family='DB', options={'Ways': '8', 'Type': 'x'})
+    write('other', category='Other', family='DB', options={'Ways': '4'})
+    write('empty', family='DB', options={})
+    write('nested', family='DB', options={'Ways': ['4'], 'Type': 'x'})
+    write('nofamily', options={'Ways': '4'})
+    listed = {b['id']: b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'user'}
+    assert {name for name, b in listed.items() if b['family']} == {'a4', 'a12', 'other'}
+    assert listed['a12']['options'] == {'Ways': '12', 'Type': 'x'}
+    assert [name for name in listed if name in ('a4', 'a12')] == ['a4', 'a12']
+    for name, block in listed.items():
+        assert block['error'] is None and bool(block['note']) == (not block['family']), name
+        assert runtime.call('blocks.get', {'source': 'user', 'id': name})
+
+
+def test_bundled_families(runtime):
+    listed = [b for b in runtime.call('blocks.list')['blocks'] if b['source'] == 'bundled']
+    assert len(listed) == len(BUNDLED_IDS) and not any(b['note'] or b['error'] for b in listed)
+    assert len({(b['category'], b['family']) for b in listed}) == 10 and all(b['family'] for b in listed)
 
 
 # The bundled library -----------------------------------------------------

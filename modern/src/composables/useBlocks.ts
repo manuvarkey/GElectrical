@@ -3,6 +3,8 @@
 // adding or deleting one of the user. The backend reads and writes the files;
 // a block is placed as clipboard text, so it needs no command of its own.
 import { computed, ref, shallowRef } from "vue";
+import type { EuiFieldChange, EuiFieldSchema } from "@kavilgroup/engineering-ui";
+import { blockKey, optionValues, pickVariant, variantsOf } from "../blocks";
 import { BackendError } from "../services/backend";
 import type { BlockEntry } from "../services/types";
 import type { DialogActions } from "./useDialogs";
@@ -38,13 +40,40 @@ export function createBlocks(
     }
   }
 
+  let insertToken = 0;
   async function insert(block: BlockEntry) {
+    const token = ++insertToken;
+    const before = editor.tool.value;
     try {
       const { text } = await client.block(block.source, block.id);
-      editor.placeText(text, { key: `${block.source}:${block.id}`, name: block.name });
+      // Another block was chosen, or the user cancelled or changed the tool
+      if (token !== insertToken || editor.tool.value !== before) return;
+      editor.placeText(text, { key: blockKey(block), name: block.family || block.name });
     } catch (cause) {
       report(cause, "Could not place the block");
     }
+  }
+
+  /** Options of the block being placed, as fields of the insert panel; null for a block without variants. */
+  const options = computed(() => {
+    const list = blocks.value ?? [];
+    const block = list.find((item) => blockKey(item) === active.value);
+    if (!block?.family) return null;
+    const variants = variantsOf(list, block);
+    const fields: EuiFieldSchema[] = Object.keys(block.options).map((name) => ({
+      code: name,
+      type: "str",
+      caption: name,
+      selection_list: optionValues(variants, name),
+    }));
+    return { name: block.family, fields, values: block.options, errors: {}, block, variants };
+  });
+
+  /** Another option value selects another variant, which is then placed instead. */
+  async function setOption(change: EuiFieldChange) {
+    const current = options.value;
+    const next = current && pickVariant(current.variants, current.block, change.code, String(change.value));
+    if (next && next !== current.block) await insert(next);
   }
 
   function openSave() {
@@ -81,5 +110,5 @@ export function createBlocks(
     await load();
   }
 
-  return { blocks, categories, active, error, busy, load, insert, openSave, save, remove };
+  return { blocks, categories, active, error, busy, load, insert, options, setOption, openSave, save, remove };
 }

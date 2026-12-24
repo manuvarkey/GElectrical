@@ -16,7 +16,8 @@ from .common import find_elements, require_choice, require_str
 @query('blocks.list')
 def list_blocks(ctx):
     """Blocks of both libraries (``source``: bundled or user) by category and name; ``error`` says why a block
-    cannot be used"""
+    cannot be used. Blocks with the same source, category and ``family`` are variants: their ``options``
+    select one. ``note`` says why a file is not shown as a variant"""
     return {'blocks': blocks.list_blocks()}
 
 

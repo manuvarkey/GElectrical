@@ -765,8 +765,13 @@ export interface BlockEntry {
   name: string;
   category: string;
   description: string;
+  /** Blocks of one source, category and family are variants; their options select one ("" and {}: none). */
+  family: string;
+  options: Record<string, string>;
   count: number;
   error: string | null;
+  /** Why the file is not shown as a variant. */
+  note: string | null;
 }
 
 export interface ElementCatalog {

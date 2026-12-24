@@ -92,7 +92,14 @@ Assemblies may be used for panels, enclosures or any other logical grouping of e
     2. Edit existing assembly:\
        Select the new elements to be grouped, existing assembly elements, existing assembly and click on the toolbutton.
     3. Reuse elements as a block:\
-       The **Blocks** tab next to **Elements** has ready boards, supplies and outgoing circuits. Search for a block, click on it and click on the drawing to place it. The placed elements are normal elements: check their ratings, set the earth networks, connect the loads and renumber the new elements. To keep your own block, select the elements and choose **Save as block**. An assembly is saved with all its elements. Only your own blocks can be deleted.
+       The **Blocks** tab next to **Elements** has ready boards, supplies and outgoing circuits. Search for a block, click on it and click on the drawing to place it. The placed elements are normal elements: check their ratings, set the earth networks, connect the loads and renumber the new elements. To keep your own block, select the elements and choose **Save as block**. An assembly is saved with all its elements. Only your own blocks can be deleted.\
+       A block with **Options** (for example the number of ways) has several variants. Choose the options in the panel over the drawing before you place it.\
+       Your own blocks can have variants too. Save each variant as a block and open the files in the `blocks` folder of your library folder in a text editor. Add the same `family` to each file, and `options` with the same names and different values, below the `file_version` line:
+       ```json
+       "family": "Site board",
+       "options": {"Ways": "8", "RCCB": "30 mA"},
+       ```
+       The files must also have the same `category`. The options only select the file; they do not change its elements. Open the **Blocks** tab again to see the change.
 4. Assign reference numbers to elements.\
 Reference numbers helps to identify elements. Numbering can be carried out for selected elements only/ new elements only/ for all elements.
 5. Link cross reference element.\

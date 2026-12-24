@@ -11,8 +11,11 @@ const block = (values: Partial<BlockEntry>): BlockEntry => ({
   name: "SPN DB, 4 way",
   category: "Boards",
   description: "40 A incomer",
+  family: "",
+  options: {},
   count: 6,
   error: null,
+  note: null,
   ...values,
 });
 const BLOCKS = [
@@ -68,5 +71,21 @@ describe("BlocksPanel", () => {
     [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Delete")!.click();
     await flushPromises();
     expect(wrapper.emitted("delete")![0]).toEqual([BLOCKS[1]]);
+  });
+
+  it("shows variants as one item and deletes the one that is being placed", async () => {
+    const variants = ["4", "8"].map((ways) =>
+      block({ id: `v${ways}`, source: "user", name: `Mine ${ways} way`, family: "Mine", options: { Ways: ways } }),
+    );
+    const wrapper = mountPanel({ blocks: variants, active: "user:v8" });
+    expect(wrapper.findAll("[data-block]")).toHaveLength(1);
+    expect(wrapper.get("[data-block]").text()).toContain("Options: Ways");
+    await wrapper.get(".blocks__delete").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("Delete “Mine (Ways: 8)” from your library?");
+    await wrapper.setProps({ active: null });
+    await wrapper.get('[data-testid="blocks-search"]').setValue("8 way");
+    await wrapper.get("[data-block]").trigger("click");
+    expect(wrapper.emitted("insert")![0]).toEqual([variants[1]]);
   });
 });

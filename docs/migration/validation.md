@@ -5070,3 +5070,13 @@ Base `8ab7bca`. Linux container with other fonts than the baseline machine.
   in `labels.spec.ts`, with the same values on the base commit (fonts).
 - **Not checked:** the packaged application, the values of the bundled blocks by the
   owner, and the baseline after the merge.
+
+## 2026-12-24 — Variants of reusable blocks (ADR 0085 D10, same branch)
+
+- The content of all 73 bundled files is equal to the commit before, apart from the
+  new entries `family` and `options`; they are now 10 items.
+- `tests/services/test_blocks.py`: 51 passed. Protocol, schema, service and security tests: 81 passed.
+- Frontend: format, type check, application unit tests (67) and build passed;
+  `blocks.spec.ts` end to end passed.
+- **Not run again:** engine tests, baseline and the other end-to-end files (engine and
+  analysis code did not change).

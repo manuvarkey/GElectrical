@@ -285,53 +285,83 @@ SUPPLY, OUTGOING = 'Supplies and main boards', 'Outgoing circuits'
 
 
 def library():
-    """``(id, name, category, description, function, arguments)`` of every block"""
+    """``(id, name, category, description, family, options, function,
+    arguments)`` of every block. The options tell the variants of a family
+    apart; the arguments draw the variant."""
     for n in (4, 6, 8, 12):
         yield ('spn-%d' % n, 'SPN DB, %d way' % n, SPN,
-               '40 A double pole MCB incomer, single pole MCBs.' + NOTE_DB, single_phase_board, (n, False))
+               '40 A double pole MCB incomer, single pole MCBs.' + NOTE_DB,
+               'SPN DB', {'Ways': str(n), 'RCCB': 'None'},
+               single_phase_board, (n, False))
         yield ('spn-rccb-%d' % n, 'SPN DB with RCCB, %d way' % n, SPN,
                '40 A double pole MCB incomer, 40 A 30 mA RCCB, single pole MCBs.' + NOTE_DB,
+               'SPN DB', {'Ways': str(n), 'RCCB': '30 mA'},
                single_phase_board, (n, True))
         yield ('tpn-%d' % n, 'TPN DB, %d way' % n, TPN,
                '63 A four pole MCB incomer, %d single pole MCBs on each phase.' % n + NOTE_DB,
+               'TPN DB', {'Ways': str(n), 'RCCB': 'None'},
                three_phase_board, (n,))
         yield ('tpn-rccb-%d' % n, 'TPN DB with RCCB, %d way' % n, TPN,
                '63 A four pole MCB incomer and 63 A 30 mA four pole RCCB, %d single pole MCBs on each phase.' % n
-               + NOTE_DB, three_phase_board, (n, True))
+               + NOTE_DB,
+               'TPN DB', {'Ways': str(n), 'RCCB': 'Common, 30 mA'},
+               three_phase_board, (n, True))
         yield ('tpn-phase-rccb-%d' % n, 'TPN DB, phase segregated with RCCBs, %d way' % n, TPN,
                '63 A four pole MCB incomer, a 63 A 30 mA double pole RCCB for each phase, %d single pole MCBs'
-               ' on each phase.' % n + NOTE_DB, three_phase_board, (n, False, True))
+               ' on each phase.' % n + NOTE_DB,
+               'TPN DB', {'Ways': str(n), 'RCCB': 'Each phase, 30 mA'},
+               three_phase_board, (n, False, True))
         yield ('vtpn-mcb-mcb-%d' % n, 'Vertical DB, MCB incomer 63 A, MCB outgoing, %d way' % n, VTPN,
-               'Four pole MCB incomer, 32 A triple pole MCBs.', vertical_board, (n, 'MCB', 63, 'MCB', 32))
+               'Four pole MCB incomer, 32 A triple pole MCBs.',
+               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCB 63 A', 'Outgoing': 'MCB 32 A'},
+               vertical_board, (n, 'MCB', 63, 'MCB', 32))
         yield ('vtpn-mccb-mcb-%d' % n, 'Vertical DB, MCCB incomer 125 A, MCB outgoing, %d way' % n, VTPN,
-               'Four pole MCCB incomer, 32 A triple pole MCBs.', vertical_board, (n, 'MCCB', 125, 'MCB', 32))
+               'Four pole MCCB incomer, 32 A triple pole MCBs.',
+               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCCB 125 A', 'Outgoing': 'MCB 32 A'},
+               vertical_board, (n, 'MCCB', 125, 'MCB', 32))
         yield ('vtpn-mccb-mccb-%d' % n, 'Vertical DB, MCCB incomer 250 A, MCCB outgoing, %d way' % n, VTPN,
-               'Four pole MCCB incomer, 63 A triple pole MCCBs.', vertical_board, (n, 'MCCB', 250, 'MCCB', 63))
+               'Four pole MCCB incomer, 63 A triple pole MCCBs.',
+               'Vertical DB', {'Ways': str(n), 'Incomer': 'MCCB 250 A', 'Outgoing': 'MCCB 63 A'},
+               vertical_board, (n, 'MCCB', 250, 'MCCB', 63))
     for kva in (250, 500, 630, 1000, 1250, 1600, 2000, 2500):
         yield ('transformer-%d' % kva, 'Transformer incomer, %d kVA' % kva, SUPPLY,
                '11/0.433 kV transformer (IS 1180, level 2), LV main breaker and main busbar.'
-               ' Set the earth networks of the transformer.', transformer_supply, (kva,))
+               ' Set the earth networks of the transformer.',
+               'Transformer incomer', {'Rating': '%d kVA' % kva},
+               transformer_supply, (kva,))
     for kva in (125, 250, 500, 1000):
         yield ('generator-%d' % kva, 'Generator incomer, %d kVA' % kva, SUPPLY,
                "Generator, main breaker and busbar. X''d is 0.12 pu until you enter the data sheet value. An analysis"
                ' needs an external grid in the network as well.'
-               ' Set the earth networks of the generator.', generator_supply, (kva,))
+               ' Set the earth networks of the generator.',
+               'Generator incomer', {'Rating': '%d kVA' % kva},
+               generator_supply, (kva,))
     for rating in (100, 250, 400, 630):
         yield ('changeover-%d' % rating, 'Mains / DG changeover, %d A' % rating, SUPPLY,
-               'Mains and generator breakers, four pole changeover switch and busbar.', changeover_supply, (rating,))
+               'Mains and generator breakers, four pole changeover switch and busbar.',
+               'Mains / DG changeover', {'Rating': '%d A' % rating},
+               changeover_supply, (rating,))
     for rating in (400, 630, 1000, 1600, 2500):
         yield ('coupler-%d' % rating, 'Bus coupler, %d A' % rating, SUPPLY,
-               'Two busbar sections with a coupler.', bus_coupler, (rating,))
+               'Two busbar sections with a coupler.',
+               'Bus coupler', {'Rating': '%d A' % rating},
+               bus_coupler, (rating,))
     for subtype, i_n in (('MCB', 32), ('MCB', 63), ('MCCB', 100), ('MCCB', 160), ('MCCB', 250), ('MCCB', 400)):
         yield ('feeder-%d' % i_n, 'Feeder, %s %d A' % (subtype, i_n), OUTGOING,
                'Four pole breaker and copper XLPE cable in the ground, sized for the breaker. Set the length and'
-               ' the laying.', feeder, (subtype, i_n))
+               ' the laying.',
+               'Feeder', {'Breaker': '%d A %s' % (i_n, subtype)},
+               feeder, (subtype, i_n))
     for kw in (2.2, 5.5, 7.5, 11, 15, 22, 30, 37, 45, 55, 75):
         yield ('motor-dol-%s' % _text(kw).replace('.', '-'), 'Motor, direct on line, %s kW' % _text(kw), OUTGOING,
-               'Magnetic breaker, contactor with overload relay, cable and IE3 motor.', motor_starter, (kw,))
+               'Magnetic breaker, contactor with overload relay, cable and IE3 motor.',
+               'Motor, direct on line', {'Motor': '%s kW, IE3' % _text(kw)},
+               motor_starter, (kw,))
     for kvar in (25, 50, 100):
         yield ('capacitor-%d' % kvar, 'Capacitor bank, %d kVAr' % kvar, OUTGOING,
-               'Breaker, contactor and capacitor.', capacitor_bank, (kvar,))
+               'Breaker, contactor and capacitor.',
+               'Capacitor bank', {'Rating': '%d kVAr' % kvar},
+               capacitor_bank, (kvar,))
 
 
 def _slim(content):
@@ -352,7 +382,7 @@ def build(target, only=None):
     runtime = Runtime(emit=lambda event: None, settings=SettingsStore(data_dir, persist=False))
     count = 0
     try:
-        for block_id, name, category, description, function, arguments in library():
+        for block_id, name, category, description, family, options, function, arguments in library():
             if only and block_id not in only:
                 continue
             drawing = Drawing(runtime)
@@ -360,7 +390,8 @@ def build(target, only=None):
             session = next(iter(runtime.sessions.values()))
             sheet = session.project.drawing_models[0]
             content = _slim(blocks.block_content(sheet, list(sheet.elements)))
-            blocks.write_block(name, category, description, content, block_id=block_id, target=target)
+            blocks.write_block(name, category, description, content, block_id=block_id, target=target,
+                               family=family, options=options)
             count += 1
     finally:
         runtime.close()
