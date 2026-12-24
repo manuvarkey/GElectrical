@@ -106,10 +106,21 @@ export const iconPaths = {
   cable: ["M4 18c4 0 4-12 8-12s4 12 8 12", "M4 18h.01 M20 18h.01"],
   ground: ["M12 3v9 M5 12h14 M8 15.5h8", "M10.5 19h3"],
   // Buried earth electrodes, seen from the side (rod, plate) and from above (strip, mesh).
-  "earth-rod": ["M3 6h18 M7 3v3 M17 3v3", "M12 6v15"],
+  "earth-rod": ["M3 7h6 M15 7h6 M5.5 7 3.5 10 M20.5 7l-2 3", "M10 3.5h4V17l-2 4-2-4Z"],
   "earth-plate": ["M3 6h18 M12 6v5", rr(7, 11, 10, 9, 1)],
   "earth-strip": ["M4 19h.01 M12 8h.01 M20 13h.01", "M4 19 12 8l8 5"],
   "earth-mesh": [rr(3, 3, 18, 18, 1), "M9 3v18 M15 3v18 M3 9h18 M3 15h18"],
+  // What is shown of an earthing design: voltages of the ground surface.
+  "surface-potential": ["M3 20h18", "M3 16.5c5 0 4.8-12 9-12s4 12 9 12"],
+  "touch-voltage": [circle(8, 5, 2) + " M8 7v7 M8 14l-3 6 M8 14l3 6 M3 20h18", "M8 9.5h10 M18 5v15"],
+  "step-voltage": [
+    circle(12, 4.5, 2) + " M12 6.5v6 M12 12.5 7 19 M12 12.5l5 6.5",
+    "M4 21h5 M15 21h5 M10.5 21h.01 M13.5 21h.01",
+  ],
+  "contour-lines": [
+    "M4 14c0-5 4-9 9-9s7 3 7 7-3 8-8 8-8-2-8-6Z",
+    "M9 13.5c0-2 1.6-3.8 4-3.8s2.8 1.4 2.8 2.8-1.2 3-3.2 3S9 15 9 13.5Z",
+  ],
   outline: ["M4 8 13 4l7 6-3 10H6Z", "M4 8h.01 M13 4h.01 M20 10h.01 M17 20h.01 M6 20h.01"],
   cube: ["M12 3 4 7.5v9l8 4.5 8-4.5v-9Z", "M4 7.5l8 4.5 8-4.5 M12 12v9"],
   contour: [

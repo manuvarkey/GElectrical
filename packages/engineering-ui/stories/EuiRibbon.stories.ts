@@ -169,3 +169,55 @@ export const ChoiceAndStatus: Story = {
   },
 };
 export const ChoiceAndStatusDark: Story = { ...ChoiceAndStatus, globals: { theme: "dark" } };
+
+/** Two kinds of choice: what is open now, and a list of things to add. */
+export const SwitchAndAdd: Story = {
+  args: {
+    modelValue: "design",
+    onSelect: fn(),
+    tabs: [
+      {
+        id: "design",
+        label: "Design",
+        groups: [
+          {
+            id: "sheet",
+            label: "Sheet",
+            commands: [
+              {
+                id: "sheet",
+                label: "Sheet",
+                icon: "folder",
+                choice: "switch",
+                options: [
+                  { value: "main", label: "Main board", icon: "busbar", detail: "Calculated" },
+                  { value: "pumps", label: "Pump house", icon: "load", detail: "Not calculated" },
+                ],
+                value: "main",
+              },
+              {
+                id: "add",
+                label: "Add source",
+                icon: "plus",
+                choice: "add",
+                options: [
+                  { value: "grid", label: "Grid supply", icon: "generator" },
+                  { value: "transformer", label: "Transformer", icon: "transformer" },
+                ],
+              },
+              { id: "save", label: "Save", icon: "save" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Sheet: Main board" }));
+    const menu = within(document.body).getByRole("menu", { name: "Sheet" });
+    await expect(menu).toHaveTextContent("Not calculated");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledWith("sheet", "pumps");
+  },
+};
+export const SwitchAndAddDark: Story = { ...SwitchAndAdd, globals: { theme: "dark" } };

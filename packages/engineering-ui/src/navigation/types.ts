@@ -33,6 +33,12 @@ export interface EuiRibbonCommand {
   /** Chosen option of a choice command. */
   value?: string;
   /**
+   * Look of a choice command. `switch`: a framed button that shows what is
+   * open now, for changing to another one. `add`: a plus sign and a dashed
+   * frame, for a list of things to add. Without it a plain large button.
+   */
+  choice?: "switch" | "add";
+  /**
    * Status item instead of a command: a tinted panel with a tone dot, the
    * label as the state and `details` below it. It is not a button (no
    * hover, focus or press) and is announced politely when it changes; the
@@ -47,6 +53,10 @@ export interface EuiRibbonCommand {
 export interface EuiRibbonOption {
   value: string;
   label: string;
+  /** Shown before the label. */
+  icon?: EuiIconName;
+  /** Second line of the option. */
+  detail?: string;
   disabled?: boolean;
 }
 

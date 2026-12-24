@@ -106,11 +106,17 @@
                   'eui-ribbon__command--danger': command.danger,
                   'eui-ribbon__command--small': command.small,
                   'eui-ribbon__command--choice': !!command.options,
+                  'eui-ribbon__command--switch': command.choice === 'switch',
+                  'eui-ribbon__command--add': command.choice === 'add',
                 }"
                 type="button"
                 :data-command="command.id"
-                :data-keep-label="command.keepLabel || command.danger || undefined"
-                :aria-label="command.options ? `${command.label}: ${optionLabel(command)}` : command.label"
+                :data-keep-label="command.keepLabel || command.danger || command.choice === 'switch' || undefined"
+                :aria-label="
+                  command.options && command.choice !== 'add'
+                    ? `${command.label}: ${optionLabel(command)}`
+                    : command.label
+                "
                 :aria-haspopup="command.options ? 'menu' : undefined"
                 :aria-pressed="command.pressed === undefined ? undefined : command.pressed"
                 :aria-keyshortcuts="ariaShortcut(command.shortcut)"
@@ -121,11 +127,21 @@
                 @keydown.alt.down.prevent="command.options && openMenu(command, $event)"
                 @focus="focusId = command.id"
               >
-                <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
-                <span class="eui-ribbon__label" aria-hidden="true"
-                  >{{ command.options ? optionLabel(command) : command.label
-                  }}<EuiIcon v-if="command.options" class="eui-ribbon__chevron" name="down" :size="11"
-                /></span>
+                <template v-if="command.choice === 'switch'">
+                  <EuiIcon :name="chosen(command)?.icon ?? command.icon" :size="compact ? 20 : 26" />
+                  <span class="eui-ribbon__switch" aria-hidden="true">
+                    <span class="eui-ribbon__switch-caption">{{ command.label }}</span>{{ " " }}
+                    <span class="eui-ribbon__switch-value">{{ chosen(command)?.label ?? "None" }}</span>
+                  </span>
+                  <EuiIcon class="eui-ribbon__switch-chevron" name="collapse" :size="16" />
+                </template>
+                <template v-else>
+                  <EuiIcon :name="command.icon" :size="command.small || compact ? 20 : 24" />
+                  <span class="eui-ribbon__label" aria-hidden="true"
+                    >{{ command.options && command.choice !== "add" ? optionLabel(command) : command.label
+                    }}<EuiIcon v-if="command.options" class="eui-ribbon__chevron" name="down" :size="11"
+                  /></span>
+                </template>
               </button>
               <RibbonOptionMenu
                 v-if="command.options"
@@ -237,8 +253,12 @@ function run(command: EuiRibbonCommand, event?: Event) {
   else emit("command", command.id);
 }
 
+function chosen(command: EuiRibbonCommand) {
+  return command.options?.find((option) => option.value === command.value);
+}
+
 function optionLabel(command: EuiRibbonCommand) {
-  return command.options?.find((option) => option.value === command.value)?.label ?? command.label;
+  return chosen(command)?.label ?? command.label;
 }
 
 /** Tooltip detail below the command name: its help text and shortcut, without repeating the name. */
@@ -479,6 +499,49 @@ defineExpose({ fit });
   margin-inline-start: 2px;
   vertical-align: middle;
 }
+/* Switchers: a framed field with the icon, the caption and what is open now. */
+.eui-ribbon__command--switch {
+  align-self: center;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--eui-space-2);
+  width: auto;
+  min-width: 132px;
+  max-width: 220px;
+  height: calc(100% - 4px);
+  margin: 0 var(--eui-space-1);
+  padding: 0 var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  border-radius: var(--eui-radius);
+  background: var(--eui-raised);
+  text-align: start;
+}
+.eui-ribbon__command--switch > .eui-icon:first-child {
+  color: var(--eui-accent);
+}
+.eui-ribbon__switch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.eui-ribbon__switch-caption {
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+}
+.eui-ribbon__switch-value {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eui-ribbon__switch-chevron {
+  flex: none;
+}
+/* Lists of things to add: a dashed frame. */
+.eui-ribbon__command--add {
+  border: var(--eui-border-width) dashed var(--eui-border);
+}
 /* Status items: a tinted read-out panel with a tone dot, not a button
    (default cursor, no hover, focus or press state). */
 .eui-ribbon__status {
@@ -558,6 +621,14 @@ defineExpose({ fit });
   min-width: 30px;
   max-width: 30px;
   padding: 0 var(--eui-space-2);
+}
+.eui-ribbon--compact .eui-ribbon__command--switch {
+  width: auto;
+  max-width: 200px;
+  justify-content: flex-start;
+}
+.eui-ribbon--compact .eui-ribbon__switch-caption {
+  display: none;
 }
 .eui-ribbon__command[data-mini] .eui-icon {
   width: 20px;

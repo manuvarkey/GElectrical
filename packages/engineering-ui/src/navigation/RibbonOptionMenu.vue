@@ -35,7 +35,11 @@
         <span class="eui-ribbon-menu__mark" aria-hidden="true">
           <EuiIcon v-if="option.value === value" name="check" :size="14" />
         </span>
-        <span class="eui-ribbon-menu__label">{{ option.label }}</span>
+        <EuiIcon v-if="option.icon" class="eui-ribbon-menu__icon" :name="option.icon" :size="20" />
+        <span class="eui-ribbon-menu__label">
+          {{ option.label }}
+          <span v-if="option.detail" class="eui-ribbon-menu__detail">{{ option.detail }}</span>
+        </span>
       </button>
     </div>
   </Teleport>
@@ -166,6 +170,17 @@ defineExpose({ show, close, toggle, isOpen: () => open.value });
 }
 .eui-ribbon-menu__item[aria-disabled] {
   opacity: 0.38;
+}
+.eui-ribbon-menu__icon {
+  flex: none;
+}
+.eui-ribbon-menu__label {
+  display: flex;
+  flex-direction: column;
+}
+.eui-ribbon-menu__detail {
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
 }
 .eui-ribbon-menu__mark {
   display: inline-flex;

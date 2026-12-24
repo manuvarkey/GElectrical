@@ -178,4 +178,41 @@ describe("EuiRibbon", () => {
     expect(document.querySelector('[role="menu"]')).toBeNull();
     wrapper.unmount();
   });
+
+  it("shows a switcher with its value and a list of things to add in their own styles", async () => {
+    const options = [
+      { value: "a", label: "Sheet A", icon: "file" as const, detail: "12 elements" },
+      { value: "b", label: "Sheet B" },
+    ];
+    const wrapper = mountEui(EuiRibbon, {
+      props: {
+        modelValue: "home",
+        tabs: [
+          {
+            id: "home",
+            label: "Home",
+            groups: [
+              {
+                id: "sheets",
+                label: "Sheets",
+                commands: [
+                  { id: "sheet", label: "Sheet", icon: "folder", choice: "switch", value: "a", options },
+                  { id: "insert", label: "Insert", icon: "file", choice: "add", options },
+                ],
+              },
+            ],
+          },
+        ] satisfies EuiRibbonTab[],
+      },
+    });
+    const sheet = wrapper.get('[data-command="sheet"]');
+    expect(sheet.classes()).toContain("eui-ribbon__command--switch");
+    expect(sheet.text()).toContain("Sheet A");
+    expect(wrapper.get('[data-command="insert"]').classes()).toContain("eui-ribbon__command--add");
+    await sheet.trigger("click");
+    const items = [...document.querySelectorAll('[role="menuitemradio"]')];
+    expect(items.map((item) => item.textContent?.trim())).toEqual([expect.stringContaining("12 elements"), "Sheet B"]);
+    (items[1] as HTMLElement).click();
+    expect(wrapper.emitted("select")).toEqual([["sheet", "b"]]);
+  });
 });
