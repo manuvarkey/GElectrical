@@ -175,6 +175,10 @@ export interface FloatingElectrode {
 export interface ElementMesh {
   loc: [x: number, y: number, z: number][];
   network: string[];
+  /** Electrode (uid) of each element. */
+  electrode: string[];
+  /** Current of each electrode into the soil (A) by uid; null without earth currents. */
+  electrode_currents: Record<string, number> | null;
   /** Current of each element into the soil (A); null without earth currents. */
   current: number[] | null;
 }

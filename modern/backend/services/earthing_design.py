@@ -503,9 +503,9 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
 
 @session_method('earthing_design.mesh')
 def mesh(ctx, layout):
-    """The elements of a solved layout for the 3D view: ``loc``, ``normal``, ``radius``, ``network`` and ``current``
-    (A per element for the currents of the layout, or None), from memory (error if the solution is
-    no longer there)"""
+    """The elements of a solved layout for the 3D view: ``loc``, ``normal``, ``radius``, ``network``, ``electrode`` and
+    ``current`` (A per element for the currents of the layout, or None), and ``electrode_currents`` ``{electrode uid:
+    A}`` (or None), from memory (error if the solution is no longer there)"""
     project = ctx.project
     item = _layout(project, layout)
     solved = solver.remembered(layouts.geometry_hash(project, item))
@@ -513,7 +513,16 @@ def mesh(ctx, layout):
         raise validation('Run the earthing calculation first')
     data = solved.model.get_mesh()
     currents = solver.current_vector(item['currents'], solved.networks)
+    elements = solved.model.I_unit @ currents if np.any(currents) else None
+    totals = None
+    if elements is not None:
+        # Added up with their angles; the magnitude of the sum is shown
+        totals = {}
+        for uid, value in zip(data['id'], elements):
+            totals[uid] = totals.get(uid, 0) + value
+        totals = {uid: round(float(abs(value)), 6) for uid, value in totals.items()}
     return json_safe({'loc': np.round(data['loc'], 4), 'normal': np.round(data['normal'], 4),
                       'radius': np.round(data['radius'], 5),
                       'network': [solved.networks[k] for k in data['subnet']],
-                      'current': np.abs(solved.model.I_unit @ currents) if np.any(currents) else None})
+                      'electrode': data['id'], 'electrode_currents': totals,
+                      'current': None if elements is None else np.round(np.abs(elements), 6)})

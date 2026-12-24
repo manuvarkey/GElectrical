@@ -93,8 +93,11 @@ Points snap to the visible grid; typed values are exact. Zoom steps have a
 fixed ratio of 1.2, not the fixed 20 % of the schematic, because a site plan needs a
 much wider range.
 
-**3D view.** For viewing only: electrodes below the ground, outlines on it, the
-elements coloured by current, and a map as a surface above it. It is drawn on a
+**3D view.** Electrodes below the ground, outlines on it, the elements coloured by
+current, and a map as a surface above it. Items can be selected, with their
+properties in the inspector, and the pointer reads the voltage of the surface and the
+current of an electrode or element (`earthing_design.mesh`). Drawing and moving are on
+the plan only. It is drawn on a
 plain canvas with a parallel projection (`space.ts`), not with Three.js as
 first planned: nothing in the scene has to be hidden pixel by pixel, there is no
 new dependency, and it does not need WebGL, whose support in WebKitGTK was the main

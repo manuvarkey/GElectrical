@@ -473,10 +473,10 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     return map.value ? "" : mapError.value || "Calculating…";
   });
 
-  // The elements are known only while the solution is in memory: after a
+  // Elements and electrode currents for the 3D view. They are known only while the solution is in memory: after a
   // project is opened they need a new calculation
   watch(
-    () => [space.value && showElements.value, layout.value, map.value] as const,
+    () => [space.value, layout.value, map.value] as const,
     async ([shown, item]) => {
       const id = session.value;
       if (!shown || !id || !item?.result?.current) {
@@ -520,7 +520,6 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       switch (id) {
         case "design-3d":
           space.value = !space.value;
-          selection.value = []; // the 3D view does not show what is selected
           break;
         case "design-data":
           dataOpen.value = true;
@@ -547,10 +546,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
           void rotate();
           break;
         case "select-all":
-          if (!space.value)
-            selection.value = [...(layout.value?.electrodes ?? []), ...(layout.value?.outlines ?? [])].map(
-              (i) => i.uid,
-            );
+          selection.value = [...(layout.value?.electrodes ?? []), ...(layout.value?.outlines ?? [])].map((i) => i.uid);
           break;
         case "zoom-in":
           plan.value?.zoomStep(1);

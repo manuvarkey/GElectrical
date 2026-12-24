@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { fitPoints, project, surface, turn, type Camera } from "./space";
-import type { VoltageMap } from "./types";
+import { elementAt, fitPoints, groundAt, itemAt, project, surface, surfaceAt, turn, type Camera } from "./space";
+import type { ElementMesh, LayoutDetail, VoltageMap } from "./types";
 
 const top: Camera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
 
@@ -59,5 +59,71 @@ describe("surface of a map", () => {
     const first = (yaw: number) => surface(map, values, 1, { ...top, yaw })[0]!.corners[0]![0];
     expect(first(0.5)).toBe(1);
     expect(first(-0.5)).toBe(0);
+  });
+});
+
+describe("what is under the pointer", () => {
+  const camera: Camera = { yaw: 0.4, pitch: 0.7, scale: 20, tx: 100, ty: 200 };
+
+  it("finds the place on the ground", () => {
+    const [x, y] = groundAt(camera, project(camera, [3, -4, 0]));
+    expect(x).toBeCloseTo(3);
+    expect(y).toBeCloseTo(-4);
+  });
+
+  it("finds the place on the surface, the front piece first", () => {
+    const map = { x0: 0, y0: 0, spacing: 1, nx: 3, ny: 3, max: 10 } as VoltageMap;
+    const pieces = surface(map, new Float32Array(9).fill(10), 4, camera);
+    const place = surfaceAt(pieces, camera, project(camera, [1.5, 0.25, 4]))!;
+    expect(place[0]).toBeCloseTo(1.5);
+    expect(place[1]).toBeCloseTo(0.25);
+    expect(surfaceAt(pieces, camera, project(camera, [9, 9, 4]))).toBeNull();
+  });
+
+  it("finds electrodes, outlines and elements", () => {
+    const layout = {
+      electrodes: [
+        { uid: "rod", shape: { lines: [[0, 0, -0.5, 0, 0, -3.5]], plates: [] } },
+        {
+          uid: "plate",
+          shape: {
+            lines: [],
+            plates: [
+              [
+                [5, 5, -1],
+                [8, 5, -1],
+                [8, 8, -1],
+                [5, 8, -1],
+              ],
+            ],
+          },
+        },
+      ],
+      outlines: [
+        {
+          uid: "fence",
+          kind: "fence",
+          points: [
+            [-9, 0],
+            [-9, 6],
+            [-4, 6],
+          ],
+        },
+      ],
+    } as unknown as LayoutDetail;
+    const at = (...point: [number, number, number]) => itemAt(layout, camera, project(camera, point));
+    expect(at(0, 0, -2)).toBe("rod");
+    expect(at(6.5, 6, -1)).toBe("plate");
+    expect(at(-9, 3, 0)).toBe("fence");
+    // A fence is open: there is nothing between its ends
+    expect(at(-6.5, 3, 0)).toBeNull();
+    const mesh = {
+      loc: [
+        [0, 0, -1],
+        [0, 0, -3],
+      ],
+    } as unknown as ElementMesh;
+    expect(elementAt(mesh, camera, project(camera, [0, 0, -2.9]))).toBe(1);
+    expect(elementAt(mesh, camera, project(camera, [4, 0, -2.9]))).toBeNull();
   });
 });

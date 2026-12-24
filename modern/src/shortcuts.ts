@@ -88,6 +88,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       ["R", "Turn an electrode by 90°"],
       ["Shift+Arrow", "Move the selection by one grid step"],
       ["Drag Arrow", "Turn the 3D view"],
+      ["Shift+drag", "Move the 3D view (also middle or right drag)"],
     ],
   },
 ];

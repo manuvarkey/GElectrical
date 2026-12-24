@@ -16,8 +16,12 @@
       :key="`3d:${design.viewKey}`"
       :layout="design.layout"
       :picture="picture"
+      v-model:selection="design.selection"
       :mesh="design.mesh"
+      :elements="design.showElements"
       :dark="dark"
+      @pointer="onPointer"
+      @delete="design.remove"
       @zoom="design.zoom = $event"
     />
     <PlanView
@@ -69,7 +73,7 @@
         <p v-else-if="design.showElements && !design.mesh">
           The elements are not in memory. Run the calculation again to see them.
         </p>
-        <p v-else-if="design.mesh?.current">
+        <p v-else-if="design.showElements && design.mesh?.current">
           Stronger colour: more current into the soil, up to {{ short(Math.max(...design.mesh.current)) }} A for one
           element.
         </p>

@@ -150,7 +150,7 @@ The *Design* tab works out the resistance of earth networks from their electrode
 4. Draw buildings, equipment and fences. Choose the earth network that equipment or a fence is connected to: the touch voltage is worked out within 1 m of it. *Area to check* marks another area where the touch voltage matters.
 5. *Calculate*. *Results* lists the resistance of each earth network and the transfer resistance between them: the voltage that 1 A in one network causes in the other one. The resistances go to the project as one step that can be undone.
 6. Enter the earth currents in *Results*, or run the network analysis with *Line-to-ground short circuit* and choose a fault. The fault with the highest voltage is first in the list.
-7. *Surface potential*, *Touch voltage* and *Step voltage* show the values on the plan. Red is above the limit. *3D view* shows the electrodes below the ground and the voltage above it.
+7. *Surface potential*, *Touch voltage* and *Step voltage* show the values on the plan. Red is above the limit. *3D view* shows the electrodes below the ground and the voltage above it. Drag to turn it, drag with the right button to move it, and use *Ctrl* and the wheel to zoom. The pointer reads the voltage, and the current that an electrode leads into the soil. A click selects an electrode or outline, to change it in *Properties*.
 
 The report has a section for each layout, with the plan, the electrodes, the resistances and the voltages.
 

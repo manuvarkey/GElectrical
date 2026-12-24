@@ -277,7 +277,12 @@ def test_mesh_for_the_3d_view(runtime, site):
         runtime.call('earthing_design.mesh', {'layout': site['uid']})
     _solve(runtime, site)
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
-    assert len(data['loc']) == len(data['network']) and data['current'] is None
+    assert len(data['loc']) == len(data['network']) and data['current'] is None and data['electrode_currents'] is None
+    # Each element names its electrode; an electrode that is alone on its network leads all of the current
+    assert set(zip(data['electrode'], data['network'])) == {(site['mesh'], site['a']), (site['rod'], site['b'])}
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 7}})
+    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    assert data['electrode_currents'] == pytest.approx({site['mesh']: 100, site['rod']: 7})
 
 
 EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_topology.gepro')

@@ -42,6 +42,22 @@ async function click(page: Page, x: number, y: number, modifiers: "Shift"[] = []
   await page.mouse.click(point.x, point.y);
   for (const key of modifiers) await page.keyboard.up(key);
 }
+/** Yaw, pitch, scale and offset of the 3D view. */
+async function cameraOf(page: Page) {
+  const text = (await page.getByTestId("earthing-3d").getAttribute("data-camera"))!;
+  const [yaw, pitch, scale, tx, ty] = text.split(",").map(Number) as [number, number, number, number, number];
+  return { yaw, pitch, scale, tx, ty };
+}
+/** Screen position of a point in the 3D view. */
+async function spaceAt(page: Page, x: number, y: number, z: number) {
+  const box = (await page.getByTestId("earthing-3d").boundingBox())!;
+  const c = await cameraOf(page);
+  const away = x * Math.sin(c.yaw) + y * Math.cos(c.yaw);
+  return {
+    x: box.x + c.tx + c.scale * (x * Math.cos(c.yaw) - y * Math.sin(c.yaw)),
+    y: box.y + c.ty - c.scale * (away * Math.sin(c.pitch) + z * Math.cos(c.pitch)),
+  };
+}
 const command = (page: Page, id: string) => page.locator(`.eui-ribbon [data-command="${id}"]`);
 
 test("draws a layout, calculates it and shows the touch voltage", async ({ page }) => {
@@ -177,13 +193,46 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   const space = page.getByTestId("earthing-3d");
   await expect(space).toBeVisible();
   await expect(plan(page)).toHaveCount(0);
-  const before = await space.getAttribute("data-camera");
+  const before = await cameraOf(page);
   const box = (await space.boundingBox())!;
   await page.mouse.move(box.x + 200, box.y + 250);
   await page.mouse.down();
   await page.mouse.move(box.x + 260, box.y + 270, { steps: 3 });
   await page.mouse.up();
-  await expect(space).not.toHaveAttribute("data-camera", before!);
+  const turned = await cameraOf(page);
+  expect(turned.yaw).not.toBeCloseTo(before.yaw, 2);
+  expect(turned.pitch).not.toBeCloseTo(before.pitch, 2);
+  // The right button moves the view, Ctrl with the wheel zooms, F fits it again
+  await page.mouse.move(box.x + 200, box.y + 250);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(box.x + 230, box.y + 260, { steps: 3 });
+  await page.mouse.up({ button: "right" });
+  const moved = await cameraOf(page);
+  expect([moved.tx - turned.tx, moved.ty - turned.ty, moved.yaw]).toEqual([
+    expect.closeTo(30, 1),
+    expect.closeTo(10, 1),
+    turned.yaw,
+  ]);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => (await cameraOf(page)).scale).toBeGreaterThan(moved.scale);
+  await page.keyboard.press("f");
+  // The pointer reads the current of the rod of the neutral earth, a click selects it
+  const buried = await spaceAt(page, 9, 2, -2);
+  await page.mouse.move(buried.x, buried.y);
+  const readout = page.getByTestId("space-readout");
+  await expect(readout).toContainText("Neutral earth");
+  await expect(readout).toContainText(/Current into the soil: 0 A/);
+  await page.mouse.click(buried.x, buried.y);
+  await expect(statusBar(page)).toContainText("1 selected");
+  await page.getByRole("tab", { name: "Properties", exact: true }).click();
+  // The surface gives the voltage at the pointer
+  const top = await spaceAt(page, 3, 2.5, 0);
+  await page.mouse.move(top.x, top.y - 60);
+  await expect(readout).toContainText(/Surface potential: .* V at X/);
+  await space.press("Escape");
+  await expect(statusBar(page)).toContainText("Nothing selected");
   await page.getByLabel("Elements of the calculation").check();
   await expect(page.getByTestId("space-panel")).toContainText("more current into the soil");
   // A drawing tool returns to the plan, and the button of the map turns it off

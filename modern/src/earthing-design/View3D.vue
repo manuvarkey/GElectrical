@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- 3D view of an earthing layout (ADR 0080): electrodes below the ground,
      outlines on it, the elements of the calculation, and a voltage map as a
-     surface above it. For viewing only; the plan is where things are drawn.
+     surface above it. Items can be selected and values read at the pointer; the
+     plan is where things are drawn and moved.
      It is drawn on a plain canvas: the ground is always between the eye and
      the electrodes, so drawing from the bottom up needs no graphics card. -->
 <template>
@@ -13,42 +14,80 @@
     :aria-label="`3D view of ${layout.name}`"
     :aria-describedby="hintId"
     data-testid="earthing-3d"
-    :data-camera="`${camera.yaw.toFixed(3)},${camera.pitch.toFixed(3)},${camera.scale.toFixed(3)}`"
+    :style="{ cursor: drag?.moved ? 'grabbing' : found?.uid ? 'pointer' : 'grab' }"
+    :data-camera="[camera.yaw, camera.pitch, camera.scale, camera.tx, camera.ty].map((v) => v.toFixed(4)).join()"
     @keydown="onKey"
     @wheel.prevent="onWheel"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
-    @pointerup="drag = null"
+    @pointerup="onPointerUp"
     @pointercancel="drag = null"
+    @pointerleave="hover = null"
     @contextmenu.prevent
   >
     <canvas ref="canvas" class="space__canvas" aria-hidden="true" />
-    <p :id="hintId" class="space__hint">Drag to turn · right or middle drag to move · Ctrl+wheel to zoom</p>
+    <p :id="hintId" class="space__hint">
+      Click to select · drag to turn · right or middle drag to move · Ctrl+wheel to zoom
+    </p>
+    <div
+      v-if="found && (found.title || found.voltage)"
+      class="space__readout"
+      :style="readoutStyle"
+      aria-hidden="true"
+      data-testid="space-readout"
+    >
+      <strong v-if="found.title">{{ found.title }}</strong>
+      <span v-for="line in found.lines" :key="line">{{ line }}</span>
+      <span v-if="found.voltage">{{ found.voltage }}</span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
 import type { MapPicture } from "./mapPicture";
-import { FULL_SCALE, networkColor, steppedScale, ZOOM_LIMITS } from "./plan";
-import { fitPoints, project, surface, turn, type Camera, type Point3 } from "./space";
-import type { ElementMesh, LayoutDetail } from "./types";
+import { updateSelection } from "@kavilgroup/engineering-ui/drawing";
+import { FULL_SCALE, networkColor, short, steppedScale, valueAt, ZOOM_LIMITS } from "./plan";
+import {
+  elementAt,
+  fitPoints,
+  groundAt,
+  itemAt,
+  project,
+  surface,
+  surfaceAt,
+  turn,
+  type Camera,
+  type Point3,
+} from "./space";
+import type { ElementMesh, LayoutDetail, PlanPoint } from "./types";
 
 const props = defineProps<{
   layout: LayoutDetail;
   picture: MapPicture | null;
-  /** Elements of the calculation; null shows the electrodes alone. */
+  /** Elements of the calculation; null while they are not known. */
   mesh: ElementMesh | null;
+  /** Draw the elements. */
+  elements: boolean;
   dark: boolean;
 }>();
-const emit = defineEmits<{ zoom: [value: number] }>();
+const emit = defineEmits<{
+  zoom: [value: number];
+  /** Place under the pointer (m) and the voltage there. */
+  pointer: [point: PlanPoint | null, value: number | null];
+  delete: [];
+}>();
+/** Uids of the selected electrodes and outlines. */
+const selection = defineModel<string[]>("selection", { required: true });
 
 const hintId = useId();
 const host = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const size = shallowRef({ width: 800, height: 600 });
 const camera = shallowRef<Camera>({ yaw: -0.5, pitch: 0.6, scale: 50, tx: 0, ty: 0 });
-const drag = shallowRef<{ x: number; y: number; pan: boolean } | null>(null);
+const drag = shallowRef<{ x: number; y: number; pan: boolean; button: number; moved: boolean } | null>(null);
+/** Pointer on the screen while nothing is dragged. */
+const hover = shallowRef<{ x: number; y: number } | null>(null);
 let wheelZoom = 0;
 
 /** Area shown on the ground (m). */
@@ -59,6 +98,66 @@ const area = computed(() => {
   return [x0 - 2, y0 - 2, x1 + 2, y1 + 2] as const;
 });
 const surfaceHeight = computed(() => 0.25 * Math.max(area.value[2] - area.value[0], area.value[3] - area.value[1]));
+
+/** Pieces of the voltage surface, from the back to the front. */
+const pieces = computed(() =>
+  props.picture ? surface(props.picture.map, props.picture.values, surfaceHeight.value, camera.value) : [],
+);
+const drawnMesh = computed(() => (props.elements ? props.mesh : null));
+
+// -- What is under the pointer ---------------------------------------------------------
+
+const found = computed(() => {
+  const at = hover.value;
+  if (!at) return null;
+  const element = drawnMesh.value ? elementAt(drawnMesh.value, camera.value, at) : null;
+  const uid = element === null ? itemAt(props.layout, camera.value, at) : drawnMesh.value!.electrode[element]!;
+  const place = surfaceAt(pieces.value, camera.value, at);
+  const point = place ?? groundAt(camera.value, at);
+  const value = place && props.picture ? valueAt(props.picture.map, props.picture.values, place) : null;
+  const network = (id: string | null) => props.layout.networks.find((item) => item.uid === id)?.name;
+  const lines: string[] = [];
+  const electrode = props.layout.electrodes.find((item) => item.uid === uid);
+  const outline = props.layout.outlines.find((item) => item.uid === uid);
+  if (electrode) {
+    lines.push(network(electrode.network) ?? "");
+    const total = props.mesh?.electrode_currents?.[electrode.uid];
+    if (total !== undefined) lines.push(`Current into the soil: ${short(total)} A`);
+    if (element !== null) {
+      const current = drawnMesh.value!.current?.[element];
+      const depth = `${(-drawnMesh.value!.loc[element]![2]).toFixed(2)} m deep`;
+      lines.push(`This element: ${current === undefined ? "" : `${short(current)} A, `}${depth}`);
+    }
+  } else if (outline) lines.push(network(outline.network) ?? "Not connected to an earth network");
+  return {
+    uid,
+    point,
+    value,
+    title: electrode
+      ? sentence(electrode.title)
+      : outline
+        ? outline.name || (outline.kind === "area" ? "Area to check" : sentence(outline.kind))
+        : "",
+    lines,
+    voltage:
+      value === null
+        ? ""
+        : `${props.picture!.map.name}: ${short(value)} V at X ${point[0].toFixed(1)} m, Y ${point[1].toFixed(1)} m`,
+  };
+});
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+watch(found, (item) => emit("pointer", item?.point ?? null, item?.value ?? null));
+
+/** Beside the pointer, on the side with more room. */
+const readoutStyle = computed(() => {
+  const at = hover.value;
+  if (!at) return {};
+  const { width, height } = size.value;
+  return {
+    ...(at.x < width / 2 ? { left: `${at.x + 14}px` } : { right: `${width - at.x + 14}px` }),
+    ...(at.y < height / 2 ? { top: `${at.y + 14}px` } : { bottom: `${height - at.y + 14}px` }),
+  };
+});
 
 // -- Drawing --------------------------------------------------------------------------
 
@@ -102,7 +201,7 @@ function draw() {
   context.lineJoin = context.lineCap = "round";
 
   // Step 1: electrodes, below the ground
-  context.lineWidth = props.mesh ? 1.2 : 2.5;
+  context.lineWidth = drawnMesh.value ? 1.2 : 2.5;
   for (const item of props.layout.electrodes) {
     context.strokeStyle = context.fillStyle = color(style, networkColor(props.layout, item.network));
     for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines) {
@@ -122,8 +221,8 @@ function draw() {
   }
 
   // Step 2: elements, darker where more current flows into the soil
-  if (props.mesh) {
-    const { loc, current, network } = props.mesh;
+  if (drawnMesh.value) {
+    const { loc, current, network } = drawnMesh.value;
     const highest = current ? Math.max(...current) : 0;
     const hue = color(style, "--eui-text");
     loc.forEach((place, index) => {
@@ -185,7 +284,7 @@ function draw() {
   if (picture) {
     context.lineWidth = 0.5;
     context.globalAlpha = 0.82;
-    for (const piece of surface(picture.map, picture.values, surfaceHeight.value, view)) {
+    for (const piece of pieces.value) {
       const band = picture.bands.find((item) => item.to === null || piece.value <= item.to) ?? picture.bands.at(-1)!;
       context.fillStyle = context.strokeStyle = band.color;
       line(piece.corners, true);
@@ -195,7 +294,40 @@ function draw() {
     context.globalAlpha = 1;
   }
 
-  // Step 5: directions of x and y
+  // Step 5: selected items, over everything else so that they can be found:
+  // a wide band in the colour of the selection, and the item in its own colour
+  const selected = color(style, "--eui-schematic-selected");
+  const mark = (points: Point3[], close: boolean, network: string | null) => {
+    line(points, close);
+    context.strokeStyle = selected;
+    context.lineWidth = 10;
+    context.globalAlpha = 0.5;
+    context.stroke();
+    context.strokeStyle = color(style, networkColor(props.layout, network));
+    context.lineWidth = 2.5;
+    context.globalAlpha = 1;
+    context.stroke();
+  };
+  for (const item of props.layout.electrodes.filter((e) => selection.value.includes(e.uid))) {
+    for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines)
+      mark(
+        [
+          [x1, y1, z1],
+          [x2, y2, z2],
+        ],
+        false,
+        item.network,
+      );
+    for (const corners of item.shape.plates) mark(corners, true, item.network);
+  }
+  for (const item of props.layout.outlines.filter((o) => selection.value.includes(o.uid)))
+    mark(
+      item.points.map(([x, y]): Point3 => [x, y, 0]),
+      item.kind !== "fence",
+      item.network,
+    );
+
+  // Step 6: directions of x and y
   context.fillStyle = color(style, "--eui-text");
   context.font = `12px ${style.fontFamily}`;
   for (const [text, point] of [
@@ -207,9 +339,11 @@ function draw() {
   }
 }
 
-watch(() => [props.layout, props.picture, props.mesh, props.dark, camera.value, size.value], redraw, {
-  flush: "post",
-});
+watch(
+  () => [props.layout, pieces.value, drawnMesh.value, props.dark, camera.value, size.value, selection.value],
+  redraw,
+  { flush: "post" },
+);
 watch(camera, (value) => emit("zoom", value.scale / 1000 / FULL_SCALE));
 
 // -- View ------------------------------------------------------------------------------
@@ -254,16 +388,40 @@ function onWheel(event: WheelEvent) {
 function onPointerDown(event: PointerEvent) {
   host.value?.focus({ preventScroll: true });
   host.value?.setPointerCapture?.(event.pointerId);
-  drag.value = { x: event.clientX, y: event.clientY, pan: event.button !== 0 || event.shiftKey };
+  const pan = event.button !== 0 || event.shiftKey;
+  drag.value = { x: event.clientX, y: event.clientY, pan, button: event.button, moved: false };
+}
+function track(event: PointerEvent) {
+  const rect = host.value!.getBoundingClientRect();
+  hover.value = { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 function onPointerMove(event: PointerEvent) {
   const start = drag.value;
-  if (!start) return;
+  if (!start) {
+    track(event);
+    return;
+  }
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
-  drag.value = { ...start, x: event.clientX, y: event.clientY };
+  // A small movement is still a click
+  if (!start.moved && Math.hypot(dx, dy) < 4) return;
+  hover.value = null;
+  drag.value = { ...start, x: event.clientX, y: event.clientY, moved: true };
   if (start.pan) move(dx, dy);
   else turnAbout(dx * 0.008, dy * 0.008);
+}
+
+/** A click selects, as on the plan: with Ctrl or Shift it adds or removes one item. */
+function onPointerUp(event: PointerEvent) {
+  host.value?.releasePointerCapture?.(event.pointerId);
+  const start = drag.value;
+  drag.value = null;
+  track(event);
+  if (!start || start.moved || start.button === 1) return;
+  const uid = start.button === 0 ? found.value?.uid : null;
+  const toggle = event.ctrlKey || event.metaKey || event.shiftKey;
+  if (uid) selection.value = updateSelection(selection.value, [uid], toggle);
+  else if (!toggle) selection.value = [];
 }
 
 /** Turns the view about the middle of the ground area. */
@@ -289,8 +447,18 @@ function onKey(event: KeyboardEvent) {
   else if (event.key === "+" || event.key === "=") zoomStep(1);
   else if (event.key === "-") zoomStep(-1);
   else if (["f", "F", "0"].includes(event.key)) fit();
+  else if (event.key === "Escape") selection.value = [];
+  else if (event.key === "Delete") emit("delete");
+  else if (event.key === "]" || event.key === "[") selectNext(event.key === "]" ? 1 : -1);
   else return;
   event.preventDefault();
+}
+
+function selectNext(step: 1 | -1) {
+  const ids = [...props.layout.electrodes, ...props.layout.outlines].map((item) => item.uid);
+  if (!ids.length) return;
+  const index = ids.indexOf(selection.value[0] ?? "");
+  selection.value = [ids[index < 0 ? 0 : (index + step + ids.length) % ids.length]!];
 }
 
 let observer: ResizeObserver | null = null;
@@ -323,11 +491,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   min-height: 0;
   overflow: hidden;
   outline: none;
-  cursor: grab;
   touch-action: none;
-}
-.space:active {
-  cursor: grabbing;
 }
 .space:focus-visible {
   box-shadow: inset 0 0 0 2px var(--eui-focus-ring);
@@ -344,6 +508,20 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   left: var(--eui-space-3);
   margin: 0;
   color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
+  pointer-events: none;
+}
+.space__readout {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-width: 280px;
+  padding: var(--eui-space-2);
+  border: var(--eui-border-width) solid var(--eui-border);
+  background: var(--eui-raised);
+  box-shadow: var(--eui-shadow);
+  color: var(--eui-text);
   font-size: var(--eui-font-size-small);
   pointer-events: none;
 }

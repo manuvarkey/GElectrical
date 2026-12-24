@@ -2,7 +2,7 @@
 // Camera of the 3D view: a parallel projection of plan coordinates in metres
 // (x to the right, y upwards on the plan, z upwards) onto the screen.
 import type { EuiPoint } from "@kavilgroup/engineering-ui/drawing";
-import type { VoltageMap } from "./types";
+import type { ElementMesh, LayoutDetail, PlanPoint, VoltageMap } from "./types";
 
 export interface Camera {
   /** Turn about the vertical axis (radians). */
@@ -92,4 +92,106 @@ export function surface(map: VoltageMap, values: Float32Array, height: number, c
       if (!Number.isNaN(value)) pieces.push({ corners, value });
     }
   return pieces;
+}
+
+/** Pixels between the pointer and an item that still count as on it. */
+const PICK_DISTANCE = 6;
+
+function segmentDistance(p: EuiPoint, a: EuiPoint, b: EuiPoint): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = dx * dx + dy * dy;
+  const t = length ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+/** Shares of the corners of a triangle at `p`; null outside of it. */
+function shares(p: EuiPoint, a: EuiPoint, b: EuiPoint, c: EuiPoint): Point3 | null {
+  const area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+  if (Math.abs(area) < 1e-9) return null;
+  const v = ((p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)) / area;
+  const w = ((b.x - a.x) * (p.y - a.y) - (p.x - a.x) * (b.y - a.y)) / area;
+  const u = 1 - v - w;
+  return Math.min(u, v, w) < -1e-9 ? null : [u, v, w];
+}
+
+/** Place on the plan of the point `at` of the screen, if it is on the ground. */
+export function groundAt(camera: Camera, at: EuiPoint): PlanPoint {
+  const across = (at.x - camera.tx) / camera.scale;
+  const away = (camera.ty - at.y) / camera.scale / Math.sin(camera.pitch);
+  const cos = Math.cos(camera.yaw);
+  const sin = Math.sin(camera.yaw);
+  return [across * cos + away * sin, away * cos - across * sin];
+}
+
+/** Place on the plan of the front surface piece at a point of the screen; null beside the surface. */
+export function surfaceAt(pieces: readonly SurfacePiece[], camera: Camera, at: EuiPoint): PlanPoint | null {
+  // The last piece is the front one
+  for (let k = pieces.length - 1; k >= 0; k--) {
+    const corners = pieces[k]!.corners;
+    const flat = corners.map((corner) => project(camera, corner));
+    for (const [a, b, c] of [
+      [0, 1, 2],
+      [0, 2, 3],
+    ] as const) {
+      const part = shares(at, flat[a]!, flat[b]!, flat[c]!);
+      if (part) {
+        const along = (axis: 0 | 1) =>
+          part[0] * corners[a]![axis] + part[1] * corners[b]![axis] + part[2] * corners[c]![axis];
+        return [along(0), along(1)];
+      }
+    }
+  }
+  return null;
+}
+
+/** Index of the element nearest to a point of the screen; null if none is close. */
+export function elementAt(mesh: ElementMesh, camera: Camera, at: EuiPoint): number | null {
+  let best: number | null = null;
+  let nearest = PICK_DISTANCE;
+  mesh.loc.forEach((place, index) => {
+    const { x, y } = project(camera, place);
+    const distance = Math.hypot(x - at.x, y - at.y);
+    if (distance <= nearest) [best, nearest] = [index, distance];
+  });
+  return best;
+}
+
+/** Uid of the electrode or outline at a point of the screen; of two at the same place, the one drawn last. */
+export function itemAt(layout: LayoutDetail, camera: Camera, at: EuiPoint): string | null {
+  let best: string | null = null;
+  let nearest = PICK_DISTANCE;
+  const check = (uid: string, points: Point3[], close: boolean) => {
+    const flat = points.map((point) => project(camera, point));
+    flat.forEach((point, index) => {
+      if (!index && !close) return;
+      const distance = segmentDistance(at, flat[(index || flat.length) - 1]!, point);
+      if (distance <= nearest) [best, nearest] = [uid, distance];
+    });
+    return flat;
+  };
+  for (const item of layout.outlines)
+    check(
+      item.uid,
+      item.points.map(([x, y]): Point3 => [x, y, 0]),
+      item.kind !== "fence",
+    );
+  for (const item of layout.electrodes) {
+    for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines)
+      check(
+        item.uid,
+        [
+          [x1, y1, z1],
+          [x2, y2, z2],
+        ],
+        false,
+      );
+    for (const corners of item.shape.plates) {
+      const flat = check(item.uid, corners, true);
+      // Anywhere on a plate counts, not only its edge
+      if (shares(at, flat[0]!, flat[1]!, flat[2]!) || shares(at, flat[0]!, flat[2]!, flat[3]!))
+        [best, nearest] = [item.uid, 0];
+    }
+  }
+  return best;
 }

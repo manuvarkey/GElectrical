@@ -4812,4 +4812,9 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   pass; browser workflows 42 passed, the same 2 of `labels.spec.ts` failed. The frozen
   backend was not built again.
 
+- **3D view, picking and values at the pointer** (after the merge): unit tests of the
+  picking, and the browser workflow now turns, moves, zooms and fits the view, reads the
+  current of a rod and the voltage of the surface, and selects a rod. Service test: an
+  electrode alone on its earth network leads all of its current.
+
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK.
