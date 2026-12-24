@@ -94,6 +94,7 @@ class ReportContext:
     load_profiles: MappingProxyType
     earth_networks: MappingProxyType   # uid -> stored earth network
     earth_links: MappingProxyType      # uid -> stored earth link
+    designs: MappingProxyType      # data of the design modules (ADR 0080)
     settings: MappingProxyType     # project fields: {page: fields}
     run: Run
     analysis: object = None        # AnalysisContext of the results, or None
@@ -129,6 +130,7 @@ class ReportContext:
                    load_profiles=MappingProxyType(project.loadprofiles),
                    earth_networks=MappingProxyType(project.earth_networks),
                    earth_links=MappingProxyType(project.earth_links),
+                   designs=MappingProxyType(project.designs),
                    settings=MappingProxyType(settings),
                    run=Run(MappingProxyType(dict(options)), _solver_version()),
                    analysis=analysis, preview=preview, paper=paper, graph_font=graph_font)

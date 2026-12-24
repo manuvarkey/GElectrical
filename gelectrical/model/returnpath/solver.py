@@ -27,7 +27,7 @@ nodes, the sections and the earth connections of a zone, not the network."""
 
 import logging
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import networkx as nx
 import numpy as np
@@ -214,10 +214,15 @@ class ZoneSolution:
       earth potential rise (ADR 0038 section 3);
     * ``transfer[F][k]``: return-layer voltage (V per A) at each attached
       node k, the voltage the fault passes on to other zones (ADR 0045).
-      Empty without attached zones."""
+      Empty without attached zones;
+    * ``networks[F][uid]``: voltage to remote earth (V per A) of each earth
+      network with a resistance. V/R is the current it leads into the soil,
+      one value per network also where several networks meet at a node (the
+      earthing design needs them all for the same fault, ADR 0080)."""
     dz: dict
     voltages: dict
     transfer: dict
+    networks: dict = field(default_factory=dict)
 
 
 class ZoneModel:
@@ -369,7 +374,12 @@ class ZoneModel:
             for col, node in enumerate(nodes):
                 transfer[node] = {k: complex(actual.voltage(x, col, layers[earth.key(k)]))
                                   for k in sorted(earth.attached, key=str)}
-        return ZoneSolution(dz, voltages, transfer)
+
+        # Step 7: voltage of every earth network
+        networks = {node: {uid: complex(actual.voltage(x, col, layers[network_key(uid)]))
+                           for uid, r in earth.networks.items() if r}
+                    for col, node in enumerate(nodes)}
+        return ZoneSolution(dz, voltages, transfer, networks)
 
     def _loops(self):
         """Steps 1 to 3 of :meth:`solve`: ``(electrodes, sources, unbonded,
@@ -594,8 +604,11 @@ class ZoneModel:
         # earth current is then the whole fault current (ADR 0060)
         voltages.setdefault(node, voltage(('r', node)))
         transfer = {k: voltage(earth.key(k)) for k in sorted(earth.attached, key=str)} if earth.attached else None
+        # The current is put in at the return layer here and drawn from it in
+        # solve(): the sign is turned, so that both have the same direction
+        networks = {uid: -voltage(network_key(uid)) for uid, r in earth.networks.items() if r}
         return ZoneSolution({node: voltage(('r', node))}, {node: voltages},
-                            {node: transfer} if transfer is not None else {})
+                            {node: transfer} if transfer is not None else {}, {node: networks})
 
 
 def _observed_earths(electrodes, sources, unbonded):

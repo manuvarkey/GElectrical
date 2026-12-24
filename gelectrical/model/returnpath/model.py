@@ -125,6 +125,10 @@ class ReturnPathModel:
         * ``transfer``: return-layer voltages of the maximum case at the nodes
           of the zones that share an earth network with this one, for a unit
           fault current at the node (ADR 0045).
+        * ``networks``: ``{earth network uid: A}``, the current that each earth
+          network leads into the soil in the maximum case, for a unit fault
+          current at the node (complex; all for the same fault, ADR 0080).
+          Empty where the model was not used. A network of 0 Ohm is left out.
 
         Zones that share an earth network are solved with each other's return
         layer attached (:meth:`ZoneSet.model`, ADR 0047).
@@ -204,7 +208,8 @@ class ReturnPathModel:
             earth.update({g: r for g, r in sources.items() if r and g not in earth})
             earth.setdefault(gnode, sources.get(gnode, 0))
             results[gnode] = _correction(3*solved_max.dz[gnode], 3*solved_min.dz[gnode], BASIS_GRID,
-                                         solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode))
+                                         solved_max.voltages[gnode], earth, transfer=solved_max.transfer.get(gnode),
+                                         networks=_soil_currents(solved_max.networks[gnode], zone_max.earth))
         return results
 
     # Fault onto a return conductor open at the far end (ADR 0066 section 2b)
@@ -450,10 +455,18 @@ class ReturnPathModel:
 # Corrections of one zone
 
 def _correction(dz_max=0j, dz_min=0j, basis=None, split=None, earth=None, no_return=False, transfer=None,
-                unsolved=False):
+                unsolved=False, networks=None):
     """One node entry of :meth:`ReturnPathModel.corrections`"""
     return {'max': dz_max, 'min': dz_min, 'basis': basis, 'split': split, 'earth': earth or {},
-            'no_return': no_return, 'transfer': transfer or {}, 'unsolved': unsolved}
+            'no_return': no_return, 'transfer': transfer or {}, 'unsolved': unsolved,
+            'networks': networks or {}}
+
+
+def _soil_currents(voltages, earth):
+    """Current into the soil of each earth network (A) from its voltage. The
+    unit fault current of the solve is drawn from the return layer, so the
+    voltage at the fault is negative there; the sign is turned here."""
+    return {uid: -voltage/earth.networks[uid] for uid, voltage in voltages.items()}
 
 
 def _simple_correction(r_a):
@@ -531,7 +544,8 @@ def _zone_corrections(zone_set, index, r_a):
     earth = {g: r for g, r in zone_electrodes.items() if r}
     earth.update({node: r for node, r in sources.items() if r and node not in earth})
     results.update({g: _correction(3*solved_max.dz[g], 3*solved_min.dz[g], BASIS_MODEL, solved_max.voltages[g],
-                                   earth, transfer=solved_max.transfer.get(g))
+                                   earth, transfer=solved_max.transfer.get(g),
+                                   networks=_soil_currents(solved_max.networks[g], earth_max))
                     for g in zone.nodes if g not in no_return})
     return results
 
@@ -614,6 +628,20 @@ def earth_potentials(corrections, fault_ka):
                 result['i_e_ka'] = abs(voltage)/r_earth*i_ka if r_earth else i_ka
             else:
                 result['epr_received_v'] = max(result['epr_received_v'] or 0.0, epr)
+    return results
+
+
+def network_currents(corrections, fault_ka):
+    """``{fault gnode: {earth network uid: A}}``: the current that each earth
+    network leads into the soil for a line-to-earth fault at each node. The
+    currents of one fault are phasors against its fault current, positive
+    from the network into the soil; currents of different faults must not be
+    combined. The networks are independent of each other here (ADR 0047)."""
+    results = {}
+    for fault, entry in corrections.items():
+        i_ka = fault_ka.get(fault)
+        if entry.get('networks') and i_ka and not entry.get('no_return'):
+            results[fault] = {uid: value*i_ka*1000 for uid, value in entry['networks'].items()}
     return results
 
 

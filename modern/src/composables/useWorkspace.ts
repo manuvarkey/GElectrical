@@ -27,12 +27,20 @@ import { useDialogs } from "./useDialogs";
 
 export interface RunningJob {
   id: string;
-  kind: "analysis" | "rules_check" | "export" | "print";
+  kind: "analysis" | "rules_check" | "export" | "print" | "design";
   label: string;
   stage: string;
   fraction: number;
   /** Exports: what to report when the job finishes. */
   output?: string;
+  /** Jobs of a design module: what to do with the result, and when there is none. */
+  handler?: JobHandler;
+}
+
+export interface JobHandler {
+  finished: (job: string) => Promise<void>;
+  /** Failed, cancelled or not started (`message` is null if the user cancelled it). */
+  stopped?: (message: string | null) => void;
 }
 
 export interface ProjectDocument {
@@ -325,10 +333,14 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     const job = doc.job;
     if (!job) return;
     doc.job = null;
+    if (event.status !== "finished")
+      job.handler?.stopped?.(event.status === "failed" ? (event.error?.message ?? "") : null);
     if (event.status === "failed") {
       notify({ tone: "danger", title: `${job.label} failed`, text: event.error?.message });
     } else if (event.status === "cancelled") {
       notify({ tone: "info", title: `${job.label} cancelled` });
+    } else if (job.handler) {
+      void job.handler.finished(event.job).catch((error) => report(error, `${job.label} failed`));
     } else if (job.kind === "export") {
       notify({ tone: "success", title: `${job.label} finished`, text: job.output });
     } else if (job.kind === "print") {
@@ -572,6 +584,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     label: string,
     start: () => Promise<JobStarted>,
     output?: string,
+    handler?: JobHandler,
   ) {
     if (doc.job) {
       notify({ tone: "warning", title: `${doc.job.label} is still running` });
@@ -579,7 +592,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     }
     try {
       const started = await start();
-      doc.job = { id: started.job, kind, label, stage: "queued", fraction: 0, output };
+      doc.job = { id: started.job, kind, label, stage: "queued", fraction: 0, output, handler };
       const early = finishedEarly.get(started.job);
       if (early) {
         finishedEarly.delete(started.job);
@@ -587,7 +600,14 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       }
     } catch (error) {
       report(error, `${label} could not start`);
+      handler?.stopped?.(error instanceof Error ? error.message : String(error));
     }
+  }
+
+  /** A job of a design module on the active project (ADR 0080). */
+  async function runJob(label: string, start: (session: string) => Promise<JobStarted>, handler: JobHandler) {
+    const doc = active.value;
+    if (doc) await startJob(doc, "design", label, () => start(doc.id), undefined, handler);
   }
 
   /** Opens the analysis settings dialog (E01); the run starts from the dialog. */
@@ -795,6 +815,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       if (active.value) active.value.aiChanges = [];
     },
     analyse,
+    runJob,
     analysisDialog,
     runAnalysis,
     clearResults,

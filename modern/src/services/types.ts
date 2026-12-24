@@ -328,6 +328,8 @@ export interface EarthNetwork {
   basis: string;
   notes: string;
   members: string[];
+  /** Layout of the earthing design that works out the resistance (ADR 0080); null if it is entered here. */
+  layout: { uid: string; name: string; current: boolean } | null;
 }
 
 /** Connection point of an element on an earth network (ADR 0047 §7). */

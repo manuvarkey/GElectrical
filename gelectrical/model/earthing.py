@@ -108,6 +108,7 @@ class EarthingModel:
 
         # Filled from the short circuit run (apply_short_circuit)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
+        self.network_currents = dict()  # fault gnode -> {earth network uid: A into the soil} (ADR 0080)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
         self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
         self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
@@ -425,6 +426,9 @@ class EarthingModel:
         self.lg_fault_ka = dict(powermodel.lg_fault_ka)
         if powermodel.lg_fault_ka:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
+            self.network_currents = returnpath.network_currents(
+                {g: entry for g, entry in powermodel.lg_corrections.items() if g not in it_nodes},
+                powermodel.lg_fault_ka)
             self.transferred_by_fault = self.run_transferred_voltages(powermodel)
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)

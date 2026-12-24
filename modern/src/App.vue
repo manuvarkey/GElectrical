@@ -54,7 +54,8 @@
         />
       </template>
       <template #left>
-        <div class="left">
+        <DesignLeft v-if="design.active" :design="design" @networks="shell.command('earth-networks')" />
+        <div v-else class="left">
           <EuiTabs v-model="leftTab" :tabs="LEFT_TABS" label="Left panel" />
           <PalettePanel
             v-show="leftTab === 'elements'"
@@ -77,7 +78,13 @@
           />
         </div>
       </template>
-      <div class="drawing">
+      <DesignCenter
+        v-if="design.active"
+        :design="design"
+        :dark="shell.theme.resolved.value === 'dark'"
+        :inspector="shell.panels.value.showRight"
+      />
+      <div v-else class="drawing">
         <EuiTabs
           v-if="doc && doc.state.sheets.length > 1"
           :model-value="doc.activeSheet"
@@ -151,7 +158,9 @@
         />
       </div>
       <template #right>
+        <DesignInspector v-if="design.active" :design="design" />
         <InspectorPanel
+          v-else
           v-model:tab="shell.inspectorTab.value"
           :title="detail.title.value"
           :element="detail.element.value"
@@ -268,6 +277,7 @@
       @close="properties.profileEditor.value = null"
       @apply="properties.applyLoadProfiles"
     />
+    <DesignDataDialog v-if="design.active" :design="design" />
     <EarthNetworkDialog
       v-if="properties.networkEditor.value"
       :networks="properties.networkEditor.value"
@@ -371,6 +381,11 @@ const CurveFieldDialog = defineAsyncComponent(() => import("./components/CurveFi
 const LoadProfileDialog = defineAsyncComponent(() => import("./components/LoadProfileDialog.vue"));
 const EarthNetworkDialog = defineAsyncComponent(() => import("./components/EarthNetworkDialog.vue"));
 const GraphDialog = defineAsyncComponent(() => import("./components/GraphDialog.vue"));
+// Earthing design workbench (ADR 0080), loaded when the Design tab opens
+const DesignCenter = defineAsyncComponent(() => import("./earthing-design/DesignCenter.vue"));
+const DesignLeft = defineAsyncComponent(() => import("./earthing-design/DesignLeft.vue"));
+const DesignInspector = defineAsyncComponent(() => import("./earthing-design/DesignInspector.vue"));
+const DesignDataDialog = defineAsyncComponent(() => import("./earthing-design/DesignDataDialog.vue"));
 const ReportDialog = defineAsyncComponent(() => import("./components/ReportDialog.vue"));
 
 const props = defineProps<{ client?: BackendClient }>();
@@ -380,6 +395,7 @@ const dialogs = shell.dialogs;
 const detail = useSelectionDetail(workspace);
 const editor = shell.editor;
 const properties = shell.properties;
+const design = shell.design;
 const mcp = shell.mcp;
 const doc = computed(() => workspace.active.value);
 // PDF export of the graph views (export.chart_pdf)

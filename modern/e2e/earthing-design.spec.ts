@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Earthing design workbench (ADR 0080): from a new project to the touch
+// voltage on the plan, through the shell and the real backend.
+import { expect, test, type Page } from "@playwright/test";
+import { activeSession, backend, openProject, runAnalysis, startApp, statusBar } from "./harness";
+
+interface Layout {
+  uid: string;
+  electrodes: { uid: string; type: string; network: string; values: Record<string, number>; points?: number[][] }[];
+  outlines: { uid: string; kind: string; points: number[][]; network: string | null }[];
+  networks: { uid: string; name: string; r_earth: number; basis: string }[];
+  result: { current: boolean; r: number[][] } | null;
+}
+
+async function layoutOf(page: Page): Promise<Layout> {
+  const session = await activeSession(page.request);
+  const { layouts } = await backend<{ layouts: { uid: string }[] }>(
+    page.request,
+    "earthing_design.layouts",
+    {},
+    session,
+  );
+  return backend<Layout>(page.request, "earthing_design.layout", { layout: layouts[0]!.uid }, session);
+}
+
+const plan = (page: Page) => page.getByTestId("earthing-plan");
+
+/** Screen position of a point of the plan in metres. */
+async function at(page: Page, x: number, y: number) {
+  const box = (await plan(page).boundingBox())!;
+  const [scale, tx, ty] = (await plan(page).getAttribute("data-view"))!.split(",").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return { x: box.x + x * 1000 * scale + tx, y: box.y - y * 1000 * scale + ty };
+}
+async function click(page: Page, x: number, y: number, modifiers: "Shift"[] = []) {
+  const point = await at(page, x, y);
+  for (const key of modifiers) await page.keyboard.down(key);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.click(point.x, point.y);
+  for (const key of modifiers) await page.keyboard.up(key);
+}
+const command = (page: Page, id: string) => page.locator(`.eui-ribbon [data-command="${id}"]`);
+
+test("draws a layout, calculates it and shows the touch voltage", async ({ page }) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  await backend(
+    page.request,
+    "earthnetworks.set",
+    {
+      networks: [
+        { name: "Substation earth", r_earth: 10, notes: "" },
+        { name: "Neutral earth", r_earth: 10, notes: "" },
+      ],
+      links: [],
+    },
+    session,
+  );
+
+  // The Design tab opens the workbench; Home returns to the schematic
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await page.getByTestId("layout-first").click();
+  await expect(plan(page)).toBeVisible();
+  await page.getByRole("tab", { name: "Home", exact: true }).click();
+  await expect(page.getByTestId("schematic")).toBeVisible();
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await expect(plan(page)).toBeVisible();
+
+  // Earth networks of the project
+  const networks = page.getByTestId("layout-networks");
+  await page.getByTestId("layout-add-network").selectOption({ label: "Substation earth" });
+  await expect(networks).toContainText("Substation earth");
+  await page.getByTestId("layout-add-network").selectOption({ label: "Neutral earth" });
+  await expect(networks).toContainText("Neutral earth");
+  await networks.getByRole("button", { name: /^Substation earth/ }).click();
+
+  // A closed strip, drawn on the grid and finished with Enter
+  await command(page, "design-draw-strip").click();
+  for (const [x, y] of [
+    [1, 1],
+    [5, 1],
+    [5, 4],
+    [1, 4],
+    [1, 1],
+  ] as const)
+    await click(page, x, y);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(1);
+
+  // Rods: Shift continues, the plain click ends
+  await command(page, "design-draw-rod").click();
+  await expect(page.getByTestId("mode-panel")).toBeVisible();
+  await click(page, 1, 1, ["Shift"]);
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(2);
+  await click(page, 5, 4);
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(3);
+  // One rod for the other earth network
+  await networks.getByRole("button", { name: /^Neutral earth/ }).click();
+  await command(page, "design-draw-rod").click();
+  await click(page, 9, 2);
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(4);
+
+  // Equipment connected to the substation earth
+  await command(page, "design-outline-equipment").click();
+  for (const [x, y] of [
+    [2, 2],
+    [4, 2],
+    [4, 3],
+    [2, 3],
+    [2, 2],
+  ] as const)
+    await click(page, x, y);
+  await expect.poll(async () => (await layoutOf(page)).outlines.length).toBe(1);
+  let layout = await layoutOf(page);
+  const [grid, neutral] = layout.networks as [Layout["networks"][0], Layout["networks"][0]];
+  expect(layout.electrodes[0]!.points).toEqual([
+    [1, 1],
+    [5, 1],
+    [5, 4],
+    [1, 4],
+    [1, 1],
+  ]);
+  expect(layout.electrodes.map((e) => e.network)).toEqual([grid.uid, grid.uid, grid.uid, neutral.uid]);
+  expect([layout.electrodes[1]!.values.x, layout.electrodes[2]!.values.y]).toEqual([1, 4]);
+  await page.getByTestId("design-properties").locator('[data-field="network"] .q-field').click();
+  await page.getByRole("option", { name: "Substation earth" }).click();
+  await expect.poll(async () => (await layoutOf(page)).outlines[0]!.network).toBe(grid.uid);
+
+  // Move with a drag and a click, then undo
+  const rod = await at(page, 9, 2);
+  await page.mouse.move(rod.x, rod.y);
+  await page.mouse.down();
+  await page.mouse.move(rod.x + 20, rod.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByTestId("moving")).toBeVisible();
+  await click(page, 10, 2);
+  await expect.poll(async () => (await layoutOf(page)).electrodes[3]!.values.x).toBe(10);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await layoutOf(page)).electrodes[3]!.values.x).toBe(9);
+
+  // Copy and paste
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await click(page, 9, 4);
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(5);
+  await expect(statusBar(page)).toContainText("1 selected");
+  await page.keyboard.press("Delete");
+  await expect.poll(async () => (await layoutOf(page)).electrodes.length).toBe(4);
+
+  // Calculate: the resistances go to the earth networks of the project
+  await command(page, "design-solve").click();
+  await expect.poll(async () => (await layoutOf(page)).result?.current).toBe(true);
+  layout = await layoutOf(page);
+  expect(layout.networks[0]!.r_earth).toBeCloseTo(layout.result!.r[0]![0]!, 5);
+  await page.getByRole("tab", { name: "Results", exact: true }).click();
+  await expect(page.getByTestId("design-resistances")).toContainText("Substation earth");
+  await expect(page.getByTestId("design-transfer")).toContainText("Substation earth – Neutral earth");
+
+  // Earth current and the touch voltage on the plan
+  await command(page, "design-map-touch").click();
+  await expect(page.getByTestId("map-panel")).toContainText("Enter the earth current");
+  const current = page.getByTestId("design-results").getByLabel("Earth current of Substation earth in ampere");
+  await current.fill("100");
+  await current.press("Tab");
+  await expect(page.getByTestId("earthing-map")).toBeVisible();
+  await expect(page.getByTestId("map-panel")).toContainText("Highest");
+  await expect(page.getByTestId("map-panel")).toContainText("the limit of 199 V");
+  await command(page, "design-map-potential").click();
+  await expect(page.getByTestId("map-panel")).toContainText("Surface potential");
+  await expect(page.getByTestId("earthing-map")).toBeVisible();
+
+  // The 3D view takes the place of the plan and turns with the mouse and keys
+  await command(page, "design-3d").click();
+  const space = page.getByTestId("earthing-3d");
+  await expect(space).toBeVisible();
+  await expect(plan(page)).toHaveCount(0);
+  const before = await space.getAttribute("data-camera");
+  const box = (await space.boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 250);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 260, box.y + 270, { steps: 3 });
+  await page.mouse.up();
+  await expect(space).not.toHaveAttribute("data-camera", before!);
+  await page.getByLabel("Elements of the calculation").check();
+  await expect(page.getByTestId("space-panel")).toContainText("more current into the soil");
+  // A drawing tool returns to the plan, and the button of the map turns it off
+  await command(page, "design-draw-rod").click();
+  await expect(plan(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await command(page, "design-map-potential").click();
+  await expect(page.getByTestId("earthing-map")).toHaveCount(0);
+
+  // The network dialog of the ribbon shows calculated resistances locked
+  await command(page, "earth-networks").click();
+  const row = page.getByTestId("network-table").locator("tbody tr").first();
+  await expect(row.getByTestId("network-r")).toHaveAttribute("readonly", "");
+  await expect(row.getByTestId("network-delete")).toBeDisabled();
+});
+
+test("takes the earth currents from a fault of the analysis", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earth_cases.gepro");
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  const networks = (await call<{ uid: string; r_earth: number }[]>("earthnetworks.get", {})).filter((n) => n.r_earth);
+  for (const [index, network] of networks.entries()) {
+    await call("earthing_design.add_network", { layout, network: network.uid });
+    await call("earthing_design.add", {
+      layout,
+      electrodes: [{ type: "rod", network: network.uid, values: { x: 10 * index, y: 0 } }],
+    });
+  }
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await command(page, "design-solve").click();
+  await expect.poll(async () => (await layoutOf(page)).result?.current).toBe(true);
+  await runAnalysis(page);
+  await expect(statusBar(page)).toContainText("Results current", { timeout: 60_000 });
+
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await page.getByRole("tab", { name: "Results", exact: true }).click();
+  const source = page.getByTestId("current-source");
+  await source.selectOption({ index: 1 });
+  await expect(page.getByTestId("earth-currents")).toContainText("Earth fault at");
+  await command(page, "design-map-potential").click();
+  await expect(page.getByTestId("map-panel")).toContainText("Highest");
+  await source.selectOption({ index: 0 });
+  await expect(page.getByTestId("design-results").locator("input[type=number]").first()).toBeVisible();
+});

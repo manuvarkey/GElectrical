@@ -314,3 +314,35 @@ def test_return_layer_fault_without_earth():
     nodes = [0, 1, 2]
     model = returnpath.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], returnpath.zone_earth(nodes, {}, {0: 0.5}))
     assert model.return_layer_fault(2) is None
+
+
+# Currents of the earth networks for each fault (earthing design, ADR 0080)
+
+def test_network_currents_balance_and_match_the_earth_potentials():
+    """For a fault in the zone, the current that the electrodes lead into the
+    soil comes back through the source earths, so the sum is 0; and the
+    values are those of the earth current split per node"""
+    net, _k = feeder(trafo_system='TT', cpe='None')
+    result = corrections(net, FEEDER_KV)
+    fault_ka = {6: 0.02}
+    currents = returnpath.network_currents(result, fault_ka)[6]
+    assert sum(currents.values()) == pytest.approx(0, abs=1e-6)
+    # The whole fault current goes into the soil at the board
+    values = sorted(currents.values(), key=lambda i: i.real)
+    assert values[-1] == pytest.approx(20)
+    potentials = returnpath.earth_potentials(result, fault_ka)
+    assert potentials[6]['i_e_ka']*1000 == pytest.approx(abs(values[-1]))
+
+
+def test_network_currents_of_a_return_layer_fault():
+    """The current enters at the grid node: the far earth takes its share, and
+    both together take all of it, in the same direction as a fault in the zone"""
+    from gelectrical.model.returnpath import COUPLED, Section
+    nodes = [0, 1]
+    line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
+    earth = returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
+    solved = returnpath.ZoneModel(nodes, [(0, 1, line)], earth).return_layer_fault(0)
+    from gelectrical.model.returnpath.model import _soil_currents
+    currents = _soil_currents(solved.networks[0], earth)
+    assert sum(currents.values()) == pytest.approx(1)
+    assert currents['S:1'] == pytest.approx(solved.dz[0]/(line.z_ss + 0.5))

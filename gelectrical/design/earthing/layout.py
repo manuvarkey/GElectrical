@@ -30,7 +30,9 @@ it affect each other through the soil. A layout holds:
 * ``outlines``: ``{uid, kind, points, name, network}``: buildings, equipment,
   fences, and areas to check. ``network`` is the earth network the metal is
   connected to; None for an outline that is only for reference.
-* ``currents``: ``{network uid: A}`` typed by the user for touch and step
+* ``currents``: ``{network uid: A}`` for touch and step: numbers typed by the
+  user, or phasors ``[real, imaginary]`` taken from a fault of the analysis
+* ``fault``: the fault the currents are from (:func:`check_fault`), or None
 * ``solution``: result of the last solve, None before the first
 
 Lengths are in metres. x is to the right and y upwards on the plan; depths
@@ -255,7 +257,7 @@ def check_points(points, least, path='points'):
 
 def new_layout(name):
     return {'uid': new_uid(), 'values': check_values(LAYOUT_FIELDS, {'name': name}), 'networks': [],
-            'electrodes': [], 'outlines': [], 'currents': {}, 'solution': None}
+            'electrodes': [], 'outlines': [], 'currents': {}, 'fault': None, 'solution': None}
 
 
 def make_electrode(layout, item, current=None, path='electrode'):
@@ -307,17 +309,48 @@ def make_outline(layout, item, current=None, path='outline'):
             'network': network, 'points': points}
 
 
+def _is_current(value):
+    return (not isinstance(value, bool) and isinstance(value, numbers.Real) and math.isfinite(value)
+            and abs(value) <= 1e7)
+
+
 def check_currents(layout, currents, path='currents'):
-    """``{network uid: A}`` for networks of the layout"""
+    """``{network uid: A}`` for networks of the layout: a number, or a phasor
+    ``[real, imaginary]``"""
     if not isinstance(currents, dict):
         raise LayoutError('Expected an object of currents', path)
+    results = {}
     for uid, value in currents.items():
         if uid not in layout['networks']:
             raise LayoutError('Unknown earth network', '%s.%s' % (path, uid))
-        if (isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value)
-                or abs(value) > 1e7):
+        if isinstance(value, (list, tuple)) and len(value) == 2 and all(_is_current(v) for v in value):
+            results[uid] = [float(v) for v in value]
+        elif _is_current(value):
+            results[uid] = float(value)
+        else:
             raise LayoutError('Expected a current in A', '%s.%s' % (path, uid))
-    return {uid: float(value) for uid, value in currents.items()}
+    return results
+
+
+def check_fault(fault, path='fault'):
+    """``{'node', 'name', 'i_k1_ka'}``: key and name of the node with the
+    earth fault and its fault current, or None"""
+    if fault is None:
+        return None
+    if (not isinstance(fault, dict) or not all(isinstance(fault.get(key), str) for key in ('node', 'name'))
+            or not _is_current(fault.get('i_k1_ka'))):
+        raise LayoutError('Expected a fault', path)
+    return {'node': fault['node'], 'name': fault['name'], 'i_k1_ka': float(fault['i_k1_ka'])}
+
+
+def phasors(currents):
+    """``{network uid: complex}``"""
+    return {uid: complex(*value) if isinstance(value, list) else complex(value) for uid, value in currents.items()}
+
+
+def shown_currents(currents):
+    """``{network uid: A}``: typed values as they are, phasors as magnitudes"""
+    return {uid: abs(complex(*value)) if isinstance(value, list) else value for uid, value in currents.items()}
 
 
 def moved(record, dx, dy):
@@ -425,6 +458,7 @@ def load(schema, data, project):
                 layout[key].append(checked)
         try:
             layout['currents'] = check_currents(layout, item.get('currents') or {})
+            layout['fault'] = check_fault(item.get('fault'))
         except LayoutError as exc:
             log.warning('earthing layout - load - currents left out: %s', exc)
         if item.get('solution'):

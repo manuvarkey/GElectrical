@@ -60,6 +60,7 @@ class AnalysisState:
         self.node_keys = {}         # global node number -> node key
         self.node_members = {}      # global node number -> uids of the elements at the node
         self.network_epr = {}       # earth network uid -> worst earth potential rise (V), C29
+        self.network_faults = []    # earth currents of the earth networks for each fault (_network_faults)
         self.export = None          # analysis export folder and files (F06)
         self.duration_s = None
 
@@ -92,6 +93,30 @@ def _key_to_uid(snapshot):
             for k2, (uid, _model) in enumerate(sheet.elements)}
 
 
+def _network_faults(project, identities):
+    """Current of every earth network into the soil for a line-to-earth fault at each node, for the earthing design
+    (ADR 0080): ``[{node, name, u_kv, i_k1_ka, currents: {uid: [real, imaginary] in A}}]``. The name of a node is that
+    of its busbars, otherwise of the elements on it"""
+    elements = {element.uid: element for model in project.drawing_models for element in model.elements
+                if element.code not in constants.DISPLAY_ELEMENT_CODES}
+
+    def name(identity):
+        refs = {}
+        for uid, _port in identity['members']:
+            element = elements.get(uid)
+            ref = element.fields.get('ref', {}).get('value') if element is not None else None
+            if ref:
+                refs.setdefault('busbar' in element.code, {})[str(ref)] = None
+        chosen = sorted(refs.get(True) or refs.get(False) or ['Unnamed node'])
+        return ', '.join(chosen[:3]) + (', ...' if len(chosen) > 3 else '')
+
+    earthing = project.analysis.earthing
+    return [{'node': identities[gnode]['key'], 'name': name(identities[gnode]), 'u_kv': earthing.node_voltage(gnode),
+             'i_k1_ka': float(earthing.lg_fault_ka[gnode]),
+             'currents': {uid: [round(i.real, 6), round(i.imag, 6)] for uid, i in currents.items()}}
+            for gnode, currents in earthing.network_currents.items() if gnode in identities]
+
+
 def _collect(state, project, key_to_uid):
     """Typed results of the analysed copy (job thread)"""
     for k1, drawing_model in enumerate(project.drawing_models):
@@ -115,6 +140,7 @@ def _collect(state, project, key_to_uid):
             # Worst earth potential rise of each earth network, for the overlay
             if project.analysis is not None:
                 state.network_epr = project.analysis.earthing.network_potentials()
+                state.network_faults = _network_faults(project, identities)
     state.nodes = nodes
     state.diagnostics = state.messages(state.result.diagnostics, key_to_uid)
 

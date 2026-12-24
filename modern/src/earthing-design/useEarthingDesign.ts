@@ -1,0 +1,670 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// State of the earthing design workbench (ADR 0080): the layout shown, the
+// selection, the active earth network, the tool and the voltage map. Python
+// owns the layouts; they are read again whenever the project changes.
+import { computed, reactive, ref, shallowRef, watch } from "vue";
+import type { EuiFieldChange, EuiRibbonTab, EuiStatusItem } from "@kavilgroup/engineering-ui";
+import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
+import { BackendError } from "../services/backend";
+import type { Editor } from "../composables/useEditor";
+import type { Notice, Workspace } from "../composables/useWorkspace";
+import { earthingDesignClient } from "./client";
+import { gridStep, SELECT, short, turned, type PlanTool } from "./plan";
+import { designRibbonTab } from "./ribbon";
+import type {
+  DesignTypes,
+  ElementMesh,
+  FaultList,
+  FieldValues,
+  FloatingElectrode,
+  LayoutDetail,
+  LayoutList,
+  MapKind,
+  PlanPoint,
+  VoltageMap,
+} from "./types";
+
+/** View state of one project. */
+interface DocumentView {
+  layout: string | null;
+  network: string | null;
+}
+
+export interface PlanHandle {
+  fit(): void;
+  zoomStep(direction: 1 | -1): void;
+  focus(): void;
+}
+
+const OUTLINE_COMMAND = "design-outline-";
+const DRAW_COMMAND = "design-draw-";
+const MAP_COMMAND = "design-map-";
+
+/** Value of a change of a field: the number, the text or the check mark. */
+export function changedValue(change: EuiFieldChange): string | boolean | number {
+  return change.number ?? change.value;
+}
+
+export function createEarthingDesign(workspace: Workspace, editor: Editor, notify: (notice: Notice) => void) {
+  const api = earthingDesignClient(workspace.client);
+  /** The workbench is shown in place of the schematic. */
+  const active = ref(false);
+  const types = shallowRef<DesignTypes | null>(null);
+  const list = shallowRef<LayoutList | null>(null);
+  const layout = shallowRef<LayoutDetail | null>(null);
+  /** Earth faults of the last analysis with currents in the earth networks of the layout. */
+  const faults = shallowRef<FaultList | null>(null);
+  const selection = ref<string[]>([]);
+  const tool = ref<PlanTool>(SELECT);
+  const errors = ref<Record<string, string>>({});
+  const views = reactive(new Map<string, DocumentView>());
+  const planViews = new Map<string, EuiViewport>();
+  /** Copied items (Ctrl+C) of the layout shown. */
+  const copied = ref<string[]>([]);
+  /** Voltage shown over the plan; null for the plan alone. */
+  const mapKind = ref<MapKind | null>(null);
+  const map = shallowRef<VoltageMap | null>(null);
+  const mapError = ref("");
+  /** The 3D view is shown in place of the plan. */
+  const space = ref(false);
+  /** Elements of the calculation in the 3D view. */
+  const showElements = ref(false);
+  const mesh = shallowRef<ElementMesh | null>(null);
+  const dataOpen = ref(false);
+  const plan = shallowRef<PlanHandle | null>(null);
+  const pointer = shallowRef<PlanPoint | null>(null);
+  const pointerValue = ref<number | null>(null);
+  const zoom = ref(1);
+  const scale = ref(0.1);
+
+  const doc = workspace.active;
+  const session = computed(() => doc.value?.id ?? null);
+  const editable = computed(() => list.value?.editable ?? false);
+  /** Earth network that new electrodes belong to. */
+  const network = computed(() => {
+    const chosen = views.get(session.value ?? "")?.network;
+    const networks = layout.value?.networks ?? [];
+    return networks.find((item) => item.uid === chosen)?.uid ?? networks[0]?.uid ?? null;
+  });
+  const electrodes = computed(() => layout.value?.electrodes.filter((e) => selection.value.includes(e.uid)) ?? []);
+  const outlines = computed(() => layout.value?.outlines.filter((o) => selection.value.includes(o.uid)) ?? []);
+  const viewKey = computed(() => `${session.value}:${layout.value?.uid ?? ""}`);
+
+  function failed(error: unknown, title: string) {
+    notify({ tone: "danger", title, text: error instanceof Error ? error.message : String(error) });
+  }
+
+  // -- loading ---------------------------------------------------------------------
+
+  let token = 0;
+  async function load() {
+    const id = session.value;
+    if (!active.value || !id) return;
+    const mine = ++token;
+    try {
+      types.value ??= await api.types(id);
+      const layouts = await api.layouts(id);
+      const wanted = views.get(id)?.layout;
+      const uid = layouts.layouts.find((item) => item.uid === wanted)?.uid ?? layouts.layouts[0]?.uid;
+      const [detail, found] = uid ? await Promise.all([api.layout(id, uid), api.faults(id, uid)]) : [null, null];
+      if (mine !== token || id !== session.value) return;
+      list.value = layouts;
+      if (detail?.uid !== layout.value?.uid) reset();
+      layout.value = detail;
+      faults.value = found;
+      const present = new Set([...(detail?.electrodes ?? []), ...(detail?.outlines ?? [])].map((item) => item.uid));
+      selection.value = selection.value.filter((item) => present.has(item));
+      copied.value = copied.value.filter((item) => present.has(item));
+    } catch (error) {
+      if (mine === token) failed(error, "Could not show the earthing design");
+    }
+  }
+  function reset() {
+    selection.value = [];
+    copied.value = [];
+    tool.value = SELECT;
+    errors.value = {};
+    map.value = null;
+    mapError.value = "";
+  }
+  watch(
+    // New analysis results come without a new revision
+    () => [active.value, session.value, doc.value?.state.revision, doc.value?.results] as const,
+    ([, id], previous) => {
+      // Another project: nothing of the last one stays on the screen meanwhile
+      if (previous && previous[1] !== id) {
+        layout.value = null;
+        faults.value = null;
+        list.value = null;
+        reset();
+      }
+      void load();
+    },
+  );
+  watch(selection, () => (errors.value = {}));
+
+  function remember(change: Partial<DocumentView>) {
+    const id = session.value;
+    if (id) views.set(id, { ...(views.get(id) ?? { layout: null, network: null }), ...change });
+  }
+
+  function showLayout(uid: string) {
+    remember({ layout: uid });
+    void load();
+  }
+
+  function setNetwork(uid: string) {
+    remember({ network: uid });
+  }
+
+  // -- commands --------------------------------------------------------------------
+
+  /** Runs a command on the layout shown. `field`: an error of a value is shown at this field of the inspector. */
+  async function run<T>(method: string, params: Record<string, unknown>, title: string, field?: string) {
+    const uid = layout.value?.uid;
+    errors.value = {};
+    return editor.run<T>(`earthing_design.${method}`, uid ? { layout: uid, ...params } : params, title, (error) => {
+      if (!field) return false;
+      errors.value = { [field]: error.message };
+      return true;
+    });
+  }
+
+  async function addLayout(copyFrom?: string) {
+    const result = await editor.run<string>(
+      "earthing_design.add_layout",
+      copyFrom ? { copy_from: copyFrom } : {},
+      "Could not add a layout",
+    );
+    if (result) showLayout(result.value);
+  }
+
+  async function removeLayout(uid: string) {
+    await editor.run("earthing_design.remove_layout", { layout: uid }, "Could not delete the layout");
+  }
+
+  async function addNetwork(uid: string) {
+    if (await run("add_network", { network: uid }, "Could not add the earth network")) setNetwork(uid);
+  }
+
+  async function removeNetwork(uid: string) {
+    await run("remove_network", { network: uid }, "Could not remove the earth network");
+  }
+
+  async function setLayoutField(change: EuiFieldChange) {
+    await run("set_layout", { values: { [change.code]: changedValue(change) } }, "Could not change", change.code);
+  }
+
+  async function setCurrent(uid: string, value: number) {
+    const currents = { ...layout.value?.currents, [uid]: value };
+    if (!value) delete currents[uid];
+    await run("set_layout", { currents }, "Could not change the earth current");
+  }
+
+  /** Earth currents of a fault of the analysis (its node), or typed ones, which start with the values shown. */
+  async function setCurrentSource(node: string) {
+    if (node) await run("use_fault", { node }, "Could not use the currents of the fault");
+    else await run("set_layout", { currents: layout.value?.currents ?? {} }, "Could not change the earth currents");
+  }
+
+  async function setItems(uids: string[], changes: Record<string, unknown>, field?: string) {
+    await run("set", { uids, changes }, "Could not change", field);
+  }
+
+  async function addItems(items: { electrodes?: object[]; outlines?: object[] }) {
+    const result = await run<string[]>("add", items, "Could not add it to the layout");
+    if (result) selection.value = result.value;
+    return !!result;
+  }
+
+  async function remove() {
+    if (selection.value.length) await run("delete", { uids: selection.value }, "Could not delete");
+  }
+
+  async function rotate() {
+    if (tool.value.mode === "place") {
+      const values = turned({ values: floating.value?.values ?? {} });
+      if (values) setTool({ ...tool.value, values: { ...tool.value.values, ...values } });
+    } else if (electrodes.value.length === 1) {
+      const values = turned(electrodes.value[0]!);
+      if (values) await setItems([electrodes.value[0]!.uid], { values });
+    }
+  }
+
+  async function drop(uids: string[], dx: number, dy: number, copy: boolean) {
+    if (!copy) {
+      if (dx || dy) await run("move", { uids, dx, dy }, "Could not move");
+      return;
+    }
+    // Copies of electrodes of one earth network go to the active one
+    const source = layout.value?.electrodes.filter((e) => uids.includes(e.uid)) ?? [];
+    const single = new Set(source.map((e) => e.network)).size === 1;
+    const result = await run<string[]>(
+      "copy",
+      { uids, dx, dy, network: single ? network.value : null },
+      "Could not copy",
+    );
+    if (result) selection.value = result.value;
+  }
+
+  // -- tools -----------------------------------------------------------------------
+
+  /** The electrode that is being placed, at (0, 0). */
+  const floating = shallowRef<FloatingElectrode | null>(null);
+  let floatingToken = 0;
+  /** Type and typed values of the new electrode (points that are added to a strip change neither). */
+  function newElectrode() {
+    const t = tool.value;
+    if (t.mode === "place") return [t.type, t.values] as const;
+    return t.mode === "draw" && t.what === "strip" ? ([t.kind, t.values] as const) : ([null, null] as const);
+  }
+  watch(newElectrode, async ([type, values], [previous]) => {
+    const mine = ++floatingToken;
+    if (previous !== type) floating.value = null;
+    if (!type || !session.value) return;
+    try {
+      const placed: FieldValues = types.value?.electrodes.find((item) => item.type === type)?.drawn
+        ? {}
+        : { x: 0, y: 0 };
+      const shape = await api.shape(session.value, type, { ...values, ...placed });
+      if (mine !== floatingToken) return;
+      floating.value = shape;
+      errors.value = {};
+    } catch (error) {
+      // The last correct shape stays; the wrong value is marked
+      if (mine !== floatingToken) return;
+      const field = error instanceof BackendError ? error.field?.split(".").pop() : undefined;
+      errors.value = { [field ?? ""]: error instanceof Error ? error.message : String(error) };
+    }
+  });
+
+  /** Values of the last electrode of each type, offered for the next one. */
+  const lastValues = new Map<string, FieldValues>();
+
+  function setTool(next: PlanTool) {
+    tool.value = next;
+  }
+
+  function cancel() {
+    tool.value = SELECT;
+    errors.value = {};
+  }
+
+  function needsNetwork(): boolean {
+    if (network.value) return false;
+    notify({
+      tone: "warning",
+      title: "Add an earth network to the layout first",
+      text: "Electrodes belong to an earth network. Choose one with Add earth network on the Design tab.",
+    });
+    return true;
+  }
+
+  /** Starts placing or drawing an electrode (or stops, when it is chosen again). */
+  function startElectrode(type: string) {
+    space.value = false; // drawing is on the plan
+    const current = tool.value;
+    if (current.mode === "place" && current.type === type) return cancel();
+    if (current.mode === "draw" && current.what === "strip" && type === "strip") return cancel();
+    if (!layout.value || needsNetwork()) return;
+    selection.value = [];
+    errors.value = {};
+    const values = { ...lastValues.get(type) };
+    tool.value = types.value?.electrodes.find((item) => item.type === type)?.drawn
+      ? { mode: "draw", what: "strip", kind: type, points: [], values }
+      : { mode: "place", type, values };
+    plan.value?.focus();
+  }
+
+  function startOutline(kind: string) {
+    space.value = false;
+    const current = tool.value;
+    if (current.mode === "draw" && current.what === "outline" && current.kind === kind) return cancel();
+    if (!layout.value) return;
+    selection.value = [];
+    errors.value = {};
+    tool.value = { mode: "draw", what: "outline", kind, points: [], values: {} };
+    plan.value?.focus();
+  }
+
+  /** Fields of the electrode that is being placed or drawn. Its name comes later, its place from the pointer. */
+  const newFields = computed(() => {
+    const item = floating.value;
+    if (!item || tool.value.mode === "select" || tool.value.mode === "move") return null;
+    return {
+      schema: item.field_schema.filter((field) => !["name", "x", "y"].includes(field.code)),
+      values: item.values,
+    };
+  });
+
+  /** A value typed while an electrode is placed or drawn. */
+  function setToolValue(change: EuiFieldChange) {
+    const current = tool.value;
+    if (current.mode !== "place" && current.mode !== "draw") return;
+    const values = { ...current.values, [change.code]: changedValue(change) };
+    tool.value = { ...current, values };
+  }
+
+  async function place([x, y]: PlanPoint, again: boolean) {
+    const current = tool.value;
+    if (current.mode !== "place") return;
+    // The checked values, or those typed if the click comes before the answer of the backend
+    const values = { ...(floating.value?.values ?? current.values) };
+    delete values.name; // each electrode has its own name
+    lastValues.set(current.type, values);
+    if (!again) cancel();
+    await addItems({ electrodes: [{ type: current.type, network: network.value, values: { ...values, x, y } }] });
+  }
+
+  async function finishDrawing(points: PlanPoint[]) {
+    const current = tool.value;
+    if (current.mode !== "draw") return;
+    const least = current.what === "strip" || current.kind === "fence" ? 2 : 3;
+    if (points.length < least) return;
+    const { kind } = current;
+    const values = { ...(floating.value?.values ?? current.values) };
+    const done =
+      current.what === "strip"
+        ? await addItems({ electrodes: [{ type: kind, network: network.value, values, points }] })
+        : // Metal of a building, a fence or equipment is normally connected to the earth network below it, but only
+          // the user knows; an outline is for reference until a network is chosen
+          await addItems({ outlines: [{ kind, name: "", network: null, points }] });
+    if (!done) return;
+    if (current.what === "strip") lastValues.set(kind, values);
+    cancel();
+  }
+
+  function paste() {
+    if (!copied.value.length || !layout.value) return;
+    space.value = false;
+    const points = [
+      ...layout.value.electrodes
+        .filter((e) => copied.value.includes(e.uid))
+        .map((e): PlanPoint => {
+          const line = e.shape.lines[0];
+          return line ? [line[0], line[1]] : [e.shape.plates[0]![0]![0], e.shape.plates[0]![0]![1]];
+        }),
+      ...layout.value.outlines.filter((o) => copied.value.includes(o.uid)).map((o) => o.points[0]!),
+    ];
+    if (!points.length) return;
+    selection.value = [];
+    tool.value = { mode: "move", uids: [...copied.value], start: points[0]!, copy: true };
+    plan.value?.focus();
+  }
+
+  // -- calculation and maps ----------------------------------------------------------
+
+  async function solve() {
+    const id = session.value;
+    const uid = layout.value?.uid;
+    if (!id || !uid) return;
+    await workspace.runJob("Earthing calculation", () => api.solve(id, uid), {
+      finished: async (job) => {
+        const result = await api.jobResult<{ applied: boolean }>(id, job);
+        if (result.applied) notify({ tone: "success", title: "Earth resistances calculated" });
+        else
+          notify({
+            tone: "warning",
+            title: "The layout changed during the calculation",
+            text: "The result was not used. Run the calculation again.",
+          });
+      },
+    });
+  }
+
+  /** What the map depends on; the map is worked out again when this changes. */
+  const mapKey = computed(() => {
+    const item = layout.value;
+    if (!active.value || !mapKind.value || !item?.result?.current) return null;
+    if (!Object.values(item.currents).some((value) => value)) return null;
+    const { limit, fault_time, surface_layer, surface_rho, surface_thickness } = item.values;
+    return JSON.stringify([
+      item.uid,
+      mapKind.value,
+      item.currents,
+      item.fault,
+      item.electrodes.map((e) => [e.network, e.shape]),
+      item.outlines.map((o) => [o.kind, o.network, o.points]),
+      mapKind.value === "touch" ? network.value : null,
+      [item.rho, item.values.element_size, limit, fault_time, surface_layer, surface_rho, surface_thickness],
+    ]);
+  });
+  let shownKey: string | null = null;
+  watch(
+    () => [mapKey.value, !!doc.value?.job] as const,
+    ([key, busy]) => {
+      if (key !== shownKey) map.value = null;
+      if (!key || busy || key === shownKey) {
+        if (!key) shownKey = null;
+        return;
+      }
+      shownKey = key;
+      void loadMap(key);
+    },
+  );
+  async function loadMap(key: string) {
+    const id = session.value!;
+    const uid = layout.value!.uid;
+    const kind = mapKind.value!;
+    mapError.value = "";
+    await workspace.runJob(
+      types.value?.maps.find((item) => item.kind === kind)?.name ?? "Voltage",
+      () => api.map(id, uid, kind, network.value),
+      {
+        finished: async (job) => {
+          const result = await api.jobResult<VoltageMap>(id, job);
+          if (mapKey.value === key) map.value = result;
+        },
+        stopped: (message) => {
+          mapError.value = message ?? "The calculation was cancelled. Choose the voltage again to repeat it.";
+        },
+      },
+    );
+  }
+
+  /** Why no voltage is shown, for the panel over the plan. */
+  const mapNotice = computed(() => {
+    const item = layout.value;
+    if (!mapKind.value || !item) return "";
+    if (!item.result) return "Run the calculation to see the voltages.";
+    if (!item.result.current) return "The layout has changed. Run the calculation again.";
+    if (!Object.values(item.currents).some((value) => value))
+      return "Enter the earth current of at least one earth network.";
+    return map.value ? "" : mapError.value || "Calculating…";
+  });
+
+  // The elements are known only while the solution is in memory: after a
+  // project is opened they need a new calculation
+  watch(
+    () => [space.value && showElements.value, layout.value, map.value] as const,
+    async ([shown, item]) => {
+      const id = session.value;
+      if (!shown || !id || !item?.result?.current) {
+        mesh.value = null;
+        return;
+      }
+      const found = await api.mesh(id, item.uid).catch(() => null);
+      if (layout.value === item) mesh.value = found;
+    },
+  );
+
+  // -- shell -----------------------------------------------------------------------
+
+  const ribbon = computed<EuiRibbonTab>(() =>
+    designRibbonTab({
+      connected: workspace.connected.value,
+      running: !!doc.value?.job,
+      editable: editable.value,
+      types: types.value,
+      list: list.value,
+      layout: layout.value,
+      network: network.value,
+      tool: tool.value,
+      selected: selection.value.length,
+      copied: copied.value.length,
+      map: mapKind.value,
+      space: space.value,
+    }),
+  );
+
+  /** A command of the ribbon or a shortcut; true if it was for this workbench. */
+  function command(id: string): boolean {
+    if (!active.value) return false;
+    if (id.startsWith(DRAW_COMMAND)) startElectrode(id.slice(DRAW_COMMAND.length));
+    else if (id.startsWith(OUTLINE_COMMAND)) startOutline(id.slice(OUTLINE_COMMAND.length));
+    else if (id.startsWith(MAP_COMMAND)) {
+      // The button of the map that is shown turns it off
+      const kind = id.slice(MAP_COMMAND.length) as MapKind;
+      mapKind.value = mapKind.value === kind ? null : kind;
+    } else
+      switch (id) {
+        case "design-3d":
+          space.value = !space.value;
+          selection.value = []; // the 3D view does not show what is selected
+          break;
+        case "design-data":
+          dataOpen.value = true;
+          break;
+        case "design-solve":
+          void solve();
+          break;
+        case "design-layout":
+          void addLayout();
+          break;
+        case "copy":
+        case "design-copy":
+          copied.value = [...selection.value];
+          break;
+        case "paste":
+        case "design-paste":
+          paste();
+          break;
+        case "delete":
+        case "design-delete":
+          void remove();
+          break;
+        case "rotate":
+          void rotate();
+          break;
+        case "select-all":
+          if (!space.value)
+            selection.value = [...(layout.value?.electrodes ?? []), ...(layout.value?.outlines ?? [])].map(
+              (i) => i.uid,
+            );
+          break;
+        case "zoom-in":
+          plan.value?.zoomStep(1);
+          break;
+        case "zoom-out":
+          plan.value?.zoomStep(-1);
+          break;
+        case "zoom-fit":
+          plan.value?.fit();
+          break;
+        // Commands of the schematic that have no meaning here
+        case "cut":
+        case "wire":
+        case "group":
+        case "ungroup":
+        case "add-sheet":
+          break;
+        default:
+          return false;
+      }
+    return true;
+  }
+
+  function select(id: string, value: string): boolean {
+    if (id === "design-network") setNetwork(value);
+    else if (id === "design-add-network") void addNetwork(value);
+    else return id === "design-module";
+    return true;
+  }
+
+  const statusItems = computed<EuiStatusItem[]>(() => {
+    const count = selection.value.length;
+    const items: EuiStatusItem[] = [{ id: "selection", text: count ? `${count} selected` : "Nothing selected" }];
+    const result = layout.value?.result;
+    if (layout.value)
+      items.push({
+        id: "results",
+        text: !result
+          ? "Not calculated"
+          : result.current
+            ? "Earth resistances current"
+            : "Earth resistances out of date",
+        tone: !result ? "neutral" : result.current ? "success" : "warning",
+        icon: !result ? "info" : result.current ? "check" : "warning",
+      });
+    if (pointerValue.value !== null && map.value)
+      items.push({ id: "value", text: `${map.value.name} ${short(pointerValue.value)} V`, align: "end" });
+    if (pointer.value)
+      items.push({
+        id: "coords",
+        text: `X ${pointer.value[0].toFixed(2)} m  Y ${pointer.value[1].toFixed(2)} m`,
+        align: "end",
+      });
+    if (!space.value) items.push({ id: "grid", text: `Grid ${gridStep(scale.value) / 1000} m`, align: "end" });
+    items.push({ id: "zoom", text: `${Math.round(zoom.value * 100)} %`, align: "end" });
+    return items;
+  });
+
+  return reactive({
+    active,
+    types,
+    list,
+    layout,
+    faults,
+    editable,
+    selection,
+    electrodes,
+    outlines,
+    network,
+    tool,
+    floating,
+    newFields,
+    errors,
+    mapKind,
+    map,
+    mapNotice,
+    dataOpen,
+    space,
+    showElements,
+    mesh,
+    plan,
+    pointer,
+    pointerValue,
+    zoom,
+    scale,
+    viewKey,
+    ribbon,
+    statusItems,
+    command,
+    select,
+    showLayout,
+    addLayout,
+    removeLayout,
+    setNetwork,
+    addNetwork,
+    removeNetwork,
+    setLayoutField,
+    setCurrent,
+    setCurrentSource,
+    setItems,
+    remove,
+    rotate,
+    drop,
+    place,
+    finishDrawing,
+    startElectrode,
+    startOutline,
+    setTool,
+    setToolValue,
+    cancel,
+    solve,
+    viewFor: (key: string) => planViews.get(key) ?? null,
+    rememberView: (key: string, view: EuiViewport) => void planViews.set(key, view),
+  });
+}
+
+export type EarthingDesign = ReturnType<typeof createEarthingDesign>;

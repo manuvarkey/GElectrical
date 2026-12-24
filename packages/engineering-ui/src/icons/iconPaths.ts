@@ -105,6 +105,17 @@ export const iconPaths = {
   generator: [circle(12, 12, 8), "M8 12c1.3-2.7 2.7-2.7 4 0s2.7 2.7 4 0"],
   cable: ["M4 18c4 0 4-12 8-12s4 12 8 12", "M4 18h.01 M20 18h.01"],
   ground: ["M12 3v9 M5 12h14 M8 15.5h8", "M10.5 19h3"],
+  // Buried earth electrodes, seen from the side (rod, plate) and from above (strip, mesh).
+  "earth-rod": ["M3 6h18 M7 3v3 M17 3v3", "M12 6v15"],
+  "earth-plate": ["M3 6h18 M12 6v5", rr(7, 11, 10, 9, 1)],
+  "earth-strip": ["M4 19h.01 M12 8h.01 M20 13h.01", "M4 19 12 8l8 5"],
+  "earth-mesh": [rr(3, 3, 18, 18, 1), "M9 3v18 M15 3v18 M3 9h18 M3 15h18"],
+  outline: ["M4 8 13 4l7 6-3 10H6Z", "M4 8h.01 M13 4h.01 M20 10h.01 M17 20h.01 M6 20h.01"],
+  cube: ["M12 3 4 7.5v9l8 4.5 8-4.5v-9Z", "M4 7.5l8 4.5 8-4.5 M12 12v9"],
+  contour: [
+    "M3 12c0-6 5-9 10-8s8 4 8 9-4 7-9 7-9-3-9-8Z",
+    "M8 12c0-2.6 2-4 4.5-3.6S16 10.6 16 13s-1.8 3-4 3-4-1.6-4-4Z",
+  ],
   "power-flow": [bolt],
   fault: [bolt, "M19 3.5v3.5 M19 10v.01"],
   protection: ["M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6Z", "m9 12 2 2 4-4"],

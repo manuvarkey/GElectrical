@@ -27,6 +27,7 @@ import type { PageValues } from "../components/FieldPagesDialog.vue";
 import type { McpAction } from "../components/SettingsDialog.vue";
 import type { McpSettings } from "../services/types";
 import { useDialogs } from "./useDialogs";
+import { createEarthingDesign } from "../earthing-design/useEarthingDesign";
 import { createEditor, type RenumberMode } from "./useEditor";
 import { createMcp } from "./useMcp";
 import { createProperties } from "./useProperties";
@@ -51,6 +52,11 @@ const STAGES: Record<string, string> = {
   rules_check: "Rules check",
   export: "Exporting results",
   print_pdf: "Preparing the drawing",
+  // Earthing design
+  solve: "Calculating",
+  potential: "Calculating",
+  touch: "Calculating",
+  step: "Calculating",
 };
 
 export interface SchematicHandle {
@@ -78,6 +84,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
   const report = createReport(workspace, editor, (notice) => notifications.notify(notice));
+  const design = createEarthingDesign(workspace, editor, (notice) => notifications.notify(notice));
   /** Page shown when the program settings open (for example "MCP"). */
   const settingsPage = ref<string | undefined>();
   const mcp = createMcp(
@@ -87,6 +94,13 @@ export function useShell(client: BackendClient = useBackendClient()) {
   );
 
   const activeTab = ref("home");
+  // The Design tab shows the earthing design in place of the schematic (ADR
+  // 0080); the tabs for work on the schematic return to it. Other tabs keep
+  // what is shown.
+  watch(activeTab, (tab) => {
+    if (tab === "design") design.active = true;
+    else if (tab === "home" || tab === "analysis") design.active = false;
+  });
   /** One row of ribbon icons (GEstimator compact ribbon), kept with the view state. */
   const ribbonCompact = ref(false);
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
@@ -204,7 +218,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     anyResults: !!summary.value,
     undoText: active.value?.state.history.undo_text,
     redoText: active.value?.state.history.redo_text,
-    selected: editor.selectedElements.value.length,
+    // The edit commands and their shortcuts act on the design while it is shown
+    selected: design.active ? design.selection.length : editor.selectedElements.value.length,
     nodesSelected: (active.value?.selection.length ?? 0) - editor.selectedElements.value.length,
     referenceSelected: !!selectedReference(),
     assemblySelected: selectedCodes().includes("element_assembly"),
@@ -223,7 +238,10 @@ export function useShell(client: BackendClient = useBackendClient()) {
     earthing: workspace.earthingView.value,
     results: workspace.resultsView.value,
   }));
-  const tabs = computed(() => ribbonTabs(ribbonState.value));
+  const tabs = computed(() => {
+    const all = ribbonTabs(ribbonState.value);
+    return [...all.slice(0, 2), design.ribbon, ...all.slice(2)];
+  });
   // Header bar (as GEstimator): application menu, common actions, theme and help
   const headerState = computed<HeaderState>(() => ({
     ...ribbonState.value,
@@ -332,8 +350,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       return items;
     }
     const selected = doc?.selection.length ?? 0;
-    items.push({ id: "selection", text: selected ? `${selected} selected` : "Nothing selected" });
-    if (summary.value) {
+    if (design.active) items.push(...design.statusItems);
+    else items.push({ id: "selection", text: selected ? `${selected} selected` : "Nothing selected" });
+    if (summary.value && !design.active) {
       const s = summary.value;
       const text = s.stale
         ? "Results out of date"
@@ -359,8 +378,11 @@ export function useShell(client: BackendClient = useBackendClient()) {
         align: "end",
       });
     }
-    if (pointer.value) items.push({ id: "coords", text: `X ${pointer.value[0]}  Y ${pointer.value[1]}`, align: "end" });
-    items.push({ id: "zoom", text: `${Math.round(zoom.value * 100)} %`, align: "end" });
+    if (!design.active) {
+      if (pointer.value)
+        items.push({ id: "coords", text: `X ${pointer.value[0]}  Y ${pointer.value[1]}`, align: "end" });
+      items.push({ id: "zoom", text: `${Math.round(zoom.value * 100)} %`, align: "end" });
+    }
     if (doc?.state.dirty) {
       items.push({ id: "dirty", text: "Unsaved changes", align: "end", tone: "warning", icon: "warning" });
     }
@@ -391,10 +413,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
 
   /** Choice of a ribbon choice command. */
   function select(id: string, value: string) {
+    if (design.select(id, value)) return;
     if (id === "mcp-skill-set") void mcp.setSkillLibrary(value);
   }
 
   function command(id: string) {
+    if (design.command(id)) return;
     switch (id) {
       case "new":
         void workspace.newDocument();
@@ -623,7 +647,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       p.databaseRequest.value ||
       p.curveRequest.value ||
       p.profileEditor.value ||
-      p.coordination.value
+      p.coordination.value ||
+      p.networkEditor.value ||
+      design.dataOpen
     );
   }
 
@@ -712,6 +738,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     editor,
     properties,
     report,
+    design,
     mcp,
     settingsPage,
     applySettings,

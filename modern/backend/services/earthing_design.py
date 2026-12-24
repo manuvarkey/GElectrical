@@ -25,8 +25,6 @@ from ..protocol import json_safe, invalid, not_found, validation
 from ..registry import command, query, session_method
 from .common import require_number, require_uid, require_uid_list
 
-CACHE_SIZE = 4  # solutions kept in memory for each session
-
 
 @contextmanager
 def _checked():
@@ -79,7 +77,34 @@ def _electrode(item):
                 field_schema=dto.fields_schema(layouts.fields_of(kind.values, item['values'])))
 
 
-def _describe(project, layout):
+def _faults(session, layout):
+    """``{node key: fault}`` of the last completed analysis with a current in an earth network of the layout"""
+    state = session.analysis
+    if state is None or state.result is None or not state.result.completed:
+        return {}
+    return {fault['node']: fault for fault in state.network_faults
+            if any(uid in fault['currents'] for uid in layout['networks'])}
+
+
+def _fault_currents(layout, fault):
+    """Earth currents of the networks of the layout for a fault"""
+    return {uid: fault['currents'][uid] for uid in layout['networks'] if uid in fault['currents']}
+
+
+def _fault_state(session, layout):
+    """The fault that the currents are from. ``current``: the present analysis results still give the same currents;
+    None if there are no present results"""
+    if layout['fault'] is None:
+        return None
+    state = session.analysis
+    current = None
+    if state is not None and state.result is not None and state.result.completed and state.revision == session.revision:
+        fault = _faults(session, layout).get(layout['fault']['node'])
+        current = fault is not None and _fault_currents(layout, fault) == layout['currents']
+    return dict(layout['fault'], current=current)
+
+
+def _describe(session, project, layout):
     """Layout with its fields, shapes, networks and results for the desktop"""
     current = layouts.is_current(project, layout)
     solution = layout['solution']
@@ -95,14 +120,16 @@ def _describe(project, layout):
     if solution:
         result = dict(solution, current=current,
                       voltages=solver.network_voltages(layout, layout['currents']) if layout['currents'] else None,
-                      check_limit=solver.CHECK_LIMIT)
+                      check_limit=solver.CHECK_LIMIT,
+                      check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT)
     with _checked():
         limits = solver.limits(project, layout)
     return {'uid': layout['uid'], 'name': layout['values']['name'], 'values': layout['values'],
             'field_schema': dto.fields_schema(layouts.fields_of(layouts.LAYOUT_FIELDS, layout['values'])),
             'rho': layouts.soil_resistivity(project, layout), 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
-            'currents': layout['currents'], 'extent': geometry.extent(layout), 'result': result, 'limits': limits}
+            'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
+            'extent': geometry.extent(layout), 'result': result, 'limits': limits}
 
 
 @query('earthing_design.types')
@@ -136,18 +163,37 @@ def list_layouts(ctx):
 @query('earthing_design.layout')
 def get_layout(ctx, layout):
     """One layout with its electrodes and their shapes, outlines, earth networks, result and limits"""
-    return json_safe(_describe(ctx.project, _layout(ctx.project, layout)))
+    return json_safe(_describe(ctx.session, ctx.project, _layout(ctx.project, layout)))
+
+
+@query('earthing_design.faults')
+def faults(ctx, layout):
+    """Earth faults of the last analysis with the currents that the earth networks of the layout lead into the soil,
+    the highest earth potential rise first. ``voltages`` are worked out with the resistances of the layout, so they
+    include the effect of the networks on each other (None before the calculation)"""
+    item = _layout(ctx.project, layout)
+    rows = []
+    for fault in _faults(ctx.session, item).values():
+        currents = _fault_currents(item, fault)
+        voltages = solver.network_voltages(item, currents) if item['solution'] else None
+        rows.append({'node': fault['node'], 'name': fault['name'], 'u_kv': fault['u_kv'], 'i_k1_ka': fault['i_k1_ka'],
+                     'currents': layouts.shown_currents(currents), 'voltages': voltages})
+    rows.sort(key=lambda row: (-max((row['voltages'] or row['currents']).values(), default=0.0), row['name']))
+    state = ctx.session.analysis
+    return json_safe({'faults': rows, 'stale': bool(rows) and state.revision != ctx.session.revision})
 
 
 @query('earthing_design.shape')
 def shape(ctx, type, values=None):
-    """Shape of an electrode that is about to be placed, at its x and y (nothing changes)"""
+    """Checked values and shape of an electrode that is about to be placed, at its x and y (nothing changes). An
+    electrode that is drawn point by point has no shape yet"""
     kind = layouts.ELECTRODE_TYPES.get(type)
-    if kind is None or kind.drawn:
-        raise invalid('Expected an electrode type that is placed at a point', field='type')
+    if kind is None:
+        raise invalid('Unknown electrode type', field='type')
     with _checked():
         checked = layouts.check_values(kind.values, values or {})
-    return json_safe({'values': checked, 'shape': geometry.display({'type': type, 'values': checked}),
+    outline = {'lines': [], 'plates': []} if kind.drawn else geometry.display({'type': type, 'values': checked})
+    return json_safe({'values': checked, 'shape': outline,
                       'field_schema': dto.fields_schema(layouts.fields_of(kind.values, checked))})
 
 
@@ -177,7 +223,9 @@ def add_layout(ctx, name=None, copy_from=None):
             new[uid] = new_earth_network(listed, record['name'] + ' copy', record['r_earth'])
             networks[new[uid]] = listed[new[uid]]
         layout['networks'] = [new[uid] for uid in layout['networks']]
-        layout['currents'] = {new[uid]: value for uid, value in layout['currents'].items()}
+        # The currents of a fault belong to the original networks
+        layout['currents'] = {} if layout['fault'] else {new[uid]: v for uid, v in layout['currents'].items()}
+        layout['fault'] = None
         for item in layout['electrodes'] + layout['outlines']:
             item['uid'] = layouts.new_uid()
             item['network'] = new.get(item['network'])
@@ -198,7 +246,8 @@ def remove_layout(ctx, layout):
 
 @command('earthing_design.set_layout')
 def set_layout(ctx, layout, values=None, currents=None):
-    """Change the name, soil or design data of a layout, or the earth currents ``{network uid: A}``"""
+    """Change the name, soil or design data of a layout, or the earth currents ``{network uid: A}`` (typed: no longer
+    those of a fault)"""
     with _edit(ctx, layout, 'Update earthing layout') as item:
         if values is not None:
             item['values'] = layouts.check_values(layouts.LAYOUT_FIELDS, values, item['values'])
@@ -206,6 +255,19 @@ def set_layout(ctx, layout, values=None, currents=None):
                 raise layouts.LayoutError('Name: enter a name', 'values.name')
         if currents is not None:
             item['currents'] = layouts.check_currents(item, currents)
+            item['fault'] = None    # typed by the user
+
+
+@command('earthing_design.use_fault')
+def use_fault(ctx, layout, node):
+    """Take the earth currents of the layout from a fault of the last analysis (``node`` from earthing_design.faults).
+    They stay as they are until this is called again"""
+    with _edit(ctx, layout, 'Earth currents of a fault') as item:
+        fault = _faults(ctx.session, item).get(node)
+        if fault is None:
+            raise not_found('The last analysis has no earth current for a fault at this node', field='node')
+        item['currents'] = layouts.check_currents(item, _fault_currents(item, fault))
+        item['fault'] = layouts.check_fault(fault)
 
 
 # Earth networks ------------------------------------------------------------
@@ -345,20 +407,6 @@ def copy_items(ctx, layout, uids, dx, dy, network=None):
 
 # Calculation ---------------------------------------------------------------
 
-def _cache(session):
-    if not hasattr(session, 'earthing_solutions'):
-        session.earthing_solutions = {}
-    return session.earthing_solutions
-
-
-def _remember(session, solved):
-    cache = _cache(session)
-    cache.pop(solved.hash, None)
-    cache[solved.hash] = solved
-    while len(cache) > CACHE_SIZE:
-        del cache[next(iter(cache))]
-
-
 class _Frozen:
     """The project data a calculation reads, copied for the job thread"""
 
@@ -393,7 +441,7 @@ def solve(ctx, layout):
         found = next((i for i in layouts.layouts(project) if i['uid'] == layout), None)
         if found is None or layouts.geometry_hash(project, found) != solved.hash:
             return {'layout': layout, 'applied': False}
-        _remember(session, solved)
+        solver.remember(solved)
         record = solved.record()
 
         def apply():
@@ -423,10 +471,10 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
     with _checked():
         used = item['currents'] if currents is None else layouts.check_currents(item, currents)
         limits = solver.limits(project, item)
-    if not any(used.values()):
+    if not any(layouts.phasors(used).values()):
         raise validation('Enter the earth current of at least one earth network', field='currents')
     frozen = _Frozen(project)
-    solved = _cache(session).get(item['solution']['hash'])
+    solved = solver.remembered(item['solution']['hash'])
 
     def work(job):
         job.report(0, 'Calculating...', kind)
@@ -435,14 +483,19 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
             result = solver.voltage_map(item, model, used, kind, network,
                                         lambda part: job.report(0.7 + 0.3*part, 'Calculating...', kind))
         values = result.pop('values')
+        limit = limits.get(kind)
+        result['within_limit'] = None if limit is None or result['max'] is None else bool(result['max'] <= limit)
         result['min'] = None if result['max'] is None else float(np.nanmin(values))
+        result['bands'] = [{'from': a, 'to': b, 'over': over} for a, b, over in
+                           solver.map_bands(result['max'], limit)] if result['max'] is not None else []
         result['values'] = base64.b64encode(values.astype('<f4').tobytes()).decode('ascii')
-        return model, dict(result, layout=layout, kind=kind, name=solver.MAPS[kind], currents=used,
-                           hash=item['solution']['hash'], limit=limits.get(kind), standard=item['values']['limit'])
+        return model, dict(result, layout=layout, kind=kind, name=solver.MAPS[kind],
+                           currents=layouts.shown_currents(used),
+                           hash=item['solution']['hash'], limit=limit, standard=item['values']['limit'])
 
     def finish(session, job, outcome):
         model, result = outcome
-        _remember(session, model)
+        solver.remember(model)
         return result
 
     return ctx.runtime.start_job(session, 'earthing_map', work, finish).summary()
@@ -451,16 +504,16 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
 @session_method('earthing_design.mesh')
 def mesh(ctx, layout):
     """The elements of a solved layout for the 3D view: ``loc``, ``normal``, ``radius``, ``network`` and ``current``
-    (A per element for the currents of the layout, or None), from memory (error if the layout was not solved in this
-    session)"""
+    (A per element for the currents of the layout, or None), from memory (error if the solution is
+    no longer there)"""
     project = ctx.project
     item = _layout(project, layout)
-    solved = _cache(ctx.session).get(layouts.geometry_hash(project, item))
+    solved = solver.remembered(layouts.geometry_hash(project, item))
     if solved is None:
         raise validation('Run the earthing calculation first')
     data = solved.model.get_mesh()
-    currents = np.array([item['currents'].get(uid, 0.0) for uid in solved.networks])
+    currents = solver.current_vector(item['currents'], solved.networks)
     return json_safe({'loc': np.round(data['loc'], 4), 'normal': np.round(data['normal'], 4),
                       'radius': np.round(data['radius'], 5),
                       'network': [solved.networks[k] for k in data['subnet']],
-                      'current': solved.model.I_unit @ currents if np.any(currents) else None})
+                      'current': np.abs(solved.model.I_unit @ currents) if np.any(currents) else None})

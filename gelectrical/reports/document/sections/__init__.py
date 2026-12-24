@@ -29,6 +29,7 @@ from .basis import BasisSection
 from .boq import BoqSection
 from .drawings import DrawingsSection, OverlaysSection
 from .earthing import EarthingSection
+from .earthingdesign import EarthingDesignSection
 from .elements import ElementsSection
 from .graphs import GraphsSection
 from .loadprofiles import LoadProfilesSection
@@ -39,6 +40,6 @@ from .text import NotesSection, SignoffSection
 
 # In the order of a new report; kinds the user adds come last
 _KINDS = (SummarySection, RulesCheckSection, BasisSection, DrawingsSection, OverlaysSection, ElementsSection,
-          BoqSection, LoadProfilesSection, EarthingSection, SchedulesSection, GraphsSection, AnalysisSection,
-          NotesSection, SignoffSection)
+          BoqSection, LoadProfilesSection, EarthingSection, EarthingDesignSection, SchedulesSection, GraphsSection,
+          AnalysisSection, NotesSection, SignoffSection)
 REGISTRY = {cls.kind: cls() for cls in _KINDS}

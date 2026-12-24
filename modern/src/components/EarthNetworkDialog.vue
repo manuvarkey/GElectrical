@@ -53,6 +53,8 @@
                   min="0"
                   step="any"
                   :aria-label="`Resistance of ${row.name || 'earth network ' + (index + 1)} in ohm`"
+                  :readonly="!!row.layout"
+                  :data-tooltip="layoutNote(row)"
                   data-testid="network-r"
                 />
               </td>
@@ -75,6 +77,8 @@
                   color="accent"
                   label="Delete"
                   :aria-label="`Delete ${row.name || 'earth network ' + (index + 1)}`"
+                  :disable="!!row.layout"
+                  :data-tooltip="layoutNote(row)"
                   data-testid="network-delete"
                   @click="remove(index)"
                 />
@@ -233,6 +237,7 @@ interface Row {
   r_earth: number | string;
   notes: string;
   members: number;
+  layout: EarthNetwork["layout"];
 }
 
 interface LinkRow {
@@ -264,6 +269,7 @@ function rows(networks: EarthNetwork[]): Row[] {
     r_earth: n.r_earth,
     notes: n.notes,
     members: n.members.length,
+    layout: n.layout ?? null,
   }));
 }
 
@@ -279,6 +285,13 @@ watch(
   },
   { immediate: true },
 );
+
+/** Why the resistance cannot be typed: the earthing design works it out. */
+function layoutNote(row: Row): string | undefined {
+  if (!row.layout) return undefined;
+  const state = row.layout.current ? "" : " The layout has not been calculated since its last change.";
+  return `Set by the layout ${row.layout.name} of the earthing design (Design tab).${state}`;
+}
 
 function payload(): EarthNetworkInput[] {
   return (draft.value ?? []).map((row) => ({
@@ -358,7 +371,7 @@ function membersTitle(row: Row) {
 
 async function add() {
   if (!draft.value) return;
-  const row: Row = { key: nextKey++, uid: null, name: "", r_earth: 10, notes: "", members: 0 };
+  const row: Row = { key: nextKey++, uid: null, name: "", r_earth: 10, notes: "", members: 0, layout: null };
   draft.value.push(row);
   await nextTick();
   inputs.get(row.key)?.focus();

@@ -2,12 +2,13 @@
 
 import base64
 import json
+import os
 import zipfile
 
 import numpy as np
 import pytest
 
-from conftest import RADIAL, SAMPLE, wait_job
+from conftest import RADIAL, ROOT, SAMPLE, wait_job
 from gelectrical.core.standards import permissible_touch_voltage
 from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
@@ -277,3 +278,93 @@ def test_mesh_for_the_3d_view(runtime, site):
     _solve(runtime, site)
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
     assert len(data['loc']) == len(data['network']) and data['current'] is None
+
+
+EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_topology.gepro')
+
+
+def test_currents_of_a_fault_of_the_analysis(runtime):
+    """The currents of one fault go into the layout; the voltages follow from the resistance matrix"""
+    runtime.call('project.open', {'path': EARTH_CASES})
+    # Networks that a fault sends current into, from the analysis
+    uid = _value(runtime, 'earthing_design.add_layout', name='Site')
+    networks = [n for n in _networks(runtime) if _networks(runtime)[n]['r_earth']]
+    for k, network in enumerate(networks):
+        runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
+        _value(runtime, 'earthing_design.add', layout=uid, electrodes=[
+            {'type': 'rod', 'network': network, 'values': dict(ROD, x=10*k)}])
+    assert runtime.call('earthing_design.faults', {'layout': uid}) == {'faults': [], 'stale': False}
+    _solve(runtime, {'uid': uid})
+    job = runtime.call('analysis.start', {})
+    assert wait_job(runtime, job['job'])['status'] == 'finished'
+    listed = runtime.call('earthing_design.faults', {'layout': uid})
+    assert not listed['stale'] and listed['faults']
+    fault = listed['faults'][0]
+    highest = [max(row['voltages'].values()) for row in listed['faults']]
+    assert highest == sorted(highest, reverse=True) and highest[0] > 0
+    assert fault['name'] and not fault['name'].startswith('N[')
+
+    runtime.call('earthing_design.use_fault', {'layout': uid, 'node': fault['node']})
+    layout = _layout(runtime, uid)
+    assert layout['fault']['name'] == fault['name'] and layout['fault']['current']
+    assert layout['currents'] == fault['currents']
+    assert layout['result']['voltages'] == pytest.approx(fault['voltages'])
+    # The analysis results are still up to date, and the map can be drawn
+    assert not runtime.call('analysis.status')['results']['stale']
+    result, _values = _map(runtime, {'uid': uid}, 'potential')
+    assert result['max'] < max(fault['voltages'].values())
+
+    # Values typed by the user replace those of the fault
+    runtime.call('earthing_design.set_layout', {'layout': uid, 'currents': {networks[0]: 5}})
+    layout = _layout(runtime, uid)
+    assert layout['fault'] is None and layout['currents'] == {networks[0]: 5}
+    with pytest.raises(ServiceError, match='no earth current'):
+        runtime.call('earthing_design.use_fault', {'layout': uid, 'node': 'N[x]'})
+
+
+def test_currents_of_a_fault_are_stored(runtime, site, tmp_path):
+    """Phasors and the fault survive saving; copies of the layout start without them"""
+    project = runtime.sessions[runtime.active].project
+    data = json.loads(json.dumps(project.designs['earthing']['data']))
+    data['layouts'][0]['currents'] = {site['a']: [3, -4]}
+    data['layouts'][0]['fault'] = {'node': 'N[1]', 'name': 'B1', 'i_k1_ka': 1.5}
+    from gelectrical.design.earthing import layout as layouts
+    loaded = layouts.load(1, data, project)['layouts'][0]
+    assert loaded['currents'] == {site['a']: [3.0, -4.0]} and loaded['fault']['name'] == 'B1'
+    assert layouts.shown_currents(loaded['currents']) == {site['a']: 5}
+
+
+def _report(runtime):
+    state = _finished(runtime, 'report.preview')
+    assert state['status'] == 'finished', state
+    return state['result']['html']
+
+
+def test_report_section(runtime, site):
+    # Without a calculation the report has the design data and the plan alone
+    html = _report(runtime)
+    assert 'Earthing Design' in html and 'have not been calculated' in html
+    assert 'Transfer resistance' not in html
+
+    _solve(runtime, site)
+    html = _report(runtime)
+    r = _layout(runtime, site['uid'])['result']['r']
+    assert '%.3f' % r[0][0] in html and '%.3f' % r[0][1] in html
+    assert 'uniform soil' in html and 'Highest (V)' not in html
+
+    # With earth currents: the highest voltages are those of the maps on the screen
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 200, site['b']: 5}})
+    html = _report(runtime)
+    for kind in ('potential', 'touch', 'step'):
+        result, _values = _map(runtime, site, kind)
+        assert '>%.0f<' % result['max'] in html.replace(' ', '').replace('\n', ''), kind
+
+    # Results of an earlier state of the layout are not printed
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']], 'changes': {'values': {'length': 4}}})
+    html = _report(runtime)
+    assert 'has changed since the last calculation' in html and 'Highest (V)' not in html
+
+
+def test_report_without_a_layout_has_no_section(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    assert 'Earthing Design' not in _report(runtime)

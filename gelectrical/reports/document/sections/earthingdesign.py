@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# gElectrical
+# An electrical network analysis program
+# Copyright (C) 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""Earthing design: each layout with its electrodes, earth resistances and
+touch and step voltages (ADR 0080). A project without layouts has no such
+section."""
+
+from types import SimpleNamespace
+
+import numpy as np
+
+from ....core import constants
+from ....design.earthing import layout as layouts, solver
+from ....design.registry import readable
+from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
+from .base import Option, SectionKind
+
+METHOD_NOTE = ('The resistances are calculated for uniform soil, with each earth network at one voltage throughout. The '
+               'resistance of an earth network is to remote earth, with the other earth networks of the layout in '
+               'place but without a current of their own.')
+TRANSFER_NOTE = ('The transfer resistance is the voltage that 1 A in one earth network causes in the other one through '
+                 'the soil. The network analysis does not use it: there, each earth network is independent of the '
+                 'others.')
+IS3043_NOTE = ('The touch voltage is that without a person, which is higher than the voltage across the body, so the '
+               'comparison with the limit is on the safe side. %s has no limit for the step voltage.')
+STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
+              'again.')
+PROFILE_SIZE = (640, 260)   # pixels
+
+
+def _cm(value):
+    return '%g m' % value
+
+
+def _conductor(values):
+    if values['conductor'] == layouts.CONDUCTOR_ROUND:
+        return 'round, diameter %g mm' % values['diameter']
+    return 'strip, width %g mm' % values['width']
+
+
+def electrode_size(item):
+    """Size of an electrode in words"""
+    values = item['values']
+    if item['type'] == 'rod':
+        return 'Length %s, diameter %g mm' % (_cm(values['length']), values['diameter'])
+    if item['type'] == 'plate':
+        return '%s x %s, %s' % (_cm(values['width']), _cm(values['height']), values['position'].lower())
+    if item['type'] == 'strip':
+        points = np.array(item['points'])
+        length = float(np.sum(np.hypot(*np.diff(points, axis=0).T)))
+        return 'Length %.2f m, %s' % (length, _conductor(values))
+    return '%s x %s, %d x %d conductors, %s' % (_cm(values['length_x']), _cm(values['length_y']), values['n_x'],
+                                                values['n_y'], _conductor(values))
+
+
+def _place(item):
+    if item['type'] == 'strip':
+        (xa, ya), (xb, yb) = item['points'][0], item['points'][-1]
+        return '(%g, %g) to (%g, %g)' % (xa, ya, xb, yb)
+    text = '(%g, %g)' % (item['values']['x'], item['values']['y'])
+    angle = item['values'].get('angle')
+    return text + (', turned %g deg' % angle if angle else '')
+
+
+def _columns(*columns):
+    return tuple(TableColumn(title, right=right, width=width) for title, width, right in columns)
+
+
+class EarthingDesignSection(SectionKind):
+    kind = 'earthing_design'
+    label = 'Earthing design'
+    default_title = 'Earthing Design'
+    options = (Option('maps', 'Print the voltage maps', True,
+                      tooltip='Surface potential, touch voltage and step voltage on the plan.'),)
+
+    def build(self, context, section):
+        if not readable(context.designs, layouts.MODULE):
+            return None
+        project = SimpleNamespace(fields=context.settings, designs=context.designs)
+        items = layouts.layouts(project)
+        if not items:
+            return None     # reports of projects without a layout do not change
+        blocks = []
+        for index, layout in enumerate(items, 1):
+            blocks += self._layout(context, project, layout, 'earthing-design-%d' % index, section.option('maps'))
+        return blocks
+
+    def _layout(self, context, project, layout, anchor, with_maps):
+        from ... import earthingplan
+        names = {uid: context.earth_networks[uid]['name'] for uid in layout['networks']}
+        values = layout['values']
+
+        # Step 1: design data
+        limits = solver.limits(project, layout)
+        rows = [Row('Soil resistivity (uniform)', Cell(layouts.soil_resistivity(project, layout), 'Ohm.m')),
+                Row('Limits of the touch and step voltage', Cell(values['limit'])),
+                Row('Fault duration', Cell(values['fault_time'], 's')),
+                Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0))]
+        if limits['step'] is not None:
+            rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
+        if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
+            rows.append(Row('Surface layer', Cell('%g Ohm.m, %g m thick' % (values['surface_rho'],
+                                                                           values['surface_thickness']))))
+        blocks = [Heading(values['name'], anchor), KeyValues(tuple(rows))]
+
+        # Step 2: plan and electrodes
+        if layout['electrodes'] or layout['outlines']:
+            blocks.append(Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names))))
+        if layout['electrodes']:
+            blocks.append(Table('design-electrodes', _columns(
+                ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Size', 28, False),
+                ('Depth (m)', 9, True), ('Place X, Y (m)', 21, False)),
+                tuple((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
+                       Cell(names[item['network']]), Cell(electrode_size(item)), Cell(item['values']['depth']),
+                       Cell(_place(item))) for k, item in enumerate(layout['electrodes'], 1)), style='fixed'))
+
+        # Step 3: resistances
+        solution = layout['solution']
+        if not solution:
+            return blocks + [Text(('The earth resistances of this layout have not been calculated.',), 'placeholder')]
+        if not layouts.is_current(project, layout):
+            return blocks + [Text((STALE_NOTE,), 'placeholder')]
+        blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(layout, names)]
+        if any(layouts.phasors(layout['currents']).values()):
+            blocks += self._voltages(context, project, layout, names, limits, anchor, with_maps)
+        return blocks
+
+    def _resistances(self, layout, names):
+        solution = layout['solution']
+        uids, r = solution['networks'], solution['r']
+        currents = layouts.shown_currents(layout['currents'])
+        rises = solver.network_voltages(layout, layout['currents'])
+        has_currents = any(currents.values())
+        rows = tuple((Cell(names[uid]), Cell(r[k][k], decimals=3, fixed=True),
+                      Cell(currents.get(uid, 0.0) if has_currents else '', decimals=1),
+                      Cell(rises[uid] if has_currents else '', decimals=0, fixed=True)) for k, uid in enumerate(uids))
+        blocks = [Table('design-resistances', _columns(
+            ('Earth network', 37, False), ('Resistance (Ohm)', 21, True), ('Earth current (A)', 21, True),
+            ('UE (V)', 21, True)), rows, style='fixed')]
+        if layout['fault'] and has_currents:
+            blocks.append(Text(('Earth currents: line-to-earth fault at %s, %.3g kA.'
+                                % (layout['fault']['name'], layout['fault']['i_k1_ka']),), 'note'))
+        pairs = tuple((Cell('%s - %s' % (names[a], names[uids[m]])), Cell(r[k][m], decimals=3, fixed=True))
+                      for k, a in enumerate(uids) for m in range(k + 1, len(uids)))
+        if pairs:
+            blocks += [Table('design-transfer', _columns(('Earth networks', 70, False),
+                                                         ('Transfer resistance (Ohm)', 30, True)), pairs, style='fixed'),
+                       Text((TRANSFER_NOTE,), 'note')]
+        check = solution['check']
+        accuracy = '%d elements.' % solution['elements']
+        if check is not None:
+            accuracy += ' With elements of twice the size the resistances differ by up to %.2g %%.' % (100*check)
+        if check is None or check > solver.CHECK_LIMIT:
+            accuracy += ' The result still depends on the element size: use a smaller one.'
+        return blocks + [Text((METHOD_NOTE, accuracy), 'note')]
+
+    def _voltages(self, context, project, layout, names, limits, anchor, with_maps):
+        """Touch and step voltages for the earth currents of the layout"""
+        from ... import earthingplan
+        from ...graph import GraphImage
+        # Step 1: the solution in memory, or worked out again (only the matrix is stored in the project)
+        solved = solver.remembered(layout['solution']['hash'])
+        if solved is None:
+            solved = solver.solve(project, layout)
+            solver.remember(solved)
+        maps, profile = solver.report_maps(layout, solved, layout['currents'])
+
+        # Step 2: the highest values against the limits
+        rows = []
+        for kind, title in solver.MAPS.items():
+            item, limit = maps[kind], limits.get(kind)
+            if item['max'] is None:
+                continue
+            status = '' if limit is None else 'passed' if item['max'] <= limit else 'failed'
+            rows.append((Cell(title), Cell(item['max'], decimals=0, fixed=True, status=status),
+                         Cell('' if limit is None else limit, decimals=0, fixed=True),
+                         Cell('(%.1f, %.1f)' % tuple(item['at']))))
+        blocks = [Heading('Touch and step voltages', anchor + '-voltages', 4),
+                  Table('design-voltages', _columns(('Voltage', 37, False), ('Highest (V)', 21, True), ('Limit (V)', 21, True),
+                                                    ('Place X, Y (m)', 21, False)), tuple(rows), style='fixed')]
+        notes = []
+        if maps['touch']['everywhere']:
+            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place.'
+                         % names[profile['network']])
+        else:
+            notes.append('The touch voltage is checked within %g m of the outlines that are connected to an earth network, '
+                         'and in the areas to check.' % solver.TOUCH_REACH)
+        if limits['step'] is None:
+            notes.append(IS3043_NOTE % layout['values']['limit'])
+        blocks.append(Text(tuple(notes), 'note'))
+
+        # Step 3: voltages along a line through the place of the highest touch voltage
+        curves = [('Surface potential', profile['potential']),
+                  ('Touch voltage of %s' % names[profile['network']], profile['touch']),
+                  ('Step voltage', profile['step'])]
+        models = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': title, 'xval': profile['x'].tolist(),
+                   'yval': values.tolist()} for title, values in curves]
+        top = max(float(np.nanmax(values)) for _title, values in curves)
+        graph = GraphImage([float(profile['x'][0]), float(profile['x'][-1])], [0, 1.1*top],
+                           'Voltages along the line Y = %.1f m' % profile['y'], 'X (m)', 'Voltage (V)',
+                           graph_params={'marker': False}, font=context.graph_font)
+        graph.add_plots(models)
+        blocks.append(Figure(graph.data_url(figsize=PROFILE_SIZE)))
+
+        # Step 4: the maps
+        for kind, title in solver.MAPS.items() if with_maps else ():
+            if maps[kind]['max'] is None:
+                continue
+            bands = solver.map_bands(maps[kind]['max'], limits.get(kind))
+            blocks += [Heading(title, '%s-%s' % (anchor, kind), 4),
+                       Figure(earthingplan.data_url(earthingplan.legend_svg(bands))),
+                       Figure(earthingplan.data_url(earthingplan.plan_svg(layout, names, maps[kind], bands)))]
+        return blocks

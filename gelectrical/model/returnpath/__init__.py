@@ -90,7 +90,7 @@ The modules of the package, each using only the ones above it:
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED,  # noqa: F401
                     WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, earth_potentials,
-                    highest_epr, metallic_groups, transferred_voltages)
+                    highest_epr, metallic_groups, network_currents, transferred_voltages)
 from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SECTION, Section,  # noqa: F401
                        earth_coupling_per_km, earth_resistance_per_km, earth_return_depth, line_section,
                        parallel_mutual_per_km, reactance_per_km, section_from_loop, section_from_split,
