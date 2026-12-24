@@ -85,7 +85,7 @@ MESSAGE = _obj({
 }, required=('category', 'severity', 'text', 'uids', 'nodes'))
 
 CHANGE = _obj({'kind': {'enum': ['document', 'project', 'loadprofiles', 'sheet', 'sheet_removed',
-                                 'element_added', 'element', 'element_removed', 'analysis', 'saved']},
+                                 'element_added', 'element', 'element_removed', 'design', 'analysis', 'saved']},
                'uids': {'type': 'array', 'items': UID}}, required=('kind',))
 
 COMMAND_RESULT = _obj({

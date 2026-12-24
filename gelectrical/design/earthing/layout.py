@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# gElectrical
+# An electrical network analysis program
+# Copyright (C) 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""Layouts of the earthing design (ADR 0080): stored data and its checks.
+
+A *layout* is one site plan. It is solved as one problem: all electrodes in
+it affect each other through the soil. A layout holds:
+
+* ``values``: name, soil and design data (:data:`LAYOUT_FIELDS`)
+* ``networks``: uids of earth networks of the project (ADR 0047). An earth
+  network is in at most one layout, so it has one calculated resistance.
+* ``electrodes``: ``{uid, type, network, values}`` (:data:`ELECTRODE_TYPES`)
+* ``outlines``: ``{uid, kind, points, name, network}``: buildings, equipment,
+  fences, and areas to check. ``network`` is the earth network the metal is
+  connected to; None for an outline that is only for reference.
+* ``currents``: ``{network uid: A}`` typed by the user for touch and step
+* ``solution``: result of the last solve, None before the first
+
+Lengths are in metres. x is to the right and y upwards on the plan; depths
+are positive downwards from the ground surface. Coordinates are rounded to
+1 mm.
+"""
+
+import copy
+import hashlib
+import json
+import logging
+import math
+import numbers
+from dataclasses import dataclass
+
+from ...core.fields import get_field_dict
+from ...core.ids import is_uid, new_uid
+
+log = logging.getLogger(__name__)
+
+MODULE = 'earthing'
+SCHEMA = 1
+
+MAX_LAYOUTS = 100
+MAX_ITEMS = 5000        # electrodes and outlines of a layout
+MAX_POINTS = 500        # of a strip or an outline
+MAX_COORDINATE = 1e5    # m
+MAX_NAME = 100
+
+BASIS_DESIGN = 'Earthing design'   # basis of a calculated earth resistance
+
+SOIL_PROJECT = 'Project value'
+SOIL_OWN = 'Own value'
+CONDUCTOR_STRIP = 'Strip'
+CONDUCTOR_ROUND = 'Round'
+PLATE_VERTICAL = 'Vertical'
+PLATE_HORIZONTAL = 'Horizontal'
+
+LIMIT_IS3043 = 'IS 3043 / IEC 61936-1'
+LIMIT_IEEE80_50 = 'IEEE 80, 50 kg'
+LIMIT_IEEE80_70 = 'IEEE 80, 70 kg'
+LIMIT_TS4124 = 'ENA TS 41-24, shoes on soil'
+LIMITS = (LIMIT_IS3043, LIMIT_IEEE80_50, LIMIT_IEEE80_70, LIMIT_TS4124)
+
+OUTLINE_KINDS = {'building': 'Building', 'equipment': 'Equipment', 'fence': 'Fence', 'area': 'Area to check'}
+
+
+class LayoutError(ValueError):
+    """The data of a layout is not valid. ``field``: path of the value"""
+
+    def __init__(self, message, field=None):
+        ValueError.__init__(self, message)
+        self.field = field
+
+
+@dataclass(frozen=True)
+class Value:
+    """One input: its field in the inspector and the values it accepts"""
+    code: str
+    kind: str                # 'float', 'int', 'str', 'bool'
+    caption: str
+    unit: str
+    default: object
+    tooltip: str = ''
+    minimum: float = None
+    maximum: float = None
+    choices: tuple = None
+    # Function of the other values: is the input used?
+    used: object = None
+
+    def check(self, value, path):
+        """``value`` in its stored form; raises :class:`LayoutError`"""
+        path = '%s.%s' % (path, self.code)
+        if self.kind == 'bool':
+            if not isinstance(value, bool):
+                raise LayoutError('%s: expected yes or no' % self.caption, path)
+            return value
+        if self.kind == 'str':
+            if not isinstance(value, str) or len(value) > MAX_NAME:
+                raise LayoutError('%s: expected text of at most %d characters' % (self.caption, MAX_NAME), path)
+            if self.choices is not None and value not in self.choices:
+                raise LayoutError('%s: expected one of %s' % (self.caption, ', '.join(self.choices)), path)
+            return value.strip() if self.choices is None else value
+        if isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value):
+            raise LayoutError('%s: expected a number' % self.caption, path)
+        if self.kind == 'int':
+            if value != int(value):
+                raise LayoutError('%s: expected a whole number' % self.caption, path)
+            value = int(value)
+        else:
+            value = round(float(value), 6)
+        if self.minimum is not None and value < self.minimum:
+            raise LayoutError('%s: must be at least %g %s' % (self.caption, self.minimum, self.unit), path)
+        if self.maximum is not None and value > self.maximum:
+            raise LayoutError('%s: must be at most %g %s' % (self.caption, self.maximum, self.unit), path)
+        return value
+
+    def field(self, value, values):
+        """Field dictionary of the inspector"""
+        return get_field_dict(self.kind, self.caption, self.unit, value, tooltip=self.tooltip,
+                              selection_list=list(self.choices) if self.choices is not None else None,
+                              max_chars=MAX_NAME if self.kind == 'str' and self.choices is None else None,
+                              status_enable=self.used is None or bool(self.used(values)),
+                              status_inactivate=False)
+
+
+def _length(code, caption, default, tooltip='', minimum=0.001, maximum=1000.0, unit='m'):
+    return Value(code, 'float', caption, unit, default, tooltip, minimum, maximum)
+
+
+def _own_soil(values):
+    return values['soil'] == SOIL_OWN
+
+
+def _ieee80(values):
+    return values['limit'] in (LIMIT_IEEE80_50, LIMIT_IEEE80_70)
+
+
+LAYOUT_FIELDS = (
+    Value('name', 'str', 'Name', '', 'Layout'),
+    Value('soil', 'str', 'Soil resistivity from', '', SOIL_PROJECT, 'The project value is on the Earthing page of the '
+          'project settings.', choices=(SOIL_PROJECT, SOIL_OWN)),
+    Value('rho', 'float', 'Soil resistivity', 'Ohm.m', 100.0, 'Resistivity of the soil at the depth of the electrodes. '
+          'The soil is taken as uniform.', 0.1, 1e5, used=_own_soil),
+    Value('element_size', 'float', 'Element size', 'm', 0.5, 'Length of the pieces the electrodes are divided into for '
+          'the calculation. Smaller is more accurate and slower.', 0.05, 10.0),
+    Value('limit', 'str', 'Limits', '', LIMIT_IS3043, 'Standard of the permissible touch and step voltage.',
+          choices=LIMITS),
+    Value('fault_time', 'float', 'Fault duration', 's', 0.5, 'Time until the earth fault is cleared.', 0.02, 100.0),
+    Value('surface_layer', 'bool', 'Surface layer', '', False, 'Layer of crushed rock or similar on the ground.',
+          used=_ieee80),
+    Value('surface_rho', 'float', 'Surface layer resistivity', 'Ohm.m', 2500.0, 'Resistivity of the wet surface layer.',
+          1.0, 1e6, used=lambda v: _ieee80(v) and v['surface_layer']),
+    Value('surface_thickness', 'float', 'Surface layer thickness', 'm', 0.1, '', 0.01, 1.0,
+          used=lambda v: _ieee80(v) and v['surface_layer']),
+)
+
+_NAME = Value('name', 'str', 'Name', '', '')
+_X = Value('x', 'float', 'X', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
+_Y = Value('y', 'float', 'Y', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
+_ANGLE = Value('angle', 'float', 'Angle', 'deg', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
+_SIZE = Value('element_size', 'float', 'Element size', 'm', 0.0, 'Element size of this electrode. 0: as set for the '
+              'layout.', 0.0, 10.0)
+_DEPTH = _length('depth', 'Depth', 0.5, 'Depth of the conductor below the ground surface.', 0.05, 100.0)
+_CONDUCTOR = (
+    Value('conductor', 'str', 'Conductor', '', CONDUCTOR_STRIP, choices=(CONDUCTOR_STRIP, CONDUCTOR_ROUND)),
+    Value('width', 'float', 'Width', 'mm', 50.0, 'Width of the strip.', 1.0, 1000.0,
+          used=lambda v: v['conductor'] == CONDUCTOR_STRIP),
+    Value('diameter', 'float', 'Diameter', 'mm', 10.0, 'Diameter of the round conductor.', 1.0, 1000.0,
+          used=lambda v: v['conductor'] == CONDUCTOR_ROUND),
+)
+
+
+@dataclass(frozen=True)
+class ElectrodeType:
+    name: str
+    icon: str                # icon name of the interface
+    tooltip: str
+    values: tuple
+    drawn: bool = False      # drawn point by point (``points``)
+
+
+ELECTRODE_TYPES = {
+    'rod': ElectrodeType('Rod or pipe', 'earth-rod', 'Vertical rod or pipe', (
+        _NAME, _X, _Y, Value('depth', 'float', 'Depth of top', 'm', 0.5, 'Depth of the top end below the ground '
+                             'surface.', 0.0, 100.0),
+        _length('length', 'Length', 3.0, minimum=0.1, maximum=200.0),
+        Value('diameter', 'float', 'Diameter', 'mm', 20.0, 'Outer diameter.', 1.0, 2000.0), _SIZE)),
+    'plate': ElectrodeType('Plate', 'earth-plate', 'Buried plate', (
+        _NAME, _X, _Y, _length('depth', 'Depth of centre', 1.5, 'Depth of the centre of the plate below the ground '
+                               'surface.', 0.05, 100.0),
+        Value('position', 'str', 'Position', '', PLATE_VERTICAL, choices=(PLATE_VERTICAL, PLATE_HORIZONTAL)),
+        _length('width', 'Width', 0.6, minimum=0.05, maximum=50.0),
+        _length('height', 'Height', 0.6, 'Height of a vertical plate, length of a horizontal one.', 0.05, 50.0),
+        _ANGLE, _SIZE)),
+    'strip': ElectrodeType('Strip', 'earth-strip', 'Buried strip or round conductor, drawn point by point', (
+        _NAME, _DEPTH, *_CONDUCTOR, _SIZE), drawn=True),
+    'mesh': ElectrodeType('Mesh', 'earth-mesh', 'Rectangular mesh of buried conductors', (
+        _NAME, _X, _Y, _length('length_x', 'Length', 10.0, minimum=0.1, maximum=2000.0),
+        _length('length_y', 'Width', 10.0, minimum=0.1, maximum=2000.0),
+        Value('n_x', 'int', 'Conductors along the length', '', 3, 'Number of parallel conductors that run along the '
+              'length.', 2, 200),
+        Value('n_y', 'int', 'Conductors along the width', '', 3, 'Number of parallel conductors that run along the '
+              'width.', 2, 200),
+        _ANGLE, _DEPTH, *_CONDUCTOR, _SIZE)),
+}
+
+
+# Records -------------------------------------------------------------------
+
+def check_values(specification, values, current=None, path='values'):
+    """Complete values of ``specification``: ``values`` over ``current`` (the
+    defaults if None)"""
+    if not isinstance(values, dict):
+        raise LayoutError('Expected an object of values', path)
+    known = {item.code for item in specification}
+    for code in values:
+        if code not in known:
+            raise LayoutError('Unknown value %r' % code, '%s.%s' % (path, code))
+    current = current or {}
+    return {item.code: item.check(values[item.code], path) if item.code in values
+            else current.get(item.code, item.default) for item in specification}
+
+
+def check_points(points, least, path='points'):
+    """Points ``[[x, y], ...]`` rounded to 1 mm, repeated ones left out"""
+    if not isinstance(points, (list, tuple)) or len(points) > MAX_POINTS:
+        raise LayoutError('Expected at most %d points' % MAX_POINTS, path)
+    checked = []
+    for point in points:
+        if (not isinstance(point, (list, tuple)) or len(point) != 2
+                or any(isinstance(v, bool) or not isinstance(v, numbers.Real) or not math.isfinite(v)
+                       or abs(v) > MAX_COORDINATE for v in point)):
+            raise LayoutError('Expected points [x, y] in metres', path)
+        point = [round(float(v), 3) + 0.0 for v in point]
+        if not checked or point != checked[-1]:
+            checked.append(point)
+    if len(checked) < least:
+        raise LayoutError('At least %d different points are needed' % least, path)
+    return checked
+
+
+def new_layout(name):
+    return {'uid': new_uid(), 'values': check_values(LAYOUT_FIELDS, {'name': name}), 'networks': [],
+            'electrodes': [], 'outlines': [], 'currents': {}, 'solution': None}
+
+
+def make_electrode(layout, item, current=None, path='electrode'):
+    """Checked electrode from ``item``: a new one, or ``current`` with the
+    values, points or network in ``item`` changed"""
+    if not isinstance(item, dict):
+        raise LayoutError('Expected an object', path)
+    code = current['type'] if current else item.get('type')
+    if code not in ELECTRODE_TYPES or item.get('type', code) != code:
+        raise LayoutError('Unknown electrode type', path + '.type')
+    kind = ELECTRODE_TYPES[code]
+    network = item.get('network', current['network'] if current else None)
+    if network not in layout['networks']:
+        raise LayoutError('Choose an earth network of this layout', path + '.network')
+    record = {'uid': current['uid'] if current else item.get('uid') or new_uid(), 'type': code, 'network': network,
+              'values': check_values(kind.values, item.get('values', {}), current and current['values'],
+                                     path + '.values')}
+    if kind.drawn:
+        record['points'] = check_points(item.get('points', current['points'] if current else None), 2,
+                                        path + '.points')
+    values = record['values']
+    if code == 'plate' and values['position'] == PLATE_VERTICAL and values['depth'] < values['height']/2:
+        raise LayoutError('The plate is above the ground: its centre must be at least half its height deep',
+                          path + '.values.depth')
+    return record
+
+
+def make_outline(layout, item, current=None, path='outline'):
+    """Checked outline, as :func:`make_electrode`"""
+    if not isinstance(item, dict):
+        raise LayoutError('Expected an object', path)
+
+    def value(code, default):
+        return item.get(code, current[code] if current else default)
+
+    kind, name, network = value('kind', 'equipment'), value('name', ''), value('network', None)
+    if kind not in OUTLINE_KINDS:
+        raise LayoutError('Unknown kind of outline', path + '.kind')
+    if network is not None and network not in layout['networks']:
+        raise LayoutError('Choose an earth network of this layout', path + '.network')
+    if not isinstance(name, str) or len(name) > MAX_NAME:
+        raise LayoutError('Name: expected text of at most %d characters' % MAX_NAME, path + '.name')
+    points = check_points(value('points', None), 2 if kind == 'fence' else 3, path + '.points')
+    if kind != 'fence' and points[0] == points[-1]:
+        points = points[:-1]
+        if len(points) < 3:
+            raise LayoutError('At least 3 different points are needed', path + '.points')
+    return {'uid': current['uid'] if current else item.get('uid') or new_uid(), 'kind': kind, 'name': name.strip(),
+            'network': network, 'points': points}
+
+
+def check_currents(layout, currents, path='currents'):
+    """``{network uid: A}`` for networks of the layout"""
+    if not isinstance(currents, dict):
+        raise LayoutError('Expected an object of currents', path)
+    for uid, value in currents.items():
+        if uid not in layout['networks']:
+            raise LayoutError('Unknown earth network', '%s.%s' % (path, uid))
+        if (isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value)
+                or abs(value) > 1e7):
+            raise LayoutError('Expected a current in A', '%s.%s' % (path, uid))
+    return {uid: float(value) for uid, value in currents.items()}
+
+
+def moved(record, dx, dy):
+    """An electrode or outline moved by (dx, dy)"""
+    record = copy.deepcopy(record)
+    if 'points' in record:
+        record['points'] = [[round(x + dx, 3) + 0.0, round(y + dy, 3) + 0.0] for x, y in record['points']]
+    else:
+        record['values']['x'] = round(record['values']['x'] + dx, 3) + 0.0
+        record['values']['y'] = round(record['values']['y'] + dy, 3) + 0.0
+    return record
+
+
+# Project data --------------------------------------------------------------
+
+def is_empty(data):
+    return not data.get('layouts')
+
+
+def layouts(project):
+    """Layouts of the project (not to be changed in place). None if they
+    are of a newer version of the program."""
+    entry = project.designs.get(MODULE)
+    if entry is None:
+        return []
+    return entry['data']['layouts'] if entry['schema'] <= SCHEMA else []
+
+
+def locked_networks(project):
+    """``{earth network uid: layout}`` of the networks used by a layout. Their
+    resistance is calculated there, so it is not typed by the user."""
+    return {uid: layout for layout in layouts(project) for uid in layout['networks']}
+
+
+def soil_resistivity(project, layout):
+    """Soil resistivity (Ohm.m) used for a layout"""
+    if layout['values']['soil'] == SOIL_OWN:
+        return layout['values']['rho']
+    return float(project.fields['Earthing']['soil_resistivity']['value'])
+
+
+def geometry_hash(project, layout):
+    """Identifies everything the resistances depend on. A solution with
+    another hash is out of date."""
+    electrodes = [dict(item, values={k: v for k, v in item['values'].items() if k != 'name'})
+                  for item in layout['electrodes']]
+    data = [soil_resistivity(project, layout), layout['values']['element_size'],
+            sorted(electrodes, key=lambda item: item['uid'])]
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode('utf-8')).hexdigest()
+
+
+def is_current(project, layout):
+    """True if the layout has a solution of its present geometry"""
+    return bool(layout['solution']) and layout['solution']['hash'] == geometry_hash(project, layout)
+
+
+def _load_solution(solution, networks):
+    """The stored solution, or None if it is not complete"""
+    try:
+        uids, r = solution['networks'], solution['r']
+        size = len(uids)
+        if (size and all(uid in networks for uid in uids) and len(r) == size
+                and all(len(row) == size and all(isinstance(v, float) and math.isfinite(v) for v in row) for row in r)
+                and all(isinstance(solution[key], str) for key in ('hash', 'library'))
+                and isinstance(solution['elements'], int)):
+            check = solution.get('check')
+            return {'hash': solution['hash'], 'library': solution['library'], 'networks': list(uids),
+                    'r': [list(row) for row in r], 'elements': solution['elements'],
+                    'check': float(check) if isinstance(check, numbers.Real) else None}
+    except (KeyError, TypeError):
+        pass
+    return None
+
+
+def load(schema, data, project):
+    """Data of a project file, checked. What cannot be used is left out with a
+    log message. An earth network that is not in the project, or is in two
+    layouts, is left out with its electrodes."""
+    results = []
+    used = set()
+    items = data.get('layouts') if isinstance(data, dict) else None
+    for item in (items if isinstance(items, list) else [])[:MAX_LAYOUTS]:
+        try:
+            layout = new_layout('Layout')
+            layout['uid'] = item['uid'] if is_uid(item.get('uid')) else new_uid()
+            layout['values'] = _lenient(LAYOUT_FIELDS, item.get('values'))
+            networks = [uid for uid in item.get('networks', []) if uid in project.earth_networks and uid not in used]
+        except (AttributeError, TypeError):
+            log.warning('earthing layout - load - layout not read')
+            continue
+        layout['networks'] = list(dict.fromkeys(networks))
+        used.update(networks)
+        for key, make in (('electrodes', make_electrode), ('outlines', make_outline)):
+            uids = set()
+            records = item.get(key)
+            for record in (records if isinstance(records, list) else [])[:MAX_ITEMS]:
+                try:
+                    checked = make(layout, record)
+                except LayoutError as exc:
+                    log.warning('earthing layout - load - %s left out: %s', key, exc)
+                    continue
+                if not is_uid(checked['uid']) or checked['uid'] in uids:
+                    checked['uid'] = new_uid()
+                uids.add(checked['uid'])
+                layout[key].append(checked)
+        try:
+            layout['currents'] = check_currents(layout, item.get('currents') or {})
+        except LayoutError as exc:
+            log.warning('earthing layout - load - currents left out: %s', exc)
+        if item.get('solution'):
+            layout['solution'] = _load_solution(item['solution'], layout['networks'])
+        results.append(layout)
+    return {'layouts': results}
+
+
+def _lenient(specification, values):
+    """Stored values; a wrong or missing one gets its default"""
+    results = {}
+    for item in specification:
+        try:
+            results[item.code] = item.check(values[item.code], '') if item.code in values else item.default
+        except (LayoutError, TypeError):
+            results[item.code] = item.default
+    return results
+
+
+def fields_of(specification, values):
+    """Field dictionaries for the inspector: ``{code: field}``"""
+    return {item.code: item.field(values[item.code], values) for item in specification}

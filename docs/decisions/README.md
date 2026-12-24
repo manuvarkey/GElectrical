@@ -85,6 +85,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0071](0071-report-schedules-drawings-and-shared-overlay-layout.md) | Report schedules, drawings, earthing networks and a bill of quantities by type | Accepted |
 | [0072](0072-one-scale-of-report-drawings-and-earthing-drawing.md) | One scale for the drawings of a report, and the earthing drawing | Requested by the owner; as built |
 | [0073](0073-report-drawings-at-full-size-on-their-own-paper.md) | Report drawings at full size on the paper of their sheet, report text in the frame, numbered titles; option: report paper, only drawings too large for it reduced | Requested by the owner; as built |
+| [0080](0080-earthing-design-module.md) | Earthing design module: layouts, data of design modules, locked earth networks, local copy of the `earthing` library, line sources, touch and step voltage | Accepted (owner, 2026-12-24) |
 
 ## Template
 

@@ -12,6 +12,7 @@
         "element_added",
         "element",
         "element_removed",
+        "design",
         "analysis",
         "saved"
       ]

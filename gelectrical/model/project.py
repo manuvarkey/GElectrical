@@ -36,6 +36,7 @@ from .networkmodel import NetworkModel
 from .rulescheck import electrical_rules_check
 from .analysiscontext import AnalysisContext
 from . import earthnetworks
+from ..design import registry as registry_of_designs
 from ..persistence import migrations
 
 # Get logger object
@@ -94,6 +95,8 @@ class ProjectModel:
         # Stored report definition (optional ``proj_report`` key, ADR 0031):
         # kept as stored, validated by gelectrical.reports.document
         self.report = None
+        # Data of the design modules (ADR 0080): {module id: {'schema', 'data'}}
+        self.designs = dict()
         self.element_models = element_models if element_models is not None else registry.get_element_models()
         
         # State variables
@@ -244,6 +247,23 @@ class ProjectModel:
         self.refresh_earth_networks()
 
     @undoable
+    def modify_design(self, module_id, schema, data, text, earth_networks=None):
+        """Replace the data of a design module (ADR 0080). ``text`` is the undo
+        label. ``earth_networks`` are the changed records of the earth network
+        list (``{uid: record}``), for resistances that the module works out."""
+        old_designs, old_networks = self.designs, copy.deepcopy(self.earth_networks)
+        self.designs = {**self.designs, module_id: {'schema': schema, 'data': copy.deepcopy(data)}}
+        if earth_networks:
+            self.earth_networks.update(copy.deepcopy(earth_networks))
+            self.refresh_earth_networks()
+
+        yield text
+        # Undo action
+        self.designs = old_designs
+        self.earth_networks = old_networks
+        self.refresh_earth_networks()
+
+    @undoable
     def assign_element_networks(self, element):
         """Give an element placed in the project its own earth networks
         (:func:`earthnetworks.assign_networks`): defaults for a new element,
@@ -388,6 +408,7 @@ class ProjectModel:
         self.report = None
         self.earth_networks = dict()
         self.earth_links = dict()
+        self.designs = dict()
         self.clear_status()
         self.clear_results()
         log.info('ProjectModel - clear_all - cleared all models')
@@ -908,6 +929,7 @@ class ProjectModel:
             proj_pages.append((page_name, drawing_model.get_model()))
             drawing_names.append(page_name)
         proj_pages.append(('proj_loadprofiles.json', self.loadprofiles))
+        proj_pages += registry_of_designs.to_storage(self.designs)
         proj_settings = {'proj_drawing_names'  : drawing_names,
                          'proj_fields'         : get_fields_dict_trunc(self.fields),
                          'proj_earth_networks' : earthnetworks.stored_networks(self.earth_networks)}
@@ -946,6 +968,7 @@ class ProjectModel:
             pages = migrations.migrate_element_defaults(pages)
             self.earth_networks = networks
             self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
+            self.designs = registry_of_designs.from_storage(pages, self)
             slno = 0
             for page_name, page in pages.items():
                 if page_name.startswith('proj_drawing_page_'):

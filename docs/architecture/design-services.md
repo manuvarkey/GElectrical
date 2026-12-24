@@ -1,8 +1,11 @@
 # Design services (future capability)
 
-Status: **proposed framework only**. No design calculation is implemented or
-specified in Phase 1, and none may be implemented during the migration
-milestones. Navigation: [index](../README.md) · [backend](backend.md) ·
+Status: **proposed framework**, for modules that are a form of inputs and results.
+The first design module, earthing, is a workbench with its own drawing and is
+being built ([ADR 0080](../decisions/0080-earthing-design-module.md),
+[plan](earthing-design.md)); its data registry `gelectrical/design/registry.py` is
+*current* and is for every module.
+Navigation: [index](../README.md) · [backend](backend.md) ·
 [MCP](mcp.md) · [roadmap](../roadmap.md).
 
 GElectrical currently *analyses* a network that the user draws. Future work

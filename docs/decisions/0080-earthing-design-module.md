@@ -1,0 +1,106 @@
+# 0080. Earthing design module and design workbenches
+
+- Status: Accepted (owner, 2026-12-24: plan reviewed, "proceed"); being built on
+  `claude/nice-bell-kz9rdk`
+- Date: 2026-12-24
+- Related: [plan](../architecture/earthing-design.md),
+  [ADR 0047](0047-earth-networks.md) (earth networks),
+  [ADR 0008](0008-project-format-compatibility.md),
+  [design services](../architecture/design-services.md), backlog E08
+- Numbers 0074 to 0079 are left for the coordination work on another branch.
+
+## Context
+
+ADR 0047 left the calculation of earth resistances to a separate module on the
+owner's `earthing` library (backlog E08). It is the first *design* module: it
+needs a drawing of its own, its own data in the project file, and a workspace
+other than the single-line diagram. More such modules will follow.
+
+## Decision
+
+### D1. Terms
+
+A **layout** is one site plan that is solved as one problem. It holds
+**earth networks** of the project (ADR 0047, meaning unchanged), each with
+**electrodes**, and **outlines** of buildings, equipment and fences. An earth
+network is in at most one layout.
+
+### D2. Data of design modules
+
+`ProjectModel.designs` holds `{module: {schema, data}}`
+(`gelectrical/design/registry.py`). Each module has its own member
+`proj_design_<module>.json`, written only when it has data. The file version
+does not change. Data of an unknown module or a newer schema is kept and
+written back, and cannot be edited. Undo, saving and change events (kind
+`design`) are the same for every module.
+
+A change of design data keeps the analysis results current, because the
+analysis does not read it. A new earth resistance does make them out of date.
+
+### D3. Earth resistances come from the layout
+
+- An earth network in a layout is locked: the backend refuses to change its
+  resistance or to delete it.
+- A finished solve writes the resistances with the basis *Earthing design*, as
+  one undo entry (owner, 2026-12-24). If the layout changed during the
+  calculation, nothing is written.
+- Only the resistance matrix is stored, with a hash of the geometry and soil.
+  A different hash means that the result is out of date.
+- Out of the layout, a network keeps its last value with the basis *Entered*.
+
+### D4. Library
+
+A local copy of `earthing` 2.0.3 in `gelectrical/vendor/earthing/`, changed
+there and upstreamed later (owner, 2026-12-24). This replaces the package from
+PyPI of ADR 0047 section 10. Its README lists the changes. Its validation
+cases run with the test suite (`tests/earthing_validation/`).
+
+### D5. Method
+
+- Uniform soil, and each earth network at one voltage (owner, 2026-12-24:
+  accepted for the first release). Two-layer soil comes later.
+- Strips and rods are **line sources**, not the library's discs. With discs the
+  resistance of a rod depends on the element size without settling: +31 % to
+  0 % for a 16 mm rod, up to +24 % for a 100 mm rod with *smaller* elements.
+  With lines it stays within about 2 % of the published formulas at any size
+  from 1 m to 0.05 m. The default element size is 0.5 m.
+- Every solve is repeated with elements twice as long. A change of more than
+  3 % gives a warning.
+- Maps are for earth currents of one fault, by superposition.
+
+### D6. Touch voltage
+
+It is shown within 1 m of outlines that are connected to an earth network, or
+inside an *area to check*. Without such an outline it is shown everywhere,
+against a chosen earth network, and the interface says so.
+
+Limits: IS 3043 / IEC 61936-1 (UTp, already in the engine), IEEE 80 for 50 kg
+and 70 kg with a surface layer, and ENA TS 41-24. UTp is a voltage across the
+body while the map is the voltage without a person, so that comparison is on
+the safe side.
+
+### D7. Workbench
+
+The *Design* ribbon tab opens the workbench of the design module. The other
+drawing tabs return to the single-line diagram. The document rail, bottom
+panel, undo and status bar are shared.
+
+## Not decided here
+
+- Coupling between earth networks in the main analysis (phase B8). It changes
+  results, so it needs its own ADR. Until then the analysis takes the networks
+  as independent.
+
+## Alternatives considered
+
+- **One generic key in `document.json`** for all design data: every change
+  rewrites one large member, and an unknown module is harder to keep apart.
+- **Store the element currents**: megabytes in each file for something worked
+  out again in seconds.
+- **Keep discs and choose the element size from the conductor**: the best size
+  differs by type and diameter, and is very small for thin rods.
+
+## Verification
+
+`tests/engine/test_earthing_library.py`, `tests/services/test_earthing_design_service.py`,
+`tests/earthing_validation/` (231 cases: 217 passed, 14 informational).

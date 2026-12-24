@@ -1,0 +1,279 @@
+"""Earthing design through the services (ADR 0080)"""
+
+import base64
+import json
+import zipfile
+
+import numpy as np
+import pytest
+
+from conftest import RADIAL, SAMPLE, wait_job
+from gelectrical.core.standards import permissible_touch_voltage
+from gelectrical.vendor import earthing as library
+from modern.backend.protocol import ServiceError
+
+
+def _value(runtime, method, **params):
+    return runtime.call(method, params)['value']
+
+
+def _layout(runtime, uid):
+    return runtime.call('earthing_design.layout', {'layout': uid})
+
+
+def _networks(runtime):
+    return {item['uid']: item for item in runtime.call('earthnetworks.get')}
+
+
+def _finished(runtime, method, **params):
+    job = runtime.call(method, params)
+    state = wait_job(runtime, job['job'])
+    return state
+
+
+MESH = {'x': 0, 'y': 0, 'length_x': 10, 'length_y': 10, 'conductor': 'Strip', 'width': 50}
+ROD = {'x': 15, 'y': 5, 'depth': .5, 'length': 3, 'diameter': 16}
+
+
+@pytest.fixture
+def site(runtime):
+    """The sample with a layout: a mesh on one earth network, a rod on another"""
+    runtime.call('project.open', {'path': SAMPLE})
+    networks = [{'uid': uid, 'name': n['name'], 'r_earth': n['r_earth'], 'notes': ''}
+                for uid, n in _networks(runtime).items()]
+    networks += [{'name': 'Mesh', 'r_earth': 2}, {'name': 'Rod', 'r_earth': 50}]
+    runtime.call('earthnetworks.set', {'networks': networks})
+    a, b = [uid for uid, n in _networks(runtime).items() if n['name'] in ('Mesh', 'Rod')]
+    uid = _value(runtime, 'earthing_design.add_layout', name='Site')
+    for network in (a, b):
+        runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
+    mesh, rod = _value(runtime, 'earthing_design.add', layout=uid, electrodes=[
+        {'type': 'mesh', 'network': a, 'values': MESH}, {'type': 'rod', 'network': b, 'values': ROD}])
+    return {'uid': uid, 'a': a, 'b': b, 'mesh': mesh, 'rod': rod}
+
+
+def _solve(runtime, site):
+    state = _finished(runtime, 'earthing_design.solve', layout=site['uid'])
+    assert state['status'] == 'finished', state
+    return state['result']
+
+
+def test_solve_writes_the_resistances(runtime, site):
+    before = _networks(runtime)
+    assert _solve(runtime, site) == {'layout': site['uid'], 'applied': True}
+    # The same geometry entered in the library
+    network = library.Network(100, 1)
+    network.add_mesh([0, 0, -.5], 10, 10, 3, 3, .05)
+    network.add_subnet(0)
+    network.add_rod([15, 5, -.5], .008, 3)
+    network.generate_model_fast(.5, lines=True)
+    network.solve_model()
+    r = network.resistance_matrix()
+    result = _layout(runtime, site['uid'])['result']
+    assert result['current'] and result['networks'] == [site['a'], site['b']]
+    assert np.array(result['r']) == pytest.approx(r)
+    assert 0 < result['check'] < .02
+    after = _networks(runtime)
+    assert after[site['a']]['r_earth'] == pytest.approx(r[0, 0], abs=1e-6)
+    assert after[site['b']]['r_earth'] == pytest.approx(r[1, 1], abs=1e-6)
+    assert after[site['a']]['basis'] == 'Earthing design'
+    # One undo entry for the whole result
+    runtime.call('history.undo')
+    assert _networks(runtime) == before
+    assert _layout(runtime, site['uid'])['result'] is None
+    runtime.call('history.redo')
+    assert _layout(runtime, site['uid'])['result']['current']
+
+
+def test_geometry_change_makes_the_result_out_of_date(runtime, site):
+    _solve(runtime, site)
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['mesh']],
+                                         'changes': {'values': {'name': 'Main mesh'}}})
+    assert _layout(runtime, site['uid'])['result']['current']      # only a name
+    runtime.call('earthing_design.move', {'layout': site['uid'], 'uids': [site['rod']], 'dx': 1, 'dy': 0})
+    assert not _layout(runtime, site['uid'])['result']['current']
+    with pytest.raises(ServiceError, match='Run the earthing calculation first'):
+        runtime.call('earthing_design.map', {'layout': site['uid'], 'kind': 'step', 'currents': {site['a']: 100}})
+    runtime.call('history.undo')
+    assert _layout(runtime, site['uid'])['result']['current']
+
+
+def test_networks_of_a_layout_are_locked(runtime, site):
+    items = [{k: n[k] for k in ('uid', 'name', 'r_earth', 'notes')} for n in _networks(runtime).values()]
+    changed = [dict(n, r_earth=9) if n['uid'] == site['a'] else n for n in items]
+    with pytest.raises(ServiceError, match='worked out in the earthing layout Site'):
+        runtime.call('earthnetworks.set', {'networks': changed})
+    with pytest.raises(ServiceError, match='used in the earthing layout Site'):
+        runtime.call('earthnetworks.set', {'networks': [n for n in items if n['uid'] != site['a']]})
+    renamed = [dict(n, name='Renamed') if n['uid'] == site['a'] else n for n in items]
+    runtime.call('earthnetworks.set', {'networks': renamed})
+    # In one layout only
+    other = _value(runtime, 'earthing_design.add_layout')
+    with pytest.raises(ServiceError, match='already in the layout Site'):
+        runtime.call('earthing_design.add_network', {'layout': other, 'network': site['a']})
+    # Out of the layout it keeps the value and can be changed
+    _solve(runtime, site)
+    r = _networks(runtime)[site['a']]['r_earth']
+    runtime.call('earthing_design.remove_network', {'layout': site['uid'], 'network': site['a']})
+    network = _networks(runtime)[site['a']]
+    assert (network['r_earth'], network['basis'], network['layout']) == (r, 'Entered', None)
+    assert [e['uid'] for e in _layout(runtime, site['uid'])['electrodes']] == [site['rod']]
+
+
+def test_drawing_keeps_the_analysis_results(runtime, site):
+    job = runtime.call('analysis.start', {})
+    assert wait_job(runtime, job['job'])['status'] == 'finished'
+    runtime.call('earthing_design.move', {'layout': site['uid'], 'uids': [site['rod']], 'dx': 1, 'dy': 0})
+    assert not runtime.call('analysis.status')['results']['stale']
+    # New resistances change the network that was analysed
+    _solve(runtime, site)
+    assert runtime.call('analysis.status')['results']['stale']
+
+
+def _map(runtime, site, kind, **params):
+    state = _finished(runtime, 'earthing_design.map', layout=site['uid'], kind=kind, **params)
+    assert state['status'] == 'finished', state
+    result = state['result']
+    values = np.frombuffer(base64.b64decode(result['values']), '<f4').reshape(result['ny'], result['nx'])
+    return result, values
+
+
+def test_maps(runtime, site):
+    _solve(runtime, site)
+    with pytest.raises(ServiceError, match='Enter the earth current'):
+        runtime.call('earthing_design.map', {'layout': site['uid'], 'kind': 'touch'})
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100}})
+    layout = _layout(runtime, site['uid'])
+    assert layout['result']['current'] and layout['result']['voltages'][site['a']] == pytest.approx(
+        100*layout['result']['r'][0][0])
+    potential, v = _map(runtime, site, 'potential')
+    rise = layout['result']['voltages'][site['a']]
+    assert .5*rise < potential['max'] < rise
+    # No earthed metal: touch voltage everywhere against the first network
+    touch, t = _map(runtime, site, 'touch')
+    assert touch['everywhere'] and np.allclose(t, abs(rise - v), atol=.05)
+    assert touch['limit'] == pytest.approx(permissible_touch_voltage(.5))     # IS 3043
+    # Earthed metal in the middle of a mesh window: only around it, and on the other network the transferred voltage
+    box = {'kind': 'equipment', 'points': [[2, 2], [3, 2], [3, 3], [2, 3]], 'network': site['a']}
+    outline, = _value(runtime, 'earthing_design.add', layout=site['uid'], outlines=[box])
+    assert _layout(runtime, site['uid'])['result']['current']     # an outline is not an electrode
+    near, n = _map(runtime, site, 'touch')
+    assert not near['everywhere'] and np.isnan(n).any() and near['max'] < touch['max']
+    x, y = near['at']
+    assert 1 <= x <= 4 and 1 <= y <= 4
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [outline],
+                                         'changes': {'network': site['b']}})
+    assert _map(runtime, site, 'touch')[0]['max'] > near['max']
+    step, _s = _map(runtime, site, 'step')
+    assert 0 < step['max'] < rise and step['limit'] is None
+
+
+def test_saved_and_opened(runtime, site, tmp_path):
+    _solve(runtime, site)
+    path = str(tmp_path/'site.gepro')
+    runtime.call('project.save_as', {'path': path})
+    before, networks = _layout(runtime, site['uid']), _networks(runtime)
+    runtime.call('project.open', {'path': path})
+    assert _layout(runtime, site['uid']) == before and _networks(runtime) == networks
+    # A map after opening solves again first
+    assert _map(runtime, site, 'step', currents={site['a']: 10})[0]['max'] > 0
+
+    # A module of a newer program is kept as stored and not edited
+    with zipfile.ZipFile(path) as archive:
+        members = {name: json.loads(archive.read(name)) for name in archive.namelist()}
+    members['proj_design_earthing.json']['schema'] = 99
+    members['proj_design_future.json'] = {'module': 'future', 'schema': 1, 'data': {'a': [1]}}
+    members['document.json']['_files'].append('proj_design_future.json')
+    with zipfile.ZipFile(path, 'w') as archive:
+        for name, data in members.items():
+            archive.writestr(name, json.dumps(data))
+    runtime.call('project.open', {'path': path})
+    assert runtime.call('earthing_design.layouts')['editable'] is False
+    with pytest.raises(ServiceError, match='newer version'):
+        runtime.call('earthing_design.add_layout')
+    again = str(tmp_path/'again.gepro')
+    runtime.call('project.save_as', {'path': again})
+    with zipfile.ZipFile(again) as archive:
+        for name in ('proj_design_earthing.json', 'proj_design_future.json'):
+            assert json.loads(archive.read(name)) == members[name]
+
+
+def test_projects_without_layouts_have_no_member(runtime, tmp_path):
+    runtime.call('project.open', {'path': RADIAL})
+    uid = _value(runtime, 'earthing_design.add_layout')
+    runtime.call('earthing_design.remove_layout', {'layout': uid})
+    path = str(tmp_path/'plain.gepro')
+    runtime.call('project.save_as', {'path': path})
+    with zipfile.ZipFile(path) as archive:
+        assert not [name for name in archive.namelist() if name.startswith('proj_design_')]
+
+
+def test_damaged_layout_is_read_as_far_as_possible(runtime, site, tmp_path):
+    path = str(tmp_path/'site.gepro')
+    runtime.call('project.save_as', {'path': path})
+    with zipfile.ZipFile(path) as archive:
+        members = {name: json.loads(archive.read(name)) for name in archive.namelist()}
+    layout = members['proj_design_earthing.json']['data']['layouts'][0]
+    layout['electrodes'][0]['values']['n_x'] = 1e9
+    layout['values']['element_size'] = 'x'
+    layout['networks'].append('N999')
+    layout['solution'] = {'networks': 'x'}
+    members['proj_design_earthing.json']['data']['layouts'] += [None, 5]
+    with zipfile.ZipFile(path, 'w') as archive:
+        for name, data in members.items():
+            archive.writestr(name, json.dumps(data))
+    runtime.call('project.open', {'path': path})
+    loaded = _layout(runtime, site['uid'])
+    assert [e['uid'] for e in loaded['electrodes']] == [site['rod']]
+    assert loaded['values']['element_size'] == .5 and loaded['result'] is None
+
+
+def test_input_errors(runtime, site):
+    def fails(text, method, **params):
+        with pytest.raises(ServiceError, match=text):
+            runtime.call('earthing_design.' + method, dict(params, layout=site['uid']))
+    revision = runtime.call('project.state')['revision']
+    rod = {'type': 'rod', 'network': site['a'], 'values': {}}
+    fails('Length: must be at least', 'add', electrodes=[dict(rod, values={'length': 0})])
+    fails('Unknown value', 'add', electrodes=[dict(rod, values={'colour': 1})])
+    fails('Choose an earth network', 'add', electrodes=[dict(rod, network='N999')])
+    fails('Unknown electrode type', 'add', electrodes=[dict(rod, type='ring')])
+    fails('At least 2', 'add', electrodes=[{'type': 'strip', 'network': site['a'], 'points': [[0, 0], [0, 0]]}])
+    fails('above the ground', 'add', electrodes=[{'type': 'plate', 'network': site['a'],
+                                                 'values': {'depth': .2, 'height': 1}}])
+    fails('At least 3', 'add', outlines=[{'kind': 'building', 'points': [[0, 0], [1, 1]]}])
+    fails('Unknown electrode', 'delete', uids=[site['uid']])
+    assert runtime.call('project.state')['revision'] == revision
+    # Electrodes of two networks that touch: found by the calculation
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']], 'changes': {
+        'values': {'x': 5, 'y': 5}}})
+    state = _finished(runtime, 'earthing_design.solve', layout=site['uid'])
+    assert state['status'] == 'failed' and 'touch at x = 5.00 m' in state['error']['message']
+
+
+def test_change_during_the_calculation(runtime, site):
+    """A result of an earlier geometry is not written"""
+    job = runtime.call('earthing_design.solve', {'layout': site['uid']})
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'soil': 'Own value', 'rho': 50}})
+    state = wait_job(runtime, job['job'])
+    assert state['result']['applied'] is False
+    assert _layout(runtime, site['uid'])['result'] is None
+
+
+def test_copies(runtime, site):
+    new, = _value(runtime, 'earthing_design.copy', layout=site['uid'], uids=[site['rod']], dx=2, dy=0,
+                  network=site['a'])
+    copied = next(e for e in _layout(runtime, site['uid'])['electrodes'] if e['uid'] == new)
+    assert (copied['values']['x'], copied['network']) == (17, site['a'])
+    other = _layout(runtime, _value(runtime, 'earthing_design.add_layout', copy_from=site['uid']))
+    assert len(other['electrodes']) == 3 and other['name'] == 'Site copy'
+    assert not {n['uid'] for n in other['networks']} & {site['a'], site['b']}
+    assert {n['name'] for n in other['networks']} == {'Mesh copy', 'Rod copy'}
+
+
+def test_mesh_for_the_3d_view(runtime, site):
+    with pytest.raises(ServiceError, match='Run the earthing calculation'):
+        runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    _solve(runtime, site)
+    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    assert len(data['loc']) == len(data['network']) and data['current'] is None

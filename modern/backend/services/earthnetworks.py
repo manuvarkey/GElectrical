@@ -6,6 +6,9 @@ that element fields connect to. One command replaces the list, as for load
 profiles, and is one undo entry.
 
 Network format: ``{"uid", "name", "r_earth", "basis", "notes"}``.
+A network in a layout of the earthing design (ADR 0080) is locked: its
+resistance is worked out there, and it cannot be removed. ``get`` tells the
+layout in ``layout``.
 ``r_earth`` is the resistance to remote earth in Ohm; 0 is an ideal earth.
 A new network has no ``uid``; the project gives it one.
 
@@ -17,13 +20,14 @@ both."""
 import math
 import numbers
 
+from gelectrical.design.earthing import layout as earthing_layouts
 from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.symbols.earthing import network_badges
 from gelectrical.symbols.overlay import badge_font_size
 
-from ..protocol import json_safe, invalid
+from ..protocol import json_safe, invalid, validation
 from ..registry import query, command
 
 MAX_NETWORKS = 1000
@@ -46,7 +50,10 @@ def _members(project):
 
 def _listing(project):
     members = _members(project)
-    return json_safe([dict(item, members=members.get(item['uid'], []))
+    locked = {uid: {'uid': layout['uid'], 'name': layout['values']['name'],
+                    'current': earthing_layouts.is_current(project, layout)}
+              for uid, layout in earthing_layouts.locked_networks(project).items()}
+    return json_safe([dict(item, members=members.get(item['uid'], []), layout=locked.get(item['uid']))
                       for item in earthnetworks.stored_networks(project.earth_networks)])
 
 
@@ -83,7 +90,10 @@ def validate_networks(items, current):
         else:
             # Numbered after the current and the new networks, never reused
             uid = earthnetworks.next_uid({**current, **networks})
-        networks[uid] = earthnetworks.network_record(name.strip(), r_earth, notes=notes)
+        # The basis says where the resistance comes from; it holds as long as the value does
+        known = current.get(uid)
+        basis = known['basis'] if known and known['r_earth'] == r_earth else earthnetworks.BASIS_ENTERED
+        networks[uid] = earthnetworks.network_record(name.strip(), r_earth, basis, notes)
     return networks
 
 
@@ -145,6 +155,15 @@ def set_networks(ctx, networks, links=None):
     none), and so are links to it."""
     project = ctx.project
     listed = validate_networks(networks, project.earth_networks)
+    # Networks of an earthing layout are locked
+    for uid, layout in earthing_layouts.locked_networks(project).items():
+        current = project.earth_networks[uid]
+        where = 'the earthing layout %s' % layout['values']['name']
+        if uid not in listed:
+            raise validation('%s is used in %s. Take it out of the layout before you delete it'
+                             % (current['name'], where), field='networks')
+        if listed[uid]['r_earth'] != current['r_earth']:
+            raise validation('The resistance of %s is worked out in %s' % (current['name'], where), field='networks')
     earth_links = None if links is None else validate_links(links, listed, project.earth_links)
     project.modify_earth_networks(listed, earth_links)
     return _listing(project)

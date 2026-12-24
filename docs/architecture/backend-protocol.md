@@ -236,6 +236,23 @@ Generated from the service registry
 | `drawing.sheet` | query | `sheet`, `detail?` | Sheet fields, page size and elements (``detail`` adds field schemas) |
 | `drawing.sheets` | query | - | Sheets in order |
 | `drawing.ungroup` | command | `uid`, `preview?`, `if_revision?` | Remove an assembly; its children stay |
+| `earthing_design.add` | command | `layout`, `electrodes?`, `outlines?`, `preview?`, `if_revision?` | Add electrodes ``{type, network, values, points}`` and outlines ``{kind, name, network, points}``; returns their uids |
+| `earthing_design.add_layout` | command | `name?`, `copy_from?`, `preview?`, `if_revision?` | Add a layout and return its uid. A copy has the electrodes and outlines of ``copy_from`` on new earth networks, because an earth network is in one layout only |
+| `earthing_design.add_network` | command | `layout`, `network`, `preview?`, `if_revision?` | Add an earth network of the project to a layout. Its resistance is then worked out by the layout |
+| `earthing_design.copy` | command | `layout`, `uids`, `dx`, `dy`, `network?`, `preview?`, `if_revision?` | Copy electrodes and outlines by (dx, dy) in metres, optionally to another earth network of the layout; returns the new uids |
+| `earthing_design.delete` | command | `layout`, `uids`, `preview?`, `if_revision?` | Delete electrodes and outlines |
+| `earthing_design.layout` | query | `layout` | One layout with its electrodes and their shapes, outlines, earth networks, result and limits |
+| `earthing_design.layouts` | query | - | Layouts of the project in order, and the earth networks that can still be added to one |
+| `earthing_design.map` | session | `layout`, `kind`, `currents?`, `network?` | Surface potential, touch or step voltage over the plan (job), for ``currents`` ``{network uid: A}`` or those of the layout. The result has ``values`` as Base64 of little-endian float32 rows from y0 upwards, NaN where there is no value |
+| `earthing_design.mesh` | session | `layout` | The elements of a solved layout for the 3D view: ``loc``, ``normal``, ``radius``, ``network`` and ``current`` (A per element for the currents of the layout, or None), from memory (error if the layout was not solved in this session) |
+| `earthing_design.move` | command | `layout`, `uids`, `dx`, `dy`, `preview?`, `if_revision?` | Move electrodes and outlines by (dx, dy) in metres |
+| `earthing_design.remove_layout` | command | `layout`, `preview?`, `if_revision?` | Remove a layout. Its earth networks stay in the project with their last resistance |
+| `earthing_design.remove_network` | command | `layout`, `network`, `preview?`, `if_revision?` | Take an earth network and its electrodes out of a layout. The network stays in the project with its last resistance |
+| `earthing_design.set` | command | `layout`, `uids`, `changes`, `preview?`, `if_revision?` | Change electrodes or outlines: ``values`` (electrodes), ``network``, ``points``, and ``kind`` or ``name`` (outlines) |
+| `earthing_design.set_layout` | command | `layout`, `values?`, `currents?`, `preview?`, `if_revision?` | Change the name, soil or design data of a layout, or the earth currents ``{network uid: A}`` |
+| `earthing_design.shape` | query | `type`, `values?` | Shape of an electrode that is about to be placed, at its x and y (nothing changes) |
+| `earthing_design.solve` | session | `layout` | Work out the earth resistances of a layout (job; result: ``applied``, false if the layout changed meanwhile). The resistances are written into the earth networks of the project |
+| `earthing_design.types` | query | - | Electrode types with their fields and default values, and the kinds of outline |
 | `earthnetworks.get` | query | - | Earth networks of the project, each with the elements connected to it |
 | `earthnetworks.links` | query | - | Earth links between the networks of the project (conductors that belong to no line) |
 | `earthnetworks.overlay` | query | - | Earth networks for the earthing overlay (ADR 0047 §7), from the inputs, with the worst earth potential rise of the last analysis. |
