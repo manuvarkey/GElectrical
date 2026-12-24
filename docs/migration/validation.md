@@ -4817,4 +4817,14 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   current of a rod and the voltage of the surface, and selects a rod. Service test: an
   electrode alone on its earth network leads all of its current.
 
+- **Follow-up:** the analysis warns when a resistance does not belong to the electrodes
+  drawn now (service test). The sidecar spec takes shared libraries from the pixi
+  environment where it has them, so a new build on the same machine passes the import
+  check and the smoke test with no manual step. 3D view looked at in the dark theme; found
+  and fixed there: the elements did not come back after a new calculation of an
+  unchanged layout (browser test).
+  All suites again: engine 1266 passed, 24 xfailed; baseline 75 passed; services and MCP
+  345 passed, 2 skipped; `npm run check` passes; browser workflows 43 passed, the same 2 of
+  `labels.spec.ts` failed.
+
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK.

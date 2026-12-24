@@ -54,6 +54,7 @@ from ...core.ids import is_uid, new_uid
 log = logging.getLogger(__name__)
 
 MODULE = 'earthing'
+TITLE = 'Earthing Design'
 SCHEMA = 1
 
 MAX_LAYOUTS = 100
@@ -405,6 +406,30 @@ def geometry_hash(project, layout):
 def is_current(project, layout):
     """True if the layout has a solution of its present geometry"""
     return bool(layout['solution']) and layout['solution']['hash'] == geometry_hash(project, layout)
+
+
+def analysis_warnings(project):
+    """``[(text, [earth network uid])]``: earth networks whose resistance does not belong to the electrodes drawn
+    now. The network analysis uses the resistance of the project, so its results do not fit the layout."""
+    found = []
+    for layout in layouts(project):
+        if is_current(project, layout):
+            continue
+        solution = layout['solution']
+        solved = set(solution['networks']) if solution else set()
+        drawn = {electrode['network'] for electrode in layout['electrodes']}
+        for uid in layout['networks']:
+            name = project.earth_networks[uid]['name']
+            if uid in solved:
+                text = ('The earth resistance of %s is out of date: the layout %s has changed since it was calculated. '
+                        'This analysis used the old value.' % (name, layout['values']['name']))
+            elif uid in drawn:
+                text = ('The earth resistance of %s has not been calculated from its electrodes in the layout %s. '
+                        'This analysis used the value entered before.' % (name, layout['values']['name']))
+            else:
+                continue    # no electrodes: the entered value is all there is
+            found.append((text + ' Calculate the layout on the Design tab, then run the analysis again.', [uid]))
+    return found
 
 
 def _load_solution(solution, networks):

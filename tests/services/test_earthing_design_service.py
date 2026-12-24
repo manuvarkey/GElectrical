@@ -373,3 +373,35 @@ def test_report_section(runtime, site):
 def test_report_without_a_layout_has_no_section(runtime):
     runtime.call('project.open', {'path': SAMPLE})
     assert 'Earthing Design' not in _report(runtime)
+
+
+def _design_messages(runtime, settings=None):
+    """Messages of the design module after an analysis"""
+    job = runtime.call('analysis.start', {'settings': settings} if settings else {})
+    assert wait_job(runtime, job['job'])['status'] == 'finished'
+    messages = runtime.call('analysis.results')['diagnostics']
+    return [message for message in messages if message['category'] == 'Earthing Design']
+
+
+def test_analysis_warns_of_resistances_that_are_out_of_date(runtime):
+    runtime.call('project.open', {'path': EARTH_CASES})
+    networks = _networks(runtime)
+    network = next(uid for uid in networks if networks[uid]['r_earth'])
+    uid = _value(runtime, 'earthing_design.add_layout', name='Site')
+    runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
+    # Without electrodes the entered value is the right one
+    assert _design_messages(runtime) == []
+
+    rod, = _value(runtime, 'earthing_design.add', layout=uid, electrodes=[
+        {'type': 'rod', 'network': network, 'values': ROD}])
+    message, = _design_messages(runtime)
+    assert message['severity'] == 'warning' and networks[network]['name'] in message['text']
+    assert 'has not been calculated' in message['text'] and message['uids']
+
+    _solve(runtime, {'uid': uid})
+    assert _design_messages(runtime) == []
+
+    # Also with the diagnostics switched off
+    runtime.call('earthing_design.set', {'layout': uid, 'uids': [rod], 'changes': {'values': {'length': 5}}})
+    message, = _design_messages(runtime, {'diagnostics': False})
+    assert 'out of date' in message['text']

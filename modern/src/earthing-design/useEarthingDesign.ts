@@ -394,6 +394,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
 
   // -- calculation and maps ----------------------------------------------------------
 
+  /** Finished calculations. One of an unchanged layout changes no data, but puts the elements in memory. */
+  const solves = ref(0);
+
   async function solve() {
     const id = session.value;
     const uid = layout.value?.uid;
@@ -401,6 +404,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     await workspace.runJob("Earthing calculation", () => api.solve(id, uid), {
       finished: async (job) => {
         const result = await api.jobResult<{ applied: boolean }>(id, job);
+        solves.value++;
         if (result.applied) notify({ tone: "success", title: "Earth resistances calculated" });
         else
           notify({
@@ -476,7 +480,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   // Elements and electrode currents for the 3D view. They are known only while the solution is in memory: after a
   // project is opened they need a new calculation
   watch(
-    () => [space.value, layout.value, map.value] as const,
+    () => [space.value, layout.value, map.value, solves.value] as const,
     async ([shown, item]) => {
       const id = session.value;
       if (!shown || !id || !item?.result?.current) {

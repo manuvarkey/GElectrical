@@ -15,6 +15,7 @@
 # a new one must be added here (AGENTS.md).
 
 import os
+import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
@@ -87,6 +88,28 @@ a = Analysis(
     module_collection_mode={'pandapower': 'pyz+py'},
     noarchive=False,
 )
+
+
+def from_environment(binaries):
+    """Shared libraries from the pixi environment where it has them. On Linux
+    PyInstaller finds the libraries that WeasyPrint loads by name on the build
+    machine; an older GLib from there does not work with the Pango of the
+    environment, and the PDF export fails."""
+    if not sys.platform.startswith('linux'):
+        return binaries
+    folder = os.path.join(sys.prefix, 'lib')
+    out = []
+    for name, source, kind in binaries:
+        own = os.path.join(folder, name)
+        if (kind == 'BINARY' and source and not os.path.realpath(source).startswith(os.path.realpath(sys.prefix) + os.sep)
+                and os.path.isfile(own)):
+            print('Library of the environment used for %s in place of %s' % (name, source))
+            source = os.path.realpath(own)
+        out.append((name, source, kind))
+    return out
+
+
+a.binaries = from_environment(a.binaries)
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,

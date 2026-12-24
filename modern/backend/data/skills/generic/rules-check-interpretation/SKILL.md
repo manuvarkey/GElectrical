@@ -34,6 +34,7 @@ and make them only when asked. State the limits and assumptions you used.
 | Multiple voltage sources connected to bus | Two sources on one node | Separate them or use a changeover switch |
 | Parallel connected switches | Switches in parallel between the same nodes | Remove the redundant switch |
 | Overload detected / Optimistic power flow / Line capacitance too high / Switch configuration issue | Power flow converges only with a modified model | Check load sizes, source capacity and switch states |
+| The earth resistance of ... is out of date / has not been calculated from its electrodes (category `Earthing Design`) | The analysis used a resistance that does not belong to the electrodes of the earthing layout | `run_earthing_design` for the layout, then `run_analysis` again |
 
 ## Rules check (failed means a violation)
 

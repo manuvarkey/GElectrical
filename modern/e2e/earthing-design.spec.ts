@@ -280,3 +280,31 @@ test("takes the earth currents from a fault of the analysis", async ({ page }) =
   await source.selectOption({ index: 0 });
   await expect(page.getByTestId("design-results").locator("input[type=number]").first()).toBeVisible();
 });
+
+test("the 3D view gets the elements after a new calculation of an unchanged layout", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earth_cases.gepro");
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  const networks = (await call<{ uid: string; r_earth: number }[]>("earthnetworks.get", {})).filter((n) => n.r_earth);
+  // The program keeps the last four solutions, so the fifth takes that of the first layout away
+  for (const [index, network] of networks.slice(0, 5).entries()) {
+    const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: `Site ${index}` });
+    await call("earthing_design.add_network", { layout, network: network.uid });
+    await call("earthing_design.add", {
+      layout,
+      electrodes: [{ type: "rod", network: network.uid, values: { x: 0, y: 0, length: 2 + index / 2 } }],
+    });
+    const { job } = await call<{ job: string }>("earthing_design.solve", { layout });
+    await expect.poll(async () => (await call<{ status: string }>("analysis.job", { job })).status).toBe("finished");
+  }
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await page.getByRole("tab", { name: "Site 0" }).click();
+  await command(page, "design-3d").click();
+  await page.getByLabel("Elements of the calculation").check();
+  const panel = page.getByTestId("space-panel");
+  await expect(panel).toContainText("not in memory");
+  await command(page, "design-solve").click();
+  await expect(panel).not.toContainText("not in memory");
+});

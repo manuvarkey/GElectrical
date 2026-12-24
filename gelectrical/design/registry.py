@@ -40,6 +40,7 @@ import copy
 import logging
 import re
 
+from ..model.earthnetworks import NETWORK_FIELD_CODES
 from .earthing import layout as earthing_layout
 
 log = logging.getLogger(__name__)
@@ -47,7 +48,8 @@ log = logging.getLogger(__name__)
 PREFIX = 'proj_design_'
 _NAME = re.compile(r'^proj_design_([a-z][a-z0-9_]*)\.json$')
 
-# {module id: module with SCHEMA, load(data, project) and is_empty(data)}
+# {module id: module with TITLE, SCHEMA, load(data, project), is_empty(data)
+# and analysis_warnings(project)}
 MODULES = {earthing_layout.MODULE: earthing_layout}
 
 
@@ -55,6 +57,22 @@ def readable(designs, module_id):
     """True if the data of a module is absent or can be used by this version"""
     entry = designs.get(module_id)
     return entry is None or entry['schema'] <= MODULES[module_id].SCHEMA
+
+
+def analysis_messages(project):
+    """Warnings of the design modules about data that the network analysis takes from them, in the form of the
+    diagnostic messages: ``{module title: [[{'message', 'type'}, [['element', element keys]]]]}``. The elements are
+    those on the earth networks concerned. Empty if there is nothing to say."""
+    found = {}
+    for module_id, module in MODULES.items():
+        if not readable(project.designs, module_id):
+            continue
+        for text, networks in module.analysis_warnings(project):
+            keys = [(k1, k2) for k1, drawing_model in enumerate(project.drawing_models)
+                    for k2, element in enumerate(drawing_model.elements)
+                    if any(element.fields.get(code, {}).get('value') in networks for code in NETWORK_FIELD_CODES)]
+            found.setdefault(module.TITLE, []).append([{'message': text, 'type': 'warning'}, [['element', keys]]])
+    return found
 
 
 def to_storage(designs):

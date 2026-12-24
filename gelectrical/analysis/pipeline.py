@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
 from ..core import constants
+from ..design import registry as designs
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -151,6 +152,11 @@ def run_analysis(project, settings=None, progress: Optional[Callable] = None, re
     else:
         ret_code = constants.OK
     result.diagnostics_ret_code = ret_code
+    # Out-of-date values of a design module make the results wrong, so this
+    # is said even when the diagnostics are switched off
+    design_messages = designs.analysis_messages(project)
+    if design_messages:
+        result.diagnostics = {**(result.diagnostics or {}), **design_messages}
 
     if ret_code == constants.ERROR:
         error = AnalysisError('Diagnostics run returned critical errors')

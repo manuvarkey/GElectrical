@@ -66,6 +66,9 @@ soil, and the currents are stored. Element currents and maps are kept in memory
   meanwhile, nothing is written.
 - A change of design data keeps the analysis results current; a new earth
   resistance does not.
+- An analysis with a resistance that does not belong to the electrodes drawn now
+  gives a warning in the category *Earthing Design* (`registry.analysis_messages`),
+  also with the diagnostics switched off.
 - Currents taken from a fault are a copy. The layout shows when the present
   analysis gives other values.
 
@@ -133,4 +136,4 @@ screen and the report use the same bands. The frontend only draws them.
 | Two-layer soil | In the library first |
 | Voltage drop along conductors of large grids | In the library first |
 | Upstream | Bring the changes of the local copy into the `earthing` library |
-| Packaged application | Not tried yet |
+| Packaged application | The frozen backend runs the module; the desktop window is not tried yet |
