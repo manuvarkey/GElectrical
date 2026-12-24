@@ -280,13 +280,29 @@ test("combined coordination view: protection path, checks, voltage, edit (ADR 00
 
   await runAnalysis(page, { exportFolder: false });
   await ribbon(page, "Analysis", "coordination");
-  // The groups with a problem are open; the path has a transformer that is not protected
-  const protection = checks.getByRole("button", { name: /Q1 → T1/ });
+  // Every group is open; the path has a transformer that is not protected
+  const protection = checks.getByRole("button", { name: /Q1 → T1.*T-02/ });
   await expect(protection).toContainText("Not protected");
   await protection.click();
   await expect(protection).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.locator(".eui-stacked__status")).toContainText("Selected: Q1 → T1");
-  await checks.getByRole("button", { name: /^Selectivity/ }).click();
+  await expect(dialog.locator(".eui-stacked__status")).toContainText("Q1 → T1");
+  await expect(dialog.getByTestId("coordination-plot")).toContainText("Ik max = 20.1 kA");
+  await checks.getByRole("button", { name: /Q1 → A1-Q1/ }).click();
+  // The chart takes the click at a place, not on the text itself
+  const clickText = async (text: string) => {
+    const entry = dialog.getByTestId("coordination-plot").locator("svg text").filter({ hasText: text });
+    const box = (await entry.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  // A click in the legend switches an element off in the graph and in the list of curves
+  await clickText("W5 (Bus Trunking)");
+  await expect(dialog.getByTestId("coordination-curves")).toContainText("hidden");
+  await clickText("W5 (Bus Trunking)");
+  await expect(dialog.getByTestId("coordination-curves")).not.toContainText("hidden");
+  await dialog.getByTestId("coordination-help").click();
+  await expect(page.getByText("Selectivity limit: up to this current")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
   await expect(checks.getByRole("button", { name: /Q1 → A1-Q1/ })).toContainText("Total selectivity");
 
   // The low voltage is the default, as most of the elements are there
@@ -446,10 +462,10 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
   await ribbon(page, "Analysis", "coordination");
   await view.getByTestId("coordination-combined").check();
   await expect(view.getByRole("checkbox", { name: "Let-through I²t" })).toBeChecked();
-  await expect(view.getByTestId("coordination-plot")).toContainText("Let-through I²t (A²s)");
-  await expect(view.getByTestId("coordination-plot")).toContainText("Fault currents at each device");
+  await expect(view.getByTestId("coordination-plot")).toContainText("I²t (A²s)");
+  await expect(view.getByTestId("coordination-plot")).toContainText("> Ik max");
   await view.getByRole("checkbox", { name: "Let-through I²t" }).uncheck();
-  await expect(view.getByTestId("coordination-plot")).not.toContainText("Let-through I²t (A²s)");
+  await expect(view.getByTestId("coordination-plot")).not.toContainText("I²t (A²s)");
 });
 
 test("font chooser with bundled fonts (A11), interface font and selection list images (C01)", async ({ page }) => {
@@ -518,4 +534,41 @@ test("font chooser with bundled fonts (A11), interface font and selection list i
   await laying.locator(".q-field").click();
   await expect(page.getByRole("option").first().locator("img")).toBeVisible();
   await page.keyboard.press("Escape");
+});
+
+// Edge, also as the WebView2 of the Windows app, sends pointer events to the charts in place of mouse events
+test.describe("in Edge", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0",
+  });
+
+  test("box zoom does not pan a zoomed graph", async ({ page }) => {
+    await startApp(page);
+    await openProject(page, "sample_files/sample.gepro");
+    await select(page, (await elementsOf(page, "element_transformer"))[0]!);
+    await ribbon(page, "Analysis", "coordination");
+    const plot = page.getByRole("dialog", { name: "Coordination view" }).getByTestId("coordination-plot");
+    await expect(plot.locator("svg").first()).toBeVisible();
+    await plot.getByRole("button", { name: /box/i }).click();
+    const area = (await plot.locator(".eui-chart").boundingBox())!;
+    const at = (x: number, y: number) => [area.x + area.width * x, area.y + area.height * y] as const;
+    // Names and places of the axis ticks; the labels of the crosshair have a unit and follow the pointer
+    const ticks = () =>
+      plot.locator(".eui-chart svg text").evaluateAll((all) =>
+        all
+          .filter((text) => /^[\d.]+( [kM])?$/.test(text.textContent ?? ""))
+          .map((text) => `${text.textContent} ${Math.round(text.getBoundingClientRect().x)}`)
+          .join(", "),
+      );
+    for (let turn = 0; turn < 2; turn++) {
+      const before = await ticks();
+      await page.mouse.move(...at(0.3, 0.3));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.6, 0.6), { steps: 5 });
+      expect(await ticks()).toBe(before);
+      await page.mouse.up();
+      await expect.poll(ticks).not.toBe(before);
+    }
+  });
 });

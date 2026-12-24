@@ -5,23 +5,38 @@
 /** `[x, y]` in the axis units. */
 export type EuiPoint = [number, number];
 
-/** Style role of a curve; roles map to theme tokens and line styles. */
-export type EuiCurveRole = "curve" | "damage" | "starting";
+/** Style role of a curve; roles map to theme tokens and line styles. A reference line is thin and neutral. */
+export type EuiCurveRole = "curve" | "damage" | "starting" | "reference";
 
 /** Style role of a marker line. */
 export type EuiMarkerRole = "limit" | "fault-max" | "fault-min";
 
-export interface EuiCurveSeries {
+/** Meaning of an interval; each has its own colour, pattern and sign. `none`: nothing applies there. */
+export type EuiIntervalTone = "ok" | "bad" | "unknown" | "neutral" | "none";
+
+/** What the parts of a plot have in common. */
+export interface EuiGrouped {
+  /** One of the `groups` of a stacked plot (colour, legend entry, highlight). */
+  group?: string;
+  /** Drawn faint: a second position of a curve, or for reference. */
+  faint?: boolean;
+  /** Drawn faint above this x value. */
+  fadeFrom?: number;
+}
+
+export interface EuiCurveSeries extends EuiGrouped {
   id: string;
   label: string;
   role?: EuiCurveRole;
   points: EuiPoint[];
   /** Draws a marker at each data point. */
   showPoints?: boolean;
+  /** Tints the area above (and right of) or below (and left of) a falling curve. */
+  fill?: "above" | "below";
 }
 
 /** Closed polygon (for example a protection device tolerance band). */
-export interface EuiBand {
+export interface EuiBand extends EuiGrouped {
   id: string;
   label: string;
   points: EuiPoint[];
@@ -34,6 +49,26 @@ export interface EuiMarker {
   role: EuiMarkerRole;
   axis: "x" | "y";
   value: number;
+  /** Short text on the axis at the line (symbol and value); the label shows under the pointer. */
+  badge?: string;
+}
+
+/** Horizontal limit drawn only from `from` to `to`, with its label on the line. */
+export interface EuiLevelLine extends EuiGrouped {
+  id: string;
+  label: string;
+  value: number;
+  from: number;
+  to: number;
+  /** Tints the area above the line. */
+  fill?: boolean;
+}
+
+/** Tinted range of x over the whole height of a plot area. */
+export interface EuiRegion {
+  from: number;
+  to: number;
+  tone: EuiIntervalTone;
 }
 
 export type EuiRange = [number, number];
@@ -50,70 +85,56 @@ export interface EuiAxisSpec {
   range: EuiRange;
 }
 
-/** Data of `EuiLogLogPlot`. */
-export interface EuiLogLogData {
-  title?: string;
-  x: EuiAxisSpec;
+/** What a log-log plot area shows. */
+export interface EuiLogLogPanel {
   y: EuiAxisSpec;
   bands: EuiBand[];
   series: EuiCurveSeries[];
   markers: EuiMarker[];
+  levels?: EuiLevelLine[];
+  regions?: EuiRegion[];
 }
 
-/** Meaning of an interval; each has its own colour and pattern. */
-export type EuiIntervalTone = "ok" | "bad" | "unknown" | "neutral";
-
-/** Part of a stacked plot that belongs to one of its `groups` (colour, legend entry, highlight). */
-export interface EuiGrouped {
-  group?: string;
-  /** Drawn faint: a second position of a curve, or for reference. */
-  faint?: boolean;
-  /** Drawn faint above this x value. */
-  fadeFrom?: number;
+/** Data of `EuiLogLogPlot`. */
+export interface EuiLogLogData extends EuiLogLogPanel {
+  title?: string;
+  x: EuiAxisSpec;
 }
 
-/** Horizontal limit drawn only from `from` to `to`, with its label on the line. */
-export interface EuiLevelLine extends EuiGrouped {
+/** Plot area of `EuiStackedLogPlot`. */
+export interface EuiStackedPanel extends EuiLogLogPanel {
   id: string;
-  label: string;
-  value: number;
-  from: number;
-  to: number;
-}
-
-export interface EuiStackedPanel {
-  id: string;
-  y: EuiAxisSpec;
   /** Share of the height (default 1). */
   weight?: number;
-  bands: (EuiBand & EuiGrouped)[];
-  series: (EuiCurveSeries & EuiGrouped)[];
-  markers: EuiMarker[];
-  levels?: EuiLevelLine[];
 }
 
-export interface EuiRowInterval {
-  from: number;
-  to: number;
-  tone: EuiIntervalTone;
-  /** Drawn in the bar where there is room. */
+/** Line of the read-out at the pointer. */
+export interface EuiReadoutLine {
+  label: string;
+  value: string;
+}
+
+export interface EuiRowInterval extends EuiRegion {
+  /** Short text in the bar where there is room, in place of the sign of the tone. */
   label?: string;
+  /** What holds here, for the read-out. */
+  detail?: string;
 }
 
-/** Row under the panels: a heading, or a name with a bar of intervals on the common x axis. */
+/** Row under the panels: a short name, and a bar of intervals on the common x axis. */
 export interface EuiPlotRow {
   id: string;
+  /** Left of the bar. */
   label: string;
-  /** Group whose colour the row takes in place of the tone (thin rows). */
-  group?: string;
-  heading?: boolean;
-  /** Thin bar, for a plain range. */
-  thin?: boolean;
-  intervals?: EuiRowInterval[];
+  /** Heading of the read-out and name for screen readers (default the label). */
+  title?: string;
+  /** Lines of the read-out. */
+  detail?: EuiReadoutLine[];
+  intervals: EuiRowInterval[];
   /** Ticks across the bar. */
   marks?: number[];
-  /** Part of the bar underlined; the label says what it is. */
-  zone?: { from: number; to: number };
+  /** Starts a new group of rows: a gap above it. */
+  first?: boolean;
   /** Can be selected with a click or the keyboard. */
   selectable?: boolean;
 }
@@ -125,9 +146,9 @@ export interface EuiStackedLogData {
   /** What the curves belong to, in colour and legend order. */
   groups: { id: string; label: string }[];
   panels: EuiStackedPanel[];
+  /** Vertical lines through every panel, with their badges under the last one. */
+  markers?: EuiMarker[];
   rows: EuiPlotRow[];
-  /** Range of x shaded in every panel. */
-  shade?: { from: number; to: number } | null;
 }
 
 /** Line or step series of `EuiSeriesChart`. */

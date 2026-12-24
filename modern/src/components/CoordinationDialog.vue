@@ -139,21 +139,25 @@
               label="Combined coordination"
               :show-title="false"
               :highlight="highlight"
+              :hidden="stacked.hiddenGroups"
               :readout="readout"
               renderer="svg"
               :exportable="!!exportPdf"
               export-label="Export PDF"
+              @update:hidden="setHiddenGroups"
               @export="exportPdf?.($event, 'Coordination')"
             />
             <EuiLogLogPlot
               v-else-if="plot"
-              :data="plot"
-              :label="plot.title || 'Coordination'"
+              :data="plot.data"
+              :hidden="plot.hidden"
+              :label="plot.data.title || 'Coordination'"
               :show-title="false"
               renderer="svg"
               :exportable="!!exportPdf"
               export-label="Export PDF"
-              @export="exportPdf?.($event, plot.title || 'Coordination')"
+              @update:hidden="setHiddenItems"
+              @export="exportPdf?.($event, plot.data.title || 'Coordination')"
             />
             <p v-else class="eui-empty coordination__empty">
               Select protection devices, cables, transformers, motors or result nodes to coordinate.
@@ -164,7 +168,25 @@
       <template #end>
         <div class="coordination__side">
           <section v-if="combined" class="coordination__checks" aria-label="Checks" data-testid="coordination-checks">
-            <p v-if="note" class="coordination__note" role="status">{{ note }}</p>
+            <div class="coordination__checks-bar">
+              <p class="coordination__note" role="status">{{ note }}</p>
+              <button
+                type="button"
+                class="eui-plain-button coordination__help"
+                aria-label="About the checks"
+                data-testid="coordination-help"
+              >
+                <EuiIcon name="help" :size="16" />
+                <QMenu anchor="bottom right" self="top right">
+                  <dl class="coordination__help-text">
+                    <template v-for="[term, text] in HELP" :key="term">
+                      <dt>{{ term }}</dt>
+                      <dd>{{ text }}</dd>
+                    </template>
+                  </dl>
+                </QMenu>
+              </button>
+            </div>
             <div v-for="group in checkGroups" :key="group.id" class="coordination__check-group">
               <button
                 type="button"
@@ -178,7 +200,15 @@
                   :class="{ 'coordination__check-chevron--open': openGroups.has(group.id) }"
                 />
                 <span class="coordination__check-name">{{ group.label }} ({{ group.checks.length }})</span>
-                <span class="coordination__verdict" :data-status="group.status">{{ groupVerdict(group) }}</span>
+                <!-- A closed group still shows that something in it does not pass -->
+                <span
+                  v-if="!openGroups.has(group.id) && group.status !== 'passed'"
+                  class="coordination__dot"
+                  :data-status="group.status"
+                  role="img"
+                  :aria-label="groupVerdict(group)"
+                  :data-tooltip="groupVerdict(group)"
+                />
               </button>
               <template v-if="openGroups.has(group.id)">
                 <button
@@ -195,12 +225,6 @@
                 </button>
               </template>
             </div>
-            <p v-if="checkGroups.length" class="coordination__note">
-              These checks cover line protection. A ground fault trip of the upper device is not checked here. The
-              smallest fault current of a device above a transformer leaves out faults on the other side of it. The
-              underlined part of a strip is the overload range, below the smallest fault current. Curves are faint above
-              the largest fault current of their device{{ faintNote }}.
-            </p>
           </section>
           <!-- Same dropdown as the inspector's selection fields; the chosen
                curve names itself, so the caption is for assistive technology only -->
@@ -268,7 +292,7 @@ import { EuiLogLogPlot, EuiStackedLogPlot } from "@kavilgroup/engineering-ui/cha
 import { useChartExport } from "../chartExport";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
-import { coordinationData, coordinationGroups, type CoordinationGroup } from "../charts";
+import { coordinationData, coordinationGroups, coordinationKey, itemId, type CoordinationGroup } from "../charts";
 import {
   checkId,
   checkName,
@@ -281,7 +305,7 @@ import {
   studyPanels,
   type StudyGroup,
 } from "../combined";
-import type { Coordination, Study, StudyCheck } from "../services/types";
+import type { Coordination, CoordinationItem, Study, StudyCheck } from "../services/types";
 import SplitPane from "./SplitPane.vue";
 import { setView, viewBox, viewSize } from "../viewState";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
@@ -377,10 +401,10 @@ const optionalPanels = computed(() => {
 });
 const checkGroups = computed(() => studyGroups(props.study));
 const note = computed(() => studyNote(props.study));
-/** Groups opened or closed by the user; at first those with a problem are open. */
+/** Groups opened or closed by the user; at first all are open. */
 const groupChoice = ref<Partial<Record<StudyGroup["id"], boolean>>>({});
 const openGroups = computed(
-  () => new Set(checkGroups.value.filter((g) => groupChoice.value[g.id] ?? g.status !== "passed").map((g) => g.id)),
+  () => new Set(checkGroups.value.filter((g) => groupChoice.value[g.id] ?? true).map((g) => g.id)),
 );
 function toggleGroup(id: StudyGroup["id"]) {
   groupChoice.value = { ...groupChoice.value, [id]: !openGroups.value.has(id) };
@@ -389,13 +413,16 @@ function toggleGroup(id: StudyGroup["id"]) {
 function groupVerdict(group: StudyGroup): string {
   return checkVerdict(group.checks.find((check) => check.status === group.status)!);
 }
-/** The second curve of a device above a transformer. */
-const faintNote = computed(() => {
-  const strips = (props.study?.checks ?? []).flatMap((check) => check.strips);
-  return strips.some((strip) => strip.fault === "lg" && strip.share < 1)
-    ? ". A faint second curve shows where a device above a transformer trips on a line to ground fault below it"
-    : "";
-});
+/** Help of the combined view: what the graph shows. */
+const HELP = [
+  ["Bars", "Currents at which a check is met (tick), not met (cross) or not proven (question mark)."],
+  ["Tinted range", "The bar of the selected check, on the graph that decides it."],
+  ["Faint curves", "Above the largest fault current of the device."],
+  ["Second faint curve", "Where a device above a transformer trips on an L-G fault below it."],
+  ["Is", "Selectivity limit: up to this current only the lower device trips."],
+  ["Ik min", "Not known for faults on the other side of a transformer."],
+  ["Ground fault", "Ground fault trips are not checked here. See Separate."],
+] as const;
 /** Why a check has its verdict: the reasons, and the rules that do not pass. */
 function checkReasons(check: StudyCheck): string[] {
   const rules = check.rules.filter((rule) => rule.status !== "passed");
@@ -469,10 +496,40 @@ function setAll(visible: boolean) {
   );
 }
 
+/**
+ * The separate graph. A curve that is switched off stays in the legend, so that
+ * a click there brings it back; those that start switched off are left out.
+ */
 const plot = computed(() => {
   const graph = props.data?.graphs[graphId.value];
-  return graph ? coordinationData(graph, hidden.value) : null;
+  if (!graph) return null;
+  const isOff = (item: CoordinationItem) => hidden.value.has(coordinationKey(item));
+  const unused = new Set(graph.items.filter((item) => item.hidden && isOff(item)).map(coordinationKey));
+  return {
+    data: coordinationData(graph, unused),
+    hidden: graph.items.flatMap((item, order) => (isOff(item) ? [itemId(item, order)] : [])),
+  };
 });
+/** A legend click in the separate graph. */
+function setHiddenItems(ids: string[]) {
+  const items = props.data?.graphs[graphId.value]?.items ?? [];
+  const keys = (off: boolean) =>
+    items
+      .filter(
+        (item, order) => !hidden.value.has(coordinationKey(item)) === off && ids.includes(itemId(item, order)) === off,
+      )
+      .map(coordinationKey);
+  update(keys(false), true);
+  update(keys(true), false);
+}
+/** A legend click in the combined graph: an element with all of its curves. */
+function setHiddenGroups(uids: string[]) {
+  const before = stacked.value?.hiddenGroups ?? [];
+  for (const group of groups.value) {
+    if (group.uid === null || uids.includes(group.uid) === before.includes(group.uid)) continue;
+    setGroup(group, !uids.includes(group.uid));
+  }
+}
 const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
 </script>
 
@@ -553,8 +610,49 @@ const tab = computed(() => props.data?.tabs[tabIndex.value] ?? null);
   padding: var(--eui-space-2) var(--eui-space-4);
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }
+.coordination__checks-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--eui-space-2);
+}
+.coordination__help {
+  margin-left: auto;
+  padding: var(--eui-space-1);
+  border-radius: var(--eui-radius);
+  color: var(--eui-text-muted);
+}
+.coordination__help:hover {
+  background: var(--eui-hover);
+  color: var(--eui-text);
+}
+.coordination__help-text {
+  max-width: 320px;
+  margin: 0;
+  padding: var(--eui-space-4) var(--eui-space-5);
+  font-size: var(--eui-font-size-small);
+}
+.coordination__help-text dt {
+  font-weight: 600;
+}
+.coordination__help-text dd {
+  margin: 0 0 var(--eui-space-3);
+  color: var(--eui-text-muted);
+}
+.coordination__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--eui-text-muted);
+}
+.coordination__dot[data-status="warning"] {
+  background: var(--eui-warning);
+}
+.coordination__dot[data-status="failed"],
+.coordination__dot[data-status="program_error"] {
+  background: var(--eui-danger);
+}
 .coordination__note {
-  margin: var(--eui-space-2) 0;
+  margin: var(--eui-space-1) 0;
   color: var(--eui-text-muted);
   font-size: var(--eui-font-size-small);
 }

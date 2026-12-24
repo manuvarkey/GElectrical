@@ -296,6 +296,20 @@ def test_limits_have_the_currents_at_which_they_are_used():
         {'in_a': [16], 'un_kv': None, 'i2t': [[0.1, 3e3], [10, 3e5]], 'ipk': []}]), 1.5)
     check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
     assert [(level['ekey'], level['panel']) for level in check['levels']] == [(k['W2'], 'energy')]
+    # Each part of the range names the graph that shows it
+    assert {(part['method'], part['panel']) for part in check['strips'][0]['intervals']} == \
+        {('Curves', 'time'), ('Energy', 'energy')}
+
+
+def test_a_line_has_its_energy_limit_without_let_through_data():
+    # k2S2 goes on where the damage curve ends (0.01 s), so it is always shown
+    net, k, nodes = _radial_mcbs(w2_xsec=1.5)
+    check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
+    assert check['panels'] == ['time']
+    strip = check['strips'][0]
+    assert [(level['panel'], level['i_lo'], level['i_hi']) for level in check['levels']] == \
+        [('energy', strip['intervals'][0]['i_lo'], strip['i_max_a'])]
+    assert {part['panel'] for part in strip['intervals']} == {'time'}
 
 
 def test_voltages_to_choose_from():

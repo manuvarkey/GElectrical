@@ -169,8 +169,36 @@ or remove elements.
   `voltages` to choose from. `protection.study` gives the currents over which a
   limit is used (`levels`). `protection.path` gives the path.
 - The view opens in the mode used last, *Separate* the first time.
-- *Ground / Combined* is not offered yet (stage 5). The PDF export of the view has
+- *Ground / Combined* is not offered yet (stage 5). D11 changes a part of this list. The PDF export of the view has
   the panels and strips as shown.
+
+### D11. Changes after review (owner, 2026-12-24)
+
+These replace the parts of D5, D6 and D10 that differ.
+
+- **Bars:** one low bar for each check, its name (*Q1 → T1*) on the left and all else
+  in the tooltip. A tick, a cross or a question mark says what holds. Grey parts,
+  *< Itrip* and *> Ik max*, are outside the check. The second bar behind a transformer
+  is named *L-G*. The bars of the fault range of each device are gone; the tooltip has
+  the values.
+- **Selected check:** *Ik min*, *Is* and *Ik max* are lines with a badge on the axis. The
+  range is tinted in the colours of the bar, each part on the graph that decides it
+  (`panel` of an interval, from the engine). The side of the limit where the element is
+  damaged, or where the device must not trip, is hatched. If the L-G fault behind a
+  transformer is the worse one, the curve for it is the strong one.
+- **Limits:** k²S² of a line and Ipk of bus trunking are drawn over the whole range of
+  their check, with or without let-through data. The damage curve of a line ends at
+  0.01 s, and k²S² takes its place for faster clearing (IEC 60364-4-43 434.5.2). The peak
+  graph opens when there is bus trunking, as rule L-08 checks it. The time graph and the
+  damage curves are not extended below 0.01 s.
+- **Lines:** starting curves have a long dash, prospective values are thin grey lines,
+  marker lines are thin and translucent. Points are shown on damage, starting and
+  let-through curves, which have few; not on trip bands, which are fitted.
+- **Hidden curves:** the legend, the *Curves* list and the read-out use one state. A
+  hidden curve stays in the legend.
+- **Side pane:** no status on the headings (a dot on a closed one that has a problem);
+  the notes are in a help popover.
+- Both views share these marks (`logLogMarks.ts` in EngineeringUI).
 
 ## Stages
 

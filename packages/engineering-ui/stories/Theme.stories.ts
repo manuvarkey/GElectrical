@@ -16,7 +16,20 @@ const groups: Record<string, string[]> = {
     "schematic-grid",
     "schematic-overlay",
   ],
-  Chart: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6"],
+  Chart: [
+    "chart-1",
+    "chart-2",
+    "chart-3",
+    "chart-4",
+    "chart-5",
+    "chart-6",
+    "chart-7",
+    "chart-8",
+    "chart-9",
+    "chart-10",
+    "chart-11",
+    "chart-12",
+  ],
   Documents: ["doc-1", "doc-2", "doc-3", "doc-4", "doc-5", "doc-6", "doc-7", "doc-8"],
 };
 

@@ -3,7 +3,7 @@
 
 import type { EuiChartOption } from "./echarts";
 import { axisCaption, formatEngineering } from "./format";
-import { chartTitle, INSIDE, insideLegend, pickerLabel } from "./optionParts";
+import { chartTitle, INSIDE, insideLegend, legendState, pickerLabel } from "./optionParts";
 import { readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
 import type { EuiAxisSpec, EuiChartTheme, EuiLegendPosition, EuiPoint, EuiSeries } from "./types";
@@ -125,6 +125,8 @@ export interface EuiSeriesChartOptions {
   step?: boolean;
   /** Drag panning and wheel zoom (inside zoom; there are no slider bars). */
   zoom?: boolean;
+  /** Ids of series that are not drawn; their legend entries stay. */
+  hidden?: readonly string[];
   /** Small inline chart: no title or legend and narrow margins. */
   compact?: boolean;
   /** Legend inside the plot area, at the top right (default on unless compact). */
@@ -149,11 +151,12 @@ export interface EuiSeriesChartOptions {
 export function seriesReadout(
   series: EuiSeries[],
   theme: EuiChartTheme,
-  options: Pick<EuiSeriesChartOptions, "x" | "y" | "step">,
+  options: Pick<EuiSeriesChartOptions, "x" | "y" | "step" | "hidden">,
   x: number,
 ): string {
   if (!Number.isFinite(x)) return "";
   const lines = series.map((item, index) => {
+    if (options.hidden?.includes(item.id)) return "";
     const value = valueAt(item.points, x, options.step ?? false);
     return value === null
       ? ""
@@ -193,7 +196,12 @@ export function buildSeriesOption(
     },
     title: heading.option,
     grid,
-    legend: legend ? insideLegend(theme, grid, options.legendPosition) : { show: false },
+    legend: legend
+      ? {
+          ...insideLegend(theme, grid, options.legendPosition),
+          selected: legendState(series, (item) => options.hidden?.includes(item.id) ?? false),
+        }
+      : { show: false },
     color: theme.palette,
     xAxis: {
       ...valueAxis(options.x, theme, "x"),

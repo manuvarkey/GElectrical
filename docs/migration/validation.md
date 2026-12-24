@@ -4609,3 +4609,31 @@ path and the choice of voltage. No calculation changed; no result or rule moved.
   curves or ratings change. The checks take 0.3 to 0.5 s.
 
 Not run: `cargo check`, sidecar, Windows.
+
+## 2026-12-24 — Combined coordination view after review (ADR 0075 D11)
+
+On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or curve moved. The
+study answers with two more facts, the graph that decides each part of a range and the
+range of the limits of a line.
+
+Defects corrected:
+
+- Box zoom panned a zoomed graph in Edge and in the WebView2 of the Windows app, where
+  the chart library listens to pointer events. The new e2e test runs as Edge; it fails
+  without the correction.
+- A mouse click on a legend entry did nothing, because the legend was redrawn at the end
+  of each press. The read-out now leaves out what the legend hides.
+- The combined view had no points on damage, starting and let-through curves.
+
+Checks:
+
+- `tests/engine`: 1215 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
+- `tests/test_baseline*.py`: 72 passed, 3 failed: `cov_advanced`, `cov_earth_topology`,
+  `cov_earthing`, only in the text *Reduced to N %* (fonts of this container).
+- `npm run check` passed (EngineeringUI 301, app 54 tests); `npm run build-storybook`
+  passed.
+- `npm run e2e`: 39 passed, 2 failed (`labels.spec.ts`, which failed here before too).
+- Chart fixtures written anew: only the role of the prospective lines changed.
+- Looked at in the browser in the light theme; the dark theme only in the story.
+
+Not run: `cargo check`, sidecar, the packaged Windows app.

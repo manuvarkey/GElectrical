@@ -15,7 +15,7 @@ import {
   type EuiStackedLogData,
   type EuiStackedPanel,
 } from "@kavilgroup/engineering-ui/charts";
-import { coordinationKey, graphAxes, LEVEL_ROLES, modelPoints } from "./charts";
+import { coordinationKey, graphAxes, itemId, LEVEL_ROLES, modelPoints } from "./charts";
 import type {
   Coordination,
   CoordinationGraph,
@@ -33,14 +33,16 @@ export const GROUP_LABELS: Record<StudyCheck["group"], string> = {
 };
 
 /** Graph of protection.coordination for each panel. */
+/** Short names of the y axes: the panels are low. */
+const PANEL_NAMES = { time: "Time", energy: "I²t", peak: "Peak" } as const;
 const PANEL_GRAPHS = { time: "line", energy: "energy", peak: "peak" } as const;
 
-const INTERVALS: Record<StudyStrip["intervals"][number]["status"], { tone: EuiIntervalTone; label: string }> = {
-  selective: { tone: "ok", label: "Selective" },
-  not_selective: { tone: "bad", label: "Not selective" },
-  not_proven: { tone: "unknown", label: "Not proven" },
-  protected: { tone: "ok", label: "Protected" },
-  not_protected: { tone: "bad", label: "Not protected" },
+const INTERVALS: Record<StudyStrip["intervals"][number]["status"], { tone: EuiIntervalTone; detail: string }> = {
+  selective: { tone: "ok", detail: "Selective" },
+  not_selective: { tone: "bad", detail: "Not selective" },
+  not_proven: { tone: "unknown", detail: "Not proven" },
+  protected: { tone: "ok", detail: "Protected" },
+  not_protected: { tone: "bad", detail: "Not protected" },
 };
 
 const STATUS_WORDS: Record<StudyStatus, string> = {
@@ -118,17 +120,19 @@ const FAULT_NAMES: Record<StudyStrip["fault"], string> = {
   lg: "line to ground fault",
 };
 
-/** Name of a strip: the pair, its verdict and the currents at the lower element. */
-function stripLabel(check: StudyCheck, strip: StudyStrip, refs: Record<string, string>, zone: boolean): string {
-  const fault = FAULT_NAMES[strip.fault];
-  const limited = strip.is_a !== null && strip.is_a < strip.i_max_a;
-  const facts = [
-    checkVerdict(check) + (limited ? ` to ${amps(strip.is_a!)}` : ""),
-    `faults to ${amps(strip.i_max_a)}`,
-    ...(zone ? [`overload to ${amps(strip.ik_min_a!)}`] : []),
-  ];
-  return `${checkName(check, refs)}${fault ? `, ${fault}` : ""}: ${facts.join(", ")}`;
+/** The strip that tells most about a check: the one with the worst part, or with the larger fault if equal. */
+function mainStrip(check: StudyCheck | undefined): StudyStrip | undefined {
+  const order: EuiIntervalTone[] = ["ok", "unknown", "bad"];
+  const worst = (strip: StudyStrip) =>
+    Math.max(-1, ...strip.intervals.map((part) => order.indexOf(INTERVALS[part.status].tone)));
+  return check?.strips.reduce<StudyStrip | undefined>(
+    (best, strip) => (best && (worst(best) - worst(strip) || best.i_max_a - strip.i_max_a) >= 0 ? best : strip),
+    undefined,
+  );
 }
+
+/** Selectivity limit of a strip where it is below the largest fault. */
+const limitOf = (strip: StudyStrip) => (strip.is_a !== null && strip.is_a < strip.i_max_a ? strip.is_a : null);
 
 export interface CombinedOptions {
   hidden?: ReadonlySet<string>;
@@ -138,6 +142,11 @@ export interface CombinedOptions {
   open?: ReadonlySet<StudyCheck["group"]>;
   /** Selected check (`checkId`). */
   selected?: string | null;
+}
+
+export interface CombinedData extends EuiStackedLogData {
+  /** Groups of which the user has switched every curve off. */
+  hiddenGroups: string[];
 }
 
 /** Whole decades around positive values, or `fallback` without any. */
@@ -150,11 +159,7 @@ function decades(values: number[], fallback: [number, number]): [number, number]
 }
 
 /** Data of the combined plot. Currents of the checks are moved to the voltage of the curves. */
-export function combinedData(
-  view: Coordination,
-  study: Study | null,
-  options: CombinedOptions = {},
-): EuiStackedLogData {
+export function combinedData(view: Coordination, study: Study | null, options: CombinedOptions = {}): CombinedData {
   const { hidden, panels = {}, open, selected = null } = options;
   const base = view.base_kv ?? null;
   const scale = (vn: number | null) => (vn && base ? vn / base : 1);
@@ -180,11 +185,16 @@ export function combinedData(
   const shown = (["time", "energy", "peak"] as const).filter(
     (id) => view.graphs[PANEL_GRAPHS[id]] && (id === "time" || (panels[id] ?? used.has(id))),
   );
+  /** Elements with a curve in the shown panels, and those with one that is not switched off. */
+  const present = new Set<string>();
+  const visible = new Set<string>();
+  const common: EuiMarker[] = [];
+  const chosenStrip = mainStrip(chosen);
   const built: EuiStackedPanel[] = shown.map((id) => {
     const graph = view.graphs[PANEL_GRAPHS[id]]!;
     const panel: EuiStackedPanel = {
       id,
-      y: graphAxes(graph).y,
+      y: { ...graphAxes(graph).y, label: PANEL_NAMES[id] },
       weight: id === "time" ? 1.8 : 1,
       bands: [],
       series: [],
@@ -192,43 +202,69 @@ export function combinedData(
       levels: [],
     };
     graph.items.forEach((item, order) => {
-      if (hidden?.has(coordinationKey(item)) || !item.model.xval.length) return;
-      const key = `${item.uid ?? item.role}.${item.curve ?? item.role}.${order}`;
+      if (!item.model.xval.length) return;
+      const off = !!hidden?.has(coordinationKey(item));
+      const key = itemId(item, order);
       const group = item.uid ?? undefined;
       const points = modelPoints(item.model);
       const label = item.model.title;
+      const drawn = ["device", "damage", "starting", "let-through"].includes(item.role);
+      if (group && drawn) {
+        present.add(group);
+        if (!off) visible.add(group);
+      }
+      if (off) return;
       if (item.role === "device") {
         const shift = shifts.get(item.uid ?? "");
-        panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid) });
+        // The curve for the fault of the selected check is the strong one
+        const other = !!shift && chosen?.device === item.uid && chosenStrip?.fault === "lg";
+        panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), faint: other });
         if (shift) {
           const moved = points.map(([x, y]) => [x * shift, y] as [number, number]);
           panel.bands.push({
             id: `${key}.lg`,
-            label: `${label} (line to ground fault)`,
+            label: `${label} (L-G)`,
             group,
             points: moved,
-            faint: true,
+            faint: !other,
           });
         }
       } else if (item.role === "let-through") {
-        panel.series.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid) });
-      } else if (item.role === "damage" || item.role === "starting" || item.role === "prospective") {
-        panel.series.push({ id: key, label, group, points, role: item.role === "damage" ? "damage" : "starting" });
+        panel.series.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), showPoints: true });
+      } else if (item.role === "prospective") {
+        panel.series.push({ id: key, label, points, role: "reference" });
+      } else if (item.role === "damage" || item.role === "starting") {
+        // The side of the curve on which the element is damaged, or the device must not trip
+        const fills = chosen?.element === item.uid && (chosen!.group === "starting") === (item.role === "starting");
+        const fill = !fills ? undefined : item.role === "damage" ? ("above" as const) : ("below" as const);
+        panel.series.push({ id: key, label, group, points, role: item.role, showPoints: true, fill });
       } else if (LEVEL_ROLES.has(item.role) && item.role !== "limit") {
         const level = levelLine(study, id, item.uid, key, label, points[0]![1], scale);
-        if (level) panel.levels!.push(level);
+        const withstand = item.role === "withstand" && chosen?.group === "protection" && chosen.element === item.uid;
+        if (level) panel.levels!.push({ ...level, fill: withstand });
       } else if (item.role !== "selectivity-limit") {
         // Is is marked on the strips
         const marker = markerLine(item.role, key, label, points[0]!);
-        if (marker) panel.markers.push(marker);
+        // Fault currents cross every panel, a time limit only its own
+        if (marker) (marker.axis === "x" ? common : panel.markers).push(marker);
       }
     });
+    // The range of the selected check, in the panel that decides each part of it
+    panel.regions = (chosenStrip?.intervals ?? [])
+      .filter((part) => part.panel === id)
+      .map((part) => ({
+        from: part.i_lo * scale(chosenStrip!.vn_kv),
+        to: part.i_hi * scale(chosenStrip!.vn_kv),
+        tone: INTERVALS[part.status].tone,
+      }));
     if (id !== "time") {
       const values = [
         ...panel.series.filter((curve) => curve.group).flatMap((curve) => curve.points.map((point) => point[1])),
         ...panel.levels!.map((level) => level.value),
       ];
-      panel.y = { ...panel.y, range: decades(values, panel.y.range) };
+      // Two decades or more, so that a limit alone does not fill the panel
+      const [low, high] = decades(values, panel.y.range);
+      panel.y = { ...panel.y, range: [Math.min(low, high / 100), high] };
     }
     return panel;
   });
@@ -242,7 +278,7 @@ export function combinedData(
   const faults = [
     ...[...ranges.values()].map((range) => (range.ik_max_a ?? 0) * scale(range.vn_kv)),
     ...(study?.checks ?? []).flatMap((check) => check.strips.map((strip) => strip.i_max_a * scale(strip.vn_kv))),
-    ...built.flatMap((panel) => panel.markers.filter((m) => m.axis === "x").map((m) => m.value)),
+    ...common.map((marker) => marker.value),
   ];
   const line = view.graphs.line ?? view.graphs.energy ?? view.graphs.peak;
   const axis: EuiAxisSpec = line ? graphAxes(line).x : { label: "Current", unit: "A", range: [1, 1e5] };
@@ -251,31 +287,34 @@ export function combinedData(
   const voltages = view.voltages ?? [];
 
   // Step 3: the rows
-  const rows = combinedRows(study, refs, scale, open, checkId);
-  const present = new Set(
-    built.flatMap((panel) => [...panel.bands, ...panel.series, ...panel.levels!].map((item) => item.group)),
-  );
+  const rows = combinedRows(study, refs, scale, open, range);
   const order = [...new Set(line ? line.items.map((item) => item.uid) : [])].filter((uid): uid is string => !!uid);
-  for (const uid of present) if (uid && !order.includes(uid)) order.push(uid);
+  for (const uid of present) if (!order.includes(uid)) order.push(uid);
 
-  const shadeStrip = chosen?.strips.at(-1);
-  const shadeRange = chosen ? ranges.get(chosen.element) : undefined;
+  if (chosenStrip) common.push(...checkMarkers(chosenStrip, scale(chosenStrip.vn_kv)));
   return {
     title: "Coordination",
     x: { ...axis, label: voltages.length > 1 && base ? `Current at ${base} kV` : "Current", range },
     groups: order.filter((uid) => present.has(uid)).map((uid) => ({ id: uid, label: labels[uid] ?? refs[uid] ?? uid })),
+    hiddenGroups: [...present].filter((uid) => !visible.has(uid)),
     panels: built,
+    markers: common,
     rows,
-    // The faults that the lower element of the selected check meets
-    shade: shadeStrip
-      ? {
-          from:
-            (shadeRange?.ik_min_a || shadeStrip.ik_min_a || shadeStrip.intervals[0]?.i_lo || range[0]) *
-            scale(shadeStrip.vn_kv),
-          to: Math.max(...chosen!.strips.map((strip) => strip.i_max_a)) * scale(shadeStrip.vn_kv),
-        }
-      : null,
   };
+}
+
+/** Largest and smallest fault of the lower element and the selectivity limit, at their place on the axis. */
+function checkMarkers(strip: StudyStrip, at: number): EuiMarker[] {
+  const marker = (id: string, symbol: string, role: EuiMarker["role"], value: number | null): EuiMarker[] => {
+    if (!value) return [];
+    const text = `${symbol} = ${amps(value * at)}`;
+    return [{ id: `check.${id}`, label: text, badge: text, role, axis: "x", value: value * at }];
+  };
+  return [
+    ...marker("max", "Ik max", "fault-max", strip.i_max_a),
+    ...marker("is", "Is", "limit", limitOf(strip)),
+    ...marker("min", "Ik min", "fault-min", strip.ik_min_a),
+  ];
 }
 
 /** A limit of the let-through panels, over the currents at which a check uses it; none if no check does. */
@@ -293,7 +332,8 @@ function levelLine(
   if (!used.length || label.includes("k²S² PE")) return null;
   return {
     id,
-    label,
+    // "k²S² phase W1 = 6.63 × 10⁷ A²s": the read-out has the value
+    label: label.split(" = ")[0]!.replace(" phase", ""),
     group: uid ?? undefined,
     value,
     from: Math.min(...used.map((level) => level.i_lo * scale(level.vn_kv))),
@@ -302,62 +342,87 @@ function levelLine(
 }
 
 function markerLine(role: string, id: string, label: string, [x, y]: [number, number]): EuiMarker | null {
-  if (role === "limit") return { id, label, role: "limit", axis: "y", value: y };
+  if (role === "limit") return { id, label, badge: formatEngineering(y, "s", 3), role: "limit", axis: "y", value: y };
   return x > 0 ? { id, label, role: role.endsWith("-min") ? "fault-min" : "fault-max", axis: "x", value: x } : null;
 }
+
+/** Where a check does not apply: below its range and above the largest fault. */
+const BELOW: Record<StudyCheck["group"], { label?: string; detail: (names: [string, string]) => string }> = {
+  selectivity: { label: "< Itrip", detail: ([, element]) => `${element} does not trip` },
+  protection: { detail: ([, element]) => `Below the damage curve of ${element}` },
+  starting: { detail: () => "" },
+};
 
 function combinedRows(
   study: Study | null,
   refs: Record<string, string>,
   scale: (vn: number | null) => number,
   open: ReadonlySet<StudyCheck["group"]> | undefined,
-  id: (check: StudyCheck) => string,
+  axis: [number, number],
 ): EuiPlotRow[] {
+  const ranges = new Map((study?.ranges ?? []).map((range) => [range.uid, range]));
   const rows: EuiPlotRow[] = [];
   for (const group of studyGroups(study)) {
-    const strips = group.checks.filter((check) => check.strips.length);
-    if (!strips.length || (open && !open.has(group.id))) continue;
-    rows.push({ id: `heading.${group.id}`, label: group.label, heading: true });
-    for (const check of strips) {
-      check.strips.forEach((strip) => {
+    const checks = group.checks.filter((check) => check.strips.some((strip) => strip.intervals.length));
+    if (open && !open.has(group.id)) continue;
+    checks.forEach((check, order) => {
+      const names: [string, string] = [refs[check.device] ?? check.device, refs[check.element] ?? check.element];
+      const strips = check.strips.filter((strip) => strip.intervals.length);
+      strips.forEach((strip, index) => {
         const at = scale(strip.vn_kv);
-        const first = strip.intervals[0]?.i_lo ?? 0;
-        const zone = check.group === "selectivity" && !!strip.ik_min_a && strip.ik_min_a > first;
+        const fault = FAULT_NAMES[strip.fault];
+        const limit = limitOf(strip);
+        const below = BELOW[check.group];
+        const device = ranges.get(check.device);
         rows.push({
-          id: id(check),
-          label: stripLabel(check, strip, refs, zone),
+          id: checkId(check),
+          // A second strip is of the same check, for a line to ground fault
+          label: index ? "L-G" : checkName(check, refs),
+          title: `${checkName(check, refs)}${fault ? `, ${fault}` : ""}`,
+          detail: [
+            { label: "Result", value: checkVerdict(check) },
+            ...(limit === null ? [] : [{ label: "Is", value: amps(limit) }]),
+            {
+              label: `Faults at ${names[1]}`,
+              value: strip.ik_min_a ? `${amps(strip.ik_min_a)} – ${amps(strip.i_max_a)}` : `to ${amps(strip.i_max_a)}`,
+            },
+            ...(device?.ik_max_a
+              ? [
+                  {
+                    label: `Faults at ${names[0]}${device.vn_kv && device.vn_kv !== strip.vn_kv ? ` (${device.vn_kv} kV)` : ""}`,
+                    value: `${device.ik_min_a ? `${amps(device.ik_min_a)} – ` : "to "}${amps(device.ik_max_a)}`,
+                  },
+                ]
+              : []),
+          ],
           selectable: true,
-          intervals: strip.intervals.map((part) => {
-            const { tone, label } = INTERVALS[part.status];
-            // The method is named where it is not the plain comparison of the curves
-            return {
-              from: part.i_lo * at,
-              to: part.i_hi * at,
-              tone,
-              label: part.method && part.method !== "Curves" ? `${label}: ${part.method}` : label,
-            };
-          }),
-          marks: strip.is_a !== null && strip.is_a < strip.i_max_a ? [strip.is_a * at] : [],
-          zone: zone ? { from: first * at, to: Math.min(strip.ik_min_a!, strip.i_max_a) * at } : undefined,
+          first: !order && !index,
+          intervals: [
+            {
+              from: axis[0],
+              to: strip.intervals[0]!.i_lo * at,
+              tone: "none" as const,
+              label: below.label,
+              detail: below.detail(names),
+            },
+            ...strip.intervals.map((part) => {
+              const { tone, detail } = INTERVALS[part.status];
+              // The method is named where it is not the plain comparison of the curves
+              const method = part.method && part.method !== "Curves" ? ` (${part.method})` : "";
+              return { from: part.i_lo * at, to: part.i_hi * at, tone, detail: detail + method };
+            }),
+            {
+              from: strip.i_max_a * at,
+              to: axis[1],
+              tone: "none" as const,
+              label: "> Ik max",
+              detail: "Above the largest fault",
+            },
+          ].filter((part) => part.to > part.from),
+          marks: limit === null ? [] : [limit * at],
         });
       });
-    }
-  }
-  const ranges = (study?.ranges ?? []).filter((range) => range.ik_max_a);
-  if (ranges.length) {
-    rows.push({ id: "heading.ranges", label: "Fault currents at each device (smallest to largest)", heading: true });
-    for (const range of ranges) {
-      const at = scale(range.vn_kv);
-      const low = range.ik_min_a;
-      rows.push({
-        id: `range.${range.uid}`,
-        label: `${refs[range.uid] ?? range.uid}: ${low === null ? "smallest not known" : amps(low)} to ${amps(range.ik_max_a!)}`,
-        group: range.uid,
-        thin: true,
-        intervals: low ? [{ from: low * at, to: range.ik_max_a! * at, tone: "neutral" }] : [],
-        marks: [range.ik_max_a! * at],
-      });
-    }
+    });
   }
   return rows;
 }
@@ -411,7 +476,7 @@ export function checkReadout(
       if (value === undefined) continue;
       // In a protection check the upper device clears the fault
       const pair = key === "clear_s" && check.group === "protection" ? [names[0]!] : names;
-      const none = key === "clear_s" || key === "trip_s" ? "does not trip" : "–";
+      const none = key === "clear_s" || key === "trip_s" ? "no trip" : "–";
       lines.push({ label: caption(pair), value: value === null ? none : formatEngineering(value, unit, 3) });
     }
     return lines;

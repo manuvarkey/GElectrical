@@ -553,6 +553,8 @@ export interface StudyStrip {
     i_hi: number;
     status: "selective" | "not_selective" | "not_proven" | "protected" | "not_protected";
     method: string;
+    /** Graph that shows why the status holds. */
+    panel: StudyPanel;
   }[];
   /** Values at the currents `current_a`: lists of the same length, and the limits. */
   readout: ({ current_a: number[] } & Record<string, (number | null)[] | number>) | null;

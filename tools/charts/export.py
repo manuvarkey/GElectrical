@@ -88,8 +88,7 @@ def presentation(graph, ids, source):
         elif role == coordination.ROLE_LET_THROUGH:
             series.append({'id': key, 'label': model['title'], 'role': 'curve', 'points': points(model)})
         elif role == coordination.ROLE_PROSPECTIVE:
-            # A reference line, drawn dotted like a starting curve (modern/src/charts.ts)
-            series.append({'id': key, 'label': model['title'], 'role': coordination.ROLE_STARTING,
+            series.append({'id': key, 'label': model['title'], 'role': 'reference',
                            'points': points(model)})
         else:
             levels = (coordination.ROLE_LIMIT,) + coordination.LEVEL_ROLES

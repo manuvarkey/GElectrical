@@ -29,6 +29,7 @@
         :style="{ height: `${height}px` }"
         @keydown="onKeydown"
         @wheel.capture="onWheel"
+        @pointerdown.capture="boxZoom.onPointerDown"
         @mousedown.capture="boxZoom.onMouseDown"
       >
         <EuiChart
@@ -69,19 +70,23 @@ import ChartToolbar from "./ChartToolbar.vue";
 import EuiChart from "./EuiChart.vue";
 import type { EuiChartClick } from "./EuiChart.vue";
 import { renderSvg, type ECharts, type EuiChartRenderer } from "./echarts";
-import { buildStackedOption, ROWS_ID, stackedMinHeight, stackedReadout } from "./stackedOption";
+import {
+  buildStackedOption,
+  rowAt,
+  rowReadout,
+  ROWS_ID,
+  rowText,
+  stackedMinHeight,
+  stackedReadout,
+} from "./stackedOption";
 import { exportChartTheme } from "./theme";
-import type { EuiStackedLogData } from "./types";
+import type { EuiReadoutLine, EuiStackedLogData } from "./types";
 import { useBoxZoom } from "./useBoxZoom";
+import { onLegendToggle, withHidden } from "./useLegendToggle";
 import { useChartTheme } from "./useChartTheme";
 import { useLegendDrag } from "./useLegendDrag";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy, type EuiZoomAxis } from "./zoom";
-
-export interface EuiReadoutLine {
-  label: string;
-  value: string;
-}
 
 export interface EuiStackedLogPlotProps {
   data: EuiStackedLogData;
@@ -114,6 +119,8 @@ const props = withDefaults(defineProps<EuiStackedLogPlotProps>(), {
   picker: true,
   readout: null,
 });
+/** Groups that are not drawn (v-model:hidden); a click on a legend entry changes it. */
+const hidden = defineModel<string[]>("hidden", { default: () => [] });
 const emit = defineEmits<{
   "update:selected": [id: string | null];
   /** SVG document of the plot in the light theme with title and legend (the host saves it). */
@@ -159,12 +166,13 @@ const rows = computed(() =>
 );
 const statusText = computed(() => {
   const row = rows.value.find((item) => item.id === props.selected);
-  return row ? `Selected: ${row.label}` : "";
+  return row ? rowText(row) : "";
 });
 const option = computed(() =>
   buildStackedOption(props.showTitle ? props.data : { ...props.data, title: undefined }, theme.value, {
     height: height.value,
     highlight: props.highlight,
+    hidden: hidden.value,
     selected: props.selected,
     legend: showLegend.value,
     legendPosition: legendDrag.position.value,
@@ -173,15 +181,30 @@ const option = computed(() =>
 );
 
 const { pick, attach } = usePicker(
-  (lx) => stackedReadout(props.data, theme.value, lx, props.highlight, props.readout?.(10 ** lx) ?? []),
+  (lx) =>
+    stackedReadout(props.data, theme.value, lx, {
+      highlight: props.highlight,
+      hidden: hidden.value,
+      extra: props.readout?.(10 ** lx) ?? [],
+    }),
   () => props.picker,
-  () => props.data.panels.length,
+  {
+    grids: () => props.data.panels.length,
+    outside: (lx, y) => {
+      const row = rowAt(props.data.rows, height.value, y);
+      return row ? rowReadout(row, props.data, theme.value, lx) : null;
+    },
+  },
 );
 
 function onReady(instance: ECharts) {
   chart.value = instance;
   attach(instance);
   legendDrag.attach(instance);
+  onLegendToggle(instance, (name, shown) => {
+    const ids = props.data.groups.filter((group) => group.label === name).map((group) => group.id);
+    hidden.value = withHidden(hidden.value, ids, shown);
+  });
 }
 
 /** Selecting the selected row again clears the selection. */
@@ -245,6 +268,7 @@ function exportDocument(width?: number, exportHeight?: number): string {
     width: w,
     height: h,
     highlight: props.highlight,
+    hidden: hidden.value,
     legend: showLegend.value,
     legendPosition: legendDrag.position.value,
     zoom: false,

@@ -33,8 +33,10 @@ The interface is divided into three sections which are indicated by the numbered
 
 - The let-through I²t and cut-off peak graphs are shown by themselves when a check uses them. They can also be switched on and off.
 - `Voltage` sets the voltage that all currents are referred to.
-- The list of checks shows selectivity, protection of lines and transformers, and inrush and starting currents. Select a check to highlight its elements.
-- The strips below the graphs show for which fault currents a check is met, not met or not proven, up to the largest fault current at that place. The thin bars show the smallest and largest fault current at each device.
+- The list of checks shows selectivity, protection of lines and transformers, and inrush and starting currents.
+- Each bar below the graphs is one check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The grey parts are outside the check. Point at a bar for details.
+- Select a check to see its smallest and largest fault current (`Ik min`, `Ik max`) and the selectivity limit (`Is`) on the axis. The tint shows the bar on the graph that decides it.
+- Click a name in the legend to hide or show its curves.
 - Run the analysis first: the checks need the fault currents. After a change of a curve or a rating in this view the checks follow with the same fault currents. After any other change, run the analysis again.
 - The checks cover line protection. Use `Separate` to see the ground protection curves.
 

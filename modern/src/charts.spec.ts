@@ -142,7 +142,7 @@ describe("coordination curve list", () => {
     ]);
   });
 
-  it("draws the prospective reference line as a dotted series", () => {
+  it("draws the prospective line as a reference line", () => {
     const peak = {
       title: "Cut-off peak",
       x_limits: [10, 200000],
@@ -160,7 +160,7 @@ describe("coordination curve list", () => {
     } as unknown as CoordinationGraph;
     const data = coordinationData(peak);
     expect(data.series.map((s) => [s.label, s.role, s.points.length])).toEqual([
-      ["Prospective peak (n × √2 × Ik)", "starting", 2],
+      ["Prospective peak (n × √2 × Ik)", "reference", 2],
     ]);
     expect(data.markers).toEqual([]);
   });

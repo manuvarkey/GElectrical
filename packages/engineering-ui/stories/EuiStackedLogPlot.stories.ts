@@ -34,12 +34,15 @@ export const Dark: Story = { globals: { theme: "dark" } };
 export const Selected: Story = { args: { selected: "s1" } };
 export const SelectedDark: Story = { ...Selected, globals: { theme: "dark" } };
 export const OnePanel: Story = { args: { data: { ...stacked, panels: stacked.panels.slice(0, 1) } } };
-export const WithoutRows: Story = { args: { data: { ...stacked, rows: [], shade: null } } };
+export const WithoutRows: Story = { args: { data: { ...stacked, rows: [] } } };
 /** Too low for its rows: the plot scrolls. */
 export const Low: Story = { render: sized("height:380px;width:860px") };
 export const Narrow: Story = { args: { legend: false }, render: sized("height:760px;width:360px") };
 export const Wide: Story = { render: sized("height:760px;width:1400px") };
 export const SvgRenderer: Story = { args: { renderer: "svg" } };
+
+/** A group switched off in the legend: its entry stays, its curves and read-out go. */
+export const Hidden: Story = { args: { hidden: ["lower"] } };
 
 export const Keyboard: Story = {
   play: async ({ canvasElement, args }) => {
@@ -47,11 +50,11 @@ export const Keyboard: Story = {
     const plot = canvas.getByRole("group", { name: "Feeder study" });
     plot.focus();
     await userEvent.keyboard("]");
-    await waitFor(() => expect(canvasElement.textContent).toContain("Selected: Q1 → Q2"));
+    await waitFor(() => expect(canvasElement.textContent).toContain("Q1 → Q2: Result Partial selectivity"));
     await userEvent.keyboard("]");
-    await waitFor(() => expect(canvasElement.textContent).toContain("Selected: Q2 → W2"));
+    await waitFor(() => expect(canvasElement.textContent).toContain("Q2 → W2: Result Protected"));
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(canvasElement.textContent).not.toContain("Selected:"));
+    await waitFor(() => expect(canvasElement.textContent).not.toContain("Result Protected"));
     await userEvent.keyboard("+-0{ArrowLeft}{ArrowRight}");
     await userEvent.click(canvas.getByRole("button", { name: "Export SVG" }));
     await expect(args.onExport).toHaveBeenCalledWith(expect.stringMatching(/^<svg/));

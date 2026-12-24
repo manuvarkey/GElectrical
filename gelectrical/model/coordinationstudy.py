@@ -100,7 +100,7 @@ def study(context, ekeys, sim_settings, rules_settings):
             checks += _protection_checks(context, ekey, chosen, verdicts.get(ekey, []))
     checks.sort(key=lambda check: GROUPS.index(check['group']))
     for check in checks:
-        check['levels'] = _level_ranges(check)
+        check['levels'] = _level_ranges(network, check)
     return {'ranges': [_fault_range(context, ekey) for ekey in chosen
                        if network.base_elements[ekey].code in constants.PROTECTION_ELEMENT_CODES],
             'checks': checks}
@@ -177,25 +177,30 @@ def _shown_rule(result):
     return {'id': result.rule.id, 'caption': result.rule.caption, 'status': result.status, 'reason': result.reason}
 
 
-def _level_ranges(check):
+def _level_ranges(network, check):
     """Where the limits of the let-through graphs matter in a check, as a list
     of ``{'ekey', 'panel', 'vn_kv', 'i_lo', 'i_hi'}``. The limit belongs to the
-    upper device in a selectivity check (pre-arcing I²t, release peak) and to the
-    line in a protection check (k²S², Ipk). Outside this range the curves
-    decide, so the view does not draw it there."""
+    upper device in a selectivity check (pre-arcing I²t, release peak), and is
+    drawn only where it decides.
+
+    In a protection check it belongs to the line, and holds for the whole range.
+    The damage curve of a line ends at 0.01 s; for faster clearing k²S² takes its
+    place (IEC 60364-4-43 434.5.2), with or without let-through data. The peak
+    withstand Ipk of bus trunking is checked at the largest fault."""
     limited = check['device'] if check['group'] == GROUP_SELECTIVITY else check['element']
     out = []
-    for panel, method in ((PANEL_ENERGY, METHOD_ENERGY), (PANEL_PEAK, METHOD_PEAK)):
-        if panel not in check['panels']:
-            continue
+    if check['group'] != GROUP_SELECTIVITY:
+        code = network.base_elements[limited].code
+        panels = ([PANEL_ENERGY] if code in constants.LINE_ELEMENT_CODES else []) + \
+            ([PANEL_PEAK] if code == 'element_line_bus' else [])
+        return [{'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': strip['intervals'][0]['i_lo'],
+                 'i_hi': strip['i_max_a']} for panel in panels for strip in check['strips'] if strip['intervals']]
+    for panel in (PANEL_ENERGY, PANEL_PEAK):
         for strip in check['strips']:
-            used = [part for part in strip['intervals'] if part['method'].startswith(method)]
-            # The peak withstand of bus trunking is checked at the largest
-            # fault, and has no interval of its own
-            low = used[0]['i_lo'] if used else strip['intervals'][0]['i_lo'] if strip['intervals'] else None
-            if low is not None:
-                out.append({'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': low,
-                            'i_hi': used[-1]['i_hi'] if used else strip['i_max_a']})
+            used = [part for part in strip['intervals'] if part['panel'] == panel]
+            if used:
+                out.append({'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': used[0]['i_lo'],
+                            'i_hi': used[-1]['i_hi']})
     return out
 
 
@@ -217,9 +222,17 @@ def _time(value):
     return None if value is None or value >= NO_TRIP_TIME else value
 
 
+def _panel_of(method):
+    """The graph that shows why a status holds"""
+    if method.startswith(METHOD_ENERGY):
+        return PANEL_ENERGY
+    return PANEL_PEAK if method.startswith(METHOD_PEAK) else PANEL_TIME
+
+
 def _strip(fault, share, vn_kv, i_max, intervals, readout, is_a=None, ik_min=None):
     return {'fault': fault, 'share': share, 'vn_kv': vn_kv, 'i_max_a': i_max, 'is_a': is_a, 'ik_min_a': ik_min,
-            'intervals': [{'i_lo': part.i_lo, 'i_hi': part.i_hi, 'status': part.status, 'method': part.method}
+            'intervals': [{'i_lo': part.i_lo, 'i_hi': part.i_hi, 'status': part.status, 'method': part.method,
+                           'panel': _panel_of(part.method)}
                           for part in intervals],
             'readout': readout}
 
@@ -359,7 +372,9 @@ def _protection_strips(context, ekey, device_key):
     if sc is not None and values.get('i2t_phase') is not None:
         energy = (values['curve_i_max'], sc, values['k2s2_phase'])
         panels.append(PANEL_ENERGY)
-    if values.get('ip_cut') is not None:
+    # The peak withstand of bus trunking is checked with the cut-off peak of the
+    # device, or with the peak of the fault if there is no data (rule L-08)
+    if element.code == 'element_line_bus':
         panels.append(PANEL_PEAK)
     # Step 3: one strip, or one for each type of fault behind a transformer
     if share == 1:

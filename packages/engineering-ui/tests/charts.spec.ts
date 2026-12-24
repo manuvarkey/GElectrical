@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-import { describe, expect, it } from "vitest";
-import { nextTick } from "vue";
+import { describe, expect, it, vi } from "vitest";
+import { nextTick, shallowRef } from "vue";
 import { mount } from "@vue/test-utils";
 import EuiCurveEditor from "../src/charts/EuiCurveEditor.vue";
 import {
@@ -18,6 +18,7 @@ import { MINOR_GRID_ID, buildLogLogOption, logLogReadout, minorGridValues } from
 import { escapeHtml, rangeAt, valueAt } from "../src/charts/pick";
 import { FALLBACK_CHART_THEME, exportChartTheme, readChartTheme, withAlpha } from "../src/charts/theme";
 import type { EuiPoint } from "../src/charts/types";
+import { useBoxZoom } from "../src/charts/useBoxZoom";
 import { zoomToBox } from "../src/charts/zoom";
 import type { ECharts } from "../src/charts/echarts";
 import { legendPositionAt } from "../src/charts/useLegendDrag";
@@ -122,15 +123,16 @@ describe("curve editing", () => {
 describe("log-log option", () => {
   const data = coordination["sample-s1/line"]!;
 
-  it("uses fixed log10 value axes, one series per band, curve and marker", () => {
+  it("uses fixed log10 value axes, a series for each band, curve and marker", () => {
     const option = buildLogLogOption(data, theme) as Record<string, any>;
     expect(option.xAxis).toMatchObject({ type: "value", min: 0, max: 5, minInterval: 1, maxInterval: 1 });
     expect(option.yAxis).toMatchObject({ type: "value", min: -2, minInterval: 1, maxInterval: 1 });
     expect(option.yAxis.max).toBeCloseTo(Math.log10(3600));
     const series = option.series as { id: string; type: string }[];
     expect(series[0]!.id).toBe(MINOR_GRID_ID);
-    expect(series.filter((s) => s.type === "custom")).toHaveLength(data.bands.length);
-    expect(series).toHaveLength(1 + data.bands.length + data.series.length + data.markers.length);
+    const ids = series.map((s) => s.id);
+    for (const item of [...data.bands, ...data.series, ...data.markers])
+      expect(ids.filter((id) => id === item.id)).toHaveLength(1);
     expect(option.legend.data).toEqual([...data.bands, ...data.series, ...data.markers].map((i) => i.label));
     expect(option.xAxis.axisLabel.formatter(3)).toBe("1 k");
     expect(option.xAxis.axisLabel.formatter(-2)).toBe("0.01");
@@ -142,16 +144,30 @@ describe("log-log option", () => {
     expect(curve.data[0][1]).toBeCloseTo(Math.log10(y));
   });
 
-  it("marks starting curves dotted and markers with role colours", () => {
+  it("gives starting curves a long dash, reference lines a neutral colour and markers their role colours", () => {
     const option = buildLogLogOption(data, theme, { zoom: false, minorGrid: false }) as Record<string, any>;
     const series = option.series as any[];
     const starting = data.series.find((s) => s.role === "starting")!;
-    expect(series.find((s) => s.id === starting.id).lineStyle.type).toBe("dotted");
+    expect(series.find((s) => s.id === starting.id).lineStyle.type).toEqual([14, 3]);
+    const reference = { ...data, series: [{ ...starting, role: "reference" as const }] };
+    const plain = (buildLogLogOption(reference, theme) as Record<string, any>).series as any[];
+    expect(plain.find((s) => s.id === starting.id).lineStyle).toMatchObject({ color: theme.textMuted, type: "solid" });
     const limit = data.markers.find((m) => m.role === "limit")!;
     const marker = series.find((s) => s.id === limit.id);
     expect(marker.markLine.lineStyle.color).toBe(theme.roles.limit);
     expect(marker.markLine.data).toEqual([{ yAxis: Math.log10(limit.value) }]);
     expect(option.dataZoom).toBeUndefined();
+  });
+
+  it("leaves hidden items out of the plot and the read-out, but not out of the legend", () => {
+    const curve = data.series[0]!;
+    const option = buildLogLogOption(data, theme, { hidden: [curve.id] }) as Record<string, any>;
+    expect((option.series as any[]).find((s) => s.id === curve.id).data).toEqual([]);
+    expect(option.legend.data).toContain(curve.label);
+    expect(option.legend.selected[curve.label]).toBe(false);
+    const lx = Math.log10(curve.points[1]![0]);
+    expect(logLogReadout(data, theme, lx)).toContain(escapeHtml(curve.label));
+    expect(logLogReadout(data, theme, lx, [curve.id])).not.toContain(`>${escapeHtml(curve.label)}<`);
   });
 
   it("exports SVG with hatched polygon bands (server-side rendering)", () => {
@@ -298,6 +314,7 @@ describe("chart layout and point picker", () => {
     expect(html).toContain("15 kW");
     expect(html).toContain(escapeHtml("Pa <b>"));
     expect(html).not.toContain("<b>");
+    expect(seriesReadout(series, theme, { ...axes, hidden: ["a"] }, 5)).not.toContain("15 kW");
   });
 
   it("reads out curve times and band ranges at a current", () => {
@@ -420,5 +437,34 @@ describe("box zoom", () => {
     const { chart, actions } = fakeChart();
     zoomToBox(chart, [150, 60], [151, 200], ["x"]);
     expect(actions).toEqual([{ type: "dataZoom", dataZoomIndex: 0, start: 24.625, end: 25.625 }]);
+  });
+});
+
+describe("box zoom", () => {
+  it("keeps the press from the chart as a pointer and as a mouse event", () => {
+    const chart = {
+      getDom: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
+      getOption: () => ({ grid: [{ left: 10, right: 10, top: 10, bottom: 10 }] }),
+      getWidth: () => 200,
+      getHeight: () => 200,
+    } as unknown as ECharts;
+    let zoom!: ReturnType<typeof useBoxZoom>;
+    const wrapper = mount({ setup: () => ((zoom = useBoxZoom(shallowRef(chart))), () => null) });
+    const press = (type: string, x: number) => {
+      const event = new MouseEvent(type, { clientX: x, clientY: 50, button: 0, cancelable: true });
+      const stop = vi.spyOn(event, "stopPropagation");
+      return { event, stop };
+    };
+    const plain = press("pointerdown", 50);
+    zoom.onPointerDown(plain.event as PointerEvent);
+    expect(plain.stop).not.toHaveBeenCalled(); // a plain drag pans
+    zoom.toggle(true);
+    const boxed = press("pointerdown", 50);
+    zoom.onPointerDown(boxed.event as PointerEvent);
+    expect(boxed.stop).toHaveBeenCalled();
+    const outside = press("pointerdown", 2);
+    zoom.onPointerDown(outside.event as PointerEvent);
+    expect(outside.stop).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });

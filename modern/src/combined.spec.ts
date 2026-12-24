@@ -99,8 +99,8 @@ const partial = check({
       is_a: 4000,
       ik_min_a: 300,
       intervals: [
-        { i_lo: 100, i_hi: 4000, status: "selective", method: "Curves" },
-        { i_lo: 4000, i_hi: 6000, status: "not_proven", method: "No maker data" },
+        { i_lo: 100, i_hi: 4000, status: "selective", method: "Curves", panel: "time" },
+        { i_lo: 4000, i_hi: 6000, status: "not_proven", method: "No maker data", panel: "time" },
       ],
       readout: {
         current_a: [100, 1000, 6000],
@@ -118,7 +118,9 @@ const cable = check({
   status: "failed",
   result: "",
   panels: ["time", "energy"],
-  strips: [strip({ intervals: [{ i_lo: 200, i_hi: 6000, status: "not_protected", method: "Energy" }] })],
+  strips: [
+    strip({ intervals: [{ i_lo: 200, i_hi: 6000, status: "not_protected", method: "Energy", panel: "energy" }] }),
+  ],
   levels: [{ uid: "w", panel: "energy", vn_kv: 0.4, i_lo: 1000, i_hi: 6000 }],
 });
 const study: Study = {
@@ -149,54 +151,83 @@ describe("combined coordination view", () => {
     // 20 kA at 11 kV is 550 kA at 0.4 kV
     expect(time!.bands[0]!.fadeFrom).toBeCloseTo(550000);
     expect(time!.bands[2]!.fadeFrom).toBe(6000);
-    expect(time!.markers.map((marker) => [marker.axis, marker.value])).toEqual([
-      ["y", 5],
-      ["x", 6000],
-    ]);
+    expect(time!.markers.map((marker) => [marker.axis, marker.value, marker.badge])).toEqual([["y", 5, "5 s"]]);
+    expect(combinedData(view, study).markers!.map((marker) => marker.value)).toEqual([6000]);
   });
 
-  it("draws a limit only over the currents at which a check uses it", () => {
+  it("draws the limits of the checks over their currents, and those of no check not at all", () => {
     const energy = combinedData(view, study).panels[1]!;
     expect(energy.levels!.map(({ value, from, to }) => ({ value, from, to }))).toEqual([
       { value: 1.27e5, from: 1000, to: 6000 },
     ]);
     expect(energy.y.range).toEqual([1e4, 1e6]);
+    expect(energy.series.map((curve) => curve.role ?? "curve")).toEqual(["curve", "reference"]);
     const unused = combinedData(view, null, { panels: { energy: true } }).panels[1]!;
     expect(unused.levels).toEqual([]);
   });
 
-  it("names the strips with the verdict, the fault and the reason", () => {
+  it("has a short name for each bar, with the rest in its read-out", () => {
     const { rows } = combinedData(view, study);
-    expect(rows.map((row) => row.label)).toEqual([
-      "Selectivity",
-      "F1 → Q1, line to ground fault: Partial selectivity to 4 kA, faults to 6 kA, overload to 300 A",
-      "Protection",
-      "Q1 → W1: Not protected, faults to 6 kA",
-      "Fault currents at each device (smallest to largest)",
-      "F1: smallest not known to 20 kA",
-      "Q1: 300 A to 6 kA",
+    expect(rows.map((row) => [row.label, row.title, !!row.first])).toEqual([
+      ["F1 → Q1", "F1 → Q1, line to ground fault", true],
+      ["Q1 → W1", "Q1 → W1", true],
     ]);
-    expect(rows[1]!.intervals!.map((part) => [part.tone, part.label])).toEqual([
-      ["ok", "Selective"],
-      ["unknown", "Not proven: No maker data"],
+    expect(rows[0]!.detail).toEqual([
+      { label: "Result", value: "Partial selectivity" },
+      { label: "Is", value: "4 kA" },
+      { label: "Faults at Q1", value: "300 A – 6 kA" },
+      { label: "Faults at F1 (11 kV)", value: "to 20 kA" },
     ]);
-    expect(rows[1]!.marks).toEqual([4000]);
-    expect(combinedData(view, study, { open: new Set(["protection"]) }).rows[0]!.label).toBe("Protection");
+    // The axis is the common one, so the bar starts where the axis does: nothing below it
+    expect(rows[0]!.intervals.map((part) => [part.tone, part.label ?? "", part.detail])).toEqual([
+      ["ok", "", "Selective"],
+      ["unknown", "", "Not proven (No maker data)"],
+      ["none", "> Ik max", "Above the largest fault"],
+    ]);
+    expect(rows[1]!.intervals[0]).toMatchObject({ tone: "none", from: 100, to: 200 });
+    expect(rows[0]!.marks).toEqual([4000]);
+    expect(combinedData(view, study, { open: new Set(["protection"]) }).rows.map((row) => row.label)).toEqual([
+      "Q1 → W1",
+    ]);
+  });
+
+  it("tells the two bars of a check behind a transformer apart", () => {
+    const parts = partial.strips[0]!.intervals;
+    const both = { ...partial, strips: [strip({ fault: "3ph", intervals: parts }), partial.strips[0]!] };
+    const { rows } = combinedData(view, { ...study, checks: [both] });
+    expect(rows.map((row) => row.label)).toEqual(["F1 → Q1", "L-G"]);
   });
 
   it("moves the currents of the checks to the voltage of the curves", () => {
     const high = combinedData({ ...view, base_kv: 11 }, study);
-    expect(high.rows[1]!.intervals![0]!.to).toBeCloseTo((4000 * 0.4) / 11);
+    const selective = high.rows[0]!.intervals.find((part) => part.tone === "ok")!;
+    expect(selective.to).toBeCloseTo((4000 * 0.4) / 11);
     expect(high.x.label).toBe("Current at 11 kV");
     // From the start of the first curve (100 A) to the largest fault (20 kA at 11 kV)
     expect(combinedData(view, study).x.range).toEqual([100, 1e6]);
-    // The names keep the values at the element
-    expect(high.rows[1]!.label).toContain("to 4 kA");
+    // The read-out keeps the values at the element
+    expect(high.rows[0]!.detail![1]!.value).toBe("4 kA");
   });
 
-  it("shades the faults of the selected check and reads its values", () => {
-    expect(combinedData(view, study).shade).toBeNull();
-    expect(combinedData(view, study, { selected: checkId(partial) }).shade).toEqual({ from: 300, to: 6000 });
+  it("marks and tints the range of the selected check, and reads its values", () => {
+    const none = combinedData(view, study);
+    expect(none.panels.flatMap((panel) => panel.regions)).toEqual([]);
+    expect(none.markers!.map((marker) => marker.id)).not.toContain("check.max");
+    const chosen = combinedData(view, study, { selected: checkId(partial) });
+    expect(chosen.panels[0]!.regions).toEqual([
+      { from: 100, to: 4000, tone: "ok" },
+      { from: 4000, to: 6000, tone: "unknown" },
+    ]);
+    expect(chosen.markers!.flatMap((marker) => marker.badge ?? [])).toEqual([
+      "Ik max = 6 kA",
+      "Is = 4 kA",
+      "Ik min = 300 A",
+    ]);
+    // Energy decides below the cable: the tint is on that graph, and the damaged sides are filled
+    const line = combinedData(view, study, { selected: checkId(cable) });
+    expect(line.panels.map((panel) => panel.regions!.length)).toEqual([0, 1]);
+    expect(line.panels[0]!.series.find((curve) => curve.role === "damage")!.fill).toBe("above");
+    expect(line.panels[1]!.levels![0]!.fill).toBe(true);
     expect(checkReadout(partial, view, study, 990)).toEqual(
       [
         { label: "At Q1, line to ground fault", value: "990 A" },
@@ -207,7 +238,7 @@ describe("combined coordination view", () => {
     );
     expect(checkReadout(partial, view, study, 100).at(1)).toEqual({
       label: "F1 can trip after",
-      value: "does not trip",
+      value: "no trip",
     });
     expect(checkReadout(partial, view, study, 50000)).toEqual([]);
     expect(checkReadout(undefined, view, study, 990)).toEqual([]);
@@ -238,5 +269,14 @@ describe("combined coordination view", () => {
     expect(titles).toContain("I²t Q1");
     expect(titles).not.toContain("Is Q1");
     expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it("keeps an element in the legend when its curves are switched off", () => {
+    const off = new Set(["q|pcurve_l|device", "q||let-through", "q|null|let-through"]);
+    const data = combinedData(view, study, { hidden: off });
+    expect(data.groups.map((group) => group.id)).toContain("q");
+    expect(data.panels[0]!.bands.map((band) => band.group)).not.toContain("q");
+    expect(data.hiddenGroups).toEqual(["q"]);
+    expect(combinedData(view, study).hiddenGroups).toEqual([]);
   });
 });
