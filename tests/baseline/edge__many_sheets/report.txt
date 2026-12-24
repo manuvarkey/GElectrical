@@ -21,31 +21,37 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Sheet 1
-Sheet 2
-Sheet 3
-Sheet 4
-Sheet 5
-Sheet 6
+Sheet 1 (1/6)
+Sheet 2 (2/6)
+Sheet 3 (3/6)
+Sheet 4 (4/6)
+Sheet 5 (5/6)
+Sheet 6 (6/6)
+Earthing - Sheet 1 (1/6)
+Earthing - Sheet 2 (2/6)
+Earthing - Sheet 3 (3/6)
+Earthing - Sheet 4 (4/6)
+Earthing - Sheet 5 (5/6)
+Earthing - Sheet 6 (6/6)
 Results on drawings
-Voltage drop ΔV - Sheet 1
-Voltage drop ΔV - Sheet 2
-Voltage drop ΔV - Sheet 3
-Voltage drop ΔV - Sheet 4
-Voltage drop ΔV - Sheet 5
-Voltage drop ΔV - Sheet 6
-Loading - Sheet 1
-Loading - Sheet 2
-Loading - Sheet 3
-Loading - Sheet 4
-Loading - Sheet 5
-Loading - Sheet 6
-Short circuit level: Three phase, maximum - Sheet 1
-Short circuit level: Three phase, maximum - Sheet 2
-Short circuit level: Three phase, maximum - Sheet 3
-Short circuit level: Three phase, maximum - Sheet 4
-Short circuit level: Three phase, maximum - Sheet 5
-Short circuit level: Three phase, maximum - Sheet 6
+Voltage drop ΔV - Sheet 1 (1/6)
+Voltage drop ΔV - Sheet 2 (2/6)
+Voltage drop ΔV - Sheet 3 (3/6)
+Voltage drop ΔV - Sheet 4 (4/6)
+Voltage drop ΔV - Sheet 5 (5/6)
+Voltage drop ΔV - Sheet 6 (6/6)
+Loading - Sheet 1 (1/6)
+Loading - Sheet 2 (2/6)
+Loading - Sheet 3 (3/6)
+Loading - Sheet 4 (4/6)
+Loading - Sheet 5 (5/6)
+Loading - Sheet 6 (6/6)
+Short circuit level: Three phase, maximum - Sheet 1 (1/6)
+Short circuit level: Three phase, maximum - Sheet 2 (2/6)
+Short circuit level: Three phase, maximum - Sheet 3 (3/6)
+Short circuit level: Three phase, maximum - Sheet 4 (4/6)
+Short circuit level: Three phase, maximum - Sheet 5 (5/6)
+Short circuit level: Three phase, maximum - Sheet 6 (6/6)
 Elements
 B1 - Bus Bar
 B2 - Bus Bar
@@ -454,73 +460,139 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Sheet 1
+Sheet 1 (1/6)
 [img]
-Sheet 2
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sheet 2 (2/6)
 [img]
-Sheet 3
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sheet 3 (3/6)
 [img]
-Sheet 4
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sheet 4 (4/6)
 [img]
-Sheet 5
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sheet 5 (5/6)
 [img]
-Sheet 6
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Sheet 6 (6/6)
 [img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 1 (1/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 2 (2/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 3 (3/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 4 (4/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 5 (5/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Earthing - Sheet 6 (6/6)
+[img]
+[img]TN-S
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Sheet 1
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Sheet 1 (1/6)
 [img]
-Voltage drop ΔV - Sheet 2
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sheet 2 (2/6)
 [img]
-Voltage drop ΔV - Sheet 3
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sheet 3 (3/6)
 [img]
-Voltage drop ΔV - Sheet 4
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sheet 4 (4/6)
 [img]
-Voltage drop ΔV - Sheet 5
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sheet 5 (5/6)
 [img]
-Voltage drop ΔV - Sheet 6
-[img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Voltage drop ΔV - Sheet 6 (6/6)
 [img]
-Loading - Sheet 1
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 1 (1/6)
 [img]
-Loading - Sheet 2
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 2 (2/6)
 [img]
-Loading - Sheet 3
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 3 (3/6)
 [img]
-Loading - Sheet 4
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 4 (4/6)
 [img]
-Loading - Sheet 5
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 5 (5/6)
 [img]
-Loading - Sheet 6
-[img]Within the limit Limit: Rated current
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 6 (6/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 1
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 1 (1/6)
+[img]
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 2 (2/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 2
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 3 (3/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 3
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 4 (4/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 4
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 5 (5/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 5
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 6 (6/6)
 [img]
-Short circuit level: Three phase, maximum - Sheet 6
 [img]4.83 to 6.64 kA [img]6.64 to 8.46 kA [img]8.46 to 10.28 kA [img]10.28 to 12.10 kA [img]12.10 to 13.91 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 B1 - Bus Bar
 | Sl.No.

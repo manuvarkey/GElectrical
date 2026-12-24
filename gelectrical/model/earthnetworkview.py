@@ -18,8 +18,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-"""What is connected to the earth networks of a project (ADR 0047 section 7), for
-the earthing overlay of the drawing and the report (ADR 0071 D7).
+"""Earthing regions (ADR 0037) and what is connected to the earth networks of a
+project (ADR 0047 section 7), for the earthing overlay of the drawing and the report (ADR 0071 D7, ADR 0072).
 
 Everything here comes from the inputs; no analysis is needed. ``network`` is a
 :class:`.networkmodel.NetworkModel` with its nodes and graph, ``earthing`` the
@@ -105,6 +105,26 @@ def connections(network, earthing, listed):
     return found
 
 
+def element_regions(network, earthing):
+    """``(regions, {element key: index of its region or None})``. A region is an
+    earthing zone split at its busbar overrides: ``(zone index, key of the
+    element that sets the system)``. All its elements have the same system. An
+    element without a supply has no region."""
+    regions, found = [], {}
+    for ekey, element in sorted(network.base_elements.items()):
+        node = earthing.element_node(ekey)
+        if node is None or (element.code in constants.NON_ELEMENT_CODES and element.code != 'element_wire'):
+            continue
+        region = (earthing.node_zone.get(node), earthing.element_origin(ekey))
+        if None in region:
+            found[ekey] = None
+            continue
+        if region not in regions:
+            regions.append(region)
+        found[ekey] = regions.index(region)
+    return regions, found
+
+
 def _line_open_ends(network, ekey, element):
     """``[(end, [x, y]), ...]`` of the return conductor ends of a line that
     are not connected (ADR 0046), on the line's own sheet. The source end is
@@ -116,10 +136,9 @@ def _line_open_ends(network, ekey, element):
     gnodes = network.element_nodes(ekey)
     if len(gnodes) != 2:
         return []
-    try:
-        upstream = network.topology.nodes_above(ekey) & set(gnodes)
-    except Exception:   # no path to a source: the source end is not known
-        return []
+    # Without a path to a source there is no node above, and with a path from
+    # both ends there are two: the source end is not known
+    upstream = network.topology.nodes_above(ekey) & set(gnodes)
     if len(upstream) != 1:
         return []
     source_index = gnodes.index(min(upstream))

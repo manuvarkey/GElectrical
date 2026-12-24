@@ -49,15 +49,15 @@ class _Graph:
     codes: tuple
     highest: str
     shown: tuple
-    limit: object = None   # number, or code of the *Rules Check* setting
+    limit: str = ''   # result of the overlay that has the limit
 
 
 GRAPHS = (
     _Graph('Highest voltage drop', (), 'delv_perc', ('delv_perc_a,delv_perc_b,delv_perc_c', 'delv_perc'),
-           'max_voltage_drop'),
-    _Graph('Highest loading of a transformer', constants.TRAFO_ELEMENT_CODES, 'loading_percent', ('loading_percent',), 100),
-    _Graph('Highest loading of a line', constants.LINE_ELEMENT_CODES, 'loading_percent', ('loading_percent',), 100),
-    _Graph('Highest loss of a line', constants.LINE_ELEMENT_CODES, 'pl_perc', ('pl_perc',), 'line_max_loss'),
+           'voltage_drop'),
+    _Graph('Highest loading of a transformer', constants.TRAFO_ELEMENT_CODES, 'loading_percent', ('loading_percent',), 'loading'),
+    _Graph('Highest loading of a line', constants.LINE_ELEMENT_CODES, 'loading_percent', ('loading_percent',), 'loading'),
+    _Graph('Highest loss of a line', constants.LINE_ELEMENT_CODES, 'pl_perc', ('pl_perc',), 'line_loss'),
     _Graph('Power of the most loaded transformer', constants.TRAFO_ELEMENT_CODES, 'loading_percent',
            ('p_a_hv_mw,p_b_hv_mw,p_c_hv_mw', 'p_hv_mw', 'p_hv_mw,q_hv_mvar')),
     _Graph('Power of the most loaded line', constants.LINE_ELEMENT_CODES, 'loading_percent',
@@ -95,9 +95,9 @@ def _entry(context, graph):
         return None
     # Step 3: the value and the limit in words
     text = ''
-    if graph.limit is not None:
+    if graph.limit:
         unit = fields[graph.highest]['unit']
-        limit = context.rules_settings[graph.limit]['value'] if isinstance(graph.limit, str) else graph.limit
+        limit = context.limit(graph.limit)
         text = '%s (limit %s)' % tuple(' '.join(format_cell(Cell(number, unit))) for number in (value, limit))
     return '%s: %s' % (graph.title, name), text, field_graph(field, context.graph_font, GRAPH_SIZE, titled=False)
 

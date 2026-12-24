@@ -25,7 +25,7 @@ WITH_WEASYPRINT = os.environ.get('GELECTRICAL_SIDECAR_WEASYPRINT', '1') != '0'
 # libraries read by modern/backend/mcp/skills.py (M13)
 DATA_DIRS = ['gelectrical/database', 'gelectrical/templates', 'gelectrical/icons', 'gelectrical/fonts',
              'modern/backend/data/skills']
-DATA_SUFFIXES = ('.csv', '.json', '.html', '.css', '.svg', '.md', '.ttf', '.txt')
+DATA_SUFFIXES = ('.csv', '.json', '.html', '.css', '.js', '.svg', '.md', '.ttf', '.txt')
 
 
 def engine_data():

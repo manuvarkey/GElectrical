@@ -159,6 +159,10 @@ class ReportContext:
         return resultoverlay.overlays(self.analysis.network, self.node_results, self.rules_settings,
                                       self.rule_results, only=(overlay_id,))[0]
 
+    def limit(self, overlay_id):
+        """Limit of a result that has one limit for all, as in the overlay"""
+        return resultoverlay.fixed_limit(overlay_id, self.rules_settings)
+
     def place(self, overlay, key):
         """Name of the node or element of a value of an overlay"""
         return 'Node %s' % key if overlay.over == resultoverlay.NODE else reference(self.elements[key])

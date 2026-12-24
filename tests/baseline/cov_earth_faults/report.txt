@@ -21,11 +21,12 @@ Limits and rule groups
 Earthing and disconnection times
 Standards
 Drawings
-Sheet 1
+Sheet 1 (1/1)
+Earthing - Sheet 1 (1/1)
 Results on drawings
-Voltage drop ΔV - Sheet 1
-Loading - Sheet 1
-Short circuit level: Three phase, maximum - Sheet 1
+Voltage drop ΔV - Sheet 1 (1/1)
+Loading - Sheet 1 (1/1)
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
 Elements
 B1 - Bus Bar
 B2 - Bus Bar
@@ -721,18 +722,33 @@ Standards
 | IS 732:2019
 | L-01
 Drawings
-Sheet 1
+Sheet 1 (1/1)
+Reduced to 90 %: parts of the drawing are outside the frame of the sheet
 [img]
+Earthing - Sheet 1 (1/1)
+Reduced to 89 %: parts of the drawing are outside the frame of the sheet. Legend on the next page
+[img]
+[img]TN-S [img]TN-C [img]TN-C-S [img]TT [img]IT
+RB: system (neutral) earth. RE: substation earth. RA: earth of an LV installation. PE: LV return earth. The name is that of the earth network.
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Results on drawings
-Voltage drop ΔV - Sheet 1
-[img]Over the limit [img]Within the limit Limit: Maximum voltage drop at loads (project setting)
+Voltage drop ΔV - Sheet 1 (1/1)
+Reduced to 90 %: parts of the drawing are outside the frame of the sheet. Legend on the next page
 [img]
-Loading - Sheet 1
-[img]Within the limit Limit: Rated current
+[img]Over the limit [img]Within the limit
+Limit: Maximum voltage drop at loads (project setting)
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Loading - Sheet 1 (1/1)
+Reduced to 90 %: parts of the drawing are outside the frame of the sheet. Legend on the next page
 [img]
-Short circuit level: Three phase, maximum - Sheet 1
+[img]Within the limit
+Limit: Rated current
+Drawing PROJECT/ELEC/SLD/1, Rev. A
+Short circuit level: Three phase, maximum - Sheet 1 (1/1)
+Reduced to 90 %: parts of the drawing are outside the frame of the sheet. Legend on the next page
+[img]
 [img]0.11 to 5.39 kA [img]5.39 to 10.67 kA [img]10.67 to 15.94 kA [img]15.94 to 21.22 kA [img]21.22 to 26.50 kA
-[img]
+Drawing PROJECT/ELEC/SLD/1, Rev. A
 Elements
 B1 - Bus Bar
 | Sl.No.

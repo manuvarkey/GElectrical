@@ -91,22 +91,24 @@ body {
   page: landscape;
 }
 
-/* Drawings that are too small on the paper of the report */
-@page a3-portrait {
-  size: A3 portrait;
+/* Drawings at full size, each on a page of the size of its sheet, or fitted to
+   the report paper (ADR 0073). The margins are the frame of the sheet: the
+   heading sits in its top strip, the footer in its bottom strip. */
+{%- for frame in frames %}
+
+@page {{frame.page}} {
+  size: {{'%.2f'|format(frame.width)}}mm {{'%.2f'|format(frame.height)}}mm;
+  margin: {{'%.2f'|format(frame.top)}}mm {{'%.2f'|format(frame.right)}}mm {{'%.2f'|format(frame.bottom)}}mm {{'%.2f'|format(frame.left)}}mm;
+  @top-left { content: element(sheetheading); font-style: normal; width: 75%; padding-bottom: 1mm; border-bottom: none }
+  @top-right { width: 25%; padding-bottom: 1mm; border-bottom: none }
+  @bottom-left { padding-top: 1mm; border-top: none }
+  @bottom-right { padding-top: 1mm; border-top: none }
 }
 
-@page a3-landscape {
-  size: A3 landscape;
+.{{frame.page}} {
+  page: {{frame.page}};
 }
-
-.a3-portrait {
-  page: a3-portrait;
-}
-
-.a3-landscape {
-  page: a3-landscape;
-}
+{%- endfor %}
 
 /* ARTICLES */
 
@@ -350,7 +352,7 @@ img {
   break-inside: avoid;
 }
 
-/* A drawing on a page of its own (ADR 0071 D5) */
+/* A drawing on a page of its own (ADR 0071 D5, ADR 0073) */
 section.sheet {
   break-inside: avoid;
 }
@@ -359,33 +361,106 @@ section.sheet + section.sheet {
   break-before: page;
 }
 
-section.sheet h3 {
-  margin: 0 0 0.15cm;
-  padding-top: 0.3cm;
-}
-
-.sheet-legend {
-  margin: 0 0 0.15cm;
-  font-size: 0.85em;
+/* The heading goes to the top strip of the frame */
+.sheet-heading {
+  position: running(sheetheading);
+  color: #1f4e79;
   text-align: left;
 }
 
-.sheet-legend span {
-  display: inline-block;
-  margin-right: 0.4cm;
+.sheet-heading h3 {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-size: 1em;
 }
 
-.sheet-legend img {
-  width: 0.35cm;
-  height: 0.35cm;
-  margin-right: 0.1cm;
-  vertical-align: middle;
+.sheet-notice {
+  margin-left: 0.3cm;
+  color: #a93226;
+  font-size: 0.9em;
+}
+
+.sheet-body {
+  position: relative;
 }
 
 .sheet-drawing {
   display: block;
-  margin: 0 auto;
+  margin: 0;
 }
+
+/* The drawing area of the sheet, marked at its corners only */
+.sheet-corners {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.sheet-corners span {
+  position: absolute;
+  width: 19mm;
+  height: 19mm;
+  border: 0 solid #7f8c99;
+}
+
+.sheet-corners .top-left { left: 0; top: 0; border-left-width: 0.75pt; border-top-width: 0.75pt }
+.sheet-corners .top-right { right: 0; top: 0; border-right-width: 0.75pt; border-top-width: 0.75pt }
+.sheet-corners .bottom-left { left: 0; bottom: 0; border-left-width: 0.75pt; border-bottom-width: 0.75pt }
+.sheet-corners .bottom-right { right: 0; bottom: 0; border-right-width: 0.75pt; border-bottom-width: 0.75pt }
+
+/* Legend, note and drawing number, where the title block was. No border: the
+   box is always in a free place of the drawing. */
+.sheet-box {
+  position: absolute;
+  box-sizing: border-box;
+  padding: {{box.padding}}mm;
+  font-size: {{box.font_size}}pt;
+  line-height: {{box.line_height}};
+  text-align: left;
+  overflow: hidden;
+}
+
+.sheet-box p {
+  margin: 0;
+}
+
+.sheet-legend span {
+  display: inline-block;
+  margin-right: 0.3cm;
+}
+
+.sheet-legend img {
+  width: 0.3cm;
+  height: 0.3cm;
+  margin-right: 0.1cm;
+  vertical-align: middle;
+}
+
+.sheet-ident {
+  color: #4f6070;
+}
+
+/* The legend on a page of its own, when the drawing has no free place for it */
+.sheet-legend-page {
+  position: static;
+  break-before: page;
+  width: 180mm;
+}
+
+{%- if not preview %}
+
+/* The title of a section of drawings is in the contents and the bookmarks only */
+article.drawing-pages > h2 {
+  position: absolute;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+{%- endif %}
 
 /* Graphs side by side */
 .graph-grid {
@@ -537,6 +612,27 @@ h4 {
   img {
     max-width: 100%;
     height: auto;
+  }
+  article.drawing-pages {
+    width: min(440mm, calc(100% - 32px));
+  }
+  .sheet-heading h3 {
+    font-size: 1.17em;
+  }
+  .sheet-body,
+  .sheet-box {
+    width: auto !important;
+    height: auto !important;
+  }
+  .sheet-drawing {
+    height: auto !important;
+  }
+  .sheet-box {
+    position: static;
+    margin-top: 4mm;
+  }
+  .sheet-corners {
+    display: none;
   }
   .report-placeholder {
     padding: 12mm 8mm;

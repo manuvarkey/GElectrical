@@ -133,8 +133,3 @@ def export_drawing(project, filename, call_at_exit=None):
     surface.finish()
     if call_at_exit:
         call_at_exit()
-    
-def print_drawing(project, context, page_nr):
-    if page_nr < len(project.drawing_models):
-        drawing_model = project.drawing_models[page_nr]
-        drawing_model.export_drawing(context)

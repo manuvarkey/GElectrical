@@ -152,10 +152,6 @@ def _checks(context):
     return cell
 
 
-def _limit(context, code):
-    return context.rules_settings[code]['value']
-
-
 def _value(element, code):
     field = element.fields.get(code)
     return None if field is None or field['value'] in ('', 'None') else field['value']
@@ -184,9 +180,9 @@ def _line_rows(context):
         rows.append({'ref': reference(element), 'designation': _value(element, 'designation'),
                      'nodes': (' \u2192 ' if start and end else ' - ').join(map(str, nodes)),
                      'parallel': element.fields['parallel']['value'], 'length': element.fields['length_km']['value']*1000,
-                     'loading': judged(result(element, 'loading_percent_max'), 100),
+                     'loading': judged(result(element, 'loading_percent_max'), context.limit('loading')),
                      'drop': context.node_value(end, 'delv_perc_max'),
-                     'loss': judged(result(element, 'pl_perc_max'), _limit(context, 'line_max_loss')),
+                     'loss': judged(result(element, 'pl_perc_max'), context.limit('line_loss')),
                      'ik3_max': context.node_value(start, 'ikss_ka_3ph_max'),
                      'ik1_min': context.node_value(end, 'ikss_ka_1ph_min'), 'checks': checks(key), **_times(element)})
     return rows
@@ -201,7 +197,7 @@ def _transformer_rows(context):
                      'rating': _value(element, 'sn_mva') or _value(element, 'sn_hv_mva'),
                      'voltage': ' / '.join('%g' % kv for kv in voltages if kv is not None),
                      'vector_group': _value(element, 'vector_group'), 'uk': _value(element, 'vk_percent'),
-                     'loading': judged(result(element, 'loading_percent_max'), 100),
+                     'loading': judged(result(element, 'loading_percent_max'), context.limit('loading')),
                      'loss': None if loss is None else float(loss)*1000,
                      'earthing': result(element, 'earthing_system'), 'checks': checks(key)})
     return rows
@@ -217,7 +213,7 @@ def _busbars(context):
 
 
 def _node_rows(context):
-    busbars, limit = _busbars(context), _limit(context, 'max_voltage_drop')
+    busbars, limit = _busbars(context), context.limit('voltage_drop')
     codes = {'vn': 'vn_kv', 'unbalance': 'unbalance_perc', 'ik3_max': 'ikss_ka_3ph_max', 'ik3_min': 'ikss_ka_3ph_min',
              'ip_max': 'ipss_ka_3ph_max', 'ik1_max': 'ikss_ka_1ph_max', 'ik1_min': 'ikss_ka_1ph_min'}
     return [{'node': gnode, 'busbar': busbars.get(gnode), 'drop': judged(context.node_value(gnode, 'delv_perc_max'), limit),
@@ -272,7 +268,7 @@ def _selectivity_rows(context):
 
 
 def _load_rows(context):
-    checks, rows, limit = _checks(context), [], _limit(context, 'max_voltage_drop')
+    checks, rows, limit = _checks(context), [], context.limit('voltage_drop')
     for key, element in _elements(context, constants.LOAD_ELEMENT_CODES):
         gnode = _only(set(context.network.element_nodes(key)))
         profile = context.load_profiles.get(element.fields['load_profile']['value'])

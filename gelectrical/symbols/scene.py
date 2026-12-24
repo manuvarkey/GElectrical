@@ -340,11 +340,12 @@ def symbol_svg(element):
     return '\n'.join(lines) + '\n'
 
 
-def sheet_svg(scene, text=True, background='#ffffff', junction_dots=True, area=None, colors=None, above=''):
+def sheet_svg(scene, text=True, background='#ffffff', junction_dots=True, area=None, colors=None, below='', above=''):
     """Standalone SVG of a sheet scene (frame, elements and, unless
     ``junction_dots`` is false, junction dots; the legacy renderer has none).
     ``area``: ``(x, y, width, height)`` of the part to show, without the frame.
-    ``colors``: ``{tone: colour}``. ``above``: markup drawn over the sheet."""
+    ``colors``: ``{tone: colour}``. ``below`` and ``above``:
+    markup drawn under and over the elements."""
     x, y, w, h = area or (0, 0, scene['width'], scene['height'])
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s" width="%s" height="%s" font-family=%s>' % (
         _num(x), _num(y), _num(w), _num(h), _num(w), _num(h), quoteattr(style.SCHEM_FONT_FACE + ', sans-serif'))]
@@ -352,6 +353,8 @@ def sheet_svg(scene, text=True, background='#ffffff', junction_dots=True, area=N
         out.append('<rect%s width="%s" height="%s" fill="%s"/>'
                    % (' x="%s" y="%s"' % (_num(x), _num(y)) if area else '', *((_num(w), _num(h)) if area else ('100%', '100%')),
                       background))
+    if below:
+        out.append(below)
     for entry in ([] if area else list(scene['frame'])) + list(scene['elements']):
         out.append('<g transform="%s">' % entry['transform'])
         out += layers_svg(entry['layers'], text, colors)

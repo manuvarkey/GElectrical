@@ -215,7 +215,7 @@
             </text>
             <text
               class="sch-network-badge__name"
-              :x="badge.x + badge.tagWidth + badge.pad"
+              :x="badge.x + (badge.tagWidth + badge.width) / 2"
               :y="badge.y + badge.baseline"
               :font-size="badge.fontSize"
             >
@@ -379,7 +379,7 @@ import type {
   FloatingScene,
   ResultQuantity,
 } from "../services/types";
-import { networkPointLabel, networkPointName } from "../earthNetworks";
+import { networkPointName } from "../earthNetworks";
 import { EARTHING_STYLES, earthingDisplay, earthingStyle, type EarthingFocus, type EarthingStyle } from "../earthing";
 import { valueColor, valueSign } from "../resultOverlay";
 import { viewSize } from "../viewState";
@@ -485,40 +485,29 @@ const networkBadges = computed(() => {
   for (const element of props.scene.elements) {
     if (scope && !scope.has(element.id)) continue;
     const marks = (overlay.marks[element.id] ?? []).filter((mark) => !only || mark.network === only.uid);
-    const [x, y, w] = element.bbox;
     for (const [index, mark] of marks.entries()) {
       const network = networkByUid.value.get(mark.network);
       if (!network) continue;
       // The standard designation and the network, so badges read without colour: "RB | RB T1".
-      // Text is the element text size; widths are estimated from it (no text measuring in SVG).
-      const designation = networkPointLabel(mark);
-      const fontSize = overlay.font_size;
-      const pad = fontSize * 0.45;
-      const height = fontSize * 1.5;
-      const charWidth = fontSize * 0.62;
-      const tagWidth = designation.length * charWidth + 2 * pad;
-      const width = tagWidth + network.name.length * charWidth * 0.92 + 2 * pad;
-      const bx = x + Math.max(w, 0) + 3;
-      const by = y + index * (height + 2);
+      // The backend places them (the report prints the same).
+      const [bx, by, width, height] = mark.box;
+      const tagWidth = mark.tag_width;
       const r = height / 4;
       badges.push({
         key: `${element.id}-${index}`,
         point: mark.point,
         network: mark.network,
-        label: `${designation}: ${network.name}`,
-        designation,
+        designation: mark.label,
         name: network.name,
         heading: networkPointName(mark),
         detail: `${network.name}, ${network.r_earth ? `${network.r_earth} Ω` : "ideal earth (0 Ω)"}`,
-        // Beside the element's right edge, one row per connection point
         x: bx,
         y: by,
         width,
         height,
         tagWidth,
-        pad,
-        fontSize,
-        baseline: height / 2 + fontSize * 0.36,
+        fontSize: overlay.font_size,
+        baseline: height / 2 + overlay.font_size * 0.36,
         // Filled left block with rounded outer corners and a square inner edge
         tagPath:
           `M${bx + tagWidth},${by} H${bx + r} A${r},${r} 0 0 0 ${bx},${by + r} ` +
@@ -1092,7 +1081,7 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .sch-network-badge__name {
   fill: currentColor;
-  text-anchor: start;
+  text-anchor: middle;
 }
 .sch-network-open {
   fill: none;

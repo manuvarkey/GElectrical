@@ -225,6 +225,11 @@ def run_once(args, run, cache_dir, out_dir):
         timed(timings, 'export_drawing_s', backend.run_job, 'export.drawing_pdf',
               {'path': drawing, 'with_results': True})
         timings['drawing_pdf_bytes'] = check_file(drawing, b'%PDF')
+        # The graph pages need their script and styles from the packaged data
+        for kind in ('network_html', 'earth_html'):
+            graph = os.path.join(out_dir, kind + '.html')
+            timed(timings, 'export_%s_s' % kind, backend.run_job, 'export.' + kind, {'path': graph})
+            timings[kind + '_bytes'] = check_file(graph, b'<!DOCTYPE html>')
         timed(timings, 'shutdown_s', backend.shutdown)
         timings['total_s'] = round(time.perf_counter() - backend.started, 3)
         timings['warm_up_s'] = warm_up_seconds(backend.stderr)

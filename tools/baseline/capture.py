@@ -568,7 +568,7 @@ def curves_state(session):
 # -- drawings and report ----------------------------------------------------
 
 def render_drawings(session, folder):
-    """Rasterize each sheet like ``ProjectModel.export_drawing`` (PNG)."""
+    """Rasterize each sheet like ``reports.export.export_drawing`` (PNG)."""
     import cairo
     project = session.project
     misc = session.misc
@@ -806,9 +806,10 @@ def capture_project(filename, out_dir, legacy):
                 try:
                     if status.get('completed'):
                         try:
-                            s.project.export_pdf_report(rep_dir, {'powerflow': True,
-                                                                  'sc_sym': True, 'sc_gf': True,
-                                                                  'pf_method': pf_method, '3ph': three_phase})
+                            from gelectrical.reports import export
+                            export.export_pdf_report(s.project, rep_dir, {'powerflow': True,
+                                                                          'sc_sym': True, 'sc_gf': True,
+                                                                          'pf_method': pf_method, '3ph': three_phase})
                         except Exception as exc:
                             status['report_error'] = normalize_message(
                                 '%s: %s' % (type(exc).__name__, exc))

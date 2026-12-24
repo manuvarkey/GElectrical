@@ -25,4 +25,4 @@
 graphs (Matplotlib without GUI backend) and spreadsheets. No GTK imports."""
 
 from .export import (export_power_network, export_earth_network, export_json, export_pdf_report,
-                     export_drawing, print_drawing)
+                     export_drawing)

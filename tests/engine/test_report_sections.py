@@ -2,6 +2,7 @@
 overlays and graphs. The values are compared with the results they show."""
 
 import os
+import dataclasses
 import re
 
 import pytest
@@ -9,18 +10,23 @@ import pytest
 from gelectrical import persistence, undo
 from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.core import constants
-from gelectrical.model import resultoverlay, ruleinfo, rulescheck
+from gelectrical.model import earthnetworkview, resultoverlay, ruleinfo, rulescheck
 from gelectrical.model.project import ProjectModel
 from gelectrical.reports.document.columns import Column, column_widths
 from gelectrical.reports.document.context import ReportContext, reference
 from gelectrical.reports.document.sections import REGISTRY
 from gelectrical.reports.document.sections.boq import ROWS as BOQ_ROWS
-from gelectrical.reports.document.sections.drawings import SMALLEST_SCALE, _page
+from gelectrical.reports.document.content import Figure, Sheet
+from gelectrical.reports.document import render
+from gelectrical.reports.document.render import SectionView, render_css, sheet_frames
+from gelectrical.reports.document.sheetsize import box_holds, box_place, frame_of, paper_scale
+from gelectrical.reports.document.sections.drawings import sheet_block
 from gelectrical.reports.document.sections.earthing import networks_table
 from gelectrical.reports.document.sections.graphs import GRAPHS, _highest
 from gelectrical.reports.document.sections.schedules import ROWS, TABLES
-from gelectrical.reports.document.specification import default_section
+from gelectrical.reports.document.specification import ReportSpec, default_section
 from gelectrical.symbols import overlay as symbol_overlay
+from gelectrical.symbols.earthing import earthing_drawing
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ALL = {'powerflow': True, 'sc_sym': True, 'sc_gf': True}
@@ -51,6 +57,11 @@ def unbalanced():
 @pytest.fixture(scope='module')
 def multisheet():
     return _project('tests/projects/cov_multisheet.gepro')[1]
+
+
+@pytest.fixture(scope='module')
+def earth_faults():
+    return _project('tests/projects/cov_earth_faults.gepro')[1]
 
 
 def _value(item):
@@ -139,6 +150,14 @@ def test_states_are_those_of_the_results_overlay(sample):
         assert shown[reference(sample.elements[key])].status == status[entry['state']]
 
 
+def test_one_source_of_the_limits(sample):
+    assert sample.limit('loading') == 100
+    for name, code in (('voltage_drop', 'max_voltage_drop'), ('line_loss', 'line_max_loss')):
+        assert sample.limit(name) == sample.rules_settings[code]['value']
+    with pytest.raises(ValueError):
+        sample.limit('breaking')   # each device has its own
+
+
 def test_unbalance_is_shown_for_an_unbalanced_power_flow_only(sample):
     unbalanced = _project('sample_files/sample.gepro', unbalanced=True)[1]
     for context, there in ((sample, False), (unbalanced, True)):
@@ -173,20 +192,119 @@ def test_every_earth_network_is_listed_with_its_highest_voltage(multisheet):
 def test_each_sheet_has_a_drawing_and_node_numbers_are_an_option(multisheet):
     kind, section = REGISTRY['drawings'], default_section('drawings')
     blocks = kind.build(multisheet, section)
-    assert [block.text for block in blocks] == ['Supply', 'Board', 'Annex']
-    import dataclasses
-    plain = kind.build(multisheet, dataclasses.replace(section, options=(('nodes', False),)))
+    # Numbered by the place of the sheet, as in its title block
+    assert [block.text for block in blocks][:3] == ['Supply (1/3)', 'Board (2/3)', 'Annex (3/3)']
+    assert [block.text for block in blocks][3:] == ['Earthing - Supply (1/3)', 'Earthing - Board (2/3)', 'Earthing - Annex (3/3)']
+    plain = kind.build(multisheet, dataclasses.replace(section, options=(('nodes', False), ('earthing', False), ('paper', 'sheet'))))
+    assert len(plain) == 3
     assert all(len(a.figure.source) > len(b.figure.source) for a, b in zip(blocks, plain))
 
 
-def test_paper_of_a_drawing():
-    assert _page('A4', 100, 100) == ('portrait', 1)            # never enlarged
-    assert _page('A4', 250, 100)[0] == 'landscape'
-    name, scale = _page('A4', 360, 200)                        # too small on A4
-    assert name == 'a3-landscape' and scale == 1
-    name, scale = _page('A4', 170/SMALLEST_SCALE - 1, 100)
-    assert not name.startswith('a3') and scale >= SMALLEST_SCALE
-    assert _page('A3', 1000, 100)[0] == 'landscape'            # the paper of the report
+def test_frame_of_a_sheet(sample):
+    a3, a4 = (frame_of(model) for model in sample.sheets)
+    assert (a3.width, a3.height, a3.top, a3.right, a3.bottom, a3.left) == pytest.approx((420, 297, 10, 10, 10, 20))
+    assert (a4.width, a4.height) == pytest.approx((210, 297))
+    assert a3.area == pytest.approx((390, 277)) and a4.area == pytest.approx((180, 277))
+    # The title block in the bottom right corner of the drawing area
+    assert a3.box == pytest.approx((210, 241, 180, 36)) and a4.box == pytest.approx((0, 241, 180, 36))
+    assert a3.page != a4.page
+
+
+def test_drawings_are_at_full_size_on_the_paper_of_their_sheet(sample):
+    for number, model in enumerate(sample.sheets):
+        block = sheet_block(sample, number, 'Title', 'anchor')
+        frame = frame_of(model)
+        assert block.scale == 1 and not block.notice
+        assert (block.width, block.height) == pytest.approx(frame.area, abs=0.01)
+        assert block.box == pytest.approx(frame.box)            # where the title block was
+        assert block.ident == 'Drawing %s, Rev. %s' % (model.fields['drawing_no']['value'], model.fields['rev']['value'])
+    # One page style for each size of sheet, with the frame as margins
+    views = [SectionView(default_section('drawings'), REGISTRY['drawings'].build(sample, default_section('drawings')))]
+    frames = sheet_frames(views)
+    css = render_css(sample.info, ReportSpec(), frames=frames, preview=True)
+    assert len(frames) == 2
+    for frame in frames:
+        assert '@page %s {' % frame.page in css and 'size: %.2fmm %.2fmm;' % (frame.width, frame.height) in css
+
+
+def _on_report_paper(section):
+    return dataclasses.replace(section, options=tuple((key, 'report' if key == 'paper' else value)
+                                                      for key, value in section.options))
+
+
+def test_on_the_report_paper_only_drawings_too_large_for_it_are_reduced(sample):
+    a3, a4 = (frame_of(model) for model in sample.sheets)
+    # The A3 sheet on A4 landscape is reduced; the A4 sheet stays at full size
+    assert paper_scale(a3, 'A4') == pytest.approx(min((297 - 30)/390, (210 - 20)/277))
+    assert paper_scale(a4, 'A4') == 1 and paper_scale(a3, 'A3') == 1
+    for kind in ('drawings', 'overlays'):
+        blocks = REGISTRY[kind].build(sample, _on_report_paper(default_section(kind)))
+        for block in blocks:
+            frame = frame_of(sample.sheets[int(block.anchor.rsplit('-', 1)[1]) - 1])
+            scale = paper_scale(frame, 'A4')
+            assert block.scale == pytest.approx(scale) and not block.notice
+            assert block.area == pytest.approx((frame.area[0]*scale, frame.area[1]*scale), abs=0.01)
+            # The page is the report paper in the orientation of the sheet, with the margins of its frame
+            landscape = frame.width > frame.height
+            assert (block.frame.width, block.frame.height) == ((297, 210) if landscape else (210, 297))
+            assert (block.frame.top, block.frame.left) == (frame.top, frame.left)
+            # The box keeps its size and stays within the drawing area
+            assert block.box[2:] == frame.box[2:]
+            assert block.box[0] + block.box[2] <= block.area[0] + 0.01
+            assert block.box[1] + block.box[3] <= block.area[1] + 0.01
+    # The default is full size on the paper of each sheet
+    assert default_section('drawings').option('paper') == default_section('overlays').option('paper') == 'sheet'
+
+
+def test_a_drawing_outside_its_frame_is_reduced_and_the_legend_never_hides_it(earth_faults):
+    frame = frame_of(earth_faults.sheets[0])
+    kind = REGISTRY['drawings']
+    blocks = kind.build(earth_faults, default_section('drawings'))
+    for block in blocks:
+        # Parts of the sheet are outside its drawing area: reduced until all fits
+        assert block.scale < 1 and block.notice.startswith('Reduced to %d %%' % int(block.scale*100))
+        assert block.width <= frame.area[0] + 0.01 and block.height <= frame.area[1] + 0.01
+    # A load sits in the title block area, so the box goes elsewhere or, with
+    # no free place, the legend goes to the next page
+    plain, earthing = blocks
+    assert plain.box is None or plain.box[:2] != pytest.approx(frame.box[:2])
+    assert earthing.box is None and earthing.legend
+    html = render.report_environment().get_template('report/block_sheet.html').render(block=earthing, preview=False)
+    assert 'Legend on the next page' in html and 'sheet-legend-page' in html
+
+
+def test_place_of_the_legend_box():
+    size, drawn = (180, 36), (390, 277)
+    assert box_place(size, (210, 241), drawn, []) == (210, 241)
+    # Something in the title block area: the free place nearest to it
+    x, y = box_place(size, (210, 241), drawn, [(250, 250, 20, 20)])
+    assert (x, y) != (210, 241) and not (x < 271 and 249 < x + 180 and y < 271 and 249 < y + 36)
+    # No free place, or a box larger than the drawing area
+    assert box_place(size, (210, 241), drawn, [(0, 0, 390, 277)]) is None
+    assert box_place(size, (0, 0), (150, 277), []) is None
+
+
+def test_text_that_would_not_fit_goes_to_its_own_page():
+    size = (180, 36)
+    assert box_holds(size, ['TN-S', 'TN-C', 'TT'], 'A short note.', 'Drawing E/1, Rev. A')
+    assert not box_holds(size, ['TN-S'], 'A long note. '*60, 'Drawing E/1, Rev. A')
+    assert not box_holds(size, ['A band of values %d' % i for i in range(60)], '', '')
+
+
+def test_the_earthing_is_drawn_as_it_is_listed(multisheet):
+    network, earthing = multisheet.network, multisheet.earthing
+    drawings = [earthing_drawing(network, earthing, multisheet.earth_networks, number)
+                for number in range(len(multisheet.sheets))]
+    texts = re.findall(r'<text [^>]*>([^<]*)</text>', ''.join(drawing.above for drawing in drawings))
+    # Every connection to an earth network, and the system of every region
+    for item in earthnetworkview.connections(network, earthing, multisheet.earth_networks):
+        assert multisheet.earth_networks[item.network]['name'] in texts and (item.designation or 'E') in texts
+    regions, region_of = earthnetworkview.element_regions(network, earthing)
+    assert regions
+    for ekey, region in region_of.items():
+        if region is not None:
+            assert earthing.element_system(ekey) == earthing.element_system(regions[region][1])
+            assert earthing.element_system(ekey) in texts
 
 
 def test_overlays_print_every_value(multisheet):

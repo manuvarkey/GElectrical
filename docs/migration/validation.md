@@ -4372,6 +4372,93 @@ change), `cargo check`, sidecar build and smoke test, Windows.
 Not run: frontend checks and e2e (no frontend change since the entry above),
 `cargo check`, sidecar, Windows.
 
+### Engine layers, one source of limits and the packaged graph script, 2026-12-23
+
+- The package left out `templates/graph/graph.js`. With the file taken out of a
+  built package, both graph exports fail (`TemplateNotFound`); with it both work.
+  `tests/engine/test_layers.py` now checks that every data file type is packaged,
+  and `tools/sidecar_smoke.py` exports both graphs.
+- `reports/` and `symbols/` are no longer called from `ProjectModel`; the signs of
+  the overlay states moved to `symbols/overlay.py`; report schedules and graphs
+  read the loading, loss and voltage drop limits from the overlay quantities.
+- `pytest tests` in parts, with a new capture: 1529 passed, 17 skipped, 24 xfailed,
+  none failed. `tests/baseline/` not changed; no value moved.
+- Package built on Linux. The normal build failed at its import check (system GLib
+  packed, C88 in the backlog). Built with `LD_LIBRARY_PATH` set to the `lib` folder
+  of the bundle environment: import check and `sidecar-smoke` passed.
+
+Not run: frontend checks and e2e (no frontend change), `cargo check`, Windows.
+
+### One scale of the report drawings and the earthing drawing (ADR 0072), 2026-12-23
+
+- Reports of `sample`, `cov_multisheet` and `cov_earthing` made: every drawing of a
+  report has the same scale; the earthing pages of `sample` and `cov_earthing` looked at.
+- `pytest tests` in parts, with a new capture: 1515 passed, 17 skipped, 24 xfailed,
+  16 failed. All 16 are the report text against the baseline (13 projects, 3 of them
+  also through the services): only the new titles and legends *Earthing - ...*. No
+  calculated value moved. `tests/baseline/` is not updated; it awaits owner approval.
+- Frontend: format, boundaries, licences, tool tests, type check, build and 42
+  Vitest tests of the app passed. e2e with the installed Chromium: 37 passed, 2
+  failed (`labels.spec.ts`, as in the entries above).
+
+Not run: EngineeringUI browser tests (their Chromium is not installed here; no
+change in that package), `build-storybook`, `cargo check`, sidecar, Windows.
+
+### Baseline update for the earthing drawing (ADR 0072), 2026-12-23
+
+- Approved by the owner: `report.txt` of 13 projects, taken from the capture of the
+  entry above. Only lines added (titles and legends of the earthing drawings).
+- The 16 tests that failed above were run again with it, with the other baseline
+  and wording tests: all passed.
+
+### Report drawings at full size on the paper of their sheet (ADR 0073), 2026-12-24
+
+- A test render with scratch templates first (owner's request), then the reports of
+  `sample`, `cov_earth_faults`, `cov_multisheet` and `cov_earthing` made with the
+  change. Each drawing is on a page of the size of its sheet (A3 and A4 portrait in
+  `sample`), at full size; contents page numbers and PDF bookmarks point to the
+  drawings; no blank pages. The legend box is where the title block was, and on
+  `cov_earth_faults` (a load in the title block area, no free place of 180 x 36 mm)
+  on the next page. Drawings with parts outside the frame are reduced alone, 89 to
+  99 % in the test projects, and their title says so.
+- The preview of `cov_earth_faults` looked at in a browser: drawings keep their
+  proportions, the legend follows the drawing.
+- `pytest tests`: 1533 passed, 2 skipped, 24 xfailed, 16 failed. All 16 are the
+  report text against the baseline (13 projects, 3 of them also through the
+  services): the numbered titles, the drawing number and revision, the legend and
+  the limit on lines of their own, the notices of reduced drawings. No calculated
+  value moved. The "not checked" drawing PNG warnings are the same on `master`.
+  `baseline-accept-wording` takes none of it, as the titles add numbers;
+  `tests/baseline/` is not updated and awaits owner approval.
+- After the last change, `test-fast` (all but the baseline comparisons): 1478 passed,
+  24 xfailed, none failed.
+- Owner review of the first build: the border lines and the border of the legend
+  box looked heavy. Now only the corners of the drawing area are marked (19 mm) and
+  the box has no border. The option *Paper of the drawings: report paper* added
+  (D6): `sample` and `cov_earth_faults` rendered both ways and looked at; on A4 the
+  drawings of `sample` are at 68 %, A3 and A4 sheets alike, with the legend of the
+  A4 sheet below its drawing; `cov_earth_faults` at 61 to 62 % (reduced further, as
+  parts lie outside the frame). `test-fast` after this: 1479 passed, 24 xfailed, none
+  failed. A new capture of `sample` and `cov_earth_faults` gives the same report text
+  as the capture above.
+- Second owner review (report paper): one scale for all made drawings that fit
+  smaller and pushed the legend box of the A4 sheet out of its drawing area. Now
+  only drawings too large for the report paper are reduced, each on its own, the
+  title gives no scale, and the box stays within the drawing area when it can.
+  `sample` and `cov_earth_faults` rendered again on the report paper and looked at;
+  `test-fast`: 1479 passed, 24 xfailed, none failed.
+
+Not run: frontend checks and e2e (no frontend change), `cargo check`, sidecar, Windows.
+
+### Baseline update for the full size report drawings (ADR 0073), 2026-12-24
+
+- Approved by the owner: `report.txt` of 13 projects, from a new capture of the final
+  code, the same text as the capture reviewed above. Only the text of the drawing
+  sections changed (numbered titles, drawing number and revision, legend and limit on
+  lines of their own, notices of reduced drawings); no calculated value moved.
+- `tests/test_baseline.py` and the report text tests of the services run again with
+  it: 83 passed, 2 skipped.
+
 ## 2026-12-23 — Plan of the combined coordination view (ADR 0074 to 0076, proposed)
 
 Documentation only, on `claude/wizardly-franklin-phk4xt`. Measured with scratch
