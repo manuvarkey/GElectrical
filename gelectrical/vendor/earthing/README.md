@@ -42,7 +42,32 @@ surface), 2026-12-24:
 | 100 mm | Discs | +2.0 % | +0.9 % | +8.1 % | +22.2 % |
 | 100 mm | Lines | -0.2 % | -0.9 % | -1.6 % | 0.0 % |
 
-IEEE 80 Annex B with lines and 0.5 m elements, against the published values:
+### Speed and accuracy against 2.0.3
+
+`generate_model_fast` of the published 2.0.3 package (discs) and `lines=True` of this
+copy, on the same machine with 4 cores (2026-12-24). Time is building and solving
+the equations once. The deviation is from the settled result, which lines reach
+with small elements.
+
+| Case | Method | Elements | Time | Memory | Resistance | Touch voltage |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rod 3 m, 16 mm | 2.0.3, 0.056 m | 53 | < 0.01 s | 1 MB | +1.0 % | +1.5 % |
+| | 2.0.3, 0.02 m | 150 | 0.01 s | 1 MB | +5.1 % | +7.0 % |
+| | Lines, 0.3 m | 10 | < 0.01 s | 1 MB | +1.0 % | +1.6 % |
+| Mesh 10 m x 10 m, 5 rods | 2.0.3, 0.5 m | 150 | 0.01 s | 1 MB | +5.7 % | +19.8 % |
+| | 2.0.3, 0.056 m | 1333 | 0.29 s | 34 MB | -0.2 % | -1.1 % |
+| | Lines, 0.5 m, rods 0.3 m | 170 | 0.01 s | 3 MB | 0.0 % | 0.0 % |
+| IEEE 80 Example 2 | 2.0.3, 0.5 m | 3380 | 2.3 s | 189 MB | +4.2 % | +32.5 % |
+| | 2.0.3, 0.2 m | 8440 | 12.3 s | 1.1 GB | +1.2 % | +9.4 % |
+| | Lines, 0.5 m | 3380 | 1.5 s | 264 MB | 0.0 % | 0.0 % |
+| | Lines, 1 m, rods 0.75 m | 1740 | 0.5 s | 186 MB | 0.0 % | -0.1 % |
+
+With the same number of elements both take about the same time. Lines need far
+fewer elements for the same accuracy, and smaller elements do not make the result worse.
+
+### IEEE 80 Annex B
+
+With lines and 0.5 m elements, against the published values:
 
 | Example | Resistance | Touch, mesh centre | Touch, worst in mesh |
 | --- | --- | --- | --- |
