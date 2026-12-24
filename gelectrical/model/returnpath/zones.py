@@ -137,13 +137,15 @@ def zone_groups(model, zones):
     An ideal network (0 Ohm) joins nothing: it is the 0 V reference, so
     no voltage passes through it. Grid connections count in their own zone
     only (the upstream neutral is earthed at its own source, C20). Networks
-    joined by earth links count as one here (:meth:`EarthModel.link_groups`).
+    joined by earth links or coupled through the soil (ADR 0081) count as one
+    here (:meth:`EarthModel.link_groups`).
 
-    Networks coupled through the soil join the zones too (ADR 0081). There a
-    source neutral counts as well, also that of a grid: it leads its own zone's
-    fault current into the soil, which raises the network of the other zone."""
+    On a coupled network a source neutral counts as well, also that of a grid:
+    it leads its own zone's fault current into the soil, which raises the
+    networks of the other zone."""
     zone_of = {node: i for i, zone in enumerate(zones) for node in zone.nodes}
-    linked_root = model.link_groups()
+    root_of = model.link_groups()
+    coupled = model.coupled_networks()
     groups = UnionFind(range(len(zones)))
     for zone in zones:
         for u, w, _ekey in zone.bonds:
@@ -151,24 +153,10 @@ def zone_groups(model, zones):
                 groups.union(zone_of[u], zone_of[w])
     first = {}
     for c in model.connections:
-        if c.kind != BODY or c.local or model.networks[c.network].ideal or c.gnode not in zone_of:
-            continue
-        i = zone_of[c.gnode]
-        root = linked_root.get(c.network, c.network)
-        if root in first:
-            groups.union(first[root], i)
-        else:
-            first[root] = i
-    coupled = model.coupled_networks()
-    if coupled:
-        root_of = model.link_groups(coupled=True)
-        roots = {root_of[uid] for uid in coupled}
-        first = {}
-        for c in model.connections:
-            if c.gnode not in zone_of or root_of[c.network] not in roots:
-                continue
-            if c.network in coupled or (c.kind == BODY and not c.local):
-                groups.union(first.setdefault(root_of[c.network], zone_of[c.gnode]), zone_of[c.gnode])
+        joins = c.kind == BODY and not c.local and not model.networks[c.network].ideal
+        if c.gnode in zone_of and (joins or c.network in coupled):
+            i = zone_of[c.gnode]
+            groups.union(first.setdefault(root_of[c.network], i), i)
     result = {}
     for i in range(len(zones)):
         result.setdefault(groups[i], []).append(i)

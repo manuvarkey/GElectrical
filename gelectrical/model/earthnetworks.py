@@ -239,18 +239,17 @@ class EarthModel:
                 reached |= part
         return reached
 
-    def link_groups(self, coupled=False):
-        """``{uid: root}`` of the networks joined by links, ideal networks
-        left out: an ideal network is the 0 V reference itself, so no
-        voltage passes through it. With ``coupled`` a soil coupling counts too."""
+    def link_groups(self):
+        """``{uid: root}`` of the networks joined by links or coupled through the
+        soil. Links to an ideal network are left out: it is the 0 V reference
+        itself, so no voltage passes through it"""
         groups = UnionFind(self.networks)
         for link in self.links:
             if link.a in self.networks and link.b in self.networks and not (self.networks[link.a].ideal
                                                                               or self.networks[link.b].ideal):
                 groups.union(link.a, link.b)
-        if coupled:
-            for coupling in self.couplings:
-                groups.union(*coupling.networks)
+        for coupling in self.couplings:
+            groups.union(*coupling.networks)
         return {uid: groups[uid] for uid in self.networks}
 
 

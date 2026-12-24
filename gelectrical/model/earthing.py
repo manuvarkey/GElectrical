@@ -111,9 +111,8 @@ class EarthingModel:
         self.network_currents = dict()  # fault gnode -> {earth network uid: A into the soil} (ADR 0080)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
         self.transferred_by_fault = dict()  # gnode -> {HV fault gnode: voltage} (ADR 0046)
-        # For networks coupled through the soil (ADR 0081), complex, for each fault:
-        self.network_rises = dict()  # earth network uid -> {fault gnode: voltage}
-        self.transferred_phasors = dict()  # gnode -> {HV fault gnode: voltage passed on}
+        self.transferred_phasors = dict()  # the same voltages as phasors
+        self.coupled_voltages = dict()  # network uid -> {fault gnode: phasor}, if coupled through the soil (ADR 0081)
         self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
@@ -431,10 +430,11 @@ class EarthingModel:
             self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
             corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in it_nodes}
             self.network_currents = returnpath.network_currents(corrections, powermodel.lg_fault_ka)
-            self.network_rises = returnpath.network_rises(corrections, powermodel.lg_fault_ka)
-            self.transferred_phasors = returnpath.transferred_phasors(powermodel.lg_corrections,
-                                                                      powermodel.lg_fault_ka)
-            self.transferred_by_fault = self.run_transferred_voltages(powermodel)
+            self.coupled_voltages = returnpath.coupled_voltages(self.return_path.earth_model.couplings,
+                                                                self.network_currents)
+            self.transferred_phasors = self.run_transferred_voltages(powermodel)
+            self.transferred_by_fault = {node: {fault: abs(voltage) for fault, voltage in values.items()}
+                                         for node, values in self.transferred_phasors.items()}
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
             self.add_hv_side_factors(powermodel)
 
@@ -503,18 +503,18 @@ class EarthingModel:
             for connection in connections:
                 uid = connection.network
                 results[uid] = max(results.get(uid, 0.0), epr)
-        for uid, voltages in self.network_rises.items():
-            results[uid] = max(results.get(uid, 0.0), *(abs(voltage) for voltage in voltages.values()))
+        for uid, voltages in self.coupled_voltages.items():
+            results[uid] = max(results.get(uid, 0.0), *map(abs, voltages.values()))
         return results
 
     def run_transferred_voltages(self, powermodel):
         """Voltage that HV earth faults pass on to the LV return conductors
         through a shared substation earth RE (ADR 0045).
 
-        Only faults above 1 kV count. Returns ``{gnode: {fault gnode: V}}``."""
+        Only faults above 1 kV count. Returns ``{gnode: {fault gnode: V}}`` (phasors)."""
         corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
                        if (self.node_voltage(g) or 0) > constants.LV_LIMIT_KV}
-        return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka, per_fault=True)
+        return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka)
 
 
 def _nearest(overrides):

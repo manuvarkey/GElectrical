@@ -76,8 +76,8 @@ One matrix solve per zone handles all its fault nodes, so meshed networks
 and parallel sources need nothing special.
 
 Zones that share an earth network, have networks coupled through the soil, or
-are joined by an open switching device, are solved together: the zone being solved gets the return layers
-of the others attached (:class:`ZoneEarth`). A zone without supply beyond
+are joined by an open switching device, are solved together: the zone being
+solved gets the return layers of the others attached (:class:`ZoneEarth`). A zone without supply beyond
 an open device is attached this way: it carries earth current only.
 A transformer's substation earth RE serves both of its sides this way: the
 LV PEN and electrodes are in parallel with RE for an HV fault, and the
@@ -93,8 +93,8 @@ The modules of the package, each using only the ones above it:
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED,  # noqa: F401
-                    WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, earth_potentials,
-                    highest_epr, metallic_groups, network_currents, network_rises, transferred_phasors,
+                    WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, coupled_voltages,
+                    earth_potentials, highest_epr, metallic_groups, network_currents,
                     transferred_voltages)
 from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SECTION, Section,  # noqa: F401
                        earth_coupling_per_km, earth_resistance_per_km, earth_return_depth, line_section,

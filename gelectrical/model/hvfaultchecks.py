@@ -360,8 +360,7 @@ class HvFaultStudy:
             # A neutral on its own earth that the fault raises through the soil:
             # the two voltages can have opposite signs, so they are phasors here
             phasors = self.earthing.transferred_phasors.get(node, {})
-            stress = {f: abs(rises.get(f, 0j) - (phasors.get(f, 0j) if f in enclosure else 0j))
-                      for f in set(enclosure) | set(rises)}
+            stress = {f: abs(rises.get(f, 0.0) - phasors.get(f, 0.0)) for f in set(phasors) | set(rises)}
         # Step 2: worst fault for each check
         u_system, u0_limit = winding.system_voltages(vn_kv, self.earthing.node_system.get(node))
         uf = _worst_fault(enclosure, self.fault_times, self._default_time, standards.permissible_touch_voltage,
@@ -405,7 +404,7 @@ class HvFaultStudy:
         earthing = self.earthing
         uids = {c.network for c in earthing.return_path.earth_model.connections
                 if c.kind == NEUTRAL and c.ekey == winding.ekey and c.suffix == winding.suffix}
-        return {fault: voltage for uid in uids for fault, voltage in earthing.network_rises.get(uid, {}).items()
+        return {fault: voltage for uid in uids for fault, voltage in earthing.coupled_voltages.get(uid, {}).items()
                 if (earthing.node_voltage(fault) or 0) > constants.LV_LIMIT_KV}
 
     # Step 4: the element each check is reported on

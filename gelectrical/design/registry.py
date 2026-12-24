@@ -48,7 +48,7 @@ log = logging.getLogger(__name__)
 PREFIX = 'proj_design_'
 _NAME = re.compile(r'^proj_design_([a-z][a-z0-9_]*)\.json$')
 
-# {module id: module with TITLE, SCHEMA, load(data, project), is_empty(data)
+# {module id: module with TITLE, SCHEMA, load(data, project), is_empty(data),
 # analysis_warnings(project) and soil_couplings(project)}
 MODULES = {earthing_layout.MODULE: earthing_layout}
 

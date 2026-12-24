@@ -592,13 +592,12 @@ def test_custom_line_return_bonding(laying):
 
 
 def test_transferred_voltages_per_fault():
-    """Per fault the voltages are kept apart; the plain form is the highest"""
-    corrections = {'F1': {'transfer': {'A': 0.5, 'B': 0.25}}, 'F2': {'transfer': {'A': 0.1}},
-                   'F3': {'transfer': {'A': 1.0}, 'no_return': True}}
+    """The voltages of each fault are kept apart"""
+    corrections = {'F1': {'transfer': {'A': -0.5, 'B': -0.25}}, 'F2': {'transfer': {'A': -0.1}},
+                   'F3': {'transfer': {'A': -1.0}, 'no_return': True}}
     fault_ka = {'F1': 2.0, 'F2': 30.0, 'F3': 5.0}
-    assert returnpath.transferred_voltages(corrections, fault_ka, per_fault=True) == {
+    assert returnpath.transferred_voltages(corrections, fault_ka) == {
         'A': {'F1': 1000.0, 'F2': 3000.0}, 'B': {'F1': 500.0}}
-    assert returnpath.transferred_voltages(corrections, fault_ka) == {'A': 3000.0, 'B': 500.0}
 
 
 def test_worst_fault_pairs_each_voltage_with_its_own_time():

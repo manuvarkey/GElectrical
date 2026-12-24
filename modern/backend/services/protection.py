@@ -292,8 +292,9 @@ def _curve_edits(before, after):
     snapshots, or None if anything else differs"""
     if before is after:
         return []
-    if any(getattr(before, name) != getattr(after, name)
-           for name in ('fields', 'loadprofiles', 'earth_networks', 'earth_links')) or soil_couplings(before) != soil_couplings(after):
+    if (soil_couplings(before) != soil_couplings(after)
+            or any(getattr(before, name) != getattr(after, name)
+                   for name in ('fields', 'loadprofiles', 'earth_networks', 'earth_links'))):
         return None
     if len(before.sheets) != len(after.sheets):
         return None

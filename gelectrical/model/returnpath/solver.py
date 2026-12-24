@@ -226,8 +226,9 @@ class ZoneSolution:
       Empty without attached zones;
     * ``networks[F][uid]``: voltage to remote earth (V per A) of each earth
       network with a resistance. :func:`soil_currents` gives the current it
-      leads into the soil, one value per network also where several networks meet at a node (the
-      earthing design needs them all for the same fault, ADR 0080)."""
+      leads into the soil, one value per network also where several networks
+      meet at a node (the earthing design needs them all for the same fault,
+      ADR 0080)."""
     dz: dict
     voltages: dict
     transfer: dict
@@ -637,9 +638,9 @@ class ZoneModel:
         # The node itself always reports, also on an ideal earth (0 V): its
         # earth current is then the whole fault current (ADR 0060)
         voltages.setdefault(node, voltage(('r', node)))
-        transfer = {k: voltage(earth.key(k)) for k in sorted(earth.attached, key=str)} if earth.attached else None
         # The current is put in at the return layer here and drawn from it in
         # solve(): the sign is turned, so that both have the same direction
+        transfer = {k: -voltage(earth.key(k)) for k in sorted(earth.attached, key=str)} if earth.attached else None
         networks = {uid: -voltage(network_key(uid)) for uid, r in earth.networks.items() if r}
         return ZoneSolution({node: voltage(('r', node))}, {node: voltages},
                             {node: transfer} if transfer is not None else {}, {node: networks})
@@ -662,20 +663,13 @@ def soil_currents(voltages, earth):
 def earth_current(node, currents, earth):
     """Current into the soil (A) of the earth electrodes at a node of the zone,
     from the ``currents`` of the networks (:func:`soil_currents`): of those that
-    its earth voltage is for (:func:`_observed_earths`). None if none of them is
-    coupled through the soil: it is then the voltage of the node over its R."""
-    body = {uid for gnode, uid in earth.body if gnode == node}
-    neutral = {uid for gnode, uid in earth.neutral if gnode == node}
-    if body & neutral:
-        uids = body | neutral       # a bonded source has all of them on one point
-    elif body and _parallel([earth.networks[uid] for uid in body]):
-        uids = body                 # the electrode of the exposed parts
-    else:
-        uids = neutral              # a neutral earthed alone
-    coupled = {uid for coupling in earth.couplings for uid in coupling.networks}
-    if not uids & coupled:
-        return None
-    return sum(currents.get(uid, 0j) for uid in uids)
+    the voltage of the node is for (:func:`_observed_earths`)"""
+    electrodes, sources, unbonded = node_earths(earth)
+    layer = _observed_earths(electrodes, sources, unbonded).get(node, (None,))[0]
+    # The networks on that layer; a bonded source has its neutral on the return layer too
+    connections = (earth.body if layer == 'r' else ()) + (
+        earth.neutral if layer == 'p' or node not in unbonded else ())
+    return sum(currents.get(uid, 0j) for uid in {uid for gnode, uid in connections if gnode == node})
 
 
 def _observed_earths(electrodes, sources, unbonded):
