@@ -44,7 +44,7 @@ PROT_UPPER = 1
 class ProtectionModel():
     """Generic protection base element"""
 
-    def __init__(self, title, parameters, curves, element_type='protection', let_through=None):
+    def __init__(self, title, parameters, curves, element_type='protection', let_through=None, library=None):
         """
             data_struct: Protection datastructure of following format
             
@@ -95,12 +95,17 @@ class ProtectionModel():
                         }
                 'graph_model'      : (title, models)}
                 'let_through'      : {...}   (optional, ADR 0059)
+                'library'          : 'mcb_lnt/lnt_mcb_b.json'   (optional, ADR 0079)
             }
 
             ``let_through`` is the maker's short-circuit data of the device
             (``model/shortcircuitdata.py``). It is kept as it is, beside the
             curves, and only present when the curve file has it, so files
             and projects without it keep their stored form.
+
+            ``library`` is the library curve file the curves came from. The
+            selectivity tables of the makers know a device by it. It is only
+            present in curves applied from the library.
         """
         self.title = title
         self.data_struct = {'type'          : element_type,
@@ -109,6 +114,8 @@ class ProtectionModel():
                             'graph_model'   : []}
         if let_through is not None:
             self.data_struct['let_through'] = copy.deepcopy(let_through)
+        if library is not None:
+            self.data_struct['library'] = library
         # Generated variables
         self.polygon = None
         self.linestring_upper = None
@@ -127,7 +134,8 @@ class ProtectionModel():
             parameters = copy.deepcopy(data_struct['parameters'])
             curves = copy.deepcopy(data_struct['data'])
             element_type = data_struct['type']
-            return cls(title, parameters, curves, element_type, data_struct.get('let_through'))
+            return cls(title, parameters, curves, element_type, data_struct.get('let_through'),
+                       data_struct.get('library'))
         else:
             raise ValueError('Wrong data structure passed')
 
@@ -142,6 +150,11 @@ class ProtectionModel():
         new_obj.linestring_upper_log = LineString(self.linestring_upper_log)
         new_obj.linestring_lower_log = LineString(self.linestring_lower_log)
         return new_obj
+
+    @property
+    def library(self):
+        """The library curve file the curves came from, or '' if not known"""
+        return self.data_struct.get('library') or ''
 
     def get_data_fields(self, modify_code=''):
         fields = get_fields_from_params(self.data_struct['parameters'], modify_code)

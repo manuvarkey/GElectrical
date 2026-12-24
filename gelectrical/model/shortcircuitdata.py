@@ -186,10 +186,11 @@ def covers_rating(chart, in_a):
     return any(abs(rating - in_a) <= MATCH_TOLERANCE*max(1, in_a) for rating in chart.get('in_a') or [])
 
 
-def select_chart(charts, in_a, un_kv):
+def select_chart(charts, in_a, un_kv, name='chart'):
     """Chart of ``charts`` for the rating ``in_a`` (A) at the system voltage
     ``un_kv`` (kV). Returns ``(chart, note)``; ``note`` is None unless a
-    chart for a lower voltage is used.
+    chart for a lower voltage is used. ``name`` is what the note calls the
+    chart (the makers' selectivity tables are chosen in the same way).
 
     Order (ADR 0059 §2): a chart covering the voltage; else the next higher
     voltage (let-through rises with voltage, so the result stays on the safe
@@ -218,7 +219,7 @@ def select_chart(charts, in_a, un_kv):
     lower = [(chart_voltage_range(c.get('un_kv'))[1], index, c) for index, c in enumerate(candidates)]
     high, _index, chart = max(lower)
     if high >= un_kv*(1 - LOWER_VOLTAGE_TOLERANCE) - tol:
-        note = '%g V chart used at %g V' % (round(high*1000, 3), round(un_kv*1000, 3))
+        note = '%g V %s used at %g V' % (round(high*1000, 3), name, round(un_kv*1000, 3))
         return chart, note
     return None, None
 

@@ -169,6 +169,14 @@ def parse_number(value, data_type='float'):
     return number
 
 
+def is_bundled(path):
+    """True if a file belongs to the library supplied with the application"""
+    import os
+    from .paths import abs_path
+    folder = os.path.realpath(abs_path('database'))
+    return os.path.realpath(path).startswith(folder + os.sep)
+
+
 def validate_database_item(fields, item, data_path):
     """Convert the text values of a library ``item`` to field values using
     the field types of ``fields``; returns ``{field_code: value}``.
@@ -235,6 +243,14 @@ def validate_database_item(fields, item, data_path):
                             log.error('validate_database_item - let-through data of %s left out: %s',
                                       params_filename, '; '.join(errors))
                             del data_struct['let_through']
+                    # The file name says which device this is. The selectivity
+                    # tables of the makers look it up (ADR 0079). A file of the
+                    # user library may have the same name for another device,
+                    # so only bundled files give it.
+                    data_struct.pop('library', None)
+                    files = [params_filename] + ([data_filename] if data_filename else [])
+                    if code == 'pcurve_l' and all(is_bundled(find(subdir, name)) for name in files):
+                        data_struct['library'] = posixpath.join(subdir, files[-1])
                     validated = data_struct
                     if data_filename:
                         valuepath = find(subdir, data_filename)

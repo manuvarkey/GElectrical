@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "file": "legrand_dpx3_160_dx3_10ka_bc.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 41, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019). 125 A over 40 A: 6 kA from the coordination guide EXB15015 (October 2026), page 5, in place of the T of the data sheet",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_dpx3_160_16.json",
+          "mccb_legrand/legrand_dpx3_160_25.json",
+          "mccb_legrand/legrand_dpx3_160.json"
+        ],
+        "min_settings": {
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_b.json",
+          "mcb_legrand/params_c.json"
+        ],
+        "isc_ka": 10
+      }
+    },
+    {
+      "file": "legrand_dpx3_160_dx3_10ka_d.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 41, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019)",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_dpx3_160_16.json",
+          "mccb_legrand/legrand_dpx3_160_25.json",
+          "mccb_legrand/legrand_dpx3_160.json"
+        ],
+        "min_settings": {
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_d.json"
+        ],
+        "isc_ka": 10
+      }
+    },
+    {
+      "file": "legrand_dpx3_250_dx3_10ka_bc.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 43, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019)",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_dpx3_250.json"
+        ],
+        "min_settings": {
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_b.json",
+          "mcb_legrand/params_c.json"
+        ],
+        "isc_ka": 10
+      }
+    },
+    {
+      "file": "legrand_dpx3_250_dx3_10ka_d.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 43, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019)",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_dpx3_250.json"
+        ],
+        "min_settings": {
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_d.json"
+        ],
+        "isc_ka": 10
+      }
+    },
+    {
+      "file": "legrand_dpx3_250_dx3_10ka_bc.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 43, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019)",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_sg_l_dpx3_250.json"
+        ],
+        "min_settings": {
+          "i_r": 1,
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_b.json",
+          "mcb_legrand/params_c.json"
+        ],
+        "isc_ka": 10
+      }
+    },
+    {
+      "file": "legrand_dpx3_250_dx3_10ka_d.csv",
+      "ref": "Legrand F01591EN/02",
+      "source": "Legrand technical data sheet F01591EN/02 (20/09/2018), page 43, selectivity limit at 400 V AC; same values in F01298EN/03 (20/03/2019)",
+      "un_kv": 0.4,
+      "upstream": {
+        "curves": [
+          "mccb_legrand/legrand_sg_l_dpx3_250.json"
+        ],
+        "min_settings": {
+          "i_r": 1,
+          "i_m": 10
+        }
+      },
+      "downstream": {
+        "curves": [
+          "mcb_legrand/params_d.json"
+        ],
+        "isc_ka": 10
+      }
+    }
+  ]
+}

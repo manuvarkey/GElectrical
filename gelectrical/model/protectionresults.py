@@ -38,8 +38,8 @@ from ..core import constants
 from ..core.fields import get_field_dict
 
 TOOLTIP_IS = 'Largest fault current at which this device opens and the upstream device stays closed.'
-TOOLTIP_METHOD = ('How Is was found: from the trip curves, the let-through energy (I²t), the cut-off peak,'
-                  ' or the short-time withstand (Icw) of the upstream device.')
+TOOLTIP_METHOD = ('How Is was found: from the trip curves, a selectivity table of the maker, the let-through'
+                  ' energy (I²t), the cut-off peak, or the short-time withstand (Icw) of the upstream device.')
 TOOLTIP_RESULT = ('Selectivity with the upstream device for the largest fault after this device:'
                   ' total when Is is at least that fault current, otherwise partial.')
 TOOLTIP_LG_RESULT = ('Selectivity with the upstream device for the earth faults after this device,'
