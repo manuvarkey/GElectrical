@@ -551,7 +551,7 @@ export interface StudyStrip {
   intervals: {
     i_lo: number;
     i_hi: number;
-    status: "selective" | "not_selective" | "not_proven" | "protected" | "not_protected";
+    status: "selective" | "not_selective" | "not_proven" | "no_trip" | "protected" | "not_protected";
     method: string;
     /** Graph that shows why the status holds. */
     panel: StudyPanel;
@@ -561,13 +561,14 @@ export interface StudyStrip {
 }
 
 export interface StudyCheck {
-  group: "selectivity" | "protection" | "starting";
+  /** `earth`: selectivity for earth faults (ADR 0076). */
+  group: "selectivity" | "earth" | "protection" | "starting";
   /** The upper device. */
   device: string;
   /** The lower device, line, transformer or motor. */
   element: string;
   status: StudyStatus;
-  /** Selectivity: Total, Partial or Not selective. */
+  /** Selectivity: Total, Partial or Not selective; for earth faults also Not proven. */
   result: string;
   reason: string;
   rules: { id: string; caption: string; status: StudyStatus; reason: string }[];

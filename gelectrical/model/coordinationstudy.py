@@ -7,6 +7,8 @@
 transformer, an LV breaker and its feeders, and finds the checks between them:
 
 - **selectivity**: a device with the nearest device above it,
+- **earth**: the same two for earth faults, where a ground release or an RCD takes
+  part (``model/earthselectivity.py``),
 - **protection**: the device that clears a fault with the line, transformer or
   motor below it,
 - **starting**: the same device with the inrush or starting current.
@@ -15,7 +17,7 @@ The pairs come from the network, never from the order of the selection. A check
 is given only if both of its elements are selected.
 
 Nothing is decided here. The verdict of a selectivity check is that of
-``model/selectivity.py``, and the verdict of the others is that of the rules
+``model/selectivity.py`` or ``model/earthselectivity.py``, and the verdict of the others is that of the rules
 check. This module adds where along the fault current each status holds (the
 strips of the view) and the values to read there.
 
@@ -29,6 +31,7 @@ import math
 from ..core import constants
 from . import ruleinfo, rulescheck
 from .analysiscontext import AnalysisContext
+from .earthselectivity import RESULT_NOT_PROVEN
 from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
                              only_switches, refer, result_value)
 from .selectivity import (FAULT_3PH, FAULT_ANY, FAULT_LG, METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN,
@@ -38,9 +41,10 @@ from .shortcircuitdata import device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
 GROUP_SELECTIVITY = 'selectivity'
+GROUP_EARTH = 'earth'
 GROUP_PROTECTION = 'protection'
 GROUP_STARTING = 'starting'
-GROUPS = (GROUP_SELECTIVITY, GROUP_PROTECTION, GROUP_STARTING)
+GROUPS = (GROUP_SELECTIVITY, GROUP_EARTH, GROUP_PROTECTION, GROUP_STARTING)
 
 # Status of a protection check at one current
 PROTECTED = 'protected'
@@ -96,6 +100,7 @@ def study(context, ekeys, sim_settings, rules_settings):
             if only_switches(network.base_elements[ekey]):
                 continue   # a contactor without a relay clears no fault
             checks += _selectivity_checks(context, ekey, chosen)
+            checks += _earth_checks(context, ekey, chosen)
         elif code in constants.DAMAGE_ELEMENT_CODES or code in constants.TRAFO_ELEMENT_CODES:
             checks += _protection_checks(context, ekey, chosen, verdicts.get(ekey, []))
     checks.sort(key=lambda check: GROUPS.index(check['group']))
@@ -187,6 +192,8 @@ def _level_ranges(network, check):
     The damage curve of a line ends at 0.01 s; for faster clearing k²S² takes its
     place (IEC 60364-4-43 434.5.2), with or without let-through data. The peak
     withstand Ipk of bus trunking is checked at the largest fault."""
+    if check['group'] == GROUP_EARTH:
+        return []   # shown on the time graph only
     limited = check['device'] if check['group'] == GROUP_SELECTIVITY else check['element']
     out = []
     if check['group'] != GROUP_SELECTIVITY:
@@ -280,6 +287,40 @@ def _selectivity_checks(context, ekey, chosen):
     return checks
 
 
+def _earth_checks(context, ekey, chosen):
+    """The checks for earth faults of a device with each chosen device above it.
+    A ground release has no let-through data, so only the time graph is used."""
+    vn_kv = result_value(context.network.base_elements[ekey].res_fields, 'vn_kv')
+    checks = []
+    for result in context.earth_selectivity.results(ekey):
+        if result.upstream not in chosen or result.upstream == ekey:
+            continue
+        status = {RESULT_NONE: ruleinfo.FAILED, RESULT_PARTIAL: ruleinfo.WARNED, RESULT_NOT_PROVEN: ruleinfo.WARNED,
+                  '': ruleinfo.NOT_CHECKED}.get(result.result, ruleinfo.PASSED)
+        strips = []
+        if result.intervals:
+            i_lo, i_hi = result.intervals[0].i_lo, result.intervals[-1].i_hi
+            strip = _strip(FAULT_LG, result.pair.share, vn_kv, i_hi, result.intervals,
+                           _earth_readout(result.pair, i_lo, i_hi), ik_min=i_lo)
+            for part in strip['intervals']:
+                part['panel'] = PANEL_TIME
+            strips.append(strip)
+        checks.append(_check(GROUP_EARTH, result.upstream, ekey, status, result=result.result, reason=result.reason,
+                             strips=strips))
+    return checks
+
+
+def _times_readout(currents, clear, trip):
+    """Clearing times of the lower device, trip times of the upper one, and the margin"""
+    return {'current_a': currents, 'clear_s': clear, 'trip_s': trip,
+            'time_margin_s': [b - a if a is not None and b is not None else None for a, b in zip(clear, trip)]}
+
+
+def _earth_readout(pair, i_lo, i_hi):
+    currents = _readout_currents(i_lo, i_hi)
+    return _times_readout(currents, [pair.clears(i) for i in currents], [pair.trips(i) for i in currents])
+
+
 def _pair_readout(case, intervals):
     """Values of a pair over the range of its strip, as lists of one length:
     the clearing time of the lower device, the shortest trip time of the upper
@@ -289,10 +330,8 @@ def _pair_readout(case, intervals):
         return None
     currents = _readout_currents(intervals[0].i_lo, intervals[-1].i_hi)
     down, up = case.down, case.up
-    clear = [curve_clearing_time(down.model, i) for i in currents]
-    trip = [earliest_trip(up.model, i*case.ratio) for i in currents]
-    out = {'current_a': currents, 'clear_s': clear, 'trip_s': trip}
-    out['time_margin_s'] = [b - a if a is not None and b is not None else None for a, b in zip(clear, trip)]
+    out = _times_readout(currents, [curve_clearing_time(down.model, i) for i in currents],
+                         [earliest_trip(up.model, i*case.ratio) for i in currents])
     if up.fuse:
         limit = up.sc.i2t_prearc/case.ratio**2 if up.sc is not None and up.sc.i2t_prearc else None
         if limit and down.sc is not None and down.sc.has_i2t:

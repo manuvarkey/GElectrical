@@ -69,6 +69,7 @@ class Device:
     sc: object = None             # ShortCircuitData or None
     fuse: bool = False
     isc_a: float = 0              # breaking capacity, 0 when not given
+    ground: object = None         # ProtectionModel of the ground protection (ADR 0076)
 
 
 @dataclass
@@ -90,7 +91,7 @@ def earliest_trip(model, current):
     return None if t is None or t >= NO_TRIP_TIME else t
 
 
-def _first_failure(holds, i_lo, i_hi):
+def first_failure(holds, i_lo, i_hi):
     """The current up to which the condition ``holds(current)`` is true,
     searched from ``i_lo`` to ``i_hi``.
 
@@ -196,7 +197,7 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
 
     # Step 2: the trip curves. i_curve is the current at which they start to
     # overlap, None if they stay apart.
-    i_curve = _first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_hi)
+    i_curve = first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_hi)
     if curves_overlap_slow(down, up, ratio, ik):
         is_a = min(i_curve, ik) if i_curve is not None else i_lo
         return SelectivityResult(is_a, METHOD_CURVES, RESULT_NONE, ik, note)
@@ -205,9 +206,9 @@ def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
     # Step 3: from there on, the maker's data may show selectivity up to a
     # higher current
     if i_curve is not None:
-        holds, name = _method(down, up, ratio, i_curve, kappa)
+        holds, name = fast_method(down, up, ratio, i_curve, kappa)
         if holds is not None:
-            end = _first_failure(holds, i_curve, i_hi)
+            end = first_failure(holds, i_curve, i_hi)
             end = i_hi if end is None else end
             if end > i_curve*(1 + 1e-6):
                 is_a, method = end, name
@@ -297,8 +298,8 @@ def status_intervals(down, up, ik_max_a, ratio=1.0, kappa=None):
     i_max = max(down.isc_a, 0) or ik_max_a
     ik = min(ik_max_a, i_max)
     i_lo = max(down.model.polygon.bounds[0], 1e-3)
-    i_curve = _first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_max)
-    holds, name = _method(down, up, ratio, i_curve, kappa) if i_curve is not None else (None, None)
+    i_curve = first_failure(lambda i: curves_apart(down, up, ratio, i), i_lo, i_max)
+    holds, name = fast_method(down, up, ratio, i_curve, kappa) if i_curve is not None else (None, None)
     icw = up.sc.icw_ka if not up.fuse and up.sc is not None else None
     cap = icw*1000/ratio if icw else math.inf
 
@@ -319,7 +320,7 @@ def status_intervals(down, up, ik_max_a, ratio=1.0, kappa=None):
     return split_range(status_at, i_lo, ik, breaks)
 
 
-def _method(down, up, ratio, i_curve, kappa=None):
+def fast_method(down, up, ratio, i_curve, kappa=None):
     """The method that decides selectivity below 0.1 s, as ``(holds, name)``.
 
     ``holds(current)`` is True if the devices are selective at that current (A,
@@ -400,13 +401,13 @@ class Selectivity:
         self.frequency_hz = frequency_hz
         self._results = dict()
 
-    def _device(self, element):
+    def device(self, element):
         """The :class:`Device` of a protection element"""
         vn_kv = result_value(element.res_fields, 'vn_kv')
         sc = device_sc_data(element, vn_kv, self.frequency_hz)
         isc = element.fields.get('Isc', {}).get('value') or 0
         return Device(getattr(element, 'line_protection_model', None), sc,
-                      element.code == 'element_fuse', isc*1000)
+                      element.code == 'element_fuse', isc*1000, getattr(element, 'ground_protection_model', None))
 
     def result(self, ekey):
         """``SelectivityResult`` of a protection device with its nearest
@@ -444,10 +445,10 @@ class Selectivity:
         if not ik3 and not ik1:
             return []
         # Step 2: compare with each of the nearest devices above
-        down = self._device(element)
+        down = self.device(element)
         found = []
         for up_key, up_element in sorted(topology.devices_above(ekey, LINE_CURVE).items()):
-            up = self._device(up_element)
+            up = self.device(up_element)
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             share = earth_fault_at(topology, ekey, up_key).share

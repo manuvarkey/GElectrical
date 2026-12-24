@@ -27,6 +27,7 @@ The one place that knows the result codes, captions and tooltips of the
 fault currents, selectivity and let-through of the devices and lines, and of
 the disconnection times. Nothing is calculated here. The values come from
 :class:`faultzones.FaultZones`, :class:`selectivity.Selectivity`,
+:class:`earthselectivity.EarthSelectivity`,
 :class:`disconnection.Disconnection` and :class:`letthrough.LetThrough`.
 
 The inspector lists the results in the order in which they are written, so do
@@ -41,6 +42,9 @@ TOOLTIP_METHOD = ('How Is was found: from the trip curves, the let-through energ
                   ' or the short-time withstand (Icw) of the upstream device.')
 TOOLTIP_RESULT = ('Selectivity with the upstream device for the largest fault after this device:'
                   ' total when Is is at least that fault current, otherwise partial.')
+TOOLTIP_LG_RESULT = ('Selectivity with the upstream device for the earth faults after this device,'
+                     ' with the ground and the line protection of both.')
+TOOLTIP_LG_OPEN = 'Earth fault currents at which the upstream device may trip together with this device.'
 TOOLTIP_I2T_3PH = ('Energy (I²t) the upstream device lets through for the largest three phase fault'
                    ' at the start of the line.')
 TOOLTIP_I2T_1PH = ('Energy (I²t) the upstream device lets through for the largest line to ground fault'
@@ -63,7 +67,15 @@ TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, dow
                   ' minimum case.')
 
 
-def write_element_results(network, fault_zones, selectivity, disconnection, let_through):
+def _current_range(i_lo, i_hi):
+    """A range of currents (A) in words, for example ``0.32 to 3.47 kA``"""
+    unit, factor = ('kA', 1000) if i_hi >= 1000 else ('A', 1)
+    low, high = ('%.3g' % (value/factor) for value in (i_lo, i_hi))
+    return '%s %s' % (low, unit) if low == high else '%s to %s %s' % (low, high, unit)
+
+
+def write_element_results(network, fault_zones, selectivity, earth_selectivity, disconnection,
+                          let_through):
     """Add the fault current, selectivity, disconnection time and let-through
     results to the elements.
 
@@ -88,6 +100,14 @@ def write_element_results(network, fault_zones, selectivity, disconnection, let_
                     'str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
                 element.res_fields['sel_result'] = get_field_dict(
                     'str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
+            result = earth_selectivity.result(ekey)
+            if result is not None:
+                element.res_fields['sel_lg_result'] = get_field_dict(
+                    'str', 'Selectivity L-G', '', result.result, tooltip=TOOLTIP_LG_RESULT)
+                if result.open_ranges:
+                    text = ', '.join(_current_range(*ends) for ends in result.open_ranges)
+                    element.res_fields['sel_lg_open'] = get_field_dict(
+                        'str', 'Both may trip L-G', '', text, tooltip=TOOLTIP_LG_OPEN)
         # Step 2: disconnection time of the lines and loads
         if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
                 and 'disc_time_limit' in element.res_fields:

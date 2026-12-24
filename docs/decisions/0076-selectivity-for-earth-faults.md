@@ -1,6 +1,7 @@
 # 0076. Selectivity for earth faults with ground releases
 
-- Status: Accepted (owner, 2026-12-23), not built
+- Status: Accepted (owner, 2026-12-23), built 2026-12-24. The new results wait for the
+  owner's approval in the regression baseline
 - Date: 2026-12-23
 - Related: backlog C94, C73;
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),
@@ -55,6 +56,32 @@ D1 like any other pair. The delay of a *Selective* type is in its curve.
 The check adds results of its own beside the line results of ADR 0059, which do
 not change. It becomes a rule only after the owner has reviewed it on real
 projects. The rule is a separate decision.
+
+### D5. As built
+
+- The check is `model/earthselectivity.py`. It runs only where a ground release (or
+  the residual current curve of an RCD) takes part on one side. Without one, the line
+  check already covers the L-G fault of the pair.
+- The nearest device above is the next one with a line **or** a ground curve, so an
+  RCCB counts here, although the line check passes it.
+- The zone of a device also ends at an RCCB. Currents above the breaking capacity of
+  the lower device are left out, as in the line check.
+- Where the ground release of the upper device overlaps, the curves decide at any
+  time: *not selective*. There is no let-through data to compare it with.
+- Currents that trip neither device do not count.
+
+| `sel_lg_result` | Meaning |
+| --- | --- |
+| Total | Selective at every earth fault current that trips a device |
+| Partial | Selective at some currents; the curves overlap only below 0.1 s |
+| Not selective | The curves overlap at 0.1 s or longer, or no current is selective |
+| Not proven | No current is selective, only because let-through data is missing |
+
+`sel_lg_open` gives the earth fault currents at which both may trip. There is no *Is*:
+an earth fault check often fails at the small currents and holds at the large ones.
+
+Consequence to review: a breaker below an instantaneous RCD is *Not selective*, as the
+RCD may trip with it at every earth fault. That is correct, and common in practice.
 
 ## Alternatives considered
 

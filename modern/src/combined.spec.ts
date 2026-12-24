@@ -7,8 +7,10 @@ import {
   checkVerdict,
   combinedData,
   combinedGraph,
+  hasGround,
   studyGroups,
   studyNote,
+  studyOf,
   studyPanels,
 } from "./combined";
 import type { Coordination, CoordinationItem, Study, StudyCheck, StudyStrip } from "./services/types";
@@ -278,5 +280,71 @@ describe("combined coordination view", () => {
     expect(data.panels[0]!.bands.map((band) => band.group)).not.toContain("q");
     expect(data.hiddenGroups).toEqual(["q"]);
     expect(combinedData(view, study).hiddenGroups).toEqual([]);
+  });
+});
+
+describe("ground mode (ADR 0076)", () => {
+  const releases: Coordination = {
+    ...view,
+    graphs: {
+      ...view.graphs,
+      ground: graph(
+        [{ ...item("device", "q", "Q1 - G", [20, 1000], [100, 0.3]), curve: "pcurve_g" } as CoordinationItem],
+        "Time",
+        "s",
+      ),
+    },
+  };
+  const earth: StudyCheck = {
+    group: "earth",
+    device: "f",
+    element: "q",
+    status: "failed",
+    result: "Not selective",
+    reason: "",
+    rules: [],
+    panels: ["time"],
+    levels: [],
+    strips: [
+      strip({
+        fault: "lg",
+        i_max_a: 900,
+        ik_min_a: 50,
+        intervals: [
+          { i_lo: 50, i_hi: 90, status: "no_trip", method: "", panel: "time" },
+          { i_lo: 90, i_hi: 900, status: "not_selective", method: "Curves", panel: "time" },
+        ],
+      }),
+    ],
+  };
+  const line: StudyCheck = { ...earth, group: "selectivity", result: "Total", status: "passed" };
+  const study: Study = { state: "current", checks: [line, earth], ranges: [], refs: { f: "F1", q: "Q1" } };
+
+  it("is offered only with a ground curve", () => {
+    expect(hasGround(view)).toBe(false);
+    expect(hasGround(releases)).toBe(true);
+  });
+
+  it("keeps the checks of the two modes apart", () => {
+    expect(studyOf(study, "line")!.checks).toEqual([line]);
+    expect(studyOf(study, "ground")!.checks).toEqual([earth]);
+    expect(checkVerdict({ ...earth, result: "Not proven" })).toBe("Not proven");
+    expect(studyNote(studyOf({ ...study, checks: [line] }, "ground"), "ground")).toContain("ground release");
+  });
+
+  it("shows the ground and the line curves on the time panel alone, with the earth fault bars", () => {
+    const data = combinedData(releases, study, { mode: "ground", selected: checkId(earth) });
+    expect(data.panels.map((panel) => panel.id)).toEqual(["time"]);
+    expect(data.panels[0]!.bands.map((band) => band.label)).toEqual(["F1 - L", "Q1 - L", "Q1 - G"]);
+    expect(data.rows).toHaveLength(1);
+    expect(data.rows![0]!.intervals.map((part) => [part.tone, part.detail])).toEqual([
+      ["none", "Below the smallest earth fault"],
+      ["none", "Neither device trips"],
+      ["bad", "Not selective"],
+      ["none", "Above the largest fault"],
+    ]);
+    expect(data.markers!.map((marker) => marker.id)).toEqual(["check.max", "check.min"]);
+    // The line mode does not see the ground curve or the check
+    expect(combinedData(releases, study).panels[0]!.bands.map((band) => band.label)).toEqual(["F1 - L", "Q1 - L"]);
   });
 });

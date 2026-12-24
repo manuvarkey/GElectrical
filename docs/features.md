@@ -38,7 +38,7 @@ The interface is divided into three sections which are indicated by the numbered
 - Select a check to see its smallest and largest fault current (`Ik min`, `Ik max`) and the selectivity limit (`Is`) on the axis. The tint shows the bar on the graph that decides it.
 - Click a name in the legend to hide or show its curves.
 - Run the analysis first: the checks need the fault currents. After a change of a curve or a rating in this view the checks follow with the same fault currents. After any other change, run the analysis again.
-- The checks cover line protection. Use `Separate` to see the ground protection curves.
+- `Ground` (shown when a selected device has a ground release or is an RCD) checks the selectivity for earth faults. It shows the ground and the line curves of the devices, and compares the first one of each to act, over the earth fault currents after the lower device. After an analysis the same result is listed with the device as `Selectivity L-G`, and `Both may trip L-G` gives the earth fault currents at which the upstream device may trip too. *Not proven* means that the curves overlap only below 0.1 s and there is no let-through data to decide.
 
 ## Run analysis
 (run_analysis)=

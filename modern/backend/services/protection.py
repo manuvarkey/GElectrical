@@ -305,7 +305,8 @@ def _with_current_curves(analysed, live):
 @query('protection.study')
 def study(ctx, uids):
     """Checks between the selected elements (ADR 0075): selectivity of devices,
-    protection of lines, transformers and motors, and inrush and starting.
+    also for earth faults (ADR 0076), protection of lines, transformers and
+    motors, and inrush and starting.
 
     ``state`` says what they stand on: ``current`` (the analysis), ``edited``
     (the fault currents of the analysis with curves edited since), ``stale``

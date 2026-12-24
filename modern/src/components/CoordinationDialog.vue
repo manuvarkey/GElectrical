@@ -48,7 +48,19 @@
               </label>
             </span>
             <span class="coordination__divider" aria-hidden="true" />
-            <span v-if="combined" class="coordination__radios" role="group" aria-label="Panels">
+            <span v-if="combined && hasGround(data)" class="coordination__radios" role="radiogroup" aria-label="Faults">
+              <label v-for="item in FAULT_MODES" :key="item.id" class="eui-check">
+                <input
+                  v-model="faultChoice"
+                  type="radio"
+                  name="coordination-faults"
+                  :value="item.id"
+                  :data-tooltip="item.help"
+                  :data-testid="`coordination-faults-${item.id}`"
+                />{{ item.label }}
+              </label>
+            </span>
+            <span v-if="combined && faultMode === 'line'" class="coordination__radios" role="group" aria-label="Panels">
               <label v-for="panel in optionalPanels" :key="panel.id" class="eui-check">
                 <input
                   type="checkbox"
@@ -57,7 +69,7 @@
                 />{{ panel.label }}
               </label>
             </span>
-            <span v-else class="coordination__radios" role="radiogroup" aria-label="Graph">
+            <span v-if="!combined" class="coordination__radios" role="radiogroup" aria-label="Graph">
               <label v-for="mode in modes" :key="mode.id" class="eui-check">
                 <input v-model="graphId" type="radio" name="coordination-mode" :value="mode.id" />{{ mode.label }}
               </label>
@@ -301,9 +313,12 @@ import {
   checkVerdict,
   combinedData,
   combinedGraph,
+  hasGround,
   studyGroups,
   studyNote,
+  studyOf,
   studyPanels,
+  type FaultMode,
   type StudyGroup,
 } from "../combined";
 import type { Coordination, CoordinationItem, Study, StudyCheck } from "../services/types";
@@ -387,10 +402,19 @@ watch(
 // -- combined view --------------------------------------------------------------------------
 
 const voltages = computed(() => props.data?.voltages ?? []);
+const FAULT_MODES = [
+  { id: "line", label: "Line", help: "All faults, with the line protection." },
+  { id: "ground", label: "Ground", help: "Earth faults, with the ground and the line protection." },
+] as const;
+const faultChoice = ref<FaultMode>("line");
+/** The ground mode needs a ground protection curve in the selection. */
+const faultMode = computed<FaultMode>(() => (hasGround(props.data) ? faultChoice.value : "line"));
+/** The checks of the mode. A selected check of the other mode is not found in it, so it dims nothing. */
+const shownStudy = computed(() => studyOf(props.study, faultMode.value));
 /** Panels switched on or off by the user; the others follow the checks. */
 const panels = ref<Partial<Record<"energy" | "peak", boolean>>>({});
 const optionalPanels = computed(() => {
-  const used = studyPanels(props.study);
+  const used = studyPanels(shownStudy.value);
   return (
     [
       ["energy", "Let-through I²t"],
@@ -400,14 +424,16 @@ const optionalPanels = computed(() => {
     .filter(([id]) => props.data?.graphs[id])
     .map(([id, label]) => ({ id, label, on: panels.value[id] ?? used.has(id) }));
 });
-const checkGroups = computed(() => studyGroups(props.study));
-const note = computed(() => studyNote(props.study));
+const checkGroups = computed(() => studyGroups(shownStudy.value));
+const note = computed(() => studyNote(shownStudy.value, faultMode.value));
 /** Groups opened or closed by the user; at first all are open. */
 const groupChoice = ref<Partial<Record<StudyGroup["id"], boolean>>>({});
 const openGroups = computed(
   () => new Set(checkGroups.value.filter((g) => groupChoice.value[g.id] ?? true).map((g) => g.id)),
 );
 function toggleGroup(id: StudyGroup["id"]) {
+  // A check that is no longer listed must not keep the other curves dimmed
+  if (openGroups.value.has(id) && chosen.value?.group === id) selectedCheck.value = null;
   groupChoice.value = { ...groupChoice.value, [id]: !openGroups.value.has(id) };
 }
 /** Verdict of the worst check of a group. */
@@ -422,7 +448,7 @@ const HELP = [
   ["Second faint curve", "Where a device above a transformer trips on an L-G fault below it."],
   ["Is", "Selectivity limit: up to this current only the lower device trips."],
   ["Ik min", "Not known for faults on the other side of a transformer."],
-  ["Ground fault", "Ground fault trips are not checked here. See Separate."],
+  ["Ground", "Earth faults with the ground and line curves of both devices. The first to act counts."],
 ] as const;
 /** Why a check has its verdict: the reasons, and the rules that do not pass. */
 function checkReasons(check: StudyCheck): string[] {
@@ -431,12 +457,13 @@ function checkReasons(check: StudyCheck): string[] {
   return named.length ? named : check.reason ? [check.reason] : [];
 }
 const selectedCheck = ref<string | null>(null);
-const chosen = computed(() => props.study?.checks.find((check) => checkId(check) === selectedCheck.value));
+const chosen = computed(() => shownStudy.value?.checks.find((check) => checkId(check) === selectedCheck.value));
 /** The elements of the selected check; the others are dimmed. */
 const highlight = computed(() => (chosen.value ? [chosen.value.device, chosen.value.element] : null));
 const stacked = computed(() =>
-  props.combined && props.data && combinedGraph(props.data)
+  props.combined && props.data && combinedGraph(props.data, faultMode.value)
     ? combinedData(props.data, props.study, {
+        mode: faultMode.value,
         hidden: hidden.value,
         panels: panels.value,
         open: openGroups.value,
@@ -448,7 +475,7 @@ const readout = (x: number) => (props.data ? checkReadout(chosen.value, props.da
 
 const groups = computed(() => {
   const data = props.data;
-  const graph = props.combined && data ? combinedGraph(data) : data?.graphs[graphId.value];
+  const graph = props.combined && data ? combinedGraph(data, faultMode.value) : data?.graphs[graphId.value];
   return graph ? coordinationGroups(graph, data?.labels) : [];
 });
 watch(

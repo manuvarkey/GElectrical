@@ -28,19 +28,21 @@ import type {
 
 export const GROUP_LABELS: Record<StudyCheck["group"], string> = {
   selectivity: "Selectivity",
+  earth: "Earth fault selectivity",
   protection: "Protection",
   starting: "Inrush and starting",
 };
 
-/** Graph of protection.coordination for each panel. */
 /** Short names of the y axes: the panels are low. */
 const PANEL_NAMES = { time: "Time", energy: "I²t", peak: "Peak" } as const;
+/** Graph of protection.coordination for each panel. */
 const PANEL_GRAPHS = { time: "line", energy: "energy", peak: "peak" } as const;
 
 const INTERVALS: Record<StudyStrip["intervals"][number]["status"], { tone: EuiIntervalTone; detail: string }> = {
   selective: { tone: "ok", detail: "Selective" },
   not_selective: { tone: "bad", detail: "Not selective" },
   not_proven: { tone: "unknown", detail: "Not proven" },
+  no_trip: { tone: "none", detail: "Neither device trips" },
   protected: { tone: "ok", detail: "Protected" },
   not_protected: { tone: "bad", detail: "Not protected" },
 };
@@ -62,8 +64,8 @@ export function checkId(check: StudyCheck): string {
 
 /** Verdict of a check in words. */
 export function checkVerdict(check: StudyCheck): string {
-  if (check.group === "selectivity" && check.result) {
-    return check.result === "Not selective" ? check.result : `${check.result} selectivity`;
+  if ((check.group === "selectivity" || check.group === "earth") && check.result) {
+    return check.result.startsWith("Not") ? check.result : `${check.result} selectivity`;
   }
   return (check.group === "protection" ? PROTECTION_WORDS[check.status] : undefined) ?? STATUS_WORDS[check.status];
 }
@@ -92,7 +94,7 @@ export function studyGroups(study: Study | null): StudyGroup[] {
 }
 
 /** What the checks stand on, or why there are none. */
-export function studyNote(study: Study | null): string {
+export function studyNote(study: Study | null, mode: FaultMode = "line"): string {
   switch (study?.state) {
     case "edited":
       return "The checks follow your changes of the curves, with the fault currents of the last analysis.";
@@ -101,10 +103,22 @@ export function studyNote(study: Study | null): string {
     case "none":
       return "Run the analysis to see the checks and the fault currents.";
     default:
+      if (study && !study.checks.length && mode === "ground")
+        return "No check between the selected elements. Select a device with a ground release or an RCD, and the device above or below it.";
       return study && !study.checks.length
         ? "No check between the selected elements. Select a device with the devices, lines, transformers or motors below it."
         : "";
   }
+}
+
+/** Faults that the combined view looks at: all, or earth faults with the ground releases. */
+export type FaultMode = "line" | "ground";
+
+/** The study with the checks of one mode. */
+export function studyOf(study: Study | null, mode: FaultMode): Study | null {
+  return (
+    study && { ...study, checks: study.checks.filter((check) => (check.group === "earth") === (mode === "ground")) }
+  );
 }
 
 /** Panels that a check of the selection uses; the time panel always. */
@@ -135,6 +149,8 @@ function mainStrip(check: StudyCheck | undefined): StudyStrip | undefined {
 const limitOf = (strip: StudyStrip) => (strip.is_a !== null && strip.is_a < strip.i_max_a ? strip.is_a : null);
 
 export interface CombinedOptions {
+  /** `ground`: the time panel alone, with the ground and the line curves. */
+  mode?: FaultMode;
   hidden?: ReadonlySet<string>;
   /** Optional panels switched on or off by the user; the others follow the checks. */
   panels?: Partial<Record<"energy" | "peak", boolean>>;
@@ -159,8 +175,14 @@ function decades(values: number[], fallback: [number, number]): [number, number]
 }
 
 /** Data of the combined plot. Currents of the checks are moved to the voltage of the curves. */
-export function combinedData(view: Coordination, study: Study | null, options: CombinedOptions = {}): CombinedData {
-  const { hidden, panels = {}, open, selected = null } = options;
+export function combinedData(
+  source: Coordination,
+  allChecks: Study | null,
+  options: CombinedOptions = {},
+): CombinedData {
+  const { hidden, panels = {}, open, selected = null, mode = "line" } = options;
+  const study = studyOf(allChecks, mode);
+  const view = mode === "ground" ? { ...source, graphs: groundGraphs(source) } : source;
   const base = view.base_kv ?? null;
   const scale = (vn: number | null) => (vn && base ? vn / base : 1);
   const refs = study?.refs ?? {};
@@ -215,7 +237,8 @@ export function combinedData(view: Coordination, study: Study | null, options: C
       }
       if (off) return;
       if (item.role === "device") {
-        const shift = shifts.get(item.uid ?? "");
+        // A ground release sees no part of a fault behind such a transformer
+        const shift = item.curve === "pcurve_g" ? undefined : shifts.get(item.uid ?? "");
         // The curve for the fault of the selected check is the strong one
         const other = !!shift && chosen?.device === item.uid && chosenStrip?.fault === "lg";
         panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), faint: other });
@@ -350,6 +373,7 @@ function markerLine(role: string, id: string, label: string, [x, y]: [number, nu
 const BELOW: Record<StudyCheck["group"], { label?: string; detail: (names: [string, string]) => string }> = {
   selectivity: { label: "< Itrip", detail: ([, element]) => `${element} does not trip` },
   protection: { detail: ([, element]) => `Below the damage curve of ${element}` },
+  earth: { label: "< Ik min", detail: () => "Below the smallest earth fault" },
   starting: { detail: () => "" },
 };
 
@@ -386,7 +410,8 @@ function combinedRows(
               label: `Faults at ${names[1]}`,
               value: strip.ik_min_a ? `${amps(strip.ik_min_a)} – ${amps(strip.i_max_a)}` : `to ${amps(strip.i_max_a)}`,
             },
-            ...(device?.ik_max_a
+            // Its largest fault may be of another type
+            ...(device?.ik_max_a && check.group !== "earth"
               ? [
                   {
                     label: `Faults at ${names[0]}${device.vn_kv && device.vn_kv !== strip.vn_kv ? ` (${device.vn_kv} kV)` : ""}`,
@@ -483,9 +508,24 @@ export function checkReadout(
   });
 }
 
+/** Graphs of the ground mode: the ground graph with the line curves, as the first release to act counts. */
+function groundGraphs(view: Coordination): Coordination["graphs"] {
+  const { line, ground } = view.graphs;
+  if (!ground) return {};
+  const lines = (line?.items ?? []).filter((item) => item.role === "device");
+  // The line curves first, so that each element keeps the colour of the line mode
+  return { line: { ...ground, items: [...lines, ...ground.items] } };
+}
+
+/** True if a selected device has a ground protection curve. */
+export function hasGround(view: Coordination | null): boolean {
+  return !!view?.graphs.ground?.items.some((item) => item.role === "device");
+}
+
 /** Graph whose curves the Curves menu lists in the combined view: every panel's, each curve once. */
-export function combinedGraph(view: Coordination): CoordinationGraph | null {
-  const graphs = [view.graphs.line, view.graphs.energy, view.graphs.peak].filter((g): g is CoordinationGraph => !!g);
+export function combinedGraph(view: Coordination, mode: FaultMode = "line"): CoordinationGraph | null {
+  const { line, energy, peak } = mode === "ground" ? groundGraphs(view) : view.graphs;
+  const graphs = [line, energy, peak].filter((g): g is CoordinationGraph => !!g);
   if (!graphs.length) return null;
   const seen = new Set<string>();
   const items = graphs

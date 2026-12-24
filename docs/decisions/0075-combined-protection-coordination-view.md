@@ -37,7 +37,8 @@ Two defects were found while reviewing the view:
 | **Line** | Time, I²t and peak graphs, as today | Time panel, I²t and peak panels, line checks |
 | **Ground** | Ground graph, as today | Time panel with ground and line curves, checks of ADR 0076 |
 
-*Separate* keeps the present graphs. *Ground / Combined* comes with ADR 0076.
+*Separate* keeps the present graphs. *Ground / Combined* is offered when a selected
+device has a ground protection curve (stage 5, built 2026-12-24).
 
 ### D2. The whole selection is shown
 
@@ -169,7 +170,7 @@ or remove elements.
   `voltages` to choose from. `protection.study` gives the currents over which a
   limit is used (`levels`). `protection.path` gives the path.
 - The view opens in the mode used last, *Separate* the first time.
-- *Ground / Combined* is not offered yet (stage 5). D11 changes a part of this list. The PDF export of the view has
+- *Ground / Combined* came with stage 5. D11 changes a part of this list. The PDF export of the view has
   the panels and strips as shown.
 
 ### D11. Changes after review (owner, 2026-12-24)
@@ -242,7 +243,7 @@ new tests are written on the final curves.
   (C96), an open point of the engine, not of the view. Rule L-04 passed a line
   beyond the end of its damage curve; since [ADR 0077](0077-line-rule-beyond-the-damage-curve.md)
   it is *Not checked* there, where the strip says *Not proven*.
-- Until ADR 0076 is built, the line checks do not see an upstream ground release.
+- The line checks do not see an upstream ground release. The checks of ADR 0076 do.
   The view says that they cover line protection only.
 
 ## Verification

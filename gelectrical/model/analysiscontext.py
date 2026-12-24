@@ -35,7 +35,8 @@ that are made before it, in this order:
 3. the IT faults,
 4. the voltages of HV earth faults,
 5. the fault zones: Ik max and Ik min of the protection devices,
-6. the let-through of the lines and the selectivity of the devices,
+6. the let-through of the lines and the selectivity of the devices, also for earth
+   faults (uses part 5),
 7. the disconnection of the lines and loads, which uses parts 2, 3 and 5.
 
 The results, the rules check and the report all read the same context, so they
@@ -46,6 +47,7 @@ after each analysis. It is dropped when the network is built again.
 from . import earthingresults, protectionresults
 from .disconnection import Disconnection
 from .earthing import EarthingModel
+from .earthselectivity import EarthSelectivity
 from .faultzones import FaultZones
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
@@ -91,6 +93,7 @@ class AnalysisContext:
         frequency_hz = earthing.frequency_hz if earthing is not None else 50
         self.let_through = LetThrough(network, node_results, frequency_hz)
         self.selectivity = Selectivity(network, node_results, frequency_hz)
+        self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
 
     @classmethod
@@ -131,5 +134,5 @@ class AnalysisContext:
         """Write the fault currents, selectivity, let-through and disconnection
         times to the elements. Call this after :meth:`write_earthing_results`,
         which writes the disconnection time limits."""
-        protectionresults.write_element_results(self.network, self.fault_zones, self.selectivity, self.disconnection,
-                                                self.let_through)
+        protectionresults.write_element_results(self.network, self.fault_zones, self.selectivity,
+                                                self.earth_selectivity, self.disconnection, self.let_through)

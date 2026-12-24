@@ -43,7 +43,7 @@ from collections import namedtuple
 from types import MappingProxyType
 
 from ..core import constants
-from .protectionduty import is_rcd, only_switches
+from .protectionduty import device_model, is_rcd, only_switches
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -54,6 +54,7 @@ Sides = namedtuple('Sides', 'source load')
 NEAREST = 'nearest'          # the next device, even one without a tripping curve
 CLEARING = 'clearing'        # the next device that is there to clear a fault
 LINE_CURVE = 'line curve'    # the next device that has a line protection curve
+EARTH_CURVE = 'earth curve'  # the next device that has a line or a ground protection curve
 RCD = 'rcd'                  # every RCD up to the first transformer
 
 
@@ -369,6 +370,8 @@ class NetworkTopology:
           must report the missing curve instead of using another device.
         * :data:`LINE_CURVE`: the first device that has a line protection curve.
           All devices without one are passed.
+        * :data:`EARTH_CURVE`: the first device that has a line or a ground
+          protection curve, so also an RCD without overcurrent protection.
         * :data:`RCD`: all residual current devices up to the first transformer.
 
         This answer is not kept. It depends on the trip curves and types of the
@@ -379,9 +382,12 @@ class NetworkTopology:
         nearest = self.nearest_above(ekey, constants.PROTECTION_ELEMENT_CODES)
         if role == NEAREST:
             return nearest
-        # The other two roles pass some devices and look further up from there
+        # The other roles pass some devices and look further up from there
         if role == CLEARING:
             passed_over = only_switches
+        elif role == EARTH_CURVE:
+            def passed_over(element):
+                return device_model(element) is None
         else:
             def passed_over(element):
                 return getattr(element, 'line_protection_model', None) is None

@@ -4651,3 +4651,39 @@ On `claude/wizardly-franklin-phk4xt`. Display only: no result, rule or curve mov
 Checks: `npm run check` passed (EngineeringUI 302, app 54 tests); `npm run build-storybook`
 passed; `npm run e2e`: 39 passed, 2 failed (`labels.spec.ts`, which failed here before too).
 Python tests not run, as no Python changed.
+
+## 2026-12-24 — Earth fault selectivity (ADR 0076, backlog C94)
+
+On `claude/wizardly-franklin-phk4xt`. New results `sel_lg_result` and `sel_lg_open` on
+protection devices. No present value, rule or curve moved. **The baseline is not updated: it
+waits for the owner's approval.**
+
+New results (`sample_files/` and `tests/projects/`; no other project has a pair with a ground
+release or an RCD):
+
+| Project | Device below | Selectivity L-G | Both may trip |
+| --- | --- | --- | --- |
+| `cov_earth_cases` | Q2 below Q1 | Total | |
+| | Q4 below Q3 | Not selective | 39.4 to 43.8 A |
+| | Q6 below Q5 | Not proven | 1.05 to 1.8 kA |
+| `cov_earth_faults` | Q5 below Q4 | Total | |
+| | Q6 below Q5 | Not selective | 1.08 to 1.2 A |
+| `cov_earthing` | Q2 below Q1 | Partial | 0.315 to 3.47 kA |
+| | Q6 below Q5 | Not selective | at 10 kA (Isc of Q6) |
+
+Hand-worked pairs in `tests/engine/test_earth_selectivity.py`: ground release above a fuse
+(limit 3218 A), above a ground release, above a breaker without one, *Selective* and
+*Instantaneous* RCD above an RCD, across a Dyn transformer, and the peak method.
+
+Checks:
+
+- `tests/engine`: 1226 passed, 24 xfailed.
+- `tests/services`: 324 passed, 2 skipped, 3 failed (baseline of the three projects above).
+- `tests/test_baseline*.py`: 70 passed, 5 failed. `cov_earth_cases`, `cov_earth_faults` and
+  `cov_earthing` have the new results, as additions only. `cov_advanced`, `cov_earth_topology`
+  (and `cov_earthing`) differ in the text *Reduced to N %* (fonts of this container).
+- `npm run check` passed (EngineeringUI 302, app 57 tests). `npm run e2e`: 40 passed, 2 failed
+  (`labels.spec.ts`, which failed here before too).
+- Looked at in the browser in the light theme.
+
+Not run: `cargo check`, sidecar, the packaged Windows app.

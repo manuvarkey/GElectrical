@@ -263,6 +263,35 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   expect(existsSync(join(folder, "settings.xlsx"))).toBe(true);
 });
 
+test("combined coordination view of earth faults: ground curves, checks and a cleared selection (ADR 0076)", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await startApp(page);
+  await openProject(page, "tests/projects/cov_earthing.gepro");
+  await runAnalysis(page, { exportFolder: false });
+  await canvas(page).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+a");
+  await ribbon(page, "Analysis", "coordination");
+  const dialog = page.getByRole("dialog", { name: "Coordination view" });
+  await dialog.getByTestId("coordination-combined").check();
+  const checks = dialog.getByTestId("coordination-checks");
+  await expect(checks.getByRole("button", { name: /^Selectivity/ })).toBeVisible();
+  await expect(checks.getByRole("button", { name: /^Earth fault/ })).toHaveCount(0);
+  await dialog.getByTestId("coordination-faults-ground").check();
+  const heading = checks.getByRole("button", { name: /^Earth fault selectivity \(2\)/ });
+  await expect(heading).toBeVisible();
+  await expect(checks.getByRole("button", { name: /^Selectivity/ })).toHaveCount(0);
+  await expect(dialog.getByRole("checkbox", { name: "Cut-off peak" })).toHaveCount(0);
+  const pair = checks.getByRole("button", { name: /Q1 → Q2.*Partial selectivity/ });
+  await pair.click();
+  await expect(pair).toHaveAttribute("aria-pressed", "true");
+  // Closing the group clears the selection in it, so nothing stays dimmed
+  await heading.click();
+  await heading.click();
+  await expect(pair).toHaveAttribute("aria-pressed", "false");
+});
+
 test("combined coordination view: protection path, checks, voltage, edit (ADR 0075)", async ({ page }) => {
   await startApp(page);
   await openProject(page, "sample_files/sample.gepro");
