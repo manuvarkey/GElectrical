@@ -23,7 +23,10 @@
 
 """Earthing systems, earth networks and what is connected to them."""
 
+from types import SimpleNamespace
+
 from ....core import constants
+from ....design.registry import coupled_pairs
 from ....model import earthnetworkview
 from ..content import Cell, Heading, Table, TableColumn, Text
 from ..context import reference
@@ -36,6 +39,8 @@ NETWORKS_NOTE = ('RB: system (neutral) earth. RE: substation earth. RA: earth of
                  'were calculated.')
 ENDS_NOTE = ('The protective conductor of these lines is not connected at the end named. It carries no earth fault '
              'current from beyond that end.')
+COUPLING_NOTE = ('The transfer resistance is the voltage that 1 A in one earth network causes in the other one through the '
+                 'soil. The values are from the earthing design. The network analysis uses them.')
 END_WORDS = {'source': 'Supply end', 'load': 'Load end'}
 
 
@@ -98,6 +103,16 @@ def links_table(context):
                                   ('X (Ohm)', 11, True), ('Notes', 18, False)), rows)
 
 
+def couplings_table(context):
+    """Earth networks that act on each other through the soil (ADR 0081)"""
+    names = {uid: record['name'] for uid, record in context.earth_networks.items()}
+    project = SimpleNamespace(designs=context.designs, earth_networks=context.earth_networks)
+    rows = [(Cell(names[a]), Cell(names[b]), Cell(r_ohm, decimals=3, fixed=True))
+            for a, b, r_ohm in coupled_pairs(project)]
+    return _table('soil-couplings', (('Earth network', 33, False), ('Earth network', 33, False),
+                                     ('Transfer resistance (Ohm)', 27, True)), rows)
+
+
 def ends_table(context):
     """Lines whose protective conductor is open at an end"""
     rows = [(Cell(reference(context.elements[ekey])), Cell(', '.join(END_WORDS[end] for end, _position in ends)),
@@ -118,6 +133,7 @@ class EarthingSection(SectionKind):
         for title, table, note in (('Earthing systems', systems_table(context), ''),
                                    ('Earth networks', networks_table(context), NETWORKS_NOTE),
                                    ('Links between earth networks', links_table(context), ''),
+                                   ('Soil coupling between earth networks', couplings_table(context), COUPLING_NOTE),
                                    ('Open ends of protective conductors', ends_table(context), ENDS_NOTE)):
             if table is not None:
                 blocks += [Heading(title, table.key), table]

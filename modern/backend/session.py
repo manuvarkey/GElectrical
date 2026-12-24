@@ -18,6 +18,7 @@ Command contract (:meth:`Session.execute`):
    restores the "before" snapshot without touching history or revision.
 """
 
+import copy
 import logging
 from collections import deque
 from dataclasses import dataclass, field
@@ -260,11 +261,16 @@ class Session:
 
     def _carry_results(self, before, after):
         """Before a revision step from ``before`` to ``after``: results of
-        the current revision stay current when only report settings changed
-        (ADR 0031: they are not engineering state)"""
+        the current revision stay current when only report settings or design
+        data that the analysis does not read changed (ADR 0031, 0080)"""
         analysis = self.analysis
         if analysis is not None and analysis.revision == self.revision and document.report_only(before, after):
             analysis.revision = self.revision + 1
+            # The report is made from the analysed copy of the project, so the
+            # copy gets the changed layouts. A report being made has its own
+            # reference to the old ones.
+            if analysis.project is not None and before.designs != after.designs:
+                analysis.project.designs = copy.deepcopy(after.designs)
 
     def _restore_history(self, target, entry, redo):
         try:
