@@ -5021,3 +5021,27 @@ Approved by the owner. Projects keep the profiles stored in them; only new selec
   `tests/test_baseline*.py`: 75 passed. `tests/earthing_validation`: 217 passed. Chart fixtures: 0
   problems. All run after the rebase onto `42911e3`.
 - Not run: frontend checks (no frontend change), the load profile dialog in the running app.
+
+## 2026-12-25 — Load profile library: sourced solar and warehouse equipment curves
+
+Approved by the owner. Projects keep the profiles stored in them; only new selections change.
+
+- *External - Solar - Generation* (no source; peak 0.80, 5.3 kWh/kWp a day) is replaced by
+  *External - Solar - Average day* (0.52, 3.7) and *External - Solar - Clear day* (0.68, 5.0).
+  - Data: NASA POWER hourly GHI, DNI, DHI, temperature and wind, 2014 to 2023, for Delhi,
+    Jaipur, Ahmedabad, Mumbai, Hyderabad, Bengaluru, Chennai and Kolkata; mean of the cities.
+  - Model (pvlib 0.16.2): south, tilt equal to the latitude, Hay-Davies sky, albedo 0.2,
+    PVWatts with 14 % losses, 96 % inverter, -0.4 %/K, open rack; no inverter clipping. UTC hours
+    are changed to Indian time. Clear day: mean of the 10 % of days with the most energy.
+  - Yearly yield 1187 (Kolkata) to 1482 kWh/kWp (Jaipur). Check with the ISHRAE weather file of
+    Delhi in the same model: similar shape, 1469 against 1303 kWh/kWp, so the new curves may be
+    a little low. Not compared with a measured plant.
+- *Warehouse - Building - Equipment*: 0.1 at night and 0.4 to 0.9 in the day, no source. Now the
+  weekday schedule of the US DOE reference warehouse in `openstudio-standards` 0.8.2: 1.0 from
+  08:00 to 17:00, else 0.25.
+- Still without a source: *External - Night - Light*.
+
+- `tests/engine`: 1420 passed, 24 xfailed. `tests/services`: 371 passed, 2 skipped.
+  `tests/test_baseline*.py`: 75 passed. `tests/earthing_validation`: 217 passed. Chart fixtures: 0
+  problems.
+- Not run: frontend checks (no frontend change), the load profile dialog in the running app.

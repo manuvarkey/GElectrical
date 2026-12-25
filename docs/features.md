@@ -14,7 +14,8 @@ The equipment library has ready load profiles in these categories:
 - **ECBC 2017**: weekday schedules of the Indian Energy Conservation Building Code 2017, [Tables 9-12 to 9-36](https://www.beeindia.gov.in/WriteReadData/L45218/1734417634.pdf). These are the assumed values of the code, not measurements.
 - **Measured (IIIT Delhi)**: average term working day of buildings on one campus, from the [I-BLEND data set](https://doi.org/10.1038/sdata.2019.15), 2013 to 2017. The value 1.0 is the highest hour of the average day, so use these profiles with the maximum demand of the whole building, not with its connected load.
 - **NREL**: weekday schedules of the US reference buildings, with US working hours. The HVAC and exhaust profiles show when the fans run, not how much cooling load there is.
-- **Miscellaneous**: hostel, external lighting and solar generation.
+- **Solar (India)**: output of fixed panels facing south, calculated from [NASA POWER](https://power.larc.nasa.gov/) satellite data of 2014 to 2023 and averaged over eight Indian cities. *Average day* is the mean of all days, *Clear day* the mean of the sunniest tenth of the days. The value 1.0 is the installed panel capacity (kWp), not the rating of the inverter. Single hours can be higher (0.82 to 0.94), so use a higher value for a worst case check of reverse power flow or voltage rise.
+- **Miscellaneous**: hostel and external lighting.
 
 ## Protection coordination
 (protection_coordination)=
