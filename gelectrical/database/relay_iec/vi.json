@@ -1,0 +1,99 @@
+{
+ "type": "protection",
+ "parameters": {
+  "i_s": [
+   "Is",
+   "xIn",
+   1,
+   null,
+   "Current setting, in multiples of the rated current of the breaker"
+  ],
+  "tms": [
+   "TMS",
+   "",
+   1,
+   null,
+   "Time multiplier setting"
+  ],
+  "i_nf": [
+   "Lower pickup limit",
+   "xIs",
+   1.05,
+   null,
+   "The relay does not pick up below this current"
+  ],
+  "i_f": [
+   "Upper pickup limit",
+   "xIs",
+   1.3,
+   null,
+   "The relay picks up above this current"
+  ],
+  "tol_p": [
+   "Time tol (+)",
+   "%",
+   20,
+   null,
+   "Time tolerance (+)"
+  ],
+  "tol_m": [
+   "Time tol (-)",
+   "%",
+   20,
+   null,
+   "Time tolerance (-)"
+  ]
+ },
+ "data": {
+  "curve_u": [
+   [
+    "point",
+    "d.i_f*d.i_s*f.In",
+    "1e5"
+   ],
+   [
+    "IEC",
+    "d.tms*(100+d.tol_p)/100",
+    "d.i_s*f.In",
+    "d.i_f*d.i_s*f.In*1.01",
+    "min(20*d.i_s*f.In, 1000*f.Isc)",
+    0,
+    100,
+    13.5,
+    0,
+    1
+   ],
+   [
+    "point",
+    "1000*f.Isc",
+    "d.tms*13.5/((min(20*d.i_s*f.In, 1000*f.Isc)/(d.i_s*f.In))**1 - 1)*(100+d.tol_p)/100"
+   ]
+  ],
+  "curve_l": [
+   [
+    "point",
+    "d.i_nf*d.i_s*f.In",
+    "1e5"
+   ],
+   [
+    "IEC",
+    "d.tms*(100-d.tol_m)/100",
+    "d.i_s*f.In",
+    "d.i_nf*d.i_s*f.In*1.01",
+    "min(20*d.i_s*f.In, 1000*f.Isc)",
+    0,
+    100,
+    13.5,
+    0,
+    1
+   ],
+   [
+    "point",
+    "1000*f.Isc",
+    "d.tms*13.5/((min(20*d.i_s*f.In, 1000*f.Isc)/(d.i_s*f.In))**1 - 1)*(100-d.tol_m)/100"
+   ]
+  ]
+ },
+ "graph_model": [],
+ "source": "IEC 60255-151:2009, very inverse characteristic"
+}

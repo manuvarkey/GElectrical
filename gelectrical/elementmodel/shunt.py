@@ -22,7 +22,7 @@ import os
 
 # local files import
 from ..core import constants, style
-from ..core.paths import abs_path
+from ..core.paths import abs_path, open_library
 from .element import ElementModel
 
 
@@ -100,6 +100,7 @@ Creates a shunt capacitor element at the selected node.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         Shunt.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('capacitor.csv')
         self.fields['ref']['value'] = 'C?'
         self.fields['p_kw']['value'] = 0
         self.fields['q_kvar']['value'] = -10
