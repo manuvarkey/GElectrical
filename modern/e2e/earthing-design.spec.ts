@@ -86,6 +86,13 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await expect(page.getByTestId("schematic")).toBeVisible();
   await page.getByRole("tab", { name: "Design", exact: true }).click();
   await expect(plan(page)).toBeVisible();
+  // The Report tab takes the place of the workbench, which is there again afterwards
+  await page.getByRole("tab", { name: "Report", exact: true }).click();
+  await expect(command(page, "export-report-pdf")).toBeVisible();
+  await expect(page.getByTestId("report-settings")).toBeVisible();
+  await expect(plan(page)).toHaveCount(0);
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await expect(plan(page)).toBeVisible();
 
   // Earth networks of the project
   const networks = page.getByTestId("layout-networks");

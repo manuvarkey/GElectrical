@@ -144,8 +144,6 @@ export interface AnalysisOptions {
   threePhase?: boolean;
   scSym?: boolean;
   scGf?: boolean;
-  /** Export results to this folder (F06); `false` turns export off. */
-  exportFolder?: string | false;
 }
 
 /** Runs the analysis through the analysis settings dialog (E01, F5). */
@@ -168,11 +166,6 @@ export async function runAnalysis(page: Page, options: AnalysisOptions = {}) {
     await page.getByTestId("analysis-pf-method").click();
     await page.getByRole("option", { name: options.method, exact: true }).click();
   }
-  if (options.exportFolder === false) await setToggle(page, "analysis-export", false);
-  else if (options.exportFolder) {
-    await setToggle(page, "analysis-export", true);
-    await page.getByTestId("analysis-folder").locator("input").fill(options.exportFolder);
-  }
   await page.getByTestId("analysis-run").click();
   await expect(dialog).toBeHidden();
 }
@@ -185,5 +178,4 @@ export const PF_BAL_DIALOG: AnalysisOptions = {
   threePhase: false,
   scSym: true,
   scGf: true,
-  exportFolder: false,
 };

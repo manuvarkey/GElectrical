@@ -17,8 +17,8 @@
     <meta name=dcterms.created content="{{info.generated.isoformat()}}">
     <meta name=dcterms.modified content="{{info.generated.isoformat()}}">
     <meta name=generator content="{{creator}}">
-    {%- if preview %}
-    <style>{{preview_css|safe}}</style>
+    {%- if inline_css %}
+    <style>{{inline_css|safe}}</style>
     {%- else %}
     <link rel="stylesheet" href="report.css">
     {%- endif %}

@@ -269,7 +269,7 @@ test("combined coordination view of earth faults: ground curves, checks and a cl
   test.setTimeout(60_000);
   await startApp(page);
   await openProject(page, "tests/projects/cov_earthing.gepro");
-  await runAnalysis(page, { exportFolder: false });
+  await runAnalysis(page);
   await canvas(page).click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Control+a");
   await ribbon(page, "Analysis", "coordination");
@@ -307,7 +307,7 @@ test("combined coordination view: protection path, checks, voltage, edit (ADR 00
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await expect(statusBar(page)).toContainText("4 selected");
 
-  await runAnalysis(page, { exportFolder: false });
+  await runAnalysis(page);
   await ribbon(page, "Analysis", "coordination");
   // Every group is open; the path has a transformer that is not protected
   const protection = checks.getByRole("button", { name: /Q1 → T1.*protected/i });
@@ -505,7 +505,7 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
 
   // Combined view: the panels that the checks use open on their own
   await view.getByRole("button", { name: "Close" }).last().click();
-  await runAnalysis(page, { exportFolder: false });
+  await runAnalysis(page);
   await ribbon(page, "Analysis", "coordination");
   await view.getByTestId("coordination-combined").check();
   await expect(view.getByRole("checkbox", { name: "Let-through I²t" })).toBeChecked();

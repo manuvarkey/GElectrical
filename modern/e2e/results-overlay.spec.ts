@@ -75,12 +75,13 @@ test("results overlay and network graph exports", async ({ page }) => {
     ["export-earth-graph", "earth.html", "Earth network"],
   ] as const) {
     const path = join(folder, name);
-    await ribbon(page, "Analysis", command);
+    await ribbon(page, "Report", command);
     await answerPath(page, path);
     await expect.poll(() => readIf(path), { timeout: 20_000 }).toContain(text);
   }
 
   // After an edit the values are gone until the next analysis
+  await page.getByRole("tab", { name: "Home", exact: true }).click();
   await insertFromPalette(page, "element_load");
   await clickAt(page, 200, 700);
   await expect(panel).toContainText("Results are out of date");

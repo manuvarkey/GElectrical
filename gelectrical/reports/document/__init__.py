@@ -31,7 +31,7 @@
 * :mod:`.content` and :mod:`.formatting`: the content blocks of a section and
   the text of their values;
 * :mod:`.render`: HTML/CSS of the blocks through the Jinja2 templates;
-* :mod:`.publish`: writing HTML, CSS and PDF into the export folder.
+* :mod:`.publish`: writing the report files (HTML, CSS, PDF).
 
 Headless: no GTK, Tauri or application imports."""
 
@@ -39,4 +39,4 @@ from .sections import REGISTRY
 from .specification import (ReportSpec, ReportSpecError, Section, Signature, TableChoice, FIXED_KINDS, REPEATABLE_KINDS,
                             PAPERS, ORIENTATIONS, MAX_SECTIONS, MAX_SIGNATURES, read_stored)
 from .render import render_report, report_environment, report_url_fetcher, project_report_spec
-from .publish import export_report
+from .publish import REPORT_FILES, export_report, export_report_html, export_report_pdf

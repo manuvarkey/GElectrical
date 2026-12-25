@@ -3,7 +3,7 @@
 Feature rows E01, E08, E10, C05, C06/B26, F01–F07 of the feature inventory:
 
 * the analysis settings dialog values and their storage (legacy label);
-* the analysis export folder holds the legacy file set (F06);
+* ``export.all`` writes the file set of the legacy analysis export folder (F06, ADR 0083);
 * the report exported through the services equals ``report.txt`` of the
   regression baseline (text extraction, F03–F05);
 * the sheets the drawing PDF is made from equal the baseline drawings within
@@ -72,40 +72,35 @@ def test_analysis_settings_dialog_values_and_storage(runtime):
     sim = runtime.call('project.settings')['pages']['Simulation']['values']
     assert data['values'] == {'diagnostics': sim['run_diagnostics'], 'powerflow': sim['run_powerflow'],
                               'pf_method': sim['pf_method'], 'three_phase': sim['power_flow_3ph'],
-                              'sc_sym': sim['run_sc_sym'], 'sc_gf': sim['run_sc_gf'],
-                              'export': sim['export_results']}
+                              'sc_sym': sim['run_sc_sym'], 'sc_gf': sim['run_sc_gf']}
     assert data['pf_methods'] == ['Power flow', 'Power flow with diversity', 'Time series']
     assert set(data['notes']) == {'three_phase', 'Power flow with diversity', 'Time series'}
-    assert data['folder'] == os.path.dirname(SAMPLE)
 
     # Run stores every dialog value in one entry with the legacy label
-    wanted = dict(data['values'], export=not data['values']['export'], sc_gf=False)
-    job = wait_job(runtime, runtime.call('analysis.start', {'settings': wanted, 'export_folder': None})['job'])
+    wanted = dict(data['values'], sc_gf=not data['values']['sc_gf'])
+    job = wait_job(runtime, runtime.call('analysis.start', {'settings': wanted})['job'])
     assert job['status'] == 'finished'
     assert runtime.call('analysis.settings')['values'] == wanted
     state = runtime.call('project.state')
     assert state['history']['undo_text'] == 'Undo Update analysis settings'
 
 
-def test_export_folder_must_exist_when_export_is_on(runtime):
+def test_an_analysis_run_has_no_export_option(runtime, tmp_path):
     runtime.call('project.open', {'path': SAMPLE})
-    with pytest.raises(Exception) as excinfo:
-        runtime.call('analysis.start', {'settings': {'export': True},
-                                        'export_folder': os.path.join(tempfile.gettempdir(), 'no-such-folder-x')})
-    assert 'Folder does not exist' in str(excinfo.value)
-    # With export off the folder is ignored
-    job = runtime.call('analysis.start', {'settings': {'export': False}, 'export_folder': '/no/such/folder'})
-    assert wait_job(runtime, job['job'])['status'] == 'finished'
+    for params in ({'settings': {'export': True}}, {'export_folder': str(tmp_path)}):
+        with pytest.raises(ServiceError):
+            runtime.call('analysis.start', params)
 
 
-# -- F06 analysis export folder -------------------------------------------------
+# -- F06 export of all outputs ----------------------------------------------------
 
-def test_analysis_export_folder_holds_the_legacy_files(runtime, tmp_path):
-    job = _analyse(runtime, SAMPLE, dict(FILE_MODE, export=True), export_folder=str(tmp_path))
+def test_export_all_writes_the_legacy_files(runtime, tmp_path):
+    job = _analyse(runtime, SAMPLE, FILE_MODE)
     assert job['status'] == 'finished', job
-    summary = runtime.call('analysis.status')['results']
-    assert summary['export'] == {'folder': str(tmp_path), 'files': sorted(LEGACY_EXPORT_FILES,
-                                                                         key=list(summary['export']['files']).index)}
+    job = wait_job(runtime, runtime.call('export.all', {'folder': str(tmp_path)})['job'])
+    assert job['status'] == 'finished', job
+    assert job['result']['path'] == str(tmp_path)
+    assert set(job['result']['files']) == LEGACY_EXPORT_FILES
     assert set(os.listdir(tmp_path)) == LEGACY_EXPORT_FILES
     for name in LEGACY_EXPORT_FILES:
         assert os.path.getsize(tmp_path / name) > 100, name
@@ -113,14 +108,53 @@ def test_analysis_export_folder_holds_the_legacy_files(runtime, tmp_path):
         assert fp.read(5) == b'%PDF-'
 
 
-def test_no_export_after_critical_diagnostics(runtime, tmp_path):
+def test_export_all_after_critical_diagnostics(runtime, tmp_path):
     name = 'edge__islanded'
     status = canonical.read_json(os.path.join(BASELINE, name, 'pf_bal', 'status.json'))
     if not status.get('stopped'):
         pytest.skip('baseline run of %s does not stop' % name)
-    job = _analyse(runtime, PROJECTS[name], dict(FILE_MODE, export=True), export_folder=str(tmp_path))
+    job = _analyse(runtime, PROJECTS[name], FILE_MODE)
     assert job['status'] == 'finished'
-    assert runtime.call('analysis.status')['results']['export'] is None
+    with pytest.raises(ServiceError):
+        runtime.call('export.all', {'folder': str(tmp_path)})
+    assert os.listdir(tmp_path) == []
+
+
+# -- report as one file (ADR 0083) ------------------------------------------------
+
+def test_report_pdf_and_html_are_separate_exports(runtime, tmp_path):
+    _analyse(runtime, SAMPLE, FILE_MODE)
+    definition = runtime.call('report.definition')['definition']
+    runtime.call('report.set_definition', {'definition': dict(definition, title='After the analysis')})
+
+    job = wait_job(runtime, runtime.call('export.report_pdf', {'path': str(tmp_path / 'design')})['job'])
+    assert job['status'] == 'finished', job
+    assert os.listdir(tmp_path) == ['design.pdf']
+    assert (tmp_path / 'design.pdf').read_bytes()[:5] == b'%PDF-'
+
+    job = wait_job(runtime, runtime.call('export.report_html', {'path': str(tmp_path / 'design.html')})['job'])
+    assert job['status'] == 'finished', job
+    assert set(os.listdir(tmp_path)) == {'design.pdf', 'design.html'}
+    html = (tmp_path / 'design.html').read_text(encoding='utf-8')
+    # One file is enough: the stylesheet is inside. The content is that of the folder export
+    assert '<style>' in html and 'rel="stylesheet"' not in html
+    assert 'After the analysis' in html
+    folder = tmp_path / 'folder'
+    folder.mkdir()
+    wait_job(runtime, runtime.call('export.report', {'folder': str(folder)})['job'])
+    both = [text[text.index('<body>'):] for text in (html, (folder / 'report.html').read_text(encoding='utf-8'))]
+    assert capture.report_text(both[0]) == capture.report_text(both[1])
+
+
+def test_report_exports_need_current_results(runtime, tmp_path):
+    _analyse(runtime, SAMPLE, FILE_MODE)
+    runtime.call('project.set_settings', {'values': {'Simulation': {'r_fault_ohm': 1}}})
+    for method, params in (('export.report_pdf', {'path': str(tmp_path / 'a.pdf')}),
+                           ('export.report_html', {'path': str(tmp_path / 'a.html')}),
+                           ('export.all', {'folder': str(tmp_path)})):
+        with pytest.raises(ServiceError) as excinfo:
+            runtime.call(method, params)
+        assert 'out of date' in str(excinfo.value)
     assert os.listdir(tmp_path) == []
 
 

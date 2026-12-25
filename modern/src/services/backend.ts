@@ -173,16 +173,12 @@ export class BackendClient {
   // analysis and exports (jobs) -----------------------------------------------
   analysisSettings = (session: string) => this.request<AnalysisDialogSettings>("analysis.settings", {}, session);
   /** Runs the analysis; `settings` are stored in the project first (one undo entry when they change). */
-  startAnalysis = (
-    session: string,
-    options: { settings?: AnalysisDialogValues; rulesCheck?: boolean; exportFolder?: string | null } = {},
-  ) =>
+  startAnalysis = (session: string, options: { settings?: AnalysisDialogValues; rulesCheck?: boolean } = {}) =>
     this.request<JobStarted>(
       "analysis.start",
       {
         ...(options.settings ? { settings: options.settings } : {}),
         rules_check: options.rulesCheck ?? false,
-        ...(options.exportFolder ? { export_folder: options.exportFolder } : {}),
       },
       session,
     );
@@ -194,7 +190,11 @@ export class BackendClient {
   resultOverlay = (session: string) => this.request<ResultOverlay>("analysis.overlay", {}, session);
   exportDrawing = (session: string, path: string, withResults: boolean) =>
     this.request<JobStarted>("export.drawing_pdf", { path, with_results: withResults }, session);
-  exportReport = (session: string, folder: string) => this.request<JobStarted>("export.report", { folder }, session);
+  exportReportPdf = (session: string, path: string) => this.request<JobStarted>("export.report_pdf", { path }, session);
+  exportReportHtml = (session: string, path: string) =>
+    this.request<JobStarted>("export.report_html", { path }, session);
+  /** Every output in one folder: graphs, network data, report and drawing. */
+  exportAll = (session: string, folder: string) => this.request<JobStarted>("export.all", { folder }, session);
   exportNetworkJson = (session: string, path: string) =>
     this.request<JobStarted>("export.network_json", { path }, session);
   exportNetworkGraph = (session: string, path: string) =>

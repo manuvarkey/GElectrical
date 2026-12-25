@@ -526,6 +526,7 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
                                              'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
                                              # Simulation parameters
+                                             # Not used since ADR 0083 (a run writes no files); kept so that old files load
                                              'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
                                              'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
                                              'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),

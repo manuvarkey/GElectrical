@@ -41,8 +41,6 @@ export interface AnalysisSummary {
   rules_check_ready: boolean;
   rules_checked: boolean;
   settings: AnalysisSettingsSummary;
-  /** Analysis export folder (F06) written by a completed run. */
-  export: { folder: string; files: string[] } | null;
   duration_s: number | null;
 }
 
@@ -54,7 +52,6 @@ export interface AnalysisDialogValues {
   three_phase: boolean;
   sc_sym: boolean;
   sc_gf: boolean;
-  export: boolean;
 }
 
 export interface AnalysisDialogSettings {
@@ -62,8 +59,6 @@ export interface AnalysisDialogSettings {
   pf_methods: string[];
   /** Dialog notes keyed by `three_phase` or a power flow method. */
   notes: Record<string, string>;
-  /** Default export folder (the project file's folder). */
-  folder: string | null;
 }
 
 export interface SheetSummary {

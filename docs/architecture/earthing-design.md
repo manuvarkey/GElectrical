@@ -97,7 +97,7 @@ project model, undo and the file format need no change.
 ## 5. Workbench
 
 The *Design* ribbon tab shows the workbench; *Home* and *Analysis* return to the
-single-line diagram. The document rail, bottom panel, status bar and undo are
+single-line diagram, and *Report* shows the report in its place. The document rail, bottom panel, status bar and undo are
 shared. `useEarthingDesign.ts` holds the state, `useShell.ts` passes commands
 to it while it is shown.
 

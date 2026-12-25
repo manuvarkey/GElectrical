@@ -1,6 +1,7 @@
 # 0031. Report definition, report settings dialog and settings refresh
 
-- Status: Accepted (owner, 2026-12-08)
+- Status: Accepted (owner, 2026-12-08). The report settings dialog is replaced by the Report tab
+  ([ADR 0083](0083-report-tab-and-separate-exports.md))
 - Date: 2026-12-05 (revised the same day after the owner's review: logo in
   the project settings, report form on the *Reports* page, MCP page in the
   program settings, ribbon changes)

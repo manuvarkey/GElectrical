@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Analysis settings (E01), as the legacy dialog (gelectrical/gtk/view/analysis.py):
-     diagnostics, power flow (method, asymmetric), short circuit (symmetric,
-     line to ground) and the export of results to a folder (F06). Run stores
-     the values in the project and starts the analysis. The notes come from
-     Python. -->
+     diagnostics, power flow (method, asymmetric) and short circuit
+     (symmetric, line to ground). Run stores the values in the project and
+     starts the analysis; the outputs are on the Report tab (ADR 0083). The
+     notes come from Python. -->
 <template>
   <EuiDialog
     :model-value="!!settings"
@@ -41,24 +41,6 @@
         <QToggle v-model="values.sc_sym" label="Symmetric short circuit" data-testid="analysis-sc-sym" />
         <QToggle v-model="values.sc_gf" label="Line-to-ground short circuit" data-testid="analysis-sc-gf" />
       </fieldset>
-      <fieldset class="eui-fieldset eui-fieldset--plain">
-        <legend class="eui-section-title">Export</legend>
-        <QToggle v-model="values.export" label="Export results to a folder" data-testid="analysis-export" />
-        <div class="analysis__folder">
-          <div class="analysis__folder-input" data-testid="analysis-folder">
-            <QInput
-              v-model="folder"
-              :disable="!values.export"
-              label="Folder"
-              dense
-              outlined
-              :error="!!folderError"
-              :error-message="folderError"
-            />
-          </div>
-          <QBtn flat no-caps label="Browse…" :disable="!values.export" @click="browse" />
-        </div>
-      </fieldset>
       <section
         v-if="notes.length"
         class="analysis__notes"
@@ -87,18 +69,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
-import { QBtn, QInput, QSelect, QToggle } from "quasar";
+import { computed, reactive, watch } from "vue";
+import { QBtn, QSelect, QToggle } from "quasar";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import { parseNote } from "../format";
 import type { AnalysisDialogSettings, AnalysisDialogValues } from "../services/types";
 
-const props = defineProps<{
-  settings: AnalysisDialogSettings | null;
-  choose: () => Promise<string | null>;
-}>();
-const emit = defineEmits<{ cancel: []; run: [values: AnalysisDialogValues, folder: string | null] }>();
+const props = defineProps<{ settings: AnalysisDialogSettings | null }>();
+const emit = defineEmits<{ cancel: []; run: [values: AnalysisDialogValues] }>();
 
 const values = reactive<AnalysisDialogValues>({
   diagnostics: true,
@@ -107,18 +86,12 @@ const values = reactive<AnalysisDialogValues>({
   three_phase: false,
   sc_sym: true,
   sc_gf: true,
-  export: false,
 });
-const folder = ref("");
-const folderError = ref("");
 
 watch(
   () => props.settings,
   (settings) => {
-    if (!settings) return;
-    Object.assign(values, settings.values);
-    folder.value = settings.folder ?? "";
-    folderError.value = "";
+    if (settings) Object.assign(values, settings.values);
   },
   { immediate: true },
 );
@@ -132,17 +105,8 @@ const notes = computed(() => {
   return out.map(parseNote);
 });
 
-async function browse() {
-  const chosen = await props.choose();
-  if (chosen) folder.value = chosen;
-}
-
 function run() {
-  if (values.export && !folder.value.trim()) {
-    folderError.value = "Choose a folder for the results";
-    return;
-  }
-  emit("run", { ...values }, values.export ? folder.value.trim() : null);
+  emit("run", { ...values });
 }
 </script>
 
@@ -151,14 +115,6 @@ function run() {
   display: flex;
   flex-direction: column;
   gap: var(--eui-space-3);
-}
-.analysis__folder {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--eui-space-2);
-}
-.analysis__folder-input {
-  flex: 1;
 }
 .analysis__notes {
   display: flex;

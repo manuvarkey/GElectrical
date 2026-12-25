@@ -221,3 +221,31 @@ export const SwitchAndAdd: Story = {
   },
 };
 export const SwitchAndAddDark: Story = { ...SwitchAndAdd, globals: { theme: "dark" } };
+
+export const PrimaryCommand: Story = {
+  args: {
+    modelValue: "report",
+    tabs: [
+      {
+        id: "report",
+        label: "Report",
+        groups: [
+          {
+            id: "report",
+            label: "Report",
+            commands: [
+              { id: "export", label: "Export report", icon: "export", primary: true, keepLabel: true },
+              { id: "refresh", label: "Refresh", icon: "refresh" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const fill = (name: string) => getComputedStyle(canvas.getByRole("button", { name })).backgroundColor;
+    await expect(fill("Export report")).not.toBe(fill("Refresh"));
+  },
+};
+export const PrimaryCommandDark: Story = { ...PrimaryCommand, globals: { theme: "dark" } };

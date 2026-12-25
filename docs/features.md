@@ -55,7 +55,7 @@ The PDF report has a section `Protection coordination`. It has a figure for each
 :width: 500px
 ```
 
-This module allows various analysis functions to be run for simulating the behaviour of the electrical network at various conditions. Results of the analysis will be displayed in the results tab of the right pane for each element. Results may also be exported to a PDF report; `Report settings` chooses its sections, tables and columns, drawings and the results printed on them. The various options available are listed below.
+This module allows various analysis functions to be run for simulating the behaviour of the electrical network at various conditions. Results of the analysis will be displayed in the results tab of the right pane for each element. The report and the other files are made on the `Report` tab, see [Report](report). The various options available are listed below.
 
 ```{list-table}
 :header-rows: 1
@@ -82,12 +82,6 @@ This module allows various analysis functions to be run for simulating the behav
 * - 6
   - Power flow method
   - This option selects the type of powerflow analysis to be run. These are described below.
-* - 7
-  - Export results of simulation
-  - Export the simulation results to the selected folder. The exported files include pdf drawing, pdf report detailing the electrical network \& simulation results, graphs of the power network and of the earth network with a connection check (web pages) and pandapower json network definition file.
-* - 8
-  - Export folder
-  - Folder to which the results of the simulation are to be exported.
 ```
 
 Types of power flow analysis options available are described below.
@@ -98,6 +92,21 @@ This is a regular power flow analysis. The diversity factors (`DF`) specified fo
 This is a regular power flow analysis but considering diversity factors specified for the `Bus Bar` elements. The upstream power flow at each `Bus Bar` element with diversity factor (`DF`) is reduced by the selected factor. This is internally achived by adding phantom static generation elements at `Bus Bar` elements to inject the difference in power flow to be reduced. The `Load Profiles` specified for load and static generation elements are negleted.
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
+
+## Report
+(report)=
+
+The `Report` tab shows the project report as pages, with the report settings beside it: cover page, paper, fonts, sections, tables and columns, drawings and the results printed on them. A change of the settings is stored with the project and shows in the preview after a moment; `Undo` takes it back.
+
+When the project changes after an analysis, the last preview stays under a note that the results have changed. The report can be exported again after the next `Run analysis`.
+
+Each file has its own button:
+
+- `Export report`: the report as a PDF file. `Report HTML`: the report as one web page.
+- `Power graph` and `Earth graph`: web pages with a graph of the network, its data and a connection check.
+- `Network JSON`: the calculated network as a pandapower file.
+- `Drawing PDF` and `Print`: also on the `Home` tab. They work without an analysis.
+- `Export all`: every file above, in one folder.
 
 ## Results on the drawing
 (results_overlay)=

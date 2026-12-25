@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// M12 workflows: analysis settings dialog (E01), export folder (F06), result
+// M12 workflows: analysis settings dialog (E01), export of all outputs (F06), result
 // graphs (C05), message selection in the warning colour (B26), clear results
 // (E10) and print through the system PDF viewer (F02 Changed), on the real
 // backend through the dev bridge.
@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import {
   activeSession,
+  answerPath,
   backend,
   openProject,
   PF_BAL_DIALOG,
@@ -50,11 +51,8 @@ test("analysis settings dialog shows the project settings and the legacy notes",
   await expect(notes.locator("strong")).toHaveText(["Unbalanced power flow", "Time series power flow"]);
   await expect(notes.getByRole("listitem").first()).toContainText("Generators are not supported");
 
-  // A folder is required when export is on
-  await setToggle(page, "analysis-export", true);
-  await page.getByTestId("analysis-folder").locator("input").fill("");
-  await page.getByTestId("analysis-run").click();
-  await expect(dialog).toContainText("Choose a folder for the results");
+  // The run writes no files: the outputs are on the Report tab (ADR 0083)
+  await expect(dialog).not.toContainText("Export");
 
   // Cancel changes nothing
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -64,13 +62,16 @@ test("analysis settings dialog shows the project settings and the legacy notes",
   expect(after.values).toEqual(settings.values);
 });
 
-test("a run with export writes the analysis export folder", async ({ page }) => {
+test("Export all writes every output into a folder", async ({ page }) => {
   const out = mkdtempSync(join(tmpdir(), "gelectrical-e2e-export-"));
   await startApp(page);
   await openProject(page, SAMPLES[0]!.file);
-  await runAnalysis(page, { ...PF_BAL_DIALOG, exportFolder: out });
-  await waitForNotice(page, "Analysis finished; results exported");
-  await expect(statusBar(page)).toContainText("Results current");
+  await runAnalysis(page, PF_BAL_DIALOG);
+  await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
+  expect(readdirSync(out)).toEqual([]);
+  await ribbon(page, "Report", "export-all");
+  await answerPath(page, out);
+  await waitForNotice(page, "Export of all outputs finished");
   expect(readdirSync(out).sort()).toEqual(
     [
       "drawing.pdf",

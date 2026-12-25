@@ -16,7 +16,7 @@ from gelectrical.reports.earthdiagram.canvas import Canvas, Stroke
 
 EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_cases.gepro')
 SETTINGS = {'diagnostics': False, 'powerflow': True, 'pf_method': 'Power flow', 'three_phase': False, 'sc_sym': True,
-            'sc_gf': True, 'export': False}
+            'sc_gf': True}
 
 
 def analyse(runtime, path, rules=True, **settings):

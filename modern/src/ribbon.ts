@@ -49,6 +49,12 @@ export interface RibbonState {
   earthing?: boolean;
   /** The results overlay is shown (ADR 0067). */
   results?: boolean;
+  /** The Report tab is open: the report takes the place of the drawing (ADR 0083). */
+  report?: boolean;
+  /** The report settings are shown beside the preview. */
+  reportSettings?: boolean;
+  /** The preview can be made again (not while the last one is kept). */
+  canRefreshReport?: boolean;
 }
 
 export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
@@ -79,6 +85,26 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
       },
     ],
   };
+  // Shared by the Home and Report tabs (ADR 0083)
+  const drawingOutputs: EuiRibbonCommand[] = [
+    {
+      id: "export-drawing",
+      label: "Drawing PDF",
+      icon: "export",
+      tooltip: "Exports every sheet of the drawing to a PDF file",
+      disabled: offline || state.running,
+    },
+    {
+      id: "print",
+      label: "Print",
+      icon: "print",
+      shortcut: "Ctrl+P",
+      tooltip: "Opens the drawing PDF in the system viewer for printing",
+      disabled: offline || state.running,
+    },
+  ];
+  /** The report and the network outputs need current results. */
+  const noResults = offline || state.running || !state.hasResults;
   const selected = state.selected ?? 0;
   const nodesSelected = state.nodesSelected ?? 0;
   return [
@@ -199,23 +225,7 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
         {
           id: "output",
           label: "Output",
-          commands: [
-            {
-              id: "export-drawing",
-              label: "Drawing PDF",
-              icon: "export",
-              tooltip: "Exports every sheet of the drawing to a PDF file",
-              disabled: offline || state.running,
-            },
-            {
-              id: "print",
-              label: "Print",
-              icon: "print",
-              shortcut: "Ctrl+P",
-              tooltip: "Opens the drawing PDF in the system viewer for printing",
-              disabled: offline || state.running,
-            },
-          ],
+          commands: drawingOutputs,
         },
       ],
     },
@@ -280,37 +290,59 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
             },
           ],
         },
+        overlays,
+      ],
+    },
+    {
+      id: "report",
+      label: "Report",
+      groups: [
         {
-          id: "export",
-          label: "Export",
+          id: "report-view",
+          label: "Report",
           commands: [
             {
-              id: "report-settings",
-              label: "Report settings",
-              icon: "settings",
-              tooltip: "Cover page, sections and preview of the project report",
-              disabled: offline,
-            },
-            {
-              id: "export-report",
-              label: "Report",
-              icon: "file",
-              tooltip: "Project report (HTML and PDF); needs current results",
-              disabled: offline || state.running || !state.hasResults,
-            },
-            {
-              id: "export-network",
-              label: "Network JSON",
+              id: "export-report-pdf",
+              label: "Export report",
               icon: "export",
-              tooltip: "pandapower network; needs current results",
-              disabled: offline || state.running || !state.hasResults,
+              primary: true,
+              keepLabel: true,
+              tooltip: "Saves the report as a PDF file; needs current results",
+              disabled: noResults,
             },
+            {
+              id: "export-report-html",
+              label: "Report HTML",
+              icon: "file",
+              tooltip: "Saves the report as one web page; needs current results",
+              disabled: noResults,
+            },
+            {
+              id: "toggle-report-settings",
+              label: "Settings",
+              icon: "panel-left",
+              pressed: !!state.reportSettings,
+              tooltip: "Show or hide the report settings: cover page, paper, fonts and sections",
+            },
+            {
+              id: "refresh-report",
+              label: "Refresh",
+              icon: "refresh",
+              disabled: offline || !state.canRefreshReport,
+              tooltip: "Makes the preview again, for example after a change of the program settings",
+            },
+          ],
+        },
+        {
+          id: "report-network",
+          label: "Network",
+          commands: [
             {
               id: "export-network-graph",
-              label: "Network graph",
+              label: "Power graph",
               icon: "power-flow",
               tooltip: "Web page with a graph of the calculated network and its data; needs current results",
-              disabled: offline || state.running || !state.hasResults,
+              disabled: noResults,
             },
             {
               id: "export-earth-graph",
@@ -318,11 +350,31 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               icon: "ground",
               tooltip:
                 "Web page with a graph of the earth network: protective conductors, neutral points and earths with their impedances; needs current results",
-              disabled: offline || state.running || !state.hasResults,
+              disabled: noResults,
+            },
+            {
+              id: "export-network",
+              label: "Network JSON",
+              icon: "database",
+              tooltip: "Calculated network as a pandapower file; needs current results",
+              disabled: noResults,
             },
           ],
         },
-        overlays,
+        { id: "report-drawing", label: "Drawing", commands: drawingOutputs },
+        {
+          id: "report-all",
+          label: "All",
+          commands: [
+            {
+              id: "export-all",
+              label: "Export all",
+              icon: "folder",
+              tooltip: "Saves the report, graphs, network data and drawing into one folder; needs current results",
+              disabled: noResults,
+            },
+          ],
+        },
       ],
     },
     {

@@ -23,7 +23,7 @@ export function applicationMenu(state: HeaderState): EuiMenuEntry[] {
     { id: "close-project", label: "Close project", icon: "close", disabled: offline || !state.documents },
     "separator",
     { id: "export-drawing", label: "Export drawing PDF…", icon: "export", disabled: exporting },
-    { id: "export-report", label: "Export report…", icon: "file", disabled: exporting || !state.hasResults },
+    { id: "export-report-pdf", label: "Export report PDF…", icon: "file", disabled: exporting || !state.hasResults },
     { id: "print", label: "Print…", icon: "print", shortcut: "Ctrl+P", disabled: exporting },
     "separator",
     { id: "project-settings", label: "Project settings…", icon: "settings", disabled: offline },
@@ -84,12 +84,14 @@ export function headerEndActions(state: HeaderState): EuiHeaderAction[] {
   // Joined group of panel toggles (shown panels look pressed); the theme
   // toggle stands apart in a group of its own
   const group = "View";
+  // The Report tab has no drawing, so it has none of the panels beside it
   return [
     {
       id: "toggle-left",
       label: "Elements and sheets panel",
       icon: "panel-left",
-      pressed: state.showLeft,
+      pressed: state.showLeft && !state.report,
+      disabled: state.report,
       tooltip: "Show or hide the elements and sheets panel",
       group,
     },
@@ -105,7 +107,8 @@ export function headerEndActions(state: HeaderState): EuiHeaderAction[] {
       id: "toggle-right",
       label: "Inspector panel",
       icon: "panel",
-      pressed: state.showRight,
+      pressed: state.showRight && !state.report,
+      disabled: state.report,
       tooltip: "Show or hide the properties and results panel",
       group,
     },

@@ -6,7 +6,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { openProject, PF_BAL_DIALOG, runAnalysis, SAMPLES, startApp, waitForNotice } from "./harness";
+import {
+  answerPath,
+  openProject,
+  PF_BAL_DIALOG,
+  ribbon,
+  runAnalysis,
+  SAMPLES,
+  startApp,
+  statusBar,
+  waitForNotice,
+} from "./harness";
 
 const viewBox = async (page: Page) =>
   (await page.locator(".view > svg").getAttribute("viewBox"))!.split(" ").map(Number);
@@ -22,8 +32,11 @@ test("network graph pages zoom, pan and show all data of an item", async ({ page
   const out = mkdtempSync(join(tmpdir(), "gelectrical-e2e-graphs-"));
   await startApp(page);
   await openProject(page, SAMPLES[0]!.file);
-  await runAnalysis(page, { ...PF_BAL_DIALOG, exportFolder: out });
-  await waitForNotice(page, "Analysis finished; results exported");
+  await runAnalysis(page, PF_BAL_DIALOG);
+  await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
+  await ribbon(page, "Report", "export-all");
+  await answerPath(page, out);
+  await waitForNotice(page, "Export of all outputs finished");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 

@@ -92,13 +92,15 @@ for (const sample of SAMPLES) {
     await waitForNotice(page, "Drawing export finished");
     expect(fileSize(join(out, "drawing.pdf"))).toBeGreaterThan(1000);
 
-    await ribbon(page, "Analysis", "export-report");
-    await answerPath(page, out);
-    await waitForNotice(page, "Report export finished");
+    for (const format of ["pdf", "html"]) {
+      await ribbon(page, "Report", `export-report-${format}`);
+      await answerPath(page, join(out, `report.${format}`));
+      await waitForNotice(page, `Report ${format.toUpperCase()} export finished`);
+    }
     expect(fileSize(join(out, "report.html"))).toBeGreaterThan(1000);
     expect(fileSize(join(out, "report.pdf"))).toBeGreaterThan(1000);
 
-    await ribbon(page, "Analysis", "export-network");
+    await ribbon(page, "Report", "export-network");
     await answerPath(page, join(out, "network.json"));
     await waitForNotice(page, "Network export finished");
     expect(fileSize(join(out, "network.json"))).toBeGreaterThan(100);

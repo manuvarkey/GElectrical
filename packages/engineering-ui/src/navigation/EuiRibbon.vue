@@ -104,6 +104,7 @@
                 class="eui-ribbon__command eui-plain-button"
                 :class="{
                   'eui-ribbon__command--danger': command.danger,
+                  'eui-ribbon__command--primary': command.primary,
                   'eui-ribbon__command--small': command.small,
                   'eui-ribbon__command--choice': !!command.options,
                   'eui-ribbon__command--switch': command.choice === 'switch',
@@ -455,6 +456,20 @@ defineExpose({ fit });
 }
 .eui-ribbon__command--danger .eui-icon {
   color: var(--eui-danger);
+}
+/* The main command of a tab, in the colours of a filled button. */
+.eui-ribbon__command--primary,
+.eui-ribbon__command--primary:hover:not(:disabled) {
+  background: var(--eui-accent-fill);
+  color: var(--eui-on-accent);
+}
+.eui-ribbon__command--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--eui-accent-fill) 88%, var(--eui-on-accent));
+}
+.eui-ribbon__command--primary .eui-icon {
+  color: var(--eui-on-accent);
+  /* The accent strokes of the icon would vanish on the fill */
+  --eui-icon-accent: var(--eui-on-accent);
 }
 /* Disabled commands fade as a whole, keeping their colours (GEstimator). */
 .eui-ribbon__command:disabled {

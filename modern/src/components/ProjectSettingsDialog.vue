@@ -3,7 +3,7 @@
      and Rules Check from Python (project.settings / project.set_settings), and Reports. The
      Information page shows how its values appear in the drawing title
      block, updated while typing. The Reports page is the report form of the
-     report settings (ReportForm, ADR 0031) without the preview; Apply sends
+     Report tab (ReportForm, ADR 0031) without the preview; Apply sends
      the page values and the report definition in one command. -->
 <template>
   <FieldPagesDialog
@@ -30,7 +30,7 @@
             data-testid="project-report-reset"
             @click="resetReport"
           />
-          <span class="eui-hint">The report settings dialog (Analysis › Export) shows a preview.</span>
+          <span class="eui-hint">The Report tab shows these settings beside a preview.</span>
         </div>
       </div>
     </template>

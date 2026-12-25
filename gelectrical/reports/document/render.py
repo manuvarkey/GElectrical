@@ -236,11 +236,12 @@ def render_css(info, spec, env=None, preview=False, frames=()):
     return css if preview else fonts.css_font_faces() + css
 
 
-def render_report(project, options, spec=None, preview=False):
+def render_report(project, options, spec=None, preview=False, standalone=False):
     """Report ``(html, css)``. ``options``: analysis options of the results.
     ``spec``: report definition (default: the project's). ``preview``: one
     self-contained HTML document with the stylesheet inline and a restrictive
-    content security policy."""
+    content security policy. ``standalone``: the exported report with the
+    stylesheet inline, so that one file is enough."""
     if spec is None:
         spec = project_report_spec(project)
     env = report_environment()
@@ -255,7 +256,7 @@ def render_report(project, options, spec=None, preview=False):
         'spec': spec,
         'sections': sections,
         'preview': preview,
-        'preview_css': css if preview else '',
+        'inline_css': css if preview or standalone else '',
         'preview_csp': PREVIEW_CSP})
     return html, css
 

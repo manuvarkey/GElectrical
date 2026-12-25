@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Shell composition and document workflows against a scripted backend
 // transport (the real backend is exercised by the Playwright workflows in e2e/).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { Quasar } from "quasar";
 import App from "./App.vue";
@@ -9,6 +9,7 @@ import { BackendClient } from "./services/backend";
 import type { Transport } from "./services/transport";
 import type { BackendEvent, BackendScene, McpStatus, ProjectState } from "./services/types";
 import { aiChange } from "./composables/useWorkspace";
+import { useDialogs } from "./composables/useDialogs";
 import { clientConfig } from "./composables/useMcp";
 
 function projectState(session: string, path: string | null = null, dirty = false): ProjectState {
@@ -58,6 +59,37 @@ function scene(sheet: string): BackendScene {
   };
 }
 
+/** report.definition of a report with one section. */
+const REPORT = {
+  definition: {
+    schema_version: 1,
+    title: "First",
+    reference: "",
+    revision: "",
+    issue_date: "",
+    paper: "A4",
+    font: "",
+    graph_font: "",
+    sections: [{ id: "summary", kind: "summary", title: "", enabled: true, orientation: "" }],
+  },
+  defaults: {},
+  warning: "",
+  kinds: [{ kind: "summary", label: "Summary", default_title: "Summary", options: [], tables: [] }],
+  templates: {},
+  default_font: "Sans 10",
+  default_graph_font: "Sans 8",
+  font_families: [],
+  font_sizes: [6, 24],
+  papers: ["A4"],
+  orientations: [],
+  limits: { sections: 10, signatures: 4 },
+};
+
+function analysed(stale = false): ProjectState {
+  const analysis = { job: "a1", revision: 0, stale, completed: true, error: null, rules_checked: false };
+  return { ...projectState("main"), analysis: analysis as unknown as ProjectState["analysis"] };
+}
+
 class FakeTransport implements Transport {
   readonly kind = "bridge" as const;
   readonly calls: { method: string; params?: Record<string, unknown>; session?: string }[] = [];
@@ -85,6 +117,23 @@ class FakeTransport implements Transport {
     tools: [],
   };
   private next = 1;
+  report = structuredClone(REPORT);
+  previews = new Map<string, unknown>();
+  /** Message of a report definition the backend refuses. */
+  reject = "";
+
+  /** Reports the present state of a session, as after a command. */
+  changed(session: string) {
+    const { revision, dirty } = this.states.get(session)!;
+    this.emit({
+      event: "changed",
+      session,
+      revision,
+      changes: [{ kind: "project" }],
+      source: "desktop",
+      dirty,
+    } as never);
+  }
 
   emit(event: BackendEvent) {
     for (const listener of this.listeners) listener(event);
@@ -174,6 +223,38 @@ class FakeTransport implements Transport {
         return { label: "Move element(s)" };
       case "drawing.set_fields":
         return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
+      case "report.definition":
+        return this.report;
+      case "report.set_definition": {
+        if (this.reject) throw { code: "VALIDATION_ERROR", message: this.reject };
+        this.report = { ...this.report, definition: params?.definition as typeof REPORT.definition };
+        const revision = state!.revision + 1;
+        this.states.set(session!, {
+          ...state!,
+          revision,
+          analysis: state!.analysis && { ...state!.analysis, revision },
+        });
+        this.changed(session!);
+        return { value: this.report, changes: [], label: "Update report settings", revision, preview: false };
+      }
+      case "report.preview": {
+        const job = `preview-${this.next++}`;
+        const results = !!state!.analysis && !state!.analysis.stale;
+        this.previews.set(job, { html: `<p>${this.report.definition.title} r${state!.revision}</p>`, results });
+        // Finished before the answer arrives, as a short job can be
+        this.emit({
+          event: "job_finished",
+          session: session!,
+          job,
+          kind: "report_preview",
+          status: "finished",
+        } as never);
+        return { job, status: "queued" };
+      }
+      case "analysis.job":
+        return { job: params?.job, status: "finished", result: this.previews.get(String(params?.job)) };
+      case "analysis.results":
+        return { summary: state!.analysis, elements: {}, nodes: [], diagnostics: [], rules: null };
       case "mcp.status":
         return this.mcp;
       case "mcp.configure":
@@ -228,6 +309,8 @@ function notices(wrapper: ReturnType<typeof mount>): string {
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
+  // Shared by every mounted shell: a dialog left open would take the focus of the next test
+  useDialogs().state.connect = false;
   document.body.innerHTML = "";
 });
 
@@ -307,7 +390,7 @@ describe("App shell", () => {
     await flushPromises();
     const items = [...document.querySelectorAll<HTMLElement>('[role="menu"] [data-menu-command]')];
     expect(items.map((item) => item.dataset.menuCommand)).toEqual(
-      expect.arrayContaining(["new", "open", "save", "save-as", "close-project", "export-drawing", "about"]),
+      expect.arrayContaining(["new", "open", "save", "save-as", "close-project", "export-report-pdf", "about"]),
     );
     items.find((item) => item.dataset.menuCommand === "about")!.click();
     await flushPromises();
@@ -458,6 +541,125 @@ describe("App shell", () => {
     await panel.get('[data-testid="ai-review"]').trigger("click");
     await flushPromises();
     expect(panel.text()).toContain("No AI changes to review");
+  });
+});
+
+describe("Report tab", () => {
+  async function openReport(state = analysed()) {
+    const transport = new FakeTransport();
+    transport.states.set("main", state);
+    const app = await mountApp(transport);
+    await showTab(app.wrapper, "Report");
+    return app;
+  }
+  const page = () => document.querySelector('[data-testid="report-preview"]')?.getAttribute("srcdoc") ?? "";
+  const banner = () => document.querySelector('[data-testid="report-banner"]')?.textContent ?? "";
+  const count = (transport: FakeTransport, method: string) =>
+    transport.calls.filter((call) => call.method === method).length;
+
+  /** Commands of the open ribbon tab, in order; `blocked`: only the disabled ones. */
+  const commands = (wrapper: ReturnType<typeof mount>, blocked = false) =>
+    wrapper
+      .findAll(".eui-ribbon__toolbar [data-command]")
+      .filter((item) => !blocked || item.attributes("disabled") !== undefined)
+      .map((item) => item.attributes("data-command"));
+
+  it("shows the preview and the report settings in place of the drawing", async () => {
+    const { wrapper } = await openReport();
+    await vi.waitFor(() => expect(page()).toContain("First r0"));
+    expect(wrapper.find('[data-testid="schematic"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-label="Inspector"].eui-workspace__panel').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="report-settings"]').exists()).toBe(true);
+    expect(banner()).toBe("");
+    // The report export is the first and main command; the analysis is run from the Analysis tab
+    expect(commands(wrapper)).toEqual([
+      "export-report-pdf",
+      "export-report-html",
+      "toggle-report-settings",
+      "refresh-report",
+      "export-network-graph",
+      "export-earth-graph",
+      "export-network",
+      "export-drawing",
+      "print",
+      "export-all",
+    ]);
+    expect(wrapper.findAll(".eui-ribbon__command--primary")).toHaveLength(1);
+    expect(commands(wrapper, true)).toEqual([]);
+    await showTab(wrapper, "Home");
+    expect(wrapper.find('[data-testid="schematic"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="report-settings"]').exists()).toBe(false);
+  });
+
+  it("keeps the last preview and blocks the report exports while the results are out of date", async () => {
+    const { wrapper, transport } = await openReport();
+    await vi.waitFor(() => expect(page()).toContain("First r0"));
+    transport.states.set("main", { ...analysed(true), revision: 1, dirty: true });
+    transport.changed("main");
+    await vi.waitFor(() => expect(banner()).toContain("Results changed since the last run."));
+    await vi.waitFor(() => expect(wrapper.get('[aria-label="Report preview"]').attributes("aria-busy")).toBe("false"));
+    expect(page()).toContain("First r0");
+    expect(count(transport, "report.preview")).toBe(1);
+    // The last preview cannot be made again either
+    expect(commands(wrapper, true)).toEqual([
+      "export-report-pdf",
+      "export-report-html",
+      "refresh-report",
+      "export-network-graph",
+      "export-earth-graph",
+      "export-network",
+      "export-all",
+    ]);
+    // A new analysis brings a new preview
+    const next = analysed();
+    transport.states.set("main", { ...next, revision: 2, analysis: { ...next.analysis!, job: "a2", revision: 2 } });
+    transport.changed("main");
+    await vi.waitFor(() => expect(page()).toContain("First r2"));
+    expect(banner()).toBe("");
+  });
+
+  it("previews a project without results, with a banner", async () => {
+    await openReport(projectState("main"));
+    await vi.waitFor(() => expect(page()).toContain("First r0"));
+    expect(banner()).toContain("No analysis results.");
+  });
+
+  it("stores the settings after a pause and updates the preview", async () => {
+    const { wrapper, transport } = await openReport();
+    await vi.waitFor(() => expect(page()).toContain("First r0"));
+    const title = wrapper.get<HTMLInputElement>('[data-testid="report-title"]');
+    await title.setValue("Sec");
+    await title.setValue("Second");
+    await vi.waitFor(() => expect(page()).toContain("Second r1"), { timeout: 3000 });
+    expect(count(transport, "report.set_definition")).toBe(1);
+    // A change made elsewhere (undo) shows in the form
+    transport.report = structuredClone(REPORT);
+    transport.states.set("main", { ...analysed(), revision: 2 });
+    transport.changed("main");
+    await vi.waitFor(() => expect(title.element.value).toBe("First"));
+    expect(count(transport, "report.set_definition")).toBe(1);
+  });
+
+  it("stores a pending edit before a command that uses the settings, and stops when it is refused", async () => {
+    const { wrapper, transport } = await openReport();
+    await vi.waitFor(() => expect(page()).toContain("First r0"));
+    transport.states.set("main", { ...transport.states.get("main")!, path: "/projects/plant.gepro" });
+    transport.changed("main");
+    await flushPromises();
+    transport.reject = "Invalid title.";
+    await wrapper.get('[data-testid="report-title"]').setValue("Bad");
+    await wrapper.get('.eui-header-bar [data-command="save"]').trigger("click");
+    await flushPromises();
+    expect(count(transport, "project.save")).toBe(0);
+    expect(notices(wrapper)).toContain("Report settings not stored");
+    expect(wrapper.get('[data-testid="report-settings"]').text()).toContain("Invalid title.");
+    transport.reject = "";
+    await wrapper.get('[data-testid="report-title"]').setValue("Good");
+    await wrapper.get('.eui-header-bar [data-command="save"]').trigger("click");
+    await flushPromises();
+    const methods = transport.calls.map((call) => call.method);
+    expect(methods.lastIndexOf("report.set_definition")).toBeLessThan(methods.indexOf("project.save"));
+    expect(transport.report.definition.title).toBe("Good");
   });
 });
 

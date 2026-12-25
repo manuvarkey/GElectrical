@@ -349,8 +349,6 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       void refresh(doc, false).then(() => {
         const summary = doc.state.analysis;
         if (summary?.error) notify({ tone: "warning", title: `${job.label} stopped`, text: summary.error });
-        else if (job.kind === "analysis" && summary?.export)
-          notify({ tone: "success", title: "Analysis finished; results exported", text: summary.export.folder });
         else notify({ tone: "success", title: `${job.label} finished` });
       });
     }
@@ -626,15 +624,13 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
   }
 
   /** Runs the analysis with the dialog values; they are stored in the project
-   *  first (legacy dialog). With export on, a completed run writes the export folder (F06). */
-  async function runAnalysis(values: AnalysisDialogValues, folder: string | null) {
+   *  first (legacy dialog). */
+  async function runAnalysis(values: AnalysisDialogValues) {
     const dialog = analysisDialog.value;
     const doc = dialog ? find(dialog.session) : undefined;
     analysisDialog.value = null;
     if (!doc) return;
-    await startJob(doc, "analysis", "Analysis", () =>
-      client.startAnalysis(doc.id, { settings: values, exportFolder: values.export ? folder : null }),
-    );
+    await startJob(doc, "analysis", "Analysis", () => client.startAnalysis(doc.id, { settings: values }));
   }
 
   /** Runs the analysis again with the settings of the project; `done` is called with the new results loaded. */
@@ -737,12 +733,30 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     await startJob(doc, "export", "Graph export", () => client.exportChartPdf(doc.id, path, svg), path);
   }
 
-  async function exportReport() {
+  /** The project report as one PDF file or one web page. */
+  async function exportReport(format: "pdf" | "html") {
     const doc = active.value;
     if (!doc) return;
-    const folder = await choosePath({ kind: "folder", title: "Export report to folder" });
+    const label = `Report ${format.toUpperCase()}`;
+    const path = await choosePath({
+      kind: "save",
+      title: `Export report ${format.toUpperCase()}`,
+      defaultPath: suggested(doc, `_report.${format}`),
+      extension: format,
+      filterName: format === "pdf" ? "PDF document" : "Web page",
+    });
+    if (!path) return;
+    const start = format === "pdf" ? client.exportReportPdf : client.exportReportHtml;
+    await startJob(doc, "export", `${label} export`, () => start(doc.id, path), path);
+  }
+
+  /** Every output in one folder: network graphs, network data, report and drawing (F06). */
+  async function exportAll() {
+    const doc = active.value;
+    if (!doc) return;
+    const folder = await choosePath({ kind: "folder", title: "Export all to folder" });
     if (!folder) return;
-    await startJob(doc, "export", "Report export", () => client.exportReport(doc.id, folder), folder);
+    await startJob(doc, "export", "Export of all outputs", () => client.exportAll(doc.id, folder), folder);
   }
 
   async function exportNetworkJson() {
@@ -844,6 +858,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     exportDrawing,
     exportChartPdf,
     exportReport,
+    exportAll,
     exportNetworkJson,
     exportGraph,
     undo,

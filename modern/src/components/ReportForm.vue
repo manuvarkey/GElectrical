@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Report definition editor (ADR 0031), shared by the report settings
-     dialog (with a preview) and the Reports page of the project settings:
+<!-- Report definition editor (ADR 0031), shared by the Report tab (beside
+     the preview) and the Reports page of the project settings:
      cover fields, paper size, report text and graph fonts, the ordered
      sections of the report (enable, reorder, rename, page orientation;
      notes and sign-off sections can be added; options, tables and columns

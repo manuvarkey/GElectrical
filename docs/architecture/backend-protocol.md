@@ -113,7 +113,9 @@ element `uid`, a node overlay (node key `N[uid:port|...]`, members, port
 positions, results), diagnostics and rules-check messages with `uids`.
 
 Exports are jobs too and never change the project. Analysis-based exports
-need current results.
+need current results. A run writes no files: each output has its own export,
+and `export.all` writes all of them into a folder
+([ADR 0083](../decisions/0083-report-tab-and-separate-exports.md)).
 
 ### Scenes and recent projects (M9)
 
@@ -203,8 +205,8 @@ Generated from the service registry
 | `analysis.overlay` | query | - | Results that can be shown over the drawing (ADR 0067), each with the limit it is judged by. |
 | `analysis.results` | query | `uids?`, `nodes?` | Result fields per element uid, node overlay, diagnostics and rules messages |
 | `analysis.rules_check` | session | - | Run the electrical rules check on the stored results (job) |
-| `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods, the dialog notes and the default export folder (the project file's folder) |
-| `analysis.start` | session | `settings?`, `rules_check?`, `export_folder?` | Start an analysis job; returns the job id at once. |
+| `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods and the dialog notes |
+| `analysis.start` | session | `settings?`, `rules_check?` | Start an analysis job; returns the job id at once. |
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |
@@ -260,6 +262,7 @@ Generated from the service registry
 | `earthnetworks.links` | query | - | Earth links between the networks of the project (conductors that belong to no line) |
 | `earthnetworks.overlay` | query | - | Earth networks for the earthing overlay (ADR 0047 §7), from the inputs, with the worst earth potential rise of the last analysis. |
 | `earthnetworks.set` | command | `networks`, `links?`, `preview?`, `if_revision?` | Replace the earth network list and, if given, the earth link list. Element connections to a network that is left out are cleared (set to none), and so are links to it. |
+| `export.all` | session | `folder` | Export everything to a folder (job): power and earth network graphs, pandapower JSON, report (HTML, CSS, PDF) and drawing PDF. The result has the ``path`` of the folder and the ``files`` written |
 | `export.chart_pdf` | session | `path`, `svg` | Write a graph view to a vector PDF (job). ``svg`` is the SVG document of the graph as drawn by the desktop app (light theme, full range); its size is the page size |
 | `export.drawing_pdf` | session | `path`, `with_results?` | Export all sheets to a vector PDF (job) |
 | `export.earth_html` | session | `path` | Export the graph of the earth network (protective conductors, neutral points, earth networks and their impedances) as HTML (job) |
@@ -267,6 +270,8 @@ Generated from the service registry
 | `export.network_json` | session | `path` | Export the pandapower network to JSON (job) |
 | `export.print_pdf` | session | `with_results?` | Drawing PDF for printing (F02 Changed: print through the system PDF viewer). Writes ``<temp>/gelectrical-print/<project>.pdf`` (job); the result ``path`` is opened by the shell |
 | `export.report` | session | `folder` | Export the project report (report.html, report.css, report.pdf) to a folder (job) |
+| `export.report_html` | session | `path` | Export the project report as one HTML file with its stylesheet inside (job) |
+| `export.report_pdf` | session | `path` | Export the project report as one PDF file (job) |
 | `history.redo` | session | - | Redo the last undone command |
 | `history.state` | query | - | Undo/redo availability and labels |
 | `history.undo` | session | - | Undo the last command (one entry per command) |

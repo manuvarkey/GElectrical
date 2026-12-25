@@ -4926,3 +4926,39 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
 
 Not run: `cargo check` (no Rust change, and the GTK and WebKit libraries are missing in the container), Windows,
 WebKitGTK, the packaged desktop window.
+
+## 2026-12-24 — Report tab and separate exports (ADR 0083)
+
+The report has its own ribbon tab with the preview and the settings; each output has its own
+export; the analysis run writes no files. No calculation, rule or report content is changed.
+
+- `npm run check` in parts: format, boundaries, licences, tool tests, type check and builds
+  passed. App: 63 tests passed (5 new for the tab). EngineeringUI: 304 passed, with the story
+  tests in the Chromium of the machine. The Storybook build passed.
+- The tab was looked at in a browser in both themes, against a scripted stand-in for the backend:
+  layout, export menu, banner and the update after an edit only.
+- The table of methods in the protocol document was compared with the service sources by a script.
+
+- `tests/engine`: 1242 passed, 24 xfailed. `tests/services`: 329 passed, 2 skipped (fonts differ
+  from the baseline environment). `tests/test_baseline*.py`: 75 passed, baseline files unchanged.
+- `npm run e2e` with the Chromium of the machine: 41 passed, 2 failed (`labels.spec.ts`, as in the
+  entries above).
+
+Not run: `cargo check` (no change in the shell), the sidecar bundle and the packaged app.
+
+Later the same day, after the owner's review: buttons in place of the export menu, *Export
+report* first and in the accent colour, no *Run* group on the tab. Format, type check, app (63)
+and EngineeringUI (304) tests, builds and Storybook build passed; the five e2e files that use
+the tab: 18 passed. The tab was looked at with the real backend in both themes. No Python file
+changed, so the Python suites were not run again.
+
+**Rebased onto `master` with the earthing design module** (`0b3d4c90`, 2026-12-25; the ADR was 0079
+before): opening the Report tab leaves the Design workbench, as Home and Analysis do.
+
+- Engine 1288 passed, 24 xfailed; baseline and earthing validation 292 passed, baseline files
+  unchanged; services and MCP 359 passed, 2 skipped.
+- Format, boundaries, licences, tool tests, type check and builds passed; app 90 and EngineeringUI
+  307 tests passed; the Storybook build passed.
+- Browser tests: 44 passed, 2 failed (`labels.spec.ts`). The same two fail on `master` in this
+  container with the same labels and sizes. New step: Design to Report and back.
+- Not run: `cargo check`, the sidecar bundle and the packaged app.

@@ -32,14 +32,14 @@
       />
     </header>
     <EuiWorkspace
-      v-model:sizes="shell.sizes.value"
-      :show-left="shell.panels.value.showLeft"
-      :show-right="shell.panels.value.showRight"
+      v-model:sizes="shell.workspaceSizes.value"
+      :show-left="reportShown ? shell.reportPanel.value : shell.panels.value.showLeft"
+      :show-right="!reportShown && shell.panels.value.showRight"
       :show-bottom="shell.panels.value.showBottom"
-      left-label="Elements and sheets"
+      :left-label="reportShown ? 'Report settings panel' : 'Elements and sheets'"
       right-label="Inspector"
       bottom-label="Messages"
-      center-label="Drawing"
+      :center-label="reportShown ? 'Report' : 'Drawing'"
     >
       <template #rail>
         <EuiDocumentRail
@@ -50,12 +50,23 @@
           :busy="!!shell.busy.value"
           @update:model-value="workspace.activate"
           @add="workspace.newDocument"
-          @close="workspace.close"
+          @close="shell.closeDocument"
         />
       </template>
       <template #left>
-        <DesignLeft v-if="design.active" :design="design" @networks="shell.command('earth-networks')" />
-        <div v-else class="left">
+        <ReportSettingsPanel
+          v-if="reportShown"
+          :key="doc?.id"
+          v-model="report.draft.value"
+          :settings="report.settings.value"
+          :locked="report.locked.value"
+          :error="report.error.value"
+          @reset="report.reset"
+          @replace="report.replacing.value = true"
+          @discard="report.discard"
+        />
+        <DesignLeft v-else-if="design.active" :design="design" @networks="shell.command('earth-networks')" />
+        <div v-if="!design.active" v-show="!reportShown" class="left">
           <EuiTabs v-model="leftTab" :tabs="LEFT_TABS" label="Left panel" />
           <PalettePanel
             v-show="leftTab === 'elements'"
@@ -78,8 +89,18 @@
           />
         </div>
       </template>
+      <ReportPreview
+        v-if="reportShown"
+        :preview="report.preview.value"
+        :results="report.results.value"
+        :kept="report.kept.value"
+        :previewing="report.previewing.value"
+        :running="!!doc?.job"
+        :error="report.previewError.value"
+        @analyse="shell.command('analyse')"
+      />
       <DesignCenter
-        v-if="design.active"
+        v-else-if="design.active"
         :design="design"
         :dark="shell.theme.resolved.value === 'dark'"
         :inspector="shell.panels.value.showRight"
@@ -204,12 +225,12 @@
             v-show="shell.bottomTab.value === 'messages'"
             :results="doc?.results ?? null"
             :stale="!!shell.summary.value?.stale"
-            @reveal="workspace.reveal"
+            @reveal="shell.reveal"
           />
           <AiChangesPanel
             v-show="shell.bottomTab.value === 'ai'"
             :changes="doc?.aiChanges ?? []"
-            @reveal="workspace.reveal"
+            @reveal="shell.reveal"
             @review="workspace.reviewAiChanges"
           />
         </div>
@@ -236,15 +257,6 @@
       :errors="properties.projectErrors.value"
       @close="properties.closeProjectSettings"
       @apply="properties.saveProjectSettings"
-    />
-    <ReportDialog
-      :settings="shell.report.settings.value"
-      :preview="shell.report.preview"
-      :waiting="!!workspace.active.value?.job"
-      :error="shell.report.error.value"
-      :busy="shell.report.busy.value"
-      @close="shell.report.close"
-      @apply="shell.report.apply"
     />
     <DatabaseDialog
       :request="properties.databaseRequest.value"
@@ -304,7 +316,6 @@
     />
     <AnalysisDialog
       :settings="workspace.analysisDialog.value?.settings ?? null"
-      :choose="chooseExportFolder"
       @cancel="workspace.analysisDialog.value = null"
       @run="workspace.runAnalysis"
     />
@@ -366,6 +377,8 @@ import RecentDialog from "./components/RecentDialog.vue";
 import SchematicView from "./components/SchematicView.vue";
 import EarthingPanel from "./components/EarthingPanel.vue";
 import { focusZoneElements } from "./earthing";
+import ReportPreview from "./components/ReportPreview.vue";
+import ReportSettingsPanel from "./components/ReportSettingsPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
@@ -377,7 +390,7 @@ import type { BackendClient } from "./services/backend";
 import { CHART_EXPORT } from "./chartExport";
 import { modeShortcuts } from "./shortcuts";
 import type { ResultValue } from "./services/types";
-import { choosePath, isDesktop } from "./services/native";
+import { isDesktop } from "./services/native";
 
 // Chart dialogs load with ECharts on first use (mounted only while open, so
 // ECharts is not loaded at start-up)
@@ -391,7 +404,6 @@ const DesignCenter = defineAsyncComponent(() => import("./earthing-design/Design
 const DesignLeft = defineAsyncComponent(() => import("./earthing-design/DesignLeft.vue"));
 const DesignInspector = defineAsyncComponent(() => import("./earthing-design/DesignInspector.vue"));
 const DesignDataDialog = defineAsyncComponent(() => import("./earthing-design/DesignDataDialog.vue"));
-const ReportDialog = defineAsyncComponent(() => import("./components/ReportDialog.vue"));
 
 const props = defineProps<{ client?: BackendClient }>();
 const shell = useShell(props.client);
@@ -402,6 +414,8 @@ const editor = shell.editor;
 const properties = shell.properties;
 const design = shell.design;
 const mcp = shell.mcp;
+const report = shell.report;
+const reportShown = shell.reportShown;
 const doc = computed(() => workspace.active.value);
 // PDF export of the graph views (export.chart_pdf)
 provide(CHART_EXPORT, (svg, name) => void workspace.exportChartPdf(svg, name));
@@ -479,14 +493,6 @@ watch(
   (schemas) => schemas.forEach((fields) => void editor.ensureImages(fields)),
   { immediate: true },
 );
-
-function chooseExportFolder() {
-  return choosePath({
-    kind: "folder",
-    title: "Export results to folder",
-    defaultPath: workspace.analysisDialog.value?.settings.folder ?? undefined,
-  });
-}
 
 function startInsert(code: string) {
   editor.startInsert(code);

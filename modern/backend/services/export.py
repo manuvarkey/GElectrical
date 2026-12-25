@@ -2,8 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Exports (jobs; they never change project state): drawing PDF, project
-report (HTML + PDF), pandapower JSON, power and earth network graphs, graph
-view PDF.
+report (PDF, HTML or both in a folder), pandapower JSON, power and earth
+network graphs, all of these in one folder, graph view PDF.
 
 Analysis-based exports use the stored analysis copy and require results of
 the current revision. The drawing PDF uses the analysis copy when its results
@@ -43,6 +43,15 @@ def _folder(path, field='folder'):
     if not os.path.isdir(path):
         raise ServiceError(FILE_ERROR, 'Folder does not exist', field=field)
     return path
+
+
+def _report_inputs(ctx, folder):
+    """(analysis options, report definition) of a report export. The
+    definition is that of the live document: it may have changed since the
+    analysis without making its results stale (ADR 0031)"""
+    state = _state(ctx, require_fresh=True, require_completed=True)
+    return (report_options(state.settings, state.three_phase, folder),
+            report_document.project_report_spec(ctx.project))
 
 
 def _analysis_job(ctx, kind, path, func):
@@ -107,13 +116,60 @@ def print_pdf(ctx, with_results=True):
 def report(ctx, folder):
     """Export the project report (report.html, report.css, report.pdf) to a folder (job)"""
     folder = _folder(folder)
-    state = _state(ctx, require_fresh=True, require_completed=True)
-    options = report_options(state.settings, state.three_phase, folder)
-    # Report settings of the live document: they may have changed since the
-    # analysis without making its results stale (ADR 0031)
-    spec = report_document.project_report_spec(ctx.project)
+    options, spec = _report_inputs(ctx, folder)
     return _analysis_job(ctx, 'report', folder,
                          lambda project, path: reports.export_pdf_report(project, path, options, spec=spec))
+
+
+@session_method('export.report_pdf')
+def report_pdf(ctx, path):
+    """Export the project report as one PDF file (job)"""
+    path = _output_path(path, '.pdf')
+    options, spec = _report_inputs(ctx, os.path.dirname(path))
+    return _analysis_job(ctx, 'report_pdf', path,
+                         lambda project, path: report_document.export_report_pdf(project, path, options, spec=spec))
+
+
+@session_method('export.report_html')
+def report_html(ctx, path):
+    """Export the project report as one HTML file with its stylesheet inside (job)"""
+    path = _output_path(path, '.html')
+    options, spec = _report_inputs(ctx, os.path.dirname(path))
+    return _analysis_job(ctx, 'report_html', path,
+                         lambda project, path: report_document.export_report_html(project, path, options, spec=spec))
+
+
+# Files of ``export.all``: those the analysis run of the legacy dialog wrote,
+# in its order (F06), with the earth network graph (ADR 0067) after the power
+# network and without the element graph (ADR 0068)
+EXPORT_FILES = ('network.html', 'earth_network.html', 'network.json', *report_document.REPORT_FILES, 'drawing.pdf')
+
+
+@session_method('export.all')
+def export_all(ctx, folder):
+    """Export everything to a folder (job): power and earth network graphs,
+    pandapower JSON, report (HTML, CSS, PDF) and drawing PDF. The result has
+    the ``path`` of the folder and the ``files`` written"""
+    folder = _folder(folder)
+    options, spec = _report_inputs(ctx, folder)
+    project = _state(ctx).project
+
+    def target(name):
+        return os.path.join(folder, name)
+
+    steps = (('power network graph', lambda: reports.export_power_network(project, target('network.html'))),
+             ('earth network graph', lambda: reports.export_earth_network(project, target('earth_network.html'))),
+             ('network data', lambda: reports.export_json(project, target('network.json'))),
+             ('report', lambda: reports.export_pdf_report(project, folder, options, spec=spec)),
+             ('drawing', lambda: reports.export_drawing(project, target('drawing.pdf'))))
+
+    def work(job):
+        for index, (name, write) in enumerate(steps):
+            job.report(index / len(steps), 'Exporting %s...' % name, 'export')
+            write()
+        return {'path': folder, 'files': [name for name in EXPORT_FILES if os.path.exists(target(name))]}
+
+    return ctx.runtime.start_job(ctx.session, 'export_all', work).summary()
 
 
 @session_method('export.network_json')

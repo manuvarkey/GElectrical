@@ -170,7 +170,7 @@ test("earth network rows show the worst earth potential rise", async ({ page }) 
   await expect(list).toBeVisible();
   await expect(list.getByTestId("earth-network-epr")).toHaveCount(0);
 
-  await runAnalysis(page, { exportFolder: false });
+  await runAnalysis(page);
   const epr = list.getByRole("button").filter({ hasText: "RE T1" }).getByTestId("earth-network-epr");
   await expect(epr).toHaveText("UE max 2990 V", { timeout: 60_000 });
   if (process.env.C29_SHOTS) await page.screenshot({ path: `${process.env.C29_SHOTS}/light.png` });

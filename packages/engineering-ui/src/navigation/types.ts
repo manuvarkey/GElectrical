@@ -16,6 +16,8 @@ export interface EuiRibbonCommand {
   pressed?: boolean;
   /** Destructive command (danger colour, with its label kept). */
   danger?: boolean;
+  /** Main command of the tab: filled with the accent colour (one for each tab). */
+  primary?: boolean;
   /** Never collapse to an icon-only button when space runs out. */
   keepLabel?: boolean;
   /**

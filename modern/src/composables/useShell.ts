@@ -51,6 +51,8 @@ const STAGES: Record<string, string> = {
   results: "Collecting results",
   rules_check: "Rules check",
   export: "Exporting results",
+  report_pdf: "Making the report",
+  report_html: "Making the report",
   print_pdf: "Preparing the drawing",
   // Earthing design
   solve: "Calculating",
@@ -68,6 +70,35 @@ export interface SchematicHandle {
 /** Shortcuts that act on the drawing, not on a focused text field. */
 const EDITING_SHORTCUTS = new Set(["cut", "copy", "paste", "select-all", "undo", "redo"]);
 
+/** Shortcuts of the drawing, which the Report tab does not show. */
+const DRAWING_SHORTCUTS = new Set([
+  "cut",
+  "copy",
+  "paste",
+  "select-all",
+  "wire",
+  "group",
+  "add-sheet",
+  "zoom-in",
+  "zoom-out",
+  "zoom-fit",
+]);
+/** Commands that read the stored report settings or put others in their place. */
+const REPORT_SETTINGS_USERS = new Set([
+  "save",
+  "save-as",
+  "undo",
+  "redo",
+  "open",
+  "analyse",
+  "project-settings",
+  "close-project",
+  "close-window",
+  "export-report-pdf",
+  "export-report-html",
+  "export-all",
+]);
+
 function inTextField(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el?.tagName) return false;
@@ -83,8 +114,13 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const workspace = createWorkspace(client, (notice) => notifications.notify(notice));
   const editor = createEditor(workspace, (notice) => notifications.notify(notice));
   const properties = createProperties(workspace, editor, (notice) => notifications.notify(notice));
-  const report = createReport(workspace, editor, (notice) => notifications.notify(notice));
+  const activeTab = ref("home");
+  /** The Report tab shows the report in place of the drawing (ADR 0083). */
+  const reportShown = computed(() => activeTab.value === "report");
+  const report = createReport(workspace, reportShown, (notice) => notifications.notify(notice));
   const design = createEarthingDesign(workspace, editor, (notice) => notifications.notify(notice));
+  // An element being placed does not wait behind the report
+  watch(reportShown, (shown) => shown && editor.cancel());
   /** Page shown when the program settings open (for example "MCP"). */
   const settingsPage = ref<string | undefined>();
   const mcp = createMcp(
@@ -93,19 +129,32 @@ export function useShell(client: BackendClient = useBackendClient()) {
     () => openSettings("MCP"),
   );
 
-  const activeTab = ref("home");
   // The Design tab shows the earthing design in place of the schematic (ADR
-  // 0080); the tabs for work on the schematic return to it. Other tabs keep
-  // what is shown.
+  // 0080); the tabs for work on the schematic and the Report tab leave it.
+  // Other tabs keep what is shown.
   watch(activeTab, (tab) => {
     if (tab === "design") design.active = true;
-    else if (tab === "home" || tab === "analysis") design.active = false;
+    else if (tab === "home" || tab === "analysis" || tab === "report") design.active = false;
   });
   /** One row of ribbon icons (GEstimator compact ribbon), kept with the view state. */
   const ribbonCompact = ref(false);
   const panels = ref({ showLeft: true, showRight: true, showBottom: true });
   // Panel widths: defaults until the program settings load the saved ones
   const sizes = ref({ left: 260, right: 380, bottom: 150 });
+  /** Report settings beside the preview: shown, and their width. */
+  const reportPanel = ref(true);
+  const reportWidth = ref(400);
+  /** Panel sizes of the workspace; the left panel of the Report tab has its own width. */
+  const workspaceSizes = computed({
+    get: () => (reportShown.value ? { ...sizes.value, left: reportWidth.value } : sizes.value),
+    set: (value) => {
+      if (!reportShown.value) sizes.value = value;
+      else {
+        reportWidth.value = value.left;
+        sizes.value = { ...value, left: sizes.value.left };
+      }
+    },
+  });
   function restoreSizes() {
     ribbonCompact.value = viewSize("ribbon_compact", 0) === 1;
     watch(ribbonCompact, (value) => setView("ribbon_compact", value ? 1 : 0));
@@ -114,6 +163,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
       right: viewSize("right_width", sizes.value.right),
       bottom: viewSize("bottom_height", sizes.value.bottom),
     };
+    reportWidth.value = viewSize("report_width", reportWidth.value);
+    watch(reportWidth, (value) => setView("report_width", value));
     watch(sizes, (value) => {
       setView("left_width", value.left);
       setView("right_width", value.right);
@@ -237,6 +288,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
     aiPanel: panels.value.showBottom && bottomTab.value === "ai",
     earthing: workspace.earthingView.value,
     results: workspace.resultsView.value,
+    report: reportShown.value,
+    reportSettings: reportPanel.value,
+    canRefreshReport: !!active.value && !report.kept.value,
   }));
   const tabs = computed(() => {
     const all = ribbonTabs(ribbonState.value);
@@ -417,7 +471,33 @@ export function useShell(client: BackendClient = useBackendClient()) {
     if (id === "mcp-skill-set") void mcp.setSkillLibrary(value);
   }
 
+  /** Stores report settings still being edited; a notice tells why it is not possible. */
+  async function storeReport(): Promise<boolean> {
+    if (!report.pending.value || (await report.commit())) return true;
+    notifications.notify({
+      tone: "danger",
+      title: "Report settings not stored",
+      text: `${report.error.value} Correct or discard the changes on the Report tab.`,
+    });
+    return false;
+  }
+
   function command(id: string) {
+    if (!report.pending.value || !REPORT_SETTINGS_USERS.has(id)) run(id);
+    else void storeReport().then((stored) => stored && run(id));
+  }
+
+  async function closeDocument(id: string) {
+    if (await storeReport()) await workspace.close(id);
+  }
+
+  /** Selects the elements of a message on the drawing, which the Report tab does not show. */
+  async function reveal(...target: Parameters<typeof workspace.reveal>) {
+    if (reportShown.value) activeTab.value = "analysis";
+    await workspace.reveal(...target);
+  }
+
+  function run(id: string) {
     if (design.command(id)) return;
     switch (id) {
       case "new":
@@ -464,8 +544,14 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "export-drawing":
         void workspace.exportDrawing();
         break;
-      case "export-report":
-        void workspace.exportReport();
+      case "export-report-pdf":
+        void workspace.exportReport("pdf");
+        break;
+      case "export-report-html":
+        void workspace.exportReport("html");
+        break;
+      case "export-all":
+        void workspace.exportAll();
         break;
       case "export-network":
         void workspace.exportNetworkJson();
@@ -554,8 +640,11 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "project-settings":
         void properties.openProjectSettings();
         break;
-      case "report-settings":
-        void report.open();
+      case "toggle-report-settings":
+        reportPanel.value = !reportPanel.value;
+        break;
+      case "refresh-report":
+        report.refresh();
         break;
       case "mcp-connect":
         dialogs.state.connect = true;
@@ -646,7 +735,6 @@ export function useShell(client: BackendClient = useBackendClient()) {
       workspace.analysisDialog.value ||
       settingsOpen.value ||
       p.projectSettings.value ||
-      report.settings.value ||
       p.databaseRequest.value ||
       p.curveRequest.value ||
       p.profileEditor.value ||
@@ -664,6 +752,11 @@ export function useShell(client: BackendClient = useBackendClient()) {
     const id = SHORTCUTS[key];
     if (!id) return;
     if (EDITING_SHORTCUTS.has(id) && (inTextField(event.target) || anyDialog())) return;
+    if (reportShown.value && DRAWING_SHORTCUTS.has(id)) {
+      // Copying text goes on; the others are not left to the browser
+      if (!EDITING_SHORTCUTS.has(id)) event.preventDefault();
+      return;
+    }
     const disabled = tabs.value
       .flatMap((tab) => tab.groups.flatMap((g) => g.commands))
       .find((c) => c.id === id)?.disabled;
@@ -711,12 +804,12 @@ export function useShell(client: BackendClient = useBackendClient()) {
       version.value = info?.version ?? "";
       components.value = info?.components ?? {};
       await onCloseRequested(
-        () => {
+        async () => {
           // Panel widths and dialog sizes are saved before the window closes
           flushView();
-          return workspace.confirmExit();
+          return (await storeReport()) && workspace.confirmExit();
         },
-        () => workspace.hasUnsaved.value,
+        () => workspace.hasUnsaved.value || report.pending.value,
       );
       await onOpenFiles((paths) => {
         void (async () => {
@@ -742,6 +835,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     properties,
     report,
     design,
+    reportShown,
+    reportPanel,
     mcp,
     settingsPage,
     applySettings,
@@ -751,7 +846,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     activeTab,
     ribbonCompact,
     panels,
-    sizes,
+    workspaceSizes,
     inspectorTab,
     settingsOpen,
     version,
@@ -772,6 +867,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
     documentItems,
     statusItems,
     command,
+    closeDocument,
+    reveal,
     openRecent,
     browse,
     applyLink,
