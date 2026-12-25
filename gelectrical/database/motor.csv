@@ -19,7 +19,7 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 2P, IE1;IE1;75;92.7;0.866;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
 90kW, 2P, IE1;IE1;90;93;0.898;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
 110kW, 2P, IE1;IE1;110;93.3;0.887;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
-125kW, 2P, IE1;IE1;125;93.4;0.891;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
+125kW, 2P, IE1;IE1;125;93.4;0.891;6.5;0.42;IS 12615:2011 Table 1, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 2P, IE1;IE1;132;93.5;0.893;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
 160kW, 2P, IE1;IE1;160;93.8;0.895;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
 200kW, 2P, IE1;IE1;200;94;0.871;6.5;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
@@ -45,12 +45,15 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 4P, IE1;IE1;75;92.7;0.840;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 90kW, 4P, IE1;IE1;90;93;0.821;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 110kW, 4P, IE1;IE1;110;93.3;0.804;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
-125kW, 4P, IE1;IE1;125;93.4;0.796;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
+125kW, 4P, IE1;IE1;125;93.4;0.796;6.5;0.42;IS 12615:2011 Table 2, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 4P, IE1;IE1;132;93.5;0.795;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 160kW, 4P, IE1;IE1;160;93.8;0.824;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 200kW, 4P, IE1;IE1;200;94;0.851;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 250kW, 4P, IE1;IE1;250;94;0.851;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
 315kW, 4P, IE1;IE1;315;94;0.851;6.5;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
+0.12kW, 2P, IE2;IE2 (High efficiency);0.12;53.6;0.479;6;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.18kW, 2P, IE2;IE2 (High efficiency);0.18;60.4;0.494;6;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.25kW, 2P, IE2;IE2 (High efficiency);0.25;64.8;0.537;6;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.37kW, 2P, IE2;IE2 (High efficiency);0.37;69.5;0.617;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.55kW, 2P, IE2;IE2 (High efficiency);0.55;74.1;0.645;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.75kW, 2P, IE2;IE2 (High efficiency);0.75;77.4;0.674;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
@@ -71,12 +74,17 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 2P, IE2;IE2 (High efficiency);75;93.8;0.856;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 90kW, 2P, IE2;IE2 (High efficiency);90;94.1;0.887;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 110kW, 2P, IE2;IE2 (High efficiency);110;94.3;0.877;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
-125kW, 2P, IE2;IE2 (High efficiency);125;94.5;0.880;7;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
+125kW, 2P, IE2;IE2 (High efficiency);125;94.5;0.880;7;0.42;IS 12615:2011 Table 1, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 2P, IE2;IE2 (High efficiency);132;94.6;0.882;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 160kW, 2P, IE2;IE2 (High efficiency);160;94.8;0.886;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 200kW, 2P, IE2;IE2 (High efficiency);200;95;0.861;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 250kW, 2P, IE2;IE2 (High efficiency);250;95;0.861;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 315kW, 2P, IE2;IE2 (High efficiency);315;95;0.861;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+355kW, 2P, IE2;IE2 (High efficiency);355;95;0.861;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+375kW, 2P, IE2;IE2 (High efficiency);375;95;0.858;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.12kW, 4P, IE2;IE2 (High efficiency);0.12;59.1;0.456;5.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.18kW, 4P, IE2;IE2 (High efficiency);0.18;64.7;0.472;5.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.25kW, 4P, IE2;IE2 (High efficiency);0.25;68.5;0.484;5.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.37kW, 4P, IE2;IE2 (High efficiency);0.37;72.7;0.506;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.55kW, 4P, IE2;IE2 (High efficiency);0.55;77.1;0.584;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.75kW, 4P, IE2;IE2 (High efficiency);0.75;79.6;0.596;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
@@ -97,12 +105,72 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 4P, IE2;IE2 (High efficiency);75;94;0.828;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 90kW, 4P, IE2;IE2 (High efficiency);90;94.2;0.810;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 110kW, 4P, IE2;IE2 (High efficiency);110;94.5;0.794;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
-125kW, 4P, IE2;IE2 (High efficiency);125;94.6;0.786;7;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
+125kW, 4P, IE2;IE2 (High efficiency);125;94.6;0.786;7;0.42;IS 12615:2011 Table 2, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 4P, IE2;IE2 (High efficiency);132;94.7;0.785;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 160kW, 4P, IE2;IE2 (High efficiency);160;94.9;0.814;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 200kW, 4P, IE2;IE2 (High efficiency);200;95.1;0.841;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 250kW, 4P, IE2;IE2 (High efficiency);250;95.1;0.841;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 315kW, 4P, IE2;IE2 (High efficiency);315;95.1;0.841;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+355kW, 4P, IE2;IE2 (High efficiency);355;95.1;0.840;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+375kW, 4P, IE2;IE2 (High efficiency);375;95.1;0.840;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.12kW, 6P, IE2;IE2 (High efficiency);0.12;50.6;0.452;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.18kW, 6P, IE2;IE2 (High efficiency);0.18;56.6;0.481;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.25kW, 6P, IE2;IE2 (High efficiency);0.25;61.6;0.513;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.37kW, 6P, IE2;IE2 (High efficiency);0.37;67.6;0.544;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.55kW, 6P, IE2;IE2 (High efficiency);0.55;73.1;0.551;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.75kW, 6P, IE2;IE2 (High efficiency);0.75;75.9;0.598;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.1kW, 6P, IE2;IE2 (High efficiency);1.1;78.1;0.576;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.5kW, 6P, IE2;IE2 (High efficiency);1.5;79.8;0.654;6;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+2.2kW, 6P, IE2;IE2 (High efficiency);2.2;81.8;0.656;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+3.7kW, 6P, IE2;IE2 (High efficiency);3.7;84.3;0.694;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+5.5kW, 6P, IE2;IE2 (High efficiency);5.5;86;0.690;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+7.5kW, 6P, IE2;IE2 (High efficiency);7.5;87.2;0.717;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+11kW, 6P, IE2;IE2 (High efficiency);11;88.7;0.740;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+15kW, 6P, IE2;IE2 (High efficiency);15;89.7;0.727;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+18.5kW, 6P, IE2;IE2 (High efficiency);18.5;90.4;0.759;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+22kW, 6P, IE2;IE2 (High efficiency);22;90.9;0.765;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+30kW, 6P, IE2;IE2 (High efficiency);30;91.7;0.765;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+37kW, 6P, IE2;IE2 (High efficiency);37;92.2;0.775;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+45kW, 6P, IE2;IE2 (High efficiency);45;92.7;0.776;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+55kW, 6P, IE2;IE2 (High efficiency);55;93.1;0.768;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+75kW, 6P, IE2;IE2 (High efficiency);75;93.7;0.768;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+90kW, 6P, IE2;IE2 (High efficiency);90;94;0.761;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+110kW, 6P, IE2;IE2 (High efficiency);110;94.3;0.758;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+132kW, 6P, IE2;IE2 (High efficiency);132;94.6;0.755;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+160kW, 6P, IE2;IE2 (High efficiency);160;94.8;0.745;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+200kW, 6P, IE2;IE2 (High efficiency);200;95;0.792;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+250kW, 6P, IE2;IE2 (High efficiency);250;95;0.791;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+315kW, 6P, IE2;IE2 (High efficiency);315;95;0.791;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+355kW, 6P, IE2;IE2 (High efficiency);355;95;0.791;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+375kW, 6P, IE2;IE2 (High efficiency);375;95;0.791;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.12kW, 8P, IE2;IE2 (High efficiency);0.12;39.8;0.524;5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.18kW, 8P, IE2;IE2 (High efficiency);0.18;45.9;0.546;5.2;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.25kW, 8P, IE2;IE2 (High efficiency);0.25;50.6;0.573;5.2;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.37kW, 8P, IE2;IE2 (High efficiency);0.37;56.1;0.612;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.55kW, 8P, IE2;IE2 (High efficiency);0.55;61.7;0.591;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.75kW, 8P, IE2;IE2 (High efficiency);0.75;66.2;0.584;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.1kW, 8P, IE2;IE2 (High efficiency);1.1;70.8;0.618;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.5kW, 8P, IE2;IE2 (High efficiency);1.5;74.1;0.626;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+2.2kW, 8P, IE2;IE2 (High efficiency);2.2;77.6;0.647;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+3.7kW, 8P, IE2;IE2 (High efficiency);3.7;81.4;0.645;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+5.5kW, 8P, IE2;IE2 (High efficiency);5.5;83.8;0.643;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+7.5kW, 8P, IE2;IE2 (High efficiency);7.5;85.3;0.644;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+11kW, 8P, IE2;IE2 (High efficiency);11;86.9;0.677;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+15kW, 8P, IE2;IE2 (High efficiency);15;88;0.678;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+18.5kW, 8P, IE2;IE2 (High efficiency);18.5;88.6;0.646;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+22kW, 8P, IE2;IE2 (High efficiency);22;89.1;0.661;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+30kW, 8P, IE2;IE2 (High efficiency);30;89.8;0.664;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+37kW, 8P, IE2;IE2 (High efficiency);37;90.3;0.663;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+45kW, 8P, IE2;IE2 (High efficiency);45;90.7;0.697;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+55kW, 8P, IE2;IE2 (High efficiency);55;91;0.713;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+75kW, 8P, IE2;IE2 (High efficiency);75;91.6;0.745;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+90kW, 8P, IE2;IE2 (High efficiency);90;91.9;0.749;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+110kW, 8P, IE2;IE2 (High efficiency);110;92.3;0.761;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+132kW, 8P, IE2;IE2 (High efficiency);132;92.6;0.763;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+160kW, 8P, IE2;IE2 (High efficiency);160;93;0.760;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.12kW, 2P, IE3;IE3 (Premium efficiency);0.12;60.8;0.422;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.18kW, 2P, IE3;IE3 (Premium efficiency);0.18;65.9;0.452;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.25kW, 2P, IE3;IE3 (Premium efficiency);0.25;69.7;0.499;6.5;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.37kW, 2P, IE3;IE3 (Premium efficiency);0.37;73.8;0.581;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.55kW, 2P, IE3;IE3 (Premium efficiency);0.55;77.8;0.615;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 0.75kW, 2P, IE3;IE3 (Premium efficiency);0.75;80.7;0.646;7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
@@ -123,12 +191,17 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 2P, IE3;IE3 (Premium efficiency);75;94.7;0.848;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 90kW, 2P, IE3;IE3 (Premium efficiency);90;95;0.879;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 110kW, 2P, IE3;IE3 (Premium efficiency);110;95.2;0.869;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
-125kW, 2P, IE3;IE3 (Premium efficiency);125;95.3;0.873;7.7;0.42;IS 12615:2011 Table 1, power factor worked out from the full-load current at 415 V
+125kW, 2P, IE3;IE3 (Premium efficiency);125;95.3;0.873;7.7;0.42;IS 12615:2011 Table 1, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 2P, IE3;IE3 (Premium efficiency);132;95.4;0.875;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 160kW, 2P, IE3;IE3 (Premium efficiency);160;95.6;0.879;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 200kW, 2P, IE3;IE3 (Premium efficiency);200;95.8;0.854;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 250kW, 2P, IE3;IE3 (Premium efficiency);250;95.8;0.854;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
 315kW, 2P, IE3;IE3 (Premium efficiency);315;95.8;0.853;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+355kW, 2P, IE3;IE3 (Premium efficiency);355;95.8;0.854;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+375kW, 2P, IE3;IE3 (Premium efficiency);375;95.8;0.851;7.7;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.12kW, 4P, IE3;IE3 (Premium efficiency);0.12;64.8;0.416;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.18kW, 4P, IE3;IE3 (Premium efficiency);0.18;69.9;0.437;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.25kW, 4P, IE3;IE3 (Premium efficiency);0.25;73.5;0.451;6;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.37kW, 4P, IE3;IE3 (Premium efficiency);0.37;77.3;0.476;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.55kW, 4P, IE3;IE3 (Premium efficiency);0.55;80.8;0.557;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 0.75kW, 4P, IE3;IE3 (Premium efficiency);0.75;82.5;0.575;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
@@ -149,9 +222,204 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx;source
 75kW, 4P, IE3;IE3 (Premium efficiency);75;95;0.820;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 90kW, 4P, IE3;IE3 (Premium efficiency);90;95.2;0.802;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 110kW, 4P, IE3;IE3 (Premium efficiency);110;95.4;0.786;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
-125kW, 4P, IE3;IE3 (Premium efficiency);125;95.5;0.778;7.7;0.42;IS 12615:2011 Table 2, power factor worked out from the full-load current at 415 V
+125kW, 4P, IE3;IE3 (Premium efficiency);125;95.5;0.778;7.7;0.42;IS 12615:2011 Table 2, not a standard rating (not in the 2018 edition), power factor worked out from the full-load current at 415 V
 132kW, 4P, IE3;IE3 (Premium efficiency);132;95.6;0.778;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 160kW, 4P, IE3;IE3 (Premium efficiency);160;95.8;0.807;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 200kW, 4P, IE3;IE3 (Premium efficiency);200;96;0.833;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 250kW, 4P, IE3;IE3 (Premium efficiency);250;96;0.833;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
 315kW, 4P, IE3;IE3 (Premium efficiency);315;96;0.833;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+355kW, 4P, IE3;IE3 (Premium efficiency);355;96;0.832;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+375kW, 4P, IE3;IE3 (Premium efficiency);375;96;0.832;7.7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.12kW, 6P, IE3;IE3 (Premium efficiency);0.12;57.7;0.396;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.18kW, 6P, IE3;IE3 (Premium efficiency);0.18;63.9;0.426;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.25kW, 6P, IE3;IE3 (Premium efficiency);0.25;68.6;0.461;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.37kW, 6P, IE3;IE3 (Premium efficiency);0.37;73.5;0.500;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.55kW, 6P, IE3;IE3 (Premium efficiency);0.55;77.2;0.522;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.75kW, 6P, IE3;IE3 (Premium efficiency);0.75;78.9;0.575;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.1kW, 6P, IE3;IE3 (Premium efficiency);1.1;81;0.556;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.5kW, 6P, IE3;IE3 (Premium efficiency);1.5;82.5;0.632;6.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+2.2kW, 6P, IE3;IE3 (Premium efficiency);2.2;84.3;0.637;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+3.7kW, 6P, IE3;IE3 (Premium efficiency);3.7;86.5;0.676;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+5.5kW, 6P, IE3;IE3 (Premium efficiency);5.5;88;0.674;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+7.5kW, 6P, IE3;IE3 (Premium efficiency);7.5;89.1;0.701;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+11kW, 6P, IE3;IE3 (Premium efficiency);11;90.3;0.727;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+15kW, 6P, IE3;IE3 (Premium efficiency);15;91.2;0.715;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+18.5kW, 6P, IE3;IE3 (Premium efficiency);18.5;91.7;0.748;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+22kW, 6P, IE3;IE3 (Premium efficiency);22;92.2;0.754;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+30kW, 6P, IE3;IE3 (Premium efficiency);30;92.9;0.755;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+37kW, 6P, IE3;IE3 (Premium efficiency);37;93.3;0.766;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+45kW, 6P, IE3;IE3 (Premium efficiency);45;93.7;0.768;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+55kW, 6P, IE3;IE3 (Premium efficiency);55;94.1;0.760;7.5;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+75kW, 6P, IE3;IE3 (Premium efficiency);75;94.6;0.761;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+90kW, 6P, IE3;IE3 (Premium efficiency);90;94.9;0.754;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+110kW, 6P, IE3;IE3 (Premium efficiency);110;95.1;0.752;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+132kW, 6P, IE3;IE3 (Premium efficiency);132;95.4;0.749;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+160kW, 6P, IE3;IE3 (Premium efficiency);160;95.6;0.739;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+200kW, 6P, IE3;IE3 (Premium efficiency);200;95.8;0.785;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+250kW, 6P, IE3;IE3 (Premium efficiency);250;95.8;0.784;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+315kW, 6P, IE3;IE3 (Premium efficiency);315;95.8;0.785;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+355kW, 6P, IE3;IE3 (Premium efficiency);355;95.8;0.785;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+375kW, 6P, IE3;IE3 (Premium efficiency);375;95.8;0.785;7.7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.12kW, 8P, IE3;IE3 (Premium efficiency);0.12;50.7;0.412;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.18kW, 8P, IE3;IE3 (Premium efficiency);0.18;58.7;0.427;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.25kW, 8P, IE3;IE3 (Premium efficiency);0.25;64.1;0.452;5.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.37kW, 8P, IE3;IE3 (Premium efficiency);0.37;69.3;0.495;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.55kW, 8P, IE3;IE3 (Premium efficiency);0.55;73;0.499;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.75kW, 8P, IE3;IE3 (Premium efficiency);0.75;75;0.515;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.1kW, 8P, IE3;IE3 (Premium efficiency);1.1;77.7;0.563;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.5kW, 8P, IE3;IE3 (Premium efficiency);1.5;79.7;0.582;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+2.2kW, 8P, IE3;IE3 (Premium efficiency);2.2;81.9;0.613;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+3.7kW, 8P, IE3;IE3 (Premium efficiency);3.7;84.5;0.622;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+5.5kW, 8P, IE3;IE3 (Premium efficiency);5.5;86.2;0.625;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+7.5kW, 8P, IE3;IE3 (Premium efficiency);7.5;87.3;0.629;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+11kW, 8P, IE3;IE3 (Premium efficiency);11;88.6;0.664;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+15kW, 8P, IE3;IE3 (Premium efficiency);15;89.6;0.665;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+18.5kW, 8P, IE3;IE3 (Premium efficiency);18.5;90.1;0.635;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+22kW, 8P, IE3;IE3 (Premium efficiency);22;90.6;0.650;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+30kW, 8P, IE3;IE3 (Premium efficiency);30;91.3;0.653;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+37kW, 8P, IE3;IE3 (Premium efficiency);37;91.8;0.652;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+45kW, 8P, IE3;IE3 (Premium efficiency);45;92.2;0.686;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+55kW, 8P, IE3;IE3 (Premium efficiency);55;92.5;0.701;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+75kW, 8P, IE3;IE3 (Premium efficiency);75;93.1;0.733;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+90kW, 8P, IE3;IE3 (Premium efficiency);90;93.4;0.737;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+110kW, 8P, IE3;IE3 (Premium efficiency);110;93.7;0.749;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+132kW, 8P, IE3;IE3 (Premium efficiency);132;94;0.751;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+160kW, 8P, IE3;IE3 (Premium efficiency);160;94.3;0.749;7;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.12kW, 2P, IE4;IE4 (Super premium efficiency);0.12;66.5;0.386;7.3;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.18kW, 2P, IE4;IE4 (Super premium efficiency);0.18;70.8;0.421;7.3;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.25kW, 2P, IE4;IE4 (Super premium efficiency);0.25;74.3;0.468;7.3;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.37kW, 2P, IE4;IE4 (Super premium efficiency);0.37;78.1;0.549;7.8;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.55kW, 2P, IE4;IE4 (Super premium efficiency);0.55;81.5;0.587;7.8;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.75kW, 2P, IE4;IE4 (Super premium efficiency);0.75;83.5;0.625;7.8;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+1.1kW, 2P, IE4;IE4 (Super premium efficiency);1.1;85.2;0.641;7.8;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+1.5kW, 2P, IE4;IE4 (Super premium efficiency);1.5;86.5;0.652;7.8;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+2.2kW, 2P, IE4;IE4 (Super premium efficiency);2.2;88;0.696;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+3.7kW, 2P, IE4;IE4 (Super premium efficiency);3.7;89.7;0.717;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+5.5kW, 2P, IE4;IE4 (Super premium efficiency);5.5;90.9;0.765;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+7.5kW, 2P, IE4;IE4 (Super premium efficiency);7.5;91.7;0.759;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+11kW, 2P, IE4;IE4 (Super premium efficiency);11;92.6;0.769;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+15kW, 2P, IE4;IE4 (Super premium efficiency);15;93.3;0.771;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+18.5kW, 2P, IE4;IE4 (Super premium efficiency);18.5;93.7;0.785;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+22kW, 2P, IE4;IE4 (Super premium efficiency);22;94;0.785;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+30kW, 2P, IE4;IE4 (Super premium efficiency);30;94.5;0.803;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+37kW, 2P, IE4;IE4 (Super premium efficiency);37;94.8;0.810;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+45kW, 2P, IE4;IE4 (Super premium efficiency);45;95;0.824;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+55kW, 2P, IE4;IE4 (Super premium efficiency);55;95.3;0.845;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+75kW, 2P, IE4;IE4 (Super premium efficiency);75;95.6;0.840;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+90kW, 2P, IE4;IE4 (Super premium efficiency);90;95.8;0.871;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+110kW, 2P, IE4;IE4 (Super premium efficiency);110;96;0.862;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+132kW, 2P, IE4;IE4 (Super premium efficiency);132;96.2;0.868;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+160kW, 2P, IE4;IE4 (Super premium efficiency);160;96.3;0.872;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+200kW, 2P, IE4;IE4 (Super premium efficiency);200;96.5;0.848;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+250kW, 2P, IE4;IE4 (Super premium efficiency);250;96.5;0.848;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+315kW, 2P, IE4;IE4 (Super premium efficiency);315;96.5;0.847;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+355kW, 2P, IE4;IE4 (Super premium efficiency);355;96.5;0.847;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+375kW, 2P, IE4;IE4 (Super premium efficiency);375;96.5;0.845;8.9;0.42;IS 12615:2018 Table 1, power factor worked out from the full-load current at 415 V
+0.12kW, 4P, IE4;IE4 (Super premium efficiency);0.12;69.8;0.386;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.18kW, 4P, IE4;IE4 (Super premium efficiency);0.18;74.7;0.409;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.25kW, 4P, IE4;IE4 (Super premium efficiency);0.25;77.9;0.425;6.5;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.37kW, 4P, IE4;IE4 (Super premium efficiency);0.37;81.1;0.453;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.55kW, 4P, IE4;IE4 (Super premium efficiency);0.55;83.9;0.536;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.75kW, 4P, IE4;IE4 (Super premium efficiency);0.75;85.7;0.553;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+1.1kW, 4P, IE4;IE4 (Super premium efficiency);1.1;87.2;0.605;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+1.5kW, 4P, IE4;IE4 (Super premium efficiency);1.5;88.2;0.623;7;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+2.2kW, 4P, IE4;IE4 (Super premium efficiency);2.2;89.5;0.671;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+3.7kW, 4P, IE4;IE4 (Super premium efficiency);3.7;90.9;0.699;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+5.5kW, 4P, IE4;IE4 (Super premium efficiency);5.5;91.9;0.694;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+7.5kW, 4P, IE4;IE4 (Super premium efficiency);7.5;92.6;0.732;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+11kW, 4P, IE4;IE4 (Super premium efficiency);11;93.3;0.746;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+15kW, 4P, IE4;IE4 (Super premium efficiency);15;93.9;0.741;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+18.5kW, 4P, IE4;IE4 (Super premium efficiency);18.5;94.2;0.759;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+22kW, 4P, IE4;IE4 (Super premium efficiency);22;94.5;0.753;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+30kW, 4P, IE4;IE4 (Super premium efficiency);30;94.9;0.772;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+37kW, 4P, IE4;IE4 (Super premium efficiency);37;95.2;0.784;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+45kW, 4P, IE4;IE4 (Super premium efficiency);45;95.4;0.781;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+55kW, 4P, IE4;IE4 (Super premium efficiency);55;95.7;0.792;8.3;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+75kW, 4P, IE4;IE4 (Super premium efficiency);75;96;0.811;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+90kW, 4P, IE4;IE4 (Super premium efficiency);90;96.1;0.794;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+110kW, 4P, IE4;IE4 (Super premium efficiency);110;96.3;0.779;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+132kW, 4P, IE4;IE4 (Super premium efficiency);132;96.4;0.771;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+160kW, 4P, IE4;IE4 (Super premium efficiency);160;96.6;0.800;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+200kW, 4P, IE4;IE4 (Super premium efficiency);200;96.7;0.827;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+250kW, 4P, IE4;IE4 (Super premium efficiency);250;96.7;0.827;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+315kW, 4P, IE4;IE4 (Super premium efficiency);315;96.7;0.827;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+355kW, 4P, IE4;IE4 (Super premium efficiency);355;96.7;0.826;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+375kW, 4P, IE4;IE4 (Super premium efficiency);375;96.7;0.826;8.9;0.42;IS 12615:2018 Table 2, power factor worked out from the full-load current at 415 V
+0.12kW, 6P, IE4;IE4 (Super premium efficiency);0.12;64.9;0.352;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.18kW, 6P, IE4;IE4 (Super premium efficiency);0.18;70.1;0.388;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.25kW, 6P, IE4;IE4 (Super premium efficiency);0.25;74.1;0.427;7;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.37kW, 6P, IE4;IE4 (Super premium efficiency);0.37;78;0.471;7.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.55kW, 6P, IE4;IE4 (Super premium efficiency);0.55;80.9;0.498;7.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.75kW, 6P, IE4;IE4 (Super premium efficiency);0.75;82.7;0.549;7.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.1kW, 6P, IE4;IE4 (Super premium efficiency);1.1;84.5;0.533;7.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+1.5kW, 6P, IE4;IE4 (Super premium efficiency);1.5;85.9;0.607;7.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+2.2kW, 6P, IE4;IE4 (Super premium efficiency);2.2;87.4;0.614;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+3.7kW, 6P, IE4;IE4 (Super premium efficiency);3.7;89.3;0.655;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+5.5kW, 6P, IE4;IE4 (Super premium efficiency);5.5;90.5;0.655;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+7.5kW, 6P, IE4;IE4 (Super premium efficiency);7.5;91.3;0.684;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+11kW, 6P, IE4;IE4 (Super premium efficiency);11;92.3;0.712;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+15kW, 6P, IE4;IE4 (Super premium efficiency);15;92.9;0.702;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+18.5kW, 6P, IE4;IE4 (Super premium efficiency);18.5;93.4;0.735;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+22kW, 6P, IE4;IE4 (Super premium efficiency);22;93.7;0.742;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+30kW, 6P, IE4;IE4 (Super premium efficiency);30;94.2;0.745;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+37kW, 6P, IE4;IE4 (Super premium efficiency);37;94.5;0.757;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+45kW, 6P, IE4;IE4 (Super premium efficiency);45;94.8;0.759;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+55kW, 6P, IE4;IE4 (Super premium efficiency);55;95.1;0.752;8.3;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+75kW, 6P, IE4;IE4 (Super premium efficiency);75;95.4;0.754;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+90kW, 6P, IE4;IE4 (Super premium efficiency);90;95.6;0.748;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+110kW, 6P, IE4;IE4 (Super premium efficiency);110;95.8;0.746;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+132kW, 6P, IE4;IE4 (Super premium efficiency);132;96;0.744;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+160kW, 6P, IE4;IE4 (Super premium efficiency);160;96.2;0.735;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+200kW, 6P, IE4;IE4 (Super premium efficiency);200;96.6;0.778;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+250kW, 6P, IE4;IE4 (Super premium efficiency);250;96.6;0.778;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+315kW, 6P, IE4;IE4 (Super premium efficiency);315;96.6;0.778;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+355kW, 6P, IE4;IE4 (Super premium efficiency);355;96.6;0.778;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+375kW, 6P, IE4;IE4 (Super premium efficiency);375;96.6;0.778;8.9;0.42;IS 12615:2018 Table 3, power factor worked out from the full-load current at 415 V
+0.12kW, 8P, IE4;IE4 (Super premium efficiency);0.12;62.3;0.335;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.18kW, 8P, IE4;IE4 (Super premium efficiency);0.18;67.2;0.373;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.25kW, 8P, IE4;IE4 (Super premium efficiency);0.25;70.8;0.409;6;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.37kW, 8P, IE4;IE4 (Super premium efficiency);0.37;74.3;0.462;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.55kW, 8P, IE4;IE4 (Super premium efficiency);0.55;77;0.473;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+0.75kW, 8P, IE4;IE4 (Super premium efficiency);0.75;78.4;0.493;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.1kW, 8P, IE4;IE4 (Super premium efficiency);1.1;80.8;0.541;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+1.5kW, 8P, IE4;IE4 (Super premium efficiency);1.5;82.6;0.561;6.5;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+2.2kW, 8P, IE4;IE4 (Super premium efficiency);2.2;84.5;0.594;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+3.7kW, 8P, IE4;IE4 (Super premium efficiency);3.7;86.8;0.605;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+5.5kW, 8P, IE4;IE4 (Super premium efficiency);5.5;88.3;0.610;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+7.5kW, 8P, IE4;IE4 (Super premium efficiency);7.5;89.3;0.615;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+11kW, 8P, IE4;IE4 (Super premium efficiency);11;90.4;0.651;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+15kW, 8P, IE4;IE4 (Super premium efficiency);15;91.2;0.654;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+18.5kW, 8P, IE4;IE4 (Super premium efficiency);18.5;91.7;0.624;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+22kW, 8P, IE4;IE4 (Super premium efficiency);22;92.1;0.639;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+30kW, 8P, IE4;IE4 (Super premium efficiency);30;92.7;0.643;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+37kW, 8P, IE4;IE4 (Super premium efficiency);37;93.1;0.643;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+45kW, 8P, IE4;IE4 (Super premium efficiency);45;93.4;0.677;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+55kW, 8P, IE4;IE4 (Super premium efficiency);55;93.7;0.692;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+75kW, 8P, IE4;IE4 (Super premium efficiency);75;94.2;0.724;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+90kW, 8P, IE4;IE4 (Super premium efficiency);90;94.4;0.729;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+110kW, 8P, IE4;IE4 (Super premium efficiency);110;94.7;0.741;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+132kW, 8P, IE4;IE4 (Super premium efficiency);132;94.9;0.744;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+160kW, 8P, IE4;IE4 (Super premium efficiency);160;95.1;0.743;7.8;0.42;IS 12615:2018 Table 4, power factor worked out from the full-load current at 415 V
+400kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;400;96.5;0.88;7.1;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+450kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;450;96.5;0.9;7.9;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+500kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;500;96.5;0.9;7.5;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+560kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;560;96.5;0.89;7.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+630kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;630;96.5;0.89;7.6;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+710kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;710;96.5;0.89;7.2;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+800kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;800;96.5;0.87;7.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+900kW, 2P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;900;96.5;0.87;7.6;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+400kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;400;96.7;0.85;6.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+450kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;450;96.7;0.86;6.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+500kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;500;96.7;0.86;6.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+560kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;560;96.7;0.85;7.4;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+630kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;630;96.7;0.86;7.6;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+800kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;800;96.7;0.86;7;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+900kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;900;96.7;0.85;7;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+1000kW, 4P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;1000;96.7;0.86;6.8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+400kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;400;96.6;0.82;7.4;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+450kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;450;96.6;0.82;7;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+500kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;500;96.6;0.83;8;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+560kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;560;96.6;0.85;7.4;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+630kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;630;96.6;0.82;7.5;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+710kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;710;96.6;0.85;7;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz
+800kW, 6P, IE4, ABB M3BP;IE4 - ABB M3BP cast iron, above 375 kW;800;96.6;0.84;7.2;0.42;ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz

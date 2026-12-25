@@ -1,0 +1,28 @@
+# ABB, "IE4 cast iron motors" (Process performance M3BP), 9AKK107424 EN 03-2021, technical data 400 V 50 Hz,
+# CENELEC design. Full-load efficiency, power factor, rated current and starting current ratio Is/In.
+# Ratings above 375 kW, where IS 12615:2018 gives no full-load current. The 4-pole 710 kW
+# motor is left out: its printed current (1227 A) does not fit its printed power factor (0.84 gives 1262 A).
+poles;p_kw;efficiency;cos_phi;in_a;is_in
+2;400;96.5;0.88;677;7.1
+2;450;96.5;0.90;743;7.9
+2;500;96.5;0.90;827;7.5
+2;560;96.5;0.89;934;7.8
+2;630;96.5;0.89;1049;7.6
+2;710;96.5;0.89;1178;7.2
+2;800;96.5;0.87;1362;7.8
+2;900;96.5;0.87;1534;7.6
+4;400;96.7;0.85;700;6.8
+4;450;96.7;0.86;779;6.8
+4;500;96.7;0.86;865;6.8
+4;560;96.7;0.85;982;7.4
+4;630;96.7;0.86;1091;7.6
+4;800;96.7;0.86;1388;7.0
+4;900;96.7;0.85;1575;7.0
+4;1000;96.7;0.86;1724;6.8
+6;400;96.6;0.82;729;7.4
+6;450;96.6;0.82;820;7.0
+6;500;96.6;0.83;900;8.0
+6;560;96.6;0.85;984;7.4
+6;630;96.6;0.82;1146;7.5
+6;710;96.6;0.85;1244;7.0
+6;800;96.6;0.84;1415;7.2

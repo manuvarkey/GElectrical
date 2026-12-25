@@ -41,20 +41,26 @@ def test_every_motor_draws_the_full_load_current_of_the_standard():
     for row in motors.motor_rows():
         kw, poles = float(row['p_kw']), int(row['item_name'].split(', ')[1].rstrip('P'))
         ie = row['item_name'].rsplit(', ', 1)[1]
-        if ie not in ('IE1', 'IE2', 'IE3', 'IE4'):
-            continue  # maker rows
+        if 'ABB' in row['item_name']:
+            # Maker rows: the printed rated current at 400 V, which is rounded
+            printed = float(motors.read_table('abb_m3bp_ie4.csv')[(poles, kw)]['in_a'])
+            current = kw*1000/(math.sqrt(3)*400*float(row['efficiency'])/100*float(row['cos_phi']))
+            assert current == pytest.approx(printed, rel=0.015), row['item_name']
+            continue
         table = tables['IE1'] if ie == 'IE1' or kw == 125 else tables['2018']
         flc = float(table[(poles, kw)]['flc_a'])
         current = kw*1000/(math.sqrt(3)*415*float(row['efficiency'])/100*float(row['cos_phi']))
         assert current == pytest.approx(flc, rel=0.002), row['item_name']
         checked += 1
-    assert checked >= 156
+    assert checked > 300
 
 
 @pytest.mark.parametrize('category, name, flc', [
     ('IE2 (High efficiency)', '0.37kW, 4P, IE2', 1.4),   # IS 12615:2018 Table 2
     ('IE3 (Premium efficiency)', '7.5kW, 4P, IE3', 15.4),
     ('IE3 (Premium efficiency)', '30kW, 2P, IE3', 55),   # Table 1
+    ('IE4 (Super premium efficiency)', '0.12kW, 6P, IE4', 0.73),  # Table 3
+    ('IE4 (Super premium efficiency)', '375kW, 4P, IE4', 653),
 ])
 def test_motor_element_rated_current(category, name, flc):
     motor = _library_motor(category, name)
