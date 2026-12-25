@@ -31,6 +31,7 @@ and validated instead of ``eval`` (ADR 0011).
 """
 
 import ast
+import math
 import posixpath
 
 
@@ -91,16 +92,53 @@ def load_database(data_path):
     return data
 
 
+TRUE_TEXTS = ('true', 'yes', '1')
+FALSE_TEXTS = ('false', 'no', '0', '')
+
+
+def parse_bool(value):
+    """Truth value of a library cell. ``bool('False')`` is True, so the text
+    itself is read: true/yes/1 or false/no/0/empty, in any case. Raises
+    ``ValueError`` for other texts."""
+    if isinstance(value, bool):
+        return value
+    text = str(value if value is not None else '').strip().lower()
+    if text in TRUE_TEXTS:
+        return True
+    if text in FALSE_TEXTS:
+        return False
+    raise ValueError('Not a yes/no value: %r' % (value,))
+
+
+def parse_number(value, data_type='float'):
+    """Number of a library cell. An empty cell means that the library has no
+    value: it gives 0, so that a value of the item chosen before does not
+    stay in the element. Raises ``ValueError`` for text that is not a finite
+    number, and for a fraction where ``data_type`` is ``int``."""
+    text = str(value if value is not None else '').strip()
+    if not text:
+        return 0
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError('Not a finite number: %r' % (value,))
+    if data_type == 'int':
+        if number != int(number):
+            raise ValueError('Not a whole number: %r' % (value,))
+        return int(number)
+    return number
+
+
 def validate_database_item(fields, item, data_path):
     """Convert the text values of a library ``item`` to field values using
     the field types of ``fields``; returns ``{field_code: value}``.
 
-    Same conversions as the legacy GTK database dialog (moved in M4):
-    ``int``/``float``/``bool`` fall back to 0/0/False, ``graph`` values name a
-    JSON file next to the library, ``data`` values are protection curve
+    ``int``, ``float`` and ``bool`` cells that cannot be read are logged as
+    errors and give 0 or False; an empty cell gives 0 or False without a log
+    entry (see :func:`parse_number`, :func:`parse_bool`). ``graph`` values
+    name a JSON file next to the library, ``data`` values are protection curve
     references (:func:`parse_data_reference`). Unreadable references give
-    ``None`` and are logged. Codes missing from ``fields`` raise ``KeyError``
-    as before."""
+    ``None`` and are logged. Codes missing from ``fields`` raise
+    ``KeyError``."""
     import json, logging, os
     import numpy as np
     log = logging.getLogger(__name__)
@@ -108,21 +146,20 @@ def validate_database_item(fields, item, data_path):
     validated_dict = dict()
     for code, value in item.items():
         data_type = fields[code]['type']
-        if data_type == 'int':
+        if data_type in ('int', 'float'):
             try:
-                validated = int(value)
-            except:
+                validated = parse_number(value, data_type)
+            except ValueError as exc:
                 validated = 0
-        elif data_type == 'float':
-            try:
-                validated = float(value)
-            except:
-                validated = 0
+                log.error('validate_database_item - %s of %s set to 0: %s',
+                          code, os.path.basename(data_path), exc)
         elif data_type == 'bool':
             try:
-                validated = bool(value)
-            except:
+                validated = parse_bool(value)
+            except ValueError as exc:
                 validated = False
+                log.error('validate_database_item - %s of %s set to False: %s',
+                          code, os.path.basename(data_path), exc)
         elif data_type == 'graph':
             try:
                 valuepath = os.path.normpath(os.path.join(dirname, value))

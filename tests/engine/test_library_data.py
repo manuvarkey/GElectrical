@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Checks of the values of every bundled equipment library (CSV files of
+``gelectrical/database/``): names, empty cells, value ranges and curve files."""
+
+import collections
+import csv
+import glob
+import json
+import logging
+import math
+import os
+
+import pytest
+
+import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
+from gelectrical.core import paths
+from gelectrical.core.database import (parse_bool, parse_data_reference, parse_number, validate_database_item)
+from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings
+from gelectrical.elementmodel import registry
+
+DATABASE = paths.abs_path('database')
+FILES = sorted(os.path.basename(path) for path in glob.glob(os.path.join(DATABASE, '*.csv')))
+
+# The two rows have different data; the owner is to name them
+KNOWN_DUPLICATES = {('load_profiles.csv', 'Miscellaneous', 'Hostel - Building - Light')}
+
+# Numeric columns that may be empty (loaded as 0 = no value), with the reason
+MAY_BE_EMPTY = {
+    'cable_iec.csv': {'c_nf_per_km': 'conduit wires, no published capacitance',
+                      'armour_cross_section': 'cables without armour'},
+    'line.csv': {'phase_sc_current_rating': '1 s ratings of the pandapower rows, backlog C42',
+                 'cpe_sc_current_rating': 'as phase_sc_current_rating',
+                 'return_distance_mm': 'lines with a return conductor in the cable'},
+}
+
+# The vector groups Yy0 and YNd5 of these pandapower types are not among the
+# choices of the element (backlog), so the cell is empty and the user chooses
+NO_VECTOR_GROUP_KV = {110, 220, 380}
+
+
+def rows_of(filename):
+    with open(os.path.join(DATABASE, filename), encoding='utf-8', newline='') as fileobj:
+        return list(csv.DictReader(fileobj, delimiter=';'))
+
+
+def fields_by_file():
+    """Fields of the elements that use each library"""
+    out = {'load_profiles.csv': [loadprofile_blank_fields]}
+    for cls in registry.ELEMENT_MODELS.values():
+        element = cls(project_settings=new_project_settings())
+        if element.database_path:
+            out.setdefault(os.path.basename(element.database_path), []).append(element.fields)
+    return out
+
+
+FIELDS = fields_by_file()
+
+
+def where(row):
+    return '%s / %s' % (row['item_category'], row['item_name'])
+
+
+def test_every_library_file_has_an_element():
+    assert set(FILES) == set(FIELDS)
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_rows_are_complete(filename):
+    """Every row has as many cells as the header, a category and a name"""
+    rows = rows_of(filename)
+    assert rows
+    for row in rows:
+        assert None not in row and None not in row.values(), where(row)
+        assert row['item_name'].strip() and row['item_category'].strip()
+        assert row['item_name'] == row['item_name'].strip() and row['item_category'] == row['item_category'].strip()
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_names_are_unique_in_a_category(filename):
+    """The loader keeps one item for each name, so a second row would be lost"""
+    counts = collections.Counter((row['item_category'], row['item_name']) for row in rows_of(filename))
+    duplicates = {(filename, *key) for key, count in counts.items() if count > 1}
+    assert duplicates <= KNOWN_DUPLICATES
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_cells_convert_and_required_numbers_are_given(filename):
+    may_be_empty = MAY_BE_EMPTY.get(filename, {})
+    for fields in FIELDS[filename]:
+        for row in rows_of(filename):
+            for code, text in row.items():
+                if code in ('item_name', 'item_category'):
+                    continue
+                data_type = fields[code]['type']
+                if data_type in ('int', 'float'):
+                    assert text.strip() or code in may_be_empty, (where(row), code)
+                    parse_number(text, data_type)
+                elif data_type == 'bool':
+                    parse_bool(text)
+                if data_type == 'str' and fields[code].get('selection_list') and filename not in ('cb.csv', 'fuse.csv'):
+                    if code == 'vector_group' and float(row['vn_hv_kv']) in NO_VECTOR_GROUP_KV:
+                        assert text == '', where(row)
+                    else:
+                        assert text in fields[code]['selection_list'], (where(row), code)
+
+
+def test_columns_that_may_be_empty_are_listed_only_where_needed():
+    for filename, codes in MAY_BE_EMPTY.items():
+        for code in codes:
+            assert any(not row[code].strip() for row in rows_of(filename)), (filename, code)
+
+
+# -- value ranges ----------------------------------------------------------------------
+
+@pytest.mark.parametrize('filename', ['motor.csv', 'motor1ph.csv'])
+def test_motor_values(filename):
+    for row in rows_of(filename):
+        assert float(row['p_kw']) > 0, where(row)
+        assert 0 < float(row['efficiency']) <= 100, where(row)
+        assert 0 < float(row['cos_phi']) <= 1, where(row)
+        assert 3 <= float(row['k']) <= 10, where(row)
+        assert float(row.get('rx', 0.42)) > 0, where(row)
+        assert row['item_name'].startswith('%gkW, ' % float(row['p_kw'])), where(row)
+
+
+def test_transformer_values():
+    for row in rows_of('transformer.csv'):
+        v = {code: float(row[code]) for code in ('sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vn_lv_sys_kv', 'vk_percent',
+                                                 'vkr_percent', 'vk0_percent', 'vkr0_percent', 'pfe_kw', 'i0_percent')}
+        assert v['sn_mva'] > 0 and v['vn_hv_kv'] >= v['vn_lv_kv'] > 0, where(row)
+        assert 0 < v['vkr_percent'] < v['vk_percent'] < 25, where(row)
+        assert 0 < v['vkr0_percent'] < v['vk0_percent'] < 25, where(row)
+        # The no-load current has the core loss as its active part
+        assert v['pfe_kw']/(v['sn_mva']*1000)*100 <= v['i0_percent']*1.0001 < 10, where(row)
+        assert 0.9 < v['vn_lv_sys_kv']/v['vn_lv_kv'] <= 1.05, where(row)
+
+
+def test_three_winding_transformer_values():
+    for row in rows_of('transformer3w.csv'):
+        for side in ('hv', 'mv', 'lv'):
+            assert float(row['sn_%s_mva' % side]) > 0 and float(row['vn_%s_kv' % side]) > 0
+            assert 0 < float(row['vkr_%s_percent' % side]) < float(row['vk_%s_percent' % side]), where(row)
+
+
+def test_protection_device_values():
+    for filename in ('cb.csv', 'fuse.csv'):
+        for row in rows_of(filename):
+            assert float(row['In']) > 0 and float(row['Isc']) > 0, where(row)
+            assert float(row.get('I0') or 1) > 0, where(row)
+
+
+def test_line_values():
+    for row in rows_of('line.csv'):
+        for code in ('r_ohm_per_km', 'x_ohm_per_km', 'max_i_ka', 'r0n_ohm_per_km', 'r0g_ohm_per_km'):
+            assert float(row[code]) > 0, (where(row), code)
+        assert float(row['c_nf_per_km']) >= 0
+        assert float(row['r_temp_degree']) <= float(row['working_temp_degree']) < float(row['endtemp_degree']), where(row)
+    for row in rows_of('line_busbar.csv'):
+        assert all(float(row[code]) > 0 for code in ('r_ohm_per_km', 'x_ohm_per_km', 'max_i_ka', 'i_cw', 'i_pk')), where(row)
+        assert float(row['i_pk']) > float(row['i_cw']), where(row)
+    for row in rows_of('line_custom.csv'):
+        area, diameter = float(row['conductor_cross_section']), float(row['dims_dia'])
+        # A stranded conductor needs more room than its metal
+        assert 0 < area < math.pi/4*diameter**2, where(row)
+        assert 0 < float(row['max_i_ka']) < 2, where(row)
+
+
+def test_load_profiles_are_diversity_factors():
+    for row in rows_of('load_profiles.csv'):
+        assert all(0 <= float(row[str(hour)]) <= 1 for hour in range(24)), where(row)
+
+
+# -- curve files -----------------------------------------------------------------------
+
+def test_every_curve_reference_resolves():
+    checked = 0
+    for filename in FILES:
+        for row in rows_of(filename):
+            for code in ('pcurve_l', 'pcurve_g'):
+                if not row.get(code):
+                    continue
+                subdir, data, params = parse_data_reference(row[code])
+                with open(os.path.join(DATABASE, subdir, params), encoding='utf-8') as fileobj:
+                    assert 'data' in json.load(fileobj), where(row)
+                assert not data or os.path.isfile(os.path.join(DATABASE, subdir, data)), where(row)
+                checked += 1
+    assert checked > 300
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_loading_every_item_logs_no_error(filename, caplog):
+    path = os.path.join(DATABASE, filename)
+    with caplog.at_level(logging.ERROR):
+        for fields in FIELDS[filename]:
+            for row in rows_of(filename):
+                item = {code: text for code, text in row.items() if code not in ('item_name', 'item_category')}
+                validate_database_item(fields, item, path)
+    assert not caplog.records
+
+
+# -- conversions -----------------------------------------------------------------------
+
+def test_text_cells_are_read_as_yes_or_no():
+    assert [parse_bool(text) for text in ('True', 'yes', '1', ' true ')] == [True]*4
+    assert [parse_bool(text) for text in ('False', 'no', '0', '', None)] == [False]*5
+    with pytest.raises(ValueError):
+        parse_bool('maybe')
+
+
+def test_failed_conversions_are_logged(caplog):
+    fields = {'a': {'type': 'float'}, 'b': {'type': 'int'}, 'c': {'type': 'bool'}, 'd': {'type': 'float'},
+              'e': {'type': 'bool'}, 'f': {'type': 'int'}, 'g': {'type': 'float'}}
+    item = {'a': '1,5', 'b': '2.5', 'c': 'maybe', 'd': '', 'e': 'False', 'f': '4.0', 'g': 'nan'}
+    with caplog.at_level(logging.ERROR):
+        values = validate_database_item(fields, item, '/library/mine.csv')
+    assert values == {'a': 0, 'b': 0, 'c': False, 'd': 0, 'e': False, 'f': 4, 'g': 0}
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 4 and all('mine.csv' in text for text in messages)
+    assert "'1,5'" in messages[0]
