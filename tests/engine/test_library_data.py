@@ -104,7 +104,8 @@ def test_cells_convert_and_required_numbers_are_given(filename):
                         assert text in fields[code]['selection_list'], (where(row), code)
 
 
-@pytest.mark.parametrize('filename', FILES)
+# The sources of generator.csv are in source/generator.csv and source/generator_alternators.csv
+@pytest.mark.parametrize('filename', [name for name in FILES if name != 'generator.csv'])
 def test_every_row_names_its_source(filename):
     """Standard and table, or maker, catalogue and edition. A row whose origin
     is not known says so ("not recorded")"""

@@ -27,6 +27,8 @@ that builds the rows are in `tools/library/motors.py`. IS 12615 has no full-load
 The column `source` names the standard and table, or the maker and edition. Rows of unknown origin
 say so. `source`, `inrush_ratio` and `leakage_ma` are shown with the item and never applied to an
 element (`METADATA_COLUMNS`). A value that could not be checked is left out.
+The generator library ([ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md)) has its sources in
+`source/generator.csv` and `source/generator_alternators.csv` instead.
 
 ### D3. Conversion of library values
 

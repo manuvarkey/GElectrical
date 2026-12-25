@@ -5147,3 +5147,8 @@ Built on `fix/library-duplicates-small-motors`, with master up to ADR 0082 merge
   container). The package has no change.
 
 Not run: Storybook build, the sidecar bundle (`gelectrical/database` is bundled as a folder), Windows, the packaged app.
+
+**Rebased onto `master` with the generator library** (`42911e33`, 2026-12-25; the ADR was 0084 before): engine,
+schematic and earthing 1761 passed, 24 xfailed; services and MCP 369 passed, 2 skipped, 3 failed; baseline 55 passed,
+20 failed. The failures are again only the three new input fields and rule T-04 in the report. The browser and app
+tests were not run again.
