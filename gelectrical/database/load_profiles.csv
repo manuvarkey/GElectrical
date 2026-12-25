@@ -19,13 +19,11 @@ Primary School - Building - Equipment;NREL;Primary School - Building - Equipment
 Primary School - Building - Light;NREL;Primary School - Building - Light;Default;0.18;0.18;0.18;0.18;0.18;0.18;0.18;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.18;0.18;0.18
 Primary School - Building - HVAC;NREL;Primary School - Building - HVAC;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0
 Primary School - Kitchen - Equipment;NREL;Primary School - Kitchen - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.15;0.15;0.25;0.25;0.25;0.15;0.15;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1
-Primary School - Kitchen - Walk in freezer;NREL;Primary School - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Primary School - Kitchen - Exhaust;NREL;Primary School - Kitchen - Exhaust;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0;0
 Secondary School - Building - Equipment;NREL;Secondary School - Building - Equipment;Default;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.35;0.35;0.35;0.35;0.35;0.35;0.35
 Secondary School - Building - Light;NREL;Secondary School - Building - Light;Default;0.18;0.18;0.18;0.18;0.18;0.18;0.18;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.18;0.18;0.18
 Secondary School - Building - HVAC;NREL;Secondary School - Building - HVAC;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0
 Secondary School - Kitchen - Equipment;NREL;Secondary School - Kitchen - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.15;0.15;0.25;0.25;0.25;0.15;0.15;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1
-Secondary School - Kitchen - Walk in freezer;NREL;Secondary School - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Secondary School - Kitchen - Exhaust;NREL;Secondary School - Kitchen - Exhaust;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0;0
 Retail - Building - Equipment;NREL;Retail - Building - Equipment;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.8;0.8;0.7;0.4;0.2;0.2
 Retail - Building - Light;NREL;Retail - Building - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.6;0.5;0.2;0.05;0.05
@@ -35,20 +33,14 @@ Strip Mall - Building - Light;NREL;Strip Mall - Building - Light;Default;0.05;0.
 Strip Mall - Building - HVAC;NREL;Strip Mall - Building - HVAC;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0
 Supermarket - Building - Equipment;NREL;Supermarket - Building - Equipment;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.8;0.8;0.7;0.4;0.2;0.2
 Supermarket - Building - Light;NREL;Supermarket - Building - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.2;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.6;0.5;0.2;0.05;0.05
-Supermarket - Building - Walk in freezer;NREL;Supermarket - Building - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
-Supermarket - Building - Mutideck Diary and Delicase;NREL;Supermarket - Building - Mutideck Diary and Delicase;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.2;0.2;0.2
-Supermarket - Building - Glass door frozen food;NREL;Supermarket - Building - Glass door frozen food;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.2;0.2;0.2
-Supermarket - Building - Open well icecream display case;NREL;Supermarket - Building - Open well icecream display case;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.2;0.2;0.2
 Supermarket - Building - HVAC;NREL;Supermarket - Building - HVAC;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0
 Full Service Restaurant - Building - Equipment;NREL;Full Service Restaurant - Building - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.25;0.35;0.35;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.25;0.25
 Full Service Restaurant - Building - Light;NREL;Full Service Restaurant - Building - Light;Default;0.45;0.15;0.15;0.15;0.15;0.45;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9
 Full Service Restaurant - Building - HVAC;NREL;Full Service Restaurant - Building - HVAC;Default;1;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
-Full Service Restaurant - Kitchen - Walk in freezer;NREL;Full Service Restaurant - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Full Service Restaurant - Kitchen - Exhaust;NREL;Full Service Restaurant - Kitchen - Exhaust;Default;1;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
 Quick Service Restaurant - Building - Equipment;NREL;Quick Service Restaurant - Building - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.35;0.35;0.25;0.25;0.35;0.35;0.35;0.35;0.25;0.25;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.25
 Quick Service Restaurant - Building - Light;NREL;Quick Service Restaurant - Building - Light;Default;0.45;0.15;0.15;0.15;0.15;0.45;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9
 Quick Service Restaurant - Building - HVAC;NREL;Quick Service Restaurant - Building - HVAC;Default;1;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
-Quick Service Restaurant - Kitchen - Walk in freezer;NREL;Quick Service Restaurant - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Quick Service Restaurant - Kitchen - Exhaust;NREL;Quick Service Restaurant - Kitchen - Exhaust;Default;1;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
 Hospital - Building - Elevator;NREL;Hospital - Building - Elevator;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.5;0.75;1;1;1;0.75;1;1;1;1;1;0.52;0.52;0.52;0.28;0.2;0.2
 Hospital - Building - Light;NREL;Hospital - Building - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.1
@@ -58,7 +50,6 @@ Hospital - Admin - Light;NREL;Hospital - Admin - Light;Default;0.1;0.1;0.1;0.1;0
 Hospital - Critical - Equipment;NREL;Hospital - Critical - Equipment;Default;0.5;0.5;0.5;0.5;0.5;0.5;1;1;1;1;1;1;1;1;1;1;1;1;0.8;0.8;0.5;0.5;0.5;0.5
 Hospital - Critical - Light;NREL;Hospital - Critical - Light;Default;0.5;0.5;0.5;0.5;0.7;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.7;0.7;0.7;0.7;0.5;0.5
 Hospital - Kitchen - Equipment;NREL;Hospital - Kitchen - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.25;0.35;0.35;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.25;0.25
-Hospital - Kitchen - Walk in freezer;NREL;Hospital - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Hospital - Kitchen - Exhaust;NREL;Hospital - Kitchen - Exhaust;Default;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;0;0;0;0;0;0
 Outpatient Health Care - Building - Elevator;NREL;Outpatient Health Care - Building - Elevator;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.5;0.75;1;1;1;0.75;1;1;1;1;1;0.52;0.52;0.52;0.28;0.05;0.05
 Outpatient Health Care - Building - Equipment;NREL;Outpatient Health Care - Building - Equipment;Default;0.3;0.3;0.3;0.3;0.5;0.5;1;1;1;1;1;1;1;1;1;1;1;1;0.5;0.5;0.3;0.3;0.3;0.3
@@ -69,12 +60,11 @@ Outpatient Health Care - Radiology - HVAC;NREL;Outpatient Health Care - Radiolog
 Large Hotel - Building - Equipment;NREL;Large Hotel - Building - Equipment;Default;0.3;0.25;0.2;0.2;0.2;0.3;0.5;0.6;0.5;0.5;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.7;0.9;0.95;0.9;0.7;0.4
 Large Hotel - Building - Light;NREL;Large Hotel - Building - Light;Default;0.2;0.15;0.1;0.1;0.1;0.2;0.4;0.5;0.4;0.4;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.6;0.8;0.9;0.8;0.6;0.3
 Large Hotel - Building - Elevator;NREL;Large Hotel - Building - Elevator;Default;0.05;0.05;0.05;0.05;0.1;0.2;0.4;0.5;0.5;0.35;0.15;0.15;0.15;0.15;0.15;0.15;0.35;0.5;0.5;0.4;0.4;0.3;0.2;0.1
-Large Hotel - Building - HVAC;NREL;Large Hotel - Building - HVAC;Default;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
+Large Hotel - Building - HVAC;NREL;Large Hotel - Building - HVAC;Default;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
 Large Hotel - Guest Room - Equipment;NREL;Large Hotel - Guest Room - Equipment;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.62;0.9;0.43;0.43;0.26;0.26;0.26;0.26;0.26;0.26;0.26;0.51;0.51;0.49;0.66;0.7;0.35;0.2
 Large Hotel - Guest Room - Light;NREL;Large Hotel - Guest Room - Light;Default;0.22;0.17;0.11;0.11;0.11;0.22;0.44;0.56;0.44;0.44;0.28;0.28;0.28;0.28;0.28;0.28;0.28;0.28;0.67;0.89;1;0.89;0.67;0.33
 Large Hotel - Laundry Room - Equipment;NREL;Large Hotel - Laundry Room - Equipment;Default;0;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;0;0;0;0;0;0;0;0
 Large Hotel - Kitchen - Equipment;NREL;Large Hotel - Kitchen - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.25;0.35;0.35;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.35;0.35;0.35;0.25;0.25;0.25;0.25;0.25
-Large Hotel - Kitchen - Walk in freezer;NREL;Large Hotel - Kitchen - Walk in freezer;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.2;0.2;0.2
 Large Hotel - Kitchen - Exhaust;NREL;Large Hotel - Kitchen - Exhaust;Default;0;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1
 Small Hotel - Building - Equipment;NREL;Small Hotel - Building - Equipment;Default;0.3;0.25;0.2;0.2;0.2;0.3;0.5;0.6;0.5;0.5;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.7;0.9;0.95;0.9;0.7;0.4
 Small Hotel - Building - Light;NREL;Small Hotel - Building - Light;Default;0.2;0.15;0.1;0.1;0.1;0.2;0.4;0.5;0.4;0.4;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.6;0.8;0.9;0.8;0.6;0.3

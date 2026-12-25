@@ -5000,10 +5000,24 @@ Approved by the owner.
   the highest hour of the mean day. Hostel: boys and girls, mains and backup supply added, mean
   of the two shapes (494 and 475 days). Academic 667, dining 580, library 524 days.
 
-Open in the older rows: *Large Hotel - Building - HVAC* holds the kitchen exhaust schedule of its
-source, and no source was found for the 10 freezer and display case rows, *Warehouse - Building -
-Equipment*, *External - Night - Light* and *External - Solar - Generation*.
+Open in the older rows: no source was found for *Warehouse - Building - Equipment*, *External -
+Night - Light* and *External - Solar - Generation*. Two more points were settled in the next entry.
 
 - `tests/engine`: 1242 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
   `tests/test_baseline*.py`: 75 passed. Chart fixtures: 0 problems.
+- Not run: frontend checks (no frontend change), the load profile dialog in the running app.
+
+## 2026-12-25 — Load profile library: hotel HVAC corrected, refrigeration rows removed
+
+Approved by the owner. Projects keep the profiles stored in them; only new selections change.
+
+- *Large Hotel - Building - HVAC*: 0 from 00:00 to 07:00 and 1 after that, now 1 for all 24
+  hours. The old values were the kitchen exhaust schedule; the HVAC operation schedule of the
+  large hotel in `openstudio-standards` 0.8.2 is always on.
+- Removed: the 10 freezer and display case rows (schools, supermarket, restaurants, hospital,
+  large hotel). No source was found, and a fall to 0.2 at night is doubtful for refrigeration.
+
+- `tests/engine`: 1420 passed, 24 xfailed. `tests/services`: 371 passed, 2 skipped.
+  `tests/test_baseline*.py`: 75 passed. `tests/earthing_validation`: 217 passed. Chart fixtures: 0
+  problems. All run after the rebase onto `42911e3`.
 - Not run: frontend checks (no frontend change), the load profile dialog in the running app.
