@@ -194,9 +194,9 @@ Main results
 |
 | Node 4
 | Highest line to earth fault current
-| 26.89 kA
+| 30.62 kA
 |
-| Node 18
+| Node 22
 | Lowest line to earth fault current
 | 0.00 kA
 |
@@ -255,7 +255,7 @@ These checks are not met.
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
-| W5, W6, W7
+| W5, W6
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -267,11 +267,11 @@ These checks are not met.
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| W5, W6, W7
+| W5, W6
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| X4, X5, X6
+| X4, X5
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -365,7 +365,7 @@ Passed
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
-| W1, W2, W3, W4
+| W1, W2, W3, W4, W7
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -373,11 +373,11 @@ Passed
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| W1, W2, W3
+| W1, W2, W3, W7
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| X1, X2
+| X1, X2, X6
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -1057,21 +1057,27 @@ G4 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TN-S
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | RE G4 (ideal)
-| 14
+| 16
 | Substation earth RE
 | RE G4 (ideal)
 G5 - Generator
@@ -1106,21 +1112,27 @@ G5 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TN-S
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | RE G5 (ideal)
-| 14
+| 16
 | Substation earth RE
 | RE G5 (ideal)
 Q1 - Circuit Breaker
@@ -3378,10 +3390,10 @@ Lines
 | –
 | 0.00
 | 24.58
-| 0.00
-|
+| 0.52
+| 0.01
 | 0.40
-| L-02, L-05, L-06 +1
+| L-02, L-05
 – : the calculation gave no result.
 Transformers
 | Reference
@@ -3590,8 +3602,8 @@ Nodes and busbars
 | 24.58
 | 22.24
 | 57.18
-| 0.00
-| 0.00
+| 30.62
+| 27.70
 | 17
 |
 | 0.415
@@ -3599,8 +3611,8 @@ Nodes and busbars
 | 1.78
 | 1.04
 | 2.57
-| 0.00
-| 0.00
+| 0.90
+| 0.52
 | 18
 | B1
 | 0.415
@@ -3644,8 +3656,8 @@ Nodes and busbars
 | 24.58
 | 22.24
 | 57.18
-| 0.00
-| 0.00
+| 30.62
+| 27.70
 – : the calculation gave no result.
 Earth fault voltages
 | Node
@@ -3871,8 +3883,8 @@ Protection devices
 | TPN
 | 20.0
 | 10
-| 24.58
-| 0.00
+| 30.62
+| 0.52
 |
 | P-03
 Selectivity
@@ -3989,10 +4001,10 @@ Loads
 | 0.80 lag
 | Flat
 | –
-| 0.00
-|
+| 0.52
+| 0.01
 | 0.40
-| P-02, V-01
+| V-01
 | Σ
 |
 |
@@ -4792,10 +4804,10 @@ Detailed results
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 – : the calculation gave no result.
 17 - Network Node
 | Sl.No.
@@ -4824,10 +4836,10 @@ Detailed results
 | 0.9 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 0.9 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 0.52 kA
 – : the calculation gave no result.
 18 - Network Node
 | Sl.No.
@@ -5052,10 +5064,10 @@ Detailed results
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 – : the calculation gave no result.
 B1 - Bus Bar
 | Sl.No.
@@ -5301,10 +5313,10 @@ B5 - Bus Bar
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 | 10
 | Earthing system
 | TN-S (from G4)
@@ -5546,10 +5558,10 @@ Q8 - Circuit Breaker
 | TN-S (from G4)
 | 3
 | Ik max
-| 24.58 kA
+| 30.62 kA
 | 4
 | Ik min
-| 0.0 kA
+| 0.52 kA
 T1 - Transformer
 | Sl.No.
 | Description
@@ -5900,8 +5912,11 @@ W7 - LV Cable (IEC)
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 12
+| Disconnection time
+| 0.01 s
+| 13
 | Disconnection time from
-| Ik min 0.003 kA: below the curve of Q8, not disconnected
+| Ik min 0.524 kA, cleared by Q8
 – : the calculation gave no result.
 X1 - Load 3ph
 | Sl.No.
@@ -6054,5 +6069,8 @@ X6 - Load 3ph
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 7
+| Disconnection time
+| 0.01 s
+| 8
 | Disconnection time from
-| Ik min 0.003 kA: below the curve of Q8, not disconnected
+| Ik min 0.524 kA, cleared by Q8

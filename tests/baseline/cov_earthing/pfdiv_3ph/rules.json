@@ -111,7 +111,7 @@
   ],
   [
    {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W7, W6",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W6",
     "type": "warning"
    },
    [
@@ -124,10 +124,6 @@
       ],
       [
        0,
-       32
-      ],
-      [
-       0,
        26
       ]
      ]
@@ -136,7 +132,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W7, W6",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W6",
     "type": "warning"
    },
    [
@@ -149,10 +145,6 @@
       ],
       [
        0,
-       32
-      ],
-      [
-       0,
        26
       ]
      ]
@@ -161,7 +153,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X4, X5, X6",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X4, X5",
     "type": "warning"
    },
    [
@@ -175,10 +167,6 @@
       [
        0,
        27
-      ],
-      [
-       0,
-       33
       ]
      ]
     ]
@@ -844,7 +832,7 @@
    ]
   ],
   [
-   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W2, W1, W3, W4",
+   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W2, W1, W3, W4, W7",
    [
     [
      "element",
@@ -864,6 +852,10 @@
       [
        0,
        16
+      ],
+      [
+       0,
+       32
       ]
      ]
     ]
@@ -904,7 +896,7 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W1, W3",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W2, W7, W1, W3",
    [
     [
      "element",
@@ -912,6 +904,10 @@
       [
        0,
        7
+      ],
+      [
+       0,
+       32
       ],
       [
        0,
@@ -926,7 +922,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X1, X2",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X1, X6, X2",
    [
     [
      "element",
@@ -934,6 +930,10 @@
       [
        0,
        8
+      ],
+      [
+       0,
+       33
       ],
       [
        0,

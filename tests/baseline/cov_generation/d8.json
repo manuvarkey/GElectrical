@@ -1,6 +1,10 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/rn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/x0_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/xn_ohm",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -10,7 +14,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 7,
+  "added": 11,
   "changed": 0,
   "removed": 19
  },

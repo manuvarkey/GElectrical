@@ -280,9 +280,9 @@ Main results
 |
 | Node 21
 | Highest line to earth fault current
-| 26.89 kA
+| 30.62 kA
 |
-| Node 29
+| Node 39
 | Lowest line to earth fault current
 | 0.00 kA
 |
@@ -357,11 +357,11 @@ These checks are not met.
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| W3, W4, W8, W9, W10
+| W3, W4, W9, W10
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| X3, X4, X8, X9, X10
+| X3, X4, X9, X10
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -536,11 +536,11 @@ Passed
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| W1, W2
+| W1, W2, W8
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| X1, X2
+| X1, X2, X8
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -1650,21 +1650,27 @@ G21 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TN-S
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | RE G21 (ideal)
-| 14
+| 16
 | Substation earth RE
 | RE G21 (ideal)
 G22 - Generator
@@ -1699,21 +1705,27 @@ G22 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TT
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | RE G22 (ideal)
-| 14
+| 16
 | Substation earth RE
 | RE G22 (ideal)
 G23 - Generator
@@ -1748,21 +1760,27 @@ G23 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TN-S
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | None
-| 14
+| 16
 | Substation earth RE
 | RE G23 (ideal)
 Q1 - Circuit Breaker
@@ -5423,10 +5441,10 @@ Lines
 | –
 | 0.00
 | 24.58
-| 0.00
-|
+| 0.73
+| 0.01
 | 0.40
-| L-02, P-01
+| L-02
 | W9
 | 25 → 26
 | 1
@@ -5740,8 +5758,8 @@ Nodes and busbars
 | 24.58
 | 22.24
 | 57.18
-| 0.00
-| 0.00
+| 30.62
+| 27.70
 | 23
 |
 | 0.415
@@ -5749,8 +5767,8 @@ Nodes and busbars
 | 1.78
 | 1.04
 | 2.57
-| 0.00
-| 0.00
+| 1.26
+| 0.73
 | 24
 |
 | 11.000
@@ -5893,8 +5911,8 @@ Nodes and busbars
 | 24.58
 | 22.24
 | 57.18
-| 0.00
-| 0.00
+| 30.62
+| 27.70
 | 40
 | B12
 | 0.415
@@ -6309,8 +6327,8 @@ Protection devices
 | TPN
 | 16.0
 | 10
-| 24.58
-| 0.00
+| 30.62
+| 0.73
 |
 | P-03
 | Q16
@@ -6503,10 +6521,10 @@ Loads
 | 0.80 lag
 | Flat
 | –
-| 0.00
-|
+| 0.73
+| 0.01
 | 0.40
-| P-02, V-01
+| V-01
 | X9
 | Load 3ph
 | 26
@@ -7762,10 +7780,10 @@ Detailed results
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 – : the calculation gave no result.
 23 - Network Node
 | Sl.No.
@@ -7794,10 +7812,10 @@ Detailed results
 | 0.9 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 1.26 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 0.73 kA
 – : the calculation gave no result.
 24 - Network Node
 | Sl.No.
@@ -8563,10 +8581,10 @@ Detailed results
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 – : the calculation gave no result.
 40 - Network Node
 | Sl.No.
@@ -9268,10 +9286,10 @@ B11 - Bus Bar
 | 19.26 kA
 | 8
 | Isc (L-G, max)
-| 0.0 kA
+| 30.62 kA
 | 9
 | Isc (L-G, min)
-| 0.0 kA
+| 27.7 kA
 | 10
 | Earthing system
 | TN-S (from G21)
@@ -9815,10 +9833,10 @@ Q15 - Circuit Breaker
 | TN-S (from G21)
 | 3
 | Ik max
-| 24.58 kA
+| 30.62 kA
 | 4
 | Ik min
-| 0.0 kA
+| 0.73 kA
 Q16 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10298,8 +10316,11 @@ W8 - LV Cable (IEC)
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 | 12
+| Disconnection time
+| 0.01 s
+| 13
 | Disconnection time from
-| Ik min 0.003 kA: below the curve of Q15, not disconnected
+| Ik min 0.733 kA, cleared by Q15
 – : the calculation gave no result.
 W9 - LV Cable (IEC)
 | Sl.No.
@@ -10577,8 +10598,11 @@ X8 - Load 3ph
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 | 7
+| Disconnection time
+| 0.01 s
+| 8
 | Disconnection time from
-| Ik min 0.003 kA: below the curve of Q15, not disconnected
+| Ik min 0.733 kA, cleared by Q15
 X9 - Load 3ph
 | Sl.No.
 | Description

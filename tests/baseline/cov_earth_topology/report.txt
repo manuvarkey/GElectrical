@@ -1134,21 +1134,27 @@ G5 - Generator
 | Rdss
 | 0.0031 Ohm
 | 10
+| X0
+| 0.05 pu
+| 11
+| R0
+| 0 Ohm
+| 12
 | In Service ?
 | No
 |
 | Earthing
 |
-| 11
+| 13
 | Earthing system
 | TN-S
-| 12
+| 14
 | Neutral earthing
 | Solid
-| 13
+| 15
 | Neutral earth
 | RB G5 (3 Ω)
-| 14
+| 16
 | Substation earth RE
 | RE G5 2 (1 Ω)
 K1 - Changeover switch

@@ -8131,7 +8131,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0030985426690494193
+   "value": 30.620949531264543
   },
   "ikss_ka_1ph_min": {
    "alter_structure": false,
@@ -8147,7 +8147,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.002803443367235524
+   "value": 27.704668623525123
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -8476,7 +8476,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 24.581212810311627
+   "value": 30.620949531264543
   },
   "ik_min_ka": {
    "alter_structure": false,
@@ -8492,7 +8492,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0027956931016944295
+   "value": 0.7332449024710583
   },
   "vn_kv": {
    "alter_structure": false,
@@ -8513,6 +8513,22 @@
  },
  "0,52": {
   "code": "element_line_cable",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8543,7 +8559,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.003 kA: below the curve of Q15, not disconnected"
+   "value": "Ik min 0.733 kA, cleared by Q15"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -8772,6 +8788,22 @@
  },
  "0,53": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.01
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8802,7 +8834,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.003 kA: below the curve of Q15, not disconnected"
+   "value": "Ik min 0.733 kA, cleared by Q15"
   },
   "disc_time_limit": {
    "alter_structure": false,

@@ -19149,7 +19149,8 @@
        "selection_image_list": null,
        "selection_list": [
         "Isolated",
-        "Solid"
+        "Solid",
+        "Impedance"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -19228,6 +19229,22 @@
        "unit": "MW",
        "value": 0.8
       },
+      "r0_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "R0",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
+      },
       "rdss_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19259,6 +19276,22 @@
        "type": "str",
        "unit": "",
        "value": "G4"
+      },
+      "rn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral resistance RN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "sn_mva": {
        "alter_structure": false,
@@ -19308,6 +19341,22 @@
        "unit": "kV",
        "value": 0.415
       },
+      "x0_pu": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "X0",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "pu",
+       "value": 0.05
+      },
       "xdss_pu": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19323,6 +19372,22 @@
        "type": "float",
        "unit": "pu",
        "value": 0.12
+      },
+      "xn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral reactance XN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "z_imd_ohm": {
        "alter_structure": false,
@@ -19778,7 +19843,8 @@
        "selection_image_list": null,
        "selection_list": [
         "Isolated",
-        "Solid"
+        "Solid",
+        "Impedance"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -19857,6 +19923,22 @@
        "unit": "MW",
        "value": 0.8
       },
+      "r0_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "R0",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
+      },
       "rdss_ohm": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19888,6 +19970,22 @@
        "type": "str",
        "unit": "",
        "value": "G5"
+      },
+      "rn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral resistance RN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "sn_mva": {
        "alter_structure": false,
@@ -19937,6 +20035,22 @@
        "unit": "kV",
        "value": 0.415
       },
+      "x0_pu": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "X0",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "pu",
+       "value": 0.05
+      },
       "xdss_pu": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19952,6 +20066,22 @@
        "type": "float",
        "unit": "pu",
        "value": 0.12
+      },
+      "xn_ohm": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Neutral reactance XN",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": false,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "Ohm",
+       "value": 0
       },
       "z_imd_ohm": {
        "alter_structure": false,

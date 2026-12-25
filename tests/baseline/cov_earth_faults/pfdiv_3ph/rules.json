@@ -301,7 +301,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W8, W10, W9, W3, W4",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W3, W4, W10, W9",
     "type": "warning"
    },
    [
@@ -310,7 +310,11 @@
      [
       [
        0,
-       52
+       18
+      ],
+      [
+       0,
+       24
       ],
       [
        0,
@@ -319,14 +323,6 @@
       [
        0,
        58
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       0,
-       24
       ]
      ]
     ]
@@ -334,7 +330,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X3, X4, X8, X9",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X10, X9, X3, X4",
     "type": "warning"
    },
    [
@@ -347,19 +343,15 @@
       ],
       [
        0,
+       59
+      ],
+      [
+       0,
        22
       ],
       [
        0,
        28
-      ],
-      [
-       0,
-       53
-      ],
-      [
-       0,
-       59
       ]
      ]
     ]
@@ -1334,11 +1326,15 @@
    ]
   ],
   [
-   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W2",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W8, W1, W2",
    [
     [
      "element",
      [
+      [
+       0,
+       52
+      ],
       [
        0,
        4
@@ -1352,7 +1348,7 @@
    ]
   ],
   [
-   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X2, X1",
+   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X2, X8, X1",
    [
     [
      "element",
@@ -1360,6 +1356,10 @@
       [
        0,
        13
+      ],
+      [
+       0,
+       53
       ],
       [
        0,

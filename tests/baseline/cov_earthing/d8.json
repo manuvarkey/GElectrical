@@ -6,6 +6,14 @@
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/return_network",
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/return_network",
+  "/pages/proj_drawing_page_0.json/1/elements/28/fields/r0_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/28/fields/rn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/28/fields/x0_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/28/fields/xn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/30/fields/r0_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/30/fields/rn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/30/fields/x0_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/30/fields/xn_ohm",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -15,7 +23,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 12,
+  "added": 20,
   "changed": 0,
   "removed": 36
  },

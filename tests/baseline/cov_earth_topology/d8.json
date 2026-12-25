@@ -8,6 +8,10 @@
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/15/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/16/fields/return_network",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/r0_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/rn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/x0_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/xn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/20/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/23/fields/circuit_spacing_m",
   "/pages/proj_drawing_page_0.json/1/elements/25/fields/fault_clear_time",
@@ -27,7 +31,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 24,
+  "added": 28,
   "changed": 0,
   "removed": 44
  },
