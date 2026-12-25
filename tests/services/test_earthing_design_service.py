@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import zipfile
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ import pytest
 from conftest import RADIAL, ROOT, SAMPLE, wait_job
 from gelectrical.core import constants
 from gelectrical.core.standards import permissible_touch_voltage
-from gelectrical.design.earthing import layout as layouts
+from gelectrical.design.earthing import layout as layouts, solver
 from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
 
@@ -541,27 +542,105 @@ def test_mesh_for_the_3d_view(runtime, site):
     assert set(zip(data['electrode'], data['network'])) == {(site['mesh'], site['a']), (site['rod'], site['b'])}
     # The pieces of the rod follow each other over its whole length, with its radius
     rod = [k for k, uid in enumerate(data['electrode']) if uid == site['rod']]
-    ends = sorted(tuple(sorted(data['loc'][k][2] + side*data['span'][k][2]/2 for side in (-1, 1))) for k in rod)
+    ends = sorted(tuple(sorted(data['loc'][k][2] + side*data['along'][k][2]/2 for side in (-1, 1))) for k in rod)
     assert ends[0][0] == pytest.approx(-3.5) and ends[-1][1] == pytest.approx(-.5)
     assert all(a[1] == pytest.approx(b[0], abs=2e-4) for a, b in zip(ends, ends[1:]))
-    assert {data['radius'][k] for k in rod} == {.008}
-    # The discs of a plate have its area
-    plate, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
-        {'type': 'plate', 'network': site['b'], 'values': {'x': 20, 'y': 5}}])
-    _solve(runtime, site)
-    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
-    discs = [k for k, span in enumerate(data['span']) if span is None]
-    assert discs == [k for k, uid in enumerate(data['electrode']) if uid == plate]
-    size = next(e['values'] for e in _layout(runtime, site['uid'])['electrodes'] if e['uid'] == plate)
-    assert sum(np.pi*data['radius'][k]**2 for k in discs) == pytest.approx(size['width']*size['height'], rel=1e-3)
-    runtime.call('earthing_design.delete', {'layout': site['uid'], 'uids': [plate]})
-    _solve(runtime, site)
+    assert {(data['kind'][k], data['radius'][k]) for k in rod} == {('round', .008)}
+    strips = [k for k, uid in enumerate(data['electrode']) if uid == site['mesh']]
+    assert {data['kind'][k] for k in strips} == {'strip'}
+    assert all(np.linalg.norm(data['across'][k]) == pytest.approx(.05) and data['across'][k][2] == 0 for k in strips)
+    assert data['density'] is None and data['bands'] is None
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 7}})
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
     assert data['electrode_currents'] == pytest.approx({site['mesh']: 100, site['rod']: 7})
 
 
 EARTH_CASES = os.path.join(ROOT, 'tests', 'projects', 'cov_earth_topology.gepro')
+
+
+def test_current_density_against_the_limit(runtime, site):
+    """The current of each electrode over its surface, and the elements that add up to both"""
+    plate, wire = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'plate', 'network': site['b'], 'values': {'x': 20, 'y': 5, 'width': .8, 'height': .5}},
+        {'type': 'strip', 'network': site['b'], 'values': {'conductor': 'Round', 'diameter': 12},
+         'points': [[15, 8], [15, 14]]}])
+    _solve(runtime, site)
+    assert _layout(runtime, site['uid'])['result']['density'] is None      # no currents
+    currents = {site['a']: 100, site['b']: -60}
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': currents})
+    result = _layout(runtime, site['uid'])['result']
+    density = result['density']
+    surface = {site['rod']: 2*np.pi*.008*3, plate: 2*.8*.5, wire: np.pi*.012*6, site['mesh']: 2*.05*60}
+    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    for uid, area in surface.items():
+        assert density['electrodes'][uid] == pytest.approx(data['electrode_currents'][uid]/area, rel=1e-5), uid
+        rows = {row['caption']: row['value'] for row in result['electrode_results'][uid]}
+        mine = [k for k, other in enumerate(data['electrode']) if other == uid]
+        assert rows['Current density'] == density['electrodes'][uid]
+        assert rows['Highest density'] == pytest.approx(max(data['density'][k] for k in mine), abs=1e-3)
+        assert rows['Highest density'] >= rows['Current density']
+        # Elements: current = density times surface. A mesh has fewer pieces where its strips cross
+        each = [2*np.pi*data['radius'][k]*np.linalg.norm(data['along'][k]) if data['kind'][k] == 'round'
+                else 2*np.linalg.norm(data['along'][k])*np.linalg.norm(data['across'][k]) for k in mine]
+        assert sum(each) == pytest.approx(area, rel=.1 if uid == site['mesh'] else 1e-3)
+        assert [data['density'][k]*a for k, a in zip(mine, each)] == pytest.approx(
+            [data['current'][k] for k in mine], rel=1e-2)
+    assert {data['kind'][k] for k, uid in enumerate(data['electrode']) if uid == plate} == {'plate'}
+    assert {data['kind'][k] for k, uid in enumerate(data['electrode']) if uid == wire} == {'round'}
+
+    # IS 3043 clause 15.3: 7.57e3/sqrt(rho t); 0.5 s and 100 Ohm.m
+    assert density['limit'] == pytest.approx(7570/50**.5) and density['ok'] and density['over'] == []
+    assert density['value'] == max(density['electrodes'].values())
+    # A longer fault has a lower limit; the bands of the 3D view then have an edge there
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'fault_time': 100.0}})
+    density = _layout(runtime, site['uid'])['result']['density']
+    limit = 7570/1e4**.5
+    assert density['limit'] == pytest.approx(limit)
+    assert density['over'] == [uid for uid in density['electrodes'] if density['electrodes'][uid] > limit]
+    assert not density['ok'] and density['electrode'] in density['over']
+    bands = runtime.call('earthing_design.mesh', {'layout': site['uid']})['bands']
+    assert [band['over'] for band in bands] == [band['from'] >= limit for band in bands]
+    assert pytest.approx(limit) in [band['from'] for band in bands]
+    # ENA uses its own formula, 0.3 % higher
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'limit': layouts.LIMIT_TS4124}})
+    assert _layout(runtime, site['uid'])['result']['density']['limit'] == pytest.approx(1e3*(57.7/1e4)**.5)
+
+
+def test_fault_with_a_worse_current_density(runtime, monkeypatch):
+    """The panel names another fault if it is above the limit, and further above it than the chosen one"""
+    runtime.call('project.open', {'path': EARTH_CASES})
+    uid = _value(runtime, 'earthing_design.add_layout', name='Site')
+    networks = [n for n, record in _networks(runtime).items() if record['r_earth']]
+    for k, network in enumerate(networks):
+        runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
+        _value(runtime, 'earthing_design.add', layout=uid, electrodes=[
+            {'type': 'rod', 'network': network, 'values': dict(ROD, x=10*k)}])
+    _solve(runtime, {'uid': uid})
+    assert wait_job(runtime, runtime.call('analysis.start', {})['job'])['status'] == 'finished'
+
+    def read():
+        listed = runtime.call('earthing_design.faults', {'layout': uid})
+        return listed['worse_density'], {row['node']: row['density']['value']/row['density']['limit']
+                                         for row in listed['faults'] if row['density']}
+    worse, share = read()
+    low, high = min(share, key=share.get), max(share, key=share.get)
+    assert worse is None and share[low] < share[high] < 1
+    runtime.call('earthing_design.use_fault', {'layout': uid, 'node': low})
+    assert read()[0] is None        # all within the limit
+    # The same faults with a limit that is so low that the worst one is above it
+    formula = library.max_current_density
+    monkeypatch.setattr(library, 'max_current_density', lambda *args: formula(*args)*share[high]/2)
+    assert read()[0] == high
+    runtime.call('earthing_design.use_fault', {'layout': uid, 'node': high})
+    assert read()[0] is None
+
+
+def test_current_density_of_a_fault_that_is_not_cleared():
+    layout = layouts.new_layout('Site')
+    project = SimpleNamespace(fields=None)
+    layout['values'].update(soil=layouts.SOIL_OWN, rho=100.0)
+    limit, note = solver.density_limit(project, layout, constants.NEVER_CLEARED_S)
+    assert limit is None and 'No protection' in note
 
 
 def test_currents_of_a_fault_of_the_analysis(runtime):
@@ -574,13 +653,16 @@ def test_currents_of_a_fault_of_the_analysis(runtime):
         runtime.call('earthing_design.add_network', {'layout': uid, 'network': network})
         _value(runtime, 'earthing_design.add', layout=uid, electrodes=[
             {'type': 'rod', 'network': network, 'values': dict(ROD, x=10*k)}])
-    assert runtime.call('earthing_design.faults', {'layout': uid}) == {'faults': [], 'stale': False}
+    assert runtime.call('earthing_design.faults', {'layout': uid}) == {'faults': [], 'worse_density': None, 'stale': False}
     _solve(runtime, {'uid': uid})
     job = runtime.call('analysis.start', {})
     assert wait_job(runtime, job['job'])['status'] == 'finished'
     listed = runtime.call('earthing_design.faults', {'layout': uid})
     assert not listed['stale'] and listed['faults']
     fault = listed['faults'][0]
+    # A fault without a current in these networks has no density
+    assert [row['density'] is not None for row in listed['faults']] == [any(row['currents'].values()) for row in listed['faults']]
+    assert fault['density']['value'] > 0 and fault['density']['limit'] > 0
     # The worst first: against the touch voltage that is permissible for the time each fault lasts
     times = {row['node']: row['t_s'] for row in runtime.sessions[next(iter(runtime.sessions))].analysis.network_faults}
     margins = [max(row['voltages'].values())/permissible_touch_voltage(times[row['node']])

@@ -116,6 +116,23 @@ export interface LayoutResult {
   /** Results by earth network, and by electrode for the earth currents of the layout. */
   network_results: Record<string, ResultRow[]>;
   electrode_results: Record<string, ResultRow[]>;
+  /** Current density of the electrodes for the earth currents of the layout; null without currents. */
+  density: Density | null;
+}
+
+/** Average current density of each electrode (A/m²) against the limit. */
+export interface Density {
+  electrodes: Record<string, number>;
+  /** The highest one, and its electrode. */
+  value: number;
+  electrode: string;
+  limit: number | null;
+  ok: boolean | null;
+  /** Electrodes above the limit. */
+  over: string[];
+  /** Why there is no limit. */
+  note: string;
+  standard: string;
 }
 
 /** earthing_design.layout */
@@ -154,19 +171,27 @@ export interface EarthFault {
   basis: string;
   currents: Record<string, number>;
   voltages: Record<string, number> | null;
+  /** Highest average current density of an electrode (A/m²); null if the calculation is not up to date. */
+  density: { value: number; limit: number | null; ok: boolean | null } | null;
 }
 export interface FaultList {
   faults: EarthFault[];
+  /** Node of a fault that is above the limit of the current density, and further above it than the chosen fault. */
+  worse_density: string | null;
   /** The project was changed since the analysis. */
   stale: boolean;
 }
 
-/** Colour band of a map (V). */
-export interface MapBand {
+/** Values that are shown in one colour. */
+export interface Band {
   from: number;
   to: number;
   /** Above the limit. */
   over: boolean;
+}
+
+/** Colour band of a map (V). */
+export interface MapBand extends Band {
   /** SVG path (mm, y upwards) of everything from `from` upwards: the higher bands are drawn over it. */
   path: string;
 }
@@ -221,17 +246,21 @@ export interface FloatingElectrode {
 export interface ElementMesh {
   /** Middle of each element. */
   loc: [x: number, y: number, z: number][];
-  /** From end to end of a piece of a strip or rod; null for an element of a plate, which is a disc. */
-  span: ([x: number, y: number, z: number] | null)[];
-  /** At a right angle to a disc. */
-  normal: [x: number, y: number, z: number][];
-  /** Radius of the conductor or the disc (m). */
+  /** What it is a piece of: a plate, a flat strip, or a rod or round conductor. */
+  kind: ("plate" | "strip" | "round")[];
+  /** Vectors along the two sides of a piece (m); a round one has no second side. */
+  along: [x: number, y: number, z: number][];
+  across: [x: number, y: number, z: number][];
+  /** Radius of a round piece (m), otherwise 0. */
   radius: number[];
   network: string[];
   /** Electrode (uid) of each element. */
   electrode: string[];
   /** Current of each electrode into the soil (A) by uid; null without earth currents. */
   electrode_currents: Record<string, number> | null;
-  /** Current of each element into the soil (A); null without earth currents. */
+  /** Current of each element into the soil (A), and for its surface (A/m²); null without earth currents. */
   current: number[] | null;
+  density: number[] | null;
+  /** Colours of the density. */
+  bands: Band[] | null;
 }

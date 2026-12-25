@@ -214,6 +214,8 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await expect(page.getByTestId("earthing-map")).toBeVisible();
   await expect(page.getByTestId("map-panel")).toContainText("Highest");
   await expect(page.getByTestId("map-panel")).toContainText("the limit of 199 V");
+  // The current density of the electrodes, for 100 Ohm.m and 0.5 s
+  await expect(panel.getByTestId("density")).toContainText("within the limit of 1071 A/m²");
   // Results of one part of the layout
   const results = page.getByTestId("design-results");
   await click(page, 3, 2);
@@ -221,6 +223,7 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await expect(results).toContainText("Highest touch voltage");
   await click(page, 5, 4);
   await expect(results).toContainText("IE");
+  await expect(results).toContainText("Current density within the limit of 1");
   await plan(page).press("Escape");
   await expect(results).toContainText("RT to Substation earth");
   // A map opens the results, with more steps and without the contour lines
@@ -296,7 +299,7 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await space.press("Escape");
   await expect(statusBar(page)).toContainText("Nothing selected");
   await page.getByLabel("Elements of the calculation").check();
-  await expect(page.getByTestId("space-panel")).toContainText("more current into the soil");
+  await expect(page.getByLabel("Colours of the current density").locator("li").first()).toContainText("A/m²");
   // A drawing tool returns to the plan, and the button of the map turns it off
   await draw(page, "rod").click();
   await expect(plan(page)).toBeVisible();

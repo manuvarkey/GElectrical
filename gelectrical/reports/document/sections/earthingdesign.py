@@ -27,7 +27,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import layout as layouts, solver
+from ....design.earthing import geometry, layout as layouts, solver
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
 from .base import Option, SectionKind
@@ -44,6 +44,11 @@ ISOLATED_NOTE = ('Isolated metal has no connection to an earth network. Its volt
                  'This is an estimate: a touch voltage close to the limit needs a check with the posts as electrodes.')
 UNEARTHED_NOTE = ('Equipment is listed as isolated metal. Electrical equipment must be earthed, because a fault inside it '
                   'can put a much higher voltage on it.')
+DENSITY_NOTE = ('The average is the current of the electrode divided by its surface in the soil. Limit of %s for the soil '
+                'resistivity and the fault duration above: %.0f A/m². Above it the soil dries out during the fault, and '
+                'the resistance of the electrode rises.')
+DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends and edges. It depends on the element size and '
+                     'is not compared with the limit.')
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
@@ -139,6 +144,9 @@ class EarthingDesignSection(SectionKind):
             rows.append(Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0)))
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
+        limit = solver.density_limit(project, layout)[0]
+        if limit is not None:
+            rows.append(Row('Permissible current density at the electrodes', Cell(limit, 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
             rows.append(Row('Surface layer', Cell('%g Ohm.m, %g m thick' % (values['surface_rho'],
                                                                            values['surface_thickness']))))
@@ -164,7 +172,13 @@ class EarthingDesignSection(SectionKind):
             return blocks + [Text((STALE_NOTE,), 'placeholder')]
         blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names)]
         if any(layouts.phasors(layout['currents']).values()):
-            blocks += self._voltages(context, project, layout, names, limits, anchor, with_maps, font)
+            # The solution in memory, or worked out again (only the matrix is stored in the project)
+            solved = solver.remembered(solution['hash'])
+            if solved is None:
+                solved = solver.solve(project, layout)
+                solver.remember(solved)
+            blocks += self._densities(project, layout, solved, names, anchor)
+            blocks += self._voltages(context, project, layout, solved, names, limits, anchor, with_maps, font)
         return blocks
 
     def _resistances(self, context, layout, names):
@@ -225,15 +239,37 @@ class EarthingDesignSection(SectionKind):
             notes.append(UNEARTHED_NOTE)
         return blocks + ([Text(tuple(notes), 'note')] if notes else [])
 
-    def _voltages(self, context, project, layout, names, limits, anchor, with_maps, font):
+    def _densities(self, project, layout, solved, names, anchor):
+        """Current density of each electrode for the earth currents of the layout"""
+        density = solver.densities(project, layout, layout['currents'])
+        if density is None:
+            return []
+        peaks = solver.highest_element_densities(layout, solved, layout['currents'])
+        currents = solver.electrode_currents(layout, layout['currents'])
+        rows = []
+        for k, item in enumerate(layout['electrodes'], 1):
+            value = density['electrodes'].get(item['uid'])
+            if value is None:
+                continue
+            status = '' if density['limit'] is None else 'failed' if item['uid'] in density['over'] else 'passed'
+            rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
+                         Cell(names[item['network']]), Cell(geometry.surface(item), decimals=3, fixed=True),
+                         Cell(abs(currents[item['uid']]), decimals=1, fixed=True),
+                         Cell(value, decimals=0, fixed=True, status=status),
+                         Cell(peaks.get(item['uid'], 0.0), decimals=0, fixed=True)))
+        note = (DENSITY_NOTE % (density['standard'], density['limit']) if density['limit'] is not None
+                else density['note'])
+        return [Heading('Current density of the electrodes', anchor + '-density', 4),
+                Table('design-density', _columns(
+                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Surface (m²)', 13, True),
+                    ('Current (A)', 13, True), ('Average (A/m²)', 16, True), ('Highest (A/m²)', 16, True)),
+                    tuple(rows), style='fixed'), Text((note, DENSITY_PEAK_NOTE), 'note')]
+
+    def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):
         """Touch and step voltages for the earth currents of the layout"""
         from ... import earthingplan
         from ...graph import GraphImage
-        # Step 1: the solution in memory, or worked out again (only the matrix is stored in the project)
-        solved = solver.remembered(layout['solution']['hash'])
-        if solved is None:
-            solved = solver.solve(project, layout)
-            solver.remember(solved)
+        # Step 1: the voltages on the ground
         maps, profile = solver.report_maps(project, layout, solved, layout['currents'])
 
         # Step 2: the highest values against the limits

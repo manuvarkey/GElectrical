@@ -70,12 +70,7 @@
         <p v-if="map.everywhere" class="eui-hint" :data-tooltip="EVERYWHERE">
           Touch voltage of {{ networkName }} everywhere
         </p>
-        <ul v-if="picture" class="results__legend" aria-label="Colours">
-          <li v-for="band in [...picture.bands].reverse()" :key="band.from">
-            <span class="results__swatch" :style="{ background: band.color }" />
-            {{ rounded(band.from) }} – {{ rounded(band.to) }} V
-          </li>
-        </ul>
+        <BandLegend v-if="picture" :bands="picture.bands" unit="V" label="Colours" />
         <div class="results__options">
           <label data-tooltip="Largest number of colours and contour lines. The report uses the same number.">
             Steps
@@ -129,6 +124,32 @@
         </tr>
       </tbody>
     </table>
+    <template v-if="density">
+      <p class="results__verdict" :data-ok="density.ok ?? undefined" :data-tooltip="densityText" data-testid="density">
+        <EuiIcon v-if="density.ok !== null" :name="density.ok ? 'success' : 'error'" :size="16" />
+        <span>
+          Current density <strong>{{ short(density.value) }} A/m²</strong> ({{ electrodeName }}){{
+            density.limit === null
+              ? ", no limit"
+              : `, ${density.ok ? "within" : "above"} the limit of ${short(density.limit)} A/m²`
+          }}
+          <button
+            v-if="density.over.length"
+            type="button"
+            class="results__link"
+            @click="design.selection = density.over"
+          >
+            Select {{ density.over.length }}
+          </button>
+        </span>
+      </p>
+      <p v-if="density.limit === null" class="results__warning" role="note">{{ density.note }}</p>
+      <p v-if="worse" class="results__warning" role="note">
+        The current density is worse for the fault at {{ worse.name }}: {{ short(worse.density!.value) }} A/m²{{
+          worse.density!.limit === null ? ", no limit" : `, limit ${short(worse.density!.limit)} A/m²`
+        }}.
+      </p>
+    </template>
   </DrawingPanel>
 </template>
 
@@ -136,9 +157,10 @@
 import { computed } from "vue";
 import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
 import DrawingPanel from "../components/DrawingPanel.vue";
+import BandLegend from "./BandLegend.vue";
 import CurrentSource from "./CurrentSource.vue";
 import type { MapPicture } from "./mapPicture";
-import { networkColor, rounded, short } from "./plan";
+import { networkColor, short } from "./plan";
 import type { LayoutDetail, MapKind } from "./types";
 import type { EarthingDesign } from "./useEarthingDesign";
 
@@ -161,6 +183,28 @@ const limitText = computed(() => {
   return map.value?.limit === null
     ? `${place}${limits.note}`
     : `${place}Limit of ${values.limit} for this fault duration: ${duration.text}.\n${duration.basis}`;
+});
+
+/** Highest average current density of an electrode. */
+const density = computed(() => (result.value?.current ? result.value.density : null));
+const electrodeName = computed(
+  () => props.layout.electrodes.find((item) => item.uid === density.value?.electrode)?.title ?? "",
+);
+const densityText = computed(() => {
+  const limit = density.value?.limit;
+  return [
+    "Highest current of an electrode divided by its surface in the soil.",
+    limit
+      ? `Limit of ${density.value!.standard} for this soil and fault duration. Above it the soil dries out during the fault, and the resistance rises.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+});
+/** Another fault of the analysis with a worse current density than the chosen one, above the limit. */
+const worse = computed(() => {
+  const list = props.design.faults;
+  return list?.faults.find((item) => item.node === list.worse_density) ?? null;
 });
 
 const about = computed(() => {
@@ -223,26 +267,6 @@ select,
 }
 .results__verdict[data-ok="false"] {
   color: var(--eui-danger);
-}
-.results__legend {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--eui-space-2);
-  margin: var(--eui-space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.results__legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-2);
-  white-space: nowrap;
-}
-.results__swatch {
-  flex: none;
-  width: 18px;
-  height: 12px;
-  border: var(--eui-border-width) solid var(--eui-border);
 }
 .results__options {
   display: flex;

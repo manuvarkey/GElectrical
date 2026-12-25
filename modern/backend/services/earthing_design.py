@@ -12,6 +12,7 @@ project with one command, unless the layout was changed meanwhile."""
 
 import base64
 import copy
+import math
 from contextlib import contextmanager
 
 import numpy as np
@@ -140,13 +141,17 @@ def _describe(session, project, layout):
     names = {item['uid']: item['name'] for item in networks}
     result = None
     if solution:
+        density = solver.densities(project, layout, layout['currents']) if current else None
+        solved = solver.remembered(solution['hash']) if density else None
+        peaks = solver.highest_element_densities(layout, solved, layout['currents']) if solved else None
         # The shares of the electrodes are only for the results below
         result = dict({k: v for k, v in solution.items() if k != 'electrodes'}, current=current,
                       voltages=solver.network_voltages(layout, layout['currents']) if layout['currents'] else None,
                       check_limit=solver.CHECK_LIMIT,
                       check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
                       network_results=solver.network_results(layout, names),
-                      electrode_results=solver.electrode_results(layout, names) if current else {})
+                      electrode_results=solver.electrode_results(layout, names, density, peaks) if current else {},
+                      density=density)
     with _checked():
         limits = solver.limits(project, layout)
     t_s, basis = layouts.fault_time(layout)
@@ -200,23 +205,34 @@ def faults(ctx, layout):
     """Earth faults of the last analysis with the currents that the earth networks of the layout lead into the soil,
     the worst first: the highest earth potential rise against the permissible touch voltage for the time the fault lasts
     (``duration``, ``basis``). ``voltages`` are worked out with the resistances of the layout, so they include the effect
-    of the networks on each other (None before the calculation)"""
+    of the networks on each other (None before the calculation). ``density``: highest average current density of an
+    electrode ``{value, limit, ok}`` (A/m²), None if the calculation is not up to date. ``worse_density``: node of a fault
+    above the limit of the current density, and further above it than the chosen fault of the layout, or None"""
     item = _layout(ctx.project, layout)
     own = item['values']['fault_time'] if item['values']['fault_time_from'] == layouts.TIME_OWN else None
+    current = layouts.is_current(ctx.project, item)
     rows, margins = [], {}
     for fault in _faults(ctx.session, item).values():
         currents = _fault_currents(item, fault)
         voltages = solver.network_voltages(item, currents) if item['solution'] else None
+        density = solver.densities(ctx.project, item, currents, own or fault['t_s']) if current else None
         rows.append({'node': fault['node'], 'name': fault['name'], 'u_kv': fault['u_kv'], 'i_k1_ka': fault['i_k1_ka'],
                      'duration': layouts.time_text(fault['t_s']), 'basis': fault['basis'],
-                     'currents': layouts.shown_currents(currents), 'voltages': voltages})
+                     'currents': layouts.shown_currents(currents), 'voltages': voltages,
+                     'density': density and {key: density[key] for key in ('value', 'limit', 'ok')}})
         # Without a limit (IEEE 80, a long fault) the highest voltage decides, before all faults with one
         limit = solver.limits(ctx.project, item, own or fault['t_s'])['touch']
         highest = max((abs(v) for v in (voltages or rows[-1]['currents']).values()), default=0.0)
         margins[fault['node']] = (limit is not None or not highest, -highest/(limit or 1), fault['name'])
     rows.sort(key=lambda row: margins[row['node']])
+    # The order is that of the touch voltage. The current density may be worse for another fault
+    shares = {row['node']: math.inf if row['density']['limit'] is None else row['density']['value']/row['density']['limit']
+              for row in rows if row['density']}
+    worst = max(shares, key=shares.get, default=None)
+    chosen = shares.get(item['fault']['node']) if item['fault'] else None
+    worse = worst if chosen is not None and shares[worst] > max(1, 1.001*chosen) else None
     state = ctx.session.analysis
-    return json_safe({'faults': rows, 'stale': bool(rows) and state.revision != ctx.session.revision})
+    return json_safe({'faults': rows, 'worse_density': worse, 'stale': bool(rows) and state.revision != ctx.session.revision})
 
 
 @query('earthing_design.shape')
@@ -539,11 +555,11 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
 
 @session_method('earthing_design.mesh')
 def mesh(ctx, layout):
-    """The elements of a solved layout for the 3D view: ``loc`` (middle), ``span``, ``normal``, ``radius``, ``network``,
-    ``electrode`` and ``current`` (A per element for the currents of the layout, or None), and ``electrode_currents``
-    ``{electrode uid: A}`` (or None), from memory (error if the solution is no longer there). A piece of a strip or rod is
-    a round conductor: ``span`` is the vector from end to end and ``radius`` that of the conductor. An element of a plate
-    is a disc: ``span`` is None and ``radius`` that of the disc"""
+    """The elements of a solved layout for the 3D view, as pieces of the electrodes, from memory (error if the
+    solution is no longer there): ``loc`` (middle), ``kind`` (plate, strip or round), ``along`` and ``across`` (vectors of
+    the sides), ``radius`` (of a round piece), ``network`` and ``electrode``. For the currents of the layout, or None:
+    ``current`` (A) and ``density`` (A/m²) of each element, ``bands`` (colours of the density) and ``electrode_currents``
+    ``{electrode uid: A}``"""
     project = ctx.project
     item = _layout(project, layout)
     solved = solver.remembered(layouts.geometry_hash(project, item))
@@ -559,10 +575,16 @@ def mesh(ctx, layout):
         for uid, value in zip(data['id'], elements):
             totals[uid] = totals.get(uid, 0) + value
         totals = {uid: round(float(abs(value)), 6) for uid, value in totals.items()}
-    return json_safe({'loc': np.round(data['loc'], 4), 'normal': np.round(data['normal'], 4),
-                      'span': [None if span is None else np.round(span, 4) for span in data['span']],
-                      'radius': [round(float(disc if line is None else line), 5)
-                                 for disc, line in zip(data['radius'], data['line_radius'])],
+    pieces = solver.elements(item, solved)
+    density = bands = None
+    if elements is not None:
+        density = solver.element_densities(item, solved, item['currents'])
+        bands = [{'from': low, 'to': high, 'over': over} for low, high, over in solver.map_bands(
+            float(density.max()), solver.density_limit(project, item)[0], item['values']['map_steps'])]
+        density = np.round(density, 3)
+    return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
+                      'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),
+                      'density': density, 'bands': bands,
                       'network': [solved.networks[k] for k in data['subnet']],
                       'electrode': data['id'], 'electrode_currents': totals,
                       'current': None if elements is None else np.round(np.abs(elements), 6)})

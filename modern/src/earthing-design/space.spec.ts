@@ -105,33 +105,45 @@ describe("elements of the calculation", () => {
       [1, 0, -1],
       [4, 0, -1],
       [8, 0, -1],
+      [12, 0, -1],
     ],
-    span: [[2, 0, 0], null, null],
-    normal: [
-      [0, 0, 1],
-      [0, 0, 1],
-      [1, 0, 0],
+    kind: ["round", "strip", "plate", "plate"],
+    along: [
+      [2, 0, 0],
+      [2, 0, 0],
+      [2, 0, 0],
+      [0, 0, 2],
     ],
-    radius: [0.3, 0.5, 0.5],
+    across: [
+      [0, 0, 0],
+      [0, 0.6, 0],
+      [0, 3, 0],
+      [0, 3, 0],
+    ],
+    radius: [0.3, 0, 0, 0],
   } as unknown as ElementMesh;
-  const extent = (index: number, axis: "x" | "y") => {
-    const values = elementShape(mesh, index, top).points.map((point) => point[axis]);
-    return Math.max(...values) - Math.min(...values);
+  const size = (index: number, camera = top) => {
+    const points = elementShape(mesh, index, camera);
+    return (["x", "y"] as const).map((axis) => {
+      const values = points.map((point) => point[axis]);
+      return Math.max(...values) - Math.min(...values);
+    });
   };
 
-  it("draws a piece of a conductor from end to end with its width", () => {
-    const { points, width } = elementShape(mesh, 0, top);
-    expect(points.map((point) => point.x)).toEqual([0, 20]);
-    expect(width).toBeCloseTo(6);
+  it("draws a round piece from end to end with its width", () => {
+    expect(size(0)).toEqual([expect.closeTo(20), expect.closeTo(6)]);
     // Too thin to see at the scale of a site
-    expect(elementShape(mesh, 0, { ...top, scale: 1 }).width).toBe(4);
+    expect(size(0, { ...top, scale: 5 })[1]).toBeCloseTo(4);
+    // Along the conductor: its round end
+    expect(size(0, { ...top, yaw: Math.PI / 2, pitch: 0 })).toEqual([expect.closeTo(6), expect.closeTo(6)]);
   });
 
-  it("draws a disc with its radius in its plane", () => {
-    expect(elementShape(mesh, 1, top).width).toBeNull();
-    expect([extent(1, "x"), extent(1, "y")]).toEqual([expect.closeTo(10), expect.closeTo(10)]);
-    // Upright: only its edge is seen from above
-    expect([extent(2, "x"), extent(2, "y")]).toEqual([expect.closeTo(0), expect.closeTo(10)]);
+  it("draws the pieces of a strip and a plate as rectangles", () => {
+    expect(size(1)).toEqual([expect.closeTo(20), expect.closeTo(6)]);
+    expect(size(1, { ...top, scale: 1 })[1]).toBeCloseTo(4);
+    expect(size(2)).toEqual([expect.closeTo(20), expect.closeTo(30)]);
+    // An upright plate from above: only its edge
+    expect(size(3)).toEqual([expect.closeTo(0), expect.closeTo(30)]);
   });
 });
 
@@ -200,20 +212,25 @@ describe("what is under the pointer", () => {
         [0, 0, -3],
         [7, 0, -1],
       ],
-      span: [[0, 0, 2], [0, 0, 2], null],
-      normal: [
-        [1, 0, 0],
-        [1, 0, 0],
-        [0, 1, 0],
+      kind: ["round", "round", "plate"],
+      along: [
+        [0, 0, 2],
+        [0, 0, 2],
+        [0, 0, 1],
       ],
-      radius: [0.01, 0.01, 0.5],
+      across: [
+        [0, 0, 0],
+        [0, 0, 0],
+        [1, 0, 0],
+      ],
+      radius: [0.01, 0.01, 0],
     } as unknown as ElementMesh;
     const element = (...point: [number, number, number]) => elementAt(mesh, camera, project(camera, point));
     // Anywhere along a piece, not only at its middle
     expect(element(0, 0, -2.1)).toBe(1);
     expect(element(0, 0, -1.9)).toBe(0);
     expect(element(4, 0, -2.9)).toBeNull();
-    // Anywhere on a disc
+    // Anywhere on a piece of a plate
     expect(element(7.4, 0, -1.1)).toBe(2);
     expect(element(8.2, 0, -1)).toBeNull();
   });

@@ -116,11 +116,11 @@ each outline, name of each earth network once, typed names, highest value, and v
 contour lines where there is room.
 
 **3D view.** Electrodes below the ground, outlines on it, the elements coloured by
-current, and a map as a surface above it. Items can be selected, with their
+current density, and a map as a surface above it. Items can be selected, with their
 properties in the inspector, and the pointer reads the voltage of the surface and the
-current of an electrode or element (`earthing_design.mesh`). The elements have the shape
-that the calculation uses: pieces of strips and rods are round conductors from end to end, at
-least 4 pixels wide, and the elements of a plate are discs of the same total area. Drawing and moving are on
+current of an electrode or element (`earthing_design.mesh`). The elements are drawn as
+the pieces of the electrodes they stand for (`solver.elements`): rectangles of strips and plates, round
+pieces of rods. Their colours are the current density, in bands from Python as for the maps. Drawing and moving are on
 the plan only. It turns freely, also to a view from below: the layers are then drawn
 in the other order. The surface is divided at the edges of the colour bands. It is drawn on a
 plain canvas with a parallel projection (`space.ts`), not with Three.js as
@@ -144,6 +144,8 @@ of the layout; neither changes the resistances.
 - Isolated metal (`isolated`, the default of a fence and equipment without a
   network) is checked too, at the average surface potential along the outline
   (ADR 0080 D6). It does not change the resistances.
+- Current density of each electrode (average over its surface) against IS 3043 clause 15.3 or ENA
+  EREC S34 (`solver.densities`, ADR 0080 D7).
 - Limits: IS 3043 / IEC 61936-1, IEEE 80 (50 and 70 kg, with surface layer),
   ENA TS 41-24.
 

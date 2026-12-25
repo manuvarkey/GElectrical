@@ -97,6 +97,26 @@ def parts(electrode):
             + [Line(place(lx*i/(ny - 1), 0), place(lx*i/(ny - 1), ly), width=width) for i in range(ny)])
 
 
+def surface(electrode):
+    """Surface of an electrode in the soil (m²): the round surface of a rod or
+    round conductor, and both faces of a strip or plate. Ends and edges are
+    left out, which is small and on the safe side for the current density."""
+    total = 0.0
+    round_conductor = electrode['values'].get('conductor') == layouts.CONDUCTOR_ROUND
+    for part in parts(electrode):
+        if isinstance(part, Plate):
+            total += 2*part.width*part.height
+            continue
+        length = math.dist(part.start, part.end)
+        if part.radius is not None:
+            total += 2*math.pi*part.radius*length
+        elif round_conductor:
+            total += math.pi*electrode['values']['diameter']/1000*length
+        else:
+            total += 2*part.width*length
+    return total
+
+
 def display(electrode):
     """``{'lines': [[x1, y1, z1, x2, y2, z2], ...], 'plates': [[corner, ...],
     ...]}`` for the views"""

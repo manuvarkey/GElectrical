@@ -37,10 +37,10 @@ from dataclasses import dataclass
 import numpy as np
 import shapely
 
-from ...core import standards
+from ...core import constants, standards
 from ...vendor import earthing as library
 from . import contours, geometry
-from .layout import (ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, element_size,
+from .layout import (CONDUCTOR_ROUND, ELECTRODE_TYPES, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, LayoutError, element_size,
                      fault_time, geometry_hash, phasors, signed, soil_resistivity)
 
 LIBRARY_VERSION = '2.0.3+gelectrical.1'
@@ -66,6 +66,7 @@ class SolvedLayout:
     model: object          # library Network, solved
     elements: int
     check: float = None    # largest relative change of R at twice the element size
+    pieces: object = None  # result of elements(), kept because it is asked for often
 
     def record(self):
         return {'hash': self.hash, 'library': LIBRARY_VERSION, 'networks': list(self.networks),
@@ -460,10 +461,93 @@ def _row(caption, value, unit, tooltip):
     return {'caption': caption, 'value': value, 'unit': unit, 'tooltip': tooltip}
 
 
-def electrode_results(layout, names):
+# Current density -------------------------------------------------------------
+
+def density_limit(project, layout, t_s=None):
+    """``(A/m² or None, note)``: highest current density at the surface of an
+    electrode for the fault duration of the layout, or for ``t_s``. Above it the
+    soil dries out during the fault, and the resistance of the electrode
+    rises. ``note`` says why there is no limit."""
+    t = fault_time(layout)[0] if t_s is None else t_s
+    if t >= constants.NEVER_CLEARED_S:
+        return None, ('No protection clears this fault, and the formula for the permissible current density is for faults '
+                      'of limited duration.')
+    method = 'S34' if layout['values']['limit'] == LIMIT_TS4124 else 'IS3043'
+    return float(library.max_current_density(soil_resistivity(project, layout), t, method)), ''
+
+
+def density_standard(layout):
+    return 'ENA EREC S34' if layout['values']['limit'] == LIMIT_TS4124 else 'IS 3043'
+
+
+def densities(project, layout, currents, t_s=None):
+    """Current density of the electrodes for earth currents, or None if it
+    cannot be worked out: ``{'electrodes': {uid: A/m²}, 'value': the highest,
+    'electrode': uid of it, 'limit', 'ok', 'over': [uid], 'note'}``.
+
+    The value of an electrode is its current divided by its surface. The
+    formulas of the standards are for this average, so it is what is compared
+    with the limit."""
+    each = electrode_currents(layout, currents)
+    if not each or not any(each.values()):
+        return None
+    values = {item['uid']: abs(each[item['uid']])/geometry.surface(item)
+              for item in layout['electrodes'] if item['uid'] in each}
+    if not values:
+        return None
+    limit, note = density_limit(project, layout, t_s)
+    highest = max(values, key=values.get)
+    over = [uid for uid, value in values.items() if limit is not None and value > limit]
+    return {'electrodes': values, 'value': values[highest], 'electrode': highest, 'limit': limit,
+            'ok': None if limit is None else not over, 'over': over, 'note': note,
+            'standard': density_standard(layout)}
+
+
+def elements(layout, solved):
+    """The elements of a solution as pieces of the electrodes: ``{'kind':
+    ['plate', 'strip' or 'round'], 'along', 'across' (vectors of the sides;
+    across is 0 for a round conductor), 'radius' (0 for a flat piece), 'surface'
+    (m², as :func:`.geometry.surface`), 'electrode': [uid]}``"""
+    if solved.pieces is None:
+        data = solved.model.get_mesh()
+        items = {item['uid']: item for item in layout['electrodes']}
+        kinds = []
+        for uid, line in zip(data['id'], data['line_radius']):
+            item = items[uid]
+            kinds.append('plate' if line is None else 'round' if item['type'] == 'rod'
+                         or item['values'].get('conductor') == CONDUCTOR_ROUND else 'strip')
+        is_round = np.array([kind == 'round' for kind in kinds])
+        along = np.array([sides[0] for sides in data['sides']], dtype=float)
+        # A round conductor is calculated as a strip of the same effect; its own shape has no second side
+        across = np.array([(0, 0, 0) if curved or sides[1] is None else sides[1]
+                           for curved, sides in zip(is_round, data['sides'])], dtype=float)
+        radius = np.array([line if curved else 0 for curved, line in zip(is_round, data['line_radius'])], dtype=float)
+        length = np.linalg.norm(along, axis=1)
+        surface = np.where(is_round, 2*np.pi*radius*length, 2*length*np.linalg.norm(across, axis=1))
+        solved.pieces = {'kind': kinds, 'along': along, 'across': across, 'radius': radius, 'surface': surface,
+                         'electrode': data['id']}
+    return solved.pieces
+
+
+def element_densities(layout, solved, currents):
+    """Current density of each element (A/m²)"""
+    return np.abs(solved.model.I_unit @ current_vector(currents, solved.networks))/elements(layout, solved)['surface']
+
+
+def highest_element_densities(layout, solved, currents):
+    """``{electrode uid: A/m²}``: the highest value of an element of each electrode"""
+    highest = {}
+    for uid, value in zip(elements(layout, solved)['electrode'], element_densities(layout, solved, currents)):
+        highest[uid] = max(highest.get(uid, 0.0), float(value))
+    return highest
+
+
+def electrode_results(layout, names, density=None, peaks=None):
     """``{electrode uid: rows}`` of the results of each electrode for the
     earth currents of the layout; a row is ``{'caption', 'value', 'unit',
-    'tooltip'}``. ``names``: ``{network uid: name}``"""
+    'tooltip'}``. ``names``: ``{network uid: name}``; ``density``: result of
+    :func:`densities`; ``peaks``: of :func:`highest_element_densities`, None if
+    the elements are not in memory"""
     each = electrode_currents(layout, layout['currents'])
     if each is None:
         return {}
@@ -487,6 +571,13 @@ def electrode_results(layout, names):
         if length:
             rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
                              'conductor.'))
+        if density and item['uid'] in density['electrodes']:
+            rows.append(_row('Current density', density['electrodes'][item['uid']], 'A/m²', 'Average over the electrode: its '
+                             'current divided by its surface in the soil of %.3g m².' % geometry.surface(item)))
+            if peaks and item['uid'] in peaks:
+                rows.append(_row('Highest density', peaks[item['uid']], 'A/m²', 'At the element with the highest current '
+                                 'density. More current flows into the soil near the ends and edges, so this is above the '
+                                 'average. It depends on the element size and is not compared with the limit.'))
         rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'
                          % names.get(network, '')))
         results[item['uid']] = rows

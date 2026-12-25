@@ -4904,6 +4904,14 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   to its area (service test). Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and
   MCP 354 passed, 2 skipped; app Vitest 85 passed; browser tests of the earthing design 3 passed, the others not
   repeated. Looked at in the owner's test project in both themes.
+- **Current density of the electrodes** (owner, 2026-12-25; ADR 0080 D7): a new result, no existing one moved.
+  - Checked against current / surface worked out by hand for a rod, plate, round conductor and mesh, and the
+    elements add up to their electrode (service tests).
+  - Owner's test project: fault at Q1, W1 (5 s): two rods with 395 and 387 A/m², limit 339 A/m². Fault at Q1, T1 (0.053 s):
+    the same currents, limit 3286 A/m².
+  - Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP 357 passed, 2 skipped.
+  - App Vitest 85 passed; browser tests 43 passed, 2 failed (`labels.spec.ts`, fonts of the container, as before).
+    Report section and 3D view looked at in the owner's test project.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
 after the soil coupling.

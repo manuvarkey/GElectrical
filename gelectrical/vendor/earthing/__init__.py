@@ -806,6 +806,9 @@ class DiscreteElementPlate(DiscreteElement):
         self.normal = np.array(normal)
         self.span = None  # piece of a strip or rod: vector from end to end
         self.line_radius = None  # and radius of the round conductor
+        # The piece of the electrode that the element stands for: the vectors
+        # along its two sides; the second is None for a round rod
+        self.sides = None
         self.radius = sqrt(area/pi)
         
     def pot_coeff_self(self):
@@ -890,6 +893,7 @@ class NetworkElementPlate(NetworkElement):
             for j in range(-nh, nh):
                 loc = (self.loc + delta_w/2 + delta_h/2) + delta_w*i + delta_h*j
                 element = DiscreteElementPlate(loc, self.rho, area, self.n_cap)
+                element.sides = (delta_h, delta_w)
                 self.elements.append(element)
 
 
@@ -913,6 +917,7 @@ class NetworkElementStrip(NetworkElement):
             element = DiscreteElementPlate(loc, self.rho, area, n_cap)
             # A thin strip acts as a round conductor of a quarter of its width
             element.span, element.line_radius = delta_vec, self.w/4
+            element.sides = (delta_vec, self.w*np.cross(n_cap, delta_vec)/delta)
             self.elements.append(element)
             
     
@@ -945,6 +950,7 @@ class NetworkElementPipe(NetworkElement):
             loc = (self.loc + delta_vec/2) + delta_vec * i
             element = DiscreteElementPlate(loc, self.rho, area, n_cap)
             element.span, element.line_radius = delta_vec, self.radius
+            element.sides = (delta_vec, None)
             self.elements.append(element)
             
             
@@ -1407,17 +1413,17 @@ class Network:
     def get_mesh(self):
         """ The discretised geometry as arrays with one row for each element:
             loc, normal, area, radius, subnet, electrode (index in the
-            subnet), id (of the electrode) and current (None if not solved).
-            For line sources (generate_model_fast(lines=True)) also span
-            (vector from end to end) and line_radius (radius of the
-            conductor); both None for an element that is a disc
+            subnet), id (of the electrode), current (None if not solved),
+            sides (of the piece of the electrode: two vectors, the second
+            None for a round rod) and line_radius (radius of a strip or rod
+            as a round conductor, None for a plate)
         """
         if not self.discrete_elements:
             raise Exception('No model generated')
         loc, normal, radius = self._element_arrays()
         return {'loc': loc, 'normal': normal, 'radius': radius,
-                'span': [element.span if self.lines else None for element in self.discrete_elements],
-                'line_radius': [element.line_radius if self.lines else None for element in self.discrete_elements],
+                'sides': [element.sides for element in self.discrete_elements],
+                'line_radius': [element.line_radius for element in self.discrete_elements],
                 'area': pi*radius**2,
                 'subnet': np.array([owner[0] for owner in self.owners]),
                 'electrode': np.array([owner[1] for owner in self.owners]),

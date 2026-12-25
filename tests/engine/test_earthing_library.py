@@ -101,7 +101,11 @@ def test_mesh_data_by_electrode():
     assert data['id'].count('rod') == 30   # its own element size
     assert data['current'][data['subnet'] == 0].sum() == pytest.approx(1)
     assert data['current'][data['subnet'] == 1].sum() == pytest.approx(0)
-    assert set(data['span']) == {None}      # discs
+    # Each element has the sides of its piece of the electrode
+    for name, (along, across), radius in zip(data['id'], data['sides'], data['line_radius']):
+        assert (across is None) == (name == 'rod')
+        if across is not None:
+            assert np.linalg.norm(across) == pytest.approx(.05) and along @ across == 0 and radius == .05/4
 
 
 def test_step_map_agrees_with_step_voltage():

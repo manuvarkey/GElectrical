@@ -48,6 +48,9 @@ fences and areas to check.
   entered here` and `fault_time` in s, and tell the user. Without a fault,
   `fault_time` is used. A limit of null has its reason in `limits.note`.
 - The faults are listed with the worst first, for its voltage and duration.
+- `result.density` is the average current density of each electrode (A/m²) against the
+  `limit` above which the soil dries out during the fault. `over` lists the electrodes above it.
+  It is for the chosen fault only: with `faults.worse_density` check that fault as well.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is
   calculated, so `edit_earth_networks` cannot change it.

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A voltage map with its colours in the theme that is shown.
 import { bandColors, decodeValues, rgbText, type Rgb } from "./plan";
-import type { MapBand, VoltageMap } from "./types";
+import type { Band, MapBand, VoltageMap } from "./types";
 
 export interface MapPicture {
   map: VoltageMap;
   values: Float32Array;
-  bands: (MapBand & { color: string })[];
+  bands: ColoredBand<MapBand>[];
 }
 
 /** Colour of a design token as red, green and blue. */
@@ -17,19 +17,23 @@ function tokenColor(context: CanvasRenderingContext2D, host: Element, token: str
   return [r!, g!, b!];
 }
 
-/** Null for a map without values, and where the browser has no canvas to read the colours (unit tests). */
-export function mapPicture(map: VoltageMap, host: Element): MapPicture | null {
+export type ColoredBand<T extends Band = Band> = T & { color: string };
+
+/** Bands with their colours in the theme of `host`; null where the browser has no canvas to read them (unit tests). */
+export function coloredBands<T extends Band>(bands: readonly T[], host: Element): ColoredBand<T>[] | null {
   const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  if (!context || map.max === null) return null;
+  if (!context) return null;
   const colors = bandColors(
-    map.bands,
+    bands,
     tokenColor(context, host, "--eui-chart-1"),
     tokenColor(context, host, "--eui-danger"),
     tokenColor(context, host, "--eui-schematic-background"),
   );
-  return {
-    map,
-    values: decodeValues(map),
-    bands: map.bands.map((band, index) => ({ ...band, color: rgbText(colors[index]!) })),
-  };
+  return bands.map((band, index) => ({ ...band, color: rgbText(colors[index]!) }));
+}
+
+/** Null for a map without values, and without colours. */
+export function mapPicture(map: VoltageMap, host: Element): MapPicture | null {
+  const bands = map.max === null ? null : coloredBands(map.bands, host);
+  return bands && { map, values: decodeValues(map), bands };
 }

@@ -157,7 +157,31 @@ value is used, 0.5 s by default. Before, the entered value was always used: 199 
 - IEEE 80 has no limit for more than 3 s, because its body current formula is from tests of
   0.03 s to 3 s. A longer fault gets no limit, and the interface and the report say why.
 
-### D7. Workbench
+### D7. Current density of the electrodes
+
+(Owner, 2026-12-25.) Above a limit the soil at an electrode dries out during the fault, and its
+resistance rises.
+
+- **Limit** for the soil resistivity and the fault duration of the layout: IS 3043:2018 clause 15.3 b),
+  7.57e3/√(ρt) A/m². With the ENA limits it is ENA EREC S34 formula C2, which is 0.3 % higher. A fault that no
+  protection clears has no limit, because the formula is for faults of limited duration, and the
+  interface and the report say so.
+- **Compared value**: the current of an electrode divided by its surface, because the formula is for this
+  average. The surface is the round surface of a rod or round conductor, and both
+  faces of a strip or plate, without ends and edges.
+- The highest value of an element is shown too, without a limit. Current crowds at the ends and
+  edges, and this value depends on the element size.
+- It is worked out from the shares of the electrodes that are stored with the solution. The values of the
+  elements need the solution in memory.
+- Only the chosen fault is checked. If another fault of the analysis is above the limit and further
+  above it than the chosen one, the *Results* panel names it.
+
+The 3D view draws each element as the piece of the electrode it stands for (a rectangle of a strip or
+plate, a round piece of a rod), not as the disc or line source of the calculation. The pieces
+do not overlap, and their surface is that of the density. Colours are A/m², not A for each element, which was
+larger for a longer element.
+
+### D8. Workbench
 
 The *Design* ribbon tab opens the workbench of the design module. The other
 drawing tabs return to the single-line diagram. The document rail, bottom

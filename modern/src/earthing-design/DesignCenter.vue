@@ -11,6 +11,7 @@
       :picture="picture"
       v-model:selection="design.selection"
       :mesh="design.mesh"
+      :density-bands="densityBands"
       :elements="design.showElements"
       :styles="styles"
       :lines="design.lines"
@@ -69,7 +70,7 @@
       <DrawingPanel v-if="design.space" title="3D view" movable data-testid="space-panel">
         <label
           class="eui-check"
-          data-tooltip="The pieces that the electrodes are divided into.\nStrip, rod or mesh: short round conductors. A strip counts as one of half its width.\nPlate: discs with the same area together."
+          data-tooltip="The pieces that the electrodes are divided into for the calculation.\nThin strips and rods are drawn wider than they are, so that they can be seen."
         >
           <input v-model="design.showElements" type="checkbox" />
           Elements of the calculation
@@ -78,10 +79,10 @@
         <p v-else-if="design.showElements && !design.mesh">
           The elements are not in memory. Run the calculation again to see them.
         </p>
-        <p v-else-if="design.showElements && design.mesh?.current">
-          Stronger colour: more current into the soil, up to {{ short(Math.max(...design.mesh.current)) }} A for one
-          element.
-        </p>
+        <template v-else-if="design.showElements && densityBands">
+          <p :data-tooltip="DENSITY">Current density at the surface of each element</p>
+          <BandLegend :bands="densityBands" unit="A/m²" label="Colours of the current density" />
+        </template>
       </DrawingPanel>
     </div>
     <ModePanel
@@ -124,8 +125,9 @@ import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
 import DrawingPanel from "../components/DrawingPanel.vue";
 import ModePanel, { type InsertProperties } from "../components/ModePanel.vue";
+import BandLegend from "./BandLegend.vue";
 import DesignResults from "./DesignResults.vue";
-import { mapPicture, type MapPicture } from "./mapPicture";
+import { coloredBands, mapPicture, type ColoredBand, type MapPicture } from "./mapPicture";
 import { FULL_SCALE, short } from "./plan";
 import PlanView from "./PlanView.vue";
 import View3D from "./View3D.vue";
@@ -148,6 +150,16 @@ watch(
   ([map]) => (picture.value = map && root.value ? mapPicture(map, root.value) : null),
   { immediate: true, flush: "post" },
 );
+
+/** Colours of the current density of the elements. */
+const densityBands = shallowRef<ColoredBand[] | null>(null);
+watch(
+  () => [props.design.mesh?.bands, props.dark] as const,
+  ([bands]) => (densityBands.value = bands && root.value ? coloredBands(bands, root.value) : null),
+  { immediate: true, flush: "post" },
+);
+const DENSITY =
+  "Current into the soil divided by the surface of the element.\nRed: above the limit, which is for the average of an electrode. A few elements near its ends and edges may be above it.";
 
 const styles = computed(() => props.design.types?.outlines ?? []);
 /** Room at the right that the panels take, so that a fitted drawing is beside them (px). */

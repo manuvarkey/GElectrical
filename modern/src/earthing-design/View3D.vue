@@ -48,10 +48,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
 import { layoutBadges, type ViewBadge } from "./badges";
-import type { MapPicture } from "./mapPicture";
+import type { ColoredBand, MapPicture } from "./mapPicture";
 import ViewBadges from "./ViewBadges.vue";
-import { updateSelection, type EuiPoint } from "@kavilgroup/engineering-ui/drawing";
+import { updateSelection } from "@kavilgroup/engineering-ui/drawing";
 import {
+  bandIndex,
   fenceCrosses,
   FULL_SCALE,
   networkColor,
@@ -86,6 +87,8 @@ const props = defineProps<{
   mesh: ElementMesh | null;
   /** Draw the elements. */
   elements: boolean;
+  /** Colours of their current density; null without earth currents. */
+  densityBands: ColoredBand[] | null;
   styles: OutlineStyle[];
   /** Contour lines on the surface. */
   lines: boolean;
@@ -188,13 +191,13 @@ const found = computed(() => {
     if (total !== undefined) lines.push(`Current into the soil: ${short(total)} A`);
     if (element !== null) {
       const current = drawnMesh.value!.current?.[element];
-      const { loc, span, radius } = drawnMesh.value!;
-      const piece = span[element];
-      const length = piece
-        ? `${Math.hypot(...piece).toFixed(2)} m long`
-        : `disc ${(2 * radius[element]!).toFixed(2)} m across`;
+      const { loc, along, across, radius, kind, density } = drawnMesh.value!;
+      const cm = (length: number) => `${Number((100 * length).toFixed(1))} cm`;
+      const second = kind[element] === "round" ? 2 * radius[element]! : Math.hypot(...across[element]!);
+      const size = `${cm(Math.hypot(...along[element]!))} × ${kind[element] === "round" ? "⌀ " : ""}${cm(second)}`;
       const depth = `${(-loc[element]![2]).toFixed(2)} m deep`;
-      lines.push(`This element: ${current === undefined ? "" : `${short(current)} A, `}${length}, ${depth}`);
+      lines.push(`This element: ${size}, ${depth}`);
+      if (density && current !== undefined) lines.push(`${short(density[element])} A/m², ${short(current)} A`);
     }
   } else if (outline) lines.push(network(outline.network) ?? "Not connected to an earth network");
   return {
@@ -297,44 +300,23 @@ function draw() {
     }
   }
 
-  /** Elements of the calculation, darker where more current flows into the soil. */
+  /** Elements of the calculation in the colours of their current density, or of their earth network without currents. */
   function elements() {
     if (!drawnMesh.value) return;
-    const { current, network } = drawnMesh.value;
-    const highest = current ? Math.max(...current) : 0;
-    const hue = color(style, "--eui-text");
+    const { density, network } = drawnMesh.value;
+    const bands = density && props.densityBands;
     const hues = new Map(props.layout.networks.map(({ uid }) => [uid, color(style, networkColor(props.layout, uid))]));
-    context!.lineCap = "butt";
+    // The thin edge shows the division, and keeps light colours apart from the background
+    const edge = color(style, "--eui-text-muted");
+    context!.lineWidth = 0.5;
     network.forEach((uid, index) => {
-      const { points, width } = elementShape(drawnMesh.value!, index, view);
-      const strength = current && highest > 0 ? 0.15 + (0.85 * current[index]!) / highest : 1;
-      context!.fillStyle = context!.strokeStyle = current && highest > 0 ? hue : (hues.get(uid) ?? hue);
+      const points = elementShape(drawnMesh.value!, index, view);
+      context!.fillStyle = bands ? bands[bandIndex(bands, density[index]!)]!.color : hues.get(uid)!;
       context!.beginPath();
-      if (width === null) {
-        // A disc: filled, with an edge that is still seen from the side
-        points.forEach(({ x, y }, k) => (k ? context!.lineTo(x, y) : context!.moveTo(x, y)));
-        context!.closePath();
-        context!.globalAlpha = 0.7 * strength;
-        context!.fill();
-        context!.lineWidth = 1;
-        context!.globalAlpha = strength;
-        context!.stroke();
-        return;
-      }
-      context!.globalAlpha = strength;
-      const [a, b] = points as [EuiPoint, EuiPoint];
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      if (length < width) {
-        // Seen along the conductor: its round end
-        context!.arc((a.x + b.x) / 2, (a.y + b.y) / 2, width / 2, 0, 2 * Math.PI);
-        context!.fill();
-        return;
-      }
-      // A small gap at each end shows where one element stops and the next one starts
-      const gap = Math.min(1, 0.1 * length) / length;
-      context!.moveTo(a.x + gap * (b.x - a.x), a.y + gap * (b.y - a.y));
-      context!.lineTo(b.x - gap * (b.x - a.x), b.y - gap * (b.y - a.y));
-      context!.lineWidth = width;
+      points.forEach(({ x, y }, k) => (k ? context!.lineTo(x, y) : context!.moveTo(x, y)));
+      context!.closePath();
+      context!.fill();
+      context!.strokeStyle = edge;
       context!.stroke();
     });
   }
@@ -531,6 +513,7 @@ watch(
     props.styles,
     pieces.value,
     drawnMesh.value,
+    props.densityBands,
     props.lines,
     props.grid,
     props.dark,

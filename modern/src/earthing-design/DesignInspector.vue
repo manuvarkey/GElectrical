@@ -298,9 +298,16 @@ const component = computed((): ComponentResults => {
   const [electrode] = electrodes;
   if (electrode) {
     const rows = result?.electrode_results[electrode.uid] ?? [];
+    const density = result?.current ? result.density : null;
+    const value = density?.electrodes[electrode.uid];
+    const ok = !density?.over.includes(electrode.uid);
     return {
       title: title.value,
       rows,
+      verdict:
+        value === undefined || !density?.limit
+          ? undefined
+          : { ok, text: `Current density ${ok ? "within" : "above"} the limit of ${short(density.limit)} A/m²` },
       note:
         state ||
         (rows.length

@@ -208,44 +208,48 @@ export function surfaceAt(pieces: readonly SurfacePiece[], camera: Camera, at: E
   return null;
 }
 
-/** Corners of the polygon that a disc is drawn with. */
-const DISC_CORNERS = 20;
-/** Smallest width of a conductor on the screen (pixels): at the scale of a whole site it would be too thin to see. */
+/** Smallest width of a strip or rod on the screen (pixels): at the scale of a whole site it would be too thin to see. */
 const CONDUCTOR_WIDTH = 4;
+/** Corners of the polygon for the end of a round piece. */
+const ROUND_CORNERS = 16;
 
-export interface ElementShape {
-  /** The two ends of a piece of a strip or rod, or the edge of a disc. */
-  points: EuiPoint[];
-  /** Width of the conductor (pixels), true to scale from CONDUCTOR_WIDTH upwards; null for a disc. */
-  width: number | null;
-}
-
-/** An element of the calculation on the screen. */
-export function elementShape(mesh: ElementMesh, index: number, camera: Camera): ElementShape {
-  const [x, y, z] = mesh.loc[index]!;
-  const span = mesh.span[index];
-  const radius = mesh.radius[index]!;
-  if (span) {
-    const end = (side: number) =>
-      project(camera, [x + (side * span[0]) / 2, y + (side * span[1]) / 2, z + (side * span[2]) / 2]);
-    return { points: [end(-1), end(1)], width: Math.max(CONDUCTOR_WIDTH, 2 * radius * camera.scale) };
+/** Edge of an element on the screen, as the piece of the electrode that it stands for. */
+export function elementShape(mesh: ElementMesh, index: number, camera: Camera): EuiPoint[] {
+  const middle = mesh.loc[index]!;
+  const along = mesh.along[index]!;
+  const across = mesh.across[index]!;
+  const kind = mesh.kind[index]!;
+  const point = (a: number, b: number) =>
+    project(camera, middle.map((value, axis) => value + a * along[axis]! + b * across[axis]!) as Point3);
+  if (kind !== "round") {
+    // A strip is drawn wider where it would be too thin; the pieces of a plate lie side by side
+    const b = kind === "plate" ? 0.5 : Math.max(0.5, CONDUCTOR_WIDTH / 2 / (Math.hypot(...across) * camera.scale));
+    return [point(-0.5, -b), point(0.5, -b), point(0.5, b), point(-0.5, b)];
   }
-  // Two directions in the plane of the disc: one is horizontal, the other at a right angle to it
-  const [nx, ny, nz] = mesh.normal[index]!;
-  const flat = Math.hypot(nx, ny);
-  const u: Point3 = flat > 1e-6 ? [-ny / flat, nx / flat, 0] : [1, 0, 0];
-  const v: Point3 = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
-  const points = Array.from({ length: DISC_CORNERS }, (_item, k) => {
-    const angle = (2 * Math.PI * k) / DISC_CORNERS;
-    const [a, b] = [radius * Math.cos(angle), radius * Math.sin(angle)];
-    return project(camera, [x + a * u[0] + b * v[0], y + a * u[1] + b * v[1], z + a * u[2] + b * v[2]]);
-  });
-  return { points, width: null };
+  const [start, end] = [point(-0.5, 0), point(0.5, 0)];
+  const [dx, dy] = [end.x - start.x, end.y - start.y];
+  const length = Math.hypot(dx, dy);
+  const half = Math.max(CONDUCTOR_WIDTH / 2, mesh.radius[index]! * camera.scale);
+  if (length < 2 * half) {
+    // Seen along the conductor: its round end
+    const { x, y } = point(0, 0);
+    return Array.from({ length: ROUND_CORNERS }, (_item, k) => {
+      const angle = (2 * Math.PI * k) / ROUND_CORNERS;
+      return { x: x + half * Math.cos(angle), y: y + half * Math.sin(angle) };
+    });
+  }
+  // A round piece has the same width from every side
+  const [sx, sy] = [(-dy / length) * half, (dx / length) * half];
+  return [
+    { x: start.x - sx, y: start.y - sy },
+    { x: end.x - sx, y: end.y - sy },
+    { x: end.x + sx, y: end.y + sy },
+    { x: start.x + sx, y: start.y + sy },
+  ];
 }
 
 /** Pixels between a point of the screen and an element; 0 on it. */
-function elementDistance({ points, width }: ElementShape, at: EuiPoint): number {
-  if (width !== null) return Math.max(0, segmentDistance(at, points[0]!, points[1]!) - width / 2);
+function elementDistance(points: EuiPoint[], at: EuiPoint): number {
   if (points.some((point, k) => k > 1 && shares(at, points[0]!, points[k - 1]!, point))) return 0;
   return Math.min(...points.map((point, k) => segmentDistance(at, points[(k || points.length) - 1]!, point)));
 }
@@ -259,12 +263,8 @@ export function elementAt(mesh: ElementMesh, camera: Camera, at: EuiPoint): numb
     const centre = project(camera, place);
     const away = Math.hypot(centre.x - at.x, centre.y - at.y);
     // Too far to be reached: the shape does not have to be worked out
-    const span = mesh.span[index];
-    const reach = Math.max(
-      CONDUCTOR_WIDTH,
-      camera.scale * (mesh.radius[index]! + (span ? Math.hypot(...span) / 2 : 0)),
-    );
-    if (away > reach + PICK_DISTANCE) return;
+    const size = mesh.radius[index]! + (Math.hypot(...mesh.along[index]!) + Math.hypot(...mesh.across[index]!)) / 2;
+    if (away > camera.scale * size + CONDUCTOR_WIDTH + PICK_DISTANCE) return;
     const distance = elementDistance(elementShape(mesh, index, camera), at);
     if (distance < nearest || (distance === nearest && away < middle))
       [best, nearest, middle] = [index, distance, away];
