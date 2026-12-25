@@ -264,8 +264,8 @@ const component = computed((): ComponentResults => {
         showTouch: !state && mapKind !== "touch",
       };
     const place = `X ${found.at[0].toFixed(1)} m, Y ${found.at[1].toFixed(1)} m`;
-    const limit = map!.limit;
-    const ok = limit !== null && found.value <= limit;
+    const { limit } = map!;
+    const { ok } = found;
     return {
       title: heading,
       note: outline.network
@@ -292,7 +292,7 @@ const component = computed((): ComponentResults => {
               : `Between this metal and the ground within 1 m of it, at ${place}.`,
         },
       ],
-      verdict: limit === null ? undefined : { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
+      verdict: ok === null ? undefined : { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
     };
   }
   const [electrode] = electrodes;

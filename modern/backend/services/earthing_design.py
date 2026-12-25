@@ -17,7 +17,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from gelectrical.design.earthing import geometry, layout as layouts, solver, styles
+from gelectrical.design.earthing import geometry, layout as layouts, permissible, results, solver, styles, voltagemaps
 from gelectrical.design.registry import readable
 from gelectrical.model.earthnetworks import BASIS_ENTERED, add_network as new_earth_network
 
@@ -141,19 +141,19 @@ def _describe(session, project, layout):
     names = {item['uid']: item['name'] for item in networks}
     result = None
     if solution:
-        density = solver.densities(project, layout, layout['currents']) if current else None
+        density = results.densities(project, layout, layout['currents']) if current else None
         solved = solver.remembered(solution['hash']) if density else None
-        peaks = solver.highest_element_densities(layout, solved, layout['currents']) if solved else None
+        peaks = results.highest_element_densities(layout, solved, layout['currents']) if solved else None
         # The shares of the electrodes are only for the results below
         result = dict({k: v for k, v in solution.items() if k != 'electrodes'}, current=current,
-                      voltages=solver.network_voltages(layout, layout['currents']) if layout['currents'] else None,
+                      voltages=results.network_voltages(layout, layout['currents']) if layout['currents'] else None,
                       check_limit=solver.CHECK_LIMIT,
                       check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
-                      network_results=solver.network_results(layout, names),
-                      electrode_results=solver.electrode_results(layout, names, density, peaks) if current else {},
+                      network_results=results.network_results(layout, names),
+                      electrode_results=results.electrode_results(layout, names, density, peaks) if current else {},
                       density=density)
     with _checked():
-        limits = solver.limits(project, layout)
+        limits = permissible.voltages(project, layout)
     t_s, basis = layouts.fault_time(layout)
     values = dict(layout['values'], own_time=layouts.own_fault_time(layout))
     return {'uid': layout['uid'], 'name': layout['values']['name'], 'values': layout['values'],
@@ -177,7 +177,7 @@ def types(ctx):
                        for code, kind in layouts.ELECTRODE_TYPES.items()],
         'outlines': [{'kind': code, 'name': name, 'symbol': styles.SYMBOLS[code], 'hatch': styles.HATCHES[code]}
                      for code, name in layouts.OUTLINE_KINDS.items()],
-        'maps': [{'kind': code, 'name': name} for code, name in solver.MAPS.items()]})
+        'maps': [{'kind': code, 'name': name} for code, name in voltagemaps.MAPS.items()]})
 
 
 @query('earthing_design.layouts')
@@ -214,14 +214,14 @@ def faults(ctx, layout):
     rows, margins = [], {}
     for fault in _faults(ctx.session, item).values():
         currents = _fault_currents(item, fault)
-        voltages = solver.network_voltages(item, currents) if item['solution'] else None
-        density = solver.densities(ctx.project, item, currents, own or fault['t_s']) if current else None
+        voltages = results.network_voltages(item, currents) if item['solution'] else None
+        density = results.densities(ctx.project, item, currents, own or fault['t_s']) if current else None
         rows.append({'node': fault['node'], 'name': fault['name'], 'u_kv': fault['u_kv'], 'i_k1_ka': fault['i_k1_ka'],
                      'duration': layouts.time_text(fault['t_s']), 'basis': fault['basis'],
                      'currents': layouts.shown_currents(currents), 'voltages': voltages,
                      'density': density and {key: density[key] for key in ('value', 'limit', 'ok')}})
         # Without a limit (IEEE 80, a long fault) the highest voltage decides, before all faults with one
-        limit = solver.limits(ctx.project, item, own or fault['t_s'])['touch']
+        limit = permissible.voltages(ctx.project, item, own or fault['t_s'])['touch']
         highest = max((abs(v) for v in (voltages or rows[-1]['currents']).values()), default=0.0)
         margins[fault['node']] = (limit is not None or not highest, -highest/(limit or 1), fault['name'])
     rows.sort(key=lambda row: margins[row['node']])
@@ -515,12 +515,12 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
     """Surface potential, touch or step voltage over the plan (job), for ``currents`` ``{network uid: A}`` or those of
     the layout. The result has ``values`` as Base64 of little-endian float32 rows from y0 upwards, NaN where there is
     no value; ``bands`` and ``lines`` with SVG paths (mm, y upwards), where the path of a band covers the higher bands
-    too; and ``outlines``, the highest touch voltage ``{outline uid: {value, at, metal}}`` with
-    the voltage of the metal"""
+    too; and ``outlines``, the highest touch voltage ``{outline uid: {value, at, metal, ok}}``
+    with the voltage of the metal"""
     session, project = ctx.session, ctx.project
     item = copy.deepcopy(_layout(project, layout))
-    if kind not in solver.MAPS:
-        raise validation('Expected one of: ' + ', '.join(solver.MAPS), field='kind')
+    if kind not in voltagemaps.MAPS:
+        raise validation('Expected one of: ' + ', '.join(voltagemaps.MAPS), field='kind')
     if not layouts.is_current(project, item):
         raise validation('Run the earthing calculation first: the layout has no result, or it has changed since')
     with _checked():
@@ -534,14 +534,14 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
         job.report(0, 'Calculating...', kind)
         model = solved or _solve(frozen, item, job, 0.7)
         with _checked():
-            result = solver.voltage_map(frozen, item, model, used, kind, network,
+            result = voltagemaps.voltage_map(frozen, item, model, used, kind, network,
                                         lambda part: job.report(0.7 + 0.3*part, 'Calculating...', kind))
         values = result.pop('values')
         limit = result['limit']
         result['within_limit'] = None if limit is None or result['max'] is None else bool(result['max'] <= limit)
         result['min'] = None if result['max'] is None else float(np.nanmin(values))
         result['values'] = base64.b64encode(values.astype('<f4').tobytes()).decode('ascii')
-        return model, dict(result, layout=layout, kind=kind, name=solver.MAPS[kind],
+        return model, dict(result, layout=layout, kind=kind, name=voltagemaps.MAPS[kind],
                            currents=layouts.shown_currents(used),
                            hash=item['solution']['hash'], standard=item['values']['limit'])
 
@@ -575,12 +575,12 @@ def mesh(ctx, layout):
         for uid, value in zip(data['id'], elements):
             totals[uid] = totals.get(uid, 0) + value
         totals = {uid: round(float(abs(value)), 6) for uid, value in totals.items()}
-    pieces = solver.elements(item, solved)
+    pieces = results.elements(item, solved)
     density = bands = None
     if elements is not None:
-        density = solver.element_densities(item, solved, item['currents'])
-        bands = [{'from': low, 'to': high, 'over': over} for low, high, over in solver.map_bands(
-            float(density.max()), solver.density_limit(project, item)[0], item['values']['map_steps'])]
+        density = results.element_densities(item, solved, item['currents'])
+        bands = [{'from': low, 'to': high, 'over': over} for low, high, over in voltagemaps.map_bands(
+            float(density.max()), permissible.density(project, item)[0], item['values']['map_steps'])]
         density = np.round(density, 3)
     return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
                       'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),

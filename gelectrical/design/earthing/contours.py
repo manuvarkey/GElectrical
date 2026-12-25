@@ -82,7 +82,7 @@ def shapes(voltage_map, fields, bands):
 
     ``fields``: ``[(values, region)]``, the values at every point of the map
     and the part of the plan (shapely polygon, None: all of it) they are for.
-    ``bands``: ``[(from, to, over)]`` of :func:`.solver.map_bands`.
+    ``bands``: ``[(from, to, over)]`` of :func:`.voltagemaps.map_bands`.
 
     A band is ``{'from', 'to', 'over', 'path'}``. Its path covers everything
     from ``from`` upwards, also what belongs to the higher bands: they are

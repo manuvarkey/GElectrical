@@ -24,6 +24,9 @@ resistances and the touch and step voltages.
 * :mod:`.layout`: the stored data and its checks
 * :mod:`.geometry`: lines and areas of electrodes and outlines, for drawing
 * :mod:`.solver`: the calculation, with the ``earthing`` library
+* :mod:`.permissible`: permissible voltages and current density
+* :mod:`.voltagemaps`: potential, touch and step voltage on the ground
+* :mod:`.results`: results of the earth networks and electrodes
 * :mod:`.contours`: colour bands and contour lines of the voltages
 * :mod:`.styles`: hatching and symbols of the outlines
 """

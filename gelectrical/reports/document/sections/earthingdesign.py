@@ -27,7 +27,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import geometry, layout as layouts, solver
+from ....design.earthing import geometry, layout as layouts, permissible, results, solver, voltagemaps
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
 from .base import Option, SectionKind
@@ -135,7 +135,7 @@ class EarthingDesignSection(SectionKind):
         font = (context.graph_font or (style.REPORT_GRAPH_FONT_FACE,))[0]
 
         # Step 1: design data
-        limits = solver.limits(project, layout)
+        limits = permissible.voltages(project, layout)
         t_s, basis = layouts.fault_time(layout)
         rows = [Row('Soil resistivity (uniform)', Cell(layouts.soil_resistivity(project, layout), 'Ohm.m')),
                 Row('Limits of the touch and step voltage', Cell(values['limit'])),
@@ -144,7 +144,7 @@ class EarthingDesignSection(SectionKind):
             rows.append(Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0)))
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
-        limit = solver.density_limit(project, layout)[0]
+        limit = permissible.density(project, layout)[0]
         if limit is not None:
             rows.append(Row('Permissible current density at the electrodes', Cell(limit, 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
@@ -185,7 +185,7 @@ class EarthingDesignSection(SectionKind):
         solution = layout['solution']
         uids, r = solution['networks'], solution['r']
         currents = layouts.shown_currents(layout['currents'])
-        rises = solver.network_voltages(layout, layout['currents'])
+        rises = results.network_voltages(layout, layout['currents'])
         has_currents = any(currents.values())
         rows = tuple((Cell(names[uid]), Cell(r[k][k], decimals=3, fixed=True),
                       Cell(currents.get(uid, 0.0) if has_currents else '', decimals=1),
@@ -241,11 +241,11 @@ class EarthingDesignSection(SectionKind):
 
     def _densities(self, project, layout, solved, names, anchor):
         """Current density of each electrode for the earth currents of the layout"""
-        density = solver.densities(project, layout, layout['currents'])
+        density = results.densities(project, layout, layout['currents'])
         if density is None:
             return []
-        peaks = solver.highest_element_densities(layout, solved, layout['currents'])
-        currents = solver.electrode_currents(layout, layout['currents'])
+        peaks = results.highest_element_densities(layout, solved, layout['currents'])
+        currents = results.electrode_currents(layout, layout['currents'])
         rows = []
         for k, item in enumerate(layout['electrodes'], 1):
             value = density['electrodes'].get(item['uid'])
@@ -270,11 +270,11 @@ class EarthingDesignSection(SectionKind):
         from ... import earthingplan
         from ...graph import GraphImage
         # Step 1: the voltages on the ground
-        maps, profile = solver.report_maps(project, layout, solved, layout['currents'])
+        maps, profile = voltagemaps.report_maps(project, layout, solved, layout['currents'])
 
         # Step 2: the highest values against the limits
         rows = []
-        for kind, title in solver.MAPS.items():
+        for kind, title in voltagemaps.MAPS.items():
             item, limit = maps[kind], limits.get(kind)
             if item['max'] is None:
                 continue
@@ -290,10 +290,10 @@ class EarthingDesignSection(SectionKind):
         if maps['touch']['everywhere']:
             notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s.'
                          % (names[profile['network']],
-                            ', and that of the isolated metal within %g m of it' % solver.TOUCH_REACH if found else ''))
+                            ', and that of the isolated metal within %g m of it' % voltagemaps.TOUCH_REACH if found else ''))
         else:
             notes.append('The touch voltage is checked within %g m of the metal parts below, and in the areas to check.'
-                         % solver.TOUCH_REACH)
+                         % voltagemaps.TOUCH_REACH)
         if layout['values']['limit'] == layouts.LIMIT_IS3043:
             notes.append(IS3043_NOTE)
         if limits['note']:
@@ -317,7 +317,7 @@ class EarthingDesignSection(SectionKind):
             blocks.append(Text((PROFILE_NOTE,), 'note'))
 
         # Step 4: the maps
-        for kind, title in solver.MAPS.items() if with_maps else ():
+        for kind, title in voltagemaps.MAPS.items() if with_maps else ():
             if maps[kind]['max'] is None:
                 continue
             # The legend is part of the image, so that both are on one page with the heading

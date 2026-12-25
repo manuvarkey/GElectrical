@@ -155,7 +155,7 @@ def _legend(items):
 
 def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
     """SVG text of the plan. ``names``: ``{earth network uid: name}``.
-    ``voltage_map``: a map of :func:`gelectrical.design.earthing.solver.voltage_map`;
+    ``voltage_map``: a map of :func:`gelectrical.design.earthing.voltagemaps.voltage_map`;
     its legend is above the plan, in the same image."""
     # Step 1: the area in metres, the scale and the legend
     if voltage_map is not None:

@@ -12,7 +12,7 @@ import pytest
 from conftest import RADIAL, ROOT, SAMPLE, wait_job
 from gelectrical.core import constants
 from gelectrical.core.standards import permissible_touch_voltage
-from gelectrical.design.earthing import layout as layouts, solver
+from gelectrical.design.earthing import layout as layouts, permissible
 from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
 
@@ -235,6 +235,7 @@ def test_touch_bands_stop_at_the_limit(runtime, site):
     bounds = _area(result['bands'][0]['path'])[1]
     assert bounds == pytest.approx((1, 1, 4, 4), abs=.05)
     assert result['outlines'][outline]['value'] == pytest.approx(result['max'])
+    assert result['outlines'][outline]['ok'] is False and result['within_limit'] is False
 
 
 def test_isolated_metal(runtime, site):
@@ -639,7 +640,7 @@ def test_current_density_of_a_fault_that_is_not_cleared():
     layout = layouts.new_layout('Site')
     project = SimpleNamespace(fields=None)
     layout['values'].update(soil=layouts.SOIL_OWN, rho=100.0)
-    limit, note = solver.density_limit(project, layout, constants.NEVER_CLEARED_S)
+    limit, note = permissible.density(project, layout, constants.NEVER_CLEARED_S)
     assert limit is None and 'No protection' in note
 
 

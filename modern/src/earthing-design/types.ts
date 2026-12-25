@@ -227,7 +227,7 @@ export interface VoltageMap {
   bands: MapBand[];
   lines: MapLine[];
   /** Highest touch voltage by outline. */
-  outlines: Record<string, { value: number; at: PlanPoint; metal: number }>;
+  outlines: Record<string, { value: number; at: PlanPoint; metal: number; ok: boolean | null }>;
   standard: string;
   /** Touch voltage worked out everywhere, because no outline is connected to an earth network. */
   everywhere: boolean;

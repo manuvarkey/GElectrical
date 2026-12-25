@@ -128,7 +128,7 @@ import ModePanel, { type InsertProperties } from "../components/ModePanel.vue";
 import BandLegend from "./BandLegend.vue";
 import DesignResults from "./DesignResults.vue";
 import { coloredBands, mapPicture, type ColoredBand, type MapPicture } from "./mapPicture";
-import { FULL_SCALE, short } from "./plan";
+import { FULL_SCALE } from "./plan";
 import PlanView from "./PlanView.vue";
 import View3D from "./View3D.vue";
 import type { PlanPoint } from "./types";

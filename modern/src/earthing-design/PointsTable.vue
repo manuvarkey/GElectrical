@@ -5,7 +5,7 @@
   <table class="eui-table points" aria-label="Points">
     <thead>
       <tr>
-        <th scope="col">Point</th>
+        <th scope="col" class="points__number">Point</th>
         <th scope="col">X (m)</th>
         <th scope="col">Y (m)</th>
         <th scope="col"><span class="eui-visually-hidden">Remove</span></th>
@@ -89,5 +89,8 @@ function change(index: number, axis: number, event: Event) {
 }
 .points__remove:focus-visible {
   outline: var(--eui-focus-width) solid var(--eui-focus-ring);
+}
+.points__number {
+  white-space: nowrap;
 }
 </style>
