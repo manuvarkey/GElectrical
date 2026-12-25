@@ -634,7 +634,8 @@ class ProjectModel:
         if self.analysis is None:
             # There are no results for this network yet. The earthing rules still
             # need the earthing systems and time limits, so work these out now.
-            context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel)
+            context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel,
+                                             balanced_flow=not sim_settings['power_flow_3ph']['value'])
             context.write_node_results()
             context.write_earthing_results()
             self._analysis = context
@@ -648,8 +649,9 @@ class ProjectModel:
         if self.status['power_model']:
             # Step 1: the earthing values first, as they add node results
             # (earth potential rise, IT second fault) that must be copied below
-            context = AnalysisContext.of_run(self.networkmodel, self.get_project_fields(full=True), self.powermodel,
-                                             self.powermodel.node_results)
+            settings = self.get_project_fields(full=True)
+            context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel, self.powermodel.node_results,
+                                             balanced_flow=not settings['Simulation']['power_flow_3ph']['value'])
             context.write_node_results()
             # Step 2: copy the power model results to the elements
             self.powermodel.update_results()

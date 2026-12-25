@@ -44,11 +44,12 @@ always show the same values. ``ProjectModel.update_results`` makes a new context
 after each analysis. It is dropped when the network is built again.
 """
 
-from . import earthingresults, protectionresults
+from . import earthingresults, harmonics, protectionresults
 from .disconnection import Disconnection
 from .earthing import EarthingModel
 from .earthselectivity import EarthSelectivity
 from .faultzones import FaultZones
+from .harmonics import Harmonics
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
 from .letthrough import LetThrough
@@ -73,7 +74,7 @@ class AnalysisContext:
     protection parts are worked out from; by default those shown on the node
     elements."""
 
-    def __init__(self, network, earthing=None, powermodel=None, node_results=None):
+    def __init__(self, network, earthing=None, powermodel=None, node_results=None, balanced_flow=True):
         self.network = network
         self.powermodel = powermodel
         # Results of the rules check, sorted by rule (``ruleinfo.RuleResult``);
@@ -94,10 +95,13 @@ class AnalysisContext:
         self.let_through = LetThrough(network, node_results, frequency_hz)
         self.selectivity = Selectivity(network, node_results, frequency_hz)
         self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
+        # Harmonic currents of the transformers (ADR 0084). A balanced power
+        # flow spreads the single-phase loads over the three phases
+        self.harmonics = Harmonics(network, balanced_flow)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
 
     @classmethod
-    def of_run(cls, network, project_fields, powermodel, node_results=None):
+    def of_run(cls, network, project_fields, powermodel, node_results=None, balanced_flow=True):
         """Make the context from the last short circuit run of ``powermodel``.
         Without a power model there was no analysis, and only the earthing
         systems are known."""
@@ -109,7 +113,7 @@ class AnalysisContext:
         return_path = powermodel.return_path if powermodel is not None else None
         earthing = EarthingModel(network, project_fields, node_voltage, return_path)
         earthing.apply_short_circuit(powermodel)
-        return cls(network, earthing, powermodel, node_results)
+        return cls(network, earthing, powermodel, node_results, balanced_flow)
 
     # Results, in the order ``ProjectModel.update_results`` writes them
 
@@ -136,3 +140,4 @@ class AnalysisContext:
         which writes the disconnection time limits."""
         protectionresults.write_element_results(self.network, self.fault_zones, self.selectivity,
                                                 self.earth_selectivity, self.disconnection, self.let_through)
+        harmonics.write_element_results(self.harmonics)

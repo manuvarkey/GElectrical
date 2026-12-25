@@ -38,6 +38,10 @@ LINE_CIRCUIT_SPACING = """Distance between neighbouring parallel circuits laid s
 
 
 # Neutral earthing of a source winding (suffix '', '_mv' or '_lv')
+HARMONICS_TOOLTIP = """Harmonic currents in percent of the fundamental current, for example 5:32 7:9.
+Empty: no harmonic currents"""
+
+
 def source_neutral_tooltips(suffix='', impedance=False):
     neutral = """<i>Isolated</i>: IT
 <i>Solid</i>: directly earthed"""
@@ -200,6 +204,10 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'vector_group': 'Vector Group of transformer (required for determining zero sequence model of transformer)',
 'pfe_kw': 'Iron losses',
 'i0_percent': 'Open loop losses in percent of rated current',
+'k_factor_rated': """K-factor the transformer is rated for (UL 1561), for loads with harmonic currents.
+1: no K-factor rating""",
+'pec_r_percent': """Eddy current loss of the windings at rated current, in percent of the I²R loss (IEEE C57.110).
+0: not known""",
 'sym_hv': '',
 'sym_lv': '',
 'tap_side': '',
@@ -260,6 +268,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
 'element_load': {
+'harmonics': HARMONICS_TOOLTIP,
 'ref': '',
 'name': '',
 'sn_kva': '',
@@ -273,6 +282,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_asymmetric_load': {
+'harmonics': HARMONICS_TOOLTIP,
 'ref': '',
 'name': '',
 'sn_kva': '',
@@ -291,6 +301,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_single_phase_load': {
+'harmonics': HARMONICS_TOOLTIP,
 'ref': '',
 'name': '',
 'sn_kva': '',
@@ -558,6 +569,7 @@ only the current of a fault onto themselves, back to the connected end""",
 **source_neutral_tooltips(impedance=True),
 },
 'element_async_motor_3ph': {
+'harmonics': HARMONICS_TOOLTIP,
 'ref': '',
 'name': '',
 'sn_kva': '',
@@ -577,6 +589,7 @@ only the current of a fault onto themselves, back to the connected end""",
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
 },
 'element_async_motor_1ph': {
+'harmonics': HARMONICS_TOOLTIP,
 'ref': '',
 'name': '',
 'sn_kva': '',

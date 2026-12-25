@@ -94,8 +94,10 @@ def load_database(data_path):
 
 # Columns that inform the reader and are not fields of an element: where the
 # values of the row come from (standard and table, or maker, catalogue and
-# edition). Shown with the item, never applied to the element.
-METADATA_COLUMNS = ('source',)
+# edition), and data of isolating transformers that no calculation uses: the
+# largest inrush current (times the rated current) and leakage current (mA).
+# Shown with the item, never applied to the element.
+METADATA_COLUMNS = ('source', 'inrush_ratio', 'leakage_ma')
 
 TRUE_TEXTS = ('true', 'yes', '1')
 FALSE_TEXTS = ('false', 'no', '0', '')

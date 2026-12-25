@@ -46,6 +46,11 @@ def motor_rated_current(fields, phases=3):
     return s_va/(math.sqrt(3)*v) if phases == 3 else s_va/v
 
 
+def harmonics_field(element):
+    """Harmonic currents of a load (ADR 0084). Empty: a linear load"""
+    return element.get_field_dict('str', 'Harmonic currents', '% of I1', '')
+
+
 class Load(ElementModel):
 
     code = 'element_load'
@@ -60,6 +65,7 @@ Creates a generic three phase load element.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('load.csv')
         self.model_width = 0
         self.model_height = 0
         self.ports = [[1, 0]]
@@ -73,6 +79,7 @@ Creates a generic three phase load element.
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True ) }
         self.fields['supply_type'] = supply_type_field()
+        self.fields['harmonics'] = harmonics_field(self)
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = []
         self.schem_model = [ 
@@ -128,6 +135,7 @@ Creates a generic three phase assymetric load element.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('load.csv')
         self.model_width = 0
         self.model_height = 0
         self.ports = [[1, 0]]
@@ -146,6 +154,7 @@ Creates a generic three phase assymetric load element.
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True )}
         self.fields['supply_type'] = supply_type_field()
+        self.fields['harmonics'] = harmonics_field(self)
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = []
         self.schem_model = [ 
@@ -205,6 +214,7 @@ Creates a generic single phase load element.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         Load.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('load.csv')
         self.model_width = 0
         self.model_height = 0
         self.ports = [[1, 0]]
@@ -219,6 +229,7 @@ Creates a generic single phase load element.
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True )}
         self.fields['supply_type'] = supply_type_field()
+        self.fields['harmonics'] = harmonics_field(self)
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = []
         self.schem_model = [ 

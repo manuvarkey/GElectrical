@@ -31,6 +31,7 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .protection import ProtectionModel
 from . import earthingrules
 from . import disconnection
+from . import harmonics
 from . import letthrough
 from .topology import CLEARING
 from . import ruleinfo
@@ -144,7 +145,8 @@ RULES_POLICY = FIELD_POLICY.extend(
                 InputValues: input_values_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
-                letthrough.LetThroughView: letthrough.let_through_view_attribute},
+                letthrough.LetThroughView: letthrough.let_through_view_attribute,
+                harmonics.HarmonicView: harmonics.harmonic_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
 
 # Rule captions used in more than one place. The rule ID and the standard
@@ -369,6 +371,14 @@ ELECTRICAL_RULES = (
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
          check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
+    # T-04: only where a load below states harmonic currents (ADR 0084). With
+    # a K-factor rating: the K-factor of the load and the rms current. Without
+    # one: the losses of IEEE C57.110, which need the winding eddy loss.
+    Rule('T-04', 'Transformer can carry the harmonic currents of its loads', 'IEEE C57.110; UL 1561',
+         ['element_transformer'], when='h.applies',
+         inputs={'k_rated': Each(SELF, 'e.f.k_factor_rated')},
+         check='h.i_rms <= 1 and (h.k_load <= k_rated if k_rated > 1 '
+               'else h.i_rms**2 + h.pec_r*h.k_load <= 1 + h.pec_r)'),
 
     # PROTECTION AND SELECTIVITY
     # P-01, P-02: the clearing device trips within the time limit of the circuit
@@ -504,7 +514,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     Every expression can read ``sr`` and ``ss`` (rules and simulation
     settings), ``g``, the earthing values of the element being checked (see
     ``earthingrules.EarthingView``), and ``p``, its let-through values (see
-    ``letthrough.LetThroughView``).
+    ``letthrough.LetThroughView``), and ``h``, the harmonic currents of a
+    transformer (see ``harmonics.HarmonicView``).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -581,10 +592,10 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return network.get_downstream_node_of_element(eid)
         raise ValueError('Unknown kind of rule input %r' % (each.over,))
 
-    def check_rule(rule, eid, element, g, p):
+    def check_rule(rule, eid, element, g, p, h):
         """Result of one rule for one element: ``(PASSED|FAILED, None)``,
         ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p}
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'h': h}
 
         # Step 1: does the rule apply to the element? Missing data here means
         # that it does not (for example L-07 without an unbalanced power flow).
@@ -662,9 +673,10 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             continue
         g = earthing_data.view(eid)
         p = context.let_through.view(eid)
+        h = context.harmonics.view(eid)
         for rule_caption, rule in rules.items():
             try:
-                outcome = check_rule(rule, eid, element, g, p)
+                outcome = check_rule(rule, eid, element, g, p, h)
             except Exception:
                 # An error in the code, not missing data. List the element under
                 # a separate heading, so that the user sees that this check was
