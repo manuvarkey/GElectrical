@@ -33,7 +33,6 @@ item_name;item_category;custom;type;In;Isc;pcurve_l;pcurve_g
 40A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;40;80;('fuse_schneider', '40_1.csv', 'params_gG.json');
 50A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;50;80;('fuse_schneider', '50_1.csv', 'params_gG.json');
 63A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;63;80;('fuse_schneider', '63_1.csv', 'params_gG.json');
-63A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;63;80;('fuse_schneider', '63_1.csv', 'params_gG.json');
 80A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;80;80;('fuse_schneider', '80_1.csv', 'params_gG.json');
 100A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;100;80;('fuse_schneider', '100_1.csv', 'params_gG.json');
 125A, gG-DIN-NH;gG fuse - DIN - NH - Schneider;True;gG-DIN-NH;125;80;('fuse_schneider', '125_1.csv', 'params_gG.json');
@@ -57,7 +56,6 @@ item_name;item_category;custom;type;In;Isc;pcurve_l;pcurve_g
 32A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;32;80;('fuse_schneider', '32_2.csv', 'params.json');
 40A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;40;80;('fuse_schneider', '40_2.csv', 'params.json');
 50A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;50;80;('fuse_schneider', '50_2.csv', 'params.json');
-63A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;63;80;('fuse_schneider', '63_2.csv', 'params.json');
 63A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;63;80;('fuse_schneider', '63_2.csv', 'params.json');
 80A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;80;80;('fuse_schneider', '80_2.csv', 'params.json');
 100A, aM-DIN-NH;aM fuse - DIN - NH - Schneider;True;aM-DIN-NH;100;80;('fuse_schneider', '100_2.csv', 'params.json');

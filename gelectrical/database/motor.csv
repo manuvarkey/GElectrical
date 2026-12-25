@@ -1,6 +1,6 @@
 item_name;item_category;p_kw;efficiency;cos_phi;k;rx
-0.37kW, 2P, IE1;IE1;0.37;66.1;0.75;6;0.42
-0.55kW, 2P, IE1;IE1;0.55;69.1;0.75;6;0.42
+0.37kW, 2P, IE1;IE1;0.37;63.9;0.75;6;0.42
+0.55kW, 2P, IE1;IE1;0.55;69;0.75;6;0.42
 0.75kW, 2P, IE1;IE1;0.75;72.1;0.85;6;0.42
 1.1kW, 2P, IE1;IE1;1.1;75;0.85;6;0.42
 1.5kW, 2P, IE1;IE1;1.5;77.2;0.85;6;0.42
@@ -25,8 +25,8 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx
 200kW, 2P, IE1;IE1;200;94;0.9;6.5;0.42
 250kW, 2P, IE1;IE1;250;94;0.9;6.5;0.42
 315kW, 2P, IE1;IE1;315;94;0.9;6.5;0.42
-0.37kW, 4P, IE1;IE1;0.37;65.1;0.7;5.5;0.42
-0.55kW, 4P, IE1;IE1;0.55;69.1;0.7;5.5;0.42
+0.37kW, 4P, IE1;IE1;0.37;66;0.7;5.5;0.42
+0.55kW, 4P, IE1;IE1;0.55;70;0.7;5.5;0.42
 0.75kW, 4P, IE1;IE1;0.75;72.1;0.8;5.5;0.42
 1.1kW, 4P, IE1;IE1;1.1;75;0.8;5.5;0.42
 1.5kW, 4P, IE1;IE1;1.5;77.2;0.8;5.5;0.42
@@ -51,8 +51,8 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx
 200kW, 4P, IE1;IE1;200;94;0.85;6.5;0.42
 250kW, 4P, IE1;IE1;250;94;0.85;6.5;0.42
 315kW, 4P, IE1;IE1;315;94;0.85;6.5;0.42
-0.37kW, 2P, IE2;IE2 (High efficiency);0.37;72.2;0.75;6.5;0.42
-0.55kW, 2P, IE2;IE2 (High efficiency);0.55;74.8;0.75;6.5;0.42
+0.37kW, 2P, IE2;IE2 (High efficiency);0.37;69.5;0.75;6.5;0.42
+0.55kW, 2P, IE2;IE2 (High efficiency);0.55;74.1;0.75;6.5;0.42
 0.75kW, 2P, IE2;IE2 (High efficiency);0.75;77.4;0.85;6.5;0.42
 1.1kW, 2P, IE2;IE2 (High efficiency);1.1;79.6;0.85;6.5;0.42
 1.5kW, 2P, IE2;IE2 (High efficiency);1.5;81.3;0.85;6.5;0.42
@@ -77,8 +77,8 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx
 200kW, 2P, IE2;IE2 (High efficiency);200;95;0.9;7;0.42
 250kW, 2P, IE2;IE2 (High efficiency);250;95;0.9;7;0.42
 315kW, 2P, IE2;IE2 (High efficiency);315;95;0.9;7;0.42
-0.37kW, 4P, IE2;IE2 (High efficiency);0.37;70.1;0.7;6;0.42
-0.55kW, 4P, IE2;IE2 (High efficiency);0.55;75.1;0.7;6;0.42
+0.37kW, 4P, IE2;IE2 (High efficiency);0.37;72.7;0.7;6;0.42
+0.55kW, 4P, IE2;IE2 (High efficiency);0.55;77.1;0.7;6;0.42
 0.75kW, 4P, IE2;IE2 (High efficiency);0.75;79.6;0.8;6;0.42
 1.1kW, 4P, IE2;IE2 (High efficiency);1.1;81.4;0.8;6;0.42
 1.5kW, 4P, IE2;IE2 (High efficiency);1.5;82.8;0.8;6;0.42
@@ -103,8 +103,8 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx
 200kW, 4P, IE2;IE2 (High efficiency);200;95.1;0.85;7;0.42
 250kW, 4P, IE2;IE2 (High efficiency);250;95.1;0.85;7;0.42
 315kW, 4P, IE2;IE2 (High efficiency);315;95.1;0.85;7;0.42
-0.37kW, 2P, IE3;IE3 (Premium efficiency);0.37;75.5;0.75;7;0.42
-0.55kW, 2P, IE3;IE3 (Premium efficiency);0.55;78.1;0.75;7;0.42
+0.37kW, 2P, IE3;IE3 (Premium efficiency);0.37;73.8;0.75;7;0.42
+0.55kW, 2P, IE3;IE3 (Premium efficiency);0.55;77.8;0.75;7;0.42
 0.75kW, 2P, IE3;IE3 (Premium efficiency);0.75;80.7;0.85;7;0.42
 1.1kW, 2P, IE3;IE3 (Premium efficiency);1.1;82.7;0.85;7;0.42
 1.5kW, 2P, IE3;IE3 (Premium efficiency);1.5;84.2;0.85;7;0.42
@@ -129,8 +129,8 @@ item_name;item_category;p_kw;efficiency;cos_phi;k;rx
 200kW, 2P, IE3;IE3 (Premium efficiency);200;95.8;0.9;7.7;0.42
 250kW, 2P, IE3;IE3 (Premium efficiency);250;95.8;0.9;7.7;0.42
 315kW, 2P, IE3;IE3 (Premium efficiency);315;95.8;0.9;7.7;0.42
-0.37kW, 4P, IE3;IE3 (Premium efficiency);0.37;73;0.7;6.5;0.42
-0.55kW, 4P, IE3;IE3 (Premium efficiency);0.55;78;0.7;6.5;0.42
+0.37kW, 4P, IE3;IE3 (Premium efficiency);0.37;77.3;0.7;6.5;0.42
+0.55kW, 4P, IE3;IE3 (Premium efficiency);0.55;80.8;0.7;6.5;0.42
 0.75kW, 4P, IE3;IE3 (Premium efficiency);0.75;82.5;0.8;6.5;0.42
 1.1kW, 4P, IE3;IE3 (Premium efficiency);1.1;84.1;0.8;6.5;0.42
 1.5kW, 4P, IE3;IE3 (Premium efficiency);1.5;85.3;0.8;6.5;0.42

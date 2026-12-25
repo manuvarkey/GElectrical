@@ -130,8 +130,6 @@ item_name;item_category;custom;type;subtype;prot_curve_type;prot_0_curve_type;In
 250A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;250;250;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
 320A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;320;320;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
 400A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;400;400;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-320A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;320;320;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-400A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;400;400;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
 500A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;500;500;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
 630A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;630;630;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
 16A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;16;16;16;('mccb_legrand', '', 'legrand_dpx3_160_16.json');
