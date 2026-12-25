@@ -223,20 +223,32 @@ def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
     """Neutral earthing of one source winding (transformer, generator).
 
     * ``neutral_earthing``: *Isolated*, *Solid* or *Impedance*.
+    * ``rn_ohm``, ``xn_ohm``: the neutral impedance, only where ``values``
+      has *Impedance* (see :func:`neutral_impedance`).
     * ``neutral_network``: the earth network the neutral is on.
     * ``body_network``: the substation earth RE: a transformer's tank and
       HV exposed parts (its HV earth), a generator's frame.
 
     A neutral on the same network as the body is *linked* (arrangement "a"
-    of IEC 60364-4-44 442), else separate ("b"). The neutral impedance
-    (RN, XN) of a two-winding transformer is added by the transformer."""
+    of IEC 60364-4-44 442), else separate ("b")."""
     side = SIDE_CAPTIONS[suffix]
     fields = dict()
     fields['neutral_earthing' + suffix] = get_field_dict('str', 'Neutral earthing' + side, '', constants.NEUTRAL_SOLID,
                                                          selection_list=list(values), status_inactivate=False)
+    if constants.NEUTRAL_IMPEDANCE in values:
+        for code, caption in (('rn_ohm', 'Neutral resistance RN'), ('xn_ohm', 'Neutral reactance XN')):
+            fields[code + suffix] = get_field_dict('float', caption + side, 'Ohm', 0,
+                                                  status_enable=False, status_inactivate=False)
     fields['neutral_network' + suffix] = network_field('Neutral earth' + side)
     fields['body_network' + suffix] = network_field('Substation earth RE' + side)
     return fields
+
+def neutral_impedance(fields):
+    """Neutral earthing impedance RN + jXN (Ohm) of a source; 0 unless its
+    neutral earthing is *Impedance*"""
+    if fields['neutral_earthing']['value'] != constants.NEUTRAL_IMPEDANCE:
+        return 0j
+    return complex(fields['rn_ohm']['value'] or 0, fields['xn_ohm']['value'] or 0)
 
 def grid_neutral_fields():
     """Neutral earthing of an external grid: *Isolated* or *Solid*, and the
@@ -262,7 +274,7 @@ def update_earthing_visibility(fields):
         if code not in fields:
             continue
         neutral = fields[code]['value']
-        # Neutral impedance (two-winding transformers) and the neutral's network
+        # Neutral impedance (where the source has one) and the neutral's network
         for impedance_code in ('rn_ohm' + suffix, 'xn_ohm' + suffix):
             if impedance_code in fields:
                 fields[impedance_code]['status_enable'] = neutral == constants.NEUTRAL_IMPEDANCE

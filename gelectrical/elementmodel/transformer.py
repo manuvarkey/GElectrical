@@ -23,7 +23,7 @@ import math
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, return_network_field, source_neutral_fields
+from ..core.fields import earthing_source_fields, neutral_impedance, return_network_field, source_neutral_fields
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
@@ -151,11 +151,7 @@ Creates a two-winding transformer.
         self.fields.update(earthing_source_fields())
         # Neutral earthing of the LV winding (ADR 0043): RN and XN of an
         # *Impedance* neutral go to pandapower; xn_ohm keeps its version 0 code
-        neutral = source_neutral_fields()
-        self.fields['neutral_earthing'] = neutral.pop('neutral_earthing')
-        self.fields['rn_ohm'] = self.get_field_dict('float', 'Neutral resistance RN', 'Ohm', 0, status_enable=False)
-        self.fields['xn_ohm'] = self.get_field_dict('float', 'Neutral reactance XN', 'Ohm', 0, status_enable=False)
-        self.fields.update(neutral)
+        self.fields.update(source_neutral_fields())
         # Where the LV protective conductors are earthed (ADR 0066 decision 5)
         self.fields['return_network'] = return_network_field()
         self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
@@ -241,11 +237,8 @@ Creates a two-winding transformer.
         return max(abs(i) for i in self.hv_phase_currents((1, 0, 0)))
 
     def neutral_impedance(self):
-        """Neutral earthing impedance RN + jXN (Ohm) of the LV winding; 0
-        unless the neutral earthing is *Impedance*"""
-        if self.fields['neutral_earthing']['value'] != constants.NEUTRAL_IMPEDANCE:
-            return 0j
-        return complex(self.fields['rn_ohm']['value'] or 0, self.fields['xn_ohm']['value'] or 0)
+        """Neutral earthing impedance RN + jXN (Ohm) of the LV winding"""
+        return neutral_impedance(self.fields)
     
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)

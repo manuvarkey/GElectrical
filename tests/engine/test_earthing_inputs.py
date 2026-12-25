@@ -60,7 +60,16 @@ def test_source_neutral_fields_follow_the_selections():
     assert grid.fields['neutral_earthing']['selection_list'] == [constants.NEUTRAL_ISOLATED, constants.NEUTRAL_SOLID]
     grid.set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     assert not grid.fields['neutral_network']['status_enable']
-    assert 'Impedance' not in new('element_generator').fields['neutral_earthing']['selection_list']
+    # A generator has RN and XN, as a transformer (ADR 0084)
+    generator = new('element_generator')
+    assert not generator.fields['rn_ohm']['status_enable'] and not generator.fields['xn_ohm']['status_enable']
+    generator.set_text_field_value('neutral_earthing', constants.NEUTRAL_IMPEDANCE)
+    assert generator.fields['rn_ohm']['status_enable'] and generator.fields['xn_ohm']['status_enable']
+    assert generator.neutral_impedance() == 0
+    generator.set_text_field_value('rn_ohm', 15.9)
+    assert generator.neutral_impedance() == 15.9
+    generator.set_text_field_value('neutral_earthing', constants.NEUTRAL_SOLID)
+    assert generator.neutral_impedance() == 0
 
 
 def test_new_grid_gets_an_ideal_neutral_earth():

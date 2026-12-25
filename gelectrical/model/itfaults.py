@@ -90,7 +90,7 @@ class ItFaults:
                 z_imd = element.fields['z_imd_ohm']['value'] or 0
                 if z_imd > 0:
                     admittance += 1/z_imd
-                if element.code == 'element_transformer':
+                if hasattr(element, 'neutral_impedance'):
                     z_n = element.neutral_impedance()
                     if z_n:
                         admittance += 1/z_n

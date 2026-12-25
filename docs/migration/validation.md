@@ -4962,3 +4962,26 @@ before): opening the Report tab leaves the Design workbench, as Home and Analysi
 - Browser tests: 44 passed, 2 failed (`labels.spec.ts`). The same two fail on `master` in this
   container with the same labels and sizes. New step: Design to Report and back.
 - Not run: `cargo check`, the sidecar bundle and the packaged app.
+
+## 2026-12-25 — Generator earth faults and DG set library (ADR 0084)
+
+New generator inputs X0 (default 0.05 pu), R0, RN and XN, used in the L-G fault, and a library of
+54 DG sets and 73 alternators. Checked after the rebase on master `a722873c`.
+
+**Baseline**, approved by the owner on 2026-12-25: 87 files of `cov_earth_faults`,
+`cov_earth_topology`, `cov_earthing` and `cov_generation` (regression baseline §6.1; values in the
+ADR). Master and this change were captured in the same container, and only the differences
+between the two were taken into the stored files, so that its fonts do not enter the baseline.
+The moved values and rules are those of the ADR; no other project differs.
+
+- `tests/test_baseline*.py`: 75 passed.
+- `tests/engine`: 1405 passed, 15 skipped (`rsvg-convert` not installed), 24 xfailed.
+- `tests/services`: 371 passed, 2 skipped. `tests/earthing_validation`: 217 passed.
+- `npm run check`: all parts pass.
+- `npm run e2e`: 44 passed, 2 failed (`labels.spec.ts`, width of breaker, line and transformer
+  labels). The same two failed before the rebase without this change: fonts of this container.
+- In the application: a library item was searched, previewed and applied to a generator.
+- Library: the values were read from the data sheets by script. X pu·V²/kVA agrees between the 400 and
+  415 V columns of each sheet. The X0 of six alternators is corrected (ADR 0084 D7).
+
+Not run: `npm run build-storybook`, `cargo check` and the sidecar (nothing there changed).

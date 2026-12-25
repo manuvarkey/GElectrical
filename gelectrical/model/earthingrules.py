@@ -22,7 +22,7 @@
 #
 
 """Earthing rules E-01 to E-30 of the electrical rules check (ADR 0037 to 0039,
-0043, 0045, 0047, 0052, 0053).
+0043, 0045, 0047, 0052, 0053, 0084).
 
 The rules are :class:`ruleinfo.Rule` objects run by ``rulescheck`` (see
 :data:`RULES`). The expressions only compare values; the values come from
@@ -41,6 +41,7 @@ import logging
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_without_network
+from .generatorfaults import earthed_source_nodes, neutral_isolated
 from .protectionduty import is_rcd
 from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, Rule
 from .topology import switched_nodes
@@ -297,11 +298,17 @@ class RuleData:
     @functools.cached_property
     def parallel_sources(self):
         """``{TN-S source ekey: number of sources that can feed its nodes at
-        the same time}`` (the largest group if it is in several)"""
+        the same time}`` (the largest group if it is in several).
+
+        A source with an isolated neutral has no N-PE bond of its own, so it
+        does not add to the number (ADR 0084)."""
+        bonded = {ekey for _node, ekey, suffix in self.source_windings
+                  if not neutral_isolated(self.network.base_elements[ekey], suffix)}
         results = dict()
         for ekeys in parallel_source_groups(self.network, self.earthing):
+            count = max(len(bonded & set(ekeys)), 1)
             for ekey in ekeys:
-                results[ekey] = max(results.get(ekey, 0), len(ekeys))
+                results[ekey] = max(results.get(ekey, 0), count)
         return results
 
     @functools.cached_property
@@ -326,6 +333,11 @@ class RuleData:
     @functools.cached_property
     def source_windings(self):
         return self.network.source_windings()
+
+    @functools.cached_property
+    def earthed_in_parallel(self):
+        """The nodes fed by at least one source with an earthed neutral (E-20)"""
+        return earthed_source_nodes(self.network)
 
     @functools.cached_property
     def electrode_entries(self):
@@ -460,7 +472,11 @@ def _neutral_matches_system(data, ekey, view):
     """E-20: True if the neutral earthing of every winding of a source suits
     the earthing system of its zone; None for a source without a system.
     IT needs *Isolated* or *Impedance*; TN and TT an earthed neutral
-    (*Solid* or *Impedance*)."""
+    (*Solid* or *Impedance*).
+
+    Sources that run in parallel need only one earthed neutral between them, as
+    generators with a neutral contactor each (ADR 0084). An isolated neutral is
+    then right as long as another source in service is earthed."""
     element = _element(data, ekey)
     results = []
     for node, key, suffix in data.source_windings:
@@ -473,7 +489,7 @@ def _neutral_matches_system(data, ekey, view):
         if system == 'IT':
             results.append(neutral in (constants.NEUTRAL_ISOLATED, constants.NEUTRAL_IMPEDANCE))
         else:
-            results.append(neutral != constants.NEUTRAL_ISOLATED)
+            results.append(neutral != constants.NEUTRAL_ISOLATED or node in data.earthed_in_parallel)
     return all(results) if results else None
 
 

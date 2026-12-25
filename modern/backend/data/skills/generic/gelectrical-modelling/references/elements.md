@@ -10,7 +10,7 @@ the element origin). `describe_elements` is authoritative.
 | Code | Name | Ports | Main fields |
 | --- | --- | --- | --- |
 | `element_grid` | External Grid | 1 (bottom) | `vn_kv`, `vm_pu`, `s_sc_max_mva`, `s_sc_min_mva`, `rx_max`, `rx_min` |
-| `element_generator` | Generator | 1 | `vn_kv`, `p_mw`, `sn_mva`, `cos_phi`, `xdss_pu` |
+| `element_generator` | Generator | 1 | `vn_kv`, `p_mw`, `sn_mva`, `cos_phi`, `xdss_pu`, `x0_pu` (earth faults; use the data sheet value), `neutral_earthing`, `rn_ohm`, `xn_ohm` |
 | `element_staticgenerator` | Static Generator 3ph | 1 | `p_mw`, `q_mvar`, `k` |
 | `element_single_phase_staticgenerator` | Static Generator 1ph | 1 | `p_kw`, `q_kvar`, `phase` |
 | `element_transformer` | Transformer | 2 (HV top, LV bottom) | `sn_mva`, `vn_hv_kv`, `vn_lv_kv`, `vk_percent`, `vkr_percent` |

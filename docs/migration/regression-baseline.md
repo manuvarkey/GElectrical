@@ -125,7 +125,18 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**None pending.** The last applied one, approved by the owner and applied on
+**None pending.** The last applied one, [ADR 0084](../decisions/0084-generator-earth-faults-and-neutral-impedance.md)
+(generators in the L-G fault), was approved by the owner and applied on 2026-12-25. The values before
+and after are in the ADR. No load flow, three phase or L-L value moves:
+
+| File | Change |
+| --- | --- |
+| `node_results.json`, `results.json`, `sc.json` of `cov_earth_faults`, `cov_earthing`, `cov_generation` | L-G results at the nodes fed by generators, and Ik max, Ik min and disconnection times that use them. In `sc.json` the generators are rows of `res_ext_grid_sc`, no longer of `res_gen_sc` |
+| `rules.json` of the same three | L-04, L-06, P-01 and P-02 of the lines and loads named in the ADR |
+| `report.txt` of `cov_earth_faults`, `cov_earth_topology`, `cov_earthing` | The same results, and the new generator fields |
+| `model.json`, `d8.json`, `undo.json` of these four projects | New generator fields `x0_pu`, `r0_ohm`, `rn_ohm`, `xn_ohm`; *Impedance* in `neutral_earthing` |
+
+The one before, approved by the owner and applied on
 2026-12-24 (validation log, same date), changes report text only. No value moves:
 
 | File | Change |

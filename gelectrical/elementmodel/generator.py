@@ -18,12 +18,13 @@
 #  
 # 
 
+import math
 import os
 
 # local files import
 from ..core import constants, style
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, source_neutral_fields
+from ..core.fields import earthing_source_fields, neutral_impedance, source_neutral_fields
 from .element import ElementModel
 
 
@@ -43,6 +44,7 @@ If you want to model a generator as PQ load with fixed reactive power and variab
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('generator.csv')
         self.model_width = 0
         self.model_height = 0
         self.ports = [[2, 6]]
@@ -56,11 +58,15 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        'xdss_pu':      self.get_field_dict('float', 'Xdss', 'pu', 0.12),
                        # IEC 60909-0 6.6.1: R_Gf = 0.15 X''d for Ur <= 1 kV (0.12 pu on 1 MVA, 415 V)
                        'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0.0031),
+                       # Zero sequence data for earth faults (ADR 0084). 0.05 pu lies in the
+                       # range of the library (about 0.01 to 0.12 pu)
+                       'x0_pu':         self.get_field_dict('float', 'X0', 'pu', 0.05),
+                       'r0_ohm':        self.get_field_dict('float', 'R0', 'Ohm', 0),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.fields.update(earthing_source_fields())
-        # Neutral earthing, RE and RB (ADR 0043). pandapower has no neutral
-        # impedance for generators, so there is no *Impedance* choice.
-        self.fields.update(source_neutral_fields(values=constants.NEUTRAL_SIMPLE_VALUES))
+        # Neutral earthing, RE and RB (ADR 0043), with RN and XN of an
+        # *Impedance* neutral (ADR 0084)
+        self.fields.update(source_neutral_fields())
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${sn_mva}MVA, ${cos_phi}pf", True],
                            [(5,None), "${'%g'%(vm_pu)}pu, ${'%g'%(vn_kv)}kV", True]]
@@ -101,6 +107,25 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                                        'rdss_ohm': self.fields['rdss_ohm']['value'],
                                        'in_service': self.fields['in_service']['value']}),)
         return power_model
+
+    def neutral_impedance(self):
+        """Neutral earthing impedance RN + jXN (Ohm)"""
+        return neutral_impedance(self.fields)
+
+    def fault_impedances(self, vn_kv, c_max):
+        """``(Z1, Z0)`` (Ohm) for a line to earth fault (IEC 60909-0 6.6.1),
+        in a network with nominal voltage ``vn_kv`` and voltage factor ``c_max``.
+
+        Both are corrected with K_G, as pandapower does for Z1 in the three
+        phase fault. The neutral impedance counts three times, without K_G."""
+        value = {code: self.fields[code]['value'] or 0
+                 for code in ('vn_kv', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm')}
+        z_base = value['vn_kv']**2/value['sn_mva']
+        sin_phi = math.sqrt(max(1 - value['cos_phi']**2, 0))
+        k_g = vn_kv/value['vn_kv']*c_max/(1 + value['xdss_pu']*sin_phi)
+        z_1 = k_g*complex(value['rdss_ohm'], value['xdss_pu']*z_base)
+        z_0 = k_g*complex(value['r0_ohm'], value['x0_pu']*z_base) + 3*self.neutral_impedance()
+        return z_1, z_0
 
 
 class StaticGenerator(ElementModel):

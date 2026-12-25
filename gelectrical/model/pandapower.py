@@ -43,6 +43,7 @@ from networkx.algorithms.components.connected import connected_components
 # local files import
 from ..core import constants
 from ..core.fields import get_field_dict
+from ..model.generatorfaults import earth_fault_network, generators_to_replace
 from ..model.graph import GraphModel
 from ..model.returnpath import ReturnPathModel
 
@@ -93,6 +94,7 @@ class PandaPowerModel:
         # built last: global_node -> bus, element_code -> [(table_code, slno), ...]
         self.loadflow_buses = dict()
         self.loadflow_rows = dict()
+        self.earth_fault_generators = dict()  # row of power_model_gf.gen -> element_code
         # Maps mode -> {power_node: [origin power_node, ...]}: source buses of each voltage
         # zone, the reference for voltage drop (audit L7, IS 732 Annex Y)
         self.voltage_origins = dict()
@@ -277,6 +279,9 @@ class PandaPowerModel:
                     rows.setdefault(e_code, []).append(self.power_elements[e_code])
         if mode == constants.POWER_MODEL_POWERFLOW:
             self.loadflow_buses, self.loadflow_rows = dict(self.power_nodes), rows
+        elif mode == constants.POWER_MODEL_GROUNDFAULT:
+            self.earth_fault_generators = {index: e_code for (table, index), e_code
+                                           in self.power_elements_inverted.items() if table == 'gen'}
 
         # Update node voltages
         grids = power_model.ext_grid.to_dict(orient='records')
@@ -1817,14 +1822,23 @@ class PandaPowerModel:
         pandapower's zero-sequence impedance at each node is corrected for
         the earth electrodes and return conductors with the return path model
         (ADR 0038, see ``returnpath``)."""
-        # Step 1: pandapower's L-G results, maximum and minimum case
-
-        sc.calc_sc(self.power_model_gf, fault='1ph', case='max', lv_tol_percent=lv_tol_percent,
+        # Step 1: pandapower's L-G results, maximum and minimum case. Generators
+        # are given their own zero-sequence impedance first (ADR 0084)
+        generators = generators_to_replace(self.network_model)
+        net = earth_fault_network(self.power_model_gf,
+                                  {row: self.base_elements[e_code] for row, e_code
+                                   in self.earth_fault_generators.items() if e_code in generators},
+                                  lambda vn_kv: voltage_factors(vn_kv, lv_tol_percent))
+        sc.calc_sc(net, fault='1ph', case='max', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
-        res_1ph_max = self.power_model_gf.res_bus_sc.to_dict()
-        sc.calc_sc(self.power_model_gf, fault='1ph', case='min', lv_tol_percent=lv_tol_percent,
+        res_1ph_max = net.res_bus_sc.to_dict()
+        sc.calc_sc(net, fault='1ph', case='min', lv_tol_percent=lv_tol_percent,
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm)
-        res_1ph_min = self.power_model_gf.res_bus_sc.to_dict()
+        res_1ph_min = net.res_bus_sc.to_dict()
+        # The results stay with power_model_gf, also when a copy of it was run
+        if net is not self.power_model_gf:
+            for table in [name for name in net.keys() if name.startswith('res_') and name.endswith('_sc')]:
+                self.power_model_gf[table] = net[table]
 
         # Step 2: return path corrections of every node, kept for the earth
         # potential rise and IT second fault runs

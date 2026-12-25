@@ -79,6 +79,8 @@ This module allows various analysis functions to be run for simulating the behav
 * - 5
   - Run line to ground short circuit calculation
   - Run line to ground short circuit calculation as per IEC-60909.
+    - Generators: enter the zero sequence reactance `X0` from the data sheet; the default is only typical. For generators that run in parallel with one neutral contactor closed, set the neutral earthing of that generator to `Solid` or `Impedance` and of the others to `Isolated`.
+    - The equipment library has Cummins and Kirloskar DG sets, and Stamford alternators for sets of other makers. For an alternator, keep `Sn` as loaded, because `Xdss` and `X0` are per unit of it, and set `P` to the rating of the DG set.
 * - 6
   - Power flow method
   - This option selects the type of powerflow analysis to be run. These are described below.
