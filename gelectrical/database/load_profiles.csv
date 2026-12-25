@@ -101,3 +101,60 @@ Hostel - Building - Equipment;Miscellaneous;Hostel - Building - Equipment;Defaul
 Hostel - Building - Light;Miscellaneous;Hostel - Building - Light;Default;0.2;0.15;0.1;0.1;0.1;0.2;0.4;0.5;0.4;0.4;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.6;0.8;0.9;0.8;0.6;0.3
 External - Night - Light;Miscellaneous;External - Night - Light;Default;1;1;1;1;1;1;1;0;0;0;0;0;0;0;0;0;0;0;1;1;1;1;1;1
 External - Solar - Generation;Miscellaneous;External - Solar - Generation;Default;0;0;0;0;0;0;0;0;0.25;0.55;0.7;0.75;0.8;0.75;0.7;0.55;0.25;0;0;0;0;0;0;0
+ECBC - Office - Building - Elevator;ECBC 2017;ECBC - Office - Building - Elevator;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.4;0.8;0.8;0.55;0.35;0.25;0.95;0.95;0.35;0.15;0.75;0.95;0.5;0.3;0.2;0.05;0.05
+ECBC - Office (24 hour) - Building - Elevator;ECBC 2017;ECBC - Office (24 hour) - Building - Elevator;Default;0.55;0.25;0.25;0.15;0.35;0.5;0.2;0.4;0.8;0.8;0.55;0.35;0.25;0.95;0.95;0.35;0.35;0.7;0.95;0.5;0.35;0.25;0.25;0.55
+ECBC - Office - Office - Light;ECBC 2017;ECBC - Office - Office - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.9;0.9;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.95;0.5;0.3;0.1;0.1;0.1;0.1
+ECBC - Office - Corridor - Light;ECBC 2017;ECBC - Office - Corridor - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.1;0.1;0.1;0.1
+ECBC - Office - Office - Equipment;ECBC 2017;ECBC - Office - Office - Equipment;Default;0;0;0;0;0;0;0;0;0.1;0.9;0.9;0.9;0.9;0.8;0.9;0.9;0.9;0.9;0.5;0.1;0.1;0;0;0
+ECBC - Office - Meeting Room - Light;ECBC 2017;ECBC - Office - Meeting Room - Light;Default;0;0;0;0;0;0;0;0;0;0;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.9;0.9;0;0;0;0;0
+ECBC - Office - Meeting Room - Equipment;ECBC 2017;ECBC - Office - Meeting Room - Equipment;Default;0;0;0;0;0;0;0;0;0;0;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.9;0.9;0;0;0;0;0
+ECBC - Hospital - Public Spaces - Light;ECBC 2017;ECBC - Hospital - Public Spaces - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.1
+ECBC - Hospital - In Patient and ICU - Light;ECBC 2017;ECBC - Hospital - In Patient and ICU - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.7;0.9;0.9;0.9;0.9;0.7;0.1
+ECBC - Hospital - Diagnostic and OT - Light;ECBC 2017;ECBC - Hospital - Diagnostic and OT - Light;Default;0.5;0.5;0.5;0.5;0.5;0.5;0.5;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.5;0.5;0.5;0.5
+ECBC - Hospital - OPD and Offices - Light;ECBC 2017;ECBC - Hospital - OPD and Offices - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.1;0.3;0.9;0.9;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.9;0.5;0.5;0.3;0.2;0.1;0.05
+ECBC - Hospital - In Patient and ICU - Equipment;ECBC 2017;ECBC - Hospital - In Patient and ICU - Equipment;Default;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.6;0.6;0.6;0.6;0.6;0.6;0.4
+ECBC - Hospital - Diagnostic and OT - Equipment;ECBC 2017;ECBC - Hospital - Diagnostic and OT - Equipment;Default;0;0;0;0;0;0;0;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.6;0.6;0.6;0.6;0;0;0
+ECBC - Hospital - OPD and Offices - Equipment;ECBC 2017;ECBC - Hospital - OPD and Offices - Equipment;Default;0;0;0;0;0;0;0;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.6;0.6;0;0;0
+ECBC - Hospital - Building - Elevator;ECBC 2017;ECBC - Hospital - Building - Elevator;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.5;0.75;1;1;1;0.75;1;1;1;1;1;0.5;0.5;0.5;0.3;0.2;0.2
+ECBC - Outpatient - Diagnostic - Light;ECBC 2017;ECBC - Outpatient - Diagnostic - Light;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.5;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.5;0.3;0.1
+ECBC - Outpatient - OPD and Offices - Light;ECBC 2017;ECBC - Outpatient - OPD and Offices - Light;Default;0;0;0;0;0;0;0.1;0.3;0.9;0.9;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.95;0.95;0.3;0.3;0.2;0;0
+ECBC - Outpatient - Diagnostic - Equipment;ECBC 2017;ECBC - Outpatient - Diagnostic - Equipment;Default;0;0;0;0;0;0;0;0.5;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.8;0;0;0
+ECBC - Outpatient - OPD and Offices - Equipment;ECBC 2017;ECBC - Outpatient - OPD and Offices - Equipment;Default;0;0;0;0;0;0;0;0;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.8;0;0;0
+ECBC - Outpatient - Building - Elevator;ECBC 2017;ECBC - Outpatient - Building - Elevator;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.5;0.75;1;1;1;0.75;1;1;1;1;1;0.5;0.5;0.5;0.3;0.05;0.05
+ECBC - School - Building - Elevator;ECBC 2017;ECBC - School - Building - Elevator;Default;0;0;0;0;0;0;0.05;0.8;0.8;0.25;0.25;0.25;0.25;0.9;0.6;0.2;0.3;0.4;0;0;0;0;0;0
+ECBC - School - Classroom - Light;ECBC 2017;ECBC - School - Classroom - Light;Default;0;0;0;0;0;0;0;0.9;0.9;0.9;0.9;0.2;0.9;0.9;0;0;0;0;0;0;0;0;0;0
+ECBC - School - Back Office - Light;ECBC 2017;ECBC - School - Back Office - Light;Default;0;0;0;0;0;0;0.2;0.7;0.9;0.9;0.9;0.9;0.9;0.3;0.9;0.9;0.9;0.3;0.1;0;0;0;0;0
+ECBC - School - Corridor - Light;ECBC 2017;ECBC - School - Corridor - Light;Default;0;0;0;0;0;0;0;0.9;0.5;0.5;0.5;0.9;0.5;0.5;0.9;0.9;0.5;0;0;0;0;0;0;0
+ECBC - School - Classroom - Equipment;ECBC 2017;ECBC - School - Classroom - Equipment;Default;0;0;0;0;0;0;0;0.35;0.95;0.95;0.95;0.2;0.95;0.95;0;0;0;0;0;0;0;0;0;0
+ECBC - School - Back Office - Equipment;ECBC 2017;ECBC - School - Back Office - Equipment;Default;0;0;0;0;0;0;0;0.35;0.95;0.95;0.95;0.95;0.95;0.4;0.95;0.95;0.95;0.25;0;0;0;0;0;0
+ECBC - University - Classroom and Office - Elevator;ECBC 2017;ECBC - University - Classroom and Office - Elevator;Default;0;0;0;0;0;0;0.05;0.25;0.85;0.25;0.25;0.25;0.25;0.9;0.6;0.25;0.25;0.9;0.15;0.05;0;0;0;0
+ECBC - University - Classroom - Light;ECBC 2017;ECBC - University - Classroom - Light;Default;0;0;0;0;0;0;0;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.9;0.9;0.9;0.9;0;0;0;0;0;0
+ECBC - University - Back Office - Light;ECBC 2017;ECBC - University - Back Office - Light;Default;0;0;0;0;0;0;0;0;0.9;0.9;0.9;0.9;0.9;0.3;0.9;0.9;0.9;0.5;0;0;0;0;0;0
+ECBC - University - Library - Light;ECBC 2017;ECBC - University - Library - Light;Default;0;0;0;0;0;0;0;0;0.9;0.9;0.9;0.9;0.9;0.2;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0
+ECBC - University - Classroom - Equipment;ECBC 2017;ECBC - University - Classroom - Equipment;Default;0;0;0;0;0;0;0;0.35;0.95;0.95;0.95;0.95;0.95;0.2;0.95;0.95;0.95;0.95;0;0;0;0;0;0
+ECBC - University - Back Office - Equipment;ECBC 2017;ECBC - University - Back Office - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.35;0.95;0.95;0.95;0.95;0.95;0.4;0.95;0.95;0.95;0.1;0.1;0.1;0.1;0.1;0.1;0.1
+ECBC - University - Library - Equipment;ECBC 2017;ECBC - University - Library - Equipment;Default;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.7;0.7;0.7;0.7;0.7;0.7;0.7;0.7;0.7;0.8;0.8;0.8;0.8;0.8;0.8;0
+ECBC - Hotel - Building - Elevator;ECBC 2017;ECBC - Hotel - Building - Elevator;Default;0.1;0.1;0.1;0.1;0.1;0.2;0.4;0.5;0.5;0.35;0.15;0.15;0.15;0.15;0.15;0.15;0.35;0.5;0.5;0.5;0.5;0.3;0.2;0.1
+ECBC - Hotel - Guest Room - Light;ECBC 2017;ECBC - Hotel - Guest Room - Light;Default;0.2;0.2;0.1;0.1;0.1;0.2;0.45;0.55;0.45;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.3;0.7;0.9;1;0.9;0.7;0.3
+ECBC - Hotel - Lobby - Light;ECBC 2017;ECBC - Hotel - Lobby - Light;Default;0.3;0.3;0.3;0.3;0.3;0.3;0.4;0.3;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.4;0.3;0.4;0.3;0.3
+ECBC - Hotel - Restaurant - Light;ECBC 2017;ECBC - Hotel - Restaurant - Light;Default;0.5;0.1;0.1;0.1;0.1;0.1;0.1;0.5;0.5;0.5;0.5;0.5;0.9;0.9;0.9;0.5;0.5;0.5;0.9;0.9;0.9;0.9;0.9;0.9
+ECBC - Hotel - Kitchen - Light;ECBC 2017;ECBC - Hotel - Kitchen - Light;Default;0.5;0.05;0.05;0.05;0.05;0.05;0.1;0.3;0.9;0.9;0.9;0.9;0.9;0.5;0.9;0.9;0.9;0.95;0.95;0.95;0.95;0.95;0.95;0.95
+ECBC - Hotel - Guest Room - Equipment;ECBC 2017;ECBC - Hotel - Guest Room - Equipment;Default;0.2;0.2;0.2;0.2;0.2;0.2;0.3;0.4;0.7;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.2;0.3;0.5;0.5;0.5;0.7;0.4;0.2
+ECBC - Hotel - Public Spaces - Equipment;ECBC 2017;ECBC - Hotel - Public Spaces - Equipment;Default;0.3;0.2;0.2;0.2;0.2;0.3;0.5;0.5;0.5;0.5;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.7;0.9;0.9;0.9;0.7;0.4
+ECBC - Hotel - Restaurant - Equipment;ECBC 2017;ECBC - Hotel - Restaurant - Equipment;Default;0.5;0;0;0;0;0;0;0.6;0.6;0.6;0.6;0.6;0.8;0.8;0.8;0.6;0.6;0.6;0.8;0.8;0.8;0.8;0.8;0.8
+ECBC - Hotel - Kitchen - Equipment;ECBC 2017;ECBC - Hotel - Kitchen - Equipment;Default;0.3;0.1;0.1;0.1;0.1;0.1;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3;0.3
+ECBC - Shopping Complex - Building - Elevator;ECBC 2017;ECBC - Shopping Complex - Building - Elevator;Default;0.2;0.05;0.05;0.05;0.05;0.05;0.05;0.1;0.1;0.2;0.4;0.7;0.7;0.7;0.7;0.7;0.7;0.8;0.8;0.8;0.8;0.8;0.5;0.3
+ECBC - Shopping Complex - Retail - Light;ECBC 2017;ECBC - Shopping Complex - Retail - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.5;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.05;0.05;0.05
+ECBC - Shopping Complex - Atrium - Light;ECBC 2017;ECBC - Shopping Complex - Atrium - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.5;0.5;0.5;0.5;0.5;0.5;0.7;0.95;0.95;0.95;0.95;0.5;0.3;0.3
+ECBC - Shopping Complex - Retail - Equipment;ECBC 2017;ECBC - Shopping Complex - Retail - Equipment;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.5;0.05;0.05;0.05
+ECBC - Food Court - Dining - Light;ECBC 2017;ECBC - Food Court - Dining - Light;Default;0.5;0;0;0;0;0;0;0;0;0;0.5;0.5;0.9;0.9;0.9;0.5;0.5;0.5;0.9;0.9;0.9;0.9;0.9;0.9
+ECBC - Food Court - Kitchen - Light;ECBC 2017;ECBC - Food Court - Kitchen - Light;Default;0.7;0;0;0;0;0;0;0;0;0.5;0.7;0.9;0.9;0.9;0.9;0.7;0.5;0.5;0.7;0.9;0.9;0.9;0.9;0.9
+ECBC - Food Court - Dining - Equipment;ECBC 2017;ECBC - Food Court - Dining - Equipment;Default;0.5;0;0;0;0;0;0;0;0;0;0.6;0.6;0.8;0.8;0.8;0.6;0.6;0.6;0.8;0.8;0.8;0.8;0.8;0.8
+ECBC - Food Court - Kitchen - Equipment;ECBC 2017;ECBC - Food Court - Kitchen - Equipment;Default;0.6;0;0;0;0;0;0;0;0;0.6;0.7;0.7;0.7;0.7;0.7;0.4;0.4;0.4;0.4;0.7;0.7;0.7;0.7;0.4
+ECBC - Strip Retail - Building - Light;ECBC 2017;ECBC - Strip Retail - Building - Light;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.2;0.5;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.95;0.05;0.05;0.05
+ECBC - Strip Retail - Building - Equipment;ECBC 2017;ECBC - Strip Retail - Building - Equipment;Default;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.05;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.5;0.05;0.05;0.05
+ECBC - Office - External - Light;ECBC 2017;ECBC - Office - External - Light;Default;0.8;0.8;0.8;0.8;0.8;0.8;0;0;0;0;0;0;0;0;0;0;0;0;0.8;0.8;0.8;0.8;0.8;0.8
+Measured - Hostel - Whole building;Measured (IIIT Delhi);Measured - Hostel - Whole building;Default;0.96;0.92;0.86;0.81;0.78;0.74;0.65;0.61;0.64;0.64;0.64;0.66;0.66;0.67;0.67;0.69;0.69;0.73;0.88;1.00;0.99;0.96;0.98;0.99
+Measured - Academic Building - Whole building;Measured (IIIT Delhi);Measured - Academic Building - Whole building;Default;0.45;0.42;0.41;0.44;0.46;0.46;0.41;0.47;0.67;0.89;0.98;1.00;0.98;0.92;0.91;0.91;0.86;0.74;0.62;0.56;0.52;0.50;0.49;0.48
+Measured - Dining Hall - Whole building;Measured (IIIT Delhi);Measured - Dining Hall - Whole building;Default;0.64;0.61;0.56;0.55;0.55;0.56;0.61;0.59;0.68;0.82;0.78;0.81;0.85;0.86;0.84;0.78;0.80;0.89;0.98;1.00;0.96;0.94;0.80;0.71
+Measured - Library - Whole building;Measured (IIIT Delhi);Measured - Library - Whole building;Default;0.50;0.47;0.43;0.44;0.51;0.52;0.45;0.39;0.58;0.86;0.95;0.99;1.00;0.91;0.95;0.97;0.93;0.86;0.81;0.78;0.70;0.65;0.65;0.64

@@ -4985,3 +4985,25 @@ The moved values and rules are those of the ADR; no other project differs.
   415 V columns of each sheet. The X0 of six alternators is corrected (ADR 0084 D7).
 
 Not run: `npm run build-storybook`, `cargo check` and the sidecar (nothing there changed).
+
+## 2026-12-25 — Load profiles from Indian sources
+
+57 rows added at the end of `gelectrical/database/load_profiles.csv`; no row changed or removed.
+Approved by the owner.
+
+- *ECBC 2017*, 53 rows: weekday columns of Tables 9-12 to 9-36, read by script from the text of
+  the PDF of the code. The first line of Table 9-34 is broken in that text and was read from the
+  page. Left out: the equipment schedule of the 24-hour office (Table 9-14), which is 0 from
+  04:00 to 07:00 and looks like a mistake in the code.
+- *Measured (IIIT Delhi)*, 4 rows: hourly means of the I-BLEND data set (CC0, one minute values,
+  2013 to 2017) over term working days with at least 45 minutes of data in each hour, divided by
+  the highest hour of the mean day. Hostel: boys and girls, mains and backup supply added, mean
+  of the two shapes (494 and 475 days). Academic 667, dining 580, library 524 days.
+
+Open in the older rows: *Large Hotel - Building - HVAC* holds the kitchen exhaust schedule of its
+source, and no source was found for the 10 freezer and display case rows, *Warehouse - Building -
+Equipment*, *External - Night - Light* and *External - Solar - Generation*.
+
+- `tests/engine`: 1242 passed, 24 xfailed. `tests/services`: 327 passed, 2 skipped.
+  `tests/test_baseline*.py`: 75 passed. Chart fixtures: 0 problems.
+- Not run: frontend checks (no frontend change), the load profile dialog in the running app.

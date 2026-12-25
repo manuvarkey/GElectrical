@@ -9,6 +9,13 @@ This section displays the various features available in GElectrical for the anal
 
 Daily load profiles are used in `Time series` power analysis to model variation of load/ power generation over the day. Load profiles are supported by all load elements and static generation elements.
 
+The equipment library has ready load profiles in these categories:
+
+- **ECBC 2017**: weekday schedules of the Indian Energy Conservation Building Code 2017, [Tables 9-12 to 9-36](https://www.beeindia.gov.in/WriteReadData/L45218/1734417634.pdf). These are the assumed values of the code, not measurements.
+- **Measured (IIIT Delhi)**: average term working day of buildings on one campus, from the [I-BLEND data set](https://doi.org/10.1038/sdata.2019.15), 2013 to 2017. The value 1.0 is the highest hour of the average day, so use these profiles with the maximum demand of the whole building, not with its connected load.
+- **NREL**: weekday schedules of the US reference buildings, with US working hours. The HVAC and exhaust profiles show when the fans run, not how much cooling load there is.
+- **Miscellaneous**: hostel, external lighting and solar generation.
+
 ## Protection coordination
 (protection_coordination)=
 
