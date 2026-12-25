@@ -43,6 +43,14 @@ KW_RANGE = (0.37, 315)
 IE1_SMALL = {(2, 0.37): 63.9, (2, 0.55): 69, (4, 0.37): 66, (4, 0.55): 70}
 
 
+def source_text(edition, poles, table_efficiency=True):
+    """Text of the ``source`` column. Tables 1 to 4 of IS 12615 are the 2, 4,
+    6 and 8 pole motors."""
+    efficiency = '' if table_efficiency else ', efficiency from IEC 60034-30-1 Table 1'
+    return ('IS 12615:%s Table %d%s, power factor worked out from the full-load current at 415 V'
+            % (edition, poles//2, efficiency))
+
+
 def read_table(name):
     """Rows of a transcribed table, ``{(poles, kW): row}``"""
     with open(os.path.join(HERE, name), encoding='utf-8') as fileobj:
@@ -67,12 +75,15 @@ def motor_rows():
                 if p != poles or not KW_RANGE[0] <= kw <= KW_RANGE[1] or not values['flc_a']:
                     continue
                 eff = float(values['eff_' + ie.lower()])
-                if ie == 'IE1':
-                    eff = IE1_SMALL.get((p, kw), eff)
+                small = ie == 'IE1' and (p, kw) in IE1_SMALL
+                if small:
+                    eff = IE1_SMALL[(p, kw)]
+                edition = 2011 if ie == 'IE1' or kw == 125 else 2018
                 rows.append({'item_name': '%gkW, %dP, %s' % (kw, p, ie), 'item_category': category,
                              'p_kw': '%g' % kw, 'efficiency': '%g' % eff,
                              'cos_phi': '%.3f' % power_factor(kw, float(values['flc_a']), eff),
-                             'k': '%g' % (float(values['lrc_' + ie.lower()])/100), 'rx': RX})
+                             'k': '%g' % (float(values['lrc_' + ie.lower()])/100), 'rx': RX,
+                             'source': source_text(edition, p, not small)})
     return rows
 
 

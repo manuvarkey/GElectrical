@@ -5,7 +5,7 @@ without errors, and file references resolve."""
 import pytest
 
 import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
-from gelectrical.core.database import load_database, validate_database_item
+from gelectrical.core.database import METADATA_COLUMNS, load_database, validate_database_item
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import registry
 
@@ -33,7 +33,7 @@ def test_library_items_validate(code, element):
     for category, items in data.items():
         for name, item in items.items():
             values = validate_database_item(element.fields, item, element.database_path)
-            assert set(values) == set(item)
+            assert set(values) == set(item) - set(METADATA_COLUMNS)
             for field_code, value in values.items():
                 field_type = element.fields[field_code]['type']
                 if field_type in ('graph', 'data') and item[field_code]:

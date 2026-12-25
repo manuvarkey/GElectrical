@@ -1,310 +1,310 @@
-item_name;item_category;designation;conductor_material;insulation_material;conductor_cross_section;neutral_xsec;type_of_cable;x_ohm_per_km;c_nf_per_km;armour_material;armour_cross_section
-2x1.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x1.5 Y;Copper;PVC;1.5;1;1ph;0.17;;Steel;
-2x2.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x2.5 Y;Copper;PVC;2.5;1;1ph;0.17;;Steel;
-2x4 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x4 Y;Copper;PVC;4;1;1ph;0.17;;Steel;
-2x6 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x6 Y;Copper;PVC;6;1;1ph;0.17;;Steel;
-2x10 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x10 Y;Copper;PVC;10;1;1ph;0.17;;Steel;
-2x16 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x16 Y;Copper;PVC;16;1;1ph;0.17;;Steel;
-2x25 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x25 Y;Copper;PVC;25;1;1ph;0.17;;Steel;
-4x1.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x1.5 Y;Copper;PVC;1.5;1;3ph;0.17;;Steel;
-4x2.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x2.5 Y;Copper;PVC;2.5;1;3ph;0.17;;Steel;
-4x4 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x4 Y;Copper;PVC;4;1;3ph;0.17;;Steel;
-4x6 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x6 Y;Copper;PVC;6;1;3ph;0.17;;Steel;
-4x10 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x10 Y;Copper;PVC;10;1;3ph;0.17;;Steel;
-4x16 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x16 Y;Copper;PVC;16;1;3ph;0.17;;Steel;
-4x25 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x25 Y;Copper;PVC;25;1;3ph;0.17;;Steel;
-2x4 2XY;Copper XLPE Cables;2x4 2XY;Copper;XLPE/EPR;4;1;1ph;0.08;110;Steel;
-2x6 2XY;Copper XLPE Cables;2x6 2XY;Copper;XLPE/EPR;6;1;1ph;0.08;130;Steel;
-2x10 2XY;Copper XLPE Cables;2x10 2XY;Copper;XLPE/EPR;10;1;1ph;0.08;160;Steel;
-2x16 2XY;Copper XLPE Cables;2x16 2XY;Copper;XLPE/EPR;16;1;1ph;0.08;180;Steel;
-2x25 2XY;Copper XLPE Cables;2x25 2XY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;
-2x35 2XY;Copper XLPE Cables;2x35 2XY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;
-2x50 2XY;Copper XLPE Cables;2x50 2XY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;
-2x70 2XY;Copper XLPE Cables;2x70 2XY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;
-2x95 2XY;Copper XLPE Cables;2x95 2XY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;
-2x120 2XY;Copper XLPE Cables;2x120 2XY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;
-2x150 2XY;Copper XLPE Cables;2x150 2XY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;
-2x185 2XY;Copper XLPE Cables;2x185 2XY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;
-2x240 2XY;Copper XLPE Cables;2x240 2XY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;
-2x300 2XY;Copper XLPE Cables;2x300 2XY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;
-3x4 2XY;Copper XLPE Cables;3x4 2XY;Copper;XLPE/EPR;4;0;3ph;0.08;110;Steel;
-3x6 2XY;Copper XLPE Cables;3x6 2XY;Copper;XLPE/EPR;6;0;3ph;0.08;130;Steel;
-3x10 2XY;Copper XLPE Cables;3x10 2XY;Copper;XLPE/EPR;10;0;3ph;0.08;160;Steel;
-3x16 2XY;Copper XLPE Cables;3x16 2XY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;
-3x25 2XY;Copper XLPE Cables;3x25 2XY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;
-3x35 2XY;Copper XLPE Cables;3x35 2XY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;
-3x50 2XY;Copper XLPE Cables;3x50 2XY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;
-3x70 2XY;Copper XLPE Cables;3x70 2XY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;
-3x95 2XY;Copper XLPE Cables;3x95 2XY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;
-3x120 2XY;Copper XLPE Cables;3x120 2XY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;
-3x150 2XY;Copper XLPE Cables;3x150 2XY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;
-3x185 2XY;Copper XLPE Cables;3x185 2XY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;
-3x240 2XY;Copper XLPE Cables;3x240 2XY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;
-3x300 2XY;Copper XLPE Cables;3x300 2XY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;
-3.5x25 2XY;Copper XLPE Cables;3.5x25 2XY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;
-3.5x35 2XY;Copper XLPE Cables;3.5x35 2XY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;
-3.5x50 2XY;Copper XLPE Cables;3.5x50 2XY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;
-3.5x70 2XY;Copper XLPE Cables;3.5x70 2XY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;
-3.5x95 2XY;Copper XLPE Cables;3.5x95 2XY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;
-3.5x120 2XY;Copper XLPE Cables;3.5x120 2XY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;
-3.5x150 2XY;Copper XLPE Cables;3.5x150 2XY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;
-3.5x185 2XY;Copper XLPE Cables;3.5x185 2XY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;
-3.5x240 2XY;Copper XLPE Cables;3.5x240 2XY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;
-3.5x300 2XY;Copper XLPE Cables;3.5x300 2XY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;
-4x4 2XY;Copper XLPE Cables;4x4 2XY;Copper;XLPE/EPR;4;1;3ph;0.08;110;Steel;
-4x6 2XY;Copper XLPE Cables;4x6 2XY;Copper;XLPE/EPR;6;1;3ph;0.08;130;Steel;
-4x10 2XY;Copper XLPE Cables;4x10 2XY;Copper;XLPE/EPR;10;1;3ph;0.08;160;Steel;
-4x16 2XY;Copper XLPE Cables;4x16 2XY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;
-4x25 2XY;Copper XLPE Cables;4x25 2XY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;
-4x35 2XY;Copper XLPE Cables;4x35 2XY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;
-4x50 2XY;Copper XLPE Cables;4x50 2XY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;
-4x70 2XY;Copper XLPE Cables;4x70 2XY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;
-4x95 2XY;Copper XLPE Cables;4x95 2XY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;
-4x120 2XY;Copper XLPE Cables;4x120 2XY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;
-4x150 2XY;Copper XLPE Cables;4x150 2XY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;
-4x185 2XY;Copper XLPE Cables;4x185 2XY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;
-4x240 2XY;Copper XLPE Cables;4x240 2XY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;
-4x300 2XY;Copper XLPE Cables;4x300 2XY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;
-2x4 A2XY;Aluminium XLPE Cables;2x4 A2XY;Aluminium;XLPE/EPR;4;1;1ph;0.08;110;Steel;
-2x6 A2XY;Aluminium XLPE Cables;2x6 A2XY;Aluminium;XLPE/EPR;6;1;1ph;0.08;130;Steel;
-2x10 A2XY;Aluminium XLPE Cables;2x10 A2XY;Aluminium;XLPE/EPR;10;1;1ph;0.08;160;Steel;
-2x16 A2XY;Aluminium XLPE Cables;2x16 A2XY;Aluminium;XLPE/EPR;16;1;1ph;0.08;180;Steel;
-2x25 A2XY;Aluminium XLPE Cables;2x25 A2XY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;
-2x35 A2XY;Aluminium XLPE Cables;2x35 A2XY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;
-2x50 A2XY;Aluminium XLPE Cables;2x50 A2XY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;
-2x70 A2XY;Aluminium XLPE Cables;2x70 A2XY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;
-2x95 A2XY;Aluminium XLPE Cables;2x95 A2XY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;
-2x120 A2XY;Aluminium XLPE Cables;2x120 A2XY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;
-2x150 A2XY;Aluminium XLPE Cables;2x150 A2XY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;
-2x185 A2XY;Aluminium XLPE Cables;2x185 A2XY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;
-2x240 A2XY;Aluminium XLPE Cables;2x240 A2XY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;
-2x300 A2XY;Aluminium XLPE Cables;2x300 A2XY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;
-3x4 A2XY;Aluminium XLPE Cables;3x4 A2XY;Aluminium;XLPE/EPR;4;0;3ph;0.08;110;Steel;
-3x6 A2XY;Aluminium XLPE Cables;3x6 A2XY;Aluminium;XLPE/EPR;6;0;3ph;0.08;130;Steel;
-3x10 A2XY;Aluminium XLPE Cables;3x10 A2XY;Aluminium;XLPE/EPR;10;0;3ph;0.08;160;Steel;
-3x16 A2XY;Aluminium XLPE Cables;3x16 A2XY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;
-3x25 A2XY;Aluminium XLPE Cables;3x25 A2XY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;
-3x35 A2XY;Aluminium XLPE Cables;3x35 A2XY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;
-3x50 A2XY;Aluminium XLPE Cables;3x50 A2XY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;
-3x70 A2XY;Aluminium XLPE Cables;3x70 A2XY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;
-3x95 A2XY;Aluminium XLPE Cables;3x95 A2XY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;
-3x120 A2XY;Aluminium XLPE Cables;3x120 A2XY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;
-3x150 A2XY;Aluminium XLPE Cables;3x150 A2XY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;
-3x185 A2XY;Aluminium XLPE Cables;3x185 A2XY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;
-3x240 A2XY;Aluminium XLPE Cables;3x240 A2XY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;
-3x300 A2XY;Aluminium XLPE Cables;3x300 A2XY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;
-3.5x25 A2XY;Aluminium XLPE Cables;3.5x25 A2XY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;
-3.5x35 A2XY;Aluminium XLPE Cables;3.5x35 A2XY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;
-3.5x50 A2XY;Aluminium XLPE Cables;3.5x50 A2XY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;
-3.5x70 A2XY;Aluminium XLPE Cables;3.5x70 A2XY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;
-3.5x95 A2XY;Aluminium XLPE Cables;3.5x95 A2XY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;
-3.5x120 A2XY;Aluminium XLPE Cables;3.5x120 A2XY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;
-3.5x150 A2XY;Aluminium XLPE Cables;3.5x150 A2XY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;
-3.5x185 A2XY;Aluminium XLPE Cables;3.5x185 A2XY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;
-3.5x240 A2XY;Aluminium XLPE Cables;3.5x240 A2XY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;
-3.5x300 A2XY;Aluminium XLPE Cables;3.5x300 A2XY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;
-4x4 A2XY;Aluminium XLPE Cables;4x4 A2XY;Aluminium;XLPE/EPR;4;1;3ph;0.08;110;Steel;
-4x6 A2XY;Aluminium XLPE Cables;4x6 A2XY;Aluminium;XLPE/EPR;6;1;3ph;0.08;130;Steel;
-4x10 A2XY;Aluminium XLPE Cables;4x10 A2XY;Aluminium;XLPE/EPR;10;1;3ph;0.08;160;Steel;
-4x16 A2XY;Aluminium XLPE Cables;4x16 A2XY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;
-4x25 A2XY;Aluminium XLPE Cables;4x25 A2XY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;
-4x35 A2XY;Aluminium XLPE Cables;4x35 A2XY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;
-4x50 A2XY;Aluminium XLPE Cables;4x50 A2XY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;
-4x70 A2XY;Aluminium XLPE Cables;4x70 A2XY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;
-4x95 A2XY;Aluminium XLPE Cables;4x95 A2XY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;
-4x120 A2XY;Aluminium XLPE Cables;4x120 A2XY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;
-4x150 A2XY;Aluminium XLPE Cables;4x150 A2XY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;
-4x185 A2XY;Aluminium XLPE Cables;4x185 A2XY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;
-4x240 A2XY;Aluminium XLPE Cables;4x240 A2XY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;
-4x300 A2XY;Aluminium XLPE Cables;4x300 A2XY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;
-2x1.5 2XWY;Copper XLPE Cables - Wire Armoured;2x1.5 2XWY;Copper;XLPE/EPR;1.5;1;1ph;0.1;90;Steel;31
-2x2.5 2XWY;Copper XLPE Cables - Wire Armoured;2x2.5 2XWY;Copper;XLPE/EPR;2.5;1;1ph;0.1;90;Steel;31
-2x4 2XWY;Copper XLPE Cables - Wire Armoured;2x4 2XWY;Copper;XLPE/EPR;4;1;1ph;0.08;110;Steel;35
-2x6 2XWY;Copper XLPE Cables - Wire Armoured;2x6 2XWY;Copper;XLPE/EPR;6;1;1ph;0.08;130;Steel;38
-2x10 2XWY;Copper XLPE Cables - Wire Armoured;2x10 2XWY;Copper;XLPE/EPR;10;1;1ph;0.08;160;Steel;45
-2x16 2XWY;Copper XLPE Cables - Wire Armoured;2x16 2XWY;Copper;XLPE/EPR;16;1;1ph;0.08;180;Steel;44
-2x25 2XWY;Copper XLPE Cables - Wire Armoured;2x25 2XWY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;62
-2x35 2XWY;Copper XLPE Cables - Wire Armoured;2x35 2XWY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;65
-2x50 2XWY;Copper XLPE Cables - Wire Armoured;2x50 2XWY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;73
-2x70 2XWY;Copper XLPE Cables - Wire Armoured;2x70 2XWY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;84
-2x95 2XWY;Copper XLPE Cables - Wire Armoured;2x95 2XWY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;123
-2x120 2XWY;Copper XLPE Cables - Wire Armoured;2x120 2XWY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;133
-2x150 2XWY;Copper XLPE Cables - Wire Armoured;2x150 2XWY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;146
-2x185 2XWY;Copper XLPE Cables - Wire Armoured;2x185 2XWY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;159
-2x240 2XWY;Copper XLPE Cables - Wire Armoured;2x240 2XWY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;231
-2x300 2XWY;Copper XLPE Cables - Wire Armoured;2x300 2XWY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;247
-3x1.5 2XWY;Copper XLPE Cables - Wire Armoured;3x1.5 2XWY;Copper;XLPE/EPR;1.5;0;3ph;0.1;90;Steel;31
-3x2.5 2XWY;Copper XLPE Cables - Wire Armoured;3x2.5 2XWY;Copper;XLPE/EPR;2.5;0;3ph;0.1;90;Steel;35
-3x4 2XWY;Copper XLPE Cables - Wire Armoured;3x4 2XWY;Copper;XLPE/EPR;4;0;3ph;0.08;110;Steel;38
-3x6 2XWY;Copper XLPE Cables - Wire Armoured;3x6 2XWY;Copper;XLPE/EPR;6;0;3ph;0.08;130;Steel;42
-3x10 2XWY;Copper XLPE Cables - Wire Armoured;3x10 2XWY;Copper;XLPE/EPR;10;0;3ph;0.08;160;Steel;45
-3x16 2XWY;Copper XLPE Cables - Wire Armoured;3x16 2XWY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;55
-3x25 2XWY;Copper XLPE Cables - Wire Armoured;3x25 2XWY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;69
-3x35 2XWY;Copper XLPE Cables - Wire Armoured;3x35 2XWY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;77
-3x50 2XWY;Copper XLPE Cables - Wire Armoured;3x50 2XWY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;88
-3x70 2XWY;Copper XLPE Cables - Wire Armoured;3x70 2XWY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;128
-3x95 2XWY;Copper XLPE Cables - Wire Armoured;3x95 2XWY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;142
-3x120 2XWY;Copper XLPE Cables - Wire Armoured;3x120 2XWY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;156
-3x150 2XWY;Copper XLPE Cables - Wire Armoured;3x150 2XWY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;174
-3x185 2XWY;Copper XLPE Cables - Wire Armoured;3x185 2XWY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;243
-3x240 2XWY;Copper XLPE Cables - Wire Armoured;3x240 2XWY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;272
-3x300 2XWY;Copper XLPE Cables - Wire Armoured;3x300 2XWY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;301
-3.5x25 2XWY;Copper XLPE Cables - Wire Armoured;3.5x25 2XWY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;73
-3.5x35 2XWY;Copper XLPE Cables - Wire Armoured;3.5x35 2XWY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;85
-3.5x50 2XWY;Copper XLPE Cables - Wire Armoured;3.5x50 2XWY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;92
-3.5x70 2XWY;Copper XLPE Cables - Wire Armoured;3.5x70 2XWY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;137
-3.5x95 2XWY;Copper XLPE Cables - Wire Armoured;3.5x95 2XWY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;152
-3.5x120 2XWY;Copper XLPE Cables - Wire Armoured;3.5x120 2XWY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;170
-3.5x150 2XWY;Copper XLPE Cables - Wire Armoured;3.5x150 2XWY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;189
-3.5x185 2XWY;Copper XLPE Cables - Wire Armoured;3.5x185 2XWY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;268
-3.5x240 2XWY;Copper XLPE Cables - Wire Armoured;3.5x240 2XWY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;290
-3.5x300 2XWY;Copper XLPE Cables - Wire Armoured;3.5x300 2XWY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;319
-4x1.5 2XWY;Copper XLPE Cables - Wire Armoured;4x1.5 2XWY;Copper;XLPE/EPR;1.5;1;3ph;0.1;90;Steel;35
-4x2.5 2XWY;Copper XLPE Cables - Wire Armoured;4x2.5 2XWY;Copper;XLPE/EPR;2.5;1;3ph;0.1;90;Steel;38
-4x4 2XWY;Copper XLPE Cables - Wire Armoured;4x4 2XWY;Copper;XLPE/EPR;4;1;3ph;0.08;110;Steel;42
-4x6 2XWY;Copper XLPE Cables - Wire Armoured;4x6 2XWY;Copper;XLPE/EPR;6;1;3ph;0.08;130;Steel;45
-4x10 2XWY;Copper XLPE Cables - Wire Armoured;4x10 2XWY;Copper;XLPE/EPR;10;1;3ph;0.08;160;Steel;51
-4x16 2XWY;Copper XLPE Cables - Wire Armoured;4x16 2XWY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;58
-4x25 2XWY;Copper XLPE Cables - Wire Armoured;4x25 2XWY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;77
-4x35 2XWY;Copper XLPE Cables - Wire Armoured;4x35 2XWY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;85
-4x50 2XWY;Copper XLPE Cables - Wire Armoured;4x50 2XWY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;96
-4x70 2XWY;Copper XLPE Cables - Wire Armoured;4x70 2XWY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;115
-4x95 2XWY;Copper XLPE Cables - Wire Armoured;4x95 2XWY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;161
-4x120 2XWY;Copper XLPE Cables - Wire Armoured;4x120 2XWY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;179
-4x150 2XWY;Copper XLPE Cables - Wire Armoured;4x150 2XWY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;249
-4x185 2XWY;Copper XLPE Cables - Wire Armoured;4x185 2XWY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;278
-4x240 2XWY;Copper XLPE Cables - Wire Armoured;4x240 2XWY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;313
-4x300 2XWY;Copper XLPE Cables - Wire Armoured;4x300 2XWY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;449
-2x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x25 2XFY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;36
-2x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x35 2XFY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;41
-2x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x50 2XFY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;46
-2x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x70 2XFY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;53
-2x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x95 2XFY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;58
-2x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x120 2XFY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;66
-2x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x150 2XFY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;71
-2x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x185 2XFY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;77
-2x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x240 2XFY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;89
-2x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x300 2XFY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;96
-3x16 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x16 2XFY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;37
-3x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x25 2XFY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;41
-3x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x35 2XFY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;46
-3x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x50 2XFY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;54
-3x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x70 2XFY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;63
-3x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x95 2XFY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;68
-3x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x120 2XFY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;76
-3x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x150 2XFY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;85
-3x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x185 2XFY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;94
-3x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x240 2XFY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;106
-3x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x300 2XFY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;118
-3.5x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x25 2XFY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;46
-3.5x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x35 2XFY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;51
-3.5x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x50 2XFY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;59
-3.5x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x70 2XFY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;68
-3.5x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x95 2XFY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;76
-3.5x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x120 2XFY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;85
-3.5x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x150 2XFY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;92
-3.5x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x185 2XFY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;104
-3.5x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x240 2XFY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;113
-3.5x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x300 2XFY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;125
-4x16 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x16 2XFY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;41
-4x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x25 2XFY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;46
-4x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x35 2XFY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;54
-4x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x50 2XFY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;60
-4x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x70 2XFY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;71
-4x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x95 2XFY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;78
-4x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x120 2XFY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;87
-4x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x150 2XFY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;97
-4x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x185 2XFY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;108
-4x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x240 2XFY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;123
-4x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x300 2XFY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;139
-2x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x6 A2XWY;Aluminium;XLPE/EPR;6;1;1ph;0.08;130;Steel;38
-2x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x10 A2XWY;Aluminium;XLPE/EPR;10;1;1ph;0.08;160;Steel;45
-2x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x16 A2XWY;Aluminium;XLPE/EPR;16;1;1ph;0.08;180;Steel;44
-2x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x25 A2XWY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;62
-2x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x35 A2XWY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;65
-2x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x50 A2XWY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;73
-2x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x70 A2XWY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;84
-2x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x95 A2XWY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;123
-2x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x120 A2XWY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;133
-2x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x150 A2XWY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;146
-2x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x185 A2XWY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;159
-2x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x240 A2XWY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;231
-2x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x300 A2XWY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;247
-3x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x6 A2XWY;Aluminium;XLPE/EPR;6;0;3ph;0.08;130;Steel;42
-3x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x10 A2XWY;Aluminium;XLPE/EPR;10;0;3ph;0.08;160;Steel;45
-3x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x16 A2XWY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;55
-3x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x25 A2XWY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;69
-3x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x35 A2XWY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;77
-3x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x50 A2XWY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;88
-3x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x70 A2XWY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;128
-3x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x95 A2XWY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;142
-3x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x120 A2XWY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;156
-3x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x150 A2XWY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;174
-3x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x185 A2XWY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;243
-3x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x240 A2XWY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;272
-3x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x300 A2XWY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;301
-3.5x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x25 A2XWY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;73
-3.5x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x35 A2XWY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;85
-3.5x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x50 A2XWY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;92
-3.5x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x70 A2XWY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;137
-3.5x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x95 A2XWY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;152
-3.5x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x120 A2XWY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;170
-3.5x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x150 A2XWY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;189
-3.5x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x185 A2XWY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;268
-3.5x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x240 A2XWY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;290
-3.5x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x300 A2XWY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;319
-4x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x6 A2XWY;Aluminium;XLPE/EPR;6;1;3ph;0.08;130;Steel;45
-4x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x10 A2XWY;Aluminium;XLPE/EPR;10;1;3ph;0.08;160;Steel;51
-4x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x16 A2XWY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;58
-4x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x25 A2XWY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;77
-4x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x35 A2XWY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;85
-4x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x50 A2XWY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;96
-4x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x70 A2XWY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;115
-4x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x95 A2XWY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;161
-4x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x120 A2XWY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;179
-4x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x150 A2XWY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;249
-4x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x185 A2XWY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;278
-4x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x240 A2XWY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;313
-4x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x300 A2XWY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;449
-2x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x25 A2XFY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;36
-2x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x35 A2XFY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;41
-2x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x50 A2XFY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;46
-2x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x70 A2XFY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;53
-2x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x95 A2XFY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;58
-2x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x120 A2XFY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;66
-2x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x150 A2XFY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;71
-2x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x185 A2XFY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;77
-2x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x240 A2XFY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;89
-2x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x300 A2XFY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;96
-3x16 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x16 A2XFY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;37
-3x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x25 A2XFY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;41
-3x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x35 A2XFY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;46
-3x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x50 A2XFY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;54
-3x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x70 A2XFY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;63
-3x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x95 A2XFY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;68
-3x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x120 A2XFY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;76
-3x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x150 A2XFY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;85
-3x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x185 A2XFY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;94
-3x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x240 A2XFY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;106
-3x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x300 A2XFY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;118
-3.5x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x25 A2XFY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;46
-3.5x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x35 A2XFY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;51
-3.5x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x50 A2XFY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;59
-3.5x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x70 A2XFY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;68
-3.5x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x95 A2XFY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;76
-3.5x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x120 A2XFY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;85
-3.5x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x150 A2XFY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;92
-3.5x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x185 A2XFY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;104
-3.5x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x240 A2XFY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;113
-3.5x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x300 A2XFY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;125
-4x16 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x16 A2XFY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;41
-4x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x25 A2XFY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;46
-4x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x35 A2XFY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;54
-4x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x50 A2XFY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;60
-4x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x70 A2XFY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;71
-4x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x95 A2XFY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;78
-4x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x120 A2XFY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;87
-4x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x150 A2XFY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;97
-4x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x185 A2XFY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;108
-4x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x240 A2XFY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;123
-4x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x300 A2XFY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;139
+item_name;item_category;designation;conductor_material;insulation_material;conductor_cross_section;neutral_xsec;type_of_cable;x_ohm_per_km;c_nf_per_km;armour_material;armour_cross_section;source
+2x1.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x1.5 Y;Copper;PVC;1.5;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x2.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x2.5 Y;Copper;PVC;2.5;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x4 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x4 Y;Copper;PVC;4;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x6 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x6 Y;Copper;PVC;6;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x10 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x10 Y;Copper;PVC;10;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x16 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x16 Y;Copper;PVC;16;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x25 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;2x25 Y;Copper;PVC;25;1;1ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x1.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x1.5 Y;Copper;PVC;1.5;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x2.5 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x2.5 Y;Copper;PVC;2.5;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x4 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x4 Y;Copper;PVC;4;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x6 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x6 Y;Copper;PVC;6;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x10 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x10 Y;Copper;PVC;10;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x16 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x16 Y;Copper;PVC;16;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+4x25 Y;PVC Insulated Copper Condutor, Single Core Cable in Conduit;4x25 Y;Copper;PVC;25;1;3ph;0.17;;Steel;;Sizes only, reactance is a typical value, origin not recorded, ampacity per IS 732:2019 is worked out by the element
+2x4 2XY;Copper XLPE Cables;2x4 2XY;Copper;XLPE/EPR;4;1;1ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x6 2XY;Copper XLPE Cables;2x6 2XY;Copper;XLPE/EPR;6;1;1ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x10 2XY;Copper XLPE Cables;2x10 2XY;Copper;XLPE/EPR;10;1;1ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x16 2XY;Copper XLPE Cables;2x16 2XY;Copper;XLPE/EPR;16;1;1ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x25 2XY;Copper XLPE Cables;2x25 2XY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x35 2XY;Copper XLPE Cables;2x35 2XY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x50 2XY;Copper XLPE Cables;2x50 2XY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x70 2XY;Copper XLPE Cables;2x70 2XY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x95 2XY;Copper XLPE Cables;2x95 2XY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x120 2XY;Copper XLPE Cables;2x120 2XY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x150 2XY;Copper XLPE Cables;2x150 2XY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x185 2XY;Copper XLPE Cables;2x185 2XY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x240 2XY;Copper XLPE Cables;2x240 2XY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x300 2XY;Copper XLPE Cables;2x300 2XY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x4 2XY;Copper XLPE Cables;3x4 2XY;Copper;XLPE/EPR;4;0;3ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x6 2XY;Copper XLPE Cables;3x6 2XY;Copper;XLPE/EPR;6;0;3ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x10 2XY;Copper XLPE Cables;3x10 2XY;Copper;XLPE/EPR;10;0;3ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x16 2XY;Copper XLPE Cables;3x16 2XY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x25 2XY;Copper XLPE Cables;3x25 2XY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x35 2XY;Copper XLPE Cables;3x35 2XY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x50 2XY;Copper XLPE Cables;3x50 2XY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x70 2XY;Copper XLPE Cables;3x70 2XY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x95 2XY;Copper XLPE Cables;3x95 2XY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x120 2XY;Copper XLPE Cables;3x120 2XY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x150 2XY;Copper XLPE Cables;3x150 2XY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x185 2XY;Copper XLPE Cables;3x185 2XY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x240 2XY;Copper XLPE Cables;3x240 2XY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x300 2XY;Copper XLPE Cables;3x300 2XY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x25 2XY;Copper XLPE Cables;3.5x25 2XY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x35 2XY;Copper XLPE Cables;3.5x35 2XY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x50 2XY;Copper XLPE Cables;3.5x50 2XY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x70 2XY;Copper XLPE Cables;3.5x70 2XY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x95 2XY;Copper XLPE Cables;3.5x95 2XY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x120 2XY;Copper XLPE Cables;3.5x120 2XY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x150 2XY;Copper XLPE Cables;3.5x150 2XY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x185 2XY;Copper XLPE Cables;3.5x185 2XY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x240 2XY;Copper XLPE Cables;3.5x240 2XY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x300 2XY;Copper XLPE Cables;3.5x300 2XY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x4 2XY;Copper XLPE Cables;4x4 2XY;Copper;XLPE/EPR;4;1;3ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x6 2XY;Copper XLPE Cables;4x6 2XY;Copper;XLPE/EPR;6;1;3ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x10 2XY;Copper XLPE Cables;4x10 2XY;Copper;XLPE/EPR;10;1;3ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x16 2XY;Copper XLPE Cables;4x16 2XY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x25 2XY;Copper XLPE Cables;4x25 2XY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x35 2XY;Copper XLPE Cables;4x35 2XY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x50 2XY;Copper XLPE Cables;4x50 2XY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x70 2XY;Copper XLPE Cables;4x70 2XY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x95 2XY;Copper XLPE Cables;4x95 2XY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x120 2XY;Copper XLPE Cables;4x120 2XY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x150 2XY;Copper XLPE Cables;4x150 2XY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x185 2XY;Copper XLPE Cables;4x185 2XY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x240 2XY;Copper XLPE Cables;4x240 2XY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x300 2XY;Copper XLPE Cables;4x300 2XY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x4 A2XY;Aluminium XLPE Cables;2x4 A2XY;Aluminium;XLPE/EPR;4;1;1ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x6 A2XY;Aluminium XLPE Cables;2x6 A2XY;Aluminium;XLPE/EPR;6;1;1ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x10 A2XY;Aluminium XLPE Cables;2x10 A2XY;Aluminium;XLPE/EPR;10;1;1ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x16 A2XY;Aluminium XLPE Cables;2x16 A2XY;Aluminium;XLPE/EPR;16;1;1ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x25 A2XY;Aluminium XLPE Cables;2x25 A2XY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x35 A2XY;Aluminium XLPE Cables;2x35 A2XY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x50 A2XY;Aluminium XLPE Cables;2x50 A2XY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x70 A2XY;Aluminium XLPE Cables;2x70 A2XY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x95 A2XY;Aluminium XLPE Cables;2x95 A2XY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x120 A2XY;Aluminium XLPE Cables;2x120 A2XY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x150 A2XY;Aluminium XLPE Cables;2x150 A2XY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x185 A2XY;Aluminium XLPE Cables;2x185 A2XY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x240 A2XY;Aluminium XLPE Cables;2x240 A2XY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x300 A2XY;Aluminium XLPE Cables;2x300 A2XY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x4 A2XY;Aluminium XLPE Cables;3x4 A2XY;Aluminium;XLPE/EPR;4;0;3ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x6 A2XY;Aluminium XLPE Cables;3x6 A2XY;Aluminium;XLPE/EPR;6;0;3ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x10 A2XY;Aluminium XLPE Cables;3x10 A2XY;Aluminium;XLPE/EPR;10;0;3ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x16 A2XY;Aluminium XLPE Cables;3x16 A2XY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x25 A2XY;Aluminium XLPE Cables;3x25 A2XY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x35 A2XY;Aluminium XLPE Cables;3x35 A2XY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x50 A2XY;Aluminium XLPE Cables;3x50 A2XY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x70 A2XY;Aluminium XLPE Cables;3x70 A2XY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x95 A2XY;Aluminium XLPE Cables;3x95 A2XY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x120 A2XY;Aluminium XLPE Cables;3x120 A2XY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x150 A2XY;Aluminium XLPE Cables;3x150 A2XY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x185 A2XY;Aluminium XLPE Cables;3x185 A2XY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x240 A2XY;Aluminium XLPE Cables;3x240 A2XY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3x300 A2XY;Aluminium XLPE Cables;3x300 A2XY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x25 A2XY;Aluminium XLPE Cables;3.5x25 A2XY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x35 A2XY;Aluminium XLPE Cables;3.5x35 A2XY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x50 A2XY;Aluminium XLPE Cables;3.5x50 A2XY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x70 A2XY;Aluminium XLPE Cables;3.5x70 A2XY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x95 A2XY;Aluminium XLPE Cables;3.5x95 A2XY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x120 A2XY;Aluminium XLPE Cables;3.5x120 A2XY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x150 A2XY;Aluminium XLPE Cables;3.5x150 A2XY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x185 A2XY;Aluminium XLPE Cables;3.5x185 A2XY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x240 A2XY;Aluminium XLPE Cables;3.5x240 A2XY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+3.5x300 A2XY;Aluminium XLPE Cables;3.5x300 A2XY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x4 A2XY;Aluminium XLPE Cables;4x4 A2XY;Aluminium;XLPE/EPR;4;1;3ph;0.08;110;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x6 A2XY;Aluminium XLPE Cables;4x6 A2XY;Aluminium;XLPE/EPR;6;1;3ph;0.08;130;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x10 A2XY;Aluminium XLPE Cables;4x10 A2XY;Aluminium;XLPE/EPR;10;1;3ph;0.08;160;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x16 A2XY;Aluminium XLPE Cables;4x16 A2XY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x25 A2XY;Aluminium XLPE Cables;4x25 A2XY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x35 A2XY;Aluminium XLPE Cables;4x35 A2XY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x50 A2XY;Aluminium XLPE Cables;4x50 A2XY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x70 A2XY;Aluminium XLPE Cables;4x70 A2XY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x95 A2XY;Aluminium XLPE Cables;4x95 A2XY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x120 A2XY;Aluminium XLPE Cables;4x120 A2XY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x150 A2XY;Aluminium XLPE Cables;4x150 A2XY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x185 A2XY;Aluminium XLPE Cables;4x185 A2XY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x240 A2XY;Aluminium XLPE Cables;4x240 A2XY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+4x300 A2XY;Aluminium XLPE Cables;4x300 A2XY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;;Havells cable catalogue 2016 (capacitance), reactance is a typical value, origin not recorded
+2x1.5 2XWY;Copper XLPE Cables - Wire Armoured;2x1.5 2XWY;Copper;XLPE/EPR;1.5;1;1ph;0.1;90;Steel;31;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x2.5 2XWY;Copper XLPE Cables - Wire Armoured;2x2.5 2XWY;Copper;XLPE/EPR;2.5;1;1ph;0.1;90;Steel;31;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x4 2XWY;Copper XLPE Cables - Wire Armoured;2x4 2XWY;Copper;XLPE/EPR;4;1;1ph;0.08;110;Steel;35;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x6 2XWY;Copper XLPE Cables - Wire Armoured;2x6 2XWY;Copper;XLPE/EPR;6;1;1ph;0.08;130;Steel;38;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x10 2XWY;Copper XLPE Cables - Wire Armoured;2x10 2XWY;Copper;XLPE/EPR;10;1;1ph;0.08;160;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x16 2XWY;Copper XLPE Cables - Wire Armoured;2x16 2XWY;Copper;XLPE/EPR;16;1;1ph;0.08;180;Steel;44;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x25 2XWY;Copper XLPE Cables - Wire Armoured;2x25 2XWY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;62;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x35 2XWY;Copper XLPE Cables - Wire Armoured;2x35 2XWY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;65;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x50 2XWY;Copper XLPE Cables - Wire Armoured;2x50 2XWY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;73;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x70 2XWY;Copper XLPE Cables - Wire Armoured;2x70 2XWY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;84;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x95 2XWY;Copper XLPE Cables - Wire Armoured;2x95 2XWY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;123;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x120 2XWY;Copper XLPE Cables - Wire Armoured;2x120 2XWY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;133;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x150 2XWY;Copper XLPE Cables - Wire Armoured;2x150 2XWY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;146;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x185 2XWY;Copper XLPE Cables - Wire Armoured;2x185 2XWY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;159;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x240 2XWY;Copper XLPE Cables - Wire Armoured;2x240 2XWY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;231;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x300 2XWY;Copper XLPE Cables - Wire Armoured;2x300 2XWY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;247;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x1.5 2XWY;Copper XLPE Cables - Wire Armoured;3x1.5 2XWY;Copper;XLPE/EPR;1.5;0;3ph;0.1;90;Steel;31;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x2.5 2XWY;Copper XLPE Cables - Wire Armoured;3x2.5 2XWY;Copper;XLPE/EPR;2.5;0;3ph;0.1;90;Steel;35;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x4 2XWY;Copper XLPE Cables - Wire Armoured;3x4 2XWY;Copper;XLPE/EPR;4;0;3ph;0.08;110;Steel;38;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x6 2XWY;Copper XLPE Cables - Wire Armoured;3x6 2XWY;Copper;XLPE/EPR;6;0;3ph;0.08;130;Steel;42;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x10 2XWY;Copper XLPE Cables - Wire Armoured;3x10 2XWY;Copper;XLPE/EPR;10;0;3ph;0.08;160;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x16 2XWY;Copper XLPE Cables - Wire Armoured;3x16 2XWY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;55;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x25 2XWY;Copper XLPE Cables - Wire Armoured;3x25 2XWY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;69;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x35 2XWY;Copper XLPE Cables - Wire Armoured;3x35 2XWY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x50 2XWY;Copper XLPE Cables - Wire Armoured;3x50 2XWY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;88;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x70 2XWY;Copper XLPE Cables - Wire Armoured;3x70 2XWY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;128;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x95 2XWY;Copper XLPE Cables - Wire Armoured;3x95 2XWY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;142;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x120 2XWY;Copper XLPE Cables - Wire Armoured;3x120 2XWY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;156;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x150 2XWY;Copper XLPE Cables - Wire Armoured;3x150 2XWY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;174;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x185 2XWY;Copper XLPE Cables - Wire Armoured;3x185 2XWY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;243;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x240 2XWY;Copper XLPE Cables - Wire Armoured;3x240 2XWY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;272;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x300 2XWY;Copper XLPE Cables - Wire Armoured;3x300 2XWY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;301;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x25 2XWY;Copper XLPE Cables - Wire Armoured;3.5x25 2XWY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;73;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x35 2XWY;Copper XLPE Cables - Wire Armoured;3.5x35 2XWY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x50 2XWY;Copper XLPE Cables - Wire Armoured;3.5x50 2XWY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;92;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x70 2XWY;Copper XLPE Cables - Wire Armoured;3.5x70 2XWY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;137;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x95 2XWY;Copper XLPE Cables - Wire Armoured;3.5x95 2XWY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;152;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x120 2XWY;Copper XLPE Cables - Wire Armoured;3.5x120 2XWY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;170;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x150 2XWY;Copper XLPE Cables - Wire Armoured;3.5x150 2XWY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;189;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x185 2XWY;Copper XLPE Cables - Wire Armoured;3.5x185 2XWY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;268;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x240 2XWY;Copper XLPE Cables - Wire Armoured;3.5x240 2XWY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;290;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x300 2XWY;Copper XLPE Cables - Wire Armoured;3.5x300 2XWY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;319;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x1.5 2XWY;Copper XLPE Cables - Wire Armoured;4x1.5 2XWY;Copper;XLPE/EPR;1.5;1;3ph;0.1;90;Steel;35;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x2.5 2XWY;Copper XLPE Cables - Wire Armoured;4x2.5 2XWY;Copper;XLPE/EPR;2.5;1;3ph;0.1;90;Steel;38;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x4 2XWY;Copper XLPE Cables - Wire Armoured;4x4 2XWY;Copper;XLPE/EPR;4;1;3ph;0.08;110;Steel;42;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x6 2XWY;Copper XLPE Cables - Wire Armoured;4x6 2XWY;Copper;XLPE/EPR;6;1;3ph;0.08;130;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x10 2XWY;Copper XLPE Cables - Wire Armoured;4x10 2XWY;Copper;XLPE/EPR;10;1;3ph;0.08;160;Steel;51;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x16 2XWY;Copper XLPE Cables - Wire Armoured;4x16 2XWY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;58;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x25 2XWY;Copper XLPE Cables - Wire Armoured;4x25 2XWY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x35 2XWY;Copper XLPE Cables - Wire Armoured;4x35 2XWY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x50 2XWY;Copper XLPE Cables - Wire Armoured;4x50 2XWY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;96;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x70 2XWY;Copper XLPE Cables - Wire Armoured;4x70 2XWY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;115;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x95 2XWY;Copper XLPE Cables - Wire Armoured;4x95 2XWY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;161;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x120 2XWY;Copper XLPE Cables - Wire Armoured;4x120 2XWY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;179;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x150 2XWY;Copper XLPE Cables - Wire Armoured;4x150 2XWY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;249;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x185 2XWY;Copper XLPE Cables - Wire Armoured;4x185 2XWY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;278;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x240 2XWY;Copper XLPE Cables - Wire Armoured;4x240 2XWY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;313;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x300 2XWY;Copper XLPE Cables - Wire Armoured;4x300 2XWY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;449;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x25 2XFY;Copper;XLPE/EPR;25;1;1ph;0.08;200;Steel;36;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x35 2XFY;Copper;XLPE/EPR;35;1;1ph;0.08;230;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x50 2XFY;Copper;XLPE/EPR;50;1;1ph;0.08;240;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x70 2XFY;Copper;XLPE/EPR;70;1;1ph;0.08;260;Steel;53;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x95 2XFY;Copper;XLPE/EPR;95;1;1ph;0.08;290;Steel;58;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x120 2XFY;Copper;XLPE/EPR;120;1;1ph;0.08;290;Steel;66;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x150 2XFY;Copper;XLPE/EPR;150;1;1ph;0.08;290;Steel;71;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x185 2XFY;Copper;XLPE/EPR;185;1;1ph;0.08;290;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x240 2XFY;Copper;XLPE/EPR;240;1;1ph;0.08;310;Steel;89;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;2x300 2XFY;Copper;XLPE/EPR;300;1;1ph;0.08;330;Steel;96;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x16 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x16 2XFY;Copper;XLPE/EPR;16;0;3ph;0.08;180;Steel;37;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x25 2XFY;Copper;XLPE/EPR;25;0;3ph;0.08;200;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x35 2XFY;Copper;XLPE/EPR;35;0;3ph;0.08;230;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x50 2XFY;Copper;XLPE/EPR;50;0;3ph;0.08;240;Steel;54;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x70 2XFY;Copper;XLPE/EPR;70;0;3ph;0.08;260;Steel;63;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x95 2XFY;Copper;XLPE/EPR;95;0;3ph;0.08;290;Steel;68;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x120 2XFY;Copper;XLPE/EPR;120;0;3ph;0.08;290;Steel;76;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x150 2XFY;Copper;XLPE/EPR;150;0;3ph;0.08;290;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x185 2XFY;Copper;XLPE/EPR;185;0;3ph;0.08;290;Steel;94;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x240 2XFY;Copper;XLPE/EPR;240;0;3ph;0.08;310;Steel;106;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;3x300 2XFY;Copper;XLPE/EPR;300;0;3ph;0.08;330;Steel;118;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x25 2XFY;Copper;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x35 2XFY;Copper;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;51;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x50 2XFY;Copper;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;59;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x70 2XFY;Copper;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;68;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x95 2XFY;Copper;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;76;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x120 2XFY;Copper;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x150 2XFY;Copper;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;92;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x185 2XFY;Copper;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;104;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x240 2XFY;Copper;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;113;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;3.5x300 2XFY;Copper;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;125;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x16 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x16 2XFY;Copper;XLPE/EPR;16;1;3ph;0.08;180;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x25 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x25 2XFY;Copper;XLPE/EPR;25;1;3ph;0.08;200;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x35 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x35 2XFY;Copper;XLPE/EPR;35;1;3ph;0.08;230;Steel;54;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x50 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x50 2XFY;Copper;XLPE/EPR;50;1;3ph;0.08;240;Steel;60;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x70 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x70 2XFY;Copper;XLPE/EPR;70;1;3ph;0.08;260;Steel;71;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x95 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x95 2XFY;Copper;XLPE/EPR;95;1;3ph;0.08;290;Steel;78;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x120 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x120 2XFY;Copper;XLPE/EPR;120;1;3ph;0.08;290;Steel;87;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x150 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x150 2XFY;Copper;XLPE/EPR;150;1;3ph;0.08;290;Steel;97;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x185 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x185 2XFY;Copper;XLPE/EPR;185;1;3ph;0.08;290;Steel;108;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x240 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x240 2XFY;Copper;XLPE/EPR;240;1;3ph;0.08;310;Steel;123;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x300 2XFY;Copper XLPE Cables - Flat Strip Armoured;4x300 2XFY;Copper;XLPE/EPR;300;1;3ph;0.08;330;Steel;139;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x6 A2XWY;Aluminium;XLPE/EPR;6;1;1ph;0.08;130;Steel;38;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x10 A2XWY;Aluminium;XLPE/EPR;10;1;1ph;0.08;160;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x16 A2XWY;Aluminium;XLPE/EPR;16;1;1ph;0.08;180;Steel;44;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x25 A2XWY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;62;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x35 A2XWY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;65;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x50 A2XWY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;73;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x70 A2XWY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;84;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x95 A2XWY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;123;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x120 A2XWY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;133;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x150 A2XWY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;146;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x185 A2XWY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;159;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x240 A2XWY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;231;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;2x300 A2XWY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;247;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x6 A2XWY;Aluminium;XLPE/EPR;6;0;3ph;0.08;130;Steel;42;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x10 A2XWY;Aluminium;XLPE/EPR;10;0;3ph;0.08;160;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x16 A2XWY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;55;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x25 A2XWY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;69;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x35 A2XWY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x50 A2XWY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;88;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x70 A2XWY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;128;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x95 A2XWY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;142;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x120 A2XWY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;156;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x150 A2XWY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;174;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x185 A2XWY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;243;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x240 A2XWY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;272;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;3x300 A2XWY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;301;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x25 A2XWY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;73;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x35 A2XWY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x50 A2XWY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;92;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x70 A2XWY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;137;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x95 A2XWY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;152;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x120 A2XWY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;170;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x150 A2XWY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;189;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x185 A2XWY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;268;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x240 A2XWY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;290;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;3.5x300 A2XWY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;319;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x6 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x6 A2XWY;Aluminium;XLPE/EPR;6;1;3ph;0.08;130;Steel;45;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x10 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x10 A2XWY;Aluminium;XLPE/EPR;10;1;3ph;0.08;160;Steel;51;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x16 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x16 A2XWY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;58;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x25 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x25 A2XWY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x35 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x35 A2XWY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x50 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x50 A2XWY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;96;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x70 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x70 A2XWY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;115;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x95 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x95 A2XWY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;161;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x120 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x120 A2XWY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;179;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x150 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x150 A2XWY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;249;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x185 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x185 A2XWY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;278;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x240 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x240 A2XWY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;313;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x300 A2XWY;Aluminium XLPE Cables - Wire Armoured;4x300 A2XWY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;449;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x25 A2XFY;Aluminium;XLPE/EPR;25;1;1ph;0.08;200;Steel;36;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x35 A2XFY;Aluminium;XLPE/EPR;35;1;1ph;0.08;230;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x50 A2XFY;Aluminium;XLPE/EPR;50;1;1ph;0.08;240;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x70 A2XFY;Aluminium;XLPE/EPR;70;1;1ph;0.08;260;Steel;53;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x95 A2XFY;Aluminium;XLPE/EPR;95;1;1ph;0.08;290;Steel;58;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x120 A2XFY;Aluminium;XLPE/EPR;120;1;1ph;0.08;290;Steel;66;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x150 A2XFY;Aluminium;XLPE/EPR;150;1;1ph;0.08;290;Steel;71;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x185 A2XFY;Aluminium;XLPE/EPR;185;1;1ph;0.08;290;Steel;77;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x240 A2XFY;Aluminium;XLPE/EPR;240;1;1ph;0.08;310;Steel;89;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+2x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;2x300 A2XFY;Aluminium;XLPE/EPR;300;1;1ph;0.08;330;Steel;96;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x16 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x16 A2XFY;Aluminium;XLPE/EPR;16;0;3ph;0.08;180;Steel;37;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x25 A2XFY;Aluminium;XLPE/EPR;25;0;3ph;0.08;200;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x35 A2XFY;Aluminium;XLPE/EPR;35;0;3ph;0.08;230;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x50 A2XFY;Aluminium;XLPE/EPR;50;0;3ph;0.08;240;Steel;54;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x70 A2XFY;Aluminium;XLPE/EPR;70;0;3ph;0.08;260;Steel;63;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x95 A2XFY;Aluminium;XLPE/EPR;95;0;3ph;0.08;290;Steel;68;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x120 A2XFY;Aluminium;XLPE/EPR;120;0;3ph;0.08;290;Steel;76;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x150 A2XFY;Aluminium;XLPE/EPR;150;0;3ph;0.08;290;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x185 A2XFY;Aluminium;XLPE/EPR;185;0;3ph;0.08;290;Steel;94;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x240 A2XFY;Aluminium;XLPE/EPR;240;0;3ph;0.08;310;Steel;106;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3x300 A2XFY;Aluminium;XLPE/EPR;300;0;3ph;0.08;330;Steel;118;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x25 A2XFY;Aluminium;XLPE/EPR;25;0.64;3ph;0.08;200;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x35 A2XFY;Aluminium;XLPE/EPR;35;0.457;3ph;0.08;230;Steel;51;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x50 A2XFY;Aluminium;XLPE/EPR;50;0.5;3ph;0.08;240;Steel;59;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x70 A2XFY;Aluminium;XLPE/EPR;70;0.5;3ph;0.08;260;Steel;68;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x95 A2XFY;Aluminium;XLPE/EPR;95;0.526;3ph;0.08;290;Steel;76;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x120 A2XFY;Aluminium;XLPE/EPR;120;0.583;3ph;0.08;290;Steel;85;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x150 A2XFY;Aluminium;XLPE/EPR;150;0.467;3ph;0.08;290;Steel;92;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x185 A2XFY;Aluminium;XLPE/EPR;185;0.514;3ph;0.08;290;Steel;104;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x240 A2XFY;Aluminium;XLPE/EPR;240;0.5;3ph;0.08;310;Steel;113;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+3.5x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;3.5x300 A2XFY;Aluminium;XLPE/EPR;300;0.5;3ph;0.08;330;Steel;125;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x16 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x16 A2XFY;Aluminium;XLPE/EPR;16;1;3ph;0.08;180;Steel;41;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x25 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x25 A2XFY;Aluminium;XLPE/EPR;25;1;3ph;0.08;200;Steel;46;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x35 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x35 A2XFY;Aluminium;XLPE/EPR;35;1;3ph;0.08;230;Steel;54;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x50 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x50 A2XFY;Aluminium;XLPE/EPR;50;1;3ph;0.08;240;Steel;60;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x70 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x70 A2XFY;Aluminium;XLPE/EPR;70;1;3ph;0.08;260;Steel;71;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x95 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x95 A2XFY;Aluminium;XLPE/EPR;95;1;3ph;0.08;290;Steel;78;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x120 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x120 A2XFY;Aluminium;XLPE/EPR;120;1;3ph;0.08;290;Steel;87;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x150 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x150 A2XFY;Aluminium;XLPE/EPR;150;1;3ph;0.08;290;Steel;97;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x185 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x185 A2XFY;Aluminium;XLPE/EPR;185;1;3ph;0.08;290;Steel;108;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x240 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x240 A2XFY;Aluminium;XLPE/EPR;240;1;3ph;0.08;310;Steel;123;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded
+4x300 A2XFY;Aluminium XLPE Cables - Flat Strip Armoured;4x300 A2XFY;Aluminium;XLPE/EPR;300;1;3ph;0.08;330;Steel;139;Havells cable catalogue 2016, Tables 19 to 24 (armour geometry, capacitance, 3.5-core neutral sizes), reactance is a typical value, origin not recorded

@@ -92,6 +92,11 @@ def load_database(data_path):
     return data
 
 
+# Columns that inform the reader and are not fields of an element: where the
+# values of the row come from (standard and table, or maker, catalogue and
+# edition). Shown with the item, never applied to the element.
+METADATA_COLUMNS = ('source',)
+
 TRUE_TEXTS = ('true', 'yes', '1')
 FALSE_TEXTS = ('false', 'no', '0', '')
 
@@ -137,14 +142,16 @@ def validate_database_item(fields, item, data_path):
     entry (see :func:`parse_number`, :func:`parse_bool`). ``graph`` values
     name a JSON file next to the library, ``data`` values are protection curve
     references (:func:`parse_data_reference`). Unreadable references give
-    ``None`` and are logged. Codes missing from ``fields`` raise
-    ``KeyError``."""
+    ``None`` and are logged. Columns of :data:`METADATA_COLUMNS` are left out.
+    Other codes missing from ``fields`` raise ``KeyError``."""
     import json, logging, os
     import numpy as np
     log = logging.getLogger(__name__)
     dirname = os.path.dirname(data_path)
     validated_dict = dict()
     for code, value in item.items():
+        if code in METADATA_COLUMNS:
+            continue
         data_type = fields[code]['type']
         if data_type in ('int', 'float'):
             try:

@@ -14,7 +14,7 @@ import pytest
 
 import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
 from gelectrical.core import paths
-from gelectrical.core.database import (parse_bool, parse_data_reference, parse_number, validate_database_item)
+from gelectrical.core.database import (METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
 from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings
 from gelectrical.elementmodel import registry
 
@@ -89,7 +89,7 @@ def test_cells_convert_and_required_numbers_are_given(filename):
     for fields in FIELDS[filename]:
         for row in rows_of(filename):
             for code, text in row.items():
-                if code in ('item_name', 'item_category'):
+                if code in ('item_name', 'item_category', *METADATA_COLUMNS):
                     continue
                 data_type = fields[code]['type']
                 if data_type in ('int', 'float'):
@@ -102,6 +102,19 @@ def test_cells_convert_and_required_numbers_are_given(filename):
                         assert text == '', where(row)
                     else:
                         assert text in fields[code]['selection_list'], (where(row), code)
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_every_row_names_its_source(filename):
+    """Standard and table, or maker, catalogue and edition. A row whose origin
+    is not known says so ("not recorded")"""
+    for row in rows_of(filename):
+        assert len(row['source'].strip()) >= 10, where(row)
+
+
+def test_the_source_is_shown_but_not_applied():
+    fields = {'p_kw': {'type': 'float'}}
+    assert validate_database_item(fields, {'p_kw': '4', 'source': 'IS 12615'}, '/library/mine.csv') == {'p_kw': 4}
 
 
 def test_columns_that_may_be_empty_are_listed_only_where_needed():
