@@ -92,6 +92,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0078](0078-protection-coordination-in-the-report.md) | Protection coordination in the PDF report, one figure for each upper device | Accepted (2026-12-24), built |
 | [0080](0080-earthing-design-module.md) | Earthing design module: layouts, data of design modules, locked earth networks, local copy of the `earthing` library, line sources, touch and step voltage | Accepted (owner, 2026-12-24) |
 | [0081](0081-soil-coupling-of-earth-networks.md) | Soil coupling of the earth networks of a layout in the network analysis: full resistance matrix in the return path model | Accepted (2026-12-24), changes results of projects with an earthing layout |
+| [0082](0082-touch-voltage-basis-of-rule-e-14.md) | Touch voltage basis of each earth network for rule E-14: UE, the earthing layout, or stated measures | **Proposed** (2026-12-25), not built |
 
 ## Template
 
