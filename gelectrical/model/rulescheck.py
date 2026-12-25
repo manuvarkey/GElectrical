@@ -371,7 +371,7 @@ ELECTRICAL_RULES = (
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
          check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
-    # T-04: only where a load below states harmonic currents (ADR 0084). With
+    # T-04: only where a load below states harmonic currents (ADR 0085). With
     # a K-factor rating: the K-factor of the load and the rms current. Without
     # one: the losses of IEEE C57.110, which need the winding eddy loss.
     Rule('T-04', 'Transformer can carry the harmonic currents of its loads', 'IEEE C57.110; UL 1561',

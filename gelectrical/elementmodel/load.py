@@ -47,7 +47,7 @@ def motor_rated_current(fields, phases=3):
 
 
 def harmonics_field(element):
-    """Harmonic currents of a load (ADR 0084). Empty: a linear load"""
+    """Harmonic currents of a load (ADR 0085). Empty: a linear load"""
     return element.get_field_dict('str', 'Harmonic currents', '% of I1', '')
 
 

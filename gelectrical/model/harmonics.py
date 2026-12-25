@@ -2,7 +2,7 @@
 # Copyright 2026 Manu Varkey
 
 """Harmonic currents of the loads and what they mean for the transformers
-above (ADR 0084).
+above (ADR 0085).
 
 A load can state its harmonic currents as text, for example ``5:32 7:9``:
 the 5th harmonic is 32 % of the fundamental current, the 7th is 9 %. Harmonic

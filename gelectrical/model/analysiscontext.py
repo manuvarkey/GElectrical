@@ -95,7 +95,7 @@ class AnalysisContext:
         self.let_through = LetThrough(network, node_results, frequency_hz)
         self.selectivity = Selectivity(network, node_results, frequency_hz)
         self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
-        # Harmonic currents of the transformers (ADR 0084). A balanced power
+        # Harmonic currents of the transformers (ADR 0085). A balanced power
         # flow spreads the single-phase loads over the three phases
         self.harmonics = Harmonics(network, balanced_flow)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)

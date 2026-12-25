@@ -21,8 +21,8 @@ from gelectrical.elementmodel import registry
 DATABASE = paths.abs_path('database')
 FILES = sorted(os.path.basename(path) for path in glob.glob(os.path.join(DATABASE, '*.csv')))
 
-# The two rows have different data; the owner is to name them
-KNOWN_DUPLICATES = {('load_profiles.csv', 'Miscellaneous', 'Hostel - Building - Light')}
+# Rows with the same category and name, of which only the last can be chosen
+KNOWN_DUPLICATES = set()
 
 # Numeric columns that may be empty (loaded as 0 = no value), with the reason
 MAY_BE_EMPTY = {

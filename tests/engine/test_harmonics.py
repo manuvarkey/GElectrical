@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Harmonic currents of loads and the transformers above them (ADR 0084)"""
+"""Harmonic currents of loads and the transformers above them (ADR 0085)"""
 
 import math
 
