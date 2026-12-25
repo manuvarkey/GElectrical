@@ -99,6 +99,5 @@ Warehouse - Building - Light;NREL;Warehouse - Building - Light;Default;0.1;0.1;0
 Warehouse - Building - HVAC;NREL;Warehouse - Building - HVAC;Default;0;0;0;0;0;0;1;1;1;1;1;1;1;1;1;1;1;0;0;0;0;0;0;0
 Hostel - Building - Equipment;Miscellaneous;Hostel - Building - Equipment;Default;0.3;0.25;0.2;0.2;0.2;0.3;0.5;0.6;0.5;0.5;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.35;0.7;0.9;0.95;0.9;0.7;0.4
 Hostel - Building - Light;Miscellaneous;Hostel - Building - Light;Default;0.2;0.15;0.1;0.1;0.1;0.2;0.4;0.5;0.4;0.4;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.25;0.6;0.8;0.9;0.8;0.6;0.3
-Hostel - Building - Light;Miscellaneous;Hostel - Building - Light;Default;0.05;0.05;0.05;0.05;0.1;0.2;0.4;0.5;0.5;0.35;0.15;0.15;0.15;0.15;0.15;0.15;0.35;0.5;0.5;0.4;0.4;0.3;0.2;0.1
 External - Night - Light;Miscellaneous;External - Night - Light;Default;1;1;1;1;1;1;1;0;0;0;0;0;0;0;0;0;0;0;1;1;1;1;1;1
 External - Solar - Generation;Miscellaneous;External - Solar - Generation;Default;0;0;0;0;0;0;0;0;0.25;0.55;0.7;0.75;0.8;0.75;0.7;0.55;0.25;0;0;0;0;0;0;0
