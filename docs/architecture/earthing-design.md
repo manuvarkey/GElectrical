@@ -1,8 +1,9 @@
 # Earthing design module
 
-Status: **current** on the branch `claude/nice-bell-kz9rdk` (2026-12-24, backlog
-E08), except [section 8](#8-open). Decisions:
-[ADR 0080](../decisions/0080-earthing-design-module.md). Navigation:
+Status: **current** (2026-12-25, backlog E08), except [section 8](#8-open). Decisions:
+[ADR 0080](../decisions/0080-earthing-design-module.md) (module),
+[ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (soil coupling),
+[ADR 0082](../decisions/0082-touch-voltage-basis-of-rule-e-14.md) (rule E-14, *proposed*). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -59,8 +60,11 @@ analysis and of the layout agree:
 | `gelectrical/vendor/earthing/` | Local copy of the owner's library with fixes to be upstreamed; its README lists each change |
 | `gelectrical/design/registry.py` | Design modules: load, store and migrate their data |
 | `gelectrical/design/earthing/layout.py` | Stored records, their fields and checks, geometry hash, currents |
-| `gelectrical/design/earthing/geometry.py` | Shapes for drawing, extent |
-| `gelectrical/design/earthing/solver.py` | Layout to library model, solve, maps, limits, results of electrodes and networks, solutions in memory |
+| `gelectrical/design/earthing/geometry.py` | Lines and plates of the electrodes (for the calculation and the drawing), surface, extent |
+| `gelectrical/design/earthing/solver.py` | Layout to library model, solve, solutions in memory |
+| `gelectrical/design/earthing/permissible.py` | Permissible touch and step voltage and current density |
+| `gelectrical/design/earthing/voltagemaps.py` | Surface potential, touch and step voltage; isolated metal; colour bands |
+| `gelectrical/design/earthing/results.py` | Voltages, currents and current densities of earth networks, electrodes and elements |
 | `gelectrical/design/earthing/contours.py` | Colour bands and contour lines of a map as vector shapes |
 | `gelectrical/design/earthing/styles.py` | Symbol and hatching of each kind of outline, for the screen and the report |
 | `modern/backend/services/earthing_design.py` | Commands, queries and jobs `earthing_design.*` |
@@ -101,7 +105,7 @@ to it while it is shown.
 | --- | --- |
 | Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary and maps; 3D view, contour lines, grid |
 | Left panel | *Elements*: earth networks of the layout (the active one takes new electrodes), electrodes, outlines. *Layouts*: add, copy, rename, delete |
-| Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue`); results panel (`DesignResults.vue`): voltage shown, fault, highest value and limit, colours, steps, table of the earth networks, warnings. It can be moved by its header |
+| Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue`); results panel (`DesignResults.vue`): voltage shown, fault, highest value and limit, colours, steps, table of the earth networks, current density, warnings. It can be moved by its header |
 | Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents. *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
 
 **Plan.** World unit 1 mm, y upwards. The grid is 0.1 m when zoomed in and
@@ -119,11 +123,11 @@ contour lines where there is room.
 current density, and a map as a surface above it. Items can be selected, with their
 properties in the inspector, and the pointer reads the voltage of the surface and the
 current of an electrode or element (`earthing_design.mesh`). The elements are drawn as
-the pieces of the electrodes they stand for (`solver.elements`): rectangles of strips and plates, round
+the pieces of the electrodes they stand for (`results.elements`): rectangles of strips and plates, round
 pieces of rods. Their colours are the current density, in bands from Python as for the maps. Drawing and moving are on
 the plan only. It turns freely, also to a view from below: the layers are then drawn
 in the other order. The surface is divided at the edges of the colour bands. It is drawn on a
-plain canvas with a parallel projection (`space.ts`), not with Three.js as
+plain canvas (`spaceDrawing.ts`) with a parallel projection (`space.ts`), not with Three.js as
 first planned: nothing in the scene has to be hidden pixel by pixel, there is no
 new dependency, and it does not need WebGL, whose support in WebKitGTK was the main
 risk.
@@ -145,13 +149,13 @@ of the layout; neither changes the resistances.
   network) is checked too, at the average surface potential along the outline
   (ADR 0080 D6). It does not change the resistances.
 - Current density of each electrode (average over its surface) against IS 3043 clause 15.3 or ENA
-  EREC S34 (`solver.densities`, ADR 0080 D7).
+  EREC S34 (`results.densities`, ADR 0080 D7).
 - Limits: IS 3043 / IEC 61936-1, IEEE 80 (50 and 70 kg, with surface layer),
   ENA TS 41-24.
 
 ## 7. Report and MCP
 
-- Section kind `earthing_design`: design data, plan, electrodes, resistances,
+- Section kind `earthing_design`: design data, plan, electrodes, resistances, current densities,
   highest voltages against the limits, voltages along a line through the place of
   the highest touch voltage, and maps (optional). A project without layouts has
   no such section. Out-of-date results are left out with a notice.
@@ -162,7 +166,8 @@ of the layout; neither changes the resistances.
 
 | Item | Note |
 | --- | --- |
+| Rule E-14 | Uses UE only. ADR 0082 (*proposed*): nearby earths, the touch voltage of the layout, and stated measures |
 | Two-layer soil | In the library first |
 | Voltage drop along conductors of large grids | In the library first |
 | Upstream | Bring the changes of the local copy into the `earthing` library |
-| Packaged application | The frozen backend runs the module; the desktop window is not tried yet |
+| Packaged application | The frozen backend runs the module on Linux; the desktop window and Windows are not tried yet |

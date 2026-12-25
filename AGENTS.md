@@ -25,6 +25,7 @@ A06 and A07. Do not start migration milestone work unless the user asks.
 | EngineeringUI | [EngineeringUI](docs/architecture/engineering-ui.md), [packages/engineering-ui/AGENTS.md](packages/engineering-ui/AGENTS.md) |
 | Schematic editor, symbols | [schematic editor](docs/architecture/schematic-editor.md) |
 | Charts, protection, load profiles | [graphing](docs/architecture/graphing.md) |
+| Earthing design module | [earthing design](docs/architecture/earthing-design.md); library changes also in `gelectrical/vendor/earthing/README.md` |
 | MCP tools, skills | [MCP](docs/architecture/mcp.md) |
 | Packaging, release | [packaging](docs/architecture/packaging.md) |
 | Coding style, tests | [development guidelines](docs/development-guidelines.md), [testing](docs/testing.md) |

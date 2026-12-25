@@ -235,7 +235,7 @@ In priority order:
 - **Results:** new rules entries.
 - **Size:** small to medium.
 
-### E08 Earthing calculation module (built, on its own branch)
+### E08 Earthing calculation module (built)
 
 - **Done (2026-12-24, [ADR 0080](decisions/0080-earthing-design-module.md)):**
   layouts with electrodes and outlines, resistance matrix, currents of a fault,
@@ -243,8 +243,13 @@ In priority order:
   [earthing design module](architecture/earthing-design.md).
 - **Done (2026-12-24, [ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md)):**
   coupling through the soil between the earth networks of a layout, in the network analysis.
+- **Done (2026-12-25, ADR 0080 D6 and D7):** fault duration from the analysis, isolated metal,
+  current density of the electrodes against IS 3043 or ENA EREC S34.
+- **Open, decision written:** [ADR 0082](decisions/0082-touch-voltage-basis-of-rule-e-14.md) (*proposed*),
+  touch voltage basis of rule E-14.
 - **Open:** two-layer soil, voltage drop along conductors, upstreaming the
-  changes of the local copy of the library, a try in the packaged application.
+  changes of the local copy of the library, a regression project with a layout, the DC offset
+  with the IEEE 80 limits, a try in the packaged desktop application.
 
 ### E05 IT second fault
 

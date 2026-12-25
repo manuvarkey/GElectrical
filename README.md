@@ -25,6 +25,7 @@ GElectrical is a free and opensource electrical system analysis software for LV/
 * Support for daily load curves for load elements.
 * Support for arriving network parameters for custom geometry OH lines.
 * Support for modeling networks with mixed TN-S/ TN-C/ TT/ IT earthing systems.
+* Earthing system design: earth resistance of rods, plates, strips and meshes, touch and step voltages, and current density of the electrodes.
 * Electrical rules check for checking conformity with IEC/ local electrical guidelines.
 * Print and export of drawings to pdf.
 * Generation of analysis reports.

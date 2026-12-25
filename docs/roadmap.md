@@ -35,7 +35,7 @@ contract and does not authorize implementation outside its milestone.
 - Load estimation and demand calculation; distribution board and circuit schedules.
 - Breaker, transformer and generator selection/sizing.
 - Protection coordination assistance.
-- Earthing system design.
+- Earthing system design: built as the first design module ([ADR 0080](decisions/0080-earthing-design-module.md)).
 - Automatic schematic generation from structured descriptions (also via MCP).
 - Design alternatives and comparison; bill of quantities improvements.
 - Compliance checking against selectable standards libraries.

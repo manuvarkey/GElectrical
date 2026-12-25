@@ -95,6 +95,8 @@ GElectrical/
 │   ├── persistence/             # .gepro format and migrations
 │   ├── reports/                 # report, drawing PDF, spreadsheet exports
 │   ├── analysis/                # analysis pipeline and rules check
+│   ├── design/                  # design modules: registry, earthing/
+│   ├── vendor/                  # local copies of libraries (earthing)
 │   ├── database/, templates/, fonts/, icons/
 │   └── undo.py                  # vendored undo library
 ├── modern/
@@ -128,6 +130,7 @@ UI (`gelectrical/gtk/` from M2) was removed in M15 and is kept on the
 | `.gepro` format and compatibility | [project format](docs/architecture/project-format.md) |
 | Schematic editor and symbols | [schematic editor](docs/architecture/schematic-editor.md) |
 | Charts and curve editors | [graphing](docs/architecture/graphing.md) |
+| Earthing design module | [earthing design](docs/architecture/earthing-design.md) |
 | Future design modules | [design services](docs/architecture/design-services.md) |
 | MCP server | [MCP](docs/architecture/mcp.md) |
 | Packaging and distribution | [packaging](docs/architecture/packaging.md) |

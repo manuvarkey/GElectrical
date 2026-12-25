@@ -4913,5 +4913,16 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   - App Vitest 85 passed; browser tests 43 passed, 2 failed (`labels.spec.ts`, fonts of the container, as before).
     Report section and 3D view looked at in the owner's test project.
 
-Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
-after the soil coupling.
+- **Review before the merge** (2026-12-25): `solver.py` divided into the solution, limits, voltage maps and results;
+  drawing of the 3D view in its own file. No result moved.
+  - Owner's test project: 46 replies of the services (layout, elements and the three maps, for three faults and
+    three limits, and the list of faults) are identical before and after. The 3D view draws the same picture from above
+    and from the side (same checksum).
+  - Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP 357 passed, 2 skipped; `npm run check`
+    (EngineeringUI 305 and app 85 tests) and `npm run build-storybook` passed. Browser tests: 43 passed, 2 failed
+    (`labels.spec.ts`, fonts of the container, as before).
+  - Frozen backend built again: smoke test passed, and the module gives the same resistances and touch voltage
+    in it as from source (fault at G1, W1: 5476.87 V).
+
+Not run: `cargo check` (no Rust change, and the GTK and WebKit libraries are missing in the container), Windows,
+WebKitGTK, the packaged desktop window.
