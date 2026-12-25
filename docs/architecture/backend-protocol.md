@@ -283,7 +283,7 @@ Generated from the service registry
 | `library.catalogue` | query | `uid`, `search?` | Categories and item names of the element's database (optional case-insensitive search) |
 | `library.item` | query | `uid`, `category`, `item` | Text values of one database item |
 | `loadprofiles.get` | query | - | Load profiles of the project |
-| `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, user library first) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
+| `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, with those of the user library) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
 | `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
 | `mcp.configure` | runtime | `values` | Change MCP settings (``enabled``, ``port``, ``access`` read/read-write, ``token``, ``regenerate_token``, ``skill_library``); port, access and token only while stopped |
 | `mcp.open_skills_folder` | runtime | - | Create the user skill library folder and return its path (the shell opens it) |

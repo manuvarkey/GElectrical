@@ -92,6 +92,39 @@ def load_database(data_path):
     return data
 
 
+class LibraryItem(dict):
+    """Values of a library item, with the folders to search for the curve and
+    graph files it names"""
+    folders = ()
+
+
+def load_library(data_path):
+    """Equipment library at ``data_path`` (from ``core.paths.open_library``)
+    together with the file of the same name in the user library, in the form
+    of :func:`load_database`.
+
+    User items are added to the bundled ones. A user item with the category
+    and name of a bundled item takes its place, with all its values. The files
+    that a user item names are searched next to the user file and then in the
+    bundled library, so a row copied from the bundled file keeps its curve."""
+    import os
+    from .paths import user_library_file
+    paths = [data_path]
+    user_path = user_library_file(os.path.basename(data_path))
+    if user_path and os.path.abspath(user_path) != os.path.abspath(data_path):
+        paths.append(user_path)
+    merged = {}
+    folders = ()
+    for path in paths:
+        folders = (os.path.dirname(path),) + folders
+        for category, items in load_database(path).items():
+            for name, values in items.items():
+                item = LibraryItem(values)
+                item.folders = folders
+                merged.setdefault(category, {})[name] = item
+    return merged
+
+
 # Columns that inform the reader and are not fields of an element: where the
 # values of the row come from (standard and table, or maker, catalogue and
 # edition), and data of isolating transformers that no calculation uses: the
@@ -145,11 +178,19 @@ def validate_database_item(fields, item, data_path):
     name a JSON file next to the library, ``data`` values are protection curve
     references (:func:`parse_data_reference`). Unreadable references give
     ``None`` and are logged. Columns of :data:`METADATA_COLUMNS` are left out.
-    Other codes missing from ``fields`` raise ``KeyError``."""
+    Other codes missing from ``fields`` raise ``KeyError``. The files of an item
+    from :func:`load_library` are searched in the folders of the item, others
+    next to ``data_path``."""
     import json, logging, os
     import numpy as np
     log = logging.getLogger(__name__)
-    dirname = os.path.dirname(data_path)
+    folders = getattr(item, 'folders', ()) or (os.path.dirname(data_path),)
+
+    def find(*parts):
+        # The first folder that has the file; the last one names it in the error
+        paths = [os.path.normpath(os.path.join(folder, *parts)) for folder in folders]
+        return next((path for path in paths if os.path.isfile(path)), paths[-1])
+
     validated_dict = dict()
     for code, value in item.items():
         if code in METADATA_COLUMNS:
@@ -171,7 +212,7 @@ def validate_database_item(fields, item, data_path):
                           code, os.path.basename(data_path), exc)
         elif data_type == 'graph':
             try:
-                valuepath = os.path.normpath(os.path.join(dirname, value))
+                valuepath = find(value)
                 with open(valuepath, 'r', encoding='utf-8') as fileobj:
                     validated = json.load(fileobj)
             except:
@@ -181,7 +222,7 @@ def validate_database_item(fields, item, data_path):
             try:
                 if value:
                     (subdir, data_filename, params_filename) = parse_data_reference(value)
-                    valuepath_params = os.path.normpath(os.path.join(dirname, subdir, params_filename))
+                    valuepath_params = find(subdir, params_filename)
                     with open(valuepath_params, 'r', encoding='utf-8') as fp:
                         data_struct = json.load(fp)
                     # A malformed let-through block (ADR 0059) is left out
@@ -195,7 +236,7 @@ def validate_database_item(fields, item, data_path):
                             del data_struct['let_through']
                     validated = data_struct
                     if data_filename:
-                        valuepath = os.path.normpath(os.path.join(dirname, subdir, data_filename))
+                        valuepath = find(subdir, data_filename)
                         data = np.loadtxt(valuepath, delimiter=',')
                         curve_u = []
                         curve_l = []

@@ -31,7 +31,7 @@ import os
 import time
 
 from gelectrical.core import constants
-from gelectrical.core.database import load_database
+from gelectrical.core.database import load_library
 from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
 
 from .. import dto
@@ -443,7 +443,7 @@ def _code_catalogue(owner, code, search, category, item):
     path = getattr(element, 'database_path', None)
     if not path:
         raise ToolError('not_found', 'Element type has no equipment database', field='code')
-    data = load_database(path)
+    data = load_library(path)
     if category is not None and item is not None:
         try:
             return {'category': category, 'item': item, 'values': dict(data[category][item])}

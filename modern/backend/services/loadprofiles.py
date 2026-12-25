@@ -10,7 +10,7 @@ import math
 import numbers
 
 from gelectrical.core import constants
-from gelectrical.core.database import load_database, validate_database_item
+from gelectrical.core.database import load_library, validate_database_item
 from gelectrical.core.fields import loadprofile_blank_fields
 from gelectrical.core.paths import open_library
 
@@ -69,14 +69,14 @@ def set_profiles(ctx, profiles):
 
 @query('loadprofiles.library')
 def library(ctx):
-    """Load profiles of the equipment library (``load_profiles.csv``, user
-    library first) as ``[{category, item, profile: [title, graphs]}]``, in the
+    """Load profiles of the equipment library (``load_profiles.csv``, with
+    those of the user library) as ``[{category, item, profile: [title, graphs]}]``, in the
     form the legacy editor adds them"""
     path = open_library('load_profiles.csv')
     if not path:
         return []
     try:
-        data = load_database(path)
+        data = load_library(path)
     except (OSError, KeyError, ValueError) as exc:
         raise ServiceError(FILE_ERROR, 'Load profile library could not be read: %s' % exc) from None
     out = []

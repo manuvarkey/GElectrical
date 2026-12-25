@@ -39,7 +39,8 @@ USER_LIBRARY_DIR = ''
 
 
 def set_user_library_dir(path):
-    """Set the user library folder searched first by :func:`open_library`."""
+    """Set the user library folder. Its files add to the bundled library
+    (``core.database.load_library``)."""
     global USER_LIBRARY_DIR
     USER_LIBRARY_DIR = path
 
@@ -114,12 +115,17 @@ def open_file(filename, abs=False):
         os.startfile(filename_mod)
 
 def open_library(filename):
-    """Resolve an equipment library file: user library first, then bundled"""
-    filename_abs = posix_path(USER_LIBRARY_DIR, filename)
+    """Path of an equipment library file: the bundled file, or the file of the
+    user library if there is no bundled one. ``core.database.load_library``
+    reads this path together with the user file of the same name."""
     filename_abs_lib = abs_path('database', filename)
-    if os.path.isfile(filename_abs):
-        return filename_abs
-    elif os.path.isfile(filename_abs_lib):
+    if os.path.isfile(filename_abs_lib):
         return filename_abs_lib
-    else:
+    return user_library_file(filename)
+
+def user_library_file(filename):
+    """Path of a file of the user library, or None if there is none"""
+    if not USER_LIBRARY_DIR:
         return None
+    path = os.path.join(USER_LIBRARY_DIR, filename)
+    return path if os.path.isfile(path) else None
