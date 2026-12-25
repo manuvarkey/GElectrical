@@ -5105,3 +5105,17 @@ Base `8ab7bca`. Linux container with other fonts than the baseline machine.
   them the load flow and fault runs, the breaking capacity and the label checks.
 - **Not run again:** the other suites (only library files, their build script and
   documents changed).
+
+## 2026-12-25 — Reusable blocks on the present `master` (ADR 0085, same branch)
+
+The branch was rebased onto `42911e3` (earthing design, Report tab, generator earth faults). The
+ADR of the blocks has the number 0085 now, as 0078 was taken.
+
+- The generator blocks have the new inputs of ADR 0084 (X0 0.05 pu, R0 0). No other block changed.
+- `tests/test_baseline*.py`: 75 passed. `tests/baseline/` is that of `master`.
+- `tests/engine`: 1415 passed, 24 xfailed. `tests/services` without `test_blocks.py`: 372 passed,
+  2 skipped. `test_blocks.py` with all 90 blocks (`BLOCKS=all`): 198 passed.
+- Frontend: format, boundaries, licences, type check, unit tests (app 98) and build passed. The
+  Storybook browser tests did not run (no matching browser in this container).
+- End-to-end: 45 passed, 2 failed (`labels.spec.ts`, as before: fonts of the container).
+- **Not run:** the sidecar bundle and the packaged application.

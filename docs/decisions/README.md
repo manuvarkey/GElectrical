@@ -95,6 +95,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0082](0082-touch-voltage-basis-of-rule-e-14.md) | Touch voltage basis of each earth network for rule E-14: UE, the earthing layout, or stated measures | **Proposed** (2026-12-25), not built |
 | [0083](0083-report-tab-and-separate-exports.md) | Report tab with preview and settings, one export command for each output, no export in the analysis run | Accepted (owner, 2026-12-24), built |
 | [0084](0084-generator-earth-faults-and-neutral-impedance.md) | Generator earth faults: X0 and R0 inputs, neutral impedance, one earthed neutral in a synchronised group, library of DG sets and alternators | Accepted, built (2026-12-25) |
+| [0085](0085-reusable-blocks.md) | Reusable blocks: library of element groups with variants, bundled and of the user; a paste keeps no earth network | Accepted, built (2026-12-24); block ratings open for owner review |
 
 ## Template
 

@@ -141,7 +141,8 @@ The devices are generic. These values are choices, to be checked by the user:
 
 - Outgoing 16 A, incomer 40 A (1 phase) and 63 A (3 phase); RCCB 30 mA.
 - MCB and RCCB 10 kA, MCCB 36 kA, ACB 50 or 65 kA.
-- Generator X''d 0.12 pu, the preset of the program.
+- Generator X''d 0.12 pu and X0 0.05 pu, the presets of the program
+  ([ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md)).
 - Overload relay class 20, the lowest class that the starting current of the
   library motors does not trip (rule V-03).
 - Cables: smallest size for the breaker rating at the preset laying and 100 m.

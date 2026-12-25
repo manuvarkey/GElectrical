@@ -15,8 +15,8 @@ Where the values come from:
   the program) and the lowest common class of the library makers above the
   transformer's fault level for MCCBs (36 kA) and ACBs (50 and 65 kA).
 * Transformers and motors: the library items (IS 1180 level 2, IE3).
-* Generators: X''d is the preset of the program (0.12 pu), Rdss follows from
-  it (0.15 X''d, IEC 60909-0 6.6.1). The user enters the data sheet values.
+* Generators: X''d (0.12 pu), X0 (0.05 pu) and R0 (0) are the presets of the program
+  (ADR 0084), Rdss follows from X''d (0.15 X''d, IEC 60909-0 6.6.1). The user enters the data sheet values.
 * Cables: the smallest size whose rating, as the program works it out for
   the preset laying, carries the rating of the breaker.
 * Loads are left out, as they belong to the project.
@@ -324,7 +324,8 @@ def library():
                transformer_supply, (kva,))
     for kva in r10(125, 1000):
         yield ('generator-%d' % kva, 'Generator incomer, %d kVA' % kva, SUPPLY,
-               "Generator, main breaker and busbar. X''d is 0.12 pu until you enter the data sheet value. An analysis"
+               "Generator, main breaker and busbar. X''d is 0.12 pu and X0 is 0.05 pu until you enter the data sheet"
+               ' values or take a set from the generator library. An analysis'
                ' needs an external grid in the network as well.'
                ' Set the earth networks of the generator.',
                'Generator incomer', {'Rating': '%d kVA' % kva},
