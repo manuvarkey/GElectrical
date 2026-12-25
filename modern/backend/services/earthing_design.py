@@ -539,9 +539,11 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
 
 @session_method('earthing_design.mesh')
 def mesh(ctx, layout):
-    """The elements of a solved layout for the 3D view: ``loc``, ``normal``, ``radius``, ``network``, ``electrode`` and
-    ``current`` (A per element for the currents of the layout, or None), and ``electrode_currents`` ``{electrode uid:
-    A}`` (or None), from memory (error if the solution is no longer there)"""
+    """The elements of a solved layout for the 3D view: ``loc`` (middle), ``span``, ``normal``, ``radius``, ``network``,
+    ``electrode`` and ``current`` (A per element for the currents of the layout, or None), and ``electrode_currents``
+    ``{electrode uid: A}`` (or None), from memory (error if the solution is no longer there). A piece of a strip or rod is
+    a round conductor: ``span`` is the vector from end to end and ``radius`` that of the conductor. An element of a plate
+    is a disc: ``span`` is None and ``radius`` that of the disc"""
     project = ctx.project
     item = _layout(project, layout)
     solved = solver.remembered(layouts.geometry_hash(project, item))
@@ -558,7 +560,9 @@ def mesh(ctx, layout):
             totals[uid] = totals.get(uid, 0) + value
         totals = {uid: round(float(abs(value)), 6) for uid, value in totals.items()}
     return json_safe({'loc': np.round(data['loc'], 4), 'normal': np.round(data['normal'], 4),
-                      'radius': np.round(data['radius'], 5),
+                      'span': [None if span is None else np.round(span, 4) for span in data['span']],
+                      'radius': [round(float(disc if line is None else line), 5)
+                                 for disc, line in zip(data['radius'], data['line_radius'])],
                       'network': [solved.networks[k] for k in data['subnet']],
                       'electrode': data['id'], 'electrode_currents': totals,
                       'current': None if elements is None else np.round(np.abs(elements), 6)})

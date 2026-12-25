@@ -539,6 +539,23 @@ def test_mesh_for_the_3d_view(runtime, site):
     assert len(data['loc']) == len(data['network']) and data['current'] is None and data['electrode_currents'] is None
     # Each element names its electrode; an electrode that is alone on its network leads all of the current
     assert set(zip(data['electrode'], data['network'])) == {(site['mesh'], site['a']), (site['rod'], site['b'])}
+    # The pieces of the rod follow each other over its whole length, with its radius
+    rod = [k for k, uid in enumerate(data['electrode']) if uid == site['rod']]
+    ends = sorted(tuple(sorted(data['loc'][k][2] + side*data['span'][k][2]/2 for side in (-1, 1))) for k in rod)
+    assert ends[0][0] == pytest.approx(-3.5) and ends[-1][1] == pytest.approx(-.5)
+    assert all(a[1] == pytest.approx(b[0], abs=2e-4) for a, b in zip(ends, ends[1:]))
+    assert {data['radius'][k] for k in rod} == {.008}
+    # The discs of a plate have its area
+    plate, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'plate', 'network': site['b'], 'values': {'x': 20, 'y': 5}}])
+    _solve(runtime, site)
+    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    discs = [k for k, span in enumerate(data['span']) if span is None]
+    assert discs == [k for k, uid in enumerate(data['electrode']) if uid == plate]
+    size = next(e['values'] for e in _layout(runtime, site['uid'])['electrodes'] if e['uid'] == plate)
+    assert sum(np.pi*data['radius'][k]**2 for k in discs) == pytest.approx(size['width']*size['height'], rel=1e-3)
+    runtime.call('earthing_design.delete', {'layout': site['uid'], 'uids': [plate]})
+    _solve(runtime, site)
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 7}})
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
     assert data['electrode_currents'] == pytest.approx({site['mesh']: 100, site['rod']: 7})

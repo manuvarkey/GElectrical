@@ -4899,6 +4899,11 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   - Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP 354 passed, 2 skipped;
     app Vitest 83 passed; browser tests 43 passed, 2 failed (`labels.spec.ts`, fonts of the container, as before).
     Report section and plan looked at in the owner's test project.
+- **Elements of the 3D view in their real shape** (owner, 2026-12-25): conductors from end to end and discs, before a
+  dot for each element. Drawing only, no result moved. The pieces of a rod add up to its length and the discs of a plate
+  to its area (service test). Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and
+  MCP 354 passed, 2 skipped; app Vitest 85 passed; browser tests of the earthing design 3 passed, the others not
+  repeated. Looked at in the owner's test project in both themes.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
 after the soil coupling.

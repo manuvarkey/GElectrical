@@ -50,7 +50,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } f
 import { layoutBadges, type ViewBadge } from "./badges";
 import type { MapPicture } from "./mapPicture";
 import ViewBadges from "./ViewBadges.vue";
-import { updateSelection } from "@kavilgroup/engineering-ui/drawing";
+import { updateSelection, type EuiPoint } from "@kavilgroup/engineering-ui/drawing";
 import {
   fenceCrosses,
   FULL_SCALE,
@@ -64,6 +64,7 @@ import {
 } from "./plan";
 import {
   elementAt,
+  elementShape,
   fitPoints,
   fromBelow,
   groundAt,
@@ -187,8 +188,13 @@ const found = computed(() => {
     if (total !== undefined) lines.push(`Current into the soil: ${short(total)} A`);
     if (element !== null) {
       const current = drawnMesh.value!.current?.[element];
-      const depth = `${(-drawnMesh.value!.loc[element]![2]).toFixed(2)} m deep`;
-      lines.push(`This element: ${current === undefined ? "" : `${short(current)} A, `}${depth}`);
+      const { loc, span, radius } = drawnMesh.value!;
+      const piece = span[element];
+      const length = piece
+        ? `${Math.hypot(...piece).toFixed(2)} m long`
+        : `disc ${(2 * radius[element]!).toFixed(2)} m across`;
+      const depth = `${(-loc[element]![2]).toFixed(2)} m deep`;
+      lines.push(`This element: ${current === undefined ? "" : `${short(current)} A, `}${length}, ${depth}`);
     }
   } else if (outline) lines.push(network(outline.network) ?? "Not connected to an earth network");
   return {
@@ -294,17 +300,42 @@ function draw() {
   /** Elements of the calculation, darker where more current flows into the soil. */
   function elements() {
     if (!drawnMesh.value) return;
-    const { loc, current, network } = drawnMesh.value;
+    const { current, network } = drawnMesh.value;
     const highest = current ? Math.max(...current) : 0;
     const hue = color(style, "--eui-text");
-    loc.forEach((place, index) => {
-      const { x, y } = at(place);
-      context!.fillStyle =
-        current && highest > 0 ? hue : color(style, networkColor(props.layout, network[index] ?? null));
-      context!.globalAlpha = current && highest > 0 ? 0.15 + (0.85 * current[index]!) / highest : 1;
+    const hues = new Map(props.layout.networks.map(({ uid }) => [uid, color(style, networkColor(props.layout, uid))]));
+    context!.lineCap = "butt";
+    network.forEach((uid, index) => {
+      const { points, width } = elementShape(drawnMesh.value!, index, view);
+      const strength = current && highest > 0 ? 0.15 + (0.85 * current[index]!) / highest : 1;
+      context!.fillStyle = context!.strokeStyle = current && highest > 0 ? hue : (hues.get(uid) ?? hue);
       context!.beginPath();
-      context!.arc(x, y, 3.2, 0, 2 * Math.PI);
-      context!.fill();
+      if (width === null) {
+        // A disc: filled, with an edge that is still seen from the side
+        points.forEach(({ x, y }, k) => (k ? context!.lineTo(x, y) : context!.moveTo(x, y)));
+        context!.closePath();
+        context!.globalAlpha = 0.7 * strength;
+        context!.fill();
+        context!.lineWidth = 1;
+        context!.globalAlpha = strength;
+        context!.stroke();
+        return;
+      }
+      context!.globalAlpha = strength;
+      const [a, b] = points as [EuiPoint, EuiPoint];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length < width) {
+        // Seen along the conductor: its round end
+        context!.arc((a.x + b.x) / 2, (a.y + b.y) / 2, width / 2, 0, 2 * Math.PI);
+        context!.fill();
+        return;
+      }
+      // A small gap at each end shows where one element stops and the next one starts
+      const gap = Math.min(1, 0.1 * length) / length;
+      context!.moveTo(a.x + gap * (b.x - a.x), a.y + gap * (b.y - a.y));
+      context!.lineTo(b.x - gap * (b.x - a.x), b.y - gap * (b.y - a.y));
+      context!.lineWidth = width;
+      context!.stroke();
     });
   }
 

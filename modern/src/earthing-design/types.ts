@@ -219,7 +219,14 @@ export interface FloatingElectrode {
 
 /** earthing_design.mesh: the elements of the calculation. */
 export interface ElementMesh {
+  /** Middle of each element. */
   loc: [x: number, y: number, z: number][];
+  /** From end to end of a piece of a strip or rod; null for an element of a plate, which is a disc. */
+  span: ([x: number, y: number, z: number] | null)[];
+  /** At a right angle to a disc. */
+  normal: [x: number, y: number, z: number][];
+  /** Radius of the conductor or the disc (m). */
+  radius: number[];
   network: string[];
   /** Electrode (uid) of each element. */
   electrode: string[];

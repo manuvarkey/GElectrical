@@ -67,7 +67,10 @@
     <div v-if="design.layout && (design.summary || design.space)" class="design__panels">
       <DesignResults v-if="design.summary" :design="design" :layout="design.layout" :picture="picture" />
       <DrawingPanel v-if="design.space" title="3D view" movable data-testid="space-panel">
-        <label class="eui-check">
+        <label
+          class="eui-check"
+          data-tooltip="The pieces that the electrodes are divided into.\nStrip, rod or mesh: short round conductors. A strip counts as one of half its width.\nPlate: discs with the same area together."
+        >
           <input v-model="design.showElements" type="checkbox" />
           Elements of the calculation
         </label>

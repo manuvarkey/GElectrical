@@ -101,6 +101,7 @@ def test_mesh_data_by_electrode():
     assert data['id'].count('rod') == 30   # its own element size
     assert data['current'][data['subnet'] == 0].sum() == pytest.approx(1)
     assert data['current'][data['subnet'] == 1].sum() == pytest.approx(0)
+    assert set(data['span']) == {None}      # discs
 
 
 def test_step_map_agrees_with_step_voltage():

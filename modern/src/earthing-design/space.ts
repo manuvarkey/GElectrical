@@ -208,14 +208,66 @@ export function surfaceAt(pieces: readonly SurfacePiece[], camera: Camera, at: E
   return null;
 }
 
-/** Index of the element nearest to a point of the screen; null if none is close. */
+/** Corners of the polygon that a disc is drawn with. */
+const DISC_CORNERS = 20;
+/** Smallest width of a conductor on the screen (pixels): at the scale of a whole site it would be too thin to see. */
+const CONDUCTOR_WIDTH = 4;
+
+export interface ElementShape {
+  /** The two ends of a piece of a strip or rod, or the edge of a disc. */
+  points: EuiPoint[];
+  /** Width of the conductor (pixels), true to scale from CONDUCTOR_WIDTH upwards; null for a disc. */
+  width: number | null;
+}
+
+/** An element of the calculation on the screen. */
+export function elementShape(mesh: ElementMesh, index: number, camera: Camera): ElementShape {
+  const [x, y, z] = mesh.loc[index]!;
+  const span = mesh.span[index];
+  const radius = mesh.radius[index]!;
+  if (span) {
+    const end = (side: number) =>
+      project(camera, [x + (side * span[0]) / 2, y + (side * span[1]) / 2, z + (side * span[2]) / 2]);
+    return { points: [end(-1), end(1)], width: Math.max(CONDUCTOR_WIDTH, 2 * radius * camera.scale) };
+  }
+  // Two directions in the plane of the disc: one is horizontal, the other at a right angle to it
+  const [nx, ny, nz] = mesh.normal[index]!;
+  const flat = Math.hypot(nx, ny);
+  const u: Point3 = flat > 1e-6 ? [-ny / flat, nx / flat, 0] : [1, 0, 0];
+  const v: Point3 = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
+  const points = Array.from({ length: DISC_CORNERS }, (_item, k) => {
+    const angle = (2 * Math.PI * k) / DISC_CORNERS;
+    const [a, b] = [radius * Math.cos(angle), radius * Math.sin(angle)];
+    return project(camera, [x + a * u[0] + b * v[0], y + a * u[1] + b * v[1], z + a * u[2] + b * v[2]]);
+  });
+  return { points, width: null };
+}
+
+/** Pixels between a point of the screen and an element; 0 on it. */
+function elementDistance({ points, width }: ElementShape, at: EuiPoint): number {
+  if (width !== null) return Math.max(0, segmentDistance(at, points[0]!, points[1]!) - width / 2);
+  if (points.some((point, k) => k > 1 && shares(at, points[0]!, points[k - 1]!, point))) return 0;
+  return Math.min(...points.map((point, k) => segmentDistance(at, points[(k || points.length) - 1]!, point)));
+}
+
+/** Index of the element at a point of the screen, of several the one with the closest middle; null if none is close. */
 export function elementAt(mesh: ElementMesh, camera: Camera, at: EuiPoint): number | null {
   let best: number | null = null;
   let nearest = PICK_DISTANCE;
+  let middle = Infinity;
   mesh.loc.forEach((place, index) => {
-    const { x, y } = project(camera, place);
-    const distance = Math.hypot(x - at.x, y - at.y);
-    if (distance <= nearest) [best, nearest] = [index, distance];
+    const centre = project(camera, place);
+    const away = Math.hypot(centre.x - at.x, centre.y - at.y);
+    // Too far to be reached: the shape does not have to be worked out
+    const span = mesh.span[index];
+    const reach = Math.max(
+      CONDUCTOR_WIDTH,
+      camera.scale * (mesh.radius[index]! + (span ? Math.hypot(...span) / 2 : 0)),
+    );
+    if (away > reach + PICK_DISTANCE) return;
+    const distance = elementDistance(elementShape(mesh, index, camera), at);
+    if (distance < nearest || (distance === nearest && away < middle))
+      [best, nearest, middle] = [index, distance, away];
   });
   return best;
 }

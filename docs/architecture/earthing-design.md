@@ -118,7 +118,9 @@ contour lines where there is room.
 **3D view.** Electrodes below the ground, outlines on it, the elements coloured by
 current, and a map as a surface above it. Items can be selected, with their
 properties in the inspector, and the pointer reads the voltage of the surface and the
-current of an electrode or element (`earthing_design.mesh`). Drawing and moving are on
+current of an electrode or element (`earthing_design.mesh`). The elements have the shape
+that the calculation uses: pieces of strips and rods are round conductors from end to end, at
+least 4 pixels wide, and the elements of a plate are discs of the same total area. Drawing and moving are on
 the plan only. It turns freely, also to a view from below: the layers are then drawn
 in the other order. The surface is divided at the edges of the colour bands. It is drawn on a
 plain canvas with a parallel projection (`space.ts`), not with Three.js as

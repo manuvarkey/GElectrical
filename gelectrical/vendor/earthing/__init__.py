@@ -1407,12 +1407,17 @@ class Network:
     def get_mesh(self):
         """ The discretised geometry as arrays with one row for each element:
             loc, normal, area, radius, subnet, electrode (index in the
-            subnet), id (of the electrode) and current (None if not solved)
+            subnet), id (of the electrode) and current (None if not solved).
+            For line sources (generate_model_fast(lines=True)) also span
+            (vector from end to end) and line_radius (radius of the
+            conductor); both None for an element that is a disc
         """
         if not self.discrete_elements:
             raise Exception('No model generated')
         loc, normal, radius = self._element_arrays()
         return {'loc': loc, 'normal': normal, 'radius': radius,
+                'span': [element.span if self.lines else None for element in self.discrete_elements],
+                'line_radius': [element.line_radius if self.lines else None for element in self.discrete_elements],
                 'area': pi*radius**2,
                 'subnet': np.array([owner[0] for owner in self.owners]),
                 'electrode': np.array([owner[1] for owner in self.owners]),
