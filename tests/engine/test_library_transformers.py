@@ -30,6 +30,13 @@ def test_library_file_matches_the_tables():
     assert transformers.library_text(current) == current
 
 
+def test_is_1180_losses_come_back_at_50_and_100_percent_load():
+    _element, data = items()
+    row = data['11kV/433V, IS-1180 Amendment 4 (2021), Energy Efficiency Level 5']['1000kVA, 11kV/433V']
+    p0, pk = float(row['pfe_kw']), float(row['vkr_percent'])/100*1000
+    assert p0 + pk == pytest.approx(5.259, abs=0.002) and p0 + pk/4 == pytest.approx(2.170, abs=0.002)
+
+
 def test_tap_range_and_neutral_tap_of_every_row():
     _element, data = items()
     for category, rows in data.items():
