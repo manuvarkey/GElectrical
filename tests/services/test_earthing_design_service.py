@@ -236,6 +236,75 @@ def test_touch_bands_stop_at_the_limit(runtime, site):
     assert result['outlines'][outline]['value'] == pytest.approx(result['max'])
 
 
+def test_isolated_metal(runtime, site):
+    """A fence without a connection to earth has the average voltage of the ground along it"""
+    _solve(runtime, site)
+    before = _layout(runtime, site['uid'])['result']
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 400}})
+    fence = {'kind': 'fence', 'points': [[-1, -1], [11, -1], [11, 11], [-1, 11], [-1, -1]]}
+    box = {'kind': 'equipment', 'points': [[2, 2], [3, 2], [3, 3], [2, 3]]}
+    uids = _value(runtime, 'earthing_design.add', layout=site['uid'],
+                  outlines=[fence, box, dict(box, kind='building'), dict(box, kind='area', isolated=True)])
+    layout = _layout(runtime, site['uid'])
+    assert [item['isolated'] for item in layout['outlines']] == [True, True, False, False]
+    assert [item['uids'] for item in layout['warnings']] == [[uids[1]]]     # equipment must be earthed
+    assert layout['result']['current'] and layout['result']['r'] == before['r']
+
+    # Nothing is connected: the network everywhere, and the isolated metal as well
+    potential, v = _map(runtime, site, 'potential')
+    touch, _t = _map(runtime, site, 'touch')
+    assert touch['everywhere'] and set(touch['outlines']) == set(uids[:2])
+    result = touch['outlines'][uids[0]]
+    column, row = [round((c - o)/touch['spacing']) for c, o in zip(result['at'], (touch['x0'], touch['y0']))]
+    assert result['value'] == pytest.approx(abs(result['metal'] - v[row, column]), abs=.1)
+    places = [(x, y) for x in range(-1, 12) for y in (-1, 11)] + [(x, y) for x in (-1, 11) for y in range(0, 11)]
+    along = [v[round((y - potential['y0'])/potential['spacing']), round((x - potential['x0'])/potential['spacing'])]
+             for x, y in places]
+    assert min(along) < result['metal'] < max(along)
+    assert result['metal'] == pytest.approx(np.mean(along), rel=.03)
+
+    # Only for reference: left out. Another kind gets its own default
+    change = lambda uid, **changes: runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [uid],
+                                                                         'changes': changes})
+    change(uids[1], isolated=False)
+    layout = _layout(runtime, site['uid'])
+    assert layout['warnings'] == [] and set(_map(runtime, site, 'touch')[0]['outlines']) == {uids[0]}
+    change(uids[2], kind='fence')
+    assert _layout(runtime, site['uid'])['outlines'][2]['isolated']
+    change(uids[2], isolated=False)
+    # With earthed metal the map is limited to the metal, isolated or not
+    change(uids[1], network=site['a'])
+    touch, t = _map(runtime, site, 'touch')
+    assert not touch['everywhere'] and np.isnan(t).any() and set(touch['outlines']) == set(uids[:2])
+    assert touch['outlines'][uids[1]]['metal'] == pytest.approx(400*before['r'][0][0], rel=1e-6)
+    bounds = _area(touch['bands'][0]['path'])[1]
+    assert bounds == pytest.approx((-2, -2, 12, 12), abs=.1)
+
+
+def test_isolated_fence_against_its_posts(runtime, site):
+    """The average along the fence, against a model with each post as an electrode without a current"""
+    currents = {site['a']: 400}
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': currents})
+    corners = [[-1, -1], [11, -1], [11, 11], [-1, 11], [-1, -1]]
+    fence, = _value(runtime, 'earthing_design.add', layout=site['uid'], outlines=[{'kind': 'fence', 'points': corners}])
+    _solve(runtime, site)
+    average = _map(runtime, site, 'touch')[0]['outlines'][fence]
+    networks = [{'uid': uid, 'name': n['name'], 'r_earth': n['r_earth'], 'notes': ''}
+                for uid, n in _networks(runtime).items()]
+    runtime.call('earthnetworks.set', {'networks': networks + [{'name': 'Fence', 'r_earth': 20}]})
+    own, = [uid for uid, n in _networks(runtime).items() if n['name'] == 'Fence']
+    runtime.call('earthing_design.add_network', {'layout': site['uid'], 'network': own})
+    posts = [(x, y) for x in range(-1, 12, 3) for y in (-1, 11)] + [(x, y) for x in (-1, 11) for y in (2, 5, 8)]
+    runtime.call('earthing_design.add', {'layout': site['uid'], 'electrodes': [
+        {'type': 'rod', 'network': own, 'values': dict(ROD, x=float(x), y=float(y), length=.6, depth=.05)}
+        for x, y in posts]})
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [fence], 'changes': {'network': own}})
+    _solve(runtime, site)
+    exact = _map(runtime, site, 'touch')[0]['outlines'][fence]
+    assert average['metal'] == pytest.approx(exact['metal'], rel=.05)
+    assert average['value'] == pytest.approx(exact['value'], rel=.07)      # ADR 0080 D6: 4 % low here
+
+
 def test_results_of_components(runtime, site, tmp_path):
     """The currents of the electrodes add up to those of their networks, also after opening"""
     rod, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[

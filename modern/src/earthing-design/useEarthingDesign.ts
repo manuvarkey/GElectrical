@@ -375,7 +375,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       current.what === "strip"
         ? await addItems({ electrodes: [{ type: kind, network: network.value, values, points }] })
         : // Metal of a building, a fence or equipment is normally connected to the earth network below it, but only
-          // the user knows; an outline is for reference until a network is chosen
+          // the user knows. Until a network is chosen, a fence and equipment are checked as isolated metal
           await addItems({ outlines: [{ kind, name: "", network: null, points }] });
     if (!done) return;
     if (current.what === "strip") lastValues.set(kind, values);
@@ -469,7 +469,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       item.currents,
       item.fault,
       item.electrodes.map((e) => [e.network, e.shape]),
-      item.outlines.map((o) => [o.kind, o.network, o.points]),
+      item.outlines.map((o) => [o.kind, o.network, o.isolated, o.points]),
       mapKind.value === "touch" ? network.value : null,
       [item.rho, item.values.element_size, item.values.limit, item.limits, item.duration],
       [map_margin, map_steps],

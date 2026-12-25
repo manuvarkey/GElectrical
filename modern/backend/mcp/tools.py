@@ -896,7 +896,7 @@ def _earthing_op(owner, op, refs, field):
 @tool('edit_earthing_design',
       'Earthing layout ops in one undo step: add_layout{name,ref}, remove_layout, '
       'set_layout{values,currents:{network:A}}, use_fault{node}, add_network{network}, remove_network, add{electrodes:[{type,network,values,points,ref}],'
-      'outlines:[{kind,name,network,points}]}, set{uids,changes}, delete{uids}, move, copy{uids,dx,dy,network}. '
+      'outlines:[{kind,name,network,isolated,points}]}, set{uids,changes}, delete{uids}, move, copy{uids,dx,dy,network}. '
       'Metres; all but add_layout take layout.',
       {'ops': arr({'type': 'object', 'properties': {'op': enum(*EARTHING_OPS)}, 'required': ['op']}, MAX_OPS)},
       ('ops',), write=True, transaction=True, destructive=True)

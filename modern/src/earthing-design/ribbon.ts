@@ -87,7 +87,8 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             label: "New layout",
             icon: "plus",
             disabled: blocked,
-            tooltip: "Add an empty layout. Copy or delete layouts on the Layouts tab of the left panel",
+            tooltip:
+              "Add an empty layout for earths that affect each other through the soil, drawn to scale.\nDraw unrelated earths in separate layouts.\nCopy or delete layouts on the Layouts tab of the left panel.",
           },
           {
             id: "design-data",

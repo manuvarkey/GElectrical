@@ -7,7 +7,7 @@ import { activeSession, backend, openProject, runAnalysis, startApp, statusBar }
 interface Layout {
   uid: string;
   electrodes: { uid: string; type: string; network: string; values: Record<string, number>; points?: number[][] }[];
-  outlines: { uid: string; kind: string; points: number[][]; network: string | null }[];
+  outlines: { uid: string; kind: string; points: number[][]; network: string | null; isolated: boolean }[];
   networks: { uid: string; name: string; r_earth: number; basis: string }[];
   result: { current: boolean; r: number[][] } | null;
 }
@@ -162,7 +162,13 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   ]);
   expect(layout.electrodes.map((e) => e.network)).toEqual([grid.uid, grid.uid, grid.uid, neutral.uid]);
   expect([layout.electrodes[1]!.values.x, layout.electrodes[2]!.values.y]).toEqual([1, 4]);
-  await page.getByTestId("design-properties").locator('[data-field="network"] .q-field').click();
+  // Metal without an earth network is checked as isolated metal, or left out as no metal
+  const connected = page.getByTestId("design-properties").locator('[data-field="network"] .q-field');
+  await expect(connected).toContainText("Nothing: isolated metal");
+  await connected.click();
+  await page.getByRole("option", { name: "Nothing: not metal" }).click();
+  await expect.poll(async () => (await layoutOf(page)).outlines.map((o) => o.isolated)).toEqual([false, true]);
+  await connected.click();
   await page.getByRole("option", { name: "Substation earth" }).click();
   await expect.poll(async () => (await layoutOf(page)).outlines[0]!.network).toBe(grid.uid);
 

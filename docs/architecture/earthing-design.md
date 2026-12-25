@@ -11,10 +11,10 @@ E08), except [section 8](#8-open). Decisions:
 
 | Term | Meaning |
 | --- | --- |
-| **Layout** | One site plan with its soil and design data, calculated as one problem. Added and removed like a sheet |
+| **Layout** | One site plan with its soil and design data, calculated as one problem: a group of earths that affect each other through the soil, drawn to scale. Unrelated earths belong in separate layouts. Added and removed like a sheet |
 | **Earth network** | As in ADR 0047: one body of electrodes at one voltage. A layout holds one or more; an earth network is in at most one layout |
 | **Electrode** | Rod or pipe, plate, strip or mesh, of one earth network of the layout |
-| **Outline** | Building, equipment, fence or area to check. It may be connected to an earth network |
+| **Outline** | Building, equipment, fence or area to check. It is connected to an earth network, isolated metal, or only for reference |
 
 ## 2. Calculation
 
@@ -139,6 +139,9 @@ of the layout; neither changes the resistances.
   inside areas to check. This covers a fence or equipment on a different
   network from the one below it. Without such an outline it is shown everywhere,
   and the interface and report say so.
+- Isolated metal (`isolated`, the default of a fence and equipment without a
+  network) is checked too, at the average surface potential along the outline
+  (ADR 0080 D6). It does not change the resistances.
 - Limits: IS 3043 / IEC 61936-1, IEEE 80 (50 and 70 kg, with surface layer),
   ENA TS 41-24.
 

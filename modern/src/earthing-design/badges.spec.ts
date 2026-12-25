@@ -23,6 +23,7 @@ const layout = {
       kind: "building",
       name: "",
       network: null,
+      isolated: false,
       points: [
         [30, 0],
         [40, 0],

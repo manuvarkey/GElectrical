@@ -25,6 +25,13 @@ A **layout** is one site plan that is solved as one problem. It holds
 **electrodes**, and **outlines** of buildings, equipment and fences. An earth
 network is in at most one layout.
 
+A layout is for one group of earths that affect each other through the soil, drawn
+**to scale** at their real distances (owner, 2026-12-25). The transfer
+resistances and the coupling in the network analysis (ADR 0081) depend on these
+distances. There is no switch for a layout that is not to scale; unrelated earths belong
+in separate layouts. A layout may still be drawn for the resistance alone, without
+outlines, so a layout does not prove that all metal has been checked.
+
 ### D2. Data of design modules
 
 `ProjectModel.designs` holds `{module: {schema, data}}`
@@ -95,6 +102,41 @@ cases run with the test suite (`tests/earthing_validation/`).
 It is shown within 1 m of outlines that are connected to an earth network, or
 inside an *area to check*. Without such an outline it is shown everywhere,
 against a chosen earth network, and the interface says so.
+
+**Metal without a connection to earth** (owner, 2026-12-25). Before, an outline without an earth
+network was left out of the check with no message. Now it is one of two:
+
+- *Isolated metal*, the default of a fence and of equipment: the touch voltage is checked within
+  1 m of it. The metal carries no current in total, so its voltage is taken as the average of the
+  surface potential along the outline.
+- *Not metal*, the default of a building: only for reference.
+
+It does not change the resistances or the currents. If no outline is connected to an earth network,
+the touch voltage is still shown everywhere, and isolated metal is checked as well. Equipment
+that is isolated metal gives a warning, because electrical equipment must be earthed: a fault inside it can put
+a much higher voltage on it.
+
+Deviation of the average from a model with each post as an electrode 0.6 m deep
+(uniform soil; the first three rows are the owner's test project, fault at Q1, T1):
+
+| Metal | Its voltage | Highest touch voltage |
+| --- | --- | --- |
+| Fence, posts every 2.5 m | +1 % | +4 % |
+| Fence, posts every 5 m | +7 % | +14 % |
+| Equipment 2 m x 2 m on four feet | 0 % | +8 % |
+| Fence 1 m outside a mesh 10 m x 10 m, posts every 3 m | +3 % | **-4 %** |
+| Fence 2 m / 5 m outside it | 0 % / 0 % | +2 % / +7 % |
+| Straight fence 20 m long, 2 m from the mesh | +5 % | +1 % |
+| Fence that leads 30 m away from the mesh | -10 % | +12 % |
+| Fence 1 m outside a mesh 30 m x 30 m with rods | 0 % | +4 % |
+
+So the touch voltage was up to 14 % high and up to 4 % low. A result just below
+the limit needs the exact model.
+
+It is an estimate, for metal that is connected over its whole length and stands on the ground at regular
+distances. For a fence with insulated sections, draw one outline for each. For an exact
+value give the metal an earth network of its own, with its posts as rods.
+Not covered: the voltage between two metal parts within reach of one person.
 
 Limits: IS 3043 / IEC 61936-1 (UTp, already in the engine), IEEE 80 for 50 kg
 and 70 kg with a surface layer, and ENA TS 41-24. UTp is a voltage across the

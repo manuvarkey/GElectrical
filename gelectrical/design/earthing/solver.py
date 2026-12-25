@@ -278,43 +278,75 @@ def _map(x, y, spacing, values, everywhere=False):
     return result
 
 
+def _isolated_voltage(outline, x, y, potential):
+    """Voltage of metal without a connection to earth: the average of the
+    surface potential along its outline, with a point for every step of the
+    map. The posts of a fence or the feet of equipment lead no current away in
+    total, so the metal is between the highest and the lowest potential under
+    it. Against models with each post as an electrode the touch voltage was
+    4 % low to 14 % high (ADR 0080 D6)."""
+    from scipy.ndimage import map_coordinates
+    points, step = outline['points'], x[1] - x[0]
+    line = shapely.LineString(points if outline['kind'] == 'fence' else points + points[:1])
+    places = shapely.get_coordinates(shapely.line_interpolate_point(
+        line, np.linspace(0, line.length, int(line.length/step) + 2)))
+    rows, columns = (places[:, 1] - y[0])/step, (places[:, 0] - x[0])/step
+    return np.mean(map_coordinates(potential, [rows, columns], order=1, mode='nearest'))
+
+
 def _touch(layout, solved, model, x, y, potential, network):
     """Touch voltage as ``(values, everywhere, fields, highest)``, see
     :func:`voltage_map`. ``fields``: ``[(values at every point, region)]`` for
     the contours, where the region (None: everywhere) is the part of the plan
-    with this touch voltage. ``highest``: ``{outline uid: (V, [x, y])}``."""
+    with this touch voltage. ``highest``: ``{outline uid: (V, [x, y], voltage
+    of the metal)}``."""
+    # Step 1: the outlines to check. All metal of an earth network has one
+    # voltage; each isolated outline has its own
     outlines = [item for item in layout['outlines'] if item['network'] in solved.networks]
-    if not outlines:
+    isolated = [item for item in layout['outlines'] if item['network'] is None and item['isolated']]
+    everywhere = not outlines
+    values = np.full(potential.shape, np.nan)
+    zones, touch, highest = {}, {}, {}
+    if everywhere:
+        # Nothing is connected to an earth network: every place against one
         index = solved.networks.index(network) if network in solved.networks else 0
         values = np.abs(model.V[index] - potential)
-        return values, True, [(values, None)], {}
+        if not isolated:
+            return values, True, [(values, None)], {}
+        # A little larger than the map, so that no edge of it is cut off
+        zones[None] = [shapely.box(x[0], y[0], x[-1], y[-1]).buffer(1)]
+        touch[None] = values.copy()
 
-    # Step 1: the values on the grid, and the highest one of each outline
-    values = np.full(potential.shape, np.nan)
+    # Step 2: the values on the grid, and the highest one of each outline
     xx, yy = np.meshgrid(x, y)
-    zones, touch, highest = {}, {}, {}
-    for outline in outlines:
-        uid, zone = outline['network'], _touch_zone(outline)
+    for outline in outlines + isolated:
+        uid, zone = outline['network'] or outline['uid'], _touch_zone(outline)
+        metal = (model.V[solved.networks.index(uid)] if outline['network']
+                 else _isolated_voltage(outline, x, y, potential))
         if uid not in touch:
-            touch[uid] = np.abs(model.V[solved.networks.index(uid)] - potential)
+            touch[uid] = np.abs(metal - potential)
         zones.setdefault(uid, []).append(zone)
         inside = shapely.intersects_xy(zone, xx, yy)
         values[inside] = np.fmax(values[inside], touch[uid][inside])
         if np.any(inside):
             row, column = np.unravel_index(np.argmax(np.where(inside, touch[uid], -1)), inside.shape)
-            highest[outline['uid']] = (float(touch[uid][row, column]), [float(x[column]), float(y[row])])
+            highest[outline['uid']] = (float(touch[uid][row, column]), [float(x[column]), float(y[row])],
+                                       float(abs(metal)))
 
-    # Step 2: parts of the plan with the same networks within reach. The
+    # Step 3: parts of the plan with the same metal within reach. The
     # highest of their touch voltages counts there
     parts = []
     for uid, shapes in zones.items():
         zone, split = shapely.union_all(shapes), []
         for uids, region in parts:
+            if not region.intersects(zone):
+                split.append((uids, region))
+                continue
             split += [(uids, region.difference(zone)), (uids + [uid], region.intersection(zone))]
             zone = zone.difference(region)
         parts = [(uids, region) for uids, region in split + [([uid], zone)] if not region.is_empty]
     fields = [(np.max([touch[uid] for uid in uids], axis=0), region) for uids, region in parts]
-    return values, False, fields, highest
+    return values, everywhere, fields, highest
 
 
 def _finish(layout, item, limit, fields):
@@ -330,15 +362,16 @@ def voltage_map(project, layout, solved, currents, kind, network=None, progress=
     """Map ``kind`` (:data:`MAPS`) for the earth currents ``{network uid: A}``
     (0 for a network left out), numbers or phasors as in the layout.
 
-    The touch voltage is between the metal of each outline that is connected
-    to an earth network and the ground within reach of it. If there is no such
-    outline it is worked out everywhere, against ``network``. ``potential``:
+    The touch voltage is between the metal of each outline and the ground
+    within reach of it. The metal is connected to an earth network, or
+    isolated (:func:`_isolated_voltage`). If no outline is connected to an earth
+    network it is also worked out everywhere, against ``network``. ``potential``:
     the surface potential at the points of the map, if it is known.
 
     Returns ``{'x0', 'y0', 'spacing', 'nx', 'ny', 'values' (array, NaN where
     there is no value), 'max', 'at', 'everywhere', 'limit', 'bands', 'lines',
     'outlines'}``. ``outlines``: highest touch voltage ``{outline uid:
-    {'value', 'at'}}``."""
+    {'value', 'at', 'metal' (voltage of the metal, V)}}``."""
     x, y, spacing = _axes(layout)
     model = _with_currents(solved, currents)
     limit = limits(project, layout).get(kind)
@@ -355,7 +388,8 @@ def voltage_map(project, layout, solved, currents, kind, network=None, progress=
         else:
             values, everywhere, fields, highest = _touch(layout, solved, model, x, y, potential, network)
     result = _finish(layout, _map(x, y, spacing, values, everywhere), limit, fields)
-    return dict(result, limit=limit, outlines={uid: {'value': v, 'at': at} for uid, (v, at) in highest.items()})
+    return dict(result, limit=limit, outlines={uid: {'value': v, 'at': at, 'metal': metal}
+                                              for uid, (v, at, metal) in highest.items()})
 
 
 def report_maps(project, layout, solved, currents):

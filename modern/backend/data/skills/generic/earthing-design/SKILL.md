@@ -5,7 +5,10 @@ description: Earthing layouts - electrodes, earth resistances, touch and step vo
 
 # Earthing design
 
-A **layout** is one site plan, calculated as one problem. It holds **earth
+A **layout** is one site plan, calculated as one problem: a group of earths that
+affect each other through the soil, drawn to scale at their real distances. Put
+unrelated earths in separate layouts, also when only their resistance is needed,
+because the network analysis uses the coupling between the earths of one layout. It holds **earth
 networks** of the project (each is one body of connected electrodes at one
 voltage), their **electrodes** and **outlines** of buildings, equipment,
 fences and areas to check.
@@ -52,6 +55,13 @@ fences and areas to check.
   and inside outlines of the kind `area`. Connect the outline of each exposed
   metal part to its earth network. Without any, `everywhere` is true and the value is
   for the whole plan, which is far too high for a design check.
+- An outline without a `network` is checked as metal without a connection to earth if
+  `isolated` is true (default of `fence` and `equipment`), and is only for reference if
+  false. Its voltage is the average of the ground along it, an estimate: the touch
+  voltage can be about 5 % low or 15 % high, so do not pass a value close to the limit. Ask the
+  user whether a fence is connected. Electrical equipment must have a `network`.
+- `voltages` cover the outlines that are drawn. Do not call a design safe if
+  exposed metal may be missing from the layout.
 - A new resistance makes the analysis results out of date, and changes the fault
   currents. Repeat steps 4 and 5 until they agree.
 

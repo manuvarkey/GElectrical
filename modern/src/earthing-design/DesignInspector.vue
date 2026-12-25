@@ -100,21 +100,38 @@ function name(uid: string | null): string {
   return layout.value?.networks.find((item) => item.uid === uid)?.name ?? "";
 }
 
-const NOT_CONNECTED = "";
+/** Choices of an outline without an earth network. */
+const ISOLATED = "isolated";
+const REFERENCE = "";
 function networkField(outline?: string): EuiFieldSchema {
   const networks = (layout.value?.networks ?? []).map((item) => ({ value: item.uid, caption: item.name }));
+  if (outline === undefined)
+    return {
+      code: "network",
+      type: "str",
+      caption: "Earth network",
+      selection_list: networks,
+      tooltip: "Earth network the electrode belongs to.",
+    };
+  if (outline === "area")
+    return {
+      code: "network",
+      type: "str",
+      caption: "Touch voltage to",
+      selection_list: [{ value: REFERENCE, caption: "Not checked" }, ...networks],
+      tooltip: "Earth network whose voltage can be touched in this area.",
+    };
   return {
     code: "network",
     type: "str",
-    caption: outline === undefined ? "Earth network" : outline === "area" ? "Touch voltage to" : "Connected to",
-    selection_list:
-      outline === undefined ? networks : [{ value: NOT_CONNECTED, caption: "Not connected" }, ...networks],
+    caption: "Connected to",
+    selection_list: [
+      ...networks,
+      { value: ISOLATED, caption: "Nothing: isolated metal" },
+      { value: REFERENCE, caption: "Nothing: not metal" },
+    ],
     tooltip:
-      outline === undefined
-        ? "Earth network the electrode belongs to."
-        : outline === "area"
-          ? "Earth network whose voltage can be touched in this area."
-          : "Earth network the metal is connected to. The touch voltage is checked within 1 m of it.",
+      "What the metal is connected to. The touch voltage is checked within 1 m of it.\nIsolated metal: takes the average voltage of the ground along it.\nNot metal: only for reference, not checked.",
   };
 }
 
@@ -149,7 +166,7 @@ const fields = computed((): { schema: EuiFieldSchema[]; values: FieldValues; mix
         { code: "kind", type: "str", caption: "Kind", selection_list: kinds },
         networkField(item.kind),
       ],
-      values: { name: item.name, kind: item.kind, network: item.network ?? NOT_CONNECTED },
+      values: { name: item.name, kind: item.kind, network: item.network ?? (item.isolated ? ISOLATED : REFERENCE) },
       mixed: [],
     };
   }
@@ -180,8 +197,15 @@ function onChange(change: EuiFieldChange) {
   }
   if (!selection.length) return props.design.setLayoutField(change);
   const value = changedValue(change);
-  if (change.code === "network")
-    return props.design.setItems(selection, { network: value === NOT_CONNECTED ? null : value }, "network");
+  if (change.code === "network") {
+    const loose = value === ISOLATED || value === REFERENCE;
+    // Only an outline can be without an earth network
+    return props.design.setItems(
+      selection,
+      loose ? { network: null, isolated: value === ISOLATED } : { network: value },
+      "network",
+    );
+  }
   const changes = outlines.length ? { [change.code]: value } : { values: { [change.code]: value } };
   return props.design.setItems(selection, changes, change.code);
 }
@@ -223,11 +247,11 @@ const component = computed((): ComponentResults => {
   const [outline] = outlines;
   if (outline) {
     const heading = title.value;
-    if (!outline.network)
+    if (!outline.network && !outline.isolated)
       return {
         title: heading,
         rows: [],
-        note: "Not connected to an earth network, so its touch voltage is not checked. Choose the network on the Properties tab.",
+        note: "Only for reference, so its touch voltage is not checked. To check it, choose what it is connected to on the Properties tab.",
       };
     const found = mapKind === "touch" ? map?.outlines[outline.uid] : undefined;
     if (state || !found)
@@ -240,12 +264,24 @@ const component = computed((): ComponentResults => {
         showTouch: !state && mapKind !== "touch",
       };
     const place = `X ${found.at[0].toFixed(1)} m, Y ${found.at[1].toFixed(1)} m`;
-    const limit = map!.limit!;
-    const ok = found.value <= limit;
+    const limit = map!.limit;
+    const ok = limit !== null && found.value <= limit;
     return {
       title: heading,
-      note: "",
+      note: outline.network
+        ? ""
+        : outline.kind === "equipment"
+          ? "Isolated metal. Electrical equipment must be earthed, because a fault inside it can put a much higher voltage on it."
+          : "Isolated metal: an estimate for metal that is connected over its whole length and stands on the ground at regular distances.",
       rows: [
+        {
+          caption: "Voltage of the metal",
+          value: found.metal,
+          unit: "V",
+          tooltip: outline.network
+            ? `Voltage of ${name(outline.network)} to remote earth.`
+            : "Average voltage of the ground along the outline, to remote earth.",
+        },
         {
           caption: "Highest touch voltage",
           value: found.value,
@@ -256,7 +292,7 @@ const component = computed((): ComponentResults => {
               : `Between this metal and the ground within 1 m of it, at ${place}.`,
         },
       ],
-      verdict: { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
+      verdict: limit === null ? undefined : { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
     };
   }
   const [electrode] = electrodes;

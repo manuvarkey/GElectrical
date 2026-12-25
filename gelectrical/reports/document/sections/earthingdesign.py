@@ -39,6 +39,11 @@ TRANSFER_NOTE = ('The transfer resistance is the voltage that 1 A in one earth n
                  'the soil. The network analysis uses it too.')
 IS3043_NOTE = ('The touch voltage is that without a person, which is higher than the voltage across the body, so the '
                'comparison with the limit is on the safe side.')
+ISOLATED_NOTE = ('Isolated metal has no connection to an earth network. Its voltage is the average of the surface potential '
+                 'along it, for metal that is connected over its whole length and stands on the ground at regular distances. '
+                 'This is an estimate: a touch voltage close to the limit needs a check with the posts as electrodes.')
+UNEARTHED_NOTE = ('Equipment is listed as isolated metal. Electrical equipment must be earthed, because a fault inside it '
+                  'can put a much higher voltage on it.')
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
@@ -195,6 +200,31 @@ class EarthingDesignSection(SectionKind):
             accuracy += ' The result still depends on the element size: use a smaller one.'
         return blocks + [Text((METHOD_NOTE, accuracy), 'note')]
 
+    def _metal_parts(self, layout, names, found, limit):
+        """Highest touch voltage of each outline that is checked"""
+        rows, isolated = [], False
+        for item in layout['outlines']:
+            if item['uid'] not in found:
+                continue
+            result = found[item['uid']]
+            loose = item['network'] is None
+            isolated = isolated or loose
+            status = '' if limit is None else 'passed' if result['value'] <= limit else 'failed'
+            rows.append((Cell(item['name'] or layouts.OUTLINE_KINDS[item['kind']]),
+                         Cell('Isolated metal' if loose else names[item['network']]),
+                         Cell(result['metal'], decimals=0, fixed=True),
+                         Cell(result['value'], decimals=0, fixed=True, status=status),
+                         Cell('(%.1f, %.1f)' % tuple(result['at']))))
+        if not rows:
+            return []
+        blocks = [Table('design-metal', _columns(
+            ('Metal part or area', 24, False), ('Connected to', 22, False), ('Voltage of the metal (V)', 18, True),
+            ('Highest touch voltage (V)', 18, True), ('Place X, Y (m)', 18, False)), tuple(rows), style='fixed')]
+        notes = [ISOLATED_NOTE] if isolated else []
+        if layouts.unearthed_equipment(layout):
+            notes.append(UNEARTHED_NOTE)
+        return blocks + ([Text(tuple(notes), 'note')] if notes else [])
+
     def _voltages(self, context, project, layout, names, limits, anchor, with_maps, font):
         """Touch and step voltages for the earth currents of the layout"""
         from ... import earthingplan
@@ -219,18 +249,21 @@ class EarthingDesignSection(SectionKind):
         blocks = [Heading('Touch and step voltages', anchor + '-voltages', 4),
                   Table('design-voltages', _columns(('Voltage', 37, False), ('Highest (V)', 21, True), ('Limit (V)', 21, True),
                                                     ('Place X, Y (m)', 21, False)), tuple(rows), style='fixed')]
+        found = maps['touch']['outlines']
         notes = []
         if maps['touch']['everywhere']:
-            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place.'
-                         % names[profile['network']])
+            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s.'
+                         % (names[profile['network']],
+                            ', and that of the isolated metal within %g m of it' % solver.TOUCH_REACH if found else ''))
         else:
-            notes.append('The touch voltage is checked within %g m of the outlines that are connected to an earth network, '
-                         'and in the areas to check.' % solver.TOUCH_REACH)
+            notes.append('The touch voltage is checked within %g m of the metal parts below, and in the areas to check.'
+                         % solver.TOUCH_REACH)
         if layout['values']['limit'] == layouts.LIMIT_IS3043:
             notes.append(IS3043_NOTE)
         if limits['note']:
             notes.append(limits['note'])
         blocks.append(Text(tuple(notes), 'note'))
+        blocks += self._metal_parts(layout, names, found, limits['touch'])
 
         # Step 3: voltages along a line through the place of the highest touch voltage
         curves = [('Surface potential', profile['potential']),

@@ -147,7 +147,7 @@ const result = computed(() => props.layout.result);
 const map = computed(() => props.design.map);
 
 const EVERYWHERE =
-  "No outline is connected to an earth network. To check only where metal can be touched, choose an earth network for the outlines.";
+  "No outline is connected to an earth network. To check only where metal can be touched, choose what each outline is connected to.";
 
 function name(uid: string | null): string {
   return props.layout.networks.find((item) => item.uid === uid)?.name ?? "";

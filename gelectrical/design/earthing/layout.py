@@ -27,9 +27,10 @@ it affect each other through the soil. A layout holds:
 * ``networks``: uids of earth networks of the project (ADR 0047). An earth
   network is in at most one layout, so it has one calculated resistance.
 * ``electrodes``: ``{uid, type, network, values}`` (:data:`ELECTRODE_TYPES`)
-* ``outlines``: ``{uid, kind, points, name, network}``: buildings, equipment,
-  fences, and areas to check. ``network`` is the earth network the metal is
-  connected to; None for an outline that is only for reference.
+* ``outlines``: ``{uid, kind, points, name, network, isolated}``: buildings,
+  equipment, fences, and areas to check. ``network`` is the earth network the
+  metal is connected to. Without one (None), ``isolated`` tells whether it is
+  metal without a connection to earth, which is checked too, or no metal.
 * ``currents``: ``{network uid: A}`` for touch and step: numbers typed by the
   user, or phasors ``[real, imaginary]`` taken from a fault of the analysis
 * ``fault``: the fault the currents are from (:func:`check_fault`), or None
@@ -84,6 +85,9 @@ LIMIT_TS4124 = 'ENA TS 41-24, shoes on soil'
 LIMITS = (LIMIT_IS3043, LIMIT_IEEE80_50, LIMIT_IEEE80_70, LIMIT_TS4124)
 
 OUTLINE_KINDS = {'building': 'Building', 'equipment': 'Equipment', 'fence': 'Fence', 'area': 'Area to check'}
+# Kinds that are taken as metal unless the user says otherwise, so that a
+# missing connection to earth does not leave them out of the check
+METAL_KINDS = ('equipment', 'fence')
 
 
 class LayoutError(ValueError):
@@ -324,13 +328,25 @@ def make_outline(layout, item, current=None, path='outline'):
         raise LayoutError('Choose an earth network of this layout', path + '.network')
     if not isinstance(name, str) or len(name) > MAX_NAME:
         raise LayoutError('Name: expected text of at most %d characters' % MAX_NAME, path + '.name')
+    # Another kind starts from its own default. Older files have no value
+    same = current is not None and current['kind'] == kind
+    isolated = item.get('isolated', current['isolated'] if same else kind in METAL_KINDS)
+    if not isinstance(isolated, bool):
+        raise LayoutError('Isolated metal: expected true or false', path + '.isolated')
     points = check_points(value('points', None), 2 if kind == 'fence' else 3, path + '.points')
     if kind != 'fence' and points[0] == points[-1]:
         points = points[:-1]
         if len(points) < 3:
             raise LayoutError('At least 3 different points are needed', path + '.points')
     return {'uid': current['uid'] if current else item.get('uid') or new_uid(), 'kind': kind, 'name': name.strip(),
-            'network': network, 'points': points}
+            'network': network, 'isolated': isolated and kind != 'area', 'points': points}
+
+
+def unearthed_equipment(layout):
+    """uids of the equipment that is checked as isolated metal. Electrical
+    equipment must be connected to earth, so the user is told"""
+    return [item['uid'] for item in layout['outlines']
+            if item['kind'] == 'equipment' and item['network'] is None and item['isolated']]
 
 
 def _is_current(value):

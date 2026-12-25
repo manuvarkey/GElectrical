@@ -86,8 +86,10 @@ export interface Outline {
   uid: string;
   kind: string;
   name: string;
-  /** Earth network the metal is connected to; null for an outline that is only for reference. */
+  /** Earth network the metal is connected to, or null. */
   network: string | null;
+  /** Without a network: metal without a connection to earth, which is checked too, or only for reference. */
+  isolated: boolean;
   points: PlanPoint[];
 }
 
@@ -200,7 +202,7 @@ export interface VoltageMap {
   bands: MapBand[];
   lines: MapLine[];
   /** Highest touch voltage by outline. */
-  outlines: Record<string, { value: number; at: PlanPoint }>;
+  outlines: Record<string, { value: number; at: PlanPoint; metal: number }>;
   standard: string;
   /** Touch voltage worked out everywhere, because no outline is connected to an earth network. */
   everywhere: boolean;

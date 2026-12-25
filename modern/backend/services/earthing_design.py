@@ -108,13 +108,21 @@ def _fault_state(session, layout):
 
 def _warnings(layout):
     """``[{'text', 'uids'}]``: what the user should look at in the layout"""
+    warnings = []
     copies = layouts.duplicates(layout)
-    if not copies:
-        return []
-    one = len(copies) == 1
-    return [{'text': '%s exactly on another one of the same type. The calculation counts them once, so %s no effect.'
-                     % ('One electrode lies' if one else '%d electrodes lie' % len(copies),
-                        'it has' if one else 'they have'), 'uids': copies}]
+    if copies:
+        one = len(copies) == 1
+        warnings.append({
+            'text': '%s exactly on another one of the same type. The calculation counts them once, so %s no effect.'
+                    % ('One electrode lies' if one else '%d electrodes lie' % len(copies),
+                       'it has' if one else 'they have'), 'uids': copies})
+    loose = layouts.unearthed_equipment(layout)
+    if loose:
+        warnings.append({
+            'text': '%s not connected to an earth network. Electrical equipment must be earthed: choose what it is '
+                    'connected to.' % ('One piece of equipment is' if len(loose) == 1
+                                       else '%d pieces of equipment are' % len(loose)), 'uids': loose})
+    return warnings
 
 
 def _describe(session, project, layout):
@@ -343,8 +351,8 @@ def _count(item):
 
 @command('earthing_design.add')
 def add(ctx, layout, electrodes=None, outlines=None):
-    """Add electrodes ``{type, network, values, points}`` and outlines ``{kind, name, network, points}``; returns
-    their uids"""
+    """Add electrodes ``{type, network, values, points}`` and outlines ``{kind, name, network, isolated,
+    points}``; returns their uids"""
     uids = []
     electrodes, outlines = electrodes or [], outlines or []
     if not isinstance(electrodes, list) or not isinstance(outlines, list) or not electrodes + outlines:
@@ -363,15 +371,16 @@ def add(ctx, layout, electrodes=None, outlines=None):
 
 @command('earthing_design.set')
 def set_items(ctx, layout, uids, changes):
-    """Change electrodes or outlines: ``values`` (electrodes), ``network``, ``points``, and ``kind`` or ``name``
-    (outlines)"""
+    """Change electrodes or outlines: ``values`` (electrodes), ``network``, ``points``, and ``kind``, ``name`` or
+    ``isolated`` (outlines). An outline without a network is checked as metal without a connection to earth if
+    ``isolated`` is true, and is only for reference if not"""
     require_uid_list(uids)
     if not isinstance(changes, dict) or not changes:
         raise invalid('Expected an object of changes', field='changes')
     with _edit(ctx, layout, 'Update earthing layout') as item:
         left = set(uids)
         for key, make, allowed in (('electrodes', layouts.make_electrode, {'values', 'network', 'points'}),
-                                   ('outlines', layouts.make_outline, {'kind', 'name', 'network', 'points'})):
+                                   ('outlines', layouts.make_outline, {'kind', 'name', 'network', 'isolated', 'points'})):
             for index, record in enumerate(item[key]):
                 if record['uid'] in left:
                     left.discard(record['uid'])
@@ -490,7 +499,8 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
     """Surface potential, touch or step voltage over the plan (job), for ``currents`` ``{network uid: A}`` or those of
     the layout. The result has ``values`` as Base64 of little-endian float32 rows from y0 upwards, NaN where there is
     no value; ``bands`` and ``lines`` with SVG paths (mm, y upwards), where the path of a band covers the higher bands
-    too; and ``outlines``, the highest touch voltage ``{outline uid: {value, at}}``"""
+    too; and ``outlines``, the highest touch voltage ``{outline uid: {value, at, metal}}`` with
+    the voltage of the metal"""
     session, project = ctx.session, ctx.project
     item = copy.deepcopy(_layout(project, layout))
     if kind not in solver.MAPS:

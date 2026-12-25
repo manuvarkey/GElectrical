@@ -4890,6 +4890,15 @@ Branch `claude/nice-bell-kz9rdk`, started from `af8d393c`.
   - All suites: engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP
     352 passed, 2 skipped; app Vitest 83 passed; browser tests of the earthing design 3 passed. The other
     browser tests were not repeated.
+- **Isolated metal in a layout** (owner, 2026-12-25; ADR 0080 D6): a fence or equipment without an earth network is
+  checked at the average surface potential along it.
+  - Against models with each post as an electrode: touch voltage -4 % to +14 % in nine cases, table in
+    ADR 0080 D6. One of them is a service test.
+  - Owner's test project, fault at Q1, T1: fence 1608 V, highest touch voltage 1249 V, not checked before. The
+    highest value of the map, the resistances and the network analysis did not move.
+  - Engine 1288 passed, 24 xfailed; baseline 75 passed, unchanged; services and MCP 354 passed, 2 skipped;
+    app Vitest 83 passed; browser tests 43 passed, 2 failed (`labels.spec.ts`, fonts of the container, as before).
+    Report section and plan looked at in the owner's test project.
 
 Not run: `cargo check` (no Rust change), Windows, WebKitGTK. The frozen backend was not built again
 after the soil coupling.
