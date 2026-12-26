@@ -5276,3 +5276,8 @@ Not run: the sidecar bundle, `cargo check`, Sphinx.
   database* checked by eye in both themes: captions wrap between words.
 
 Not run: Sphinx, the sidecar bundle, Windows, the packaged app.
+
+### Supermarket and warehouse lighting, same branch
+
+The rows *Supermarket - Building - Light* and *Warehouse - Building - Light* take the published DOE weekday values
+(owner). Before and after values are in ADR 0090. Saved projects hold their own copy of a profile and do not change.

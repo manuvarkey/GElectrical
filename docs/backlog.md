@@ -382,7 +382,6 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C109 | Library rows with *edition not recorded* or *origin not recorded* in the source column (part of the breakers, fuses, bus trunking, ACSR current ratings, load profiles) | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) | **Open**: Compare with the catalogues |
 | C110 | K-factor of a transformer against the harmonic currents of its loads is not checked. It needs inputs on loads and transformers | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) | **Not wanted now** (owner, 2026-12-26: no new fields) |
 | C111 | *Shift Degree*, *Vector Group* and the HV and LV symbols of a transformer are separate inputs, and nothing checks that they agree. Proposed: a warning in the diagnostics when the shift does not fit the vector group, no change of stored values. Can be built with the open check of C107 | [ADR 0087](decisions/0087-analysis-layers.md) | **Open** |
-| C112 | Two NREL load profiles differ from the published DOE schedules: *Supermarket - Building - Light* (0.05 to 0.6 at 05 to 08 h and 18 to 22 h, published 0.6 and 0.9) and *Warehouse - Building - Light* (0.8 at 12 h, published 0.9) | [ADR 0090](decisions/0090-library-names-and-order.md) | **Open**: Owner to decide whether to take the published values |
 
 ## Q. Quality foundations
 

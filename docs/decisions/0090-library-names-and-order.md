@@ -1,8 +1,8 @@
 # 0090. Equipment library: names, order and load profiles
 
-- Status: Proposed (built, waits for the owner's review). No calculated value changes
+- Status: Proposed (built, waits for the owner's review). Two library load profiles corrected, no other value changes
 - Date: 2026-12-26
-- Related: [ADR 0088](0088-equipment-library-sources-and-user-items.md), backlog C109, C112
+- Related: [ADR 0088](0088-equipment-library-sources-and-user-items.md), backlog C109
 
 ## Context
 
@@ -21,7 +21,8 @@ profiles were those of ECBC 2017, which ECSBC 2024 has replaced.
 - Load profile: building, space and load, for example `Office - Building - Light`.
 
 Only `item_name`, `item_category` and the text of `source` changed. All values that are written to
-an element are the same, `designation` included.
+an element are the same, `designation` included. The only exceptions are
+the two load profiles under *Consequences*.
 
 ### D2. Order
 
@@ -50,4 +51,11 @@ of the bands (Shanghai 1115, Johannesburg 1701 kWh/kWp a year), so a band is a f
 - Saved projects do not change: an element keeps the values, not the name of the library item.
 - A user library item replaces a bundled item of the same category and name (ADR 0088 D6). One made
   under an old name is now shown beside the bundled item. Rename it to replace the item again.
-- Two NREL lighting rows differ from the published schedule and are kept as they were (C112).
+- Two NREL lighting rows differed from the published DOE schedule and now take its values (owner,
+  2026-12-26). Projects keep the profile they already hold.
+
+  | Profile | Hours | Before | Now |
+  | --- | --- | --- | --- |
+  | Supermarket - Building - Light | 05; 06 and 07; 08 h | 0.05; 0.2; 0.5 | 0.6; 0.9; 0.9 |
+  | | 18 and 19; 20; 21; 22 h | 0.6; 0.5; 0.2; 0.05 | 0.9; 0.9; 0.9; 0.6 |
+  | Warehouse - Building - Light | 12 h | 0.8 | 0.9 |
