@@ -5358,4 +5358,19 @@ Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchan
 
 ### Step 5: import rules
 
-@S5@
+Five rules in `tests/engine/test_layers.py`. Six forbidden imports were added one at a time, and each made one
+rule fail.
+
+Whole suite: 2396 passed (five new), 24 expected failures, 2 skipped. Baseline files unchanged. Comparison
+of the networks and results with the old code: no difference. `pixi run headless` on the sample project works.
+
+Run time of all 21 projects together, build to results, old and new code measured side by side:
+
+| Run | Old | New |
+| --- | --- | --- |
+| Load flow, balanced | 23.2 s | 16.9 s |
+| Load flow, unbalanced | 22.9 s | 17.6 s |
+| Time series, balanced | 36.1 s | 33.3 s |
+| Time series, unbalanced | 40.0 s | 35.1 s |
+
+Not run: frontend checks (no change there), the packaged application and its sidecar build.
