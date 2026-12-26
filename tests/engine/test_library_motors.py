@@ -56,11 +56,11 @@ def test_every_motor_draws_the_full_load_current_of_the_standard():
 
 
 @pytest.mark.parametrize('category, name, flc', [
-    ('IE2 (High efficiency)', '0.37kW, 4P, IE2', 1.4),   # IS 12615:2018 Table 2
-    ('IE3 (Premium efficiency)', '7.5kW, 4P, IE3', 15.4),
-    ('IE3 (Premium efficiency)', '30kW, 2P, IE3', 55),   # Table 1
-    ('IE4 (Super premium efficiency)', '0.12kW, 6P, IE4', 0.73),  # Table 3
-    ('IE4 (Super premium efficiency)', '375kW, 4P, IE4', 653),
+    ('IE2', '0.37kW, 4P, IE2', 1.4),   # IS 12615:2018 Table 2
+    ('IE3', '7.5kW, 4P, IE3', 15.4),
+    ('IE3', '30kW, 2P, IE3', 55),   # Table 1
+    ('IE4', '0.12kW, 6P, IE4', 0.73),  # Table 3
+    ('IE4', '375kW, 4P, IE4', 653),
 ])
 def test_motor_element_rated_current(category, name, flc):
     motor = _library_motor(category, name)

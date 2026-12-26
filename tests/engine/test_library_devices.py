@@ -35,9 +35,9 @@ def test_library_files_match_the_tables():
 
 
 @pytest.mark.parametrize('category, name, kind, i_n, i0', [
-    ('RCCB, 10 kA with back-up device - IEC 61008-1', '40A, 30mA', 'Instantaneous', 40, 0.03),
-    ('RCCB, 10 kA with back-up device - IEC 61008-1', '63A, 300mA, S', 'Selective', 63, 0.3),
-    ('RCBO, 10 kA - IEC 61009-1', '16A, C Curve, 30mA', 'Instantaneous', 16, 0.03),
+    ('RCCB - IEC 61008-1', '40A, 30mA', 'Instantaneous', 40, 0.03),
+    ('RCCB - IEC 61008-1', '63A, 300mA, S', 'Selective', 63, 0.3),
+    ('RCBO - IEC 61009-1', '16A, C Curve, 30mA', 'Instantaneous', 16, 0.03),
 ])
 def test_residual_current_devices(category, name, kind, i_n, i0):
     device = from_library('element_circuitbreaker', category, name)
@@ -55,19 +55,19 @@ def test_residual_current_devices(category, name, kind, i_n, i0):
 def test_idmt_relay_time_at_ten_times_the_setting(name, seconds):
     """IEC 60255-151: operating time for TMS 1 at 10 times the setting, with
     the 20 % tolerance of the row on both sides"""
-    device = from_library('element_circuitbreaker', 'MV breaker with IDMT relay, 25 kA - IEC 60255-151', '630A, %s' % name)
+    device = from_library('element_circuitbreaker', 'VCB - IDMT relay', '630A, %s' % name)
     times = device.line_protection_model.get_time(6300)
     assert min(times) == pytest.approx(0.8*seconds, rel=0.02) and max(times) == pytest.approx(1.2*seconds, rel=0.02)
 
 
 def test_capacitor_bank_supplies_its_effective_kvar():
-    bank = from_library('element_shunt_cap', 'Capacitor bank with detuned reactor, 7 % (189 Hz), 440 V', '25kVAr, 7%')
+    bank = from_library('element_shunt_cap', 'Detuned 7% (189Hz) - 440V', '25kVAr, 7%')
     ((_kind, _nodes, model),) = bank.get_power_model('C')
     assert (model['q_mvar'], model['p_mw'], model['vn_kv']) == pytest.approx((-0.025, 0.00012, 0.44))
 
 
 def test_large_single_core_cable_is_rated_in_method_f():
-    cable = from_library('element_line_cable', 'Copper XLPE Cables - Single Core (installation method F or G)', '3x1Cx400 2XY')
+    cable = from_library('element_line_cable', 'Cu XLPE - Single core', '400sq.mm, 3x1C, 2XY')
     assert cable.fields['conductor_cross_section']['value'] == 400
     laying = next(text for text in cable.fields['laying_type']['selection_list'] if 'method F' in text)
     cable.set_text_field_value('laying_type', laying)

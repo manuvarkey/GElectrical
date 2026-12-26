@@ -9,6 +9,8 @@ import json
 import logging
 import math
 import os
+import re
+import sys
 
 import pytest
 
@@ -17,6 +19,10 @@ from gelectrical.core import paths
 from gelectrical.core.database import (METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
 from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings
 from gelectrical.elementmodel import registry
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'library'))
+import load_profiles  # noqa: E402
+from order import CATEGORIES, rating, sort_rows  # noqa: E402
 
 DATABASE = paths.abs_path('database')
 FILES = sorted(os.path.basename(path) for path in glob.glob(os.path.join(DATABASE, '*.csv')))
@@ -81,6 +87,52 @@ def test_names_are_unique_in_a_category(filename):
     counts = collections.Counter((row['item_category'], row['item_name']) for row in rows_of(filename))
     duplicates = {(filename, *key) for key, count in counts.items() if count > 1}
     assert duplicates <= KNOWN_DUPLICATES
+
+
+@pytest.mark.parametrize('filename', FILES)
+def test_names_and_order_follow_the_scheme(filename):
+    """ADR 0090: short category names in the order of tools/library/order.py,
+    items sorted by the rating that their name starts with"""
+    rows = rows_of(filename)
+    assert {row['item_category'] for row in rows} == set(CATEGORIES[filename])
+    assert max(map(len, CATEGORIES[filename])) <= 40
+    assert [where(row) for row in rows] == [where(row) for row in sort_rows(filename, rows)]
+    for row in rows:
+        if filename == 'load_profiles.csv':
+            # Building, space and load
+            assert len(row['item_name'].split(' - ')) == 3 and row['name'] == row['item_name'], where(row)
+        else:
+            assert rating(row['item_name']), where(row)
+
+
+# Column that holds the rating, and its value in A, W, VA, VAr or sq.mm for one unit of the column
+RATING_COLUMN = {'cable_iec.csv': ('conductor_cross_section', 1), 'capacitor.csv': ('q_kvar', -1000), 'cb.csv': ('In', 1),
+                 'fuse.csv': ('In', 1), 'generator.csv': ('sn_mva', 1e6), 'line_busbar.csv': ('max_i_ka', 1000),
+                 'motor.csv': ('p_kw', 1000), 'motor1ph.csv': ('p_kw', 1000), 'transformer.csv': ('sn_mva', 1e6),
+                 'transformer3w.csv': ('sn_hv_mva', 1e6)}
+
+
+@pytest.mark.parametrize('filename', RATING_COLUMN)
+def test_the_rating_in_the_name_is_the_rating_of_the_row(filename):
+    # 1 %: the medical bank of 3x3.15 kVA is stored as 9.5 kVA
+    column, factor = RATING_COLUMN[filename]
+    for row in rows_of(filename):
+        assert rating(row['item_name']) == pytest.approx(float(row[column])*factor, rel=0.01), where(row)
+
+
+def test_voltages_in_transformer_names_are_those_of_the_row():
+    for row in rows_of('transformer.csv'):
+        hv, lv = (float(value)*(1 if unit == 'kV' else 0.001)
+                  for value, unit in re.findall(r'([\d.]+)(kV|V)\b', row['item_name']))
+        if 'Medical' in row['item_category']:
+            hv, lv = hv*3**0.5, lv*3**0.5  # a bank of three, named by the phase voltage
+        assert (hv, lv) == pytest.approx((float(row['vn_hv_kv']), float(row['vn_lv_kv'])), rel=0.005), where(row)
+
+
+def test_load_profile_file_matches_the_tables():
+    with open(load_profiles.TARGET, encoding='utf-8') as fileobj:
+        current = fileobj.read()
+    assert load_profiles.library_text(current) == current
 
 
 @pytest.mark.parametrize('filename', FILES)

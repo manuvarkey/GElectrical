@@ -11,10 +11,10 @@ Daily load profiles are used in `Time series` power analysis to model variation 
 
 The equipment library has ready load profiles in these categories:
 
-- **ECBC 2017**: weekday schedules of the Indian Energy Conservation Building Code 2017, [Tables 9-12 to 9-36](https://www.beeindia.gov.in/WriteReadData/L45218/1734417634.pdf). These are the assumed values of the code, not measurements.
-- **Measured (IIIT Delhi)**: average term working day of buildings on one campus, from the [I-BLEND data set](https://doi.org/10.1038/sdata.2019.15), 2013 to 2017. The value 1.0 is the highest hour of the average day, so use these profiles with the maximum demand of the whole building, not with its connected load.
-- **NREL**: weekday schedules of the US reference buildings, with US working hours. The HVAC and exhaust profiles show when the fans run, not how much cooling load there is.
-- **Solar (India)**: output of fixed panels facing south, calculated from [NASA POWER](https://power.larc.nasa.gov/) satellite data of 2014 to 2023 and averaged over eight Indian cities. *Average day* is the mean of all days, *Clear day* the mean of the sunniest tenth of the days. The value 1.0 is the installed panel capacity (kWp), not the rating of the inverter. Single hours can be higher (0.82 to 0.94), so use a higher value for a worst case check of reverse power flow or voltage rise.
+- **NREL**: weekday schedules of the US DOE commercial reference buildings, with US working hours. The HVAC and exhaust profiles show when the fans run, not how much cooling load there is.
+- **ECSBC 2024**: weekday schedules of the Indian Energy Conservation and Sustainable Building Code 2024, Tables 12.12 to 12.35. These are the assumed values of the code, not measurements.
+- **IIIT Delhi**: average term working day of buildings on one campus, from the [I-BLEND data set](https://doi.org/10.1038/sdata.2019.15), 2013 to 2017. The value 1.0 is the highest hour of the average day, so use these profiles with the maximum demand of the whole building, not with its connected load.
+- **Solar**: output of fixed panels facing the equator, calculated from [NASA POWER](https://power.larc.nasa.gov/) satellite data of 2014 to 2023 and averaged over several cities. The output depends on the place. Use the *India* profiles (Indian Standard Time) in India, and *Tropical*, *Subtropical* or *Temperate* (solar time, noon when the sun is highest) as a first estimate elsewhere. Local cloud can matter more than the climate band. *Average day* is the mean of all days, *Clear day* the mean of the sunniest tenth of the days. The value 1.0 is the installed panel capacity (kWp), not the rating of the inverter. Single hours can be higher (0.82 to 0.94), so use a higher value for a worst case check of reverse power flow or voltage rise.
 - **Miscellaneous**: hostel and external lighting.
 
 ## Protection coordination

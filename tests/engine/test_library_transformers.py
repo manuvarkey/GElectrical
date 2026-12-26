@@ -32,7 +32,7 @@ def test_library_file_matches_the_tables():
 
 def test_is_1180_losses_come_back_at_50_and_100_percent_load():
     _element, data = items()
-    row = data['11kV/433V, IS-1180 Amendment 4 (2021), Energy Efficiency Level 5']['1000kVA, 11kV/433V']
+    row = data['Oil 11kV/433V - IS 1180 (2021), EEL5']['1000kVA, 11kV/433V']
     p0, pk = float(row['pfe_kw']), float(row['vkr_percent'])/100*1000
     assert p0 + pk == pytest.approx(5.259, abs=0.002) and p0 + pk/4 == pytest.approx(2.170, abs=0.002)
 
@@ -49,7 +49,7 @@ def test_dyn11_leads_by_30_degrees():
     """pandapower counts the phase shift clockwise, so Dyn11 is 330 degrees. Its
     own standard types are Dyn5"""
     element, data = items()
-    shifts = {(category == 'Standard Types', row['shift_degree']) for category, rows in data.items()
+    shifts = {('pandapower' in category, row['shift_degree']) for category, rows in data.items()
               for row in rows.values() if row['vector_group'] == 'Dyn'}
     assert shifts == {(True, '150'), (False, '330')}
     # A new transformer has the same shift: the LV voltage leads by 30 degrees
@@ -68,8 +68,8 @@ def test_medical_bank_behaves_as_one_unit_on_each_phase():
     230 V over its own impedance"""
     element, data = items()
     category = next(c for c in data if c.startswith('Medical IT'))
-    values = validate_database_item(element.fields, data[category]['3 x 5kVA 1 ph, 230V/230V'], element.database_path)
-    assert 'leakage_ma' not in values and data[category]['3 x 5kVA 1 ph, 230V/230V']['leakage_ma'] == '0.5'
+    values = validate_database_item(element.fields, data[category]['3x5kVA, 230V/230V, 1 ph'], element.database_path)
+    assert 'leakage_ma' not in values and data[category]['3x5kVA, 230V/230V, 1 ph']['leakage_ma'] == '0.5'
     for code, value in values.items():
         element.fields[code]['value'] = value
     ((_kind, _nodes, model),) = element.get_power_model('T')

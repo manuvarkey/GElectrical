@@ -336,7 +336,7 @@ def test_transformer_defaults_follow_library():
     trafo = new('element_transformer')
     with open(abs_path('database', 'transformer.csv'), encoding='utf-8') as f:
         row = next(r for r in csv.DictReader(f, delimiter=';')
-                   if r['item_category'].endswith('Energy Efficiency Level 1') and float(r['sn_mva']) == 1)
+                   if r['item_category'] == 'Oil 11kV/433V - IS 1180 (2014), EEL1' and float(r['sn_mva']) == 1)
     for code in ('sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vk_percent', 'vkr_percent', 'pfe_kw', 'i0_percent',
                  'vk0_percent', 'vkr0_percent'):
         assert trafo.fields[code]['value'] == float(row[code]), code

@@ -162,6 +162,10 @@ test("multiple selection editing (C02) and load from database (C07)", async ({ p
   const items = dialog.getByTestId("database-items");
   await items.locator("[data-item]").first().click();
   await expect(dialog.getByTestId("database-values")).toBeVisible();
+  // A long source text leaves room for the captions, which wrap between words
+  const share = await dialog.getByTestId("database-values").evaluate(
+    (table) => table.querySelector("th")!.offsetWidth / (table as HTMLElement).offsetWidth);
+  expect(share).toBeGreaterThan(0.35);
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(dialog).toBeHidden();
   await expectUndo(page.request, "Update data from database");

@@ -679,7 +679,7 @@ def _library_pick(code, category, item):
 
 
 def test_library_nsx_breaker_carries_the_catalogue_let_through():
-    cb = _library_pick('element_circuitbreaker', 'MCCB - Schneider Compact NSX', '100A, TM-D, Compact NSX')
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Schneider NSX', '100A, TM-D')
     sc = device_sc_data(cb, 0.415, 50)
     # Catalogue page H-22, NSX250 curve at 25 kA: 6.95e5 A2s, 15.9 kA peak
     assert sc.i2t(25) == pytest.approx(6.95e5)
@@ -688,10 +688,10 @@ def test_library_nsx_breaker_carries_the_catalogue_let_through():
 
 @pytest.mark.parametrize('category, item, prearc, operating', [
     # L&T: IS 13703 (Part 2/Sec 2) Table H; Schneider: IEC 60269-1 Table 6
-    ('gG fuse - HF - L&T', '25A, gG-HF', 1210, True),
-    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 21200, True),
-    ('gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH', 27000, False),
-    ('gG fuse - DIN - NH - Schneider', '1250A, gG-DIN-NH', 13.7e6, False),
+    ('gG fuse - L&T HF', '25A, gG, HF', 1210, True),
+    ('gG fuse - L&T HN', '100A, gG, HN', 21200, True),
+    ('gG fuse - Schneider NH', '100A, gG, NH', 27000, False),
+    ('gG fuse - Schneider NH', '1250A, gG, NH', 13.7e6, False),
 ])
 def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prearc, operating):
     fuse = _library_pick('element_fuse', category, item)
@@ -703,13 +703,13 @@ def test_library_gg_fuses_carry_the_minimum_pre_arcing_i2t(category, item, prear
 def test_library_fuses_outside_table_6_have_no_pre_arcing_i2t():
     # aM fuses are not covered by IEC 60269-1 Table 6 (and the Schneider
     # catalogue gives no cut-off chart)
-    fuse = _library_pick('element_fuse', 'aM fuse - DIN - NH - Schneider', '100A, aM-DIN-NH')
+    fuse = _library_pick('element_fuse', 'aM fuse - Schneider NH', '100A, aM, NH')
     sc = device_sc_data(fuse, 0.415, 50)
     assert sc is None or (sc.i2t_prearc is None and not sc.has_i2t and not sc.has_ipk)
     # Table 6 starts at 16 A: a 10 A L&T fuse has its cut-off line only
     # ... but IS 13703-2-2 Table H covers it (addendum A4): 67.6 A2s minimum
     # pre-arcing, 640 A2s maximum operating I2t
-    fuse = _library_pick('element_fuse', 'gG fuse - HF - L&T', '10A, gG-HF')
+    fuse = _library_pick('element_fuse', 'gG fuse - L&T HF', '10A, gG, HF')
     sc = device_sc_data(fuse, 0.415, 50)
     assert sc.prearc_source == 'chart' and sc.i2t_prearc == pytest.approx(67.6)
     assert sc.i2t_source == 'operating' and sc.i2t(10) == pytest.approx(640)
@@ -718,9 +718,9 @@ def test_library_fuses_outside_table_6_have_no_pre_arcing_i2t():
 
 @pytest.mark.parametrize('category, item, ipk_start, ipk_end', [
     # L&T catalogue page 10 (HF) and 11 (HN): two 63 A fuses, two lines
-    ('gG fuse - HF - L&T', '63A, gG-HF', [0.6, 1.47], [80.6, 7.31]),
-    ('gG fuse - DIN - HN - L&T', '63A, gG-DIN-HN', [1.33, 3.04], [100, 10.7]),
-    ('gG fuse - DIN - HN - L&T', '400A, gG-DIN-HN', [7.98, 17.5], [100, 41.8]),
+    ('gG fuse - L&T HF', '63A, gG, HF', [0.6, 1.47], [80.6, 7.31]),
+    ('gG fuse - L&T HN', '63A, gG, HN', [1.33, 3.04], [100, 10.7]),
+    ('gG fuse - L&T HN', '400A, gG, HN', [7.98, 17.5], [100, 41.8]),
 ])
 def test_library_lnt_fuses_carry_the_catalogue_cut_off_lines(category, item, ipk_start, ipk_end):
     fuse = _library_pick('element_fuse', category, item)
@@ -736,10 +736,10 @@ def test_library_lnt_fuses_carry_the_catalogue_cut_off_lines(category, item, ipk
 
 @pytest.mark.parametrize('category, item, icw', [
     # L&T C-Power page 6: Icw (1 s) equals Icu for every version
-    ('ACB - L&T CPOWER', '800A, TM-DN1, CPOWER', 50),
-    ('ACB - L&T CPOWER', '2500A, MP-SR18G, CPOWER', 60),
-    ('ACB - L&T CPOWER', '3200A, TM-DN1, CPOWER', 75),
-    ('ACB - L&T CPOWER', '6300A, MP-SR18G, CPOWER', 95),
+    ('ACB - L&T CPOWER', '800A, TM, DN1', 50),
+    ('ACB - L&T CPOWER', '2500A, MP, SR18G', 60),
+    ('ACB - L&T CPOWER', '3200A, TM, DN1', 75),
+    ('ACB - L&T CPOWER', '6300A, MP, SR18G', 95),
     # Legrand DMX3: 50 kA versions of the DMX3 2500/4000, 100 kA DMX3 6300
     ('ACB - Legrand DMX3', '1000A, MP4, DMX3 2500', 50),
     ('ACB - Legrand DMX3', '6300A, MP4, DMX3 6300', 100),
@@ -958,9 +958,9 @@ def test_selectivity_names_a_derived_pre_arcing_i2t():
 
 @pytest.mark.parametrize('category, item, prearc, operating', [
     # IS 13703 (Part 2/Sec 2) Section I Table H, gG
-    ('gG fuse - HF - L&T', '32A, gG-HF', 2500, 5750),
-    ('gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN', 21200, 64000),
-    ('gG fuse - DIN - HN - L&T', '800A, gG-DIN-HN', 2700000, 10000000)])
+    ('gG fuse - L&T HF', '32A, gG, HF', 2500, 5750),
+    ('gG fuse - L&T HN', '100A, gG, HN', 21200, 64000),
+    ('gG fuse - L&T HN', '800A, gG, HN', 2700000, 10000000)])
 def test_lnt_fuses_carry_table_h_i2t(category, item, prearc, operating):
     fuse = _library_pick('element_fuse', category, item)
     block = fuse.fields['pcurve_l']['value']['let_through']
@@ -1017,7 +1017,7 @@ def test_no_operating_i2t_is_estimated():
     result = _fuse_pair(None)
     assert result.method == 'Curves'
     # The Schneider gG fuses carry the Table 6 pre-arcing I2t only
-    fuse = _library_pick('element_fuse', 'gG fuse - DIN - NH - Schneider', '100A, gG-DIN-NH')
+    fuse = _library_pick('element_fuse', 'gG fuse - Schneider NH', '100A, gG, NH')
     sc = device_sc_data(fuse, 0.415, 50)
     assert sc.i2t_prearc == 27000 and not sc.has_i2t
 
