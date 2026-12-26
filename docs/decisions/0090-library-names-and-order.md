@@ -46,6 +46,27 @@ equator, in solar time. `tools/library/solar_profiles.py` calculates them from N
 same program gives the stored India rows within 0.01. Cities in one band differ more than the means
 of the bands (Shanghai 1115, Johannesburg 1701 kWh/kWp a year), so a band is a first estimate.
 
+### D5. Basis of load profiles
+
+The value 1.0 of a profile does not mean the same everywhere. A column `basis` states it: connected
+load, design equipment load, running hours, peak demand or panel rating. The library dialog shows it
+with the way to enter the load and with the source. *Running hours* and *of peak* are also in the
+name, because the name goes into the project and the report, and a wrong entry there gives a wrong
+load. The project file does not store the basis.
+
+Profiles by peak are not converted to the connected load: that needs a demand factor which the
+sources do not give. The axis of the profile charts is now *Multiplier of rated power*; it said
+*Diversity factor*.
+
+### D6. NREL Stock (US)
+
+12 profiles (owner, 2026-12-26) from ComStock 2025 release 3 and ResStock 2025 release 1, built by
+`tools/library/stock_profiles.py`: homes (light, equipment, cooking, hot water, EV charging,
+cooling), cooling of offices and shops, refrigeration of supermarkets. Loads other than cooling
+have almost the same shape in all states, so they are one mean of four states. Cooling is of the
+26 weekdays with the most cooling. All are by peak: the data has the capacity of the cooling
+equipment, but not its rated electrical power for all of it.
+
 ## Consequences
 
 - Saved projects do not change: an element keeps the values, not the name of the library item.

@@ -5281,3 +5281,18 @@ Not run: Sphinx, the sidecar bundle, Windows, the packaged app.
 
 The rows *Supermarket - Building - Light* and *Warehouse - Building - Light* take the published DOE weekday values
 (owner). Before and after values are in ADR 0090. Saved projects hold their own copy of a profile and do not change.
+
+### Basis of load profiles and the US building stock, same branch (ADR 0090 D5, D6)
+
+- **Results**: no calculated value moved. The 268 existing profiles keep their values and sources (compared by
+  script); 75 names got *(running hours)* or *(of peak)*. 12 profiles are new.
+- `tools/library/stock_profiles.py` read 32 state files of the 2025 releases. Checks on the data: the home model has
+  no summer time in Arizona and the commercial model has (cooking and lighting hours in winter and summer compared), so
+  only the commercial hours are shifted there. Load factors of the four states differ by up to 0.13 (EV charging);
+  hot-dry and hot-humid cooling of homes differ by at most 0.05 in one hour.
+- Power of a load = rated power x DF x profile in a time series: `test_load_profile_basis.py`.
+- `tests/engine`: 1545 passed, 24 xfailed. `tests/services`: 514 passed, 2 skipped. `tests/test_*.py`: 75 passed,
+  baseline files unchanged. `npm run check`: all parts pass. Browser tests of properties, reports and workflows pass.
+  Library dialog checked by eye in both themes.
+
+Not run: the other browser tests, Storybook, Sphinx, the sidecar bundle, Windows, the packaged app.

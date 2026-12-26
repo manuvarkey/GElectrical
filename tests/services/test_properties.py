@@ -283,6 +283,8 @@ def test_load_profile_library_matches_legacy_editor_entries(runtime):
     library = runtime.call('loadprofiles.library')
     assert len(library) > 50
     title, graphs = library[0]['profile']
+    # Every bundled profile says what 1.0 stands for and where it comes from
+    assert all(entry['basis'] and entry['basis_help'] and entry['source'] for entry in library)
     assert graphs[0]['mode'] == constants.GRAPH_DATATYPE_PROFILE
     assert graphs[0]['xval'] == list(range(24)) and len(graphs[0]['yval']) == 24
     profiles = runtime.call('loadprofiles.get')

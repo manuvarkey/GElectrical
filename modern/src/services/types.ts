@@ -464,6 +464,10 @@ export interface LibraryProfile {
   category: string;
   item: string;
   profile: [string, GraphModel[]];
+  /** What the value 1.0 stands for, how to enter the load, and where the values come from. */
+  basis: string;
+  basis_help: string;
+  source: string;
 }
 
 /** library.catalogue */

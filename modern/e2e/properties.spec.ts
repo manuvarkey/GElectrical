@@ -163,8 +163,9 @@ test("multiple selection editing (C02) and load from database (C07)", async ({ p
   await items.locator("[data-item]").first().click();
   await expect(dialog.getByTestId("database-values")).toBeVisible();
   // A long source text leaves room for the captions, which wrap between words
-  const share = await dialog.getByTestId("database-values").evaluate(
-    (table) => table.querySelector("th")!.offsetWidth / (table as HTMLElement).offsetWidth);
+  const share = await dialog
+    .getByTestId("database-values")
+    .evaluate((table) => table.querySelector("th")!.offsetWidth / (table as HTMLElement).offsetWidth);
   expect(share).toBeGreaterThan(0.35);
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(dialog).toBeHidden();
@@ -187,6 +188,8 @@ test("load profile editor (D01), profile choice and inline graph (D02, C09)", as
   const library = page.getByRole("dialog", { name: "Add load profile from library" });
   await library.getByTestId("profile-library-search").fill("Hospital");
   await library.getByTestId("profile-library").locator("[data-item]").first().click();
+  await expect(library.getByTestId("profile-about")).toContainText("Basis:");
+  await expect(library.getByTestId("profile-about")).toContainText("Source");
   await library.getByRole("button", { name: "Add" }).click();
   await expect(library).toBeHidden();
   await expect(rows).toHaveCount(before + 1);

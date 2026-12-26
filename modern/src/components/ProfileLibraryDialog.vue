@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Load profile library (load_profiles.csv) for the load profile editor:
      search and the category tree of the database dialog (CategoryTree), with
-     a preview of the chosen profile. Add (or a double click / Enter) adds a
+     a preview of the chosen profile, what its value 1.0 stands for and its source. Add (or a double click / Enter) adds a
      copy of it to the editor's draft. -->
 <template>
   <EuiDialog
@@ -51,6 +51,20 @@
           readonly
         />
         <p v-else class="eui-empty">Choose a profile to see it.</p>
+        <dl
+          v-if="selectedProfile && (selectedProfile.basis || selectedProfile.source)"
+          class="library__about"
+          data-testid="profile-about"
+        >
+          <template v-if="selectedProfile.basis">
+            <dt>Basis: {{ selectedProfile.basis.toLowerCase() }}</dt>
+            <dd>{{ selectedProfile.basis_help }}</dd>
+          </template>
+          <template v-if="selectedProfile.source">
+            <dt>Source</dt>
+            <dd>{{ selectedProfile.source }}</dd>
+          </template>
+        </dl>
       </div>
     </div>
   </EuiDialog>
@@ -115,7 +129,7 @@ function add() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--eui-space-5);
-  height: min(55vh, 420px);
+  height: min(65vh, 500px);
 }
 .library__list {
   display: flex;
@@ -126,10 +140,27 @@ function add() {
 }
 .library__preview {
   display: flex;
+  flex-direction: column;
+  gap: var(--eui-space-3);
   min-width: 0;
   min-height: 0;
 }
-.library__preview > * {
+.library__preview > :first-child {
   flex: 1;
+  min-height: 0;
+}
+/* Long texts scroll and leave the chart its room */
+.library__about {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  margin: 0;
+}
+.library__about dt {
+  font-weight: 600;
+}
+.library__about dd {
+  margin: 0 0 var(--eui-space-2);
+  color: var(--eui-text-muted);
 }
 </style>

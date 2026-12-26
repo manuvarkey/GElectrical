@@ -128,10 +128,27 @@ def load_library(data_path):
 # Columns that inform the reader and are not fields of an element: where the
 # values of the row come from (standard and table, or maker, catalogue and
 # edition), and data of transformers that no calculation uses: the K-factor
-# rating (UL 1561, 1 = none), and of isolating transformers the largest inrush
+# rating (UL 1561, 1 = none), what 1.0 of a load profile stands for, and of isolating transformers the largest inrush
 # current (times the rated current) and the leakage current (mA).
 # Shown with the item, never applied to the element.
-METADATA_COLUMNS = ('source', 'k_factor_rated', 'inrush_ratio', 'leakage_ma')
+METADATA_COLUMNS = ('source', 'basis', 'k_factor_rated', 'inrush_ratio', 'leakage_ma')
+
+# Column 'basis' of a load profile: what its value 1.0 stands for, and how to
+# enter the load. The power of a load in each hour of a time series is
+# rated power x DF x profile, so DF must not repeat what the profile includes.
+LOAD_PROFILE_BASIS = {
+    'Connected load': '1.0 is the connected load. Enter the connected load as rated power and keep DF at 1: '
+                      'the profile already includes the demand factor.',
+    'Design equipment load': '1.0 is the design load of the equipment, usually less than the sum of the nameplate '
+                             'ratings. Enter the design load as rated power and keep DF at 1.',
+    'Running hours': '1.0 means that the fans run. Use it for fans. It does not show how the load of a chiller or '
+                     'air conditioner changes over the day.',
+    'Peak demand': '1.0 is the peak demand of many buildings or homes together, or of one whole building. Enter the '
+                   'maximum demand as rated power and keep DF at 1, or enter the connected load and set DF to '
+                   'maximum demand ÷ connected load.',
+    'Panel rating': '1.0 is the installed panel capacity (kWp), not the rating of the inverter. Enter the panel '
+                    'capacity as rated power.',
+}
 
 TRUE_TEXTS = ('true', 'yes', '1')
 FALSE_TEXTS = ('false', 'no', '0', '')

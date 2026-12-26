@@ -267,7 +267,9 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'scaling': 'Scaling factor for active and reactive power',
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': """Load over the day, for <b>Time series</b> power analysis: rated power x DF x profile in each hour.
+<i>Most profiles</i>: enter the connected load, DF 1
+<i>Profiles marked "of peak"</i>: DF = maximum demand / connected load""",
 'supply_type': """Supply type of the final circuit, for the disconnection time.
 <i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
@@ -285,7 +287,9 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'scaling': 'Scaling factor for active and reactive power',
 'type': 'Type variable to classify three ph load: delta/wye',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': """Load over the day, for <b>Time series</b> power analysis: rated power x DF x profile in each hour.
+<i>Most profiles</i>: enter the connected load, DF 1
+<i>Profiles marked "of peak"</i>: DF = maximum demand / connected load""",
 'supply_type': """Supply type of the final circuit, for the disconnection time.
 <i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
@@ -299,7 +303,9 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'phase': '',
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': """Load over the day, for <b>Time series</b> power analysis: rated power x DF x profile in each hour.
+<i>Most profiles</i>: enter the connected load, DF 1
+<i>Profiles marked "of peak"</i>: DF = maximum demand / connected load""",
 'supply_type': """Supply type of the final circuit, for the disconnection time.
 <i>Socket outlets</i>: Table 41.1 time up to 63 A; 30 mA RCD up to 32 A
 <i>Fixed equipment</i>: Table 41.1 time up to 32 A""",
@@ -565,7 +571,7 @@ only the current of a fault onto themselves, back to the connected end""",
 'scaling': 'Scaling factor for active and reactive power',
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 'p_kw': 'Mechanical (shaft) rated power',
 'efficiency': 'Efficiency at the operating point. Electrical input power = mechanical power / efficiency.',
 'vn_kv': 'Rated line-to-line voltage of the motor. Used for the rated current of the damage curve.',
@@ -584,7 +590,7 @@ only the current of a fault onto themselves, back to the connected end""",
 'scaling': 'Scaling factor for active and reactive power',
 'phase': '',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 'p_kw': 'Mechanical (shaft) rated power',
 'efficiency': 'Efficiency at the operating point. Electrical input power = mechanical power / efficiency.',
 'vn_kv': 'Rated line-to-neutral voltage of the motor. Used for the rated current of the damage curve.',
@@ -601,7 +607,7 @@ only the current of a fault onto themselves, back to the connected end""",
 'q_mvar': 'Reactive power of the static generator',
 'k': 'Short-circuit current the generator feeds, as a multiple of its rated current.',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 },
 'element_single_phase_staticgenerator': {
 'ref': '',
@@ -611,7 +617,7 @@ only the current of a fault onto themselves, back to the connected end""",
 'k': 'Short-circuit current the generator feeds, as a multiple of its rated current.',
 'phase': '',
 'in_service': '',
-'load_profile': 'Daily load profiles are used in <b>Time series</b> power analysis to model variation of load/ power generation over the day.',
+'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 },
 'element_ward': {
 'ref': '',
