@@ -5045,3 +5045,104 @@ Approved by the owner. Projects keep the profiles stored in them; only new selec
   `tests/test_baseline*.py`: 75 passed. `tests/earthing_validation`: 217 passed. Chart fixtures: 0
   problems.
 - Not run: frontend checks (no frontend change), the load profile dialog in the running app.
+
+## 2026-12-24 — Reusable blocks and paste repairs (ADR 0085, branch `claude/fervent-volta-3oar1i`)
+
+Base `8ab7bca`. Linux container with other fonts than the baseline machine.
+
+- `tests/engine`: 1221 passed, 24 xfailed. `tests/services`: 377 passed, 2 skipped
+  (49 of them the new `test_blocks.py`).
+- Every one of the 73 bundled blocks (`BLOCKS=all`) was placed in a new project,
+  supplied, loaded and run (load flow, symmetrical and earth fault). All runs
+  finished, every way was supplied, and each breaker's breaking capacity is above the
+  fault current behind it. One test limit was corrected (a load behind 100 m of the 32 A
+  feeder has 0.54 kA; the test had asked for 1 kA).
+- Rules check of samples of the blocks with a 7 kA supply: remaining messages are
+  listed in ADR 0085 D9.
+- `tests/test_baseline.py`: 64 passed, 3 failed: `cov_advanced`,
+  `cov_earth_topology`, `cov_earthing`, only in the text *Reduced to N %* (fonts, as in
+  the entry before). No value moved. `tests/baseline/` was not changed.
+- Frontend: format, boundaries, licences, type check, application unit tests (61), build and
+  Storybook build passed. The Storybook browser tests of EngineeringUI did not run:
+  the pinned Playwright needs a browser that this container does not have. The
+  package is unchanged.
+- End-to-end (Chromium of the container): 41 passed, with the new `blocks.spec.ts`; 2 failed
+  in `labels.spec.ts`, with the same values on the base commit (fonts).
+- **Not checked:** the packaged application, the values of the bundled blocks by the
+  owner, and the baseline after the merge.
+
+## 2026-12-24 — Variants of reusable blocks (ADR 0085 D10, same branch)
+
+- The content of all 73 bundled files is equal to the commit before, apart from the
+  new entries `family` and `options`; they are now 10 items.
+- `tests/services/test_blocks.py`: 51 passed. Protocol, schema, service and security tests: 81 passed.
+- Frontend: format, type check, application unit tests (67) and build passed;
+  `blocks.spec.ts` end to end passed.
+- **Not run again:** engine tests, baseline and the other end-to-end files (engine and
+  analysis code did not change).
+
+## 2026-12-24 — Reusable blocks: label spacing, two 3 phase DBs, simpler code (ADR 0085 D8 to D11, same branch)
+
+- Bundled library: 61 files, 10 items. The vertical DBs were removed, the ways of a
+  board are 80 pt apart (64 pt before), and the bus coupler is wider. In every block a new
+  test checks that no device or wire reaches into another device with its label; it
+  fails on the 4 way SPN board of the commit before.
+- Every one of the 61 blocks (`BLOCKS=all`) was supplied, loaded and run (load flow,
+  symmetrical and earth fault): all passed.
+- `tests/engine`: 1221 passed, 24 xfailed. `tests/services` without `test_blocks.py`: 328
+  passed, 2 skipped. The other tests of `test_blocks.py` passed.
+- Frontend: format, type check, application unit tests (65) and build passed.
+  `blocks.spec.ts` end to end passed; the panel was looked at in the light and dark theme.
+- **Not run again:** baseline and the other end-to-end files (calculation and drawing
+  code did not change). Label widths were measured with the fonts of this container.
+
+## 2026-12-24 — Reusable blocks: R10 ratings (ADR 0085 D9, same branch)
+
+- Bundled library: 90 files, still 10 items. The ratings have every R10 step in their
+  ranges, with the exceptions in D9. Of the existing blocks only the three capacitor
+  banks changed: the contactor has the next R10 rating (25 kVAr: 40 A, before 35 A).
+- `tests/services/test_blocks.py` with all 90 blocks (`BLOCKS=all`): 198 passed, among
+  them the load flow and fault runs, the breaking capacity and the label checks.
+- **Not run again:** the other suites (only library files, their build script and
+  documents changed).
+
+## 2026-12-25 — Reusable blocks on the present `master` (ADR 0085, same branch)
+
+The branch was rebased onto `42911e3` (earthing design, Report tab, generator earth faults). The
+ADR of the blocks has the number 0085 now, as 0078 was taken.
+
+- The generator blocks have the new inputs of ADR 0084 (X0 0.05 pu, R0 0). No other block changed.
+- `tests/test_baseline*.py`: 75 passed. `tests/baseline/` is that of `master`.
+- `tests/engine`: 1415 passed, 24 xfailed. `tests/services` without `test_blocks.py`: 372 passed,
+  2 skipped. `test_blocks.py` with all 90 blocks (`BLOCKS=all`): 198 passed.
+- Frontend: format, boundaries, licences, type check, unit tests (app 98) and build passed. The
+  Storybook browser tests did not run (no matching browser in this container).
+- End-to-end: 45 passed, 2 failed (`labels.spec.ts`, as before: fonts of the container).
+- **Not run:** the sidecar bundle and the packaged application.
+
+### Rebased again before the merge, onto `9100879` (library data), 2026-12-26
+
+- The block files built from the new library are the same: the corrected motors are below 1 kW.
+- `tests/test_baseline*.py`: 75 passed. `tests/engine`: 1415 passed, 24 xfailed. `tests/services`:
+  510 passed, 2 skipped (first and last block of each kind). Type check, app unit tests (98) and
+  `blocks.spec.ts` passed. The other end-to-end files were not run again.
+- After the merge `test_bundled_files_are_those_of_the_script` failed on Windows in CI: the frame of a
+  board is 972 pt wide there and 966 pt in the file, as the fonts differ. The test leaves the size of
+  the frame out now. It was tried with 7 % narrower and 8 % wider text; the old test fails with the
+  latter. The library and the program did not change.
+
+## 2026-12-26 — Equipment library: sources, new equipment, user items (ADR 0088)
+
+- **Results of stored projects**: none moved. `tests/test_baseline*.py`: 75 passed, baseline files unchanged. Inputs for
+  harmonic currents and a rule for them were built and removed again before this run (owner: no new fields).
+- **Library values**: the power factor of the 156 former motor rows changed, so an IS 12615 motor loaded again draws its
+  standard full-load current. The former Dyn transformer rows and a new transformer have 330° in place of 30°; checked
+  in pandapower: 30° makes the LV side lag by 30° (Dyn1), 330° makes it lead by 30° (Dyn11).
+- Two equal 1 MVA transformers in parallel with 500 kVA: both 25 % loaded with 330° on both, about 2000 % with 30° on one
+  and 330° on the other.
+- On master `2d7a5b8b`, with the bundled blocks built again: `tests/engine`, schematic and earthing validation 1732 passed,
+  24 xfailed; services and MCP 373 passed, 2 skipped; all blocks (`BLOCKS=all`) 198 passed.
+- App, on 2026-12-25 before the last rebase: type check, Vitest 85 passed; browser tests 43 passed, 2 failed
+  (`labels.spec.ts`, fonts of the container, as before).
+
+Not run: Storybook, the sidecar bundle (`gelectrical/database` is bundled as a folder), Windows, the packaged app.

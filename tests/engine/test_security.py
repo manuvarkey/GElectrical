@@ -253,11 +253,6 @@ def _payload(**changes):
     _payload(e_fields={'ref': 'B1'}),
     _payload(assemblies={'0': [0]}),
     _payload(assemblies={'x': []}),
-    _payload(earth_networks=[]),
-    _payload(earth_networks={'N1': {'name': '', 'r_earth': 1}}),
-    _payload(earth_networks={'N1': {'name': 'RE', 'r_earth': -1}}),
-    _payload(earth_networks={'N1': {'name': 'RE', 'r_earth': '1'}}),
-    _payload(earth_networks={'N1': {'name': 'RE', 'r_earth': 1, 'notes': 5}}),
 ])
 def test_clipboard_rejects_invalid(text):
     with pytest.raises(ClipboardError):

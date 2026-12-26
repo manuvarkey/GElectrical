@@ -16,6 +16,7 @@ interface DialogState {
   recent: boolean;
   shortcuts: boolean;
   renumber: boolean;
+  saveBlock: boolean;
   link: LinkRequest | null;
 }
 
@@ -27,6 +28,7 @@ const state = reactive<DialogState>({
   recent: false,
   shortcuts: false,
   renumber: false,
+  saveBlock: false,
   link: null,
 });
 
@@ -59,3 +61,4 @@ export function useDialogs() {
 
   return { state, askUnsaved, answerUnsaved, askPath, answerPath };
 }
+export type DialogActions = ReturnType<typeof useDialogs>;

@@ -203,7 +203,7 @@ solver holds it as an element between the conductors of the two sides, so no sep
 - **Correction factor K_T.** IEC 60909-0 gives it for three phase transformers. Whether it applies
   here is settled against the standard before stage 5.
 
-Library transformers entered as a bank of three (branch `claude/ecstatic-turing-ejk4ca`) move to this
+Library transformers entered as a bank of three (ADR 0088, backlog C105) move to this
 element. It is loaded per unit, so an overloaded unit can no longer be hidden by the bank. A bank that
 is already in a project stays an ordinary three phase transformer, without special code for it.
 
@@ -344,6 +344,10 @@ ADR 0087 is built first. Each stage is merged on its own, with its tests and bas
 | 5 | D6: single-phase transformer, medical IT | Do not move |
 
 Stage 1 comes first, as it corrects a wrong pass. It uses only pandapower.
+
+The bundled blocks of distribution boards (ADR 0085) have about 350 breakers with one or two poles. Stage 1
+sets their *Circuit phases* in `tools/build_blocks.py`, spread over A, B and C. Otherwise a placed block
+starts with the warning of D5.
 
 ## Verification
 

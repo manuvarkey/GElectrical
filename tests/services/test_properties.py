@@ -145,14 +145,15 @@ def test_a_new_source_offers_its_own_earth_networks(runtime, code):
     assert networks == chosen - {''}
 
 
-def test_a_pasted_source_offers_its_own_earth_networks(runtime):
+def test_a_pasted_source_offers_the_earth_networks_and_has_none(runtime):
     uid, _ = _source_fields(runtime, 'element_transformer')
     text = runtime.call('drawing.copy', {'uids': [uid]})['text']
     copy_uid = runtime.call('drawing.paste', {'sheet': first_sheet(runtime), 'text': text, 'x': 1600,
                                               'y': 400})['value']['uids'][0]
     element = runtime.call('drawing.element', {'uid': copy_uid})
     field = next(f for f in element['field_schema'] if f['code'] == 'body_network')
-    assert element['fields']['body_network'] in [option['value'] for option in field['selection_list']]
+    assert element['fields']['body_network'] == ''
+    assert len(field['selection_list']) > 1
 
 
 @pytest.mark.parametrize('code', SOURCES)
@@ -231,16 +232,49 @@ def test_library_apply_to_several_elements(runtime):
                                                      'item': category['items'][-1]}).code == 'VALIDATION_ERROR'
 
 
-def test_user_library_overrides_bundled_file(runtime, tmp_path, monkeypatch):
-    """C08: a library file of the same name in the user library replaces the bundled one"""
+def test_user_library_adds_to_the_bundled_one(runtime, tmp_path, monkeypatch):
+    """C08: items of the user library add to the bundled ones; the same category and
+    name takes the place of the bundled item"""
     from gelectrical.core import paths
     monkeypatch.setattr(paths, 'USER_LIBRARY_DIR', str(tmp_path))
+    bundled = runtime.call('loadprofiles.library')
+    same = bundled[3]
+    row = ';'.join('0.5' for _ in range(24)) + '\n'
     (tmp_path / 'load_profiles.csv').write_text(
         'item_name;item_category;name;name1;' + ';'.join(str(h) for h in range(24)) + '\n'
-        'Mine;User;My profile;Default;' + ';'.join('0.5' for _ in range(24)) + '\n', encoding='utf-8')
+        'Mine;User;My profile;Default;' + row
+        + '%s;%s;Changed;Default;' % (same['item'], same['category']) + row, encoding='utf-8')
     library = runtime.call('loadprofiles.library')
-    assert [entry['item'] for entry in library] == ['Mine']
-    assert library[0]['profile'][0] == 'My profile' and library[0]['profile'][1][0]['yval'] == [0.5] * 24
+    assert len(library) == len(bundled) + 1 and library[-1]['item'] == 'Mine'
+    assert library[-1]['profile'][0] == 'My profile' and library[-1]['profile'][1][0]['yval'] == [0.5] * 24
+    assert library[3]['item'] == same['item'] and library[3]['profile'][0] == 'Changed'
+    assert library[:3] == bundled[:3] and library[4:-1] == bundled[4:]
+
+
+def test_user_library_items_use_their_own_and_the_bundled_curves(runtime, tmp_path, monkeypatch):
+    """A user breaker may name a curve file next to the user library or a bundled one"""
+    import json
+    import shutil
+    from gelectrical.core import paths
+    monkeypatch.setattr(paths, 'USER_LIBRARY_DIR', str(tmp_path))
+    source = paths.abs_path('database', 'relay_iec', 'si.json')
+    shutil.copy(source, tmp_path / 'mine.json')
+    curve = json.loads((tmp_path / 'mine.json').read_text(encoding='utf-8'))
+    curve['parameters']['tms'][2] = 0.37
+    (tmp_path / 'mine.json').write_text(json.dumps(curve), encoding='utf-8')
+    (tmp_path / 'cb.csv').write_text(
+        'item_name;item_category;custom;type;subtype;In;Isc;pcurve_l\n'
+        "Own;User;True;MV breakers;VCB;630;25;('', '', 'mine.json')\n"
+        "Bundled;User;True;MV breakers;VCB;630;25;('relay_iec', '', 'vi.json')\n", encoding='utf-8')
+    uid = runtime.call('drawing.insert', {'sheet': first_sheet(runtime), 'code': 'element_circuitbreaker',
+                                          'x': 400, 'y': 400})['value']['uids'][0]
+    categories = [c['category'] for c in runtime.call('library.catalogue', {'uid': uid})['categories']]
+    assert len(categories) > 10 and categories[-1] == 'User'
+    for name, expected in (('Own', (0.37, 0.14)), ('Bundled', (1, 13.5))):
+        runtime.call('library.apply', {'uid': uid, 'category': 'User', 'item': name})
+        curve = runtime.call('drawing.element', {'uid': uid})['fields']['pcurve_l']
+        # Time multiplier, and the constant k of the relay characteristic
+        assert (curve['parameters']['tms'][2], curve['data']['curve_u'][1][7]) == expected
 
 
 # -- D01, D02: load profiles ----------------------------------------------------------------

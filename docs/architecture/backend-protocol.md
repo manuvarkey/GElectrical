@@ -208,6 +208,10 @@ Generated from the service registry
 | `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods and the dialog notes |
 | `analysis.start` | session | `settings?`, `rules_check?` | Start an analysis job; returns the job id at once. |
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
+| `blocks.delete` | query | `id` | Delete a block of the user library. Elements placed from it stay |
+| `blocks.get` | query | `source`, `id` | Clipboard text of a block, to be placed with ``drawing.paste`` |
+| `blocks.list` | query | - | Blocks of the user (``source`` user), then the bundled ones, by category and name. The options of the ``variants`` of a block select one, whose ``id`` is used by the other methods; ``error`` says why a file cannot be used |
+| `blocks.save` | query | `uids`, `name`, `category`, `description?` | Save elements of one sheet as a block of the user library; an assembly brings its elements. The project is not changed |
 | `catalog.element_type` | runtime | `code` | One element type with field schemas and ports |
 | `catalog.element_types` | runtime | `advanced?` | Placeable element types in palette order (advanced elements on request) |
 | `catalog.icons` | runtime | - | SVG text of the palette icons by file name (``icon`` of an element type) |
@@ -279,7 +283,7 @@ Generated from the service registry
 | `library.catalogue` | query | `uid`, `search?` | Categories and item names of the element's database (optional case-insensitive search) |
 | `library.item` | query | `uid`, `category`, `item` | Text values of one database item |
 | `loadprofiles.get` | query | - | Load profiles of the project |
-| `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, user library first) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
+| `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, with those of the user library) as ``[{category, item, profile: [title, graphs]}]``, in the form the legacy editor adds them |
 | `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
 | `mcp.configure` | runtime | `values` | Change MCP settings (``enabled``, ``port``, ``access`` read/read-write, ``token``, ``regenerate_token``, ``skill_library``); port, access and token only while stopped |
 | `mcp.open_skills_folder` | runtime | - | Create the user skill library folder and return its path (the shell opens it) |

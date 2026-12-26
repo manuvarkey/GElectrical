@@ -113,23 +113,21 @@ def test_version_1_inputs_to_networks():
     assert _v1({'earth_electrode': constants.ELECTRODE_NONE, 'r_electrode': 10}, 'element_busbar') == ({}, {})
 
 
-def test_new_and_pasted_elements_get_their_own_networks():
+def test_new_elements_get_their_own_networks_and_pasted_ones_none():
     networks = {}
     trafo = new('element_transformer', ref='T1')
     earthnetworks.assign_networks(networks, trafo)
     re_uid = trafo.fields['body_network']['value']
     assert networks[re_uid]['name'] == 'RE T1' and networks[re_uid]['r_earth'] == 0
     assert trafo.fields['neutral_network']['value'] == re_uid
-    # A copy gets a copy of the network (same R), shared as in the original
-    networks[re_uid]['r_earth'] = 2
+    # A pasted copy has no earth connection, and nothing is added (ADR 0085)
     copy_ = new('element_transformer', ref='T2')
     for code in earthnetworks.network_field_codes(copy_):
         copy_.fields[code]['value'] = trafo.fields[code]['value']
-    copy_.clipboard_networks = {}   # a paste
+    copy_.pasted = True
     earthnetworks.assign_networks(networks, copy_)
-    new_uid = copy_.fields['body_network']['value']
-    assert new_uid != re_uid and networks[new_uid] == earthnetworks.network_record('RE T2', 2)
-    assert copy_.fields['neutral_network']['value'] == new_uid
+    assert {copy_.fields[code]['value'] for code in earthnetworks.network_field_codes(copy_)} == {''}
+    assert list(networks) == [re_uid]
     # An element inserted with a network chosen keeps it
     inserted = new('element_transformer', ref='T3')
     inserted.fields['body_network']['value'] = re_uid
@@ -654,17 +652,6 @@ def test_a_new_three_winding_transformer_has_one_common_earth():
     networks, trafo = _placed('element_transformer3w')
     assert [record['name'] for record in networks.values()] == ['RE T1']
     assert {trafo.fields[code]['value'] for code in WINDING_EARTHS} == set(networks)
-    # A copy has one common earth of its own, with the same resistance
-    uid = next(iter(networks))
-    networks[uid]['r_earth'] = 2.0
-    copied = new('element_transformer3w', ref='T2')
-    for code in WINDING_EARTHS:
-        copied.fields[code]['value'] = uid
-    copied.clipboard_networks = {uid: networks[uid]}
-    earthnetworks.assign_networks(networks, copied)
-    (copy_uid,) = {copied.fields[code]['value'] for code in WINDING_EARTHS}
-    assert copy_uid != uid and networks[copy_uid]['r_earth'] == 2.0
-    assert [record['name'] for record in networks.values()] == ['RE T1', 'RE T2']
 
 
 def test_a_winding_with_a_chosen_earth_keeps_it():

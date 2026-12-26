@@ -55,7 +55,7 @@ temperature of phase, neutral and PE. It turns them into Z0n and Z0g for pandapo
 path model works the PE out of Z0g again. The zone solver would have to do the same for the neutral.
 
 **A phase shift that can contradict the vector group.** *Shift Degree* and *Vector Group* of a
-transformer are separate inputs, and nothing checks that they agree. This is backlog C110, not
+transformer are separate inputs, and nothing checks that they agree. This is backlog C111, not
 part of this ADR.
 
 ## Decision

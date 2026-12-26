@@ -758,6 +758,23 @@ export interface ElementType {
   fields: EuiFieldSchema[];
 }
 
+/** blocks.list: a reusable block (ADR 0085); `error` says why its file cannot be used. */
+export interface BlockItem {
+  source: "user" | "bundled";
+  category: string;
+  name: string;
+  /** The files of the block, at least one. Their options select one ({}: no variants). */
+  variants: BlockVariant[];
+  error: string | null;
+}
+
+export interface BlockVariant {
+  id: string;
+  name: string;
+  description: string;
+  options: Record<string, string>;
+}
+
 export interface ElementCatalog {
   groups: string[];
   types: ElementType[];

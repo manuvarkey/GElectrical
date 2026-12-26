@@ -7,7 +7,7 @@ applying an item to the element (legacy *Load values from database*)"""
 import copy
 import os
 
-from gelectrical.core.database import load_database, validate_database_item
+from gelectrical.core.database import load_library, validate_database_item
 from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple, group
 
 from ..protocol import ServiceError, FILE_ERROR, not_found, validation
@@ -21,7 +21,7 @@ def _database(ctx, uid):
     if not path:
         raise not_found('Element has no equipment database', field='uid')
     try:
-        return element, path, load_database(path)
+        return element, path, load_library(path)
     except (OSError, KeyError, ValueError) as exc:
         raise ServiceError(FILE_ERROR, 'Equipment database could not be read: %s' % exc) from None
 

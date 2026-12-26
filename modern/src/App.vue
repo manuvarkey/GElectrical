@@ -77,6 +77,14 @@
             @insert="startInsert"
             @advanced="editor.setAdvanced"
           />
+          <BlocksPanel
+            v-show="leftTab === 'blocks'"
+            :blocks="shell.blocks.blocks.value"
+            :placed="shell.blocks.placed.value"
+            :disabled="!doc"
+            @insert="insertBlock"
+            @delete="shell.blocks.remove"
+          />
           <SheetList
             v-if="doc"
             v-show="leftTab === 'sheets'"
@@ -174,7 +182,7 @@
           :insert="insertProperties"
           :images="editor.images.value"
           @cancel="cancelMode"
-          @insert-change="editor.setInsertField"
+          @insert-change="onInsertChange"
           @done="shell.schematic.value?.focus()"
         />
       </div>
@@ -348,6 +356,13 @@
       :has-selection="editor.selectedElements.value.length > 0"
       @apply="shell.applyRenumber"
     />
+    <SaveBlockDialog
+      v-model="dialogs.state.saveBlock"
+      :categories="shell.blocks.categories.value"
+      :error="shell.blocks.error.value"
+      :busy="shell.blocks.busy.value"
+      @apply="shell.blocks.save"
+    />
     <LinkReferencesDialog :request="dialogs.state.link" @cancel="dialogs.state.link = null" @apply="shell.applyLink" />
   </div>
 </template>
@@ -359,6 +374,7 @@ import { EuiDocumentRail, EuiHeaderBar, EuiRibbon, EuiTabs } from "@kavilgroup/e
 import { EuiNotifications, EuiStatusBar, EuiTooltips, EuiWorkspace } from "@kavilgroup/engineering-ui/workspace";
 import { EuiDropdowns } from "@kavilgroup/engineering-ui/controls";
 import AboutDialog from "./components/AboutDialog.vue";
+import BlocksPanel from "./components/BlocksPanel.vue";
 import ConnectDialog from "./components/ConnectDialog.vue";
 import AiChangesPanel from "./components/AiChangesPanel.vue";
 import AnalysisDialog from "./components/AnalysisDialog.vue";
@@ -379,6 +395,7 @@ import EarthingPanel from "./components/EarthingPanel.vue";
 import { focusZoneElements } from "./earthing";
 import ReportPreview from "./components/ReportPreview.vue";
 import ReportSettingsPanel from "./components/ReportSettingsPanel.vue";
+import SaveBlockDialog from "./components/SaveBlockDialog.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import SheetList from "./components/SheetList.vue";
 import UnsavedDialog from "./components/UnsavedDialog.vue";
@@ -389,6 +406,7 @@ import type { FieldActionId } from "./composables/useProperties";
 import type { BackendClient } from "./services/backend";
 import { CHART_EXPORT } from "./chartExport";
 import { modeShortcuts } from "./shortcuts";
+import type { PlacedBlock } from "./schematic/tools";
 import type { ResultValue } from "./services/types";
 import { isDesktop } from "./services/native";
 
@@ -423,9 +441,14 @@ provide(CHART_EXPORT, (svg, name) => void workspace.exportChartPdf(svg, name));
 const desktop = isDesktop();
 const LEFT_TABS = [
   { id: "elements", label: "Elements" },
+  { id: "blocks", label: "Blocks" },
   { id: "sheets", label: "Sheets" },
 ];
 const leftTab = ref("elements");
+// Read again each time, as the files may have changed
+watch(leftTab, (tab) => {
+  if (tab === "blocks") void shell.blocks.load();
+});
 const sheetTabs = computed(() =>
   (doc.value?.state.sheets ?? []).map((sheet, index) => ({ id: sheet.uid, label: sheet.name || `Sheet ${index + 1}` })),
 );
@@ -446,6 +469,7 @@ const insertCode = computed(() => {
 
 /** Insert-time properties (B03): the fields marked `floating` of the element being placed. */
 const insertProperties = computed<InsertProperties | null>(() => {
+  if (shell.blocks.options.value) return shell.blocks.options.value;
   const type = editor.insertType.value;
   if (!type) return null;
   const floating = editor.floating.value;
@@ -471,7 +495,10 @@ const modePanel = computed(() => {
   const options = { rotatable: floating?.rotatable, ports: floating?.port_count ?? 0 };
   return t.source.kind === "element"
     ? { title: `Insert ${editor.insertType.value?.name ?? ""}`, shortcuts: modeShortcuts("insert", options) }
-    : { title: "Paste", shortcuts: modeShortcuts("paste", options) };
+    : {
+        title: t.source.block ? `Insert ${t.source.block.item.name}` : "Paste",
+        shortcuts: modeShortcuts("paste", options),
+      };
 });
 
 function cancelMode() {
@@ -496,6 +523,17 @@ watch(
 
 function startInsert(code: string) {
   editor.startInsert(code);
+  shell.schematic.value?.focus();
+}
+
+/** Options of a block select another variant; other insert fields belong to the element. */
+function onInsertChange(change: EuiFieldChange) {
+  if (shell.blocks.options.value) void shell.blocks.setOption(change);
+  else editor.setInsertField(change);
+}
+
+async function insertBlock(block: PlacedBlock) {
+  await shell.blocks.insert(block);
   shell.schematic.value?.focus();
 }
 

@@ -26,6 +26,7 @@ import type { LinkRequest } from "../components/LinkReferencesDialog.vue";
 import type { PageValues } from "../components/FieldPagesDialog.vue";
 import type { McpAction } from "../components/SettingsDialog.vue";
 import type { McpSettings } from "../services/types";
+import { createBlocks } from "./useBlocks";
 import { useDialogs } from "./useDialogs";
 import { createEarthingDesign } from "../earthing-design/useEarthingDesign";
 import { createEditor, type RenumberMode } from "./useEditor";
@@ -121,6 +122,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
   const design = createEarthingDesign(workspace, editor, (notice) => notifications.notify(notice));
   // An element being placed does not wait behind the report
   watch(reportShown, (shown) => shown && editor.cancel());
+  const blocks = createBlocks(workspace, editor, dialogs, (notice) => notifications.notify(notice));
   /** Page shown when the program settings open (for example "MCP"). */
   const settingsPage = ref<string | undefined>();
   const mcp = createMcp(
@@ -613,6 +615,9 @@ export function useShell(client: BackendClient = useBackendClient()) {
       case "ungroup":
         void editor.ungroup();
         break;
+      case "save-block":
+        blocks.openSave();
+        break;
       case "link-references":
         void openLink();
         break;
@@ -833,6 +838,7 @@ export function useShell(client: BackendClient = useBackendClient()) {
     workspace,
     editor,
     properties,
+    blocks,
     report,
     design,
     reportShown,

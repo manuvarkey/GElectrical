@@ -468,9 +468,10 @@ rows change (validation log, 2026-12-14).
 - **New and pasted elements** (`ProjectModel.assign_element_networks`,
   called by the drawing in the insert transaction): a new source winding
   gets the version 1 defaults (one ideal RE that the neutral and the PE are
-  on); a copy gets copies of its networks (same resistance), shared as in
-  the original, so copying a board does not join it to the original's
-  electrode. Networks no element uses stay in the list until removed.
+  on). A pasted element has no earth connection
+  ([ADR 0085](0085-reusable-blocks.md) D5, which replaces the copies of the
+  networks that a paste made at first). Networks no element uses stay in the
+  list until removed.
 - **Backend:** `earthnetworks.get` (list with the connected elements) and
   `earthnetworks.set` (replace the list; connections to a removed network
   are cleared; one undo entry). Snapshots, undo and save carry the list.
@@ -519,11 +520,9 @@ load). Owner review of 2026-12-14 applied (below).
   in its own zone only and on a network of its own: the listed network
   gives the resistance, and the grid is not joined to other elements that
   name the same network. Results are unchanged.
-- **Clipboard.** Copied text carries the records of the networks the
-  elements use (`earth_networks` in the payload, validated on paste).
-  Network uids are numbered per project, so a paste copies these records,
-  not the target's networks of the same uid. Only a paste copies
-  networks: an element inserted with a network already chosen keeps it.
+- **Clipboard.** Replaced by [ADR 0085](0085-reusable-blocks.md) D5: copied
+  text carries no network records, and a pasted element is connected to no
+  network. An element inserted with a network already chosen keeps it.
 - **Warning** (rules check, listed elements): "Earthed neutral not
   connected to an earth electrode" (a source with an earthed neutral and
   no `neutral_network`).

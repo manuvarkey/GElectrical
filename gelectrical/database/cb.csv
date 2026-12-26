@@ -1,265 +1,350 @@
-item_name;item_category;custom;type;subtype;prot_curve_type;prot_0_curve_type;In;I0;Isc;pcurve_l;pcurve_g
-6A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-10A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-16A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-20A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-25A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-32A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-40A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-50A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-63A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_b.json');
-6A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-10A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-16A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-20A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-25A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-32A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-40A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-50A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-63A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_c.json');
-6A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-10A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-16A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-20A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-25A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-32A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-40A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-50A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-63A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_d.json');
-6A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;6;6;10;('mcb_legrand', '', 'params_b.json');
-10A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;10;10;10;('mcb_legrand', '', 'params_b.json');
-16A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;16;16;10;('mcb_legrand', '', 'params_b.json');
-20A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;20;20;10;('mcb_legrand', '', 'params_b.json');
-25A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;25;25;10;('mcb_legrand', '', 'params_b.json');
-32A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;32;32;10;('mcb_legrand', '', 'params_b.json');
-40A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;40;40;10;('mcb_legrand', '', 'params_b.json');
-50A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;50;50;10;('mcb_legrand', '', 'params_b.json');
-63A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;63;63;10;('mcb_legrand', '', 'params_b.json');
-6A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;6;6;10;('mcb_legrand', '', 'params_c.json');
-10A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;10;10;10;('mcb_legrand', '', 'params_c.json');
-16A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;16;16;10;('mcb_legrand', '', 'params_c.json');
-20A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;20;20;10;('mcb_legrand', '', 'params_c.json');
-25A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;25;25;10;('mcb_legrand', '', 'params_c.json');
-32A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;32;32;10;('mcb_legrand', '', 'params_c.json');
-40A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;40;40;10;('mcb_legrand', '', 'params_c.json');
-50A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;50;50;10;('mcb_legrand', '', 'params_c.json');
-63A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;63;63;10;('mcb_legrand', '', 'params_c.json');
-80A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;80;80;10;('mcb_legrand', '', 'params_c_2.json');
-100A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;100;100;10;('mcb_legrand', '', 'params_c_2.json');
-125A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;125;125;10;('mcb_legrand', '', 'params_c_2.json');
-6A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;6;6;10;('mcb_legrand', '', 'params_d.json');
-10A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;10;10;10;('mcb_legrand', '', 'params_d.json');
-16A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;16;16;10;('mcb_legrand', '', 'params_d.json');
-20A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;20;20;10;('mcb_legrand', '', 'params_d.json');
-25A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;25;25;10;('mcb_legrand', '', 'params_d.json');
-32A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;32;32;10;('mcb_legrand', '', 'params_d.json');
-40A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;40;40;10;('mcb_legrand', '', 'params_d.json');
-50A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;50;50;10;('mcb_legrand', '', 'params_d.json');
-63A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;63;63;10;('mcb_legrand', '', 'params_d.json');
-6A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;6;6;10;('mcb_schneider', '', 'params_b.json');
-10A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;10;10;10;('mcb_schneider', '', 'params_b.json');
-16A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;16;16;10;('mcb_schneider', '', 'params_b.json');
-20A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;20;20;10;('mcb_schneider', '', 'params_b.json');
-25A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;25;25;10;('mcb_schneider', '', 'params_b.json');
-32A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;32;32;10;('mcb_schneider', '', 'params_b.json');
-40A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;40;40;10;('mcb_schneider', '', 'params_b.json');
-50A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;50;50;10;('mcb_schneider', '', 'params_b.json');
-63A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;63;63;10;('mcb_schneider', '', 'params_b.json');
-6A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;6;6;10;('mcb_schneider', '', 'params_c.json');
-10A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;10;10;10;('mcb_schneider', '', 'params_c.json');
-16A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;16;16;10;('mcb_schneider', '', 'params_c.json');
-20A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;20;20;10;('mcb_schneider', '', 'params_c.json');
-25A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;25;25;10;('mcb_schneider', '', 'params_c.json');
-32A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;32;32;10;('mcb_schneider', '', 'params_c.json');
-40A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;40;40;10;('mcb_schneider', '', 'params_c.json');
-50A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;50;50;10;('mcb_schneider', '', 'params_c.json');
-63A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;63;63;10;('mcb_schneider', '', 'params_c.json');
-6A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;6;6;10;('mcb_schneider', '', 'params_d.json');
-10A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;10;10;10;('mcb_schneider', '', 'params_d.json');
-16A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;16;16;10;('mcb_schneider', '', 'params_d.json');
-20A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;20;20;10;('mcb_schneider', '', 'params_d.json');
-25A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;25;25;10;('mcb_schneider', '', 'params_d.json');
-32A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;32;32;10;('mcb_schneider', '', 'params_d.json');
-40A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;40;40;10;('mcb_schneider', '', 'params_d.json');
-50A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;50;50;10;('mcb_schneider', '', 'params_d.json');
-63A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;63;63;10;('mcb_schneider', '', 'params_d.json');
-63A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;63;63;10;('mcb_schneider', '', 'params_b_c120.json');
-80A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;80;80;10;('mcb_schneider', '', 'params_b_c120.json');
-100A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;100;100;10;('mcb_schneider', '', 'params_b_c120.json');
-125A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;125;125;10;('mcb_schneider', '', 'params_b_c120.json');
-63A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;63;63;10;('mcb_schneider', '', 'params_c_c120.json');
-80A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;80;80;10;('mcb_schneider', '', 'params_c_c120.json');
-100A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;100;100;10;('mcb_schneider', '', 'params_c_c120.json');
-125A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;125;125;10;('mcb_schneider', '', 'params_c_c120.json');
-63A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;63;63;10;('mcb_schneider', '', 'params_d_c120.json');
-80A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;80;80;10;('mcb_schneider', '', 'params_d_c120.json');
-100A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;100;100;10;('mcb_schneider', '', 'params_d_c120.json');
-125A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;125;125;10;('mcb_schneider', '', 'params_d_c120.json');
-20A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;20;20;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-25A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;25;25;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-32A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;32;32;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-40A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;40;40;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-50A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;50;50;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-63A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;63;63;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-80A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;80;80;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-100A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;100;100;25;('mccb_lnt', '', 'lnt_mccb_d0.json');
-125A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;125;125;25;('mccb_lnt', '', 'lnt_mccb_d1.json');
-160A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;160;160;25;('mccb_lnt', '', 'lnt_mccb_d1.json');
-200A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;200;200;25;('mccb_lnt', '', 'lnt_mccb_d1.json');
-250A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;250;250;25;('mccb_lnt', '', 'lnt_mccb_d1.json');
-63A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;63;63;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-80A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;80;80;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-100A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;100;100;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-125A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;125;125;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-160A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;160;160;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-200A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;200;200;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-250A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;250;250;36;('mccb_lnt', '', 'lnt_mccb_d2.json');
-320A, DN3B-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3B-TM;;320;320;36;('mccb_lnt', '', 'lnt_mccb_d3b.json');
-400A, DN3B-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3B-TM;;400;400;36;('mccb_lnt', '', 'lnt_mccb_d3b.json');
-320A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;320;320;36;('mccb_lnt', '', 'lnt_mccb_d3.json');
-400A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;400;400;36;('mccb_lnt', '', 'lnt_mccb_d3.json');
-500A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;500;500;36;('mccb_lnt', '', 'lnt_mccb_d3.json');
-630A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;630;630;36;('mccb_lnt', '', 'lnt_mccb_d3.json');
-40A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;40;40;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-63A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;63;63;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-80A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;80;80;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-100A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;100;100;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-125A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;125;125;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-160A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;160;160;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-200A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;200;200;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-250A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;250;250;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-320A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;320;320;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-400A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;400;400;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-500A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;500;500;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-630A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;630;630;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json')
-16A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;16;16;16;('mccb_legrand', '', 'legrand_dpx3_160_16.json');
-25A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;25;25;16;('mccb_legrand', '', 'legrand_dpx3_160_25.json');
-40A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;40;40;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-63A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;63;63;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-80A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;80;80;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-100A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;100;100;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-125A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;125;125;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-160A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;160;160;16;('mccb_legrand', '', 'legrand_dpx3_160.json');
-100A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;100;100;25;('mccb_legrand', '', 'legrand_dpx3_250.json');
-160A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;160;160;25;('mccb_legrand', '', 'legrand_dpx3_250.json');
-200A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;200;200;25;('mccb_legrand', '', 'legrand_dpx3_250.json');
-250A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;250;250;25;('mccb_legrand', '', 'legrand_dpx3_250.json');
-250A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;250;250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-320A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;320;320;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-400A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;400;400;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-500A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-630A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-500A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-630A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-800A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;800;800;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-1000A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1000;1000;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-1250A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1250;1250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-1600A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1600;1600;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');
-16A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;16;16;16;('mccb_legrand', '', 'legrand_dpx3_160_16.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-25A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;25;25;16;('mccb_legrand', '', 'legrand_dpx3_160_25.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-40A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;40;40;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-63A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;63;63;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-80A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;80;80;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-100A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;100;100;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-125A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;125;125;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-160A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;160;160;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-100A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;100;100;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-160A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;160;160;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-200A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;200;200;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-250A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;250;250;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-250A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;250;250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-320A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;320;320;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-400A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;400;400;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-500A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-630A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-500A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-630A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-800A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;800;800;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-1000A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1000;1000;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-1250A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1250;1250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-1600A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1600;1600;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json')
-100A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;100;100;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-160A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;160;160;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-200A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;200;200;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-250A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;250;250;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-250A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;250;250;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json')
-320A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;320;320;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json')
-400A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;400;400;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json')
-500A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;500;500;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json')
-630A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;630;630;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json')
-500A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;500;500;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json')
-630A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;630;630;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json')
-800A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;800;800;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json')
-1000A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1000;1000;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-1250A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1250;1250;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1250.json');('mccb_legrand', '', 'legrand_sg_g.json')
-1600A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1600;1600;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1600.json');('mccb_legrand', '', 'legrand_sg_g.json')
-16A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;16;16;25;('mccb_schneider', '', 'params_NSX_TMD_16.json');
-25A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;25;25;25;('mccb_schneider', '', 'params_NSX_TMD_25.json');
-32A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;32;32;25;('mccb_schneider', '', 'params_NSX_TMD_32.json');
-40A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;40;40;25;('mccb_schneider', '', 'params_NSX_TMD_40.json');
-50A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;50;50;25;('mccb_schneider', '', 'params_NSX_TMD_50.json');
-63A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;63;63;25;('mccb_schneider', '', 'params_NSX_TMD_63.json');
-80A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;80;80;25;('mccb_schneider', '', 'params_NSX_TMD_80.json');
-100A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;100;100;25;('mccb_schneider', '', 'params_NSX_TMD_100.json');
-125A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;125;125;25;('mccb_schneider', '', 'params_NSX_TMD_125.json');
-160A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;160;160;25;('mccb_schneider', '', 'params_NSX_TMD_160.json');
-200A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;200;200;25;('mccb_schneider', '', 'params_NSX_TMD_200.json');
-250A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;250;250;25;('mccb_schneider', '', 'params_NSX_TMD_250.json');
-40A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;40;40;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-100A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;100;100;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-160A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;160;160;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-250A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;250;250;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-400A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;400;400;36;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-630A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;630;630;36;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json')
-16A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;16;16;16;('mccb_schneider', '', 'params_NSXm_TMD_16.json');
-25A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;25;25;16;('mccb_schneider', '', 'params_NSXm_TMD_25.json');
-32A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;32;32;16;('mccb_schneider', '', 'params_NSXm_TMD_32.json');
-40A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;40;40;16;('mccb_schneider', '', 'params_NSXm_TMD_40.json');
-50A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;50;50;16;('mccb_schneider', '', 'params_NSXm_TMD_50.json');
-63A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;63;63;16;('mccb_schneider', '', 'params_NSXm_TMD_63.json');
-80A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;80;80;16;('mccb_schneider', '', 'params_NSXm_TMD_80.json');
-100A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;100;100;16;('mccb_schneider', '', 'params_NSXm_TMD_100.json');
-125A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;125;125;16;('mccb_schneider', '', 'params_NSXm_TMD_125.json');
-160A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;160;160;16;('mccb_schneider', '', 'params_NSXm_TMD_160.json');
-800A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;800;800;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json')
-1000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1000;1000;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json')
-1250A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1250;1250;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json')
-1600A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1600;1600;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json')
-2000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;2000;2000;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json')
-2500A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;2500;2500;60;('acb_lnt', '', 'dn1_icw60.json');('acb_lnt', '', 'dn1_g.json')
-3200A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;3200;3200;75;('acb_lnt', '', 'dn1_icw75.json');('acb_lnt', '', 'dn1_g.json')
-4000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;4000;4000;75;('acb_lnt', '', 'dn1_icw75.json');('acb_lnt', '', 'dn1_g.json')
-5000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;5000;5000;95;('acb_lnt', '', 'dn1_icw95.json');('acb_lnt', '', 'dn1_g.json')
-6300A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;6300;6300;95;('acb_lnt', '', 'dn1_icw95.json');('acb_lnt', '', 'dn1_g.json')
-800A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;800;800;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json')
-1000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1000;1000;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json')
-1250A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1250;1250;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json')
-1600A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1600;1600;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json')
-2000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;2000;2000;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json')
-2500A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;2500;2500;60;('acb_lnt', '', 'sr18_icw60.json');('acb_lnt', '', 'sr18_g.json')
-3200A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;3200;3200;75;('acb_lnt', '', 'sr18_icw75.json');('acb_lnt', '', 'sr18_g.json')
-4000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;4000;4000;75;('acb_lnt', '', 'sr18_icw75.json');('acb_lnt', '', 'sr18_g.json')
-5000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;5000;5000;95;('acb_lnt', '', 'sr18_icw95.json');('acb_lnt', '', 'sr18_g.json')
-6300A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;6300;6300;95;('acb_lnt', '', 'sr18_icw95.json');('acb_lnt', '', 'sr18_g.json')
-630A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;630;630;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-800A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;800;800;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-1000A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1000;1000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-1250A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1250;1250;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-1600A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1600;1600;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-2000A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;2000;2000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-2500A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;2500;2500;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-3200A, MP4, DMX3 4000;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;3200;3200;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-4000A, MP4, DMX3 4000;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;4000;4000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json')
-5000A, MP4, DMX3 6300;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;5000;5000;100;('acb_legrand', '', 'legrand_mp4_l_icw100.json');('acb_legrand', '', 'legrand_mp4_g.json')
-6300A, MP4, DMX3 6300;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;6300;6300;100;('acb_legrand', '', 'legrand_mp4_l_icw100.json');('acb_legrand', '', 'legrand_mp4_g.json')
-630A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;630;630;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-800A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;800;800;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-1000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1000;1000;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-1250A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1250;1250;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-1600A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1600;1600;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-2000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;2000;2000;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-2500A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;2500;2500;65;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-3200A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;3200;3200;65;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-4000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;4000;4000;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-5000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;5000;5000;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
-6300A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;6300;6300;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json')
+item_name;item_category;custom;type;subtype;prot_curve_type;prot_0_curve_type;In;I0;Isc;pcurve_l;pcurve_g;source
+6A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+10A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+16A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+20A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+25A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+32A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+40A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+50A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+63A, B Curve;MCB - L&T;True;L&T;MCB;B Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_b.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+6A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+10A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+16A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+20A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+25A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+32A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+40A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+50A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+63A, C Curve;MCB - L&T;True;L&T;MCB;C Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_c.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+6A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;6;6;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+10A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;10;10;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+16A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;16;16;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+20A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;20;20;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+25A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;25;25;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+32A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;32;32;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+40A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;40;40;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+50A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;50;50;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+63A, D Curve;MCB - L&T;True;L&T;MCB;D Curve;;63;63;10;('mcb_lnt', '', 'lnt_mcb_d.json');;L&T MCB catalogue, tripping curves (edition not recorded)
+6A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;6;6;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+10A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;10;10;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+16A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;16;16;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+20A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;20;20;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+25A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;25;25;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+32A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;32;32;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+40A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;40;40;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+50A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;50;50;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+63A, B Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;B Curve;;63;63;10;('mcb_legrand', '', 'params_b.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+6A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;6;6;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+10A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;10;10;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+16A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;16;16;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+20A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;20;20;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+25A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;25;25;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+32A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;32;32;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+40A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;40;40;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+50A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;50;50;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+63A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;63;63;10;('mcb_legrand', '', 'params_c.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+80A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;80;80;10;('mcb_legrand', '', 'params_c_2.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+100A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;100;100;10;('mcb_legrand', '', 'params_c_2.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+125A, C Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;C Curve;;125;125;10;('mcb_legrand', '', 'params_c_2.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+6A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;6;6;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+10A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;10;10;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+16A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;16;16;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+20A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;20;20;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+25A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;25;25;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+32A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;32;32;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+40A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;40;40;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+50A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;50;50;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+63A, D Curve;MCB - Legrand DX3;True;Legrand DX3;MCB;D Curve;;63;63;10;('mcb_legrand', '', 'params_d.json');;Legrand DX3 MCB catalogue, tripping curves (edition not recorded)
+6A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;6;6;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+10A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;10;10;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+16A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;16;16;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+20A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;20;20;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+25A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;25;25;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+32A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;32;32;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+40A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;40;40;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+50A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;50;50;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+63A, B Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;B Curve;;63;63;10;('mcb_schneider', '', 'params_b.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+6A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;6;6;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+10A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;10;10;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+16A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;16;16;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+20A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;20;20;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+25A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;25;25;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+32A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;32;32;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+40A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;40;40;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+50A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;50;50;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+63A, C Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;C Curve;;63;63;10;('mcb_schneider', '', 'params_c.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+6A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;6;6;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+10A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;10;10;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+16A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;16;16;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+20A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;20;20;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+25A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;25;25;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+32A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;32;32;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+40A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;40;40;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+50A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;50;50;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+63A, D Curve, iC60a;MCB - Schneider Acti9;True;Schneider iC60a;MCB;D Curve;;63;63;10;('mcb_schneider', '', 'params_d.json');;Schneider Electric Acti9 iC60a catalogue, tripping curves (edition not recorded)
+63A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;63;63;10;('mcb_schneider', '', 'params_b_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+80A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;80;80;10;('mcb_schneider', '', 'params_b_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+100A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;100;100;10;('mcb_schneider', '', 'params_b_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+125A, B Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;B Curve;;125;125;10;('mcb_schneider', '', 'params_b_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+63A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;63;63;10;('mcb_schneider', '', 'params_c_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+80A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;80;80;10;('mcb_schneider', '', 'params_c_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+100A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;100;100;10;('mcb_schneider', '', 'params_c_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+125A, C Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;C Curve;;125;125;10;('mcb_schneider', '', 'params_c_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+63A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;63;63;10;('mcb_schneider', '', 'params_d_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+80A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;80;80;10;('mcb_schneider', '', 'params_d_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+100A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;100;100;10;('mcb_schneider', '', 'params_d_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+125A, D Curve, C120;MCB - Schneider Acti9;True;Schneider C120;MCB;D Curve;;125;125;10;('mcb_schneider', '', 'params_d_c120.json');;Schneider Electric Acti9 C120 catalogue, tripping curves (edition not recorded)
+20A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;20;20;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+25A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;25;25;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+32A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;32;32;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+40A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;40;40;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+50A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;50;50;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+63A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;63;63;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+80A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;80;80;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, DN0-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN0-TM;;100;100;25;('mccb_lnt', '', 'lnt_mccb_d0.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+125A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;125;125;25;('mccb_lnt', '', 'lnt_mccb_d1.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;160;160;25;('mccb_lnt', '', 'lnt_mccb_d1.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+200A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;200;200;25;('mccb_lnt', '', 'lnt_mccb_d1.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, DN1-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN1-TM;;250;250;25;('mccb_lnt', '', 'lnt_mccb_d1.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+63A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;63;63;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+80A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;80;80;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;100;100;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+125A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;125;125;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;160;160;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+200A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;200;200;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, DN2-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN2-TM;;250;250;36;('mccb_lnt', '', 'lnt_mccb_d2.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+320A, DN3B-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3B-TM;;320;320;36;('mccb_lnt', '', 'lnt_mccb_d3b.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+400A, DN3B-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3B-TM;;400;400;36;('mccb_lnt', '', 'lnt_mccb_d3b.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+320A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;320;320;36;('mccb_lnt', '', 'lnt_mccb_d3.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+400A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;400;400;36;('mccb_lnt', '', 'lnt_mccb_d3.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+500A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;500;500;36;('mccb_lnt', '', 'lnt_mccb_d3.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+630A, DN3-TM, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;DN3-TM;;630;630;36;('mccb_lnt', '', 'lnt_mccb_d3.json');;L&T DSINE MCCB catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+40A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;40;40;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+63A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;63;63;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+80A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;80;80;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+100A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;100;100;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+125A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;125;125;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+160A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;160;160;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+200A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;200;200;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+250A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;250;250;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+320A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;320;320;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+400A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;400;400;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+500A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;500;500;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+630A, DN2-MP, DSINE;MCCB - L&T DSINE;True;L&T DSINE;MCCB;MTX;MTX;630;630;36;('mccb_lnt', '', 'mtx_1_2_l.json');('mccb_lnt', '', 'mtx_1_2_g.json');L&T DSINE MCCB catalogue, MTX release settings (edition not recorded)
+16A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;16;16;16;('mccb_legrand', '', 'legrand_dpx3_160_16.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+25A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;25;25;16;('mccb_legrand', '', 'legrand_dpx3_160_25.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+40A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;40;40;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+63A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;63;63;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+80A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;80;80;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;100;100;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+125A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;125;125;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, TM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;160;160;16;('mccb_legrand', '', 'legrand_dpx3_160.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;100;100;25;('mccb_legrand', '', 'legrand_dpx3_250.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;160;160;25;('mccb_legrand', '', 'legrand_dpx3_250.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+200A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;200;200;25;('mccb_legrand', '', 'legrand_dpx3_250.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, TM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;250;250;25;('mccb_legrand', '', 'legrand_dpx3_250.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;250;250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+320A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;320;320;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+400A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;400;400;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+500A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+630A, TM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+500A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+630A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+800A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;800;800;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1000A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1000;1000;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1250A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1250;1250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1600A, TM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;;1600;1600;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');;Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+16A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;16;16;16;('mccb_legrand', '', 'legrand_dpx3_160_16.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+25A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;25;25;16;('mccb_legrand', '', 'legrand_dpx3_160_25.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+40A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;40;40;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+63A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;63;63;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+80A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;80;80;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;100;100;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+125A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;125;125;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, TM-ELM, DPX3 160;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;160;160;16;('mccb_legrand', '', 'legrand_dpx3_160.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;100;100;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+160A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;160;160;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+200A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;200;200;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, TM-ELM, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;250;250;25;('mccb_legrand', '', 'legrand_dpx3_250.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+250A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;250;250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+320A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;320;320;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+400A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;400;400;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+500A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+630A, TM-ELM, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+500A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;500;500;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+630A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;630;630;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+800A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;800;800;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1000A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1000;1000;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1250A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1250;1250;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+1600A, TM-ELM, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;TM;ELM;1600;1600;36;('mccb_legrand', '', 'legrand_dpx3_630_1600.json');('mccb_legrand', '', 'legrand_dpx3_g.json');Legrand DPX3 catalogue, tripping curves of the thermal-magnetic release (edition not recorded)
+100A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;100;100;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+160A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;160;160;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+200A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;200;200;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+250A, MP-Sg, DPX3 250;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;250;250;25;('mccb_legrand', '', 'legrand_sg_l_dpx3_250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+250A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;250;250;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+320A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;320;320;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+400A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;400;400;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+500A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;500;500;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+630A, MP-Sg, DPX3 630;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;630;630;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_630.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+500A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;500;500;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+630A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;630;630;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+800A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;800;800;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_800.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+1000A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1000;1000;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+1250A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1250;1250;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1250.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+1600A, MP-Sg, DPX3 1600;MCCB - Legrand DPX3;True;Legrand DPX3;MCCB;MP-Sg;MP-Sg;1600;1600;36;('mccb_legrand', '', 'legrand_sg_l_dpx3_1600_1600.json');('mccb_legrand', '', 'legrand_sg_g.json');Legrand DPX3 technical sheets F01362EN/04, F01959EN/02 and F01964EN/01 (limitation), electronic release settings from the DPX3 catalogue (edition not recorded)
+16A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;16;16;25;('mccb_schneider', '', 'params_NSX_TMD_16.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+25A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;25;25;25;('mccb_schneider', '', 'params_NSX_TMD_25.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+32A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;32;32;25;('mccb_schneider', '', 'params_NSX_TMD_32.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+40A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;40;40;25;('mccb_schneider', '', 'params_NSX_TMD_40.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+50A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;50;50;25;('mccb_schneider', '', 'params_NSX_TMD_50.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+63A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;63;63;25;('mccb_schneider', '', 'params_NSX_TMD_63.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+80A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;80;80;25;('mccb_schneider', '', 'params_NSX_TMD_80.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+100A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;100;100;25;('mccb_schneider', '', 'params_NSX_TMD_100.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+125A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;125;125;25;('mccb_schneider', '', 'params_NSX_TMD_125.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+160A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;160;160;25;('mccb_schneider', '', 'params_NSX_TMD_160.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+200A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;200;200;25;('mccb_schneider', '', 'params_NSX_TMD_200.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+250A, TM-D, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;TM-D;;250;250;25;('mccb_schneider', '', 'params_NSX_TMD_250.json');;Schneider Electric ComPacT NSX catalogue, TM-D release tripping curves, limitation curves page H-22 (edition not recorded)
+40A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;40;40;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+100A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;100;100;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+160A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;160;160;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+250A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;250;250;25;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+400A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;400;400;36;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+630A, Micrologic, Compact NSX;MCCB - Schneider Compact NSX;True;Schneider Compact NSX;MCCB;Micrologic;Micrologic;630;630;36;('mccb_schneider', '', 'micrologic_l.json');('mccb_schneider', '', 'micrologic_g.json');Schneider Electric ComPacT NSX catalogue, Micrologic release settings, limitation curves page H-22 (edition not recorded)
+16A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;16;16;16;('mccb_schneider', '', 'params_NSXm_TMD_16.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+25A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;25;25;16;('mccb_schneider', '', 'params_NSXm_TMD_25.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+32A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;32;32;16;('mccb_schneider', '', 'params_NSXm_TMD_32.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+40A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;40;40;16;('mccb_schneider', '', 'params_NSXm_TMD_40.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+50A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;50;50;16;('mccb_schneider', '', 'params_NSXm_TMD_50.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+63A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;63;63;16;('mccb_schneider', '', 'params_NSXm_TMD_63.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+80A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;80;80;16;('mccb_schneider', '', 'params_NSXm_TMD_80.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+100A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;100;100;16;('mccb_schneider', '', 'params_NSXm_TMD_100.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+125A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;125;125;16;('mccb_schneider', '', 'params_NSXm_TMD_125.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+160A, TM-D, Compact NSXm;MCCB - Schneider Compact NSXm;True;Schneider Compact NSXm;MCCB;TM-D;;160;160;16;('mccb_schneider', '', 'params_NSXm_TMD_160.json');;Schneider Electric ComPacT NSXm catalogue, TM-D release tripping curves, limitation curves page H-21 (edition not recorded)
+800A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;800;800;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1000;1000;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1250A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1250;1250;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1600A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;1600;1600;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+2000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;2000;2000;50;('acb_lnt', '', 'dn1.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+2500A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;2500;2500;60;('acb_lnt', '', 'dn1_icw60.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+3200A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;3200;3200;75;('acb_lnt', '', 'dn1_icw75.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+4000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;4000;4000;75;('acb_lnt', '', 'dn1_icw75.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+5000A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;5000;5000;95;('acb_lnt', '', 'dn1_icw95.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+6300A, TM-DN1, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;TM-DN1;TM-DN1;6300;6300;95;('acb_lnt', '', 'dn1_icw95.json');('acb_lnt', '', 'dn1_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+800A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;800;800;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1000;1000;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1250A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1250;1250;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+1600A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;1600;1600;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+2000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;2000;2000;50;('acb_lnt', '', 'sr18.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+2500A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;2500;2500;60;('acb_lnt', '', 'sr18_icw60.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+3200A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;3200;3200;75;('acb_lnt', '', 'sr18_icw75.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+4000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;4000;4000;75;('acb_lnt', '', 'sr18_icw75.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+5000A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;5000;5000;95;('acb_lnt', '', 'sr18_icw95.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+6300A, MP-SR18G, CPOWER;ACB - L&T CPOWER;True;L&T CPOWER;ACB;SR18G;SR18G;6300;6300;95;('acb_lnt', '', 'sr18_icw95.json');('acb_lnt', '', 'sr18_g.json');L&T C-Power ACB catalogue, page 6 (technical data sheet) and release settings (edition not recorded)
+630A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;630;630;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+800A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;800;800;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+1000A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1000;1000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+1250A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1250;1250;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+1600A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;1600;1600;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+2000A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;2000;2000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+2500A, MP4, DMX3 2500;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;2500;2500;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+3200A, MP4, DMX3 4000;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;3200;3200;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+4000A, MP4, DMX3 4000;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;4000;4000;50;('acb_legrand', '', 'legrand_mp4_l.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+5000A, MP4, DMX3 6300;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;5000;5000;100;('acb_legrand', '', 'legrand_mp4_l_icw100.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+6300A, MP4, DMX3 6300;ACB - Legrand DMX3;True;Legrand DMX3;ACB;MP4;MP4;6300;6300;100;('acb_legrand', '', 'legrand_mp4_l_icw100.json');('acb_legrand', '', 'legrand_mp4_g.json');Legrand DMX3 catalogue, technical characteristics and MP4 release settings (edition not recorded)
+630A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;630;630;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+800A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;800;800;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+1000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1000;1000;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+1250A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1250;1250;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+1600A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;1600;1600;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+2000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;2000;2000;42;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+2500A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;2500;2500;65;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+3200A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;3200;3200;65;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+4000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;4000;4000;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+5000A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;5000;5000;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+6300A, Micrologic, MasterPact;ACB - Schneider MasterPact;True;Schneider MasterPact;ACB;Micrologic;Micrologic;6300;6300;100;('acb_schneider', '', 'micrologic_l.json');('acb_schneider', '', 'micrologic_g.json');Schneider Electric MasterPact catalogue, Micrologic release settings (edition not recorded)
+25A, 30mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;25;0.03;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+40A, 30mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;40;0.03;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+63A, 30mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;63;0.03;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+80A, 30mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;80;0.03;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+100A, 30mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;100;0.03;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+25A, 100mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;25;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+40A, 100mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;40;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+63A, 100mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;63;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+80A, 100mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;80;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+100A, 100mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;100;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+25A, 300mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;25;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+40A, 300mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;40;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+63A, 300mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;63;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+80A, 300mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;80;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+100A, 300mA;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Instantaneous;100;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+40A, 100mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;40;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+63A, 100mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;63;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+80A, 100mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;80;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+100A, 100mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;100;0.1;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+40A, 300mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;40;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+63A, 300mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;63;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+80A, 300mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;80;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+100A, 300mA, S;RCCB, 10 kA with back-up device - IEC 61008-1;False;LV breakers;RCCB;;Selective;100;0.3;10;;;IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 (break times). Check the short-circuit rating and the back-up device of the maker
+6A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;6;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;10;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;16;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;20;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;25;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;32;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;40;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;50;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, B Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;63;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+6A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;6;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;10;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;16;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;20;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;25;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;32;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;40;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;50;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, B Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;63;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+6A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;6;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;10;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;16;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;20;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;25;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;32;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;40;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;50;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, B Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;B Curve;Instantaneous;63;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+6A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;6;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;10;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;16;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;20;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;25;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;32;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;40;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;50;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, C Curve, 30mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;63;0.03;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+6A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;6;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;10;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;16;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;20;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;25;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;32;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;40;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;50;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, C Curve, 100mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;63;0.1;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+6A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;6;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+10A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;10;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+16A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;16;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+20A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;20;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+25A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;25;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+32A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;32;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+40A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;40;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+50A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;50;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+63A, C Curve, 300mA;RCBO, 10 kA - IEC 61009-1;False;LV breakers;RCBO;C Curve;Instantaneous;63;0.3;10;;;IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker
+630A, Standard inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Standard inverse;;630;630;25;('relay_iec', '', 'si.json');;IEC 60255-151:2009, standard inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+1250A, Standard inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Standard inverse;;1250;1250;25;('relay_iec', '', 'si.json');;IEC 60255-151:2009, standard inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+630A, Very inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Very inverse;;630;630;25;('relay_iec', '', 'vi.json');;IEC 60255-151:2009, very inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+1250A, Very inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Very inverse;;1250;1250;25;('relay_iec', '', 'vi.json');;IEC 60255-151:2009, very inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+630A, Extremely inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Extremely inverse;;630;630;25;('relay_iec', '', 'ei.json');;IEC 60255-151:2009, extremely inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+1250A, Extremely inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Extremely inverse;;1250;1250;25;('relay_iec', '', 'ei.json');;IEC 60255-151:2009, extremely inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+630A, Long time inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Long time inverse;;630;630;25;('relay_iec', '', 'lti.json');;ABB REG670 technical manual, IEC long time inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)
+1250A, Long time inverse;MV breaker with IDMT relay, 25 kA - IEC 60255-151;True;MV breakers;VCB;Long time inverse;;1250;1250;25;('relay_iec', '', 'lti.json');;ABB REG670 technical manual, IEC long time inverse characteristic. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)

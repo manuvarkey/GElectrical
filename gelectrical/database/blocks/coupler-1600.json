@@ -1,0 +1,13 @@
+{
+ "format": "gelectrical-block",
+ "version": 1,
+ "name": "Bus coupler, 1600 A",
+ "category": "Supplies and main boards",
+ "description": "Two busbar sections with a coupler.",
+ "file_version": "GELECTRICAL_FILE_REFERENCE_VER_2",
+ "family": "Bus coupler",
+ "options": {
+  "Rating": "1600 A"
+ },
+ "content": {"format":"gelectrical-elements","version":1,"elements":[{"code":"element_busbar","x":296.0,"y":80.0,"orientation":"vertical","ports":[[13,0],[1,4],[13,4],[25,4],[37,4]],"fields":{"ref":{"value":"B?","type":"str"},"In":{"value":1600,"type":"int"},"Isc":{"value":50.0,"type":"float"},"n_top":{"value":1,"type":"int"},"n_btm":{"value":4,"type":"int"},"width":{"value":12,"type":"int"},"DF":{"value":1,"type":"float"},"head_earthing":{"value":"","type":"heading"},"earthing_system":{"value":"Inherit","type":"str"},"earth_network":{"value":"","type":"str"}}},{"code":"element_circuitbreaker","x":632.0,"y":144.0,"orientation":"vertical","ports":[[1,0],[1,6]],"fields":{"ref":{"value":"Q?","type":"str"},"name":{"value":"Coupler","type":"str"},"closed":{"value":true,"type":"bool"},"custom":{"value":false,"type":"bool"},"type":{"value":"LV breakers","type":"str"},"subtype":{"value":"ACB","type":"str"},"prot_curve_type":{"value":"Microprocessor","type":"str"},"prot_0_curve_type":{"value":"None","type":"str"},"poles":{"value":"FP","type":"str"},"Un":{"value":0.415,"type":"float"},"In":{"value":1600.0,"type":"float"},"Isc":{"value":50.0,"type":"float"},"pcurve_l":{"value":null,"type":"data"},"I0":{"value":63,"type":"float"},"pcurve_g":{"value":null,"type":"data"},"circuit_type":{"value":"Auto","type":"str"},"drawout":{"value":true,"type":"bool"}}},{"code":"element_wire","x":592,"y":112,"orientation":"vertical","ports":[[0.0,0.0],[6.0,4.0]],"fields":{"text1":{"value":"","type":"str"},"text2":{"value":"","type":"str"},"text3":{"value":"","type":"str"}},"points":[[592,112],[592.0,128.0],[640.0,128.0],[640,144]]},{"code":"element_busbar","x":728.0,"y":80.0,"orientation":"vertical","ports":[[13,0],[1,4],[13,4],[25,4],[37,4]],"fields":{"ref":{"value":"B?","type":"str"},"In":{"value":1600,"type":"int"},"Isc":{"value":50.0,"type":"float"},"n_top":{"value":1,"type":"int"},"n_btm":{"value":4,"type":"int"},"width":{"value":12,"type":"int"},"DF":{"value":1,"type":"float"},"head_earthing":{"value":"","type":"heading"},"earthing_system":{"value":"Inherit","type":"str"},"earth_network":{"value":"","type":"str"}}},{"code":"element_wire","x":640,"y":112,"orientation":"vertical","ports":[[0.0,10.0],[12.0,0.0]],"fields":{"text1":{"value":"","type":"str"},"text2":{"value":"","type":"str"},"text3":{"value":"","type":"str"}},"points":[[640,192],[640.0,208.0],[736.0,208.0],[736,112]]}],"assemblies":{}}
+}

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Load values from database (C07): searchable list of the element's
-     equipment library (user library first, C08) grouped by category, with the
+     equipment library (with the items of the user library, C08) grouped by category, with the
      values of the chosen item. Enter or a double click applies; Python
      converts and applies the values (library.apply, one undo entry). -->
 <template>

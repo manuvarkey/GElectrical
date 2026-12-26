@@ -31,6 +31,7 @@ and validated instead of ``eval`` (ADR 0011).
 """
 
 import ast
+import math
 import posixpath
 
 
@@ -91,41 +92,128 @@ def load_database(data_path):
     return data
 
 
+class LibraryItem(dict):
+    """Values of a library item, with the folders to search for the curve and
+    graph files it names"""
+    folders = ()
+
+
+def load_library(data_path):
+    """Equipment library at ``data_path`` (from ``core.paths.open_library``)
+    together with the file of the same name in the user library, in the form
+    of :func:`load_database`.
+
+    User items are added to the bundled ones. A user item with the category
+    and name of a bundled item takes its place, with all its values. The files
+    that a user item names are searched next to the user file and then in the
+    bundled library, so a row copied from the bundled file keeps its curve."""
+    import os
+    from .paths import user_library_file
+    paths = [data_path]
+    user_path = user_library_file(os.path.basename(data_path))
+    if user_path and os.path.abspath(user_path) != os.path.abspath(data_path):
+        paths.append(user_path)
+    merged = {}
+    folders = ()
+    for path in paths:
+        folders = (os.path.dirname(path),) + folders
+        for category, items in load_database(path).items():
+            for name, values in items.items():
+                item = LibraryItem(values)
+                item.folders = folders
+                merged.setdefault(category, {})[name] = item
+    return merged
+
+
+# Columns that inform the reader and are not fields of an element: where the
+# values of the row come from (standard and table, or maker, catalogue and
+# edition), and data of transformers that no calculation uses: the K-factor
+# rating (UL 1561, 1 = none), and of isolating transformers the largest inrush
+# current (times the rated current) and the leakage current (mA).
+# Shown with the item, never applied to the element.
+METADATA_COLUMNS = ('source', 'k_factor_rated', 'inrush_ratio', 'leakage_ma')
+
+TRUE_TEXTS = ('true', 'yes', '1')
+FALSE_TEXTS = ('false', 'no', '0', '')
+
+
+def parse_bool(value):
+    """Truth value of a library cell. ``bool('False')`` is True, so the text
+    itself is read: true/yes/1 or false/no/0/empty, in any case. Raises
+    ``ValueError`` for other texts."""
+    if isinstance(value, bool):
+        return value
+    text = str(value if value is not None else '').strip().lower()
+    if text in TRUE_TEXTS:
+        return True
+    if text in FALSE_TEXTS:
+        return False
+    raise ValueError('Not a yes/no value: %r' % (value,))
+
+
+def parse_number(value, data_type='float'):
+    """Number of a library cell. An empty cell means that the library has no
+    value: it gives 0, so that a value of the item chosen before does not
+    stay in the element. Raises ``ValueError`` for text that is not a finite
+    number, and for a fraction where ``data_type`` is ``int``."""
+    text = str(value if value is not None else '').strip()
+    if not text:
+        return 0
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError('Not a finite number: %r' % (value,))
+    if data_type == 'int':
+        if number != int(number):
+            raise ValueError('Not a whole number: %r' % (value,))
+        return int(number)
+    return number
+
+
 def validate_database_item(fields, item, data_path):
     """Convert the text values of a library ``item`` to field values using
     the field types of ``fields``; returns ``{field_code: value}``.
 
-    Same conversions as the legacy GTK database dialog (moved in M4):
-    ``int``/``float``/``bool`` fall back to 0/0/False, ``graph`` values name a
-    JSON file next to the library, ``data`` values are protection curve
+    ``int``, ``float`` and ``bool`` cells that cannot be read are logged as
+    errors and give 0 or False; an empty cell gives 0 or False without a log
+    entry (see :func:`parse_number`, :func:`parse_bool`). ``graph`` values
+    name a JSON file next to the library, ``data`` values are protection curve
     references (:func:`parse_data_reference`). Unreadable references give
-    ``None`` and are logged. Codes missing from ``fields`` raise ``KeyError``
-    as before."""
+    ``None`` and are logged. Columns of :data:`METADATA_COLUMNS` are left out.
+    Other codes missing from ``fields`` raise ``KeyError``. The files of an item
+    from :func:`load_library` are searched in the folders of the item, others
+    next to ``data_path``."""
     import json, logging, os
     import numpy as np
     log = logging.getLogger(__name__)
-    dirname = os.path.dirname(data_path)
+    folders = getattr(item, 'folders', ()) or (os.path.dirname(data_path),)
+
+    def find(*parts):
+        # The first folder that has the file; the last one names it in the error
+        paths = [os.path.normpath(os.path.join(folder, *parts)) for folder in folders]
+        return next((path for path in paths if os.path.isfile(path)), paths[-1])
+
     validated_dict = dict()
     for code, value in item.items():
+        if code in METADATA_COLUMNS:
+            continue
         data_type = fields[code]['type']
-        if data_type == 'int':
+        if data_type in ('int', 'float'):
             try:
-                validated = int(value)
-            except:
+                validated = parse_number(value, data_type)
+            except ValueError as exc:
                 validated = 0
-        elif data_type == 'float':
-            try:
-                validated = float(value)
-            except:
-                validated = 0
+                log.error('validate_database_item - %s of %s set to 0: %s',
+                          code, os.path.basename(data_path), exc)
         elif data_type == 'bool':
             try:
-                validated = bool(value)
-            except:
+                validated = parse_bool(value)
+            except ValueError as exc:
                 validated = False
+                log.error('validate_database_item - %s of %s set to False: %s',
+                          code, os.path.basename(data_path), exc)
         elif data_type == 'graph':
             try:
-                valuepath = os.path.normpath(os.path.join(dirname, value))
+                valuepath = find(value)
                 with open(valuepath, 'r', encoding='utf-8') as fileobj:
                     validated = json.load(fileobj)
             except:
@@ -135,7 +223,7 @@ def validate_database_item(fields, item, data_path):
             try:
                 if value:
                     (subdir, data_filename, params_filename) = parse_data_reference(value)
-                    valuepath_params = os.path.normpath(os.path.join(dirname, subdir, params_filename))
+                    valuepath_params = find(subdir, params_filename)
                     with open(valuepath_params, 'r', encoding='utf-8') as fp:
                         data_struct = json.load(fp)
                     # A malformed let-through block (ADR 0059) is left out
@@ -149,7 +237,7 @@ def validate_database_item(fields, item, data_path):
                             del data_struct['let_through']
                     validated = data_struct
                     if data_filename:
-                        valuepath = os.path.normpath(os.path.join(dirname, subdir, data_filename))
+                        valuepath = find(subdir, data_filename)
                         data = np.loadtxt(valuepath, delimiter=',')
                         curve_u = []
                         curve_l = []

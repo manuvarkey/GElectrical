@@ -145,6 +145,13 @@ export function ribbonTabs(state: RibbonState): EuiRibbonTab[] {
               icon: "ungroup",
               disabled: offline || !state.assemblySelected,
             },
+            {
+              id: "save-block",
+              label: "Save as block",
+              icon: "book",
+              disabled: offline || !selected,
+              tooltip: "Save the selected elements in your library, to place them again in any project",
+            },
           ],
         },
         {

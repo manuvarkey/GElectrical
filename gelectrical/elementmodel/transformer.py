@@ -133,7 +133,8 @@ Creates a two-winding transformer.
                        'mag0_percent':  self.get_field_dict('float', 'Zm0/Z0', '',10),
                        'mag0_rx':       self.get_field_dict('float', 'R0m/X0m', '',0),
                        'si0_hv_partial':self.get_field_dict('float', 'Fraction of U0 on HV side', '',0.1),
-                       'shift_degree':  self.get_field_dict('float', 'Shift Degree', 'deg', 30),
+                       # pandapower counts the shift clockwise: the LV side lags by it. 330 is Dyn11
+                       'shift_degree':  self.get_field_dict('float', 'Shift Degree', 'deg', 330),
                        'vector_group':  self.get_field_dict('str', 'Vector Group', '', 'Dyn', selection_list=['Dyn','Yyn','Yzn','YNyn']),
                        'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 1),
                        'i0_percent':    self.get_field_dict('float', 'I0', '%', 2),
