@@ -10,6 +10,7 @@ import pytest
 
 from gelectrical.core.database import load_database, validate_database_item
 
+from .helpers import pandapower_values
 from .test_earthing import new
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -53,7 +54,7 @@ def test_dyn11_leads_by_30_degrees():
               for row in rows.values() if row['vector_group'] == 'Dyn'}
     assert shifts == {(True, '150'), (False, '330')}
     # A new transformer has the same shift: the LV voltage leads by 30 degrees
-    ((_kind, _nodes, model),) = element.get_power_model('T')
+    model = pandapower_values(element)
     net = pp.create_empty_network()
     hv, lv = pp.create_bus(net, model['vn_hv_kv']), pp.create_bus(net, model['vn_lv_kv'])
     pp.create_ext_grid(net, hv)
@@ -72,7 +73,7 @@ def test_medical_bank_behaves_as_one_unit_on_each_phase():
     assert 'leakage_ma' not in values and data[category]['3x5kVA, 230V/230V, 1 ph']['leakage_ma'] == '0.5'
     for code, value in values.items():
         element.fields[code]['value'] = value
-    ((_kind, _nodes, model),) = element.get_power_model('T')
+    model = pandapower_values(element)
     net = pp.create_empty_network()
     hv, lv = pp.create_bus(net, 0.4), pp.create_bus(net, 0.4)
     pp.create_ext_grid(net, hv, s_sc_max_mva=1000, rx_max=0.1, r0x0_max=0.1, x0x_max=1)

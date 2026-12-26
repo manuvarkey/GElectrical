@@ -19,7 +19,7 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'earthvoltages', 'zonesolver', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
            'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
-           'zonesolver.sections', 'zonesolver.solver', 'zonesolver.zones', 'zonesolver.model')
+           'zonesolver.solver', 'zonesolver.zones', 'zonesolver.model')
 
 
 def _imports(name):
@@ -53,11 +53,10 @@ def test_the_calculation_modules_do_not_import_each_other_in_a_circle():
 def test_the_modules_of_the_return_path_build_on_each_other():
     # A section knows no zone, and the solver knows no network (ADR 0065 P3)
     graph = _import_graph()
-    assert set(graph['zonesolver']) >= {'zonesolver.sections', 'zonesolver.solver', 'zonesolver.zones',
+    assert set(graph['zonesolver']) >= {'zonesolver.solver', 'zonesolver.zones',
                                         'zonesolver.model'}
-    assert nx.descendants(graph, 'zonesolver.sections') == set()
-    assert nx.descendants(graph, 'zonesolver.solver') == {'zonesolver.sections'}
-    assert nx.descendants(graph, 'zonesolver.zones') == {'zonesolver.sections', 'zonesolver.solver', 'earthnetworks'}
+    assert nx.descendants(graph, 'zonesolver.solver') == set()
+    assert nx.descendants(graph, 'zonesolver.zones') == {'zonesolver.solver', 'earthnetworks'}
     assert 'zonesolver' not in nx.descendants(graph, 'zonesolver.model')
 
 

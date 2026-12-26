@@ -114,8 +114,9 @@ A06 and A07. Do not start migration milestone work unless the user asks.
   has a permanent unique `code`, inputs in `self.fields` and results in
   `res_fields`. A new element type needs the class, an entry in
   `elementmodel/registry.py` (grep an existing code such as `element_load`
-  for the other touch points), an icon and a mapping in
-  `model/powerengine/network.py`. Symbol data stays in the class; drawing code is in
+  for the other touch points), an icon, its data class in `core/equipment.py`
+  (returned by `equipment()`) and the mapping to pandapower in
+  `model/powerengine/translation.py`. Symbol data stays in the class; drawing code is in
   `gelectrical/symbols/`.
 - Use pandapower 3.x APIs; only `model/powerengine/`
   may import it; check there before adding calls.

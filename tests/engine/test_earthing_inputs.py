@@ -12,11 +12,13 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
 from gelectrical.model import earthvoltages, zonesolver
-from gelectrical.model.zonesolver import BOND, COUPLED, EARTH, ZERO, Section, ZoneModel, zone_earth
+from gelectrical.core.equipment import BOND, COUPLED, EARTH, ZERO, Section
+from gelectrical.model.zonesolver import ZoneModel, zone_earth
 from gelectrical.persistence import migrations
 
 from gelectrical.model import earthnetworks
 
+from .helpers import pandapower_values
 from .test_earthing import Net, new, radial, rules, set_v1
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -137,10 +139,10 @@ def test_new_elements_get_their_own_networks_and_pasted_ones_none():
 
 def test_neutral_impedance_goes_to_pandapower_only_when_selected():
     trafo = new('element_transformer', xn_ohm=20, rn_ohm=5)
-    model = trafo.get_power_model('t')[0][2]
+    model = pandapower_values(trafo)
     assert model['xn_ohm'] == 0 and 'rn_ohm' not in model
     trafo.set_text_field_value('neutral_earthing', constants.NEUTRAL_IMPEDANCE)
-    model = trafo.get_power_model('t')[0][2]
+    model = pandapower_values(trafo)
     assert model['xn_ohm'] == 20 and model['rn_ohm'] == 5
 
 

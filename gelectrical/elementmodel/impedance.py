@@ -21,7 +21,7 @@
 import os
 
 # local files import
-from ..core import constants, style
+from ..core.equipment import ImpedanceData
 from ..core.paths import abs_path
 from .element import ElementModel
 
@@ -75,18 +75,10 @@ Creates a per unit impedance element connected in series with other elements.
         nodes = ((p0, (ports[0],)),(p1, (ports[1],)))
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        p1 = code + ':1'
-        power_model = (('impedance', (p0,p1), {'name': self.fields['ref']['value'],
-                                       'rft_pu': self.fields['rft_pu']['value'],
-                                       'xft_pu': self.fields['xft_pu']['value'],
-                                       'rft0_pu': self.fields['rft0_pu']['value'],
-                                       'xft0_pu': self.fields['xft0_pu']['value'],
-                                       'sn_mva': self.fields['sn_kva']['value']/1000,
-                                       'in_service': self.fields['in_service']['value'],}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (ImpedanceData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
+                              **self.field_values('rft_pu', 'xft_pu', 'rft0_pu', 'xft0_pu', 'in_service')),)
 
 
 class Inductance(Impedance):

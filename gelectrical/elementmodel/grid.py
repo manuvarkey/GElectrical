@@ -22,6 +22,7 @@ import os
 
 # local files import
 from ..core import constants, style
+from ..core.equipment import GridData
 from ..core.paths import abs_path
 from ..core.fields import earthing_source_fields, grid_neutral_fields
 from .element import ElementModel
@@ -98,20 +99,9 @@ External grids represent the higher level power grid connection and are modelled
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('ext_grid', (p0,), {'name': self.fields['ref']['value'],
-                                       'vm_pu': self.fields['vm_pu']['value'],
-                                       'va_degree': self.fields['va_degree']['value'],
-                                       's_sc_max_mva': self.fields['s_sc_max_mva']['value'],
-                                       's_sc_min_mva': self.fields['s_sc_min_mva']['value'],
-                                       'rx_max': self.fields['rx_max']['value'],
-                                       'rx_min': self.fields['rx_min']['value'],
-                                       'r0x0_max': self.fields['r0x0_max']['value'],
-                                       'x0x_max': self.fields['x0x_max']['value'],
-                                       'r0x0_min': self.fields['r0x0_min']['value'],
-                                       'x0x_min': self.fields['x0x_min']['value'],
-                                       'in_service': self.fields['in_service']['value'],}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (GridData(name=self.fields['ref']['value'], **self.field_values(
+            'vn_kv', 'vm_pu', 'va_degree', 's_sc_max_mva', 's_sc_min_mva', 'rx_max', 'rx_min',
+            'r0x0_max', 'x0x_max', 'r0x0_min', 'x0x_min', 'in_service')),)
 

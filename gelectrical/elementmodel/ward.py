@@ -21,7 +21,7 @@
 import os
 
 # local files import
-from ..core import constants, style
+from ..core.equipment import ExtendedWardData, WardData
 from ..core.paths import abs_path
 from .element import ElementModel
 
@@ -79,16 +79,10 @@ A ward equivalent is a combination of an impedance load and a PQ load.
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('ward', (p0,), {'name': self.fields['ref']['value'],
-                                       'ps_mw': self.fields['ps_mw']['value'],
-                                       'qs_mvar': self.fields['qs_mvar']['value'],
-                                       'pz_mw': self.fields['pz_mw']['value'],
-                                       'qz_mvar': self.fields['qz_mvar']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (WardData(name=self.fields['ref']['value'],
+                         **self.field_values('ps_mw', 'qs_mvar', 'pz_mw', 'qz_mvar', 'in_service')),)
 
 
 class XWard(ElementModel):
@@ -148,16 +142,7 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('xward', (p0,), {'name': self.fields['ref']['value'],
-                                       'ps_mw': self.fields['ps_mw']['value'],
-                                       'qs_mvar': self.fields['qs_mvar']['value'],
-                                       'pz_mw': self.fields['pz_mw']['value'],
-                                       'qz_mvar': self.fields['qz_mvar']['value'],
-                                       'r_ohm': self.fields['r_ohm']['value'],
-                                       'x_ohm': self.fields['x_ohm']['value'],
-                                       'vm_pu': self.fields['vm_pu']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (ExtendedWardData(name=self.fields['ref']['value'], **self.field_values(
+            'ps_mw', 'qs_mvar', 'pz_mw', 'qz_mvar', 'r_ohm', 'x_ohm', 'vm_pu', 'in_service')),)

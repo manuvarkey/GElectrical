@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# equipment
+#
+#  Copyright 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+#  MA 02110-1301, USA.
+#
+
+"""What an element is to a solver: plain data of the equipment (ADR 0087).
+
+Each element describes itself with these classes (``ElementModel.equipment``).
+They hold physical values only, no words or conventions of a solver, and know
+neither elements, networks nor solvers. The translation to pandapower is in
+:mod:`gelectrical.model.powerengine.translation`.
+
+The second part describes a line or switching device on the return path of an
+earth fault (:class:`Section`), with the formulas that work out the impedances
+of a line with the earth as a conductor (Carson, IEC 60909-3; ADR 0038)."""
+
+import math
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, kw_only=True)
+class Equipment:
+    """``name`` is the reference of the element, ``terminals`` are the numbers of
+    its terminals that the equipment is connected to"""
+    name: str
+    terminals: tuple = (0,)
+    in_service: bool = True
+
+
+@dataclass(frozen=True, kw_only=True)
+class BusbarData(Equipment):
+    """A busbar: a node with a name"""
+
+
+@dataclass(frozen=True, kw_only=True)
+class SwitchData(Equipment):
+    """A switching device, or one way of a changeover switch"""
+    closed: bool
+    terminals: tuple = (0, 1)
+
+
+@dataclass(frozen=True, kw_only=True)
+class LoadData(Equipment):
+    """A three phase load with the same power in each phase"""
+    sn_mva: float
+    cos_phi: float
+    inductive: bool
+    scaling: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class PhaseLoadData(Equipment):
+    """A load with the power of each phase (A, B, C). ``connection``: 'wye'
+    (phase to neutral) or 'delta'"""
+    sn_mva: float
+    p_mw: tuple
+    q_mvar: tuple
+    connection: str = 'wye'
+    scaling: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class MotorData(Equipment):
+    """An asynchronous motor: ``load`` is what it draws in operation, the other
+    values give its share in a short circuit (IEC 60909-0 3.8).
+    ``k``: starting current / rated current, ``rx``: R/X of the motor."""
+    load: LoadData
+    p_mech_mw: float
+    cos_phi: float
+    efficiency_percent: float
+    k: float
+    rx: float
+    vn_kv: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class CurrentSourceMotorData(Equipment):
+    """The older motor element: a power drawn from the network, and in a short
+    circuit a current of ``k`` times the rated current"""
+    sn_mva: float
+    p_mw: float
+    q_mvar: float
+    k: float
+    rx: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class StaticGeneratorData(Equipment):
+    """A source that feeds a fixed power, the same in each phase.
+    ``k``: short circuit current / rated current."""
+    sn_mva: float
+    p_mw: float
+    q_mvar: float
+    k: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class PhaseStaticGeneratorData(Equipment):
+    """A source that feeds a fixed power into each phase (A, B, C)"""
+    sn_mva: float
+    p_mw: tuple
+    q_mvar: tuple
+
+
+@dataclass(frozen=True, kw_only=True)
+class GeneratorData(Equipment):
+    """A synchronous generator. ``z_neutral_ohm``: impedance between its neutral
+    point and earth."""
+    vm_pu: float
+    vn_kv: float
+    p_mw: float
+    sn_mva: float
+    cos_phi: float
+    xdss_pu: float
+    rdss_ohm: float
+    x0_pu: float
+    r0_ohm: float
+    z_neutral_ohm: complex
+
+
+@dataclass(frozen=True, kw_only=True)
+class GridData(Equipment):
+    """The supply network at its connection point, with its largest and
+    smallest short circuit power and the ratios R/X, X0/X and R0/X0"""
+    vn_kv: float
+    vm_pu: float
+    va_degree: float
+    s_sc_max_mva: float
+    s_sc_min_mva: float
+    rx_max: float
+    rx_min: float
+    r0x0_max: float
+    x0x_max: float
+    r0x0_min: float
+    x0x_min: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class TransformerData(Equipment):
+    """A transformer with two windings, terminals HV and LV.
+
+    ``vn_lv_kv`` is the rated voltage of the LV winding, ``vn_lv_sys_kv`` the
+    nominal voltage of the network on it. ``mag0_ratio`` is Zm0/Z0.
+    ``z_neutral_ohm``: impedance between the LV neutral point and earth. The
+    tap changer has its neutral position at 0."""
+    terminals: tuple = (0, 1)
+    sn_mva: float
+    vn_hv_kv: float
+    vn_lv_kv: float
+    vn_lv_sys_kv: float
+    vk_percent: float
+    vkr_percent: float
+    vk0_percent: float
+    vkr0_percent: float
+    mag0_ratio: float
+    mag0_rx: float
+    si0_hv_partial: float
+    vector_group: str
+    shift_degree: float
+    pfe_kw: float
+    i0_percent: float
+    tap_side: str
+    tap_min: int
+    tap_max: int
+    tap_pos: int
+    tap_step_percent: float
+    oltc: bool
+    z_neutral_ohm: complex
+
+
+@dataclass(frozen=True, kw_only=True)
+class Transformer3wData(Equipment):
+    """A transformer with three windings, terminals HV, MV and LV. Voltages as in
+    :class:`TransformerData`."""
+    terminals: tuple = (0, 1, 2)
+    sn_hv_mva: float
+    sn_mv_mva: float
+    sn_lv_mva: float
+    vn_hv_kv: float
+    vn_mv_kv: float
+    vn_lv_kv: float
+    vn_mv_sys_kv: float
+    vn_lv_sys_kv: float
+    vk_hv_percent: float
+    vk_mv_percent: float
+    vk_lv_percent: float
+    vkr_hv_percent: float
+    vkr_mv_percent: float
+    vkr_lv_percent: float
+    shift_mv_degree: float
+    shift_lv_degree: float
+    pfe_kw: float
+    i0_percent: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class LineData(Equipment):
+    """A line, cable or bus trunking of ``parallel`` equal circuits. Values are
+    for one circuit and km.
+
+    ``r``, ``x``: positive sequence. ``r0n``, ``x0n``: zero sequence with the
+    current coming back in the neutral. ``r0g``, ``x0g``: zero sequence of an
+    earth fault, with the current coming back in the protective conductor or
+    the earth. Resistances with ``_20`` are at 20 degC, the others at working
+    temperature."""
+    terminals: tuple = (0, 1)
+    overhead: bool
+    length_km: float
+    parallel: int
+    r_ohm_per_km: float
+    r_20_ohm_per_km: float
+    x_ohm_per_km: float
+    c_nf_per_km: float
+    g_us_per_km: float
+    r0n_ohm_per_km: float
+    r0n_20_ohm_per_km: float
+    x0n_ohm_per_km: float
+    c0n_nf_per_km: float
+    r0g_20_ohm_per_km: float
+    x0g_ohm_per_km: float
+    c0g_nf_per_km: float
+    working_temp_degree: float
+    endtemp_degree: float
+    max_i_ka: float
+    df: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class ShuntData(Equipment):
+    """A shunt (capacitor, reactor) with its power at the voltage ``vn_kv``"""
+    p_mw: float
+    q_mvar: float
+    vn_kv: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class ImpedanceData(Equipment):
+    """An impedance between two nodes, in per unit of ``sn_mva``"""
+    terminals: tuple = (0, 1)
+    rft_pu: float
+    xft_pu: float
+    rft0_pu: float
+    xft0_pu: float
+    sn_mva: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class WardData(Equipment):
+    """Ward equivalent of a network: a constant power and a constant impedance"""
+    ps_mw: float
+    qs_mvar: float
+    pz_mw: float
+    qz_mvar: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class ExtendedWardData(WardData):
+    """Ward equivalent with a voltage source ``vm_pu`` behind an impedance"""
+    r_ohm: float
+    x_ohm: float
+    vm_pu: float
+
+
+# Return path of an earth fault ----------------------------------------------
+
+# Section kinds (explained in gelectrical.model.zonesolver)
+COUPLED = 'coupled'   # metallic return with conductor data
+PHASE = 'phase'       # metallic return without data: loop Z_m, return ends joined
+EARTH = 'earth'       # no metallic return: loop with earth return
+ZERO = 'zero'         # closed switching device: both layers joined
+BOND = 'bond'         # open switching device: return layers joined, phases open
+
+
+# Carson earth terms (IEC 60909-3), per km
+
+def earth_resistance_per_km(f_hz):
+    """Earth return resistance R_e = omega*mu_0/8, Ohm/km"""
+    return math.pi**2*f_hz*1e-4
+
+
+def earth_return_depth(rho_ohm_m, f_hz):
+    """Equivalent earth return depth delta = 658.5*sqrt(rho/f), m"""
+    return 658.5*math.sqrt(rho_ohm_m/f_hz)
+
+
+def reactance_per_km(f_hz, depth_m, distance_m):
+    """omega*mu_0/(2*pi)*ln(delta/d), Ohm/km"""
+    return 4*math.pi*f_hz*1e-4*math.log(depth_m/distance_m)
+
+
+@dataclass
+class Section:
+    """One line or switching device on the return path. Impedances are in
+    Ohm for the whole section, parallel circuits included."""
+    kind: str = ZERO
+    z_cc: complex = 0j
+    z_ss: complex = 0j
+    z_cs: complex = 0j
+
+    @property
+    def metallic(self):
+        """True if the section has a metallic return"""
+        return self.kind != EARTH
+
+    @property
+    def z_loop(self):
+        """Fault loop impedance that pandapower uses for the section"""
+        if self.kind == COUPLED:
+            return self.z_cc - 2*self.z_cs + self.z_ss
+        return self.z_cc
+
+
+ZERO_SECTION = Section(ZERO)
+BOND_SECTION = Section(BOND)
+
+
+def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, parallel, f_hz, rho_ohm_m):
+    """COUPLED section of a line from its metallic fault loop.
+
+    ``z_m_per_km`` is the loop pandapower uses (phase + return). Z_cc and Z_cs
+    follow from the phase resistance and the phase to return distance, and
+    Z_ss is chosen so that Z_cc - 2*Z_cs + Z_ss = Z_m. That way the model
+    gives pandapower's loop back when there are no electrodes. Parallel
+    circuits divide the impedances; the line adds the coupling between
+    them through the earth (:func:`with_parallel_mutual`)."""
+    r_e = earth_resistance_per_km(f_hz)
+    depth = earth_return_depth(rho_ohm_m, f_hz)
+    r_c = max(math.sqrt(max(s_ph_mm2, 0)/math.pi), 0.5)/1000
+    d_cs = max(d_cs_mm, 0.5)/1000
+    z_cc = complex(r_ph_per_km + r_e, reactance_per_km(f_hz, depth, 0.7788*r_c))
+    z_cs = complex(r_e, reactance_per_km(f_hz, depth, d_cs))
+    z_ss = z_m_per_km - z_cc + 2*z_cs
+    scale = length_km/max(parallel, 1)
+    return Section(COUPLED, z_cc*scale, z_ss*scale, z_cs*scale)
+
+
+def earth_coupling_per_km(f_hz, rho_ohm_m, d_mm):
+    """Mutual impedance per km between a conductor and a return conductor at
+    distance ``d_mm``, both with earth return: Re + j*omega*mu_0/(2*pi)*ln(De/d)"""
+    depth = earth_return_depth(rho_ohm_m, f_hz)
+    return complex(earth_resistance_per_km(f_hz), reactance_per_km(f_hz, depth, max(d_mm, 0.5)/1000))
+
+
+def parallel_mutual_per_km(f_hz, rho_ohm_m, parallel, spacing_m):
+    """Earth coupling Z_m (Ohm/km) between the circuits of a line with
+    ``parallel`` circuits side by side in a row, ``spacing_m`` apart
+    (backlog C30). 0 for one circuit or when the spacing is not given.
+
+    The circuits share one earth path, so each is coupled to the others
+    through the earth: Z_m = Re + j*omega*mu_0/(2*pi)*ln(De/d) (Carson,
+    IEC 60909-3), with d the geometric mean distance between the circuits
+    (s for two, 1.26*s for three in a row). Within the distance between
+    circuits the phase and the return conductor of a circuit are at about
+    the same place, so one Z_m serves all four mutual terms."""
+    if parallel <= 1 or spacing_m <= 0:
+        return 0j
+    gaps = [j - i for i in range(parallel) for j in range(i + 1, parallel)]
+    gmd = spacing_m*math.exp(sum(math.log(g) for g in gaps)/len(gaps))
+    return earth_coupling_per_km(f_hz, rho_ohm_m, gmd*1000)
+
+
+def with_parallel_mutual(section, z_mutual, parallel):
+    """``section`` (n circuits together) with the coupling between the
+    circuits added: (n-1)/n * Z_m to Z_cc, Z_cs and Z_ss, ``z_mutual`` the
+    Z_m of the whole length (Ohm). The metallic loop
+    Z_cc - 2*Z_cs + Z_ss does not change; only the shared earth path does."""
+    if not z_mutual or parallel <= 1 or section.kind != COUPLED:
+        return section
+    z = z_mutual*(parallel - 1)/parallel
+    return Section(COUPLED, section.z_cc + z, section.z_ss + z, section.z_cs + z)
+
+
+def section_from_split(z_ph_per_km, z_pe_per_km, d_mm, length_km, f_hz, rho_ohm_m):
+    """COUPLED section of a line whose data give the phase and the return
+    conductor impedances separately (bus trunking, ADR 0047 section 2d).
+
+    ``z_ph_per_km`` and ``z_pe_per_km`` are the published phase and PE
+    impedances: each is a conductor's own impedance less its coupling with
+    the other. Adding the earth coupling Z_cs to both keeps the metallic loop
+    Z_cc - 2*Z_cs + Z_ss = z_ph + z_pe, the published loop."""
+    z_cs = earth_coupling_per_km(f_hz, rho_ohm_m, d_mm)
+    return Section(COUPLED, (z_cs + z_ph_per_km)*length_km, (z_cs + z_pe_per_km)*length_km, z_cs*length_km)

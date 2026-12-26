@@ -16,7 +16,8 @@ from gelectrical.model import earthnetworks, zonesolver
 from gelectrical.model.earthnetworks import BODY, SoilCoupling
 from gelectrical.model.hvfaultchecks import HvFaultStudy
 from gelectrical.model.project import ProjectModel
-from gelectrical.model.zonesolver import COUPLED, EARTH, Section, ZoneModel, zone_earth
+from gelectrical.core.equipment import COUPLED, EARTH, Section
+from gelectrical.model.zonesolver import ZoneModel, zone_earth
 from gelectrical.model.zonesolver.solver import earth_current, soil_currents
 
 from .test_returnpath_model import FEEDER_KV, F, RHO, feeder

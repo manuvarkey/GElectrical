@@ -27,6 +27,8 @@ import logging
 
 import pandapower as pp
 
+from .translation import translate
+
 log = logging.getLogger(__name__)
 
 # Table of pandapower -> (function that adds a row, its arguments for the terminals)
@@ -39,10 +41,8 @@ CREATE = {
     'sgen': (pp.create_sgen, ('bus',)),
     'motor': (pp.create_motor, ('bus',)),  # asynchronous motor in the short circuit networks (C34)
     'asymmetric_sgen': (pp.create_asymmetric_sgen, ('bus',)),
-    'storage': (pp.create_storage, ('bus',)),
     'impedance': (pp.create_impedance, ('from_bus', 'to_bus')),
     'line': (pp.create_line_from_parameters, ('from_bus', 'to_bus')),
-    'dcline': (pp.create_dcline, ('from_bus', 'to_bus')),
     'load': (pp.create_load_from_cosphi, ('bus',)),
     'asymmetric_load': (pp.create_asymmetric_load, ('bus',)),
     'shunt': (pp.create_shunt, ('bus',)),
@@ -59,6 +59,8 @@ class PowerNetwork:
     * ``rows``: ``{ekey: [(table, row), ...]}`` of the elements.
     * ``elements``: ``{ekey: (table, row)}``, the row with the results, and
       ``ekeys`` the other way round, for all rows.
+    * ``equipment``: ``{(table, row): data}``, what each row was made from
+      (:mod:`gelectrical.core.equipment`).
     * ``voltage_origins``: ``{gnode: [gnode, ...]}``, the source nodes of the
       voltage zone of a node, from which its voltage drop counts (audit L7,
       IS 732 Annex Y)."""
@@ -72,6 +74,7 @@ class PowerNetwork:
         self.rows = {}
         self.elements = {}
         self.ekeys = {}
+        self.equipment = {}
         self._add_elements()
         self._set_voltages()
         log.info('PowerNetwork - network built - %s', mode)
@@ -106,7 +109,9 @@ class PowerNetwork:
 
     def _add_elements(self):
         for ekey, element in self.network.base_elements.items():
-            for table, terminals, values in element.get_power_model(str(ekey), self.mode):
+            for data in element.equipment():
+                table, values = translate(data, self.mode)
+                terminals = ['%s:%d' % (ekey, terminal) for terminal in data.terminals]
                 if table == 'bus':
                     bus = self._bus(terminals[0])
                     for column in ('name', 'vn_kv', 'type'):
@@ -117,6 +122,7 @@ class PowerNetwork:
                 row = (table, create(self.net, **buses, **values))
                 self.elements[ekey] = row
                 self.ekeys[row] = ekey
+                self.equipment[row] = data
                 self.rows.setdefault(ekey, []).append(row)
 
     def _set_voltages(self):
@@ -157,17 +163,14 @@ class PowerNetwork:
         LV and MV windings give the nominal system voltage. pandapower treats a
         different rated voltage (for example 433 V on a 415 V system) as an
         off-nominal ratio (audit H7)."""
-        net, elements = self.net, self.network.base_elements
+        net = self.net
         for table in ('ext_grid', 'gen'):
             for row, bus in net[table].bus.items():
-                yield bus, elements[self.ekeys[table, row]].fields['vn_kv']['value']
+                yield bus, self.equipment[table, row].vn_kv
         for table, sides in (('trafo', ('lv',)), ('trafo3w', ('lv', 'mv'))):
             for row in net[table].index:
-                fields = elements[self.ekeys[table, row]].fields
                 for side in sides:
-                    system = fields.get('vn_%s_sys_kv' % side)
-                    yield (net[table].at[row, side + '_bus'],
-                           system['value'] if system else net[table].at[row, 'vn_%s_kv' % side])
+                    yield net[table].at[row, side + '_bus'], getattr(self.equipment[table, row], 'vn_%s_sys_kv' % side)
                 yield net[table].at[row, 'hv_bus'], net[table].at[row, 'vn_hv_kv']
 
     def _set_dead_zone_voltages(self, zones, zone_of, voltage):

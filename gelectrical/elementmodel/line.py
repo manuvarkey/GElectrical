@@ -22,6 +22,8 @@ import os, math, copy
 
 # local files import
 from ..core import constants, standards, style
+from ..core import equipment
+from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per_km, section_from_loop, section_from_split
 from ..core.fields import set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
@@ -332,16 +334,14 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         """Earth coupling Z_m (Ohm/km) between the parallel circuits, 0 when
         there is one circuit or the spacing is not given (backlog C30).
         ``rho_ohm_m`` is the project value; the line's own replaces it."""
-        from ..model.zonesolver import parallel_mutual_per_km
         spacing = self.fields['circuit_spacing_m']['value'] if self.fields['circuit_spacing_m']['status_enable'] else 0
-        return parallel_mutual_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.parallel_circuits(), spacing)
+        return equipment.parallel_mutual_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.parallel_circuits(), spacing)
 
     def with_parallel_mutual(self, section, f_hz, rho_ohm_m):
         """``section`` of all the circuits with their coupling through the
         earth added (backlog C30)"""
-        from ..model.zonesolver import with_parallel_mutual
         z_mutual = self.parallel_mutual_per_km(f_hz, rho_ohm_m)*self.fields['length_km']['value']
-        return with_parallel_mutual(section, z_mutual, self.parallel_circuits())
+        return equipment.with_parallel_mutual(section, z_mutual, self.parallel_circuits())
 
     def soil_resistivity(self, project_rho):
         """Earth resistivity (Ohm.m) for the earth return of this line: its
@@ -393,63 +393,19 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         nodes = ((p0, (ports[0],)),(p1, (ports[1],)))
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        line_type = self.fields['type']['value']
-        if line_type == 'Over Head':
-            line_type_code = 'ol'
-        else:
-            line_type_code = 'cs'
-        p0 = code + ':0'
-        p1 = code + ':1'
-        # Short circuit models use conductor resistances at 20 degC
-        # (IEC 60909-0 eq. 14); pandapower applies endtemp_degree for the
-        # minimum case (ADR 0034). Power flow uses the field values.
-        if mode == constants.POWER_MODEL_POWERFLOW:
-            r = {'r': self.fields['r_ohm_per_km']['value'],
-                 'r0n': self.fields['r0n_ohm_per_km']['value'],
-                 'r0g': self.fields['r0g_ohm_per_km']['value']}
-        else:
-            r = self.sc_resistances()
-        if mode in (constants.POWER_MODEL_POWERFLOW, constants.POWER_MODEL_LINEFAULT):
-            power_model = (('line', (p0,p1), {'name': self.fields['ref']['value'],
-                                        'length_km': self.fields['length_km']['value'],
-                                        'r_ohm_per_km': r['r'],
-                                        'x_ohm_per_km': self.fields['x_ohm_per_km']['value'],
-                                        'c_nf_per_km': self.fields['c_nf_per_km']['value'],
-                                        'r0_ohm_per_km': r['r0n'],
-                                        'x0_ohm_per_km': self.fields['x0n_ohm_per_km']['value'],
-                                        'c0_nf_per_km': self.fields['c0n_nf_per_km']['value'],
-                                        'g_us_per_km': self.fields['g_us_per_km']['value'],
-                                        'temperature_degree_celsius': self.fields['working_temp_degree']['value'],
-                                        'endtemp_degree': self.fields['endtemp_degree']['value'],
-                                        'max_i_ka': self.fields['max_i_ka']['value'],
-                                        'df': self.fields['df']['value'],
-                                        'type': line_type_code,
-                                        'parallel': self.fields['parallel']['value'],
-                                        'in_service': self.fields['in_service']['value'],}),)
-        elif mode == constants.POWER_MODEL_GROUNDFAULT:
-            # Zero sequence of the earth fault: Z0g, or the earth return a
-            # generic line works out from D (ADR 0047 2e)
-            r_0, x_0 = self.earth_fault_z0()
-            power_model = (('line', (p0,p1), {'name': self.fields['ref']['value'],
-                                        'length_km': self.fields['length_km']['value'],
-                                        'r_ohm_per_km': r['r'],
-                                        'x_ohm_per_km': self.fields['x_ohm_per_km']['value'],
-                                        'c_nf_per_km': self.fields['c_nf_per_km']['value'],
-                                        'r0_ohm_per_km': r_0,
-                                        'x0_ohm_per_km': x_0,
-                                        'c0_nf_per_km': self.fields[self.return_field('c0')]['value'],
-                                        'g_us_per_km': self.fields['g_us_per_km']['value'],
-                                        'temperature_degree_celsius': self.fields['working_temp_degree']['value'],
-                                        'endtemp_degree': self.fields['endtemp_degree']['value'],
-                                        'max_i_ka': self.fields['max_i_ka']['value'],
-                                        'df': self.fields['df']['value'],
-                                        'type': line_type_code,
-                                        'parallel': self.fields['parallel']['value'],
-                                        'in_service': self.fields['in_service']['value'],}),)
-            
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        r_20 = self.sc_resistances()
+        # Zero sequence of the earth fault: Z0g, or the earth return a
+        # generic line works out from D (ADR 0047 2e)
+        r_0g, x_0g = self.earth_fault_z0()
+        return (LineData(
+            name=self.fields['ref']['value'], overhead=self.fields['type']['value'] == 'Over Head',
+            r_20_ohm_per_km=r_20['r'], r0n_20_ohm_per_km=r_20['r0n'], r0g_20_ohm_per_km=r_0g, x0g_ohm_per_km=x_0g,
+            c0g_nf_per_km=self.fields[self.return_field('c0')]['value'], **self.field_values(
+                'length_km', 'parallel', 'r_ohm_per_km', 'x_ohm_per_km', 'c_nf_per_km', 'g_us_per_km',
+                'r0n_ohm_per_km', 'x0n_ohm_per_km', 'c0n_nf_per_km', 'working_temp_degree', 'endtemp_degree',
+                'max_i_ka', 'df', 'in_service')),)
 
     def sc_resistances(self):
         """Resistances (Ohm/km) at 20 degC for the short circuit models:
@@ -512,7 +468,6 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         from the distance D: Z0 = Z1 + 3*Z_cs, Z_cs the coupling of a current
         in the ground with a conductor at D (Carson, IEC 60909-2), with the
         project frequency and the line's earth resistivity"""
-        from ..model.zonesolver import earth_coupling_per_km
         f_hz = self._project_value('Simulation', 'grid_frequency', 50)
         rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
         z_cs = earth_coupling_per_km(f_hz, rho, self.fields['return_distance_mm']['value'])
@@ -560,7 +515,6 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         gives its COUPLED section as if it were connected at both ends: the
         open-end fault place puts the open end on a node of its own
         (ADR 0066)."""
-        from ..model.zonesolver import EARTH, PHASE, Section, section_from_split
         if not self.has_return_data():
             return Section(PHASE, self.loop_impedance(case))
         if self.return_bonding() != 'both' and not (connected and self.return_bonding() in ('source', 'load')):
@@ -1138,7 +1092,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         With ``connected`` a CPE connected at one end only gives its COUPLED
         section as if it were connected at both ends, from its metallic loop
         (``metallic_values``), for the open-end fault place (ADR 0066)."""
-        from ..model.zonesolver import EARTH, Section, section_from_loop
         code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
         one_end = (connected and self.return_bonding() in ('source', 'load')
                    and getattr(self, 'metallic_values', None) is not None)
@@ -1726,7 +1679,6 @@ Use this element for overhead lines where parameters of the line are not known b
         With ``connected`` armour or screens connected at one end only give
         their COUPLED section as if they were connected at both ends, from
         the metallic loop, for the open-end fault place (ADR 0066)."""
-        from ..model.zonesolver import EARTH, Section, section_from_loop
         code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
         one_end = connected and self.return_bonding() in ('source', 'load')
         z_m = self.metallic_loop_impedance(case) if one_end else self.loop_impedance(case)
@@ -2161,7 +2113,6 @@ Creates a bus trunking element with known parameters.
         * Otherwise COUPLED from the published impedances of the phase and
           of the PE (the neutral where it is a PEN), with the earth
           coupling from the outside dimensions."""
-        from ..model.zonesolver import EARTH, PHASE, Section, section_from_split
         if not self.has_dimensions():
             return Section(PHASE, self.loop_impedance(case))
         if self.earth_return():
@@ -2205,7 +2156,6 @@ Creates a bus trunking element with known parameters.
     def _earth_coupling(self):
         """Earth coupling Z_cs (Ohm/km) of the bus trunking for the project
         frequency and earth resistivity (ADR 0047 2d)"""
-        from ..model.zonesolver import earth_coupling_per_km
         f_hz = self._project_value('Simulation', 'grid_frequency', 50)
         rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
         return earth_coupling_per_km(f_hz, rho, self.return_distance_mm())

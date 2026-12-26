@@ -9,6 +9,7 @@ import pytest
 
 from gelectrical.core.database import load_database, validate_database_item
 
+from .helpers import pandapower_values
 from .test_earthing import new
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -62,7 +63,7 @@ def test_idmt_relay_time_at_ten_times_the_setting(name, seconds):
 
 def test_capacitor_bank_supplies_its_effective_kvar():
     bank = from_library('element_shunt_cap', 'Detuned 7% (189Hz) - 440V', '25kVAr, 7%')
-    ((_kind, _nodes, model),) = bank.get_power_model('C')
+    model = pandapower_values(bank)
     assert (model['q_mvar'], model['p_mw'], model['vn_kv']) == pytest.approx((-0.025, 0.00012, 0.44))
 
 

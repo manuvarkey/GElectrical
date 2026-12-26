@@ -13,7 +13,8 @@ import pytest
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthvoltages, zonesolver
-from gelectrical.model.zonesolver import BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, ZoneModel
+from gelectrical.core.equipment import BOND, COUPLED, EARTH, PHASE, ZERO, Section
+from gelectrical.model.zonesolver import ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
 
@@ -273,7 +274,7 @@ def test_return_layer_fault_takes_no_phase_current():
     0 sees only its own earth: Z_RE = 0.5 Ohm. The phase conductor of the
     line carries nothing (a plain two-layer solve lets the second source
     feed through it)."""
-    from gelectrical.model.zonesolver import EARTH, Section
+    from gelectrical.core.equipment import EARTH, Section
     nodes = [0, 1]
     line = Section(EARTH, 0.2+0.4j)
     model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
@@ -285,7 +286,7 @@ def test_return_layer_fault_takes_no_phase_current():
 def test_return_layer_fault_shares_with_a_return_conductor():
     """Joined by a return conductor instead: Z_RE = 0.5 || (Z_ss + 0.5), and
     the far earth rises by its share"""
-    from gelectrical.model.zonesolver import COUPLED, Section
+    from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
     model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
@@ -300,7 +301,7 @@ def test_return_layer_fault_shares_with_a_return_conductor():
 def test_return_layer_fault_on_an_ideal_earth():
     """An ideal earth at the node takes the whole current at 0 V; the node
     still reports, so that its earth current is the fault current"""
-    from gelectrical.model.zonesolver import COUPLED, Section
+    from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
     model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {1: 2}, {0: 0}))
@@ -310,7 +311,7 @@ def test_return_layer_fault_on_an_ideal_earth():
 
 def test_return_layer_fault_without_earth():
     """A return part with no earth: no place to enter, no result"""
-    from gelectrical.model.zonesolver import ZERO_SECTION
+    from gelectrical.core.equipment import ZERO_SECTION
     nodes = [0, 1, 2]
     model = zonesolver.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], zonesolver.zone_earth(nodes, {}, {0: 0.5}))
     assert model.return_layer_fault(2) is None
@@ -337,7 +338,7 @@ def test_network_currents_balance_and_match_the_earth_potentials():
 def test_network_currents_of_a_return_layer_fault():
     """The current enters at the grid node: the far earth takes its share, and
     both together take all of it, in the same direction as a fault in the zone"""
-    from gelectrical.model.zonesolver import COUPLED, Section
+    from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
     earth = zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})

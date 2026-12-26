@@ -7,6 +7,9 @@ import pytest
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel import registry
+from gelectrical.model.powerengine.translation import translate
+
+from .helpers import pandapower_values
 
 
 def new(code):
@@ -32,7 +35,8 @@ def test_motor_3ph_input_power_and_rated_current():
 def test_motor_3ph_short_circuit_model_uses_input_power():
     motor = new('element_async_motor_3ph')
     set_values(motor, p_kw=10, efficiency=80, cos_phi=0.8)
-    ((table, _, model),) = motor.get_power_model('0', constants.POWER_MODEL_LINEFAULT)
+    (data,) = motor.equipment()
+    table, model = translate(data, constants.POWER_MODEL_LINEFAULT)
     # IEC 60909-0 3.8 impedance model (C34, ADR 0051): pandapower takes the
     # rated apparent power as P_mech/(efficiency*cos_phi), from the input power
     assert table == 'motor'
@@ -65,7 +69,7 @@ def test_cable_short_circuit_resistance_at_20_degc(material, insulation, t_op):
                conductor_cross_section=95)
     rho20 = cable.conductor_delta20_dict[material]
     r20 = round(rho20*1e6/95, 3)
-    by_mode = {mode: cable.get_power_model('0', mode)[0][2]
+    by_mode = {mode: pandapower_values(cable, mode)
                for mode in (constants.POWER_MODEL_POWERFLOW, constants.POWER_MODEL_LINEFAULT,
                             constants.POWER_MODEL_GROUNDFAULT)}
     assert by_mode[constants.POWER_MODEL_LINEFAULT]['r_ohm_per_km'] == pytest.approx(r20)
@@ -79,10 +83,10 @@ def test_cable_short_circuit_resistance_at_20_degc(material, insulation, t_op):
 
 def test_custom_line_short_circuit_resistance_at_20_degc():
     line = new('element_line_custom')
-    model = line.get_power_model('0', constants.POWER_MODEL_LINEFAULT)[0][2]
+    model = pandapower_values(line, constants.POWER_MODEL_LINEFAULT)
     rho20 = line.conductor_delta20_dict[line.fields['conductor_material']['value']]
     assert model['r_ohm_per_km'] == pytest.approx(round(rho20*1e6/line.fields['conductor_cross_section']['value'], 3))
-    assert line.get_power_model('0', constants.POWER_MODEL_POWERFLOW)[0][2]['r_ohm_per_km'] > model['r_ohm_per_km']
+    assert pandapower_values(line, constants.POWER_MODEL_POWERFLOW)['r_ohm_per_km'] > model['r_ohm_per_km']
 
 
 def test_generic_line_values_unchanged_for_short_circuit():
@@ -91,7 +95,7 @@ def test_generic_line_values_unchanged_for_short_circuit():
     line = new('element_line')
     line.set_text_field_value('r_temp_degree', 20)
     for mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
-        model = line.get_power_model('0', mode)[0][2]
+        model = pandapower_values(line, mode)
         assert model['r_ohm_per_km'] == line.fields['r_ohm_per_km']['value']
 
 
@@ -230,7 +234,7 @@ def test_custom_armoured_cable_zero_sequence_resistance():
                conductor_material='Copper', conductor_cross_section=50)
     r_ph = line.fields['r_ohm_per_km']['value']
     rho20_steel = line.conductor_delta20_dict['Steel']
-    model = line.get_power_model('0', constants.POWER_MODEL_GROUNDFAULT)[0][2]
+    model = pandapower_values(line, constants.POWER_MODEL_GROUNDFAULT)
     r_ar20 = 1.1*rho20_steel*1e6/100
     r_ph20 = line.conductor_delta20_dict['Copper']*1e6/50
     assert model['r0_ohm_per_km'] == pytest.approx(round(r_ph20 + 3*r_ar20, 3), abs=1e-3)
@@ -253,9 +257,9 @@ def test_gg_fuse_500a_gates():
 def test_line_type_passed_to_pandapower():
     line = new('element_line')
     set_values(line, type='Over Head')
-    assert line.get_power_model('0')[0][2]['type'] == 'ol'
+    assert pandapower_values(line)['type'] == 'ol'
     set_values(line, type='Under Ground')
-    assert line.get_power_model('0')[0][2]['type'] == 'cs'
+    assert pandapower_values(line)['type'] == 'cs'
 
 
 # M1: armour k factor (IEC 60364-5-54 Table A.54.4: steel 51 PVC, 46 XLPE)

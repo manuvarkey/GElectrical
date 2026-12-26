@@ -33,7 +33,7 @@ import networkx as nx
 import numpy as np
 from networkx.utils import UnionFind
 
-from .sections import BOND, COUPLED, EARTH, PHASE, ZERO
+from ...core.equipment import BOND, COUPLED, EARTH, PHASE, ZERO
 
 log = logging.getLogger(__name__)
 

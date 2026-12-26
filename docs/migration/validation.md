@@ -5336,10 +5336,26 @@ old code: no difference.
 `model/pandapower.py` and `model/generatorfaults.py` are replaced by `model/powerengine/` and
 `model/studies/`, and `model/returnpath/` is now `model/zonesolver/`.
 
-Twelve cases of the regression baseline expect a run to fail, and record the functions that the error
-passed through. Three of these functions have moved. The baseline files are not changed:
+Twenty-four `status.json` files of the regression baseline expect a run to fail, and record the functions
+that the error passed through. Three of these functions have moved. The baseline files are not changed:
 `tools/baseline/compare.py` has a table that names the new place of each old line, and compares it
 exactly.
 
 Whole suite: 2391 passed, 24 expected failures, 2 skipped. Comparison with the old code: no difference,
 after the load flow and fault studies and again after the time series.
+
+### Step 4: equipment data in place of `get_power_model`
+
+A script outside the repository compared the pandapower networks of all 21 test and sample projects,
+table by table, with those of the old code: load flow, line fault and earth fault network, balanced
+and unbalanced, with the result tables and the result fields. 6504 tables, no difference. The
+comparison is exact, with no tolerance.
+
+No project has the older *Asynchronous Motor*. So what each element gives to pandapower was also compared
+for 150 random sets of inputs of every element type and the three networks: no difference.
+
+Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchanged.
+
+### Step 5: import rules
+
+@S5@

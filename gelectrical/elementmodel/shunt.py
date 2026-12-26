@@ -21,7 +21,7 @@
 import os
 
 # local files import
-from ..core import constants, style
+from ..core.equipment import ShuntData
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 
@@ -74,15 +74,10 @@ Creates a shunt element at the selected node.
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('shunt', (p0,), {'name': self.fields['ref']['value'],
-                                       'p_mw': self.fields['p_kw']['value']/1000,
-                                       'q_mvar': self.fields['q_kvar']['value']/1000,
-                                       'vn_kv': self.fields['vn_kv']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (ShuntData(name=self.fields['ref']['value'], p_mw=self.fields['p_kw']['value']/1000,
+                          q_mvar=self.fields['q_kvar']['value']/1000, **self.field_values('vn_kv', 'in_service')),)
 
 
 class ShuntCapacitor(Shunt):

@@ -24,6 +24,7 @@
 """Short circuit currents with pandapower (IEC 60909-0)"""
 
 import copy
+import math
 from typing import NamedTuple
 
 import pandapower as pp
@@ -86,10 +87,27 @@ def run_short_circuit(power_network, fault, case, settings, peak=False, net=None
             for bus, ikss_ka in res['ikss_ka'].items()}
 
 
-def equivalent_grid(element, vn_kv, c_max, c_min):
-    """The ``ext_grid`` inputs of a generator at a bus with nominal voltage
+def generator_impedances(generator, vn_kv, c_max):
+    """``(Z1, Z0)`` (Ohm) of a :class:`GeneratorData` for a line to earth fault
+    (IEC 60909-0 6.6.1), in a network with nominal voltage ``vn_kv`` and voltage
+    factor ``c_max``.
+
+    Both are corrected with K_G, as pandapower does for Z1 in the three
+    phase fault. The neutral impedance counts three times, without K_G."""
+    value = {name: getattr(generator, name) or 0
+             for name in ('vn_kv', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm')}
+    z_base = value['vn_kv']**2/value['sn_mva']
+    sin_phi = math.sqrt(max(1 - value['cos_phi']**2, 0))
+    k_g = vn_kv/value['vn_kv']*c_max/(1 + value['xdss_pu']*sin_phi)
+    z_1 = k_g*complex(value['rdss_ohm'], value['xdss_pu']*z_base)
+    z_0 = k_g*complex(value['r0_ohm'], value['x0_pu']*z_base) + 3*generator.z_neutral_ohm
+    return z_1, z_0
+
+
+def equivalent_grid(generator, vn_kv, c_max, c_min):
+    """The ``ext_grid`` inputs of a :class:`GeneratorData` at a bus with nominal voltage
     ``vn_kv`` (kV) and the voltage factors ``c_max`` and ``c_min``"""
-    z_1, z_0 = element.fault_impedances(vn_kv, c_max)
+    z_1, z_0 = generator_impedances(generator, vn_kv, c_max)
     x_1 = max(z_1.imag, MIN_X*abs(z_1))
     x_0 = max(z_0.imag, MIN_X*abs(z_1))
     values = {}
@@ -110,15 +128,14 @@ def with_equivalent_grids(power_network, ekeys, lv_tol_percent):
     (1000 + j1000 per MVA, about 244 Ohm at 415 V), which is close to an open
     circuit, and has no input for the real value. A grid (``ext_grid``) has one."""
     net = power_network.net
-    generators = {row: ekey for (table, row), ekey in power_network.ekeys.items() if table == 'gen' and ekey in ekeys}
+    generators = [row for (table, row), ekey in power_network.ekeys.items() if table == 'gen' and ekey in ekeys]
     if not generators:
         return net
     net = copy.deepcopy(net)
-    for row, ekey in generators.items():
+    for row in generators:
         bus = net.gen.at[row, 'bus']
         vn_kv = net.bus.at[bus, 'vn_kv']
-        element = power_network.network.base_elements[ekey]
         pp.create_ext_grid(net, bus=bus, name=net.gen.at[row, 'name'],
-                           **equivalent_grid(element, vn_kv, *voltage_factors(vn_kv, lv_tol_percent)))
-    net.gen = net.gen.drop(index=list(generators))
+                           **equivalent_grid(power_network.equipment['gen', row], vn_kv, *voltage_factors(vn_kv, lv_tol_percent)))
+    net.gen = net.gen.drop(index=generators)
     return net

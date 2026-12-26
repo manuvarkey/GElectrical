@@ -85,7 +85,6 @@ voltage they receive is the fault voltage of rule E-15 (ADR 0045).
 
 The modules of the package, each using only the ones above it:
 
-* ``sections``: one line or switching device, and the Carson formulas.
 * ``solver``: the equations of one zone.
 * ``zones``: the zones of a network and the earth networks they share.
 * ``model``: the questions answered for a network.
@@ -93,9 +92,5 @@ The modules of the package, each using only the ones above it:
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, metallic_groups)  # noqa: F401
-from .sections import (BOND, BOND_SECTION, COUPLED, EARTH, PHASE, ZERO, ZERO_SECTION, Section,  # noqa: F401
-                       earth_coupling_per_km, earth_resistance_per_km, earth_return_depth, line_section,
-                       parallel_mutual_per_km, reactance_per_km, section_from_loop, section_from_split,
-                       with_parallel_mutual)
 from .solver import ZoneEarth, ZoneModel, ZoneSolution, node_earths, zone_earth  # noqa: F401
-from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, zone_groups  # noqa: F401
+from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, line_section, zone_groups  # noqa: F401

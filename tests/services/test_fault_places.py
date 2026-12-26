@@ -124,7 +124,7 @@ def _grid_fault_ka(network, refs, z_re, case='max'):
 
 def _screen_z_ss(network, refs, case):
     """Self impedance of W1's screen with earth return (Ohm)"""
-    from gelectrical.model.zonesolver.sections import line_section
+    from gelectrical.model.zonesolver import line_section
     return line_section(network.base_elements[refs['W1']], F, RHO, case).z_ss
 
 

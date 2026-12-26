@@ -39,9 +39,9 @@ def load_values(element):
         pf = element.fields['cos_phi']['value']
         return {'sn_kva': element.fields['sn_kva']['value']*scaling,
                 'cos_phi': format_number(pf, 2) + (' lag' if element.fields['mode']['value'] else ' lead')}
-    fields = element.get_power_model('')[0][2]
-    p = [fields[code]*1000*scaling for code in ('p_a_mw', 'p_b_mw', 'p_c_mw')]
-    q = [fields[code]*1000*scaling for code in ('q_a_mvar', 'q_b_mvar', 'q_c_mvar')]
+    (load,) = element.equipment()
+    p = [p_mw*1000*scaling for p_mw in load.p_mw]
+    q = [q_mvar*1000*scaling for q_mvar in load.q_mvar]
     p_kw, q_kvar = sum(p), sum(q)
     s_kva = math.sqrt(p_kw**2 + q_kvar**2)
     pf = format_number(p_kw/s_kva, 2) + (' lag' if q_kvar > 0 else ' lead') if s_kva else ''

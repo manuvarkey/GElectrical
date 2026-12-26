@@ -200,10 +200,19 @@ class ElementModel:
                 'ports': copy.deepcopy(self.ports),
                 'fields': get_fields_trunc(self.fields)}
     
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        power_model = tuple()
-        return power_model
+    def equipment(self):
+        """What the element is to a solver: a tuple of the data classes of
+        :mod:`gelectrical.core.equipment`. Empty for an element that takes no
+        part in the calculations."""
+        return ()
+
+    def field_values(self, *codes):
+        """``{code: value}`` of the fields ``codes``"""
+        return {code: self.fields[code]['value'] for code in codes}
+
+    def on_phase(self, value):
+        """``value`` on the phase of a single phase element, as (A, B, C)"""
+        return tuple(value if self.fields['phase']['value'] == phase else 0 for phase in 'ABC')
 
     def set_model_cleanup(self):
         # Function called after model loading
@@ -364,20 +373,6 @@ class ElementModel:
         sysdesign_model = tuple()
         return sysdesign_model
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        #
-        # Powermodel tuple definition reference
-        #
-        # power_model = [('code:p0', 'code:p1', sysdesign_model),
-        #             ...
-        #         ]
-        #
-        # power_model = (('model_code', ('code:p0', 'code:p1' ... ), model_dict),  ; dict of parameter arguments for pandapower element creation
-        #                ... )
-        #
-        power_model = tuple()
-        return power_model
     
     def assign_tootltips(self):
         if self.code in self.element_tooltips:

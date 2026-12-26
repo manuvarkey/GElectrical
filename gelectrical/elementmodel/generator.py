@@ -18,11 +18,12 @@
 #  
 # 
 
-import math
 import os
 
 # local files import
 from ..core import constants, style
+from ..core.equipment import (CurrentSourceMotorData, GeneratorData, PhaseStaticGeneratorData,
+                              StaticGeneratorData)
 from ..core.paths import abs_path, open_library
 from ..core.fields import earthing_source_fields, neutral_impedance, source_neutral_fields
 from .element import ElementModel
@@ -94,38 +95,14 @@ If you want to model a generator as PQ load with fixed reactive power and variab
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('gen', (p0,), {'name': self.fields['ref']['value'],
-                                       'vm_pu': self.fields['vm_pu']['value'],
-                                       'vn_kv': self.fields['vn_kv']['value'],
-                                       'p_mw': self.fields['p_mw']['value'],
-                                       'sn_mva': self.fields['sn_mva']['value'],
-                                       'cos_phi': self.fields['cos_phi']['value'],
-                                       'xdss_pu': self.fields['xdss_pu']['value'],
-                                       'rdss_ohm': self.fields['rdss_ohm']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (GeneratorData(name=self.fields['ref']['value'], z_neutral_ohm=self.neutral_impedance(), **self.field_values(
+            'vm_pu', 'vn_kv', 'p_mw', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm', 'in_service')),)
 
     def neutral_impedance(self):
         """Neutral earthing impedance RN + jXN (Ohm)"""
         return neutral_impedance(self.fields)
-
-    def fault_impedances(self, vn_kv, c_max):
-        """``(Z1, Z0)`` (Ohm) for a line to earth fault (IEC 60909-0 6.6.1),
-        in a network with nominal voltage ``vn_kv`` and voltage factor ``c_max``.
-
-        Both are corrected with K_G, as pandapower does for Z1 in the three
-        phase fault. The neutral impedance counts three times, without K_G."""
-        value = {code: self.fields[code]['value'] or 0
-                 for code in ('vn_kv', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm')}
-        z_base = value['vn_kv']**2/value['sn_mva']
-        sin_phi = math.sqrt(max(1 - value['cos_phi']**2, 0))
-        k_g = vn_kv/value['vn_kv']*c_max/(1 + value['xdss_pu']*sin_phi)
-        z_1 = k_g*complex(value['rdss_ohm'], value['xdss_pu']*z_base)
-        z_0 = k_g*complex(value['r0_ohm'], value['x0_pu']*z_base) + 3*self.neutral_impedance()
-        return z_1, z_0
 
 
 class StaticGenerator(ElementModel):
@@ -177,23 +154,12 @@ If you want to model a voltage controlled generator, use the generator element i
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_mw']['value']
         q_mvar = self.fields['q_mvar']['value']
-        sn_mva = (p_mw*p_mw+q_mvar*q_mvar)**0.5
-        power_model = (('sgen', (p0,), {'name': self.fields['ref']['value'],
-                                       'sn_mva': sn_mva,
-                                       'p_mw': p_mw,
-                                       'q_mvar': q_mvar,
-                                       # pandapower < 3.5 defaulted to 'wye'; newer
-                                       # versions default to None, which 3-phase
-                                       # power flow ignores.
-                                       'type': 'wye',
-                                       'k': self.fields['k']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+        return (StaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
+                                    p_mw=p_mw, q_mvar=q_mvar, **self.field_values('k', 'in_service')),)
 
 
 class SinglePhaseStaticGenerator(ElementModel):
@@ -245,35 +211,13 @@ Static generators are modelled as positive and constant PQ power. This element i
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_kw']['value']/1000
         q_mvar = self.fields['q_kvar']['value']/1000
-        sn_mva = (p_mw*p_mw+q_mvar*q_mvar)**0.5
-        p_a_mw = p_b_mw = p_c_mw = 0
-        q_a_mvar = q_b_mvar = q_c_mvar = 0
-        if self.fields['phase']['value'] == 'A':
-            p_a_mw = p_mw
-            q_a_mvar = q_mvar
-        elif self.fields['phase']['value'] == 'B':
-            p_b_mw = p_mw
-            q_b_mvar = q_mvar
-        elif self.fields['phase']['value'] == 'C':
-            p_c_mw = p_mw
-            q_c_mvar = q_mvar
-
-        power_model = (('asymmetric_sgen', (p0,), {'name': self.fields['ref']['value'],
-                                       'sn_mva': sn_mva,
-                                       'p_a_mw': p_a_mw,
-                                       'p_b_mw': p_b_mw,
-                                       'p_c_mw': p_c_mw,
-                                       'q_a_mvar': q_a_mvar,
-                                       'q_b_mvar': q_b_mvar,
-                                       'q_c_mvar': q_c_mvar,
-                                       'type': 'wye',
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+        return (PhaseStaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
+                                         p_mw=self.on_phase(p_mw), q_mvar=self.on_phase(q_mvar),
+                                         in_service=self.fields['in_service']['value']),)
 
 
 class Motor(StaticGenerator):
@@ -314,19 +258,9 @@ class Motor(StaticGenerator):
                            ]
         self.assign_tootltips()
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_kw']['value']/1000
         pf = self.fields['cos_phi']['value']
-        q_mvar = p_mw/pf*(1-pf**2)**0.5
-        sn_mva = p_mw/pf
-        power_model = (('sgen', (p0,), {'name': self.fields['ref']['value'],
-                                       'p_mw': -p_mw,
-                                       'q_mvar': -q_mvar,
-                                       'type': 'motor',
-                                       'k': self.fields['k']['value'],
-                                       'rx': self.fields['rx']['value'],
-                                       'sn_mva': sn_mva,
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+        return (CurrentSourceMotorData(name=self.fields['ref']['value'], sn_mva=p_mw/pf, p_mw=p_mw,
+                                       q_mvar=p_mw/pf*(1-pf**2)**0.5, **self.field_values('k', 'rx', 'in_service')),)

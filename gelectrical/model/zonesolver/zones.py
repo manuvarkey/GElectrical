@@ -38,9 +38,19 @@ from dataclasses import dataclass, field
 
 from networkx.utils import UnionFind
 
+from ...core import constants
+from ...core.equipment import BOND_SECTION, COUPLED, EARTH, ZERO_SECTION
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
-from .sections import BOND_SECTION, COUPLED, EARTH, line_section
 from .solver import ZoneEarth, ZoneModel, network_key
+
+
+def line_section(element, f_hz, rho_ohm_m, case):
+    """Return path section of a two-node element in its closed position:
+    lines describe their own, everything else (switching devices) joins
+    both layers"""
+    if element.code in constants.LINE_ELEMENT_CODES and hasattr(element, 'return_path_section'):
+        return element.return_path_section(f_hz, rho_ohm_m, case)
+    return ZERO_SECTION
 
 
 # Zones of the network

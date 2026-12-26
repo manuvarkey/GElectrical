@@ -5,7 +5,8 @@ import pytest
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import zonesolver
-from gelectrical.model.zonesolver import BOND, EARTH, PHASE, Section, ZoneEarth, ZoneModel
+from gelectrical.core.equipment import BOND, EARTH, PHASE, Section
+from gelectrical.model.zonesolver import ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
 

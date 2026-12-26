@@ -27,10 +27,9 @@ def test_model_2_has_two_ways_above_the_common_terminal():
 
 @pytest.mark.parametrize('model', ['Model 1', 'Model 2'])
 @pytest.mark.parametrize('position', [1, 2])
-def test_power_model_joins_the_common_terminal_to_the_selected_way(model, position):
-    switches = _changeover(model, position).get_power_model('K1')
-    closed = [nodes for _code, nodes, data in switches if data['closed']]
-    assert closed == [('K1:0', 'K1:%d' % position)]
+def test_the_switch_joins_the_common_terminal_to_the_selected_way(model, position):
+    switches = _changeover(model, position).equipment()
+    assert [switch.terminals for switch in switches if switch.closed] == [(0, position)]
     assert len(switches) == 2
 
 

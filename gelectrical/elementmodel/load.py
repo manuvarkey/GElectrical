@@ -22,6 +22,7 @@ import os, math
 
 # local files import
 from ..core import constants, style
+from ..core.equipment import LoadData, MotorData, PhaseLoadData
 from ..core.paths import abs_path, open_library
 from ..core.fields import supply_type_field
 from .element import ElementModel
@@ -101,17 +102,11 @@ Creates a generic three phase load element.
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        mode = 'underexcited' if self.fields['mode']['value'] else 'overexcited'
-        power_model = (('load', (p0,), {'name': self.fields['ref']['value'],
-                                       'sn_mva': self.fields['sn_kva']['value']/1000,
-                                       'cos_phi': self.fields['cos_phi']['value'],
-                                       'scaling': self.fields['scaling']['value'],
-                                       'in_service': self.fields['in_service']['value'],
-                                       'mode': mode}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (LoadData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
+                         inductive=bool(self.fields['mode']['value']),
+                         **self.field_values('cos_phi', 'scaling', 'in_service')),)
 
     
 class AsymmetricLoad(ElementModel):
@@ -174,21 +169,12 @@ Creates a generic three phase assymetric load element.
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('asymmetric_load', (p0,), {'name': self.fields['ref']['value'],
-                                       'sn_mva': self.fields['sn_kva']['value']/1000,
-                                       'p_a_mw': self.fields['p_a_kw']['value']/1000,
-                                       'p_b_mw': self.fields['p_b_kw']['value']/1000,
-                                       'p_c_mw': self.fields['p_c_kw']['value']/1000,
-                                       'q_a_mvar': self.fields['q_a_kvar']['value']/1000,
-                                       'q_b_mvar': self.fields['q_b_kvar']['value']/1000,
-                                       'q_c_mvar': self.fields['q_c_kvar']['value']/1000,
-                                       'type': self.fields['type']['value'],
-                                       'scaling': self.fields['scaling']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (PhaseLoadData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
+                              p_mw=tuple(self.fields['p_%s_kw' % phase]['value']/1000 for phase in 'abc'),
+                              q_mvar=tuple(self.fields['q_%s_kvar' % phase]['value']/1000 for phase in 'abc'),
+                              connection=self.fields['type']['value'], **self.field_values('scaling', 'in_service')),)
     
 
 class SinglePhaseLoad(Load):
@@ -248,41 +234,16 @@ Creates a generic single phase load element.
         nodes = ((p0, (ports[0],)),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         pf = self.fields['cos_phi']['value']
         p_mw = self.fields['sn_kva']['value']*pf/1000
-        # Inductive load
-        if self.fields['mode']['value'] is True:
-            q_mvar = self.fields['sn_kva']['value']*math.sqrt(1-pf**2)/1000
-        # Capacitive load
-        else:
-            q_mvar = -self.fields['sn_kva']['value']*math.sqrt(1-pf**2)/1000
-        p_a_mw = p_b_mw = p_c_mw = 0
-        q_a_mvar = q_b_mvar = q_c_mvar = 0
-        if self.fields['phase']['value'] == 'A':
-            p_a_mw = p_mw
-            q_a_mvar = q_mvar
-        elif self.fields['phase']['value'] == 'B':
-            p_b_mw = p_mw
-            q_b_mvar = q_mvar
-        elif self.fields['phase']['value'] == 'C':
-            p_c_mw = p_mw
-            q_c_mvar = q_mvar
-
-        power_model = (('asymmetric_load', (p0,), {'name': self.fields['ref']['value'],
-                                       'sn_mva': self.fields['sn_kva']['value']/1000,
-                                       'p_a_mw': p_a_mw,
-                                       'p_b_mw': p_b_mw,
-                                       'p_c_mw': p_c_mw,
-                                       'q_a_mvar': q_a_mvar,
-                                       'q_b_mvar': q_b_mvar,
-                                       'q_c_mvar': q_c_mvar,
-                                       'type': 'wye',
-                                       'scaling': self.fields['scaling']['value'],
-                                       'in_service': self.fields['in_service']['value']}),)
-        return power_model
+        # Inductive load, else capacitive
+        s_kva = self.fields['sn_kva']['value'] if self.fields['mode']['value'] is True else -self.fields['sn_kva']['value']
+        q_mvar = s_kva*math.sqrt(1-pf**2)/1000
+        return (PhaseLoadData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
+                              p_mw=self.on_phase(p_mw), q_mvar=self.on_phase(q_mvar),
+                              **self.field_values('scaling', 'in_service')),)
 
 
 # Motor models suitable for assymetric calculations
@@ -377,32 +338,13 @@ Creates a generic three phase motor element.
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
 
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        if mode == constants.POWER_MODEL_POWERFLOW:
-            power_model = Load.get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW)
-        elif mode in (constants.POWER_MODEL_LINEFAULT, constants.POWER_MODEL_GROUNDFAULT):
-            # IEC 60909-0 3.8: the motor is the impedance
-            # Z_M = 1/(ILR/IrM)*UrM^2/SrM (R_M/X_M given) behind the network
-            # voltage c*Un/sqrt(3), so its current carries the voltage factor
-            # c. pandapower's motor element is that model, with
-            # SrM = PrM/(eta*cos phi) from the rated values (backlog C34,
-            # ADR 0051; a static generator of type motor is a current source
-            # of k*In without c).
-            p0 = code + ':0'
-            efficiency = self.fields['efficiency']['value']
-            efficiency = efficiency if efficiency > 0 else 100  # unknown: as motor_input_kw
-            pf = self.fields['cos_phi']['value']
-            power_model = (('motor', (p0,), {'name': self.fields['ref']['value'],
-                                             'pn_mech_mw': self.fields['p_kw']['value']/1000,
-                                             'cos_phi': pf, 'cos_phi_n': pf,
-                                             'efficiency_percent': efficiency,
-                                             'efficiency_n_percent': efficiency,
-                                             'lrc_pu': self.fields['k']['value'],
-                                             'rx': self.fields['rx']['value'],
-                                             'vn_kv': self.fields['vn_kv']['value'],
-                                             'in_service': self.fields['in_service']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        (load,) = Load.equipment(self)
+        efficiency = self.fields['efficiency']['value']
+        return (MotorData(name=load.name, load=load, p_mech_mw=self.fields['p_kw']['value']/1000,
+                          efficiency_percent=efficiency if efficiency > 0 else 100,  # unknown: as motor_input_kw
+                          **self.field_values('cos_phi', 'k', 'rx', 'vn_kv', 'in_service')),)
 
 
 class Motor1ph(SinglePhaseLoad):

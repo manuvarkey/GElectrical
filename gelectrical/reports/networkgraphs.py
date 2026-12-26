@@ -35,8 +35,8 @@ makes the pages."""
 import numbers
 
 from ..core import constants
+from ..core.equipment import EARTH, PHASE
 from ..model import earthnetworks
-from ..model.zonesolver import EARTH, PHASE, line_section
 from . import earthdiagram, networkchecks, powerdiagram
 from .graphpage import page
 from .powerdiagram import Graph, Item
@@ -284,7 +284,7 @@ def _line_branch(network, ekey, u, w, model):
     together they are the fault loop. Any other line is its whole fault loop,
     between the phases of its nodes."""
     element = network.base_elements[ekey]
-    cold, hot = (line_section(element, model.f_hz, model.rho_ohm_m, case) for case in ('max', 'min'))
+    cold, hot = (element.return_path_section(model.f_hz, model.rho_ohm_m, case) for case in ('max', 'min'))
     state = _return_state(network, ekey, u, w)
     at_node = {earthdiagram.OPEN_A: u, earthdiagram.OPEN_B: w}.get(state)
     texts = {earthdiagram.NONE: 'no protective conductor', earthdiagram.FLOATING: 'conductor not connected',

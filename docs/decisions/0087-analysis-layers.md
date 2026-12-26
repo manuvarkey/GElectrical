@@ -1,6 +1,6 @@
 # 0087. Layers of the analysis: elements, engines, studies and results
 
-- Status: **Accepted in direction** (owner, 2026-12-26). Not built. Moves no result
+- Status: **Accepted in direction** (owner, 2026-12-26). Built (2026-12-26), see [As built](#as-built). Moves no result
 - Date: 2026-12-26
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (needs this structure),
   [ADR 0065](0065-network-lookup-and-calculation-structure.md) (network lookup and calculation structure),
@@ -188,3 +188,35 @@ One commit or pull request each. The regression baseline must match exactly afte
   This finds a wrong value also where no result shows it.
 - Run time of the test projects before and after, single run and time series.
 - `test_layers.py` fails if a forbidden import is added.
+
+## As built
+
+All five steps are built, and no result moved. The direction of the imports is that of D1. These points
+differ from the text above, or were left open by it:
+
+- **More modules than named.** `model/zonesolver/model.py` holds `ReturnPathModel`, which answers the
+  questions of the other modules. `model/earthvoltages.py` works out the earth potentials from finished
+  corrections. `model/studies/networks.py` holds the three pandapower networks of a project
+  (`ProjectModel.power_networks`).
+- **The return path model is handed over.** The project makes one `ReturnPathModel` and gives it to
+  `EarthFaultStudy`, the earthing model and the IT faults. They ask it questions, such as RA or the path
+  of a second fault, but do not import the solver. So no study imports the zone solver yet, and
+  `test_layers.py` allows it to the project only. ADR 0086 changes that.
+- **The time series uses pandapower's own loop**, not one `LoadFlowStudy` for each hour. That loop reuses the
+  parts of the network that do not change, and the baseline records it. The exchange of ADR 0086 D4
+  needs a loop of its own, or a run function passed to pandapower's.
+- **Equipment data holds what is used today.** Values that only ADR 0086 needs are left out, as nothing would
+  test them: the conductors of a line as a list, the neutral conductor, and the poles of a switch.
+  A line gives the return path model its phase and protective conductor as a `Section`, from
+  `return_path_section`. `SourceData` and `ZoneLoad` (D5) come with ADR 0086 too.
+- **Loads with one power and with a power for each phase have separate classes**: `LoadData` and
+  `PhaseLoadData`, and the same for static generators. pandapower works out P and Q of a balanced
+  load from S and the power factor. Splitting it into phases first could change the last digit.
+- **10000 Ω/km stays in the calculation of the line**, not in the translation. The fields R0n and R0g show it
+  and the baseline records it. The cable adds it as a conductor resistance (R0n = R + 3 x 10000) and the
+  custom line uses it as Z0n, so one rule in the translation would move values.
+- **The baseline names three functions that moved.** Twenty-four `status.json` files of runs that are expected to
+  fail record the functions the error passed through. The files are not changed.
+  `tools/baseline/compare.py` holds the new place of each (`MOVED_FRAMES`), and compares it exactly.
+- **The report reads the version number of pandapower** (`reports/document/context.py`) if the package
+  has no metadata. It is the one listed exception.

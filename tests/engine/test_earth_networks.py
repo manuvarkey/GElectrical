@@ -6,7 +6,8 @@ from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import zonesolver
 from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model, electrode_entries
-from gelectrical.model.zonesolver import EARTH, PHASE, Section, ZoneEarth, ZoneModel, node_earths, zone_earth
+from gelectrical.core.equipment import EARTH, PHASE, Section
+from gelectrical.model.zonesolver import ZoneEarth, ZoneModel, node_earths, zone_earth
 
 from gelectrical.model import earthingrules as er
 

@@ -24,6 +24,7 @@ from shapely import Polygon, Point, LineString
 
 # local files import
 from ..core import constants, style
+from ..core.equipment import SwitchData
 from ..core.fields import FieldDict, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
@@ -129,14 +130,9 @@ Two elements that are connected through a closed switche are fused in the power 
                  (p1, (ports[1],)))
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        p1 = code + ':1'
-        power_model = (('switch', (p0, p1), {'name': self.fields['ref']['value'],
-                                             'closed': self.fields['closed']['value'],
-                                             'et': 'b'}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (SwitchData(name=self.fields['ref']['value'], closed=self.fields['closed']['value']),)
 
 
 class ProtectionDevice(Switch):
@@ -1125,15 +1121,8 @@ Choose the arrangement before placing: one supply above and two circuits below (
                  (p2, (ports[2],)))
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        p1 = code + ':1'
-        p2 = code + ':2'
-        power_model = ( ('switch', (p0, p1), {'name': self.fields['ref']['value'],
-                                             'closed': self.fields['position']['value'] == 1,
-                                             'et': 'b'}),
-                        ('switch', (p0, p2), {'name': self.fields['ref']['value'],
-                                             'closed': self.fields['position']['value'] == 2,
-                                             'et': 'b'}))
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        position = self.fields['position']['value']
+        return tuple(SwitchData(name=self.fields['ref']['value'], closed=position == way, terminals=(0, way))
+                     for way in (1, 2))

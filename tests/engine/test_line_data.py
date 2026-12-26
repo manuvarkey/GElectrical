@@ -13,6 +13,8 @@ from gelectrical.elementmodel import registry
 from gelectrical.elementmodel.line import BUS_TRUNKING_DEFAULTS, GENERIC_LINE_DEFAULTS
 from gelectrical.persistence import migrations
 
+from .helpers import pandapower_values
+
 UG_MULTICORE = 'UG cable - \n3 phase multicore with armour'
 K_AL_90 = (228 + 90)/(228 + 20)  # R(90 degC)/R(20 degC), aluminium
 
@@ -42,9 +44,9 @@ def test_short_circuit_resistances_are_brought_to_20_degc():
     assert r['r0n'] == pytest.approx(1.0/K_AL_90)
     assert r['r0g'] == pytest.approx(3.0/K_AL_90)
     # Load flow keeps the entered values (operating temperature)
-    model = line.get_power_model('W', constants.POWER_MODEL_POWERFLOW)[0][2]
+    model = pandapower_values(line, constants.POWER_MODEL_POWERFLOW)
     assert model['r_ohm_per_km'] == 0.211
-    model = line.get_power_model('W', constants.POWER_MODEL_LINEFAULT)[0][2]
+    model = pandapower_values(line, constants.POWER_MODEL_LINEFAULT)
     assert model['r_ohm_per_km'] == pytest.approx(0.211/K_AL_90)
 
 
@@ -83,7 +85,7 @@ def test_bus_trunking_resistances_are_brought_to_20_degc():
     z = bus.loop_impedance('max')
     assert z.real == pytest.approx((2*0.084 + 0.084 + 3*0.125)/3/K_AL_40*bus.fields['length_km']['value'], rel=1e-3)
     # Load flow keeps the catalogue values
-    model = bus.get_power_model('W', constants.POWER_MODEL_POWERFLOW)[0][2]
+    model = pandapower_values(bus, constants.POWER_MODEL_POWERFLOW)
     assert model['r_ohm_per_km'] == 0.084
 
 
@@ -418,7 +420,7 @@ def test_generic_line_pen_uses_the_neutral_zero_sequence():
     line = _pen_line()
     assert line.has_pen() and line.fields['symbol']['value'] == 'PEN'
     assert line.earth_fault_z0() == pytest.approx((0.8, 0.32))
-    model = line.get_power_model('W', constants.POWER_MODEL_GROUNDFAULT)[0][2]
+    model = pandapower_values(line, constants.POWER_MODEL_GROUNDFAULT)
     assert (model['r0_ohm_per_km'], model['x0_ohm_per_km'], model['c0_nf_per_km']) == pytest.approx((0.8, 0.32, 11))
     # Known distance: the PEN shares the fault with the ground, same loop
     line.set_text_field_value('return_distance_mm', 20)

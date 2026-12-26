@@ -98,7 +98,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0084](0084-generator-earth-faults-and-neutral-impedance.md) | Generator earth faults: X0 and R0 inputs, neutral impedance, one earthed neutral in a synchronised group, library of DG sets and alternators | Accepted, built (2026-12-25) |
 | [0085](0085-reusable-blocks.md) | Reusable blocks: library of element groups with variants, bundled and of the user; a paste keeps no earth network | Accepted, built (2026-12-24); block ratings open for owner review |
 | [0086](0086-multiphase-zone-solver.md) | Multiphase zone solver (L1, L2, L3, N, PE, earth) beside pandapower; single-phase circuits and transformer | Accepted in direction (owner, 2026-12-26) |
-| [0087](0087-analysis-layers.md) | Layers of the analysis: elements, engines, studies and results | Accepted in direction (owner, 2026-12-26) |
+| [0087](0087-analysis-layers.md) | Layers of the analysis: elements, engines, studies and results | Accepted in direction (owner, 2026-12-26), built |
 | [0088](0088-equipment-library-sources-and-user-items.md) | Equipment library: source of every row, motor power factor from IS 12615, new equipment, user items added to the bundled ones | Accepted (2026-12-26), built |
 | [0089](0089-earthing-design-display.md) | Earthing design: muted outlines with symbols, plain outlines, lighter map colours, touch voltage of outlines without the map, current density as a result, results panel in sections, voltages along a line | Accepted (2026-12-26), built |
 | [0090](0090-library-names-and-order.md) | Equipment library: names that start with the rating, one order, load profiles of ECSBC 2024, solar profiles by climate, basis of load profiles, US building stock | Accepted (2026-12-26), built |

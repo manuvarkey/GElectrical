@@ -39,9 +39,9 @@ from dataclasses import replace
 from networkx.utils import UnionFind
 
 from ...core import constants
+from ...core.equipment import BOND, PHASE, ZERO
 from ..earthnetworks import BODY, NEUTRAL, neutral_isolated
 from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED
-from .sections import BOND, PHASE, ZERO
 from .solver import ZoneModel, earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
 

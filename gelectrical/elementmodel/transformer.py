@@ -22,6 +22,7 @@ import math
 
 # local files import
 from ..core import constants, style
+from ..core.equipment import Transformer3wData, TransformerData
 from ..core.paths import abs_path, open_library
 from ..core.fields import earthing_source_fields, neutral_impedance, return_network_field, source_neutral_fields
 from .element import ElementModel
@@ -189,40 +190,14 @@ Creates a two-winding transformer.
                  (p1, (ports[1],)))
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        p1 = code + ':1'
-        power_model = (('trafo', (p0, p1), {'name': self.fields['ref']['value'],
-                                            'sn_mva': self.fields['sn_mva']['value'],
-                                            'vn_hv_kv': self.fields['vn_hv_kv']['value'],
-                                            'vn_lv_kv': self.fields['vn_lv_kv']['value'],
-                                            'vkr_percent': self.fields['vkr_percent']['value'],
-                                            'vk_percent': self.fields['vk_percent']['value'],
-                                            'pfe_kw': self.fields['pfe_kw']['value'],
-                                            'i0_percent': self.fields['i0_percent']['value'],
-                                            'vector_group': self.fields['vector_group']['value'],
-                                            'vk0_percent': self.fields['vk0_percent']['value'],
-                                            'vkr0_percent': self.fields['vkr0_percent']['value'],
-                                            # Field is the ratio Zm0/Z0; pandapower >= 3.4
-                                            # reads mag0_percent as a percentage.
-                                            'mag0_percent': self.fields['mag0_percent']['value'] * 100,
-                                            'mag0_rx': self.fields['mag0_rx']['value'],
-                                            'si0_hv_partial': self.fields['si0_hv_partial']['value'],
-                                            'tap_side': self.fields['tap_side']['value'],
-                                            'tap_max': self.fields['tap_max']['value'],
-                                            'tap_min': self.fields['tap_min']['value'],
-                                            'tap_pos': self.fields['tap_pos']['value'],
-                                            'tap_neutral': 0,
-                                            'tap_step_percent': self.fields['tap_step_percent']['value'],
-                                            'oltc': self.fields['oltc']['value'],
-                                            'shift_degree': self.fields['shift_degree']['value'],
-                                            'xn_ohm': self.neutral_impedance().imag}),)
-        # RN only when given, so that pandapower's input stays as before
-        # for transformers without a neutral resistance
-        if self.neutral_impedance().real:
-            power_model[0][2]['rn_ohm'] = self.neutral_impedance().real
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (TransformerData(
+            name=self.fields['ref']['value'], mag0_ratio=self.fields['mag0_percent']['value'],
+            z_neutral_ohm=self.neutral_impedance(), **self.field_values(
+                'sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vn_lv_sys_kv', 'vk_percent', 'vkr_percent', 'vk0_percent',
+                'vkr0_percent', 'mag0_rx', 'si0_hv_partial', 'vector_group', 'shift_degree', 'pfe_kw', 'i0_percent',
+                'tap_side', 'tap_min', 'tap_max', 'tap_pos', 'tap_step_percent', 'oltc')),)
 
     def hv_phase_currents(self, phases):
         """The HV line currents for the three LV line currents ``phases``, as the
@@ -396,27 +371,10 @@ Creates a three-winding transformer.
                 if 'vn_%s_sys_kv' % side not in model.get('fields', {}):
                     self.fields['vn_%s_sys_kv' % side]['value'] = self.fields['vn_%s_kv' % side]['value']
 
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        p1 = code + ':1'
-        p2 = code + ':2'
-        power_model = (('trafo3w', (p0, p1, p2), {'name': self.fields['ref']['value'],
-                                            'sn_hv_mva': self.fields['sn_hv_mva']['value'],
-                                            'sn_mv_mva': self.fields['sn_mv_mva']['value'],
-                                            'sn_lv_mva': self.fields['sn_lv_mva']['value'],
-                                            'vn_hv_kv': self.fields['vn_hv_kv']['value'],
-                                            'vn_mv_kv': self.fields['vn_mv_kv']['value'],
-                                            'vn_lv_kv': self.fields['vn_lv_kv']['value'],
-                                            'vk_hv_percent': self.fields['vk_hv_percent']['value'],
-                                            'vk_mv_percent': self.fields['vk_mv_percent']['value'],
-                                            'vk_lv_percent': self.fields['vk_lv_percent']['value'],
-                                            'vkr_hv_percent': self.fields['vkr_hv_percent']['value'],
-                                            'vkr_mv_percent': self.fields['vkr_mv_percent']['value'],
-                                            'vkr_lv_percent': self.fields['vkr_lv_percent']['value'],
-                                            'shift_mv_degree': self.fields['shift_mv_degree']['value'],
-                                            'shift_lv_degree': self.fields['shift_lv_degree']['value'],
-                                            'pfe_kw': self.fields['pfe_kw']['value'],
-                                            'i0_percent': self.fields['i0_percent']['value']}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (Transformer3wData(name=self.fields['ref']['value'], **self.field_values(
+            'sn_hv_mva', 'sn_mv_mva', 'sn_lv_mva', 'vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv', 'vn_mv_sys_kv', 'vn_lv_sys_kv',
+            'vk_hv_percent', 'vk_mv_percent', 'vk_lv_percent', 'vkr_hv_percent', 'vkr_mv_percent', 'vkr_lv_percent',
+            'shift_mv_degree', 'shift_lv_degree', 'pfe_kw', 'i0_percent')),)
     

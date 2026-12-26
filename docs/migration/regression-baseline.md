@@ -350,6 +350,8 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
   Both keep these artefacts independent of last-bit float results and of
   unrelated code moves (the first CI run showed ~1e-14 differences in curve
   points between machines, inside tolerance everywhere else).
+  A function that moves to another file is entered in `MOVED_FRAMES` of
+  `tools/baseline/compare.py` with its new place, which is compared exactly (ADR 0087).
 - Node keys are `N[...]` (sorted local node ids, e.g. `(0, 3):1`); virtual
   source/sink nodes are `T[<element>]`.
 - The legacy analysis runs on the model as loaded, without drawing the sheets

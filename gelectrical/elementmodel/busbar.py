@@ -22,6 +22,7 @@ import os
 
 # local files import
 from ..core import constants
+from ..core.equipment import BusbarData
 from ..core.paths import abs_path
 from ..core.fields import BUSBAR_NETWORK_CODE, busbar_earthing_field, busbar_network_fields
 from .element import ElementModel
@@ -78,13 +79,9 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
         nodes = ((p0, ports),)
         return nodes
         
-    def get_power_model(self, code, mode=constants.POWER_MODEL_POWERFLOW):
-        """Return pandapower model for analysis"""
-        p0 = code + ':0'
-        power_model = (('bus', (p0,), {'name': self.fields['ref']['value'],
-                                     'vn_kv': 0,
-                                     'type': 'b'}),)
-        return power_model
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (BusbarData(name=self.fields['ref']['value']),)
         
     # Private functions
     
