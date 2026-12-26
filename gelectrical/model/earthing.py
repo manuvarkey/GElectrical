@@ -46,7 +46,9 @@ import math
 from collections import namedtuple
 
 from ..core import constants
-from . import returnpath
+from .earthnetworks import BODY, NEUTRAL
+from .earthvoltages import (BASIS_NO_RETURN, coupled_voltages, earth_potentials, highest_epr, network_currents,
+                            transferred_voltages)
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
 from .topology import CLEARING, RCD
 
@@ -77,26 +79,21 @@ Override = namedtuple('Override', 'ekey gnode system downstream')
 class EarthingModel:
     """Earthing system of every node of a network (ADR 0037 section 2)"""
 
-    def __init__(self, network, project_fields, node_voltage=None, return_path=None):
+    def __init__(self, network, project_fields, return_path=None, node_voltage=None):
         """``project_fields`` holds all project settings pages. The Earthing
         page gives the default system, UL and the Table 41.1 times. The Rules
         Check page gives the time limit for circuits above 1 kV.
         ``node_voltage(gnode)`` gives the nominal voltage (kV) of a node, or
         None; without it no voltage is known (topology only).
-        ``return_path`` is the :class:`ReturnPathModel` of the short circuit
-        run, or None. It is used if it was made for this network and these
-        settings, so that its zones need not be built again. Otherwise the
-        earthing model makes its own."""
+        ``return_path`` is the :class:`ReturnPathModel` of the network, or None
+        if only the earthing systems and time limits are asked for."""
         self.network = network
         self.node_voltage = node_voltage or (lambda gnode: None)
         self.settings = {code: field['value'] for code, field in project_fields['Earthing'].items()}
         self.max_disc_time = project_fields['Rules Check']['max_disc_time']['value']
         self.frequency_hz = project_fields['Simulation']['grid_frequency']['value']
         self.default_system = self.settings['default_earthing_system']
-        own = returnpath.ReturnPathModel(network, self.frequency_hz, self.settings['soil_resistivity'],
-                                         self.default_system)
-        shared = return_path is not None and return_path.has_same_inputs(own)
-        self.return_path = return_path if shared else own
+        self.return_path = return_path
 
         # Filled by resolve()
         self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]
@@ -105,7 +102,7 @@ class EarthingModel:
         self.node_origin = dict()  # gnode -> ekey of the element that sets the system
         self.overrides = dict()  # busbar ekey -> {'gnode', 'system', 'parent', 'zone', 'downstream'}
 
-        # Filled from the short circuit run (apply_short_circuit)
+        # Filled from the line to earth run (apply_earth_faults)
         self.earth_potentials = dict()  # gnode -> earth current and EPR (ADR 0038)
         self.network_currents = dict()  # fault gnode -> {earth network uid: A into the soil} (ADR 0080)
         self.transferred = dict()  # gnode -> voltage passed on by HV earth faults (ADR 0045)
@@ -406,38 +403,34 @@ class EarthingModel:
 
     # Results of the line to earth short circuit (ADR 0038, 0039)
 
-    def apply_short_circuit(self, powermodel):
-        """Earth potential rise and the voltages passed on, from the last
-        line to earth run of ``powermodel``.
+    def apply_earth_faults(self, faults):
+        """Earth potential rise and the voltages passed on, from the results
+        of the line to earth run (:class:`EarthFaultResult`).
 
         IT nodes get no earth potential rise: a first fault in IT drives
         almost no earth current."""
-        if powermodel is None:
-            return
         it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
+        corrections = faults.corrections
+        self.lg_fault_ka = dict(faults.fault_ka)
+        self.line_faults = dict(faults.line_fault_ka)
         # Nodes with no earth return path, whose L-G current was set to 0.
         # Zones fed only by isolated neutrals (IT first fault) are expected
         # to have none and are not listed.
-        self.no_return_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
-                                if entry.get('basis') == returnpath.BASIS_NO_RETURN
-                                and powermodel.lg_fault_ka.get(node) == 0}
-        self.unsolved_nodes = {node for node, entry in getattr(powermodel, 'lg_corrections', {}).items()
-                               if entry.get('unsolved')}
-        self.line_faults = dict(getattr(powermodel, 'line_fault_ka', {}))
-        self.lg_fault_ka = dict(powermodel.lg_fault_ka)
-        if powermodel.lg_fault_ka:
-            self.earth_potentials = self.run_earth_potentials(powermodel, exclude=it_nodes)
-            corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in it_nodes}
-            self.network_currents = returnpath.network_currents(corrections, powermodel.lg_fault_ka)
-            self.coupled_voltages = returnpath.coupled_voltages(self.return_path.earth_model.couplings,
-                                                                self.network_currents)
-            self.transferred_phasors = self.run_transferred_voltages(powermodel)
+        self.no_return_nodes = {node for node, entry in corrections.items()
+                                if entry.get('basis') == BASIS_NO_RETURN and self.lg_fault_ka.get(node) == 0}
+        self.unsolved_nodes = {node for node, entry in corrections.items() if entry.get('unsolved')}
+        if self.lg_fault_ka:
+            not_it = {g: entry for g, entry in corrections.items() if g not in it_nodes}
+            self.earth_potentials = self.run_earth_potentials(not_it, exclude=it_nodes)
+            self.network_currents = network_currents(not_it, self.lg_fault_ka)
+            self.coupled_voltages = coupled_voltages(self.return_path.earth_model.couplings, self.network_currents)
+            self.transferred_phasors = self.run_transferred_voltages(corrections)
             self.transferred_by_fault = {node: {fault: abs(voltage) for fault, voltage in values.items()}
                                          for node, values in self.transferred_phasors.items()}
             self.transferred = {node: max(values.values()) for node, values in self.transferred_by_fault.items()}
-            self.add_hv_side_factors(powermodel)
+            self.add_hv_side_factors()
 
-    def add_hv_side_factors(self, powermodel):
+    def add_hv_side_factors(self):
         """``hv_side_factors``: for the nodes fed by one two-winding
         transformer, the share of their L-G fault current, referred by the
         voltage ratio, that the largest HV line current carries (1/sqrt(3)
@@ -456,26 +449,25 @@ class EarthingModel:
                 continue
             factor = element.earth_fault_factor
             for node in zone['nodes']:
-                if 'ikss_ka_1ph_max' in powermodel.results.node_results.get(node, {}):
+                if node in self.lg_fault_ka:
                     self.hv_side_factors[node] = factor
 
-    @staticmethod
-    def run_earth_potentials(powermodel, exclude=()):
+    def run_earth_potentials(self, corrections, exclude=()):
         """Earth current and earth potential rise (EPR) of the earthed nodes
         (ADR 0038 sections 3 and 5).
 
         Earthed nodes are busbars with an electrode and sources earthed
         through RB. The values come from the return path current split for
-        the maximum L-G current. Nodes in ``exclude`` get no results.
+        the maximum L-G current of the faults in ``corrections``. Nodes in
+        ``exclude`` get no results.
 
         Returns ``{gnode: {'epr_v', 'i_e_ka', 'epr_received_v', 'i_k1_ka'}}``."""
-        corrections = {g: entry for g, entry in powermodel.lg_corrections.items() if g not in exclude}
-        results = returnpath.earth_potentials(corrections, powermodel.lg_fault_ka)
+        results = earth_potentials(corrections, self.lg_fault_ka)
         for node, result in list(results.items()):
             if node in exclude:
                 del results[node]
                 continue
-            result['i_k1_ka'] = powermodel.lg_fault_ka.get(node)
+            result['i_k1_ka'] = self.lg_fault_ka.get(node)
         return results
 
     def network_potentials(self):
@@ -496,8 +488,8 @@ class EarthingModel:
             # Step 1: the node's EPR is the voltage of the networks of its
             # exposed parts. Only where it has none (a source neutral earthed
             # alone) is it the voltage of the neutral's network.
-            connections = model.at_node(gnode, returnpath.BODY) or model.at_node(gnode, returnpath.NEUTRAL)
-            epr = returnpath.highest_epr(result)
+            connections = model.at_node(gnode, BODY) or model.at_node(gnode, NEUTRAL)
+            epr = highest_epr(result)
             # Step 2: keep the highest value of each network
             for connection in connections:
                 uid = connection.network
@@ -506,14 +498,14 @@ class EarthingModel:
             results[uid] = max(results.get(uid, 0.0), *map(abs, voltages.values()))
         return results
 
-    def run_transferred_voltages(self, powermodel):
+    def run_transferred_voltages(self, corrections):
         """Voltage that HV earth faults pass on to the LV return conductors
         through a shared substation earth RE (ADR 0045).
 
         Only faults above 1 kV count. Returns ``{gnode: {fault gnode: V}}`` (phasors)."""
-        corrections = {g: entry for g, entry in powermodel.lg_corrections.items()
+        corrections = {g: entry for g, entry in corrections.items()
                        if (self.node_voltage(g) or 0) > constants.LV_LIMIT_KV}
-        return returnpath.transferred_voltages(corrections, powermodel.lg_fault_ka)
+        return transferred_voltages(corrections, self.lg_fault_ka)
 
 
 def _nearest(overrides):

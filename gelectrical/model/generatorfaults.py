@@ -37,42 +37,29 @@ other sequences only."""
 import copy
 
 from ..core import constants
-from .returnpath.zones import earth_zones
+from .earthnetworks import neutral_isolated
 
 GENERATOR = 'element_generator'
 # pandapower divides by X, so an impedance without X gets this small part of its size
 MIN_X = 1e-6
 
 
-def neutral_isolated(element, suffix=''):
-    """True for a source winding with an *Isolated* neutral"""
-    return element.fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
-
-
-def earthed_source_nodes(network):
-    """The nodes fed by at least one source in service with an earthed neutral:
-    the nodes joined to it by lines and closed switches"""
-    in_service = network.in_service_keys()
-    earthed = {node for node, ekey, suffix in network.source_windings()
-               if ekey in in_service and not neutral_isolated(network.base_elements[ekey], suffix)}
-    return {node for zone in earth_zones(network, set(network.global_nodes))
-            if earthed & set(zone.nodes) for node in zone.nodes}
-
-
-def generators_to_replace(network):
+def generators_to_replace(network, return_path):
     """Keys of the generators in service that take part with their X0 in the L-G fault.
 
     An isolated neutral is left open, with one exception: an LV system where
     every neutral is isolated (IT). The current of its first earth fault is 0
     whatever X0 is, but the second fault is worked out from the same run with the
-    source taken as solidly earthed (ADR 0039), and that needs X0."""
+    source taken as solidly earthed (ADR 0039), and that needs X0.
+
+    ``return_path`` is the :class:`ReturnPathModel` of the network."""
     elements = network.base_elements
     in_service = network.in_service_keys()
     generators = [(node, ekey) for node, ekey, _suffix in network.source_windings()
                   if elements[ekey].code == GENERATOR and ekey in in_service]
     if not generators:
         return set()
-    earthed_nodes = earthed_source_nodes(network)
+    earthed_nodes = return_path.earthed_source_nodes()
     return {ekey for node, ekey in generators
             if not neutral_isolated(elements[ekey])
             or (node not in earthed_nodes and elements[ekey].fields['vn_kv']['value'] <= constants.LV_LIMIT_KV)}

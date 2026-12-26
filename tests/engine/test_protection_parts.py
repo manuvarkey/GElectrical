@@ -15,6 +15,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import protectionresults
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.earthing import EarthingModel
+from gelectrical.model.returnpath import ReturnPathModel
 from gelectrical.model.earthselectivity import EarthSelectivity
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
@@ -41,7 +42,8 @@ def parts(net, nodes, earthing=None, it_faults=None):
 
 
 def earthing_of(net, **settings):
-    earthing = EarthingModel(net.model, project_settings(**settings))
+    fields = project_settings(**settings)
+    earthing = EarthingModel(net.model, fields, ReturnPathModel.of_project(net.model, fields))
     earthing.node_voltage = lambda gnode: 0.415
     return earthing
 

@@ -11,7 +11,7 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
-from gelectrical.model import returnpath
+from gelectrical.model import earthvoltages, returnpath
 from gelectrical.model.returnpath import BOND, COUPLED, EARTH, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.persistence import migrations
 
@@ -234,13 +234,13 @@ def test_tt_loads_without_electrode_get_no_earth_fault_current():
         result = _node(model, ref)
         assert result['ikss_ka_1ph_max']['value'] == 0
         assert result['ikss_ka_1ph_min']['value'] == 0
-        assert result['lg_return_path']['value'] == returnpath.BASIS_NO_RETURN
+        assert result['lg_return_path']['value'] == earthvoltages.BASIS_NO_RETURN
     # The busbar feeding them still has its return through the source
     assert _node(model, 'B4')['ikss_ka_1ph_max']['value'] > 1
     # Not reported as an earth current or EPR
     for node in model.networkmodel.global_nodes:
         result = model.results.node_results.get(node, {})
-        if result.get('lg_return_path', {}).get('value') == returnpath.BASIS_NO_RETURN:
+        if result.get('lg_return_path', {}).get('value') == earthvoltages.BASIS_NO_RETURN:
             assert 'epr_v' not in result and 'i_e_ka' not in result
 
 
@@ -533,7 +533,7 @@ def test_zone_fed_by_isolated_neutrals_has_no_earth_fault_current():
     net.build()
     result = returnpath.ReturnPathModel(net.model, 50, 100).corrections({1: 11, 2: 0.4, 3: 0.4, 4: 0.4})
     for node in (2, 3, 4):
-        assert result[node]['no_return'] and result[node]['basis'] == returnpath.BASIS_ISOLATED
+        assert result[node]['no_return'] and result[node]['basis'] == earthvoltages.BASIS_ISOLATED
     assert not result[1]['no_return']  # the HV side has an earthed source
 
 
@@ -603,7 +603,7 @@ def test_transferred_voltages_per_fault():
     corrections = {'F1': {'transfer': {'A': -0.5, 'B': -0.25}}, 'F2': {'transfer': {'A': -0.1}},
                    'F3': {'transfer': {'A': -1.0}, 'no_return': True}}
     fault_ka = {'F1': 2.0, 'F2': 30.0, 'F3': 5.0}
-    assert returnpath.transferred_voltages(corrections, fault_ka) == {
+    assert earthvoltages.transferred_voltages(corrections, fault_ka) == {
         'A': {'F1': 1000.0, 'F2': 3000.0}, 'B': {'F1': 500.0}}
 
 

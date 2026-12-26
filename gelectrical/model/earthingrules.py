@@ -40,8 +40,7 @@ import logging
 
 from ..core import constants
 from ..core.expressions import ExpressionError
-from .earthnetworks import electrode_entries, neutral_without_network
-from .generatorfaults import earthed_source_nodes, neutral_isolated
+from .earthnetworks import electrode_entries, neutral_isolated, neutral_without_network
 from .protectionduty import is_rcd
 from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, Rule
 from .topology import switched_nodes
@@ -337,7 +336,7 @@ class RuleData:
     @functools.cached_property
     def earthed_in_parallel(self):
         """The nodes fed by at least one source with an earthed neutral (E-20)"""
-        return earthed_source_nodes(self.network)
+        return self.earthing.return_path.earthed_source_nodes()
 
     @functools.cached_property
     def electrode_entries(self):

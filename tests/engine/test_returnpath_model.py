@@ -12,7 +12,7 @@ import pytest
 
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import returnpath
+from gelectrical.model import earthvoltages, returnpath
 from gelectrical.model.returnpath import BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
@@ -193,7 +193,7 @@ def test_corrections_and_electrode_resistances_use_their_own_node_sets():
     r_a = electrode_resistances(net)
     some_kv = corrections(net, {**FEEDER_KV, 5: None, 6: None})
     assert some_kv[6]['max'] == some_kv[6]['min'] == complex(3*r_a[6], 0)
-    assert some_kv[6]['basis'] is None and all_kv[6]['basis'] == returnpath.BASIS_MODEL
+    assert some_kv[6]['basis'] is None and all_kv[6]['basis'] == earthvoltages.BASIS_MODEL
     without, _k = feeder(r_board=0)
     assert some_kv[4]['max'] == corrections(without, {1: 11, 2: 0.4, 3: 0.4, 4: 0.4})[4]['max']
     assert some_kv[4]['max'] != all_kv[4]['max']
@@ -208,7 +208,7 @@ def test_tt_board_in_series_with_the_source_earth():
     # The fault at B2 returns through its electrode and the source earth. The
     # protective conductor of W1 then carries no current. pandapower counts it
     # in the loop, so the correction takes its part out again
-    assert result['basis'] == returnpath.BASIS_MODEL and result['earth'][6] == 10
+    assert result['basis'] == earthvoltages.BASIS_MODEL and result['earth'][6] == 10
     r_source = sum(r for node, r in result['earth'].items() if node != 6)
     w1 = net.model.base_elements[k['W1']].return_path_section(F, RHO, 'max')
     assert result['max'] == pytest.approx(3*(10 + r_source - (w1.z_ss - 2*w1.z_cs)))
@@ -260,7 +260,7 @@ def test_zone_that_cannot_be_solved_gets_no_value(monkeypatch):
     monkeypatch.setattr(equations, 'solve', lambda self, injections: (
         None if any(len(case) > 1 for case in injections) else solve(self, injections)))
     result = corrections(net, FEEDER_KV)[6]
-    assert result['basis'] == returnpath.BASIS_UNSOLVED and result['unsolved']
+    assert result['basis'] == earthvoltages.BASIS_UNSOLVED and result['unsolved']
     assert not result['no_return'] and not result['split'] and not result['transfer']
     assert it_second_fault(net, FEEDER_KV, {6}) == {}
 
@@ -325,12 +325,12 @@ def test_network_currents_balance_and_match_the_earth_potentials():
     net, _k = feeder(trafo_system='TT', cpe='None')
     result = corrections(net, FEEDER_KV)
     fault_ka = {6: 0.02}
-    currents = returnpath.network_currents(result, fault_ka)[6]
+    currents = earthvoltages.network_currents(result, fault_ka)[6]
     assert sum(currents.values()) == pytest.approx(0, abs=1e-6)
     # The whole fault current goes into the soil at the board
     values = sorted(currents.values(), key=lambda i: i.real)
     assert values[-1] == pytest.approx(20)
-    potentials = returnpath.earth_potentials(result, fault_ka)
+    potentials = earthvoltages.earth_potentials(result, fault_ka)
     assert potentials[6]['i_e_ka']*1000 == pytest.approx(abs(values[-1]))
 
 

@@ -160,7 +160,8 @@ def test_armour_at_source_end_clears_a_fault_onto_it(runs):
     sc = powermodel.power_model_gf
     # The last pandapower run is the minimum case
     z_1 = complex(sc.res_bus_sc.rk_ohm[bus], sc.res_bus_sc.xk_ohm[bus])
-    z_0 = complex(sc.res_bus_sc.rk0_ohm[bus], sc.res_bus_sc.xk0_ohm[bus]) + powermodel.lg_corrections[gnode('B3')]['min']
+    z_0 = complex(sc.res_bus_sc.rk0_ohm[bus], sc.res_bus_sc.xk0_ohm[bus]) + (
+        model.results.earth_faults.corrections[gnode('B3')]['min'])
     loop = (2*z_1 + z_0)/3 + w2.metallic_loop_impedance('min')
     expected = voltage_factors(0.415, 6)[1]*0.415/math.sqrt(3)/abs(loop)
     assert res('W2')['ikss_ka_1ph_ret_min']['value'] == pytest.approx(expected, rel=1e-9)

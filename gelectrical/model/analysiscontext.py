@@ -68,14 +68,14 @@ class AnalysisContext:
     ``earthing`` is the :class:`EarthingModel` with the values of the short
     circuit run, or None; the return path model, the IT faults and the HV
     fault voltages are then None too.
-    ``powermodel`` is the power model after its runs, or None.
+    ``results`` are the :class:`StudyResults` of the runs, or None.
     ``node_results`` (``{gnode: result fields}``) are the node results the
     protection parts are worked out from; by default those shown on the node
     elements."""
 
-    def __init__(self, network, earthing=None, powermodel=None, node_results=None):
+    def __init__(self, network, earthing=None, results=None, node_results=None):
         self.network = network
-        self.powermodel = powermodel
+        self.results = results
         # Results of the rules check, sorted by rule (``ruleinfo.RuleResult``);
         # None until it is run on this analysis
         self.rule_results = None
@@ -83,7 +83,7 @@ class AnalysisContext:
         # because the services also make an earthing model without an analysis
         self.return_path = earthing.return_path if earthing is not None else None
         self.earthing = earthing
-        self.it_faults = ItFaults(earthing, powermodel) if earthing is not None else None
+        self.it_faults = ItFaults(earthing, results) if earthing is not None else None
         self.hv_faults = HvFaultStudy(earthing) if earthing is not None else None
         if node_results is None:
             node_results = _shown_node_results(network)
@@ -97,36 +97,35 @@ class AnalysisContext:
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
 
     @classmethod
-    def of_run(cls, network, project_fields, powermodel, node_results=None):
-        """Make the context from the last short circuit run of ``powermodel``.
-        Without a power model there was no analysis, and only the earthing
-        systems are known."""
-        run_results = powermodel.results.node_results if powermodel is not None else {}
+    def of_run(cls, network, project_fields, return_path, results=None, node_results=None):
+        """Make the context from the runs in ``results``. Without them there was
+        no analysis, and only the earthing systems are known. ``return_path``
+        is the :class:`ReturnPathModel` of the network."""
+        run_results = results.node_results if results is not None else {}
 
         def node_voltage(gnode):
             return NodeFaults(run_results.get(gnode)).vn_kv
 
-        return_path = powermodel.return_path if powermodel is not None else None
-        earthing = EarthingModel(network, project_fields, node_voltage, return_path)
-        earthing.apply_short_circuit(powermodel)
-        return cls(network, earthing, powermodel, node_results)
+        earthing = EarthingModel(network, project_fields, return_path, node_voltage)
+        if results is not None and results.earth_faults is not None:
+            earthing.apply_earth_faults(results.earth_faults)
+        return cls(network, earthing, results, node_results)
 
     # Results, in the order ``ProjectModel.update_results`` writes them
 
     @property
     def _run_results(self):
-        return self.powermodel.results.node_results if self.powermodel is not None else {}
+        return self.results.node_results if self.results is not None else {}
 
     def write_node_results(self):
         """Write the earth potential rise and the IT second fault to the node
-        results. Call this before the power model copies the node results to the
-        elements."""
+        results. Call this before the node results are copied to the elements."""
         earthingresults.write_node_results(self._run_results, self.earthing, self.it_faults)
 
     def write_earthing_results(self):
         """Write the earthing system, disconnection time limit, IT first fault
-        and HV earth fault voltages to the elements. Call this after the power
-        model has written its results, as the fault durations need the voltage
+        and HV earth fault voltages to the elements. Call this after the results
+        of the runs are copied to the elements, as the fault durations need the voltage
         of each device."""
         earthingresults.write_element_results(self._run_results, self.earthing, self.it_faults, self.hv_faults)
 

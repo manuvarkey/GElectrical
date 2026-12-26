@@ -710,6 +710,11 @@ def linked(element, suffix=''):
     return bool(neutral) and neutral == fields.get('body_network' + suffix, {}).get('value')
 
 
+def neutral_isolated(element, suffix=''):
+    """True for a source winding with an *Isolated* neutral"""
+    return element.fields.get('neutral_earthing' + suffix, {}).get('value') == constants.NEUTRAL_ISOLATED
+
+
 def electrode_entries(earth_model):
     """``{gnode: [ekey, ...]}``: the elements with an earth electrode entry
     (a resistance, not an ideal earth) at each node: busbar electrodes,

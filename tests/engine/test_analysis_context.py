@@ -8,7 +8,6 @@ import networkx as nx
 import pytest
 
 from gelectrical import analysis, persistence, undo
-from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.protectionduty import NodeFaults, largest
 from gelectrical.model.returnpath import ReturnPathModel, model, zones
@@ -17,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # The modules between the network graph and the rules check. The power model
 # and the project are left out: they put the parts together.
-MODULES = ('topology', 'protectionduty', 'earthnetworks', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
+MODULES = ('topology', 'protectionduty', 'earthnetworks', 'earthvoltages', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
            'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
            'returnpath.sections', 'returnpath.solver', 'returnpath.zones', 'returnpath.model')
@@ -104,7 +103,7 @@ def test_one_return_path_model_serves_the_whole_run(monkeypatch, name, node_sets
     analysis.run_rules_check(project)
     project.analysis.earthing.network_potentials()
     context = project.analysis
-    assert context.return_path is project.powermodel.return_path is context.earthing.return_path
+    assert context.return_path is project.results.earth_faults.return_path is context.earthing.return_path
     # The zones are built once for each set of nodes, and the earth networks once
     assert len(zones_built) == len(set(zones_built)) and len(earth_models) == 1
     # In "sample" the nodes with a voltage are not all nodes
@@ -115,12 +114,13 @@ def test_a_return_path_model_of_other_settings_is_not_shared(analysed):
     settings = analysed.get_project_fields(full=True)
     analysed.setup_base_model()
     network = analysed.networkmodel
-    same = EarthingModel(network, settings).return_path
-    assert EarthingModel(network, settings, return_path=same).return_path is same
+    same = ReturnPathModel.of_project(network, settings)
+    assert ReturnPathModel.of_project(network, settings, last=same) is same
     other = ReturnPathModel(network, same.f_hz, same.rho_ohm_m + 1, same.default_system)
-    assert EarthingModel(network, settings, return_path=other).return_path is not other
-    # The power model of the last run belongs to the network before this one
-    assert EarthingModel(network, settings, return_path=analysed.powermodel.return_path).return_path.network is network
+    assert ReturnPathModel.of_project(network, settings, last=other) is not other
+    # The results of the last run belong to the network before this one
+    last = analysed.results.earth_faults.return_path
+    assert ReturnPathModel.of_project(network, settings, last).network is network
 
 
 def test_the_rules_check_runs_without_an_analysis():

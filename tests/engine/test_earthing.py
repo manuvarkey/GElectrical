@@ -13,6 +13,7 @@ from gelectrical.model import earthnetworks
 from gelectrical.model import rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.itfaults import ItFaults
+from gelectrical.model.returnpath import ReturnPathModel
 from gelectrical.model.networkmodel import NetworkModel, add_element_edge
 from gelectrical.elementmodel import registry
 
@@ -130,7 +131,8 @@ class Net:
                 value = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
                 set_v1(self, element, earth_electrode=constants.ELECTRODE_LOCAL if value else constants.ELECTRODE_NONE,
                        r_electrode=value or 10)
-        return em.EarthingModel(m, project_settings(**settings))
+        fields = project_settings(**settings)
+        return em.EarthingModel(m, fields, ReturnPathModel.of_project(m, fields))
 
 
 def radial(trafo_system='Default', load_code='element_load', device=None, **load_values):

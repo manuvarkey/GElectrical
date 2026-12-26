@@ -44,7 +44,7 @@ from typing import Any
 
 from ..core import constants, standards
 from .earthnetworks import BODY, NEUTRAL, electrode_entries, linked
-from .returnpath import highest_epr
+from .earthvoltages import highest_epr
 from .topology import edge_elements, switched_nodes
 
 # An HV fault that raises an LV node by this voltage (V) or less is ignored

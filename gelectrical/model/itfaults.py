@@ -44,14 +44,14 @@ from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, carried_to, fault
 class ItFaults:
     """First and second faults of the IT parts of a network.
 
-    ``powermodel`` is the power model after its line to earth run; without
-    one there is no second fault."""
+    ``results`` are the :class:`StudyResults` of the runs. Without a line to
+    earth run there is no second fault."""
 
-    def __init__(self, earthing, powermodel=None):
+    def __init__(self, earthing, results=None):
         self.earthing = earthing
         self.network = earthing.network
         # Second fault at each IT node, {gnode: result}, see _second_fault
-        self.second = self._second_fault(powermodel)
+        self.second = self._second_fault(results)
 
     # First fault (ADR 0037 section 4)
 
@@ -117,7 +117,7 @@ class ItFaults:
 
     # Second fault (ADR 0039)
 
-    def _second_fault(self, powermodel):
+    def _second_fault(self, study_results):
         """The second fault current at each IT node (ADR 0039).
 
         The current flows from one phase through the protective conductor to
@@ -140,28 +140,29 @@ class ItFaults:
         Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
         'i_sym_min_ka', 'by_neutral'}}`` (``by_neutral``: the current returns
         by the neutral, not by a second phase)."""
-        if powermodel is None or not powermodel.lg_min_impedances:
+        if study_results is None or study_results.earth_faults is None:
             return {}
+        faults = {gnode: fault for gnode, fault in study_results.earth_faults.nodes.items() if fault.vn_kv}
         it_nodes, neutral_distributed, neutral_impedance = self._second_fault_inputs()
         results = dict()
-        nodes = {g for g in it_nodes if g in powermodel.lg_min_impedances}
+        nodes = {g for g in it_nodes if g in faults}
         if not nodes:
             return results
 
         # Step 1: return path of the second fault in each IT zone
-        node_vn_kv = {g: value[3] for g, value in powermodel.lg_min_impedances.items()}
+        node_vn_kv = {g: fault.vn_kv for g, fault in faults.items()}
         paths = self.earthing.return_path.it_second_fault(node_vn_kv, nodes)
 
         # Step 2: fault current from the corrected loop impedance
         for node, path in paths.items():
-            z1, z0, c_min, vn_kv = powermodel.lg_min_impedances[node]
-            z_s = abs(2*z1 + z0 + path['dz0'] - neutral_impedance.get(node, 0))/3
+            fault, vn_kv = faults[node], faults[node].vn_kv
+            z_s = abs(2*fault.z1_min + fault.z0_min + path['dz0'] - neutral_impedance.get(node, 0))/3
             if not z_s:
                 continue
             u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
-            i_ka = c_min*u_kv/(2*z_s)
+            i_ka = fault.c_min*u_kv/(2*z_s)
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
-                             'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(powermodel.results.node_results.get(node)).ik3_min,
+                             'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(study_results.node_results.get(node)).ik3_min,
                              'by_neutral': node in neutral_distributed}
         return results
 

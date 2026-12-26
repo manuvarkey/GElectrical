@@ -174,7 +174,7 @@ def with_curves(context, elements):
     edit of a curve without a new analysis (ADR 0075 D7)."""
     if not elements:
         return context
-    return AnalysisContext(context.network.with_elements(elements), context.earthing, context.powermodel, context.fault_zones.node_results)
+    return AnalysisContext(context.network.with_elements(elements), context.earthing, context.results, context.fault_zones.node_results)
 
 
 def _fault_range(context, ekey):

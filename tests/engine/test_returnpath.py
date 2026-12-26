@@ -7,7 +7,7 @@ import pytest
 
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import earthnetworks, returnpath
+from gelectrical.model import earthnetworks, earthvoltages, returnpath
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.elementmodel import registry
@@ -195,7 +195,7 @@ def _network(cables, r_grid_board=10, system='Default'):
 def test_radial_network_through_corrections():
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
     result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415})[2]
-    assert result['basis'] == returnpath.BASIS_MODEL
+    assert result['basis'] == earthvoltages.BASIS_MODEL
     assert result['max'] == pytest.approx(3*10)
 
 
@@ -205,7 +205,7 @@ def test_meshed_network_uses_the_model():
                     (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
                     (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
     result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415, 3: 0.415})
-    assert result[2]['basis'] == returnpath.BASIS_MODEL
+    assert result[2]['basis'] == earthvoltages.BASIS_MODEL
     # The PE route returns most of the current: far below 3*RA in series
     assert abs(result[2]['min']) < 3
 
@@ -215,7 +215,7 @@ def test_mv_nodes_use_the_model():
     # metallic return: RA in series)
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
     result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 11, 2: 11})[2]
-    assert result['basis'] == returnpath.BASIS_MODEL and result['max'] == pytest.approx(30)
+    assert result['basis'] == earthvoltages.BASIS_MODEL and result['max'] == pytest.approx(30)
 
 
 # Current split and earth potential rise (ADR 0038 §3)
@@ -239,7 +239,7 @@ def test_earth_return_only_puts_the_whole_current_through_the_electrode():
 def test_earth_potentials_from_the_split():
     corrections = {1: {'split': {1: 2+0j, 2: 0.5j}, 'earth': {1: 4, 2: 1}},
                    2: {'split': {1: 0.1+0j, 2: 1+0j}, 'earth': {1: 4, 2: 1}}}
-    result = returnpath.earth_potentials(corrections, {1: 3.0, 2: 1.0})
+    result = earthvoltages.earth_potentials(corrections, {1: 3.0, 2: 1.0})
     assert result[1]['epr_v'] == pytest.approx(6000)
     assert result[1]['i_e_ka'] == pytest.approx(1.5)
     assert result[1]['epr_received_v'] == pytest.approx(100)

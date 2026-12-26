@@ -5325,3 +5325,8 @@ alone (circular import of `elementmodel`), and passes with other tests before it
 
 Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchanged. Comparison with the
 old code: no difference.
+
+### Step 2: earthing, IT faults and analysis context read results
+
+Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchanged. Comparison with the
+old code: no difference.

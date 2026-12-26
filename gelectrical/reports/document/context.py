@@ -143,8 +143,8 @@ class ReportContext:
     @property
     def node_results(self):
         """``{node: result fields}`` of the analysis"""
-        powermodel = self.analysis.powermodel if self.analysis is not None else None
-        return powermodel.results.node_results if powermodel is not None else {}
+        results = self.analysis.results if self.analysis is not None else None
+        return results.node_results if results is not None else {}
 
     def node_value(self, gnode, code):
         """A result of a node, None without it"""

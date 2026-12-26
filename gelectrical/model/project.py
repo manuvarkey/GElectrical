@@ -33,7 +33,9 @@ from ..elementmodel import registry
 from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
+from .returnpath import ReturnPathModel
 from .rulescheck import electrical_rules_check
+from .studyresults import StudyResults
 from .analysiscontext import AnalysisContext
 from . import earthnetworks
 from ..design import registry as registry_of_designs
@@ -110,7 +112,7 @@ class ProjectModel:
         self.clear_status()
         self.networkmodel = None
         self.powermodel = None
-        self.results = None  # StudyResults of the power model
+        self.results = None  # StudyResults of the runs, made with the power model
         self._analysis = None  # see the analysis property
         # Initialise tab
         self.add_page_vanilla()
@@ -534,7 +536,7 @@ class ProjectModel:
             f_hz = sim_settings['grid_frequency']['value']
             from .pandapower import PandaPowerModel  # lazy: pandapower loads on the first analysis
             self.powermodel = PandaPowerModel(self.networkmodel, self.loadprofiles, f_hz)
-            self.results = self.powermodel.results
+            self.results = StudyResults()
             
             if which in ('all', 'lf'):
                 self.powermodel.build_power_model(mode=constants.POWER_MODEL_LINEFAULT)
@@ -542,7 +544,8 @@ class ProjectModel:
                 self.powermodel.build_power_model(mode=constants.POWER_MODEL_GROUNDFAULT)
             if which in ('all', 'powerflow'):
                 self.powermodel.build_power_model(mode=constants.POWER_MODEL_POWERFLOW)
-                
+            self.results.add_network(self.powermodel.node_voltages, self.powermodel.power_elements)
+
             if which in ('all', 'lf', 'gf', 'powerflow'):
                 self.status['power_model'] = True
                 log.info('ProjectModel - build_power_model - model generated')
@@ -606,13 +609,12 @@ class ProjectModel:
         """Run line to ground short circuit calculation"""
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
-            earthing_settings = self.get_project_fields(page='Earthing')
+            return_path = ReturnPathModel.of_project(self.networkmodel, self.get_project_fields(full=True))
             faults = self.powermodel.run_linetoground_sccalc(
+                return_path,
                 lv_tol_percent=sim_settings['lv_tol_percent']['value'],
                 r_fault_ohm=sim_settings['r_fault_ohm']['value'],
-                x_fault_ohm=sim_settings['x_fault_ohm']['value'],
-                soil_resistivity=earthing_settings['soil_resistivity']['value'],
-                default_earthing_system=earthing_settings['default_earthing_system']['value'])
+                x_fault_ohm=sim_settings['x_fault_ohm']['value'])
             self.results.add_earth_faults(faults, sim_settings['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
@@ -628,6 +630,15 @@ class ProjectModel:
             self._analysis = None
         return self._analysis
 
+    def _analysis_context(self, results, node_results=None):
+        """The :class:`AnalysisContext` of the present network and ``results``.
+        It uses the return path model of the line to earth run, if that was made
+        for this network and the present settings."""
+        settings = self.get_project_fields(full=True)
+        faults = results.earth_faults if results is not None else None
+        return_path = ReturnPathModel.of_project(self.networkmodel, settings, faults and faults.return_path)
+        return AnalysisContext.of_run(self.networkmodel, settings, return_path, results, node_results)
+
     def run_rulescheck(self):
         """Run electrical rules check and report errors in diagnostic view"""
         log.info('ProjectModel - run_rulescheck - running rulescheck...')
@@ -637,7 +648,7 @@ class ProjectModel:
         if self.analysis is None:
             # There are no results for this network yet. The earthing rules still
             # need the earthing systems and time limits, so work these out now.
-            context = AnalysisContext.of_run(self.networkmodel, settings, self.powermodel)
+            context = self._analysis_context(self.results)
             context.write_node_results()
             context.write_earthing_results()
             self._analysis = context
@@ -651,8 +662,7 @@ class ProjectModel:
         if self.status['power_model']:
             # Step 1: the earthing values first, as they add node results
             # (earth potential rise, IT second fault) that must be copied below
-            context = AnalysisContext.of_run(self.networkmodel, self.get_project_fields(full=True), self.powermodel,
-                                             self.results.node_results)
+            context = self._analysis_context(self.results, self.results.node_results)
             context.write_node_results()
             # Step 2: copy the results of the runs to the elements
             self.results.copy_to_elements(self.networkmodel)

@@ -42,9 +42,8 @@ from networkx.algorithms.components.connected import connected_components
 from ..core import constants
 from ..model.generatorfaults import earth_fault_network, generators_to_replace
 from ..model.graph import GraphModel
-from ..model.returnpath import ReturnPathModel
 from ..model.studyresults import (SERIES_QUANTITIES, EarthFault, EarthFaultResult, ElementFlow, LoadFlowResult,
-                                  StudyResults, SymmetricalFault, SymmetricalFaultResult, TimeSeriesResult)
+                                  SymmetricalFault, SymmetricalFaultResult, TimeSeriesResult)
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -128,24 +127,10 @@ class PandaPowerModel:
         # Maps mode -> {power_node: [origin power_node, ...]}: source buses of each voltage
         # zone, the reference for voltage drop (audit L7, IS 732 Annex Y)
         self.voltage_origins = dict()
+        self.node_voltages = dict()  # Maps global_node -> nominal voltage in kV
 
         # Results
-        self.results = StudyResults()
         self.diagnostic_results = dict()
-        # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, before the
-        # return path correction. The IT second fault run starts from these.
-        self.lg_min_impedances = dict()
-        # The ReturnPathModel of the last line to earth run, None before it. The
-        # earthing model and the rules use the same one (AnalysisContext).
-        self.return_path = None
-        # Return path corrections and maximum L-G currents (kA) of the last
-        # line to earth run. The earth potential rise run uses them.
-        self.lg_corrections = dict()
-        self.lg_fault_ka = dict()
-        # line ekey -> (max, min) L-G current (kA) of a fault onto the line's
-        # own return conductor where it is connected at the source end only
-        # (ADR 0046)
-        self.line_fault_ka = dict()
 
     # Analysis functions
 
@@ -382,9 +367,7 @@ class PandaPowerModel:
             for bus in zone:
                 origins[bus] = zone_sources
         self.voltage_origins[mode] = origins
-
-        self.results.add_network({self.power_nodes_inverted[bus]: vn_kv for bus, vn_kv in power_model.bus['vn_kv'].items()},
-                                 self.power_elements)
+        self.node_voltages = {self.power_nodes_inverted[bus]: vn_kv for bus, vn_kv in power_model.bus['vn_kv'].items()}
 
         if mode == constants.POWER_MODEL_POWERFLOW:
             log.info('PandaPowerModel - build_powermodel - model generated - POWER_MODEL_POWERFLOW')
@@ -1113,16 +1096,15 @@ class PandaPowerModel:
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
         return SymmetricalFaultResult(nodes)
 
-    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0,
-                                soil_resistivity=100, default_earthing_system='TN-S'):
+    def run_linetoground_sccalc(self, return_path, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0):
         """Run the line to earth short circuit calculation.
 
         pandapower's zero-sequence impedance at each node is corrected for
-        the earth electrodes and return conductors with the return path model
-        (ADR 0038, see ``returnpath``)."""
+        the earth electrodes and return conductors with ``return_path``, the
+        :class:`ReturnPathModel` of the network (ADR 0038, see ``returnpath``)."""
         # Step 1: pandapower's L-G results, maximum and minimum case. Generators
         # are given their own zero-sequence impedance first (ADR 0084)
-        generators = generators_to_replace(self.network_model)
+        generators = generators_to_replace(self.network_model, return_path)
         net = earth_fault_network(self.power_model_gf,
                                   {row: self.base_elements[e_code] for row, e_code
                                    in self.earth_fault_generators.items() if e_code in generators},
@@ -1140,15 +1122,9 @@ class PandaPowerModel:
 
         # Step 2: return path corrections of every node, kept for the earth
         # potential rise and IT second fault runs
-        node_vn_kv = {}
-        for bus in res_1ph_max['ikss_ka']:
-            node = self.power_nodes_inverted[bus]
-            node_vn_kv[node] = self.results.node_results[node]['vn_kv']['value']
-        self.return_path = ReturnPathModel(self.network_model, self.f_hz, soil_resistivity, default_earthing_system)
-        corrections = self.return_path.corrections(node_vn_kv)
-        self.lg_min_impedances = dict()
-        self.lg_corrections = corrections
-        self.lg_fault_ka = dict()
+        faulted = [self.power_nodes_inverted[bus] for bus in res_1ph_max['ikss_ka']]
+        node_vn_kv = {node: self.node_voltages[node] for node in faulted}
+        corrections = return_path.corrections(node_vn_kv)
 
         # Step 3: fault currents with the corrected Z0
         nodes = {}
@@ -1180,17 +1156,15 @@ class PandaPowerModel:
                 ikss_max, ikss_min, basis, z1_max=_impedance(res_1ph_max, bus), z1_min=_impedance(res_1ph_min, bus),
                 z0_max=_impedance(res_1ph_max, bus, '0'), z0_min=_impedance(res_1ph_min, bus, '0'),
                 c_min=c_min, vn_kv=vn_kv)
-            self.lg_fault_ka[node] = ikss_max
-            if vn_kv:
-                self.lg_min_impedances[node] = (nodes[node].z1_min, nodes[node].z0_min, c_min, vn_kv)
 
         # Step 4: faults onto return conductors connected at the source end only
-        self.line_fault_ka = self.return_conductor_faults(res_1ph_max, res_1ph_min, corrections, node_vn_kv, lv_tol_percent)
+        line_fault_ka = self.return_conductor_faults(res_1ph_max, res_1ph_min, corrections, node_vn_kv, return_path,
+                                                     lv_tol_percent)
 
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
-        return EarthFaultResult(nodes, corrections, self.return_path, self.line_fault_ka)
+        return EarthFaultResult(nodes, corrections, return_path, line_fault_ka)
 
-    def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, node_vn_kv, lv_tol_percent):
+    def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, node_vn_kv, return_path, lv_tol_percent):
         """``{line ekey: (max, min)}``: L-G current (kA) of a fault from a
         phase onto the line's own return conductor at its far end, for the
         lines whose return conductor is connected at the source end only.
@@ -1231,7 +1205,7 @@ class PandaPowerModel:
                 lines[ekey] = (node_a, node_b, bus, vn_kv)
 
         # Step 2: the corrections of the open-end places
-        places = self.return_path.open_end_corrections(node_vn_kv, {ekey: (a, b) for ekey, (a, b, _bus, _vn)
+        places = return_path.open_end_corrections(node_vn_kv, {ekey: (a, b) for ekey, (a, b, _bus, _vn)
                                                                      in lines.items()})
         results = dict()
         for ekey, (node_a, _node_b, bus, vn_kv) in lines.items():
