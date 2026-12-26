@@ -1530,11 +1530,23 @@ class Network:
             progress: see generate_model_fast()
             Returns: array (len(y), len(x))
         """
+        XX, YY = np.meshgrid(x, y)
+        return self.surface_potential_points(XX.ravel(), YY.ravel(), progress).reshape(XX.shape)
+
+    def surface_potential_points(self, px, py, progress=None):
+        """ Potential of the ground surface at single points, V, as
+            surface_potential_map() but at any points
+
+            px, py: arrays of the x and y coordinates of the points
+            progress: see generate_model_fast()
+            Returns: array of the shape of px
+        """
         if self.X is None:
             raise Exception('Model not solved')
-        XX, YY = np.meshgrid(x, y)
+        px, py = np.asarray(px, dtype=float), np.asarray(py, dtype=float)
+        shape = px.shape
+        px, py = px.ravel(), py.ravel()
         LOC, _normal, _radius = self._element_arrays()
-        px, py = XX.ravel(), YY.ravel()
         # Elements to take as lines
         length = np.array([0.0 if element.span is None else norm(element.span)
                            for element in self.discrete_elements])
@@ -1558,7 +1570,7 @@ class Network:
                 V[part] += _line_coefficients(points, line_loc, span, line_radius, self.rho) @ self.I[near]
             if progress is not None:
                 progress(min(1.0, (start + block)/len(px)))
-        return V.reshape(XX.shape)
+        return V.reshape(shape)
 
     def touch_voltage_map(self, x, y, subnet=0, potential=None):
         """ Voltage between metal connected to a subnet and the ground

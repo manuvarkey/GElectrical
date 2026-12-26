@@ -1,9 +1,10 @@
 # Earthing design module
 
-Status: **current** (2026-12-25, backlog E08), except [section 8](#8-open). Decisions:
+Status: **current** (2026-12-26, backlog E08), except [section 8](#8-open). Decisions:
 [ADR 0080](../decisions/0080-earthing-design-module.md) (module),
 [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (soil coupling),
-[ADR 0082](../decisions/0082-touch-voltage-basis-of-rule-e-14.md) (rule E-14, *proposed*). Navigation:
+[ADR 0082](../decisions/0082-touch-voltage-basis-of-rule-e-14.md) (rule E-14, *proposed*),
+[ADR 0089](../decisions/0089-earthing-design-display.md) (display of outlines, maps and results). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -103,10 +104,10 @@ to it while it is shown.
 
 | Area | Content |
 | --- | --- |
-| Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary and maps; 3D view, contour lines, grid |
+| Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary, maps, current density and voltages along a line; 3D view, plain outlines, contour lines, grid |
 | Left panel | *Elements*: earth networks of the layout (the active one takes new electrodes), electrodes, outlines. *Layouts*: add, copy, rename, delete |
-| Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue`); results panel (`DesignResults.vue`): voltage shown, fault, highest value and limit, colours, steps, table of the earth networks, current density, warnings. It can be moved by its header |
-| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents. *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
+| Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue` on `EuiSpaceView`); results panel (`DesignResults.vue`, sections in `results/`): warnings; table of the earth networks; voltage shown with its currents, verdict, colours and steps; colours and steps of the current density (3D); *Checks* (touch voltage of the outlines, current density). Verdicts are `EuiVerdict` lines. The panels can be moved by their header. Voltages along a line in a dialog (`ProfileDialog.vue`, chart data in `profile.ts`) |
+| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents as fields (read-only for a fault). *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
 
 **Plan.** World unit 1 mm, y upwards. The grid is 0.1 m when zoomed in and
 steps through 0.5, 1, 5, 10, 50 and 100 m when lines would be closer than 6 px.
@@ -115,12 +116,33 @@ fixed ratio of 1.2, not the fixed 20 % of the schematic, because a site plan nee
 much wider range. Distances are along the upper and the left edge. A fence is an open
 line; a click on its first point closes it, and its last point is then the first one again.
 
-**Text on the drawing** is in badges (`badges.ts`, `ViewBadges.vue`) in the drawing font: symbol of
-each outline, name of each earth network once, typed names, highest value, and values of the
-contour lines where there is room.
+**Outlines** (ADR 0089) are thin lines with a faint filling and hatching, in the colour of the earth
+network the metal is connected to, else neutral; areas to check are dashed in their own colour. A
+fence is a line with marks of its posts every 2.5 m when zoomed in. *Plain outlines* draws thin neutral
+lines only; it has one setting for the plan alone (off) and one for colours of a result over it (on).
 
-**3D view.** Electrodes below the ground, outlines on it, the elements coloured by
-current density, and a map as a surface above it. Items can be selected, with their
+**Text on the drawing** is in badges (`badges.ts`, `ViewBadges.vue`) in the drawing font: the symbol
+of the kind of each building, equipment and area in muted colour with its typed name, typed names of
+fences and electrodes, highest value, and values of the contour lines where there is room. The earth
+networks are not named: their colours say it, and an electrode has its network in its tooltip.
+
+**Voltages along a line.** *Along a line* draws a line A–B on the plan; `ProfileDialog.vue` shows the
+surface potential, touch and step voltage along it with the limits as reference lines, the places of
+the electrodes and outlines (`geometry.crossings`), and *Export PDF* (`earthing_design.profile`,
+`voltagemaps.profile`): points about 0.1 m apart on the line, step voltage to points 1 m away in 16
+directions, touch voltage of the network with the highest voltage. A line can be kept in the layout
+(`lines`, ADR 0089 D13); the left panel lists the kept lines, the plan draws them, and the report
+prints a chart for each. The chart names the electrodes and fences along the top of their lines and
+draws dashed ends of the shaded spans; the report charts show the same places and the limits (D15).
+The dialog is modeless: the plan stays usable, and a new line drawn while it is open replaces the
+one shown.
+
+**3D view.** `EuiSpaceView` (EngineeringUI) draws the ground with its grid (step following the zoom)
+and axes (ticks on the ground, numbers upright, names past the last number) and moves the camera;
+`spaceDrawing.ts` gives it the layers of the layout and `space.ts` finds what is under the pointer.
+Electrodes below the ground, outlines on it with the symbols of their kinds lying flat on the ground, the elements coloured by current density (*Current density* in the *Results* group,
+which opens the 3D view from the plan; the lines of the electrodes and the filling of the ground are
+left out then), and a map as a surface above it. Items can be selected, with their
 properties in the inspector, and the pointer reads the voltage of the surface and the
 current of an electrode or element (`earthing_design.mesh`). The elements are drawn as
 the pieces of the electrodes they stand for (`results.elements`): rectangles of strips and plates, round
@@ -135,7 +157,9 @@ risk.
 **Maps** come from Python as Base64 `float32` values for the pointer and the 3D surface,
 with colour bands and contour lines as SVG paths. The path of a band covers everything from
 its lower edge upwards; the higher bands are drawn over it, so there are no gaps. The screen
-and the report draw the same shapes. *Voltage steps* and *Area around the layout* are design data
+and the report draw the same shapes, in the same colours: 12 % to 65 % of the map colour below the
+limit and 30 % to 70 % of the danger colour above it (`BAND_SHARES`), so that electrodes, contour
+lines and text stay readable. Over a map the electrodes have an edge of the background colour. *Voltage steps* and *Area around the layout* are design data
 of the layout; neither changes the resistances.
 
 ## 6. Touch and step voltage
@@ -148,6 +172,10 @@ of the layout; neither changes the resistances.
 - Isolated metal (`isolated`, the default of a fence and equipment without a
   network) is checked too, at the average surface potential along the outline
   (ADR 0080 D6). It does not change the resistances.
+- The highest touch voltage of each outline is |U metal − U surface| at the points of the map within
+  reach of it. The job `earthing_design.outlines` works it out without the map, from the surface
+  potential at those points only, so it has the values of the map (ADR 0089 D5). The workbench runs
+  it after each change; the inspector and the summary show it.
 - Current density of each electrode (average over its surface) against IS 3043 clause 15.3 or ENA
   EREC S34 (`results.densities`, ADR 0080 D7).
 - Limits: IS 3043 / IEC 61936-1, IEEE 80 (50 and 70 kg, with surface layer),
@@ -159,6 +187,11 @@ of the layout; neither changes the resistances.
   highest voltages against the limits, voltages along a line through the place of
   the highest touch voltage, and maps (optional). A project without layouts has
   no such section. Out-of-date results are left out with a notice.
+- The plan of the report has the look of the screen (ADR 0089): muted outlines with symbols and typed
+  names, a fence with its posts, a legend with the symbols, the fence and the colours of the earth
+  networks; over a map thin lines without symbols or names.
+- After the automatic line through the highest touch voltage, a chart for each line kept in the layout,
+  with its limits and the places of the electrodes and outlines along it.
 - MCP tools `get_earthing_design`, `edit_earthing_design` (also in `batch`)
   and `run_earthing_design`; skill `earthing-design`.
 

@@ -21,6 +21,12 @@ export interface DesignRibbonState {
   space: boolean;
   grid: boolean;
   lines: boolean;
+  /** The current density of the elements is shown in the 3D view. */
+  density: boolean;
+  /** Outlines are drawn as thin lines only. */
+  plain: boolean;
+  /** The voltages along a line are shown, or its line is being drawn. */
+  profile: boolean;
 }
 
 const MAPS: Record<MapKind, { icon: EuiIconName; tooltip: string }> = {
@@ -181,6 +187,24 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             disabled: !layout,
             tooltip: MAPS[item.kind].tooltip,
           })),
+          {
+            id: "design-density",
+            label: "Current density",
+            icon: "current-density",
+            keepLabel: true,
+            pressed: state.density,
+            disabled: !layout,
+            tooltip: "Current into the soil for each square metre of each piece of the electrodes, in the 3D view",
+          },
+          {
+            id: "design-profile",
+            label: "Along a line",
+            icon: "voltage-profile",
+            keepLabel: true,
+            pressed: state.profile,
+            disabled: !layout,
+            tooltip: "Surface potential, touch and step voltage along a line that you draw on the plan",
+          },
         ],
       },
       {
@@ -194,6 +218,15 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             pressed: state.space,
             disabled: !layout,
             tooltip: "Show the electrodes below the ground and the voltage above it, in place of the plan",
+          },
+          {
+            id: "design-plain",
+            label: "Plain outlines",
+            icon: "outline",
+            small: true,
+            pressed: state.plain,
+            tooltip:
+              "Buildings, equipment, fences and areas as thin lines only, without names.\nOn by itself while a result is shown in colour.",
           },
           {
             id: "design-lines",

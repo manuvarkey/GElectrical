@@ -1,66 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Camera of the 3D view: a parallel projection of plan coordinates in metres
-// (x to the right, y upwards on the plan, z upwards) onto the screen.
-import type { EuiPoint } from "@kavilgroup/engineering-ui/drawing";
+// Earthing parts of the 3D view: the voltage surface over the plan, the
+// elements of the calculation, and what lies under the pointer. The camera
+// and its projection are EngineeringUI's (EuiSpaceView, plan metres as world
+// units: x to the right, y upwards on the plan, z upwards).
+import { projectPoint, type EuiCamera, type EuiPoint, type EuiPoint3 } from "@kavilgroup/engineering-ui/drawing";
 import type { ElementMesh, LayoutDetail, PlanPoint, VoltageMap } from "./types";
 
-export interface Camera {
-  /** Turn about the vertical axis (radians). */
-  yaw: number;
-  /** Angle of the view above the ground (radians): pi/2 looks straight down, -pi/2 straight up from below. */
-  pitch: number;
-  /** Pixels for one metre. */
-  scale: number;
-  tx: number;
-  ty: number;
-}
-
-export type Point3 = [x: number, y: number, z: number];
-
-export const PITCH_MIN = -Math.PI / 2;
-export const PITCH_MAX = Math.PI / 2;
-
-export function project(camera: Camera, [x, y, z]: Point3): EuiPoint {
-  const cos = Math.cos(camera.yaw);
-  const sin = Math.sin(camera.yaw);
-  const away = x * sin + y * cos;
-  return {
-    x: camera.tx + camera.scale * (x * cos - y * sin),
-    y: camera.ty - camera.scale * (away * Math.sin(camera.pitch) + z * Math.cos(camera.pitch)),
-  };
-}
-
-export function turn(camera: Camera, yaw: number, pitch: number): Camera {
-  return {
-    ...camera,
-    yaw: camera.yaw + yaw,
-    pitch: Math.min(PITCH_MAX, Math.max(PITCH_MIN, camera.pitch + pitch)),
-  };
-}
-
-/** The camera moved and scaled so that all points are inside the screen. */
-export function fitPoints(camera: Camera, points: readonly Point3[], width: number, height: number): Camera {
-  const flat = points.map((point) => project({ ...camera, scale: 1, tx: 0, ty: 0 }, point));
-  const xs = flat.map((p) => p.x);
-  const ys = flat.map((p) => p.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const margin = 40;
-  const scale = Math.min((width - 2 * margin) / Math.max(x1 - x0, 1), (height - 2 * margin) / Math.max(y1 - y0, 1));
-  return {
-    ...camera,
-    scale: Math.max(scale, 0.1),
-    tx: width / 2 - (scale * (x0 + x1)) / 2,
-    ty: height / 2 - (scale * (y0 + y1)) / 2,
-  };
-}
-
-/** The eye is below the ground: what is above it is then behind it. */
-export function fromBelow(camera: Camera): boolean {
-  return camera.pitch < 0;
-}
-
 export interface SurfacePiece {
-  corners: Point3[];
+  corners: EuiPoint3[];
   /** Voltage at the corners (V). */
   values: number[];
   /** Voltage in the middle (V). */
@@ -75,11 +22,11 @@ const SURFACE_PIECES = 90;
  * value. The pieces come from the back to the front of the view, so that
  * later ones cover earlier ones.
  */
-export function surface(map: VoltageMap, values: Float32Array, height: number, camera: Camera): SurfacePiece[] {
+export function surface(map: VoltageMap, values: Float32Array, height: number, camera: EuiCamera): SurfacePiece[] {
   if (!map.max) return [];
   const step = Math.max(1, Math.ceil(Math.max(map.nx, map.ny) / SURFACE_PIECES));
   const at = (i: number, j: number) => values[j * map.nx + i]!;
-  const point = (i: number, j: number): Point3 => [
+  const point = (i: number, j: number): EuiPoint3 => [
     map.x0 + i * map.spacing,
     map.y0 + j * map.spacing,
     (at(i, j) / map.max!) * height,
@@ -106,7 +53,7 @@ export function surface(map: VoltageMap, values: Float32Array, height: number, c
   return pieces;
 }
 
-type Corner = { point: Point3; value: number };
+type Corner = { point: EuiPoint3; value: number };
 
 /** The part of a polygon on one side of a level: `sign` 1 keeps the values above it, -1 those below. */
 function cut(polygon: Corner[], level: number, sign: 1 | -1): Corner[] {
@@ -117,7 +64,7 @@ function cut(polygon: Corner[], level: number, sign: 1 | -1): Corner[] {
     const inB = sign * (b.value - level) >= 0;
     if (inA !== inB) {
       const t = (level - a.value) / (b.value - a.value);
-      const point = a.point.map((c, axis) => c + t * (b.point[axis]! - c)) as Point3;
+      const point = a.point.map((c, axis) => c + t * (b.point[axis]! - c)) as EuiPoint3;
       result.push({ point, value: level });
     }
     if (inB) result.push(b);
@@ -126,11 +73,11 @@ function cut(polygon: Corner[], level: number, sign: 1 | -1): Corner[] {
 }
 
 export interface SurfaceSlice {
-  points: Point3[];
+  points: EuiPoint3[];
   /** Index of the colour band. */
   band: number;
   /** Edge on the contour line at the lower end of the band. */
-  line: [Point3, Point3] | null;
+  line: [EuiPoint3, EuiPoint3] | null;
 }
 
 /** A piece of the surface divided at the edges of the colour bands, so that these are sharp. */
@@ -168,7 +115,7 @@ function segmentDistance(p: EuiPoint, a: EuiPoint, b: EuiPoint): number {
 }
 
 /** Shares of the corners of a triangle at `p`; null outside of it. */
-function shares(p: EuiPoint, a: EuiPoint, b: EuiPoint, c: EuiPoint): Point3 | null {
+function shares(p: EuiPoint, a: EuiPoint, b: EuiPoint, c: EuiPoint): EuiPoint3 | null {
   const area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
   if (Math.abs(area) < 1e-9) return null;
   const v = ((p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)) / area;
@@ -177,22 +124,12 @@ function shares(p: EuiPoint, a: EuiPoint, b: EuiPoint, c: EuiPoint): Point3 | nu
   return Math.min(u, v, w) < -1e-9 ? null : [u, v, w];
 }
 
-/** Place on the plan of the point `at` of the screen, if it is on the ground; null for a view along the ground. */
-export function groundAt(camera: Camera, at: EuiPoint): PlanPoint | null {
-  if (Math.abs(Math.sin(camera.pitch)) < 0.03) return null;
-  const across = (at.x - camera.tx) / camera.scale;
-  const away = (camera.ty - at.y) / camera.scale / Math.sin(camera.pitch);
-  const cos = Math.cos(camera.yaw);
-  const sin = Math.sin(camera.yaw);
-  return [across * cos + away * sin, away * cos - across * sin];
-}
-
 /** Place on the plan of the front surface piece at a point of the screen; null beside the surface. */
-export function surfaceAt(pieces: readonly SurfacePiece[], camera: Camera, at: EuiPoint): PlanPoint | null {
+export function surfaceAt(pieces: readonly SurfacePiece[], camera: EuiCamera, at: EuiPoint): PlanPoint | null {
   // The last piece is the front one
   for (let k = pieces.length - 1; k >= 0; k--) {
     const corners = pieces[k]!.corners;
-    const flat = corners.map((corner) => project(camera, corner));
+    const flat = corners.map((corner) => projectPoint(camera, corner));
     for (const [a, b, c] of [
       [0, 1, 2],
       [0, 2, 3],
@@ -214,13 +151,13 @@ const CONDUCTOR_WIDTH = 4;
 const ROUND_CORNERS = 16;
 
 /** Edge of an element on the screen, as the piece of the electrode that it stands for. */
-export function elementShape(mesh: ElementMesh, index: number, camera: Camera): EuiPoint[] {
+export function elementShape(mesh: ElementMesh, index: number, camera: EuiCamera): EuiPoint[] {
   const middle = mesh.loc[index]!;
   const along = mesh.along[index]!;
   const across = mesh.across[index]!;
   const kind = mesh.kind[index]!;
   const point = (a: number, b: number) =>
-    project(camera, middle.map((value, axis) => value + a * along[axis]! + b * across[axis]!) as Point3);
+    projectPoint(camera, middle.map((value, axis) => value + a * along[axis]! + b * across[axis]!) as EuiPoint3);
   if (kind !== "round") {
     // A strip is drawn wider where it would be too thin; the pieces of a plate lie side by side
     const b = kind === "plate" ? 0.5 : Math.max(0.5, CONDUCTOR_WIDTH / 2 / (Math.hypot(...across) * camera.scale));
@@ -255,12 +192,12 @@ function elementDistance(points: EuiPoint[], at: EuiPoint): number {
 }
 
 /** Index of the element at a point of the screen, of several the one with the closest middle; null if none is close. */
-export function elementAt(mesh: ElementMesh, camera: Camera, at: EuiPoint): number | null {
+export function elementAt(mesh: ElementMesh, camera: EuiCamera, at: EuiPoint): number | null {
   let best: number | null = null;
   let nearest = PICK_DISTANCE;
   let middle = Infinity;
   mesh.loc.forEach((place, index) => {
-    const centre = project(camera, place);
+    const centre = projectPoint(camera, place);
     const away = Math.hypot(centre.x - at.x, centre.y - at.y);
     // Too far to be reached: the shape does not have to be worked out
     const size = mesh.radius[index]! + (Math.hypot(...mesh.along[index]!) + Math.hypot(...mesh.across[index]!)) / 2;
@@ -273,11 +210,11 @@ export function elementAt(mesh: ElementMesh, camera: Camera, at: EuiPoint): numb
 }
 
 /** Uid of the electrode or outline at a point of the screen; of two at the same place, the one drawn last. */
-export function itemAt(layout: LayoutDetail, camera: Camera, at: EuiPoint): string | null {
+export function itemAt(layout: LayoutDetail, camera: EuiCamera, at: EuiPoint): string | null {
   let best: string | null = null;
   let nearest = PICK_DISTANCE;
-  const check = (uid: string, points: Point3[], close: boolean) => {
-    const flat = points.map((point) => project(camera, point));
+  const check = (uid: string, points: EuiPoint3[], close: boolean) => {
+    const flat = points.map((point) => projectPoint(camera, point));
     flat.forEach((point, index) => {
       if (!index && !close) return;
       const distance = segmentDistance(at, flat[(index || flat.length) - 1]!, point);
@@ -288,7 +225,7 @@ export function itemAt(layout: LayoutDetail, camera: Camera, at: EuiPoint): stri
   for (const item of layout.outlines)
     check(
       item.uid,
-      item.points.map(([x, y]): Point3 => [x, y, 0]),
+      item.points.map(([x, y]): EuiPoint3 => [x, y, 0]),
       item.kind !== "fence",
     );
   for (const item of layout.electrodes) {

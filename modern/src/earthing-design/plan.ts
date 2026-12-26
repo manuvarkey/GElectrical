@@ -14,8 +14,8 @@ export type PlanTool =
   | { mode: "select" }
   /** An electrode that follows the pointer until a click places it. */
   | { mode: "place"; type: string; values: FieldValues }
-  /** A strip or an outline, drawn point by point. */
-  | { mode: "draw"; what: "strip" | "outline"; kind: string; points: PlanPoint[]; values: FieldValues }
+  /** A strip or an outline, drawn point by point; or the two points of the line of a profile of the voltages. */
+  | { mode: "draw"; what: "strip" | "outline" | "profile"; kind: string; points: PlanPoint[]; values: FieldValues }
   /** Picked up items: a click puts them down (`copy`: a copy of them). */
   | { mode: "move"; uids: string[]; start: PlanPoint; copy: boolean };
 
@@ -149,28 +149,47 @@ export function outlineColor(kind: string): string {
   return kind === "area" ? "var(--eui-chart-10)" : "var(--eui-chart-9)";
 }
 
-/** Crosses along a fence, about `gap` apart, as pairs of points. Any unit of length. */
-export function fenceCrosses(points: readonly EuiPoint[], gap: number, size: number): [EuiPoint, EuiPoint][] {
-  const crosses: [EuiPoint, EuiPoint][] = [];
+/**
+ * Colour of the line of an outline on the drawing. Metal connected to an earth network has the colour of that
+ * network, so the plan shows what it is bonded to; other metal is neutral. `plain`: the muted line of the plain
+ * display, and over a map, whose colours the colours of the networks would mix with.
+ */
+export function outlineLineColor(
+  layout: LayoutDetail,
+  item: { kind: string; network: string | null },
+  plain: boolean,
+): string {
+  if (plain) return "var(--eui-schematic-normal)";
+  if (item.kind === "area" || !item.network) return outlineColor(item.kind);
+  return networkColor(layout, item.network);
+}
+
+/**
+ * Short marks across a fence for its posts, about `gap` apart, as pairs of points; `size` is half their length.
+ * Any unit of length.
+ */
+export function fenceTicks(points: readonly EuiPoint[], gap: number, size: number): [EuiPoint, EuiPoint][] {
+  const ticks: [EuiPoint, EuiPoint][] = [];
   for (let k = 1; k < points.length; k++) {
     const a = points[k - 1]!;
     const b = points[k]!;
-    const count = Math.min(500, Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / gap)));
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (!length) continue;
+    // At right angles to the segment
+    const nx = (-(b.y - a.y) / length) * size;
+    const ny = ((b.x - a.x) / length) * size;
+    const count = Math.min(500, Math.max(1, Math.round(length / gap)));
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5) / count;
       const x = a.x + t * (b.x - a.x);
       const y = a.y + t * (b.y - a.y);
-      crosses.push([
-        { x: x - size, y: y - size },
-        { x: x + size, y: y + size },
-      ]);
-      crosses.push([
-        { x: x - size, y: y + size },
-        { x: x + size, y: y - size },
+      ticks.push([
+        { x: x - nx, y: y - ny },
+        { x: x + nx, y: y + ny },
       ]);
     }
   }
-  return crosses;
+  return ticks;
 }
 
 // -- Distance scales ---------------------------------------------------------------
@@ -229,19 +248,21 @@ export function rounded(value: number): string {
 
 export type Rgb = [number, number, number];
 
-/** Colours of the bands: light to dark in one hue, and light to dark in the danger colour above the limit. */
+/**
+ * Share of the colour (against the background) of the bands, from the lowest to the highest one, below and above
+ * the limit; and of a single band. The highest share stays well below the full colour, so that electrodes, contour
+ * lines and text stay readable on every band. The report uses the same values.
+ */
+export const BAND_SHARES = { normal: [0.12, 0.65, 0.35], over: [0.3, 0.7, 0.7] } as const;
+
+/** Colours of the bands: light to darker in one hue, and light to darker in the danger colour above the limit. */
 export function bandColors(bands: readonly Pick<MapBand, "over">[], hue: Rgb, danger: Rgb, background: Rgb): Rgb[] {
   const count = { normal: bands.filter((band) => !band.over).length, over: bands.filter((band) => band.over).length };
-  let normal = 0;
-  let over = 0;
+  const index = { normal: 0, over: 0 };
   return bands.map((band) => {
-    const share = band.over
-      ? count.over === 1
-        ? 1
-        : 0.45 + (0.55 * over++) / (count.over - 1)
-      : count.normal === 1
-        ? 0.4
-        : 0.14 + (0.76 * normal++) / (count.normal - 1);
+    const kind = band.over ? "over" : "normal";
+    const [first, last, single] = BAND_SHARES[kind];
+    const share = count[kind] === 1 ? single : first + ((last - first) * index[kind]++) / (count[kind] - 1);
     return (band.over ? danger : hue).map((c, i) => Math.round(c * share + background[i]! * (1 - share))) as Rgb;
   });
 }

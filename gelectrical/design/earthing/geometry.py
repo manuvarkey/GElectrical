@@ -141,3 +141,62 @@ def extent(layout):
         xs += [x for x, _y in outline['points']]
         ys += [y for _x, y in outline['points']]
     return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+# Places along a line of the voltages along it ------------------------------
+
+# An electrode that is seen from above as a point (a rod) is on the line if it
+# is at most this far from it (m)
+ROD_REACH = 0.25
+
+
+def crossings(layout, start, end):
+    """Where the plan line from ``start`` to ``end`` ([x, y], m) meets the
+    electrodes and outlines, as distances from ``start`` (m):
+    ``{'electrodes': [{'uid', 'at'}], 'outlines': [{'uid', 'from', 'to'}]}``.
+
+    An electrode is marked where its conductor or plate crosses the line, a
+    rod where it is within :data:`ROD_REACH` of it. A building, equipment or
+    area gives the stretches of the line inside it, a fence the points where
+    the line crosses it (``from`` equal to ``to``)."""
+    import shapely
+    line = shapely.LineString([start, end])
+
+    def along(geometry):
+        """Distances along the line of the points of ``geometry``"""
+        points = shapely.get_coordinates(geometry)
+        return sorted({round(line.project(shapely.Point(p)), 3) for p in points})
+
+    # Step 1: electrodes, one mark for each place where they meet the line
+    electrodes = []
+    for electrode in layout['electrodes']:
+        places = set()
+        for part in parts(electrode):
+            if isinstance(part, Plate):
+                shape = shapely.Polygon([c[:2] for c in part.corners()]).buffer(0)
+                shape = shape if not shape.is_empty else shapely.LineString([c[:2] for c in part.corners()[:2]])
+            elif part.start[:2] == part.end[:2]:
+                shape = shapely.Point(part.start[:2]).buffer(ROD_REACH)
+            else:
+                shape = shapely.LineString([part.start[:2], part.end[:2]])
+            met = line.intersection(shape)
+            if met.is_empty:
+                continue
+            # A crossing is one point; a rod or plate on the line is marked at its middle
+            places.add(round(line.project(met.centroid), 3) if met.geom_type != 'Point' else along(met)[0])
+        electrodes += [{'uid': electrode['uid'], 'at': at} for at in sorted(places)]
+
+    # Step 2: outlines: stretches inside closed ones, crossings of fences
+    outlines = []
+    for outline in layout['outlines']:
+        if outline['kind'] == 'fence':
+            for at in along(line.intersection(shapely.LineString(outline['points']))):
+                outlines.append({'uid': outline['uid'], 'from': at, 'to': at})
+            continue
+        inside = line.intersection(shapely.Polygon(outline['points']).buffer(0))
+        for piece in getattr(inside, 'geoms', [inside]):
+            if piece.is_empty or piece.geom_type != 'LineString':
+                continue
+            a, b = along(piece)[0], along(piece)[-1]
+            outlines.append({'uid': outline['uid'], 'from': a, 'to': b})
+    return {'electrodes': electrodes, 'outlines': sorted(outlines, key=lambda item: item['from'])}

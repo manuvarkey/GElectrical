@@ -21,7 +21,7 @@ defineProps<{ bands: readonly ColoredBand[]; unit: string; label: string }>();
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--eui-space-2);
-  margin: var(--eui-space-2) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }

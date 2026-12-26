@@ -22,7 +22,9 @@ import type {
   LayoutList,
   MapKind,
   PlanPoint,
+  OutlineTouch,
   VoltageMap,
+  VoltageProfile,
 } from "./types";
 
 /** View state of one project. */
@@ -64,19 +66,32 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   const mapKind = ref<MapKind | null>(null);
   const map = shallowRef<VoltageMap | null>(null);
   const mapError = ref("");
+  /** Line drawn on the plan for the voltages along it, the line of the layout it is (if kept), and those voltages. */
+  const profileLine = shallowRef<[PlanPoint, PlanPoint] | null>(null);
+  const profileUid = ref<string | null>(null);
+  const profile = shallowRef<VoltageProfile | null>(null);
   /** The results panel over the drawing is open (a voltage opens it too). */
   const summary = ref(false);
   const grid = ref(viewSize("design_grid", 1) === 1);
   const lines = ref(viewSize("design_lines", 1) === 1);
   watch(grid, (value) => setView("design_grid", value ? 1 : 0));
   watch(lines, (value) => setView("design_lines", value ? 1 : 0));
+  // Plain outlines (thin lines only) are a setting of their own for the plan alone and for the plan with colours of
+  // a result over it, where they are on unless turned off: fillings and names would hide the colours
+  const plainAlone = ref(viewSize("design_plain", 0) === 1);
+  const plainOverResults = ref(viewSize("design_plain_results", 1) === 1);
+  watch(plainAlone, (value) => setView("design_plain", value ? 1 : 0));
+  watch(plainOverResults, (value) => setView("design_plain_results", value ? 1 : 0));
   /** Asks whether the network analysis, which used the old earth resistances, is to run again. */
   const askAnalysis = ref(false);
   /** The 3D view is shown in place of the plan. */
   const space = ref(false);
-  /** Elements of the calculation in the 3D view. */
-  const showElements = ref(false);
+  /** Current density of the elements of the calculation, in the 3D view. */
+  const showDensity = ref(false);
   const mesh = shallowRef<ElementMesh | null>(null);
+  /** Colours of a result are drawn: a voltage, or the current density in the 3D view. */
+  const colored = computed(() => !!mapKind.value || (space.value && showDensity.value));
+  const plain = computed(() => (colored.value ? plainOverResults.value : plainAlone.value));
   const dataOpen = ref(false);
   const plan = shallowRef<PlanHandle | null>(null);
   const pointer = shallowRef<PlanPoint | null>(null);
@@ -133,6 +148,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     errors.value = {};
     map.value = null;
     mapError.value = "";
+    profileLine.value = null;
+    profileUid.value = null;
+    profile.value = null;
   }
   watch(
     // New analysis results come without a new revision
@@ -367,6 +385,14 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   async function finishDrawing(points: PlanPoint[]) {
     const current = tool.value;
     if (current.mode !== "draw") return;
+    if (current.what === "profile") {
+      if (points.length === 2) {
+        profileLine.value = [points[0]!, points[1]!];
+        profileUid.value = null;
+      }
+      cancel();
+      return;
+    }
     const least = current.what === "strip" || current.kind === "fence" ? 2 : 3;
     if (points.length < least) return;
     const { kind } = current;
@@ -508,6 +534,145 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     );
   }
 
+  // Highest touch voltage of each outline that is checked, worked out after each change without the map. The touch
+  // voltage map gives the same values, so they are taken from it while it is shown
+  const outlineTouch = shallowRef<OutlineTouch | null>(null);
+  const outlineError = ref("");
+  const outlineKey = computed(() => {
+    const item = layout.value;
+    if (!active.value || !item?.result?.current) return null;
+    if (!Object.values(item.currents).some((value) => value)) return null;
+    if (!item.outlines.some((o) => o.network || o.isolated)) return null;
+    return JSON.stringify([
+      item.uid,
+      item.result.hash,
+      item.currents,
+      item.outlines.map((o) => [o.kind, o.network, o.isolated, o.points]),
+      [item.limits, item.duration, item.values.map_margin, item.extent],
+    ]);
+  });
+  let outlineShown: string | null = null;
+  watch(
+    () => [outlineKey.value, !!doc.value?.job, mapKind.value === "touch"] as const,
+    ([key, busy, touchShown]) => {
+      if (key !== outlineShown) outlineTouch.value = null;
+      // The touch voltage map brings these results with it
+      if (!key || busy || key === outlineShown || touchShown) {
+        if (!key) outlineShown = null;
+        return;
+      }
+      outlineShown = key;
+      void loadOutlines(key);
+    },
+  );
+  async function loadOutlines(key: string) {
+    const id = session.value!;
+    const uid = layout.value!.uid;
+    outlineError.value = "";
+    await workspace.runJob("Touch voltage of the outlines", () => api.outlines(id, uid), {
+      finished: async (job) => {
+        const result = await api.jobResult<OutlineTouch>(id, job);
+        if (outlineKey.value === key) outlineTouch.value = result;
+      },
+      stopped: (message) => {
+        // Tried again after the next change
+        outlineShown = null;
+        outlineError.value = message ?? "The calculation was cancelled.";
+      },
+    });
+  }
+  /** Touch voltage results of the outlines, from the touch voltage map while it is shown. */
+  const outlineResults = computed((): OutlineTouch | null => {
+    if (mapKind.value === "touch") return map.value && { outlines: map.value.outlines, limit: map.value.limit };
+    return outlineTouch.value;
+  });
+
+  // Voltages along a line drawn on the plan (profileLine, profile). They are worked out again when the layout or its
+  // currents change
+  const profileError = ref("");
+  function startProfile() {
+    space.value = false; // the line is drawn on the plan
+    const current = tool.value;
+    if (current.mode === "draw" && current.what === "profile") return cancel();
+    if (!layout.value) return;
+    errors.value = {};
+    tool.value = { mode: "draw", what: "profile", kind: "profile", points: [], values: {} };
+    plan.value?.focus();
+  }
+  function closeProfile() {
+    profileLine.value = null;
+    profileUid.value = null;
+    profile.value = null;
+  }
+  /** Shows the voltages along a line kept in the layout. */
+  function showLine(uid: string) {
+    const found = layout.value?.lines.find((item) => item.uid === uid);
+    if (!found) return;
+    space.value = false;
+    profileLine.value = found.points;
+    profileUid.value = uid;
+  }
+  /** Keeps the line shown in the layout under `name`, so that the report prints it. */
+  async function saveProfile(name: string) {
+    const points = profileLine.value;
+    if (!points) return;
+    const result = await run<string[]>("add", { lines: [{ name, points }] }, "Could not keep the line");
+    if (result) profileUid.value = result.value[0] ?? null;
+  }
+  async function removeLine(uid: string) {
+    if (!(await run("delete", { uids: [uid] }, "Could not remove the line"))) return;
+    if (profileUid.value === uid) closeProfile();
+  }
+  async function renameLine(uid: string, name: string) {
+    await run("set", { uids: [uid], changes: { name } }, "Could not rename the line");
+  }
+  const profileKey = computed(() => {
+    const item = layout.value;
+    const points = profileLine.value;
+    if (!active.value || !points || !item?.result?.current) return null;
+    if (!Object.values(item.currents).some((value) => value)) return null;
+    return JSON.stringify([item.uid, item.result.hash, item.currents, points, item.limits]);
+  });
+  let profileShown: string | null = null;
+  watch(
+    () => [profileKey.value, !!doc.value?.job] as const,
+    ([key, busy]) => {
+      if (key !== profileShown) profile.value = null;
+      if (!key || busy || key === profileShown) {
+        if (!key) profileShown = null;
+        return;
+      }
+      profileShown = key;
+      void loadProfile(key);
+    },
+  );
+  async function loadProfile(key: string) {
+    const id = session.value!;
+    const uid = layout.value!.uid;
+    const [start, end] = profileLine.value!;
+    profileError.value = "";
+    await workspace.runJob("Voltages along the line", () => api.profile(id, uid, start, end), {
+      finished: async (job) => {
+        const result = await api.jobResult<VoltageProfile>(id, job);
+        if (profileKey.value === key) profile.value = result;
+      },
+      stopped: (message) => {
+        profileShown = null;
+        profileError.value = message ?? "The calculation was cancelled. Draw the line again to repeat it.";
+      },
+    });
+  }
+  /** Why no voltages along the line are shown. */
+  const profileNotice = computed(() => {
+    const item = layout.value;
+    if (!profileLine.value || !item) return "";
+    if (!item.result) return "Run the calculation to see the voltages.";
+    if (!item.result.current) return "The layout has changed. Run the calculation again.";
+    if (!Object.values(item.currents).some((value) => value))
+      return "Enter the earth current of at least one earth network.";
+    return profile.value ? "" : profileError.value || "Calculating…";
+  });
+
   /** Why no voltage is shown, for the panel over the plan. */
   const mapNotice = computed(() => {
     const item = layout.value;
@@ -551,6 +716,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       space: space.value,
       grid: grid.value,
       lines: lines.value,
+      density: space.value && showDensity.value,
+      plain: plain.value,
+      profile: tool.value.mode === "draw" && tool.value.what === "profile",
     }),
   );
 
@@ -565,6 +733,23 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       switch (id) {
         case "design-3d":
           space.value = !space.value;
+          break;
+        case "design-density":
+          // A result of the 3D view: from the plan it opens the 3D view with it
+          if (space.value && showDensity.value) showDensity.value = false;
+          else {
+            showDensity.value = true;
+            space.value = true;
+            summary.value = true;
+          }
+          break;
+        case "design-profile":
+          // The dialog is modeless: a new line can be drawn while it shows the last one, and replaces it
+          startProfile();
+          break;
+        case "design-plain":
+          if (colored.value) plainOverResults.value = !plainOverResults.value;
+          else plainAlone.value = !plainAlone.value;
           break;
         case "design-data":
           dataOpen.value = true;
@@ -686,8 +871,20 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     runAnalysis,
     dataOpen,
     space,
-    showElements,
+    showDensity,
+    plain,
     mesh,
+    outlineResults,
+    outlineError,
+    profileLine,
+    profileUid,
+    profile,
+    showLine,
+    saveProfile,
+    removeLine,
+    renameLine,
+    profileNotice,
+    closeProfile,
     plan,
     pointer,
     pointerValue,

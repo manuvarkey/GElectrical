@@ -57,10 +57,14 @@
             </tr>
           </tbody>
         </table>
-        <p v-if="component.verdict" class="inspector__note inspector__verdict" :data-ok="component.verdict.ok">
-          <EuiIcon :name="component.verdict.ok ? 'success' : 'error'" :size="16" />
+        <EuiVerdict
+          v-if="component.verdict"
+          class="inspector__note"
+          :status="component.verdict.ok ? 'pass' : 'fail'"
+          data-testid="component-verdict"
+        >
           {{ component.verdict.text }}
-        </p>
+        </EuiVerdict>
         <QBtn
           v-if="component.showTouch"
           class="eui-compact inspector__button"
@@ -82,7 +86,7 @@
 import { computed, ref, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiFieldChange, EuiFieldSchema } from "@kavilgroup/engineering-ui";
-import { EuiIcon } from "@kavilgroup/engineering-ui/icons";
+import { EuiVerdict } from "@kavilgroup/engineering-ui/controls";
 import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import { EuiTabs } from "@kavilgroup/engineering-ui/navigation";
 import CurrentsTable from "./CurrentsTable.vue";
@@ -230,13 +234,13 @@ interface ComponentResults {
   note: string;
   rows: ResultRow[];
   verdict?: { ok: boolean; text: string };
-  /** Offer the touch voltage, which this result comes from. */
+  /** Offer the touch voltage map, to see where the value is. */
   showTouch?: boolean;
 }
 
 /** Results of the selected electrode or outline, or of the active earth network. */
 const component = computed((): ComponentResults => {
-  const { electrodes, outlines, network, map, mapKind } = props.design;
+  const { electrodes, outlines, network, outlineResults, outlineError, mapKind } = props.design;
   const item = layout.value!;
   const { result } = item;
   const state = !result
@@ -253,18 +257,26 @@ const component = computed((): ComponentResults => {
         rows: [],
         note: "Only for reference, so its touch voltage is not checked. To check it, choose what it is connected to on the Properties tab.",
       };
-    const found = mapKind === "touch" ? map?.outlines[outline.uid] : undefined;
-    if (state || !found)
+    // Worked out after each change, without the map
+    const found = outlineResults?.outlines[outline.uid];
+    if (state || !found) {
+      const currents = Object.values(item.currents).some((value) => value);
       return {
         title: heading,
         rows: [],
         note:
           state ||
-          (mapKind === "touch" ? props.design.mapNotice : "Highest touch voltage: show the touch voltage first."),
-        showTouch: !state && mapKind !== "touch",
+          (!currents
+            ? "Enter the earth currents of the layout, or choose a fault, to see its touch voltage."
+            : outlineResults
+              ? "No place within reach of it is inside the area of the calculation."
+              : mapKind === "touch"
+                ? props.design.mapNotice
+                : outlineError || "Calculating…"),
       };
+    }
     const place = `X ${found.at[0].toFixed(1)} m, Y ${found.at[1].toFixed(1)} m`;
-    const { limit } = map!;
+    const { limit } = outlineResults!;
     const { ok } = found;
     return {
       title: heading,
@@ -293,6 +305,7 @@ const component = computed((): ComponentResults => {
         },
       ],
       verdict: ok === null ? undefined : { ok, text: `${ok ? "Within" : "Above"} the limit of ${short(limit)} V` },
+      showTouch: mapKind !== "touch",
     };
   }
   const [electrode] = electrodes;
@@ -362,15 +375,6 @@ const component = computed((): ComponentResults => {
 .inspector__table th[scope="row"] {
   font-weight: 400;
   text-align: left;
-}
-.inspector__verdict {
-  display: flex;
-  align-items: center;
-  gap: var(--eui-space-1);
-  color: var(--eui-danger);
-}
-.inspector__verdict[data-ok="true"] {
-  color: var(--eui-success);
 }
 .inspector__button {
   margin: 0 var(--eui-space-3);

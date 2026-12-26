@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Centre of the earthing design workbench: the plan or the 3D view, and the
-     panels over it (results, elements in 3D, keys of the current tool). -->
+     panels over it (results with the colours shown, keys of the current tool). -->
 <template>
   <div ref="root" class="design">
     <View3D
@@ -12,8 +12,9 @@
       v-model:selection="design.selection"
       :mesh="design.mesh"
       :density-bands="densityBands"
-      :elements="design.showElements"
+      :elements="design.showDensity"
       :styles="styles"
+      :plain="design.plain"
       :lines="design.lines"
       :grid="design.grid"
       :inset="inset"
@@ -32,6 +33,8 @@
       :floating="design.floating"
       :picture="picture"
       :styles="styles"
+      :plain="design.plain"
+      :profile-line="design.profileLine"
       :lines="design.lines"
       :grid-shown="design.grid"
       :inset="inset"
@@ -65,26 +68,10 @@
         />
       </template>
     </div>
-    <div v-if="design.layout && (design.summary || design.space)" class="design__panels">
-      <DesignResults v-if="design.summary" :design="design" :layout="design.layout" :picture="picture" />
-      <DrawingPanel v-if="design.space" title="3D view" movable data-testid="space-panel">
-        <label
-          class="eui-check"
-          data-tooltip="The pieces that the electrodes are divided into for the calculation.\nThin strips and rods are drawn wider than they are, so that they can be seen."
-        >
-          <input v-model="design.showElements" type="checkbox" />
-          Elements of the calculation
-        </label>
-        <p v-if="design.showElements && !design.layout.result?.current">Run the calculation to see the elements.</p>
-        <p v-else-if="design.showElements && !design.mesh">
-          The elements are not in memory. Run the calculation again to see them.
-        </p>
-        <template v-else-if="design.showElements && densityBands">
-          <p :data-tooltip="DENSITY">Current density at the surface of each element</p>
-          <BandLegend :bands="densityBands" unit="A/m²" label="Colours of the current density" />
-        </template>
-      </DrawingPanel>
+    <div v-if="design.layout && design.summary" class="design__panels">
+      <DesignResults :design="design" :layout="design.layout" :picture="picture" :density-bands="densityBands" />
     </div>
+    <ProfileDialog v-if="design.layout" :design="design" />
     <ModePanel
       v-if="mode"
       class="design__mode"
@@ -123,13 +110,12 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { QBtn } from "quasar";
 import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
 import { EuiDialog } from "@kavilgroup/engineering-ui/dialogs";
-import DrawingPanel from "../components/DrawingPanel.vue";
 import ModePanel, { type InsertProperties } from "../components/ModePanel.vue";
-import BandLegend from "./BandLegend.vue";
 import DesignResults from "./DesignResults.vue";
 import { coloredBands, mapPicture, type ColoredBand, type MapPicture } from "./mapPicture";
 import { FULL_SCALE } from "./plan";
 import PlanView from "./PlanView.vue";
+import ProfileDialog from "./ProfileDialog.vue";
 import View3D from "./View3D.vue";
 import type { PlanPoint } from "./types";
 import type { EarthingDesign, PlanHandle } from "./useEarthingDesign";
@@ -158,12 +144,10 @@ watch(
   ([bands]) => (densityBands.value = bands && root.value ? coloredBands(bands, root.value) : null),
   { immediate: true, flush: "post" },
 );
-const DENSITY =
-  "Current into the soil divided by the surface of the element.\nRed: above the limit, which is for the average of an electrode. A few elements near its ends and edges may be above it.";
 
 const styles = computed(() => props.design.types?.outlines ?? []);
 /** Room at the right that the panels take, so that a fitted drawing is beside them (px). */
-const inset = computed(() => (props.design.summary || props.design.space ? 320 : 0));
+const inset = computed(() => (props.design.summary ? 320 : 0));
 
 // The design is reactive: assigning its fields is the way the workbench keeps the view state
 function onPointer(point: PlanPoint | null, value: number | null) {
@@ -203,6 +187,15 @@ const mode = computed((): { title: string; shortcuts: [string, string][] } | nul
       ],
     };
   }
+  if (t.mode === "draw" && t.what === "profile")
+    return {
+      title: "Line for the voltages along it",
+      shortcuts: [
+        ["Click", "Start A, then end B"],
+        ["Shift", "Straight along X or Y"],
+        ["Escape", "Cancel (also a right click)"],
+      ],
+    };
   if (t.mode === "draw") {
     const name =
       t.what === "strip"

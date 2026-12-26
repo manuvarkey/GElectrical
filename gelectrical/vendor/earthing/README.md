@@ -23,7 +23,7 @@ Existing functions keep their arguments and results, except where marked.
 | Matrix rows: potential at the row's element for the current of the column's element (they were swapped) | Step voltages of two validation grids change by 0.03 % or less |
 | Strips or rods of two subnets that touch raise `ElectrodesTouchError`; a solution that is not physical raises `ValueError` | An error in place of a wrong value |
 | Matplotlib is imported in the plotting functions only; `points_in_polygon` replaces its point test | None |
-| New: `resistance_matrix`, `set_currents`, `get_mesh`, `surface_potential_map`, `touch_voltage_map`, `step_voltage_map`, `size` and `id` of each electrode, `progress` of the calculations | None |
+| New: `resistance_matrix`, `set_currents`, `get_mesh`, `surface_potential_map`, `surface_potential_points`, `touch_voltage_map`, `step_voltage_map`, `size` and `id` of each electrode, `progress` of the calculations | None |
 | New option `generate_model_fast(lines=True)`: strips and rods as line sources (below) | None by default |
 | `generate_model_fast` and `solve_surface_potential_fast` work in blocks | None (faster, less memory) |
 

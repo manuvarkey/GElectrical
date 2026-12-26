@@ -283,6 +283,98 @@ def test_isolated_metal(runtime, site):
     assert bounds == pytest.approx((-2, -2, 12, 12), abs=.1)
 
 
+def _outlines(runtime, site):
+    state = _finished(runtime, 'earthing_design.outlines', layout=site['uid'])
+    assert state['status'] == 'finished', state
+    return state['result']
+
+
+def test_touch_voltage_of_outlines_without_the_map(runtime, site):
+    """The results of the outlines come without the map, with its values: earthed, isolated and transferred metal,
+    and currents with an angle"""
+    _solve(runtime, site)
+    fence = {'kind': 'fence', 'points': [[-1, -1], [11, -1], [11, 11], [-1, 11], [-1, -1]]}
+    box = {'kind': 'equipment', 'points': [[2, 2], [3, 2], [3, 3], [2, 3]]}
+    uids = _value(runtime, 'earthing_design.add', layout=site['uid'], outlines=[
+        fence, dict(box, network=site['a']), dict(box, network=site['b'], points=[[6, 6], [7, 6], [7, 7], [6, 7]]),
+        dict(box, kind='area', network=site['a'], points=[[12, 0], [18, 0], [18, 8], [12, 8]]),
+        dict(box, kind='building')])
+    with pytest.raises(ServiceError, match='Enter the earth current'):
+        runtime.call('earthing_design.outlines', {'layout': site['uid']})
+    for currents in ({site['a']: 400}, {site['a']: [300, -200], site['b']: [0, 40]}):
+        runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': currents})
+        found = _outlines(runtime, site)
+        touch = _map(runtime, site, 'touch')[0]
+        # The building is only for reference
+        assert set(found['outlines']) == set(touch['outlines']) == set(uids[:4])
+        assert found['limit'] == touch['limit']
+        for uid in uids[:4]:
+            mine, theirs = found['outlines'][uid], touch['outlines'][uid]
+            assert mine['at'] == theirs['at'] and mine['ok'] == theirs['ok']
+            assert mine['value'] == pytest.approx(theirs['value'], rel=1e-9)
+            assert mine['metal'] == pytest.approx(theirs['metal'], rel=1e-9)
+    # Out of date after a change of the electrodes
+    runtime.call('earthing_design.move', {'layout': site['uid'], 'uids': [site['rod']], 'dx': 1, 'dy': 0})
+    with pytest.raises(ServiceError, match='Run the earthing calculation first'):
+        runtime.call('earthing_design.outlines', {'layout': site['uid']})
+
+
+def test_voltages_along_a_line(runtime, site):
+    """The profile has the values of the maps at their points, and the step voltage nearly so"""
+    _solve(runtime, site)
+    with pytest.raises(ServiceError, match='Enter the earth current'):
+        runtime.call('earthing_design.profile', {'layout': site['uid'], 'start': [-2, 5], 'end': [12, 5]})
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 10}})
+    with pytest.raises(ServiceError, match='2 different points'):
+        runtime.call('earthing_design.profile', {'layout': site['uid'], 'start': [1, 1], 'end': [1, 1]})
+    state = _finished(runtime, 'earthing_design.profile', layout=site['uid'], start=[-2, 5], end=[12, 5])
+    assert state['status'] == 'finished', state
+    line = state['result']
+    distance = np.array(line['distance'])
+    assert distance[0] == 0 and distance[-1] == pytest.approx(14) and len(distance) == 141
+    # The touch voltage is that of the earth network with the highest voltage
+    voltages = _layout(runtime, site['uid'])['result']['voltages']
+    assert line['network'] == max(voltages, key=voltages.get) and line['limits']['touch'] is not None
+    potential, v = _map(runtime, site, 'potential')
+    step, s = _map(runtime, site, 'step')
+    row = round((5 - potential['y0'])/potential['spacing'])
+    for k in range(0, 141, 10):
+        column = round((-2 + distance[k] - potential['x0'])/potential['spacing'])
+        assert line['potential'][k] == pytest.approx(v[row, column], rel=1e-4)
+        # The map takes 16 directions on its grid, the line exact points one step away
+        assert line['step'][k] == pytest.approx(s[row, column], rel=.05, abs=.5)
+    # Without an angle between the currents the voltages add up as numbers
+    rise = voltages[line['network']]
+    assert np.allclose(line['touch'], np.abs(rise - np.array(line['potential'])), atol=.01)
+    # The places of the electrodes and outlines along the line: the edges of the mesh at 2 m and 12 m from A
+    marks = {item['at'] for item in line['crossings']['electrodes'] if item['uid'] == site['mesh']}
+    assert {2.0, 12.0} <= marks and not any(item['uid'] == site['rod'] for item in line['crossings']['electrodes'])
+
+
+def test_saved_lines(runtime, site, tmp_path):
+    """Lines of the voltages along them are items of the layout: added, changed, moved, deleted with undo, and
+    saved in the file"""
+    uid, = _value(runtime, 'earthing_design.add', layout=site['uid'],
+                  lines=[{'name': 'Across the gate', 'points': [[-2, 5], [12, 5]]}])
+    assert _layout(runtime, site['uid'])['lines'] == [{'uid': uid, 'name': 'Across the gate',
+                                                       'points': [[-2.0, 5.0], [12.0, 5.0]]}]
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [uid], 'changes': {'name': 'Gate'}})
+    runtime.call('earthing_design.move', {'layout': site['uid'], 'uids': [uid], 'dx': 1, 'dy': 0})
+    assert _layout(runtime, site['uid'])['lines'][0] == {'uid': uid, 'name': 'Gate', 'points': [[-1.0, 5.0], [13.0, 5.0]]}
+    with pytest.raises(ServiceError, match='Unknown change'):
+        runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [uid], 'changes': {'network': site['a']}})
+    with pytest.raises(ServiceError, match='two points'):
+        runtime.call('earthing_design.add', {'layout': site['uid'], 'lines': [{'points': [[0, 0], [1, 0], [2, 1]]}]})
+    path = str(tmp_path / 'lines.gepro')
+    runtime.call('project.save_as', {'path': path})
+    runtime.call('project.open', {'path': path})
+    assert _layout(runtime, site['uid'])['lines'][0]['name'] == 'Gate'
+    runtime.call('earthing_design.delete', {'layout': site['uid'], 'uids': [uid]})
+    assert _layout(runtime, site['uid'])['lines'] == []
+    runtime.call('history.undo')
+    assert len(_layout(runtime, site['uid'])['lines']) == 1
+
+
 def test_isolated_fence_against_its_posts(runtime, site):
     """The average along the fence, against a model with each post as an electrode without a current"""
     currents = {site['a']: 400}
@@ -737,6 +829,12 @@ def test_report_section(runtime, site):
     for kind in ('potential', 'touch', 'step'):
         result, _values = _map(runtime, site, kind)
         assert '>%.0f<' % result['max'] in html.replace(' ', '').replace('\n', ''), kind
+
+    # A line kept in the layout gets its own chart, with the places of the electrodes along it
+    runtime.call('earthing_design.add', {'layout': site['uid'], 'lines': [{'name': 'Gate', 'points': [[-2, 5], [12, 5]]}]})
+    html = _report(runtime)
+    assert 'Voltages along Gate' in html and 'From A (-2.0, 5.0) to B (12.0, 5.0), 14.0 m' in html
+    assert 'Along the line: Mesh at 2.0 m' in html
 
     # Results of an earlier state of the layout are not printed
     runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']], 'changes': {'values': {'length': 4}}})

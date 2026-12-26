@@ -31,6 +31,8 @@ it affect each other through the soil. A layout holds:
   equipment, fences, and areas to check. ``network`` is the earth network the
   metal is connected to. Without one (None), ``isolated`` tells whether it is
   metal without a connection to earth, which is checked too, or no metal.
+* ``lines``: ``{uid, name, points}``: lines of the voltages along them, from
+  the first point A to the second B (ADR 0089 D13), shown in the report too
 * ``currents``: ``{network uid: A}`` for touch and step: numbers typed by the
   user, or phasors ``[real, imaginary]`` taken from a fault of the analysis
 * ``fault``: the fault the currents are from (:func:`check_fault`), or None
@@ -63,6 +65,7 @@ SCHEMA = 1
 
 MAX_LAYOUTS = 100
 MAX_ITEMS = 5000        # electrodes and outlines of a layout
+MAX_LINES = 50          # lines of the voltages along them
 MAX_POINTS = 500        # of a strip or an outline
 MAX_COORDINATE = 1e5    # m
 MAX_NAME = 100
@@ -191,6 +194,8 @@ LAYOUT_FIELDS = (
           'around the electrodes and outlines.', 1.0, 200.0),
     Value('map_steps', 'int', 'Voltage steps', '', 8, 'Largest number of colours and contour lines of the voltages on '
           'the plan, in the 3D view and in the report. The limit is always one of the steps.', 2, 30),
+    Value('density_steps', 'int', 'Current density steps', '', 8, 'Largest number of colours of the current density of '
+          'the electrodes in the 3D view. The limit is always one of the steps.', 2, 30),
 )
 
 _NAME = Value('name', 'str', 'Name', '', '')
@@ -285,7 +290,7 @@ def check_points(points, least, path='points'):
 
 def new_layout(name):
     return {'uid': new_uid(), 'values': check_values(LAYOUT_FIELDS, {'name': name}), 'networks': [],
-            'electrodes': [], 'outlines': [], 'currents': {}, 'fault': None, 'solution': None}
+            'electrodes': [], 'outlines': [], 'lines': [], 'currents': {}, 'fault': None, 'solution': None}
 
 
 def make_electrode(layout, item, current=None, path='electrode'):
@@ -340,6 +345,38 @@ def make_outline(layout, item, current=None, path='outline'):
             raise LayoutError('At least 3 different points are needed', path + '.points')
     return {'uid': current['uid'] if current else item.get('uid') or new_uid(), 'kind': kind, 'name': name.strip(),
             'network': network, 'isolated': isolated and kind != 'area', 'points': points}
+
+
+def make_line(layout, item, current=None, path='line'):
+    """Checked line of the voltages along it, as :func:`make_electrode`: a
+    name and two different points, A and B"""
+    if not isinstance(item, dict):
+        raise LayoutError('Expected an object', path)
+    name = item.get('name', current['name'] if current else '')
+    if not isinstance(name, str) or len(name) > MAX_NAME:
+        raise LayoutError('Name: expected text of at most %d characters' % MAX_NAME, path + '.name')
+    points = check_points(item.get('points', current['points'] if current else None), 2, path + '.points')
+    if len(points) != 2:
+        raise LayoutError('A line has two points', path + '.points')
+    return {'uid': current['uid'] if current else item.get('uid') or new_uid(), 'name': name.strip(),
+            'points': points}
+
+
+# The kinds of item of a layout: the function that checks a record, and what
+# a change may set. Commands and the loader treat them all alike
+ITEMS = {
+    'electrodes': (make_electrode, {'values', 'network', 'points'}),
+    'outlines': (make_outline, {'kind', 'name', 'network', 'isolated', 'points'}),
+    'lines': (make_line, {'name', 'points'}),
+}
+
+
+def check_counts(layout):
+    """Raises LayoutError if a layout has too many items"""
+    if len(layout['electrodes']) + len(layout['outlines']) > MAX_ITEMS:
+        raise LayoutError('A layout has at most %d electrodes and outlines' % MAX_ITEMS)
+    if len(layout['lines']) > MAX_LINES:
+        raise LayoutError('A layout has at most %d lines' % MAX_LINES)
 
 
 def unearthed_equipment(layout):
@@ -438,7 +475,7 @@ def duplicates(layout):
 
 
 def moved(record, dx, dy):
-    """An electrode or outline moved by (dx, dy)"""
+    """An electrode, outline or line moved by (dx, dy)"""
     record = copy.deepcopy(record)
     if 'points' in record:
         record['points'] = [[round(x + dx, 3) + 0.0, round(y + dy, 3) + 0.0] for x, y in record['points']]
@@ -601,7 +638,7 @@ def load(schema, data, project):
             continue
         layout['networks'] = list(dict.fromkeys(networks))
         used.update(networks)
-        for key, make in (('electrodes', make_electrode), ('outlines', make_outline)):
+        for key, (make, _changes) in ITEMS.items():
             uids = set()
             records = item.get(key)
             for record in (records if isinstance(records, list) else [])[:MAX_ITEMS]:

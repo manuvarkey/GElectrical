@@ -56,7 +56,68 @@ STALE_NOTE = ('The layout has changed since the last calculation. Its results ar
 OLD_FAULT_NOTE = ('Attention: these earth currents and the fault duration are from an earlier network analysis. The '
                   'present one has no earth fault with these values. Choose the fault again on the Design tab to use '
                   'its present values.')
-PROFILE_SIZE = (532, 230)   # pixels of 0.9 pt: the width of the text on an A4 page
+PROFILE_SIZE = (532, 260)   # pixels of 0.9 pt: the width of the text on an A4 page; with the legend below
+
+
+def _profile_figure(context, layout, x, profile, names, xlabel, offset=0.0):
+    """Chart of the surface potential, touch and step voltage along a line
+    (:func:`voltagemaps.profile` or the line of :func:`voltagemaps.report_maps`),
+    with the limits as dashed lines, the electrodes as lines in the colour of
+    their earth network, fences as grey lines, and buildings, equipment and
+    areas shaded. ``offset`` is the x value of the start of the line (the
+    places are measured from it)."""
+    from ...graph import GraphImage
+    curves = [('Surface potential', profile['potential']),
+              ('Touch voltage of %s' % names[profile['network']], profile['touch']),
+              ('Step voltage', profile['step'])]
+    models = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': title, 'xval': list(map(float, x)),
+               'yval': list(map(float, values))} for title, values in curves]
+    ends = [float(x[0]), float(x[-1])]
+    levels = [(title, value) for title, value in (('Limit of the touch voltage', profile['limits']['touch']),
+                                                  ('Limit of the step voltage', profile['limits']['step']))
+              if value is not None]
+    models += [{'mode': constants.GRAPH_DATATYPE_MARKER, 'title': title, 'xval': ends, 'yval': [value, value]}
+               for title, value in levels]
+    top = max([float(np.nanmax(values)) for _title, values in curves] + [value for _title, value in levels])
+    graph = GraphImage(ends, [0, 1.1*top], '', xlabel, 'Voltage (V)',
+                       graph_params={'marker': False, 'legend': 'below'}, font=context.graph_font)
+    graph.add_plots(models)
+    graph.add_places(*_places(layout, profile['crossings'], offset))
+    return Figure(graph.data_url(figsize=PROFILE_SIZE))
+
+
+def _place_names(layout):
+    """Names of the electrodes and outlines by uid: the typed name, or the kind"""
+    names = {item['uid']: item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name
+             for item in layout['electrodes']}
+    names.update({item['uid']: item['name'] or layouts.OUTLINE_KINDS[item['kind']] for item in layout['outlines']})
+    return names
+
+
+def _places(layout, crossings, offset=0.0):
+    """``(marks, spans)`` for :meth:`GraphImage.add_places`: the electrodes in
+    the colour of their earth network and fences as marks, the other outlines
+    as spans; at ``offset`` + their distance from the start of the line"""
+    from ...earthingplan import network_color
+    names = _place_names(layout)
+    networks = {item['uid']: item.get('network') for item in layout['electrodes']}
+    marks = [(offset + item['at'], names[item['uid']], network_color(layout, networks[item['uid']]))
+             for item in crossings['electrodes']]
+    marks += [(offset + item['from'], names[item['uid']], None) for item in crossings['outlines']
+              if item['from'] == item['to']]
+    spans = [(offset + item['from'], offset + item['to'], names[item['uid']]) for item in crossings['outlines']
+             if item['from'] != item['to']]
+    return marks, spans
+
+
+def _places_text(layout, crossings):
+    """The electrodes and outlines along a line, as a sentence with their distances from A"""
+    names = _place_names(layout)
+    parts = ['%s at %.1f m' % (names[item['uid']], item['at']) for item in crossings['electrodes']]
+    parts += ['%s at %.1f m' % (names[item['uid']], item['from']) if item['from'] == item['to'] else
+              '%s from %.1f to %.1f m' % (names[item['uid']], item['from'], item['to'])
+              for item in crossings['outlines']]
+    return 'Along the line: %s.' % '; '.join(parts) if parts else ''
 
 
 def _in_analysis(analysis, layout):
@@ -268,7 +329,6 @@ class EarthingDesignSection(SectionKind):
     def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):
         """Touch and step voltages for the earth currents of the layout"""
         from ... import earthingplan
-        from ...graph import GraphImage
         # Step 1: the voltages on the ground
         maps, profile = voltagemaps.report_maps(project, layout, solved, layout['currents'])
 
@@ -301,20 +361,29 @@ class EarthingDesignSection(SectionKind):
         blocks.append(Text(tuple(notes), 'note'))
         blocks += self._metal_parts(layout, names, found, limits['touch'])
 
-        # Step 3: voltages along a line through the place of the highest touch voltage
-        curves = [('Surface potential', profile['potential']),
-                  ('Touch voltage of %s' % names[profile['network']], profile['touch']),
-                  ('Step voltage', profile['step'])]
-        models = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': title, 'xval': profile['x'].tolist(),
-                   'yval': values.tolist()} for title, values in curves]
-        top = max(float(np.nanmax(values)) for _title, values in curves)
-        graph = GraphImage([float(profile['x'][0]), float(profile['x'][-1])], [0, 1.1*top], '', 'X (m)', 'Voltage (V)',
-                           graph_params={'marker': False}, font=context.graph_font)
-        graph.add_plots(models)
+        # Step 3: voltages along a line through the place of the highest touch voltage, and along the lines kept
+        # in the layout
         blocks += [Heading('Voltages along the line Y = %.1f m' % profile['y'], anchor + '-line', 4),
-                   Figure(graph.data_url(figsize=PROFILE_SIZE))]
+                   _profile_figure(context, layout, profile['x'], profile, names, 'X (m)', float(profile['x'][0]))]
         if not maps['touch']['everywhere']:
             blocks.append(Text((PROFILE_NOTE,), 'note'))
+        for number, item in enumerate(layout['lines'], 1):
+            line = voltagemaps.profile(project, layout, solved, layout['currents'], *item['points'])
+            (xa, ya), (xb, yb) = item['points']
+            limits_text = ', '.join('%s %.0f V' % (name, value) for name, value in
+                                    (('touch voltage', line['limits']['touch']), ('step voltage', line['limits']['step']))
+                                    if value is not None)
+            notes = ['From A (%.1f, %.1f) to B (%.1f, %.1f), %.1f m. Touch voltage of %s at every point.'
+                     % (xa, ya, xb, yb, line['distance'][-1], names[line['network']])]
+            if limits_text:
+                notes.append('Limits: %s.' % limits_text)
+            places = _places_text(layout, line['crossings'])
+            if places:
+                notes.append(places)
+            blocks += [Heading('Voltages along %s' % (item['name'] or 'line %d' % number), '%s-line-%d' % (anchor, number),
+                               4),
+                       _profile_figure(context, layout, line['distance'], line, names, 'Distance from A (m)'),
+                       Text(tuple(notes), 'note')]
 
         # Step 4: the maps
         for kind, title in voltagemaps.MAPS.items() if with_maps else ():

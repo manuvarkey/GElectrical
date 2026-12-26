@@ -105,6 +105,37 @@
           </li>
         </ul>
       </section>
+      <!-- Lines of the voltages along them, kept for the report -->
+      <section v-if="design.layout" aria-label="Lines">
+        <h3 class="left__heading">Lines</h3>
+        <ul class="left__list" data-testid="layout-lines">
+          <li v-for="item in design.layout.lines" :key="item.uid" class="left__row">
+            <button
+              type="button"
+              class="left__item"
+              :class="{ 'left__item--active': item.uid === design.profileUid }"
+              data-tooltip="Show the voltages along this line. The report prints them too."
+              @click="design.showLine(item.uid)"
+            >
+              <EuiIcon name="voltage-profile" :size="16" />
+              <span class="left__name">{{ item.name }}</span>
+            </button>
+            <button
+              type="button"
+              class="left__action"
+              :aria-label="`Remove ${item.name}`"
+              data-tooltip="Remove the line from the layout and the report."
+              :disabled="!design.editable"
+              @click="design.removeLine(item.uid)"
+            >
+              <EuiIcon name="trash" :size="14" />
+            </button>
+          </li>
+        </ul>
+        <p v-if="!design.layout.lines.length" class="eui-hint left__hint">
+          Choose Along a line on the Design tab, draw a line and keep it for the report.
+        </p>
+      </section>
     </div>
     <nav v-show="tab === 'layouts'" class="left__body" aria-label="Layouts">
       <QBtn

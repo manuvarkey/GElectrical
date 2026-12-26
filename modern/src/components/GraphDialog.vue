@@ -6,6 +6,7 @@
     :model-value="!!graph"
     :title="graph?.label ?? 'Graph'"
     :width="1000"
+    modeless
     @update:model-value="(open) => !open && emit('close')"
   >
     <div class="graph-dialog" data-testid="graph-dialog">

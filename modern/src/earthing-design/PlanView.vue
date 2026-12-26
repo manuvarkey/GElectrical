@@ -40,7 +40,7 @@
           />
         </pattern>
         <pattern
-          v-for="item in hatches"
+          v-for="item in hatches.values()"
           :id="item.id"
           :key="item.id"
           :width="9 / view.scale"
@@ -84,12 +84,16 @@
             :aria-label="item.name"
             :aria-selected="selectedSet.has(item.uid)"
           >
-            <path v-if="item.closed" class="plan__outline-fill" :d="item.path" />
-            <path v-for="id in item.hatch" :key="id" class="plan__passive" :d="item.path" :fill="`url(#${id})`" />
+            <template v-if="item.closed && !plain">
+              <path class="plan__outline-fill" :d="item.path" />
+              <!-- Faint hatching in the colour of the line -->
+              <path v-for="id in item.hatch" :key="id" class="plan__passive" :d="item.path" :fill="`url(#${id})`" />
+            </template>
             <path class="plan__hit" :d="item.path" />
             <path class="plan__halo" :d="item.path" />
-            <path class="plan__outline-line" :d="item.path" />
-            <path v-if="item.crosses" class="plan__outline-line" :d="item.crosses" />
+            <path class="plan__outline-line" :class="{ plan__fence: !item.closed }" :d="item.path" />
+            <!-- A fence: short marks across it for its posts -->
+            <path v-if="item.ticks" class="plan__outline-line" :d="item.ticks" />
           </g>
         </g>
         <g role="list" aria-label="Electrodes">
@@ -103,10 +107,13 @@
             :data-type="item.type"
             role="listitem"
             :aria-label="item.label"
+            :data-tooltip="item.label"
             :aria-selected="selectedSet.has(item.uid)"
           >
             <path class="plan__hit" :d="item.path" />
             <path class="plan__halo" :d="item.path" />
+            <!-- Over a map a line of the background keeps the conductor apart from the colours -->
+            <path v-if="picture" class="plan__casing" :d="item.path" />
             <path class="plan__conductor" :d="item.path" />
             <template v-for="(dot, i) in item.shape.dots" :key="i">
               <circle class="plan__hit-dot" :cx="dot.x" :cy="dot.y" :r="9 / view.scale" />
@@ -127,6 +134,36 @@
               <path class="plan__plate" d="M -6 0 H 6" />
             </g>
           </g>
+        </g>
+        <!-- Lines kept for the report, other than the one shown -->
+        <g class="plan__passive plan__lines" data-testid="kept-lines">
+          <template v-for="item in keptLines" :key="item.uid">
+            <path :d="path(item.points)" />
+            <text
+              class="plan__label"
+              :x="item.points[0]!.x + 6 / view.scale"
+              :y="item.points[0]!.y - 6 / view.scale"
+              :font-size="11 / view.scale"
+              :stroke-width="3 / view.scale"
+            >
+              {{ item.name }}
+            </text>
+          </template>
+        </g>
+        <g v-if="profileLine" class="plan__passive plan__profile" data-testid="profile-line">
+          <path :d="path(profileLine.map(toWorld))" />
+          <template v-for="(end, index) in profileLine.map(toWorld)" :key="index">
+            <circle :cx="end.x" :cy="end.y" :r="3.5 / view.scale" />
+            <text
+              class="plan__label"
+              :x="end.x + 7 / view.scale"
+              :y="end.y - 7 / view.scale"
+              :font-size="12 / view.scale"
+              :stroke-width="3 / view.scale"
+            >
+              {{ index ? "B" : "A" }}
+            </text>
+          </template>
         </g>
         <g v-if="maximum" class="plan__passive plan__maximum" data-testid="earthing-maximum">
           <path
@@ -213,12 +250,12 @@ import { layoutBadges } from "./badges";
 import ViewBadges from "./ViewBadges.vue";
 import {
   bounds,
-  fenceCrosses,
+  fenceTicks,
   FULL_SCALE,
   gridStep,
   majorStep,
   networkColor,
-  outlineColor,
+  outlineLineColor,
   path,
   planShape,
   scaleMarks,
@@ -243,6 +280,10 @@ const props = defineProps<{
   /** Voltage map with its colours; null shows the plan alone. */
   picture: MapPicture | null;
   styles: OutlineStyle[];
+  /** Outlines as thin lines only, without filling, fence posts and names. */
+  plain: boolean;
+  /** Line of the voltages along it, from A to B; null without one. */
+  profileLine: [PlanPoint, PlanPoint] | null;
   /** Contour lines of the map. */
   lines: boolean;
   gridShown: boolean;
@@ -315,32 +356,55 @@ const electrodeItems = computed(() =>
     }),
 );
 
-/** Hatching of each kind of outline: one pattern for each direction. */
-const hatches = computed(() =>
-  props.styles.flatMap((style) =>
-    style.hatch.map((angle) => ({
-      id: `${uid}-${style.kind}-${angle}`,
-      kind: style.kind,
-      angle,
-      color: outlineColor(style.kind),
-    })),
-  ),
+/** Colour of the line of an outline. */
+const lineColor = (item: { kind: string; network: string | null }) =>
+  outlineLineColor(props.layout, item, props.plain || !!props.picture);
+/** Hatching of the outlines: one pattern for each direction and colour, as a pattern does not take the colour of
+ * the shape that uses it. */
+const hatches = computed(() => {
+  const found = new Map<string, { id: string; angle: number; color: string }>();
+  for (const item of props.layout.outlines) {
+    const color = lineColor(item);
+    for (const angle of props.styles.find((style) => style.kind === item.kind)?.hatch ?? []) {
+      const key = `${angle}|${color}`;
+      if (!found.has(key)) found.set(key, { id: `${uid}-hatch-${found.size}`, angle, color });
+    }
+  }
+  return found;
+});
+
+/** Lines of the layout kept for the report, without the one that is shown. */
+const keptLines = computed(() =>
+  props.layout.lines
+    .filter((item) => !sameLine(item.points, props.profileLine))
+    .map((item) => ({ uid: item.uid, name: item.name, points: item.points.map(toWorld) })),
 );
+function sameLine(a: readonly PlanPoint[], b: readonly PlanPoint[] | null): boolean {
+  return !!b && a.every((point, k) => point[0] === b[k]![0] && point[1] === b[k]![1]);
+}
+
+/** Posts of a fence are marked when they are at least this far apart on the screen (px). */
+const POSTS = 14;
+/** Distance between the marks of the posts (m). */
+const POST_GAP = 2.5;
 const outlineItems = computed(() =>
   props.layout.outlines.map((item) => {
     const points = item.points.map(toWorld);
     const closed = item.kind !== "fence";
+    const metre = view.value.scale * 1000;
     return {
       uid: item.uid,
       kind: item.kind,
       closed,
       path: path(points, closed),
       bounds: bounds(points),
-      color: outlineColor(item.kind),
-      hatch: hatches.value.filter((hatch) => hatch.kind === item.kind).map((hatch) => hatch.id),
-      crosses:
-        item.kind === "fence"
-          ? fenceCrosses(points, 28 / view.value.scale, 3.5 / view.value.scale)
+      color: lineColor(item),
+      hatch: (props.styles.find((style) => style.kind === item.kind)?.hatch ?? []).map(
+        (angle) => hatches.value.get(`${angle}|${lineColor(item)}`)!.id,
+      ),
+      ticks:
+        item.kind === "fence" && !props.plain && POST_GAP * metre >= POSTS
+          ? fenceTicks(points, POST_GAP * 1000, 3.5 / view.value.scale)
               .map((line) => path(line))
               .join(" ")
           : "",
@@ -350,7 +414,7 @@ const outlineItems = computed(() =>
 );
 
 const badges = computed(() =>
-  layoutBadges(props.layout, props.styles, props.picture, props.lines, view.value.scale * 1000, (point) =>
+  layoutBadges(props.layout, props.styles, props.picture, props.lines, props.plain, view.value.scale * 1000, (point) =>
     worldToScreen(view.value, toWorld(point)),
   ),
 );
@@ -519,6 +583,9 @@ function onPointerDown(event: PointerEvent) {
     if (t.what === "outline" && t.points.length > 2 && first && first[0] === next[0] && first[1] === next[1])
       // A fence stays closed because its last point is the first one again
       emit("finish", t.kind === "fence" ? [...t.points, first] : t.points);
+    // The line of a profile is finished by its second point
+    else if (t.what === "profile" && first && (first[0] !== next[0] || first[1] !== next[1]))
+      emit("finish", [first, next]);
     else if (!last || last[0] !== next[0] || last[1] !== next[1]) tool.value = { ...t, points: [...t.points, next] };
     return;
   }
@@ -785,13 +852,23 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 }
 .plan__outline-fill {
   fill: currentColor;
-  fill-opacity: 0.06;
+  fill-opacity: 0.07;
+  pointer-events: none;
 }
 .plan__hatch {
   fill: none;
-  stroke-opacity: 0.55;
+  stroke: currentColor;
+  stroke-opacity: 0.25;
   /* As the grid: a fixed width is not drawn in a pattern */
   vector-effect: none !important;
+}
+.plan__casing {
+  fill: none;
+  stroke: var(--eui-schematic-background);
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 .plan__contour {
   fill: none;
@@ -832,8 +909,12 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
 .plan__outline-line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1;
   pointer-events: none;
+}
+.plan__outline-line.plan__fence {
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 .plan__outline--area .plan__outline-line {
   stroke-dasharray: 5 4;
@@ -848,6 +929,24 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   fill: none;
   stroke: var(--eui-text);
   stroke-width: 2;
+}
+.plan__lines path {
+  fill: none;
+  stroke: var(--eui-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 6 3;
+}
+.plan__lines text {
+  fill: var(--eui-text-muted);
+}
+.plan__profile path {
+  fill: none;
+  stroke: var(--eui-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+.plan__profile circle {
+  fill: var(--eui-accent);
 }
 .plan__ghost path {
   fill: none;

@@ -199,7 +199,8 @@ is no longer a risk.
 - The summary is a panel over the drawing, as in the schematic. The *Results* tab has the
   results of the selected electrode, outline or earth network.
 - Outlines are told apart by symbol, hatching and colour, the same in the plan, the
-  3D view and the report.
+  3D view and the report. *Replaced by [ADR 0089](0089-earthing-design-display.md) (2026-12-26): a
+  muted line with the symbol of the kind, a fence with marks of its posts.*
 - A current that flows back out of the soil is negative. For a fault the sign is that of the
   part in phase with the fault current.
 - When a calculation makes the analysis results out of date, the program asks whether to run

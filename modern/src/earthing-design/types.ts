@@ -102,6 +102,8 @@ export interface ResultRow {
 }
 
 export interface LayoutResult {
+  /** Identifies the electrodes and soil that were calculated. */
+  hash: string;
   networks: string[];
   /** Resistance matrix (ohm) in the order of `networks`: earth resistances on the diagonal, transfer resistances beside it. */
   r: number[][];
@@ -146,6 +148,8 @@ export interface LayoutDetail {
   networks: LayoutNetwork[];
   electrodes: Electrode[];
   outlines: Outline[];
+  /** Lines of the voltages along them. */
+  lines: ProfileLine[];
   /** Earth current into the soil by network (A), negative back out of it. */
   currents: Record<string, number>;
   /** Fault of the analysis that the currents are from; null if they are typed. `current`: the present results still
@@ -207,6 +211,48 @@ export interface MapLine {
   length: number;
 }
 
+/** Highest touch voltage of an outline: `value` (V) at `at`, `metal` is the voltage of the metal to remote earth. */
+export interface OutlineResult {
+  value: number;
+  at: PlanPoint;
+  metal: number;
+  /** Within the limit; null without a limit. */
+  ok: boolean | null;
+}
+
+/** Result of the earthing_design.outlines job: the touch voltage of the outlines without the map. */
+export interface OutlineTouch {
+  outlines: Record<string, OutlineResult>;
+  limit: number | null;
+}
+
+/** Result of the earthing_design.profile job: voltages along a line, at the distances from its start. */
+export interface VoltageProfile {
+  distance: number[];
+  potential: number[];
+  /** Touch voltage of `network`, the earth network with the highest voltage, at every point. */
+  touch: number[];
+  step: number[];
+  network: string;
+  /** `note` says why a limit is missing. */
+  limits: { touch: number | null; step: number | null; note: string };
+  start: PlanPoint;
+  end: PlanPoint;
+  /** Places of the electrodes and outlines along the line (m from its start). */
+  crossings: {
+    electrodes: { uid: string; at: number }[];
+    /** A fence gives the place where the line crosses it: `from` equals `to`. */
+    outlines: { uid: string; from: number; to: number }[];
+  };
+}
+
+/** A line of the voltages along it, kept in the layout and printed in the report. */
+export interface ProfileLine {
+  uid: string;
+  name: string;
+  points: [PlanPoint, PlanPoint];
+}
+
 /** Result of the earthing_design.map job. */
 export interface VoltageMap {
   layout: string;
@@ -227,7 +273,7 @@ export interface VoltageMap {
   bands: MapBand[];
   lines: MapLine[];
   /** Highest touch voltage by outline. */
-  outlines: Record<string, { value: number; at: PlanPoint; metal: number; ok: boolean | null }>;
+  outlines: Record<string, OutlineResult>;
   standard: string;
   /** Touch voltage worked out everywhere, because no outline is connected to an earth network. */
   everywhere: boolean;

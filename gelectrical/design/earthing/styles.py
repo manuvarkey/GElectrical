@@ -18,8 +18,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""How the outlines of a layout are drawn (ADR 0080): the same hatching and
-symbols on the plan, in the 3D view and in the report."""
+"""How the outlines of a layout are drawn (ADR 0080, ADR 0089): faint
+hatching and a muted symbol of each kind, the same on the plan, in the 3D view
+and in the report."""
 
 # Directions of the hatching (degrees, anticlockwise from the horizontal)
 HATCHES = {'building': (45,), 'equipment': (45, 135), 'fence': (), 'area': (135,)}

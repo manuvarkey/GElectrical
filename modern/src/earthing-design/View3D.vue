@@ -1,36 +1,34 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- 3D view of an earthing layout (ADR 0080): electrodes below the ground,
-     outlines on it, the elements of the calculation, and a voltage map as a
-     surface above it. Items can be selected and values read at the pointer; the
-     plan is where things are drawn and moved.
-     It is drawn on a plain canvas: everything lies in layers one above the
-     other, so drawing them from the far one to the near one needs no graphics
-     card. From below the ground the order is the other way round. -->
+<!-- 3D view of an earthing layout (ADR 0080, ADR 0089): electrodes below the
+     ground, outlines on it, the elements of the calculation, and a voltage map
+     as a surface above it. EuiSpaceView draws the ground with its grid and axes
+     and moves the camera; this component gives it the layers of the layout
+     (spaceDrawing.ts) and finds what is under the pointer. Items can be
+     selected and values read at the pointer; the plan is where things are drawn
+     and moved. -->
 <template>
-  <div
-    ref="host"
+  <EuiSpaceView
+    ref="view"
+    v-model:camera="camera"
     class="space"
-    tabindex="0"
-    role="img"
-    :aria-label="`3D view of ${layout.name}`"
-    :aria-describedby="hintId"
+    :area="area"
+    :layers="layers"
+    :depth="lowest"
+    :height="picture ? surfaceHeight : 0"
+    :ground-fill="!plain && !densityShown"
+    :grid="grid"
+    :label="`3D view of ${layout.name}`"
+    :cursor="found?.uid ? 'pointer' : undefined"
+    :inset="inset"
+    :min-scale="ZOOM_LIMITS.min * 1000"
+    :max-scale="ZOOM_LIMITS.max * 1000"
+    :theme="dark"
     data-testid="earthing-3d"
-    :style="{ cursor: drag?.moved ? 'grabbing' : found?.uid ? 'pointer' : 'grab' }"
-    :data-camera="[camera.yaw, camera.pitch, camera.scale, camera.tx, camera.ty].map((v) => v.toFixed(4)).join()"
-    @keydown="onKey"
-    @wheel.prevent="onWheel"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="drag = null"
-    @pointerleave="hover = null"
-    @contextmenu.prevent
+    @pointer="hover = $event"
+    @select="onSelect"
+    @key="onKey"
   >
-    <canvas ref="canvas" class="space__canvas" aria-hidden="true" />
     <ViewBadges :items="badges" />
-    <p :id="hintId" class="space__hint">
-      Click to select · drag to turn · right or middle drag to move · Ctrl+wheel to zoom
-    </p>
     <div
       v-if="found && (found.title || found.voltage)"
       class="space__readout"
@@ -42,41 +40,39 @@
       <span v-for="line in found.lines" :key="line">{{ line }}</span>
       <span v-if="found.voltage">{{ found.voltage }}</span>
     </div>
-  </div>
+  </EuiSpaceView>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
-import { layoutBadges, type ViewBadge } from "./badges";
-import type { ColoredBand, MapPicture } from "./mapPicture";
-import ViewBadges from "./ViewBadges.vue";
-import { updateSelection } from "@kavilgroup/engineering-ui/drawing";
-import { FULL_SCALE, scaleMarks, short, steppedScale, valueAt, ZOOM_LIMITS } from "./plan";
+import { computed, ref, shallowRef, watch } from "vue";
 import {
-  elementAt,
-  fitPoints,
-  groundAt,
-  itemAt,
-  project,
-  surface,
-  surfaceAt,
-  turn,
-  type Camera,
-  type Point3,
-} from "./space";
-import { drawSpace } from "./spaceDrawing";
+  EuiSpaceView,
+  groundPoint,
+  projectPoint,
+  updateSelection,
+  type EuiCamera,
+  type EuiPoint,
+} from "@kavilgroup/engineering-ui/drawing";
+import { layoutBadges } from "./badges";
+import type { ColoredBand, MapPicture } from "./mapPicture";
+import { FULL_SCALE, short, valueAt, ZOOM_LIMITS } from "./plan";
+import { elementAt, itemAt, surface, surfaceAt } from "./space";
+import { spaceLayers } from "./spaceDrawing";
 import type { ElementMesh, LayoutDetail, OutlineStyle, PlanPoint } from "./types";
+import ViewBadges from "./ViewBadges.vue";
 
 const props = defineProps<{
   layout: LayoutDetail;
   picture: MapPicture | null;
   /** Elements of the calculation; null while they are not known. */
   mesh: ElementMesh | null;
-  /** Draw the elements. */
+  /** Draw the elements in the colours of their current density. */
   elements: boolean;
   /** Colours of their current density; null without earth currents. */
   densityBands: ColoredBand[] | null;
   styles: OutlineStyle[];
+  /** Outlines as thin lines only, without filling, fence posts and names. */
+  plain: boolean;
   /** Contour lines on the surface. */
   lines: boolean;
   /** Grid on the ground. */
@@ -94,15 +90,11 @@ const emit = defineEmits<{
 /** Uids of the selected electrodes and outlines. */
 const selection = defineModel<string[]>("selection", { required: true });
 
-const hintId = useId();
-const host = ref<HTMLElement | null>(null);
-const canvas = ref<HTMLCanvasElement | null>(null);
-const size = shallowRef({ width: 800, height: 600 });
-const camera = shallowRef<Camera>({ yaw: -0.5, pitch: 0.6, scale: 50, tx: 0, ty: 0 });
-const drag = shallowRef<{ x: number; y: number; pan: boolean; button: number; moved: boolean } | null>(null);
-/** Pointer on the screen while nothing is dragged. */
-const hover = shallowRef<{ x: number; y: number } | null>(null);
-let wheelZoom = 0;
+const view = ref<InstanceType<typeof EuiSpaceView> | null>(null);
+const host = computed(() => (view.value?.$el as HTMLElement | undefined) ?? null);
+const camera = shallowRef<EuiCamera>({ yaw: -0.5, pitch: 0.6, scale: 50, tx: 0, ty: 0 });
+/** Pointer on the view while nothing is dragged. */
+const hover = shallowRef<EuiPoint | null>(null);
 
 /** Area shown on the ground (m). */
 const area = computed(() => {
@@ -128,20 +120,26 @@ const lowest = computed(() =>
   ),
 );
 
-/** Marks of the distances along two edges of the ground, and of the depth at their corner. */
-const marks = computed(() => {
-  const [x0, y0, x1, y1] = area.value;
-  const step = (length: number) => camera.value.scale * Math.min(1, 30 / length);
-  const along = (from: number, to: number, point: (at: number) => Point3) =>
-    scaleMarks(from, to, step(to - from), 45)
-      .filter((mark) => mark.text)
-      .map((mark) => ({ ...mark, point: point(mark.at) }));
-  return {
-    x: along(x0, x1, (at) => [at, y0, 0]),
-    y: along(y0, y1, (at) => [x0, at, 0]),
-    // Only the greatest depth: the electrodes are close to the surface compared with the size of the plan
-    z: [{ text: `${Number(lowest.value.toFixed(2))}`, point: [x0, y0, lowest.value] as Point3 }],
-  };
+const drawnMesh = computed(() => (props.elements ? props.mesh : null));
+/** The elements are drawn in the colours of their current density. */
+const densityShown = computed(() => !!drawnMesh.value && !!props.densityBands);
+
+/** The layers of the layout; drawn again when anything they show changes, or the theme. */
+const layers = computed(() => {
+  void props.dark;
+  return spaceLayers({
+    layout: props.layout,
+    style: getComputedStyle(host.value ?? document.documentElement),
+    styles: props.styles,
+    plain: props.plain,
+    picture: props.picture,
+    pieces: pieces.value,
+    lines: props.lines,
+    mesh: drawnMesh.value,
+    // Only while the elements are drawn in them
+    densityBands: drawnMesh.value ? props.densityBands : null,
+    selection: selection.value,
+  });
 });
 
 const badges = computed(() => {
@@ -149,13 +147,18 @@ const badges = computed(() => {
   const picture = props.picture;
   const height = (voltage: number) =>
     picture?.map.max && voltage ? (voltage / picture.map.max) * surfaceHeight.value : 0;
-  const items: ViewBadge[] = layoutBadges(props.layout, props.styles, picture, props.lines, view.scale, ([x, y], v) =>
-    project(view, [x, y, height(v)]),
+  return layoutBadges(
+    props.layout,
+    props.styles,
+    picture,
+    props.lines,
+    props.plain,
+    view.scale,
+    ([x, y], v) => projectPoint(view, [x, y, height(v)]),
+    // The symbols of the outlines lie on the ground (spaceDrawing.ts)
+    false,
   );
-  return items;
 });
-
-const drawnMesh = computed(() => (props.elements ? props.mesh : null));
 
 // -- What is under the pointer ---------------------------------------------------------
 
@@ -165,7 +168,7 @@ const found = computed(() => {
   const element = drawnMesh.value ? elementAt(drawnMesh.value, camera.value, at) : null;
   const uid = element === null ? itemAt(props.layout, camera.value, at) : drawnMesh.value!.electrode[element]!;
   const place = surfaceAt(pieces.value, camera.value, at);
-  const point: PlanPoint | null = place ?? groundAt(camera.value, at);
+  const point: PlanPoint | null = place ?? groundPoint(camera.value, at);
   const value = place && props.picture ? valueAt(props.picture.map, props.picture.values, place) : null;
   const network = (id: string | null) => props.layout.networks.find((item) => item.uid === id)?.name;
   const lines: string[] = [];
@@ -216,168 +219,21 @@ const readoutStyle = computed(() => {
   };
 });
 
-// -- Drawing --------------------------------------------------------------------------
+const size = computed(() => ({ width: host.value?.clientWidth ?? 800, height: host.value?.clientHeight ?? 600 }));
 
-let frame = 0;
-function redraw() {
-  if (!frame)
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      draw();
-    });
-}
-
-function draw() {
-  const element = canvas.value;
-  const context = element?.getContext("2d");
-  if (!element || !context || !host.value) return;
-  const ratio = window.devicePixelRatio || 1;
-  const { width, height } = size.value;
-  element.width = Math.round(width * ratio);
-  element.height = Math.round(height * ratio);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawSpace(context, {
-    layout: props.layout,
-    camera: camera.value,
-    width,
-    height,
-    style: getComputedStyle(host.value),
-    area: area.value,
-    lowest: lowest.value,
-    marks: marks.value,
-    styles: props.styles,
-    picture: props.picture,
-    pieces: pieces.value,
-    lines: props.lines,
-    grid: props.grid,
-    mesh: drawnMesh.value,
-    densityBands: props.densityBands,
-    selection: selection.value,
-  });
-}
-
-watch(
-  () => [
-    props.layout,
-    props.styles,
-    pieces.value,
-    drawnMesh.value,
-    props.densityBands,
-    props.lines,
-    props.grid,
-    props.dark,
-    camera.value,
-    size.value,
-    selection.value,
-  ],
-  redraw,
-  { flush: "post" },
-);
-watch(camera, (value) => emit("zoom", value.scale / 1000 / FULL_SCALE));
-
-// -- View ------------------------------------------------------------------------------
-
-function fit() {
-  const [x0, y0, x1, y1] = area.value;
-  const highest = props.picture ? surfaceHeight.value : 0;
-  const points = [lowest.value, highest].flatMap((z): Point3[] => [
-    [x0, y0, z],
-    [x1, y0, z],
-    [x1, y1, z],
-    [x0, y1, z],
-  ]);
-  // Beside the panels
-  const { width, height } = size.value;
-  camera.value = fitPoints(camera.value, points, width > 2 * props.inset ? width - props.inset : width, height);
-}
-
-function zoomTo(direction: 1 | -1, x: number, y: number) {
-  const view = camera.value;
-  // The same steps as on the plan, whose unit is 1 mm
-  const scale = Math.min(ZOOM_LIMITS.max, steppedScale(view.scale / 1000, direction)) * 1000;
-  const factor = scale / view.scale;
-  camera.value = { ...view, scale, tx: x + (view.tx - x) * factor, ty: y + (view.ty - y) * factor };
-}
-const zoomStep = (direction: 1 | -1) => zoomTo(direction, size.value.width / 2, size.value.height / 2);
-
-function move(dx: number, dy: number) {
-  camera.value = { ...camera.value, tx: camera.value.tx + dx, ty: camera.value.ty + dy };
-}
-
-function onWheel(event: WheelEvent) {
-  if (event.ctrlKey || event.metaKey) {
-    wheelZoom += event.deltaY;
-    if (Math.abs(wheelZoom) < 40) return;
-    const rect = host.value!.getBoundingClientRect();
-    zoomTo(wheelZoom < 0 ? 1 : -1, event.clientX - rect.left, event.clientY - rect.top);
-    wheelZoom = 0;
-  } else if (event.shiftKey) move(-(event.deltaY || event.deltaX), 0);
-  else move(-event.deltaX, -event.deltaY);
-}
-
-function onPointerDown(event: PointerEvent) {
-  host.value?.focus({ preventScroll: true });
-  host.value?.setPointerCapture?.(event.pointerId);
-  const pan = event.button !== 0 || event.shiftKey;
-  drag.value = { x: event.clientX, y: event.clientY, pan, button: event.button, moved: false };
-}
-function track(event: PointerEvent) {
-  const rect = host.value!.getBoundingClientRect();
-  hover.value = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-}
-function onPointerMove(event: PointerEvent) {
-  const start = drag.value;
-  if (!start) {
-    track(event);
-    return;
-  }
-  const dx = event.clientX - start.x;
-  const dy = event.clientY - start.y;
-  // A small movement is still a click
-  if (!start.moved && Math.hypot(dx, dy) < 4) return;
-  hover.value = null;
-  drag.value = { ...start, x: event.clientX, y: event.clientY, moved: true };
-  if (start.pan) move(dx, dy);
-  else turnAbout(dx * 0.008, dy * 0.008);
-}
+// -- Selection and keys --------------------------------------------------------------------
 
 /** A click selects, as on the plan: with Ctrl or Shift it adds or removes one item. */
-function onPointerUp(event: PointerEvent) {
-  host.value?.releasePointerCapture?.(event.pointerId);
-  const start = drag.value;
-  drag.value = null;
-  track(event);
-  if (!start || start.moved || start.button === 1) return;
-  const uid = start.button === 0 ? found.value?.uid : null;
-  const toggle = event.ctrlKey || event.metaKey || event.shiftKey;
+function onSelect(at: EuiPoint, toggle: boolean) {
+  hover.value = at;
+  const uid = found.value?.uid;
   if (uid) selection.value = updateSelection(selection.value, [uid], toggle);
   else if (!toggle) selection.value = [];
 }
 
-/** Turns the view about the middle of the ground area. */
-function turnAbout(yaw: number, pitch: number) {
-  const [x0, y0, x1, y1] = area.value;
-  const middle: Point3 = [(x0 + x1) / 2, (y0 + y1) / 2, 0];
-  const before = project(camera.value, middle);
-  const next = turn(camera.value, yaw, pitch);
-  const after = project(next, middle);
-  camera.value = { ...next, tx: next.tx + before.x - after.x, ty: next.ty + before.y - after.y };
-}
-
-const TURNS: Record<string, [number, number]> = {
-  ArrowLeft: [-0.1, 0],
-  ArrowRight: [0.1, 0],
-  ArrowUp: [0, -0.08],
-  ArrowDown: [0, 0.08],
-};
 function onKey(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const step = TURNS[event.key];
-  if (step) turnAbout(...step);
-  else if (event.key === "+" || event.key === "=") zoomStep(1);
-  else if (event.key === "-") zoomStep(-1);
-  else if (["f", "F", "0"].includes(event.key)) fit();
-  else if (event.key === "Escape") selection.value = [];
+  if (event.key === "Escape") selection.value = [];
   else if (event.key === "Delete") emit("delete");
   else if (event.key === "]" || event.key === "[") selectNext(event.key === "]" ? 1 : -1);
   else return;
@@ -391,55 +247,24 @@ function selectNext(step: 1 | -1) {
   selection.value = [ids[index < 0 ? 0 : (index + step + ids.length) % ids.length]!];
 }
 
-let observer: ResizeObserver | null = null;
-onMounted(() => {
-  const el = host.value!;
-  const measure = () => (size.value = { width: el.clientWidth || 800, height: el.clientHeight || 600 });
-  measure();
-  fit();
-  observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-  observer?.observe(el);
-  redraw();
-});
-onBeforeUnmount(() => {
-  observer?.disconnect();
-  cancelAnimationFrame(frame);
-});
+watch(camera, (value) => emit("zoom", value.scale / 1000 / FULL_SCALE));
 // The first map needs room above the ground
 watch(
   () => !!props.picture,
-  (shown) => shown && fit(),
+  (shown) => shown && view.value?.fit(),
+  { flush: "post" },
 );
 
-defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: true }) });
+defineExpose({
+  fit: () => view.value?.fit(),
+  zoomStep: (direction: 1 | -1) => view.value?.zoomStep(direction),
+  focus: () => view.value?.focus(),
+});
 </script>
 
 <style scoped>
 .space {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  outline: none;
-  touch-action: none;
-}
-.space:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--eui-focus-ring);
-}
-.space__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.space__hint {
-  position: absolute;
-  bottom: var(--eui-space-2);
-  left: var(--eui-space-3);
-  margin: 0;
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-small);
-  pointer-events: none;
+  font-family: var(--gel-drawing-font, osifont), osifont, var(--eui-font-sans, sans-serif);
 }
 .space__readout {
   position: absolute;

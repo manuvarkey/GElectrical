@@ -118,3 +118,33 @@ def test_reports_do_not_import_matplotlib():
             "print('matplotlib' in sys.modules); sys.exit(1 if 'matplotlib' in sys.modules else 0)")
     proc = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr[-2000:]
+
+
+def test_places_along_x_with_labels_that_fit():
+    """Marks are lines with their label along the top (one that would lie on
+    the label before it is left out); spans are shaded with dashed ends and
+    keep their label only where it fits"""
+    image = GraphImage([0, 20], [0, 100], '', 'Distance (m)', 'Voltage (V)', graph_params={'marker': False})
+    image.add_plots([{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': 'U', 'xval': [0, 20], 'yval': [10, 90]}])
+    image.add_places(marks=[(2, 'Rod 1', '#2563eb'), (2.05, 'Rod 2', '#2563eb'), (8, 'Fence', None), (30, 'Far', None)],
+                     spans=[(10, 16, 'Building'), (16, 16.3, 'Equipment')])
+    root = ET.fromstring(image.render_svg())
+    labels = texts(root)
+    assert 'Rod 1' in labels and 'Fence' in labels and 'Building' in labels
+    assert 'Rod 2' not in labels and 'Far' not in labels and 'Equipment' not in labels
+    assert len(root.findall('.//%srect[@fill-opacity="0.12"]' % SVG)) == 2
+    dashed = [p for p in root.iter(SVG + 'path') if p.get('stroke-dasharray') == '2.5 1.5']
+    assert dashed and dashed[0].get('d').count('M') == 3   # 10, 16 and 16.3
+    image.clear_plots()
+    assert not image.marks and not image.spans
+
+
+def test_legend_below_the_plot():
+    """With 'legend': 'below' the legend is in rows under the x label, not in the plot"""
+    image = GraphImage([0, 10], [0, 10], '', 'Distance (m)', 'Voltage (V)', graph_params={'marker': False, 'legend': 'below'})
+    image.add_plots([{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': title, 'xval': [0, 10], 'yval': [1, 9]}
+                     for title in ('Surface potential', 'Touch voltage', 'Step voltage')])
+    root = ET.fromstring(image.render_svg((532, 260)))
+    assert not [r for r in root.iter(SVG + 'rect') if r.get('stroke') == '#cccccc']   # no box in the plot
+    y = {''.join(t.itertext()): float(t.get('y')) for t in root.iter(SVG + 'text') if t.get('y')}
+    assert y['Surface potential'] > y['Distance (m)'] and y['Step voltage'] > y['Distance (m)']

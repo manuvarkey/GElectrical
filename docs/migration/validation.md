@@ -5146,3 +5146,73 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
   (`labels.spec.ts`, fonts of the container, as before).
 
 Not run: Storybook, the sidecar bundle (`gelectrical/database` is bundled as a folder), Windows, the packaged app.
+
+## 2026-12-26 — Earthing design: display of outlines, maps and results (ADR 0089, branch `earthing-display-and-outline-results`)
+
+- **Results**: no calculated value moved. The touch voltage of an outline without the map
+  (`earthing_design.outlines`) equals that of the touch voltage map: same places, values within 1e-9, for earthed,
+  isolated and transferred metal and an area, with currents with and without an angle
+  (`test_touch_voltage_of_outlines_without_the_map`). On the site of the service tests the job took about half the
+  time of the touch voltage map (0.09 s against 0.17 s, including the job round trip).
+- **Colours**: highest band above the limit #ce6060 in place of #b91c1c (light theme), the same in the report. Checked
+  by eye in both themes in the browser and in a rendered report plan: contour lines, electrodes and the fence stay
+  visible on every band.
+- `pixi run -e test test`: 2316 passed, 3 failed, 2 skipped, 24 xfailed. The 3 failures (`test_baseline.py`:
+  `cov_advanced`, `cov_earth_topology`, `cov_earthing`) are only the "Reduced to N %" line of schematic sheets in
+  `report.txt`; they fail the same way on `master` `9c1e3af2` without this change. Baseline files unchanged.
+- Earthing library validation: 231 cases, 217 passed, 14 informational.
+- App: `npm run check` (format, boundaries, licences, type check, Vitest 307 + 98 passed, build); `npm run
+  build-storybook`; `npm run e2e -- earthing-design` 3 passed. Not run: the other browser tests.
+
+Not run: Sphinx (not installed in the pixi environments; `docs/features.md` changed), the sidecar bundle, Windows, the
+packaged app.
+
+### Second review, same branch (ADR 0089 D1, D2, D6 to D12), 2026-12-26
+
+- **Results**: no calculated value moved. New `earthing_design.profile`: on the grid points of a line the surface
+  potential equals that of the map within 1e-4, the step voltage (exact points 1 m away in 16 directions) agrees with
+  the step map within 5 % or 0.5 V (`test_voltages_along_a_line`).
+- New layout value `density_steps` (default 8); files without it load with the default.
+- `pixi run -e test test`: 2317 passed, 3 failed (the same `test_baseline.py` "Reduced to N %" lines as above, also on
+  `master`), 2 skipped, 24 xfailed. Baseline files unchanged.
+- App: `npm run check` (Vitest 309 + 98 passed), `npm run build-storybook`, all browser tests 47 passed. Checked by eye
+  in the browser: plan with symbols and hatching, 3D view with symbols on the ground and with the current density
+  (no ground filling, no electrode lines), results panel sections, read-only earth current fields, voltages along a
+  line. Rendered report plan checked.
+
+Not run: Sphinx (not installed), the sidecar bundle, Windows, the packaged app.
+
+### Third review, same branch (ADR 0089 D8, D11, D13, D14), 2026-12-26
+
+- **Results**: no calculated value moved. New: places of electrodes and outlines along a line
+  (`geometry.crossings`), lines kept in the layout (`lines`, loaded as empty from older files), a chart for each kept
+  line in the report. Tests: `test_voltages_along_a_line` (edges of the mesh along the line), `test_saved_lines`
+  (add, change, move, save and open, delete, undo), `test_report_section` (chart and places of a kept line).
+- 3D view moved to EngineeringUI `EuiSpaceView` (camera tests moved to `packages/engineering-ui/tests/space.spec.ts`);
+  `EuiSeriesChart` has marks, spans, reference series and `symbols`, and registers the ECharts mark area.
+- `pixi run -e test test`: 2318 passed, 3 failed (the same `test_baseline.py` "Reduced to N %" lines, also on
+  `master`), 2 skipped, 24 xfailed. Baseline files unchanged.
+- App: `npm run check` (Vitest 322 + 94 passed), `npm run build-storybook`, all browser tests 47 passed. Checked by eye
+  in the browser: 3D axes (name past the last number, ticks on the ground), results panel order, dialog of a kept line
+  with marks and shaded spans.
+
+Not run: Sphinx (not installed), the sidecar bundle, Windows, the packaged app.
+
+### Fourth review, same branch (ADR 0089 D15), 2026-12-26
+
+- **Results**: no calculated value moved. The charts along a line name the electrodes and fences on their lines and
+  draw dashed ends of the shaded spans; the report charts show the same places and the limits (`GraphImage.add_places`,
+  `test_places_along_x_with_labels_that_fit`). The line of the report and of the dialog carry the reason for a missing
+  limit (IS 3043 has no step voltage limit). `EuiDialog` has a `modeless` option (dialog test), used by the voltages
+  along a line and the graph dialog.
+- `pixi run -e test test`: 2319 passed, 3 failed (the same `test_baseline.py` "Reduced to N %" lines, also on
+  `master`), 2 skipped, 24 xfailed. Baseline files unchanged.
+- App: `npm run check` (Vitest 324 + 94 passed), `npm run build-storybook`, all browser tests 47 passed (the
+  earthing test three times in a row, with a new line drawn while the dialog is open). Checked by eye: dialog moved
+  away from the plan, labels of the marks, rendered report charts.
+- Corrections after review: a resized dialog keeps its size when moved (dialog test and browser test), and the report
+  charts along a line have their legend under the chart (`test_legend_below_the_plot`; rendered and checked by eye).
+  Then: `npm run check` (Vitest 325 + 94 passed), `npm run build-storybook`, the earthing browser tests 12 of 12 (4
+  repeats), engine and service tests 2031 passed, `test_baseline.py` 64 passed and the same 3 failures as `master`.
+
+Not run: Sphinx (not installed), the sidecar bundle, Windows, the packaged app.

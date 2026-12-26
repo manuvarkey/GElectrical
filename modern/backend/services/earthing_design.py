@@ -160,6 +160,7 @@ def _describe(session, project, layout):
             'field_schema': dto.fields_schema(layouts.fields_of(layouts.LAYOUT_FIELDS, values)),
             'rho': layouts.soil_resistivity(project, layout), 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
+            'lines': layout['lines'],
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
             'extent': geometry.extent(layout), 'result': result, 'limits': limits,
             'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout)}
@@ -278,9 +279,10 @@ def add_layout(ctx, name=None, copy_from=None):
         # The currents of a fault belong to the original networks
         layout['currents'] = {} if layout['fault'] else {new[uid]: v for uid, v in layout['currents'].items()}
         layout['fault'] = None
-        for item in layout['electrodes'] + layout['outlines']:
+        for item in layout['electrodes'] + layout['outlines'] + layout['lines']:
             item['uid'] = layouts.new_uid()
-            item['network'] = new.get(item['network'])
+            if 'network' in item:
+                item['network'] = new.get(item['network'])
     if name is not None:
         with _checked():
             layout['values'] = layouts.check_values(layouts.LAYOUT_FIELDS, {'name': name}, layout['values'])
@@ -358,45 +360,40 @@ def remove_network(ctx, layout, network):
     _save(ctx, items, 'Remove earth network from layout', _unlocked(project, [network]))
 
 
-# Electrodes and outlines ---------------------------------------------------
-
-def _count(item):
-    if len(item['electrodes']) + len(item['outlines']) > layouts.MAX_ITEMS:
-        raise layouts.LayoutError('A layout has at most %d electrodes and outlines' % layouts.MAX_ITEMS)
-
+# Electrodes, outlines and lines -------------------------------------------
+# The kinds of item and their checks are in layouts.ITEMS, so each command
+# treats them alike
 
 @command('earthing_design.add')
-def add(ctx, layout, electrodes=None, outlines=None):
-    """Add electrodes ``{type, network, values, points}`` and outlines ``{kind, name, network, isolated,
-    points}``; returns their uids"""
+def add(ctx, layout, electrodes=None, outlines=None, lines=None):
+    """Add electrodes ``{type, network, values, points}``, outlines ``{kind, name, network, isolated, points}`` and
+    lines of the voltages along them ``{name, points}`` (two points, A and B); returns their uids"""
+    given = {'electrodes': electrodes or [], 'outlines': outlines or [], 'lines': lines or []}
+    if not all(isinstance(records, list) for records in given.values()) or not any(given.values()):
+        raise invalid('Expected lists of electrodes, outlines or lines', field='electrodes')
     uids = []
-    electrodes, outlines = electrodes or [], outlines or []
-    if not isinstance(electrodes, list) or not isinstance(outlines, list) or not electrodes + outlines:
-        raise invalid('Expected lists of electrodes or outlines', field='electrodes')
     with _edit(ctx, layout, 'Add to earthing layout') as item:
-        for key, records, make in (('electrodes', electrodes, layouts.make_electrode),
-                                   ('outlines', outlines, layouts.make_outline)):
-            for index, record in enumerate(records):
+        for key, (make, _changes) in layouts.ITEMS.items():
+            for index, record in enumerate(given[key]):
                 if isinstance(record, dict):
                     record = {k: v for k, v in record.items() if k != 'uid'}
                 item[key].append(make(item, record, path='%s[%d]' % (key, index)))
                 uids.append(item[key][-1]['uid'])
-        _count(item)
+        layouts.check_counts(item)
     return uids
 
 
 @command('earthing_design.set')
 def set_items(ctx, layout, uids, changes):
-    """Change electrodes or outlines: ``values`` (electrodes), ``network``, ``points``, and ``kind``, ``name`` or
-    ``isolated`` (outlines). An outline without a network is checked as metal without a connection to earth if
-    ``isolated`` is true, and is only for reference if not"""
+    """Change electrodes, outlines or lines: ``values`` (electrodes), ``network``, ``points``, ``kind`` and ``isolated``
+    (outlines), and ``name`` (outlines and lines). An outline without a network is checked as metal without a
+    connection to earth if ``isolated`` is true, and is only for reference if not"""
     require_uid_list(uids)
     if not isinstance(changes, dict) or not changes:
         raise invalid('Expected an object of changes', field='changes')
     with _edit(ctx, layout, 'Update earthing layout') as item:
         left = set(uids)
-        for key, make, allowed in (('electrodes', layouts.make_electrode, {'values', 'network', 'points'}),
-                                   ('outlines', layouts.make_outline, {'kind', 'name', 'network', 'isolated', 'points'})):
+        for key, (make, allowed) in layouts.ITEMS.items():
             for index, record in enumerate(item[key]):
                 if record['uid'] in left:
                     left.discard(record['uid'])
@@ -405,40 +402,40 @@ def set_items(ctx, layout, uids, changes):
                         raise layouts.LayoutError('Unknown change %r' % sorted(unknown)[0], 'changes')
                     item[key][index] = make(item, changes, record, path='changes')
         if left:
-            raise not_found('Unknown electrode or outline', field='uids')
+            raise not_found('Unknown electrode, outline or line', field='uids')
 
 
 def _selected(item, uids):
-    found = [record for key in ('electrodes', 'outlines') for record in item[key] if record['uid'] in uids]
+    found = [record for key in layouts.ITEMS for record in item[key] if record['uid'] in uids]
     if len(found) != len(uids):
-        raise not_found('Unknown electrode or outline', field='uids')
+        raise not_found('Unknown electrode, outline or line', field='uids')
     return found
 
 
 @command('earthing_design.delete')
 def delete(ctx, layout, uids):
-    """Delete electrodes and outlines"""
+    """Delete electrodes, outlines and lines"""
     uids = set(require_uid_list(uids))
     with _edit(ctx, layout, 'Delete from earthing layout') as item:
         _selected(item, uids)
-        for key in ('electrodes', 'outlines'):
+        for key in layouts.ITEMS:
             item[key] = [record for record in item[key] if record['uid'] not in uids]
 
 
 @command('earthing_design.move')
 def move(ctx, layout, uids, dx, dy):
-    """Move electrodes and outlines by (dx, dy) in metres"""
+    """Move electrodes, outlines and lines by (dx, dy) in metres"""
     uids = set(require_uid_list(uids))
     dx, dy = require_number(dx, 'dx'), require_number(dy, 'dy')
     with _edit(ctx, layout, 'Move in earthing layout') as item:
         _selected(item, uids)
-        for key in ('electrodes', 'outlines'):
+        for key in layouts.ITEMS:
             item[key] = [layouts.moved(record, dx, dy) if record['uid'] in uids else record for record in item[key]]
 
 
 @command('earthing_design.copy')
 def copy_items(ctx, layout, uids, dx, dy, network=None):
-    """Copy electrodes and outlines by (dx, dy) in metres, optionally to another earth network of the layout;
+    """Copy electrodes, outlines and lines by (dx, dy) in metres, optionally to another earth network of the layout;
     returns the new uids"""
     chosen = set(require_uid_list(uids))
     dx, dy = require_number(dx, 'dx'), require_number(dy, 'dy')
@@ -447,14 +444,14 @@ def copy_items(ctx, layout, uids, dx, dy, network=None):
         _selected(item, chosen)
         if network is not None and network not in item['networks']:
             raise layouts.LayoutError('Choose an earth network of this layout', 'network')
-        for key in ('electrodes', 'outlines'):
+        for key in layouts.ITEMS:
             for record in [r for r in item[key] if r['uid'] in chosen]:
                 record = dict(layouts.moved(record, dx, dy), uid=layouts.new_uid())
-                if network is not None and record['network'] is not None:
+                if network is not None and record.get('network') is not None:
                     record['network'] = network
                 item[key].append(record)
                 new.append(record['uid'])
-        _count(item)
+        layouts.check_counts(item)
     return new
 
 
@@ -553,6 +550,76 @@ def voltage_map(ctx, layout, kind, currents=None, network=None):
     return ctx.runtime.start_job(session, 'earthing_map', work, finish).summary()
 
 
+@session_method('earthing_design.outlines')
+def outline_touch(ctx, layout):
+    """Highest touch voltage of each outline that is checked, for the earth currents of the layout (job), without a
+    map: ``outlines`` ``{outline uid: {value, at, metal, ok}}`` as in ``earthing_design.map`` for the touch voltage, and
+    ``limit``. The values are those of the touch voltage map"""
+    session, project = ctx.session, ctx.project
+    item = copy.deepcopy(_layout(project, layout))
+    if not layouts.is_current(project, item):
+        raise validation('Run the earthing calculation first: the layout has no result, or it has changed since')
+    if not any(layouts.phasors(item['currents']).values()):
+        raise validation('Enter the earth current of at least one earth network', field='currents')
+    frozen = _Frozen(project)
+    solved = solver.remembered(item['solution']['hash'])
+
+    def work(job):
+        job.report(0, 'Calculating...', 'outlines')
+        # Without the solution in memory the elements are solved again first
+        model = solved or _solve(frozen, item, job, 0.7)
+        share = 0.3 if solved is None else 1.0
+        with _checked():
+            result = voltagemaps.outline_touch(frozen, item, model, item['currents'],
+                                               lambda part: job.report(1 - share + share*part, 'Calculating...',
+                                                                       'outlines'))
+        return model, dict(result, layout=layout, hash=item['solution']['hash'],
+                           currents=layouts.shown_currents(item['currents']))
+
+    def finish(session, job, outcome):
+        model, result = outcome
+        solver.remember(model)
+        return json_safe(result)
+
+    return ctx.runtime.start_job(session, 'earthing_outlines', work, finish).summary()
+
+
+@session_method('earthing_design.profile')
+def profile(ctx, layout, start, end):
+    """Voltages along the straight line from ``start`` to ``end`` (``[x, y]`` in m) for the earth currents of the layout
+    (job): ``distance``, ``potential``, ``touch`` and ``step`` (V) at points about 0.1 m apart, ``network`` (the earth
+    network whose touch voltage is given: the one with the highest voltage), ``limits`` ``{touch, step}``, and ``start``
+    and ``end``"""
+    session, project = ctx.session, ctx.project
+    item = copy.deepcopy(_layout(project, layout))
+    if not layouts.is_current(project, item):
+        raise validation('Run the earthing calculation first: the layout has no result, or it has changed since')
+    if not any(layouts.phasors(item['currents']).values()):
+        raise validation('Enter the earth current of at least one earth network', field='currents')
+    with _checked():
+        start, end = layouts.check_points([start, end], 2, 'points')
+    frozen = _Frozen(project)
+    solved = solver.remembered(item['solution']['hash'])
+
+    def work(job):
+        job.report(0, 'Calculating...', 'profile')
+        model = solved or _solve(frozen, item, job, 0.7)
+        share = 0.3 if solved is None else 1.0
+        with _checked():
+            result = voltagemaps.profile(frozen, item, model, item['currents'], start, end,
+                                         lambda part: job.report(1 - share + share*part, 'Calculating...', 'profile'))
+        result = {key: np.round(value, 4) if isinstance(value, np.ndarray) else value for key, value in result.items()}
+        return model, dict(result, layout=layout, start=start, end=end, hash=item['solution']['hash'],
+                           currents=layouts.shown_currents(item['currents']))
+
+    def finish(session, job, outcome):
+        model, result = outcome
+        solver.remember(model)
+        return json_safe(result)
+
+    return ctx.runtime.start_job(session, 'earthing_profile', work, finish).summary()
+
+
 @session_method('earthing_design.mesh')
 def mesh(ctx, layout):
     """The elements of a solved layout for the 3D view, as pieces of the electrodes, from memory (error if the
@@ -580,7 +647,7 @@ def mesh(ctx, layout):
     if elements is not None:
         density = results.element_densities(item, solved, item['currents'])
         bands = [{'from': low, 'to': high, 'over': over} for low, high, over in voltagemaps.map_bands(
-            float(density.max()), permissible.density(project, item)[0], item['values']['map_steps'])]
+            float(density.max()), permissible.density(project, item)[0], item['values']['density_steps'])]
         density = np.round(density, 3)
     return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
                       'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),

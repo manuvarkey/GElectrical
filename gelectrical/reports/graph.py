@@ -58,6 +58,7 @@ LABEL_PAD = 4.0
 MARKER_RADIUS = 2.0
 MARGIN = 4.0
 COLOR_AXIS = '#000000'
+COLOR_PLACE = '#6b7280'  # marks and spans along x without a colour of their own
 LOG_FLOOR = 1e-300      # non-positive values on a log axis are clipped (drawn off the axis)
 
 
@@ -203,6 +204,15 @@ class Axis:
         return major, sorted(minor)
 
 
+def _halo_text(attrs, color, text):
+    """SVG of a label drawn over the data: a white outline of the text under
+    it keeps it readable where a curve crosses (two elements, as not every SVG
+    renderer knows ``paint-order``)"""
+    text = escape(text)
+    return ['<text %s fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round">%s</text>' % (attrs, text),
+            '<text %s fill="%s">%s</text>' % (attrs, color, text)]
+
+
 class GraphImage():
     """Class for handling graph image"""
 
@@ -218,6 +228,9 @@ class GraphImage():
         self.graph_params = graph_params
         self.models = []
         self.colors = constants.GRAPH_COLORS
+        # Places along x drawn over the whole height of the plot (add_places)
+        self.marks = []
+        self.spans = []
 
     def add_plot(self, graph_model):
         self.models.append(GraphModel(graph_model))
@@ -226,8 +239,18 @@ class GraphImage():
         for model in graph_models:
             self.add_plot(model)
 
+    def add_places(self, marks=(), spans=()):
+        """Places along x: ``marks`` ``[(x, label, colour or None)]`` are
+        vertical lines with their label along the top; ``spans`` ``[(from, to,
+        label)]`` are shaded with dashed lines at their ends and the label at
+        the top. Labels that do not fit are left out."""
+        self.marks += list(marks)
+        self.spans += list(spans)
+
     def clear_plots(self):
         self.models.clear()
+        self.marks.clear()
+        self.spans.clear()
         self.model = None
 
     # SVG
@@ -262,6 +285,11 @@ class GraphImage():
         title_lines = _wrap_lines(self.title, size, width - 2*MARGIN) if self.title else []
         top = MARGIN + (size*1.2*len(title_lines) + LABEL_PAD if title_lines else size*0.6)
         bottom = MARGIN + MAJOR_TICK + TICK_PAD + size + (LABEL_PAD + size*1.2 if self.xlabel else 0)
+        # A legend below the plot (graph_params 'legend': 'below') takes rows under the x label
+        below = self.graph_params.get('legend') == 'below' and len(self.models) > 1
+        legend_rows = self._legend_rows([m.title for m in self.models if m.title], size, width - 2*MARGIN) if below else []
+        legend_h = (LABEL_PAD + size*1.3*len(legend_rows)) if legend_rows else 0
+        bottom += legend_h
         # Two passes: tick labels depend on the plot height, the margin on the labels
         ymajor, yminor = yaxis.ticks(max(height - top - bottom, 10), size*(1.5 if yaxis.log else 2))
         ylabels = [format_tick(v) for v in ymajor]
@@ -311,6 +339,9 @@ class GraphImage():
             add('<path d="%s" fill="none" stroke="%s" stroke-width="%s"/>'
                 % (''.join(grid), COLOR_GRID, _num(GRID_WIDTH)))
 
+        # Places along x under the data; their labels go on top of it (below)
+        place_labels = self._places(add, xaxis, px, top, plot_h, size)
+
         # Data
         add('<g clip-path="url(#plot)" stroke-linejoin="round" stroke-linecap="round">')
         marker = not ('marker' in self.graph_params and not self.graph_params['marker'])
@@ -337,6 +368,7 @@ class GraphImage():
                 self._polylines(add, points, 'stroke="%s" stroke-width="1" stroke-dasharray="3.7 1.6"' % color)
                 legend.append((model.title, color, 'dash', False))
         add('</g>')
+        out.extend(place_labels)
 
         # Axes frame, ticks and labels
         add('<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-width="%s"/>'
@@ -362,7 +394,7 @@ class GraphImage():
                 for index, line in enumerate(title_lines)))
         if self.xlabel:
             add('<text x="%s" y="%s" text-anchor="middle">%s</text>'
-                % (_num(left + plot_w/2), _num(height - MARGIN - size*0.25), escape(str(self.xlabel))))
+                % (_num(left + plot_w/2), _num(height - MARGIN - legend_h - size*0.25), escape(str(self.xlabel))))
         if self.ylabel:
             x = MARGIN + size*0.85
             y = top + plot_h/2
@@ -371,7 +403,9 @@ class GraphImage():
 
         # Legend (more than one data set; entries with a title)
         entries = [entry for entry in legend if entry[0]]
-        if len(self.models) > 1 and entries:
+        if legend_rows:
+            self._legend_below(add, entries, legend_rows, height - MARGIN - size*1.3*len(legend_rows), width, size)
+        elif len(self.models) > 1 and entries:
             data_points = []
             for model in self.models:
                 points = [(px(x), py(y)) if _finite(x) and _finite(y) else None
@@ -380,6 +414,40 @@ class GraphImage():
             self._legend(add, entries, (left, top, plot_w, plot_h), size, data_points)
         add('</svg>')
         return ''.join(out)
+
+    def _places(self, add, xaxis, px, top, plot_h, size):
+        """Draws the spans and marks (:meth:`add_places`) and returns the SVG
+        of their labels, drawn later over the data"""
+        labels = []
+        inside = [(min(a, b), max(a, b), label) for a, b, label in self.spans if xaxis.inside((a + b)/2)]
+        for a, b, label in inside:
+            x0, x1 = px(max(a, self.xlim[0])), px(min(b, self.xlim[1]))
+            add('<rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.12"/>'
+                % (_num(x0), _num(top), _num(x1 - x0), _num(plot_h), COLOR_PLACE))
+            # The name at the top, where it fits between the ends
+            if label and _text_width(label, size) + 4 <= x1 - x0:
+                labels += _halo_text('x="%s" y="%s" text-anchor="middle"' % (_num((x0 + x1)/2), _num(top + size*1.1)),
+                                     COLOR_PLACE, label)
+        # Dashed ends, so that spans side by side stay apart
+        edges = sorted({value for a, b, _label in inside for value in (a, b) if xaxis.inside(value)})
+        if edges:
+            add('<path d="%s" fill="none" stroke="%s" stroke-width="0.6" stroke-dasharray="2.5 1.5"/>'
+                % (''.join('M%s %sV%s' % (_num(px(v)), _num(top), _num(top + plot_h)) for v in edges), COLOR_PLACE))
+        # Marks with their labels along the top of the line; a label that would
+        # lie on the one before it is left out
+        last = None
+        for value, label, color in sorted(self.marks, key=lambda mark: mark[0]):
+            if not xaxis.inside(value):
+                continue
+            x, color = px(value), color or COLOR_PLACE
+            add('<path d="M%s %sV%s" stroke="%s" stroke-width="0.8"/>' % (_num(x), _num(top), _num(top + plot_h), color))
+            if label and (last is None or x - last >= size*1.2):
+                last = x
+                # Left of the line, but right of it near the start of the axis, where the frame would cut it
+                tx, ty = (x + size*1.0 if x - px(self.xlim[0]) < size*1.2 else x - size*0.3), top + 2
+                labels += _halo_text('x="%s" y="%s" text-anchor="end" transform="rotate(-90 %s %s)"'
+                                     % (_num(tx), _num(ty), _num(tx), _num(ty)), color, label)
+        return labels
 
     @staticmethod
     def _path(points):
@@ -420,6 +488,47 @@ class GraphImage():
                                        previous[1] + (point[1] - previous[1])*t))
             previous = point
         return result
+
+    @staticmethod
+    def _legend_item_width(title, size):
+        """Width of one legend entry in a row: sample, gap, text and space after it"""
+        return size*1.6 + size*0.5 + _text_width(str(title), size) + size*1.5
+
+    @classmethod
+    def _legend_rows(cls, titles, size, width):
+        """Indexes of the legend entries in each row below the plot, as many in a row as fit in ``width``"""
+        rows, row, used = [], [], 0.0
+        for index, title in enumerate(titles):
+            item = cls._legend_item_width(title, size)
+            if row and used + item > width:
+                rows.append(row)
+                row, used = [], 0.0
+            row.append(index)
+            used += item
+        return rows + [row] if row else rows
+
+    def _legend_below(self, add, entries, rows, y0, width, size):
+        """Legend under the x label: rows of entries, each row centred on the figure"""
+        line, swatch = size*1.3, size*1.6
+        add('<g>')
+        for number, row in enumerate(rows):
+            items = [entries[index] for index in row if index < len(entries)]
+            total = sum(self._legend_item_width(title, size) for title, *_rest in items) - size*1.5
+            x = (width - total)/2
+            cy = y0 + line*(number + 0.5)
+            for title, color, kind, _marker in items:
+                if kind == 'area':
+                    add('<rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.2" stroke="%s" stroke-width="1.5"/>'
+                        % (_num(x), _num(cy - size*0.35), _num(swatch), _num(size*0.7), color, color))
+                elif kind == 'point':
+                    add('<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (_num(x + swatch/2), _num(cy), _num(MARKER_RADIUS), color))
+                else:
+                    dash = ' stroke-dasharray="3.7 1.6"' if kind == 'dash' else ''
+                    add('<path d="M%s %sh%s" stroke="%s" stroke-width="%s"%s/>'
+                        % (_num(x), _num(cy), _num(swatch), color, _num(1 if kind == 'dash' else LINE_WIDTH), dash))
+                add('<text x="%s" y="%s">%s</text>' % (_num(x + swatch + size*0.5), _num(cy + size*0.35), escape(str(title))))
+                x += self._legend_item_width(title, size)
+        add('</g>')
 
     @staticmethod
     def _legend(add, entries, plot, size, data_points):

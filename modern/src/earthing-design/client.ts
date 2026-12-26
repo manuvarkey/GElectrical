@@ -12,6 +12,7 @@ import type {
   LayoutDetail,
   LayoutList,
   MapKind,
+  PlanPoint,
 } from "./types";
 
 export function earthingDesignClient(client: BackendClient) {
@@ -28,6 +29,10 @@ export function earthingDesignClient(client: BackendClient) {
       client.request<JobStarted>("earthing_design.solve", { layout }, session),
     map: (session: string, layout: string, kind: MapKind, network: string | null) =>
       client.request<JobStarted>("earthing_design.map", { layout, kind, network }, session),
+    outlines: (session: string, layout: string) =>
+      client.request<JobStarted>("earthing_design.outlines", { layout }, session),
+    profile: (session: string, layout: string, start: PlanPoint, end: PlanPoint) =>
+      client.request<JobStarted>("earthing_design.profile", { layout, start, end }, session),
     mesh: (session: string, layout: string) => client.request<ElementMesh>("earthing_design.mesh", { layout }, session),
     jobResult: async <T>(session: string, job: string) => (await client.job(session, job)).result as T,
   };

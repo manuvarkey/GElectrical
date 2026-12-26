@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   bandColors,
   bandIndex,
-  fenceCrosses,
+  fenceTicks,
   FULL_SCALE,
   gridStep,
   planShape,
@@ -80,14 +80,16 @@ describe("voltage map", () => {
     expect(valueAt(m, values, [9, 2])).toBeNull();
   });
 
-  it("darkens the colours to the highest band, in the danger colour above the limit", () => {
+  it("darkens the colours to the highest band, in the danger colour above the limit, but not to the full colour", () => {
     const bands = [false, false, true, true].map((over) => ({ over }));
     const colors = bandColors(bands, [0, 0, 100], [100, 0, 0], [200, 200, 200]);
     const [low, high, above, highest] = colors as [Rgb, Rgb, Rgb, Rgb];
     expect(high[2]).toBeLessThan(low[2]);
     expect(high[0]).toBe(high[1]);
     expect(above[1]).toBe(above[2]);
-    expect(highest).toEqual([100, 0, 0]);
+    // 70 % of the danger colour: text and conductors stay readable on it
+    expect(highest).toEqual([130, 60, 60]);
+    expect(low).toEqual([176, 176, 188]);
   });
 
   it("finds the band of a value", () => {
@@ -115,8 +117,8 @@ describe("scales and fences", () => {
     expect(scaleMarks(0, 0.5, 400).filter((mark) => mark.text)).toHaveLength(3);
   });
 
-  it("puts crosses along each side of a fence", () => {
-    const crosses = fenceCrosses(
+  it("puts post marks across each side of a fence", () => {
+    const ticks = fenceTicks(
       [
         { x: 0, y: 0 },
         { x: 30, y: 0 },
@@ -125,11 +127,15 @@ describe("scales and fences", () => {
       10,
       1,
     );
-    // Two strokes for each cross
-    expect(crosses).toHaveLength(8);
-    expect(crosses[0]).toEqual([
-      { x: 4, y: -1 },
-      { x: 6, y: 1 },
+    // One mark for each post, at right angles to its side
+    expect(ticks).toHaveLength(4);
+    expect(ticks[0]).toEqual([
+      { x: 5, y: -1 },
+      { x: 5, y: 1 },
+    ]);
+    expect(ticks[3]).toEqual([
+      { x: 31, y: 5 },
+      { x: 29, y: 5 },
     ]);
   });
 });

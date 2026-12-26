@@ -1,63 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import {
-  elementAt,
-  elementShape,
-  fitPoints,
-  fromBelow,
-  groundAt,
-  itemAt,
-  project,
-  slices,
-  surface,
-  surfaceAt,
-  turn,
-  type Camera,
-} from "./space";
+import { projectPoint, type EuiCamera } from "@kavilgroup/engineering-ui/drawing";
+import { elementAt, elementShape, itemAt, slices, surface, surfaceAt } from "./space";
 import type { ElementMesh, LayoutDetail, VoltageMap } from "./types";
 
-const top: Camera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
-
-describe("3D camera", () => {
-  it("shows the plan when it looks straight down", () => {
-    const p = project(top, [2, 3, -5]);
-    expect([p.x, p.y]).toEqual([20, expect.closeTo(-30)]);
-  });
-
-  it("shows depth downwards from the side", () => {
-    const side = { ...top, pitch: 0 };
-    expect(project(side, [0, 7, -2]).y).toBeCloseTo(20);
-  });
-
-  it("turns from straight above to straight below", () => {
-    expect(turn(top, 0, 1).pitch).toBeCloseTo(Math.PI / 2);
-    expect(turn(top, 0, -9).pitch).toBeCloseTo(-Math.PI / 2);
-    expect(fromBelow(top)).toBe(false);
-    expect(fromBelow(turn(top, 0, -9))).toBe(true);
-  });
-
-  it("fits all points into the screen", () => {
-    const camera = fitPoints(
-      { ...top, yaw: 0.5, pitch: 0.6 },
-      [
-        [0, 0, 0],
-        [30, 10, -3],
-      ],
-      400,
-      300,
-    );
-    for (const point of [
-      [0, 0, 0],
-      [30, 10, -3],
-    ] as [number, number, number][]) {
-      const { x, y } = project(camera, point);
-      expect(x).toBeGreaterThanOrEqual(39);
-      expect(x).toBeLessThanOrEqual(361);
-      expect(y).toBeGreaterThanOrEqual(39);
-      expect(y).toBeLessThanOrEqual(261);
-    }
-  });
-});
+const top: EuiCamera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
 
 describe("surface of a map", () => {
   const map = { x0: 0, y0: 0, spacing: 1, nx: 3, ny: 2, max: 10 } as VoltageMap;
@@ -148,25 +95,15 @@ describe("elements of the calculation", () => {
 });
 
 describe("what is under the pointer", () => {
-  const camera: Camera = { yaw: 0.4, pitch: 0.7, scale: 20, tx: 100, ty: 200 };
-
-  it("finds the place on the ground", () => {
-    const [x, y] = groundAt(camera, project(camera, [3, -4, 0]))!;
-    expect(x).toBeCloseTo(3);
-    expect(y).toBeCloseTo(-4);
-    // Also from below, but not along the ground
-    const below = { ...camera, pitch: -0.7 };
-    expect(groundAt(below, project(below, [3, -4, 0]))![0]).toBeCloseTo(3);
-    expect(groundAt({ ...camera, pitch: 0 }, { x: 0, y: 0 })).toBeNull();
-  });
+  const camera: EuiCamera = { yaw: 0.4, pitch: 0.7, scale: 20, tx: 100, ty: 200 };
 
   it("finds the place on the surface, the front piece first", () => {
     const map = { x0: 0, y0: 0, spacing: 1, nx: 3, ny: 3, max: 10 } as VoltageMap;
     const pieces = surface(map, new Float32Array(9).fill(10), 4, camera);
-    const place = surfaceAt(pieces, camera, project(camera, [1.5, 0.25, 4]))!;
+    const place = surfaceAt(pieces, camera, projectPoint(camera, [1.5, 0.25, 4]))!;
     expect(place[0]).toBeCloseTo(1.5);
     expect(place[1]).toBeCloseTo(0.25);
-    expect(surfaceAt(pieces, camera, project(camera, [9, 9, 4]))).toBeNull();
+    expect(surfaceAt(pieces, camera, projectPoint(camera, [9, 9, 4]))).toBeNull();
   });
 
   it("finds electrodes, outlines and elements", () => {
@@ -200,7 +137,7 @@ describe("what is under the pointer", () => {
         },
       ],
     } as unknown as LayoutDetail;
-    const at = (...point: [number, number, number]) => itemAt(layout, camera, project(camera, point));
+    const at = (...point: [number, number, number]) => itemAt(layout, camera, projectPoint(camera, point));
     expect(at(0, 0, -2)).toBe("rod");
     expect(at(6.5, 6, -1)).toBe("plate");
     expect(at(-9, 3, 0)).toBe("fence");
@@ -225,7 +162,7 @@ describe("what is under the pointer", () => {
       ],
       radius: [0.01, 0.01, 0],
     } as unknown as ElementMesh;
-    const element = (...point: [number, number, number]) => elementAt(mesh, camera, project(camera, point));
+    const element = (...point: [number, number, number]) => elementAt(mesh, camera, projectPoint(camera, point));
     // Anywhere along a piece, not only at its middle
     expect(element(0, 0, -2.1)).toBe(1);
     expect(element(0, 0, -1.9)).toBe(0);

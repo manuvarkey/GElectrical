@@ -215,7 +215,7 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await expect(panel).toContainText("Enter the earth current");
   await plan(page).press("Escape");
   await page.getByRole("tab", { name: "Properties", exact: true }).click();
-  const current = page.getByTestId("design-properties").getByLabel("Earth current of Substation earth in ampere");
+  const current = page.getByTestId("earth-currents").getByLabel("Substation earth (A)", { exact: true });
   await current.fill("100");
   await current.press("Tab");
   await expect(page.getByTestId("earthing-map")).toBeVisible();
@@ -228,6 +228,49 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await click(page, 3, 2);
   await page.getByRole("tab", { name: "Results", exact: true }).click();
   await expect(results).toContainText("Highest touch voltage");
+  // It is worked out without the map too
+  await command(page, "design-map-touch").click();
+  await expect(page.getByTestId("earthing-map")).toHaveCount(0);
+  await expect(results).toContainText("Highest touch voltage");
+  // Voltages along a line drawn on the plan, from A to B
+  await command(page, "design-profile").click();
+  await click(page, 0, 3);
+  await click(page, 6, 3);
+  const profile = page.getByTestId("profile-dialog");
+  await expect(profile).toContainText("A (0.0, 3.0 m) to B (6.0, 3.0 m), 6.00 m");
+  await expect(profile.getByRole("group", { name: "Voltages along the line" })).toBeVisible();
+  await expect(page.getByTestId("profile-line")).toBeVisible();
+  // The dialog is modeless: moved by its title bar, it leaves the plan usable for a new line, which replaces the last
+  // (after its opening animation, during which it takes no pointer events)
+  await expect
+    .poll(async () => (await page.getByRole("dialog").locator(".eui-dialog").boundingBox())?.width)
+    .toBeCloseTo(720, 0);
+  const heading = (await page.getByRole("dialog").locator(".eui-dialog__header").boundingBox())!;
+  await page.mouse.move(heading.x + 20, heading.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(heading.x + 320, heading.y + 140, { steps: 5 });
+  await page.mouse.up();
+  // A resized dialog keeps its size when it is moved
+  const card = page.getByRole("dialog").locator(".eui-dialog");
+  await card.evaluate((element) => (element.style.width = "640px"));
+  await page.mouse.move(heading.x + 340, heading.y + 150);
+  await page.mouse.down();
+  await page.mouse.move(heading.x + 330, heading.y + 140, { steps: 3 });
+  await page.mouse.up();
+  await expect(card).toHaveCSS("width", "640px");
+  await command(page, "design-profile").click();
+  await expect(command(page, "design-profile")).toHaveAttribute("aria-pressed", "true");
+  await click(page, 0, 3);
+  await click(page, 4, 3);
+  await expect(profile).toContainText("A (0.0, 3.0 m) to B (4.0, 3.0 m), 4.00 m");
+  // Kept under a name: it is listed in the left panel, and can be removed again
+  await page.getByLabel("Name of the line").fill("Gate");
+  await page.getByTestId("profile-save").click();
+  await expect(page.getByRole("dialog")).toContainText("Voltages along Gate");
+  await expect(page.getByTestId("layout-lines")).toContainText("Gate");
+  await page.getByTestId("profile-remove").click();
+  await expect(profile).toHaveCount(0);
+  await expect(page.getByTestId("layout-lines")).not.toContainText("Gate");
   await click(page, 5, 4);
   await expect(results).toContainText("IE");
   await expect(results).toContainText("Current density within the limit of 1");
@@ -305,7 +348,8 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await expect(readout).toContainText(/Surface potential: .* V at X/);
   await space.press("Escape");
   await expect(statusBar(page)).toContainText("Nothing selected");
-  await page.getByLabel("Elements of the calculation").check();
+  // The current density of the pieces of the electrodes, with its colours in the results panel
+  await command(page, "design-density").click();
   await expect(page.getByLabel("Colours of the current density").locator("li").first()).toContainText("A/m²");
   // A drawing tool returns to the plan, and the button of the map turns it off
   await draw(page, "rod").click();
@@ -351,13 +395,15 @@ test("takes the earth currents from a fault of the analysis", async ({ page }) =
   // The faults are in the properties of the layout, and in the results panel
   const source = page.getByTestId("design-properties").getByTestId("current-source");
   await source.selectOption({ index: 1 });
-  await expect(page.getByTestId("earth-currents")).toContainText("Earth fault at");
+  // The currents of a fault and its data are read-only fields
+  const currents = page.getByTestId("earth-currents");
+  await expect(currents.getByLabel("Earth fault current (kA)", { exact: true })).toHaveAttribute("readonly", "");
   // The limits are for the time of this fault, until the user enters another one
   const duration = page.getByTestId("fault-duration");
   await expect(duration).toContainText("Earth fault at");
   await page.getByRole("combobox", { name: "Fault duration from" }).click();
   await page.getByRole("option", { name: "Value entered here" }).click();
-  await expect(duration).toContainText("0.5 s");
+  await expect(currents.getByLabel("Fault duration for the limits", { exact: true })).toHaveValue("0.5 s");
   await expect(duration).toContainText("Entered in the layout");
   await page.getByRole("combobox", { name: "Fault duration from" }).click();
   await page.getByRole("option", { name: "Fault of the analysis" }).click();
@@ -382,7 +428,10 @@ test("takes the earth currents from a fault of the analysis", async ({ page }) =
   await page.getByRole("tab", { name: "Design", exact: true }).click();
   await panel.getByTestId("current-source").selectOption({ index: 0 });
   await page.getByRole("tab", { name: "Properties", exact: true }).click();
-  await expect(page.getByTestId("design-properties").locator("input[type=number]").first()).toBeVisible();
+  // Typed values can be changed again
+  const typed = page.getByTestId("earth-currents").getByRole("textbox").first();
+  await expect(typed).toBeVisible();
+  await expect(typed).not.toHaveAttribute("readonly", "");
 });
 
 test("the 3D view gets the elements after a new calculation of an unchanged layout", async ({ page }) => {
@@ -406,9 +455,10 @@ test("the 3D view gets the elements after a new calculation of an unchanged layo
   await page.getByRole("tab", { name: "Design", exact: true }).click();
   await command(page, "design-layout").click();
   await page.getByRole("menuitemradio", { name: /^Site 0/ }).click();
-  await command(page, "design-3d").click();
-  await page.getByLabel("Elements of the calculation").check();
-  const panel = page.getByTestId("space-panel");
+  // The current density opens the 3D view
+  await command(page, "design-density").click();
+  await expect(page.getByTestId("earthing-3d")).toBeVisible();
+  const panel = page.getByTestId("map-panel");
   await expect(panel).toContainText("not in memory");
   await command(page, "design-solve").click();
   await expect(panel).not.toContainText("not in memory");

@@ -4,80 +4,84 @@
 <template>
   <div class="currents" data-testid="earth-currents">
     <CurrentSource :design="design" :layout="layout" below />
-    <table class="eui-table currents__table" aria-label="Earth currents">
-      <thead>
-        <tr>
-          <th scope="col">Earth network</th>
-          <th
-            scope="col"
-            data-tooltip="Current that flows from the earth network into the soil. A negative value flows back into it. The calculation uses the angles of the currents too."
-          >
-            Current into the soil (A)
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="item in layout.networks" :key="item.uid">
-          <th scope="row">{{ item.name }}</th>
-          <td v-if="layout.fault" class="eui-numeric">{{ short(layout.currents[item.uid] ?? 0) }}</td>
-          <td v-else>
-            <input
-              class="eui-input eui-input--block"
-              type="number"
-              step="any"
-              :value="layout.currents[item.uid] ?? 0"
-              :aria-label="`Earth current of ${item.name} in ampere`"
-              @change="change(item.uid, $event)"
-            />
-          </td>
-        </tr>
-        <tr v-if="!layout.networks.length">
-          <td colspan="2" class="eui-hint">No earth network in this layout</td>
-        </tr>
-      </tbody>
-    </table>
-    <p v-if="layout.fault" class="eui-hint">
-      Earth fault at {{ layout.fault.name }}, {{ short(layout.fault.i_k1_ka) }} kA
-    </p>
-    <p class="eui-hint" data-testid="fault-duration">
-      Fault duration for the limits: {{ layout.duration.text }}
-      <template v-if="layout.fault"><br />{{ layout.duration.basis }}</template>
-    </p>
+    <!-- Values as fields: typed currents can be changed, those of a fault and the fault data are read-only -->
+    <EuiPropertyInspector
+      v-if="layout.networks.length"
+      :fields="fields"
+      :values="values"
+      :readonly="!design.editable"
+      label="Earth currents"
+      @change="onChange"
+    />
+    <p v-else class="eui-hint">No earth network in this layout</p>
+    <p class="eui-hint" data-testid="fault-duration">{{ layout.duration.basis }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import type { EuiFieldChange, EuiFieldSchema } from "@kavilgroup/engineering-ui";
+import { EuiPropertyInspector } from "@kavilgroup/engineering-ui/inspectors";
 import CurrentSource from "./CurrentSource.vue";
-import { short } from "./plan";
-import type { LayoutDetail } from "./types";
+import type { FieldValues, LayoutDetail } from "./types";
 import type { EarthingDesign } from "./useEarthingDesign";
 
 const props = defineProps<{ design: EarthingDesign; layout: LayoutDetail }>();
 
-function change(uid: string, event: Event) {
-  const input = event.target as HTMLInputElement;
-  if (Number.isNaN(input.valueAsNumber)) input.value = String(props.layout.currents[uid] ?? 0);
-  else void props.design.setCurrent(uid, input.valueAsNumber);
+/** Field code of the current of an earth network. */
+const CURRENT = "current:";
+
+const fields = computed((): EuiFieldSchema[] => {
+  const { networks, fault } = props.layout;
+  const items: EuiFieldSchema[] = networks.map((item) => ({
+    code: `${CURRENT}${item.uid}`,
+    type: "float",
+    caption: item.name,
+    unit: "A",
+    decimal: 1,
+    editable: !fault,
+    tooltip: fault
+      ? "Current from this earth network into the soil for the chosen fault. A negative value flows back into it."
+      : "Current from this earth network into the soil. A negative value flows back into it.",
+  }));
+  if (fault)
+    items.push({
+      code: "fault_current",
+      type: "float",
+      caption: "Earth fault current",
+      unit: "kA",
+      decimal: 3,
+      editable: false,
+      tooltip: `Earth fault current at ${fault.name}, from the network analysis.`,
+    });
+  items.push({
+    code: "fault_duration",
+    type: "str",
+    caption: "Fault duration for the limits",
+    editable: false,
+    tooltip: "Time until the earth fault is cleared. The permissible touch and step voltage depend on it.",
+  });
+  return items;
+});
+
+const values = computed((): FieldValues => {
+  const { networks, currents, fault, duration } = props.layout;
+  const result: FieldValues = Object.fromEntries(
+    networks.map((item) => [`${CURRENT}${item.uid}`, currents[item.uid] ?? 0]),
+  );
+  if (fault) result.fault_current = fault.i_k1_ka;
+  result.fault_duration = duration.text;
+  return result;
+});
+
+function onChange(change: EuiFieldChange) {
+  if (!change.code.startsWith(CURRENT) || typeof change.number !== "number") return;
+  void props.design.setCurrent(change.code.slice(CURRENT.length), change.number);
 }
 </script>
 
 <style scoped>
 .currents p {
   margin: var(--eui-space-2) 0 0;
-}
-.currents__table {
-  width: 100%;
-  margin-top: var(--eui-space-1);
-}
-.currents__table th[scope="row"] {
-  font-weight: 400;
-  text-align: left;
-}
-.currents__table td,
-.currents__table th {
-  vertical-align: middle;
-}
-.currents__table input {
-  text-align: right;
 }
 </style>

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Badges over the plan and the 3D view: symbols of the outlines, names, the
+<!-- Badges over the plan and the 3D view: symbols and names of the outlines, names of electrodes, the
      highest voltage and the values of the contour lines, in the drawing font. -->
 <template>
   <div class="badges" aria-hidden="true">
@@ -11,7 +11,7 @@
       :style="{ left: `${item.x}px`, top: `${item.y}px`, '--badge-color': item.color }"
       :data-badge="item.key"
     >
-      <OutlineSymbol v-if="item.symbol" :symbol="item.symbol" :size="15" />
+      <OutlineSymbol v-if="item.symbol" :symbol="item.symbol" :size="14" />
       <span v-if="item.text">{{ item.text }}</span>
     </span>
   </div>
@@ -46,14 +46,19 @@ defineProps<{ items: ViewBadge[] }>();
   line-height: 15px;
   white-space: nowrap;
 }
-.badge--symbol {
-  padding: 1px;
+/* Names of outlines: muted text without a frame, with an edge of the background so that it stays readable */
+.badge--outline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--eui-text-muted);
+  font-size: 11px;
+  line-height: 13px;
+  text-shadow:
+    0 0 2px var(--eui-schematic-background),
+    0 0 2px var(--eui-schematic-background);
 }
-.badge--symbol svg {
-  color: var(--badge-color);
-}
-.badge--network {
-  font-weight: 700;
+.badge--electrode {
   /* The name stands above its electrode */
   transform: translateY(-100%);
 }
