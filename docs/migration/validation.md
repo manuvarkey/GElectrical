@@ -5119,3 +5119,10 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
   Storybook browser tests did not run (no matching browser in this container).
 - End-to-end: 45 passed, 2 failed (`labels.spec.ts`, as before: fonts of the container).
 - **Not run:** the sidecar bundle and the packaged application.
+
+### Rebased again before the merge, onto `9100879` (library data), 2026-12-26
+
+- The block files built from the new library are the same: the corrected motors are below 1 kW.
+- `tests/test_baseline*.py`: 75 passed. `tests/engine`: 1415 passed, 24 xfailed. `tests/services`:
+  510 passed, 2 skipped (first and last block of each kind). Type check, app unit tests (98) and
+  `blocks.spec.ts` passed. The other end-to-end files were not run again.
