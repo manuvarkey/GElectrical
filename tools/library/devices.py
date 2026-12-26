@@ -13,13 +13,16 @@ as they are in the files. ``--check`` only compares.
 """
 
 import csv
-import io
 import json
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(HERE, '..', '..', 'gelectrical', 'database')
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+from order import sort_rows, to_text  # noqa: E402
 
 # -- capacitor banks with detuned reactor ----------------------------------------------
 
@@ -35,7 +38,7 @@ def capacitor_rows():
     """The kvar of a detuned bank is the one of the capacitor and its reactor
     together at the rated voltage, as the catalogue gives it"""
     return [{'item_name': '%gkVAr, %g%%' % (kvar, factor),
-             'item_category': 'Capacitor bank with detuned reactor, %g %% (%d Hz), 440 V' % (factor, f_hz),
+             'item_category': 'Detuned %g%% (%dHz) - 440V' % (factor, f_hz),
              'p_kw': '%g' % (watt/1000), 'q_kvar': '%g' % -kvar, 'vn_kv': '0.44', 'source': REACTOR_SOURCE % factor}
             for factor, (f_hz, losses) in REACTORS.items() for kvar, watt in losses.items()]
 
@@ -58,15 +61,15 @@ def residual_rows():
             # Type S exists only above 25 A (Table 1 of the standard)
             for i_n in (25, 40, 63, 80, 100)[1 if kind == 'Selective' else 0:]:
                 rows.append(breaker(
-                    '%gA, %gmA%s' % (i_n, i0*1000, letter), 'RCCB, 10 kA with back-up device - IEC 61008-1', custom=False, type='LV breakers', subtype='RCCB',
+                    '%gA, %gmA%s' % (i_n, i0*1000, letter), 'RCCB - IEC 61008-1', custom=False, type='LV breakers', subtype='RCCB',
                     prot_0_curve_type=kind, In=i_n, I0='%g' % i0, Isc=10,
                     source='IS 12640 (Part 1):2008 = IEC 61008-1:1996, cl. 5.3.2, 5.3.3, 5.3.10 (standard ratings) and Table 1 '
-                           '(break times). Check the short-circuit rating and the back-up device of the maker'))
+                           '(break times). The 10 kA holds only with a back-up device: check both with the maker'))
     for curve in ('B', 'C'):
         for i0 in (0.03, 0.1, 0.3):
             for i_n in (6, 10, 16, 20, 25, 32, 40, 50, 63):
                 rows.append(breaker(
-                    '%gA, %s Curve, %gmA' % (i_n, curve, i0*1000), 'RCBO, 10 kA - IEC 61009-1', custom=False, type='LV breakers',
+                    '%gA, %s Curve, %gmA' % (i_n, curve, i0*1000), 'RCBO - IEC 61009-1', custom=False, type='LV breakers',
                     subtype='RCBO', prot_curve_type=curve + ' Curve', prot_0_curve_type='Instantaneous', In=i_n, I0='%g' % i0,
                     Isc=10, source='IS 12640 (Part 2):2008 = IEC 61009-1:1996, cl. 5.3.2, 5.3.3, Table 1 (standard ratings), '
                                    'Table 2 (break times), Table 3 (trip bands). Check the short-circuit rating of the maker'))
@@ -107,7 +110,7 @@ def idmt_curve(code, name, k, c, alpha):
 
 
 def relay_rows():
-    return [breaker('%dA, %s' % (i_n, name), 'MV breaker with IDMT relay, 25 kA - IEC 60255-151', custom=True, type='MV breakers', subtype='VCB',
+    return [breaker('%dA, %s' % (i_n, name), 'VCB - IDMT relay', custom=True, type='MV breakers', subtype='VCB',
                     prot_curve_type=name, In=i_n, I0=i_n, Isc=25, pcurve_l="('relay_iec', '', '%s.json')" % code,
                     source=relay_source(code) + '. Breaker: 630 and 1250 A with 25 kA, as in the ABB VD4 and Mitsubishi vacuum breaker ranges (IEC 62271-100)')
             for code, (name, *_constants) in IDMT.items() for i_n in (630, 1250)]
@@ -125,38 +128,31 @@ def cable_rows():
     for material, code in (('Copper', '2XY'), ('Aluminium', 'A2XY')):
         for cores, neutral in ((3, 0), (4, 1)):
             for size, (x, c) in SINGLE_CORE.items():
-                name = '%dx1Cx%d %s' % (cores, size, code)
-                rows.append({'item_name': name,
-                             'item_category': '%s XLPE Cables - Single Core (installation method F or G)' % material,
-                             'designation': name, 'conductor_material': material, 'insulation_material': 'XLPE/EPR',
+                rows.append({'item_name': '%dsq.mm, %dx1C, %s' % (size, cores, code),
+                             'item_category': '%s XLPE - Single core' % {'Copper': 'Cu', 'Aluminium': 'Al'}[material],
+                             'designation': '%dx1Cx%d %s' % (cores, size, code), 'conductor_material': material, 'insulation_material': 'XLPE/EPR',
                              'conductor_cross_section': str(size), 'neutral_xsec': str(neutral), 'type_of_cable': '3ph',
                              'x_ohm_per_km': '%g' % x, 'c_nf_per_km': str(c), 'armour_material': 'Steel',
                              'armour_cross_section': '',
-                             'source': 'Havells industrial cable catalogue 2018, Table 13: single core XLPE unarmoured, IS 7098 (Part 1)'})
+                             'source': 'Havells industrial cable catalogue 2018, Table 13: single core XLPE unarmoured, IS 7098 (Part 1). '
+                                       'For installation method F or G'})
     return rows
 
 
 # -- files -----------------------------------------------------------------------------
 
-def to_text(rows, columns=None):
-    out = io.StringIO()
-    writer = csv.DictWriter(out, columns or list(rows[0]), delimiter=';', lineterminator='\n')
-    writer.writeheader()
-    writer.writerows(rows)
-    return out.getvalue()
-
-
 def with_kept_rows(filename, built):
-    """The rows of the library in other categories, then the built rows"""
+    """The rows of the library in other categories and the built rows, in library order"""
     with open(os.path.join(DATABASE, filename), encoding='utf-8', newline='') as fileobj:
         reader = csv.DictReader(fileobj, delimiter=';')
         categories = {row['item_category'] for row in built}
-        return to_text([row for row in reader if row['item_category'] not in categories] + built, reader.fieldnames)
+        rows = [row for row in reader if row['item_category'] not in categories] + built
+        return to_text(sort_rows(filename, rows), reader.fieldnames)
 
 
 def files():
     """``{path below the database folder: text}``"""
-    out = {'capacitor.csv': to_text(capacitor_rows()),
+    out = {'capacitor.csv': to_text(sort_rows('capacitor.csv', capacitor_rows())),
            'cb.csv': with_kept_rows('cb.csv', residual_rows() + relay_rows()),
            'cable_iec.csv': with_kept_rows('cable_iec.csv', cable_rows())}
     for code, values in IDMT.items():

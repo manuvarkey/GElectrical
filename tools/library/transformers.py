@@ -30,6 +30,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+from order import is1180_category, sort_rows, to_text  # noqa: E402
+
 TARGET = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'transformer.csv')
 
 DEFAULTS = {'vn_lv_kv': 0.433, 'vn_lv_sys_kv': 0.415, 'shift_degree': 330, 'vector_group': 'Dyn', 'mag0_percent': 10,
@@ -63,7 +68,7 @@ WBSEDCL_SOURCE = 'WBSEDCL technical specification of 33/11 kV power transformers
 BENDER = {3.15: (55, 19, 90), 4: (60, 20, 80), 5: (80, 27, 100), 6.3: (105, 33, 140), 8: (110, 40, 160),
           10: (130, 47, 210)}
 BENDER_SOURCE = ('Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the '
-                 'stated maximum values')
+                 'stated maximum values. Three 1 ph units, one on each phase')
 
 
 def read_table(name):
@@ -103,7 +108,7 @@ def is1180_rows():
                 pk = (p100 - p50)/0.75
                 raised = ', raised by %g %% for %g kV' % ((factor - 1)*100, hv) if factor > 1 else ''
                 rows.append(make_row(
-                    '%gkVA, %gkV/433V' % (kva, hv), '%gkV/433V, IS-1180 Amendment 4 (2021), Energy Efficiency Level %d' % (hv, level),
+                    '%gkVA, %gkV/433V' % (kva, hv), is1180_category(hv, '2021', level),
                     kva, hv, p100 - pk, pk, float(values['uk_percent']),
                     '%s, Table %d, level %d: losses at 50 %% and 100 %% load%s, no-load and load loss worked out from them, '
                     'largest no-load current allowed' % (AMD4, 3 if kva <= 200 else 6, level, raised),
@@ -112,14 +117,14 @@ def is1180_rows():
 
 
 def dry_rows():
-    rows = [make_row('%gkVA, 11kV/433V' % kva, '11kV/433V, Dry type, IEC 60076-11 (BSES)', kva, 11, p0, pk,
+    rows = [make_row('%gkVA, 11kV/433V' % kva, 'Dry 11kV/433V - BSES', kva, 11, p0, pk,
                      5 if kva <= 1000 else 6, BSES_SOURCE, name='Dry type', tap_min=-2, tap_max=2)
             for kva, (p0, pk) in BSES.items()]
     for hv, column in ((11, 0), (22, 2)):
         for kva, losses in MSEDCL.items():
             # From 1000 kVA: on-load tap changer, +5 to -15 %. No taps below
             taps = {'tap_min': -6, 'tap_max': 2, 'oltc': True} if kva >= 1000 else {}
-            rows.append(make_row('%gkVA, %gkV/433V%s' % (kva, hv, ', OLTC' if taps else ''), '%gkV/433V, Dry type, IS 11171 (MSEDCL)' % hv, kva, hv,
+            rows.append(make_row('%gkVA, %gkV/433V%s' % (kva, hv, ', OLTC' if taps else ''), 'Dry %gkV/433V - MSEDCL' % hv, kva, hv,
                                  losses[column]/1000, losses[column + 1]/1000, 5 if kva <= 1000 else 6.25, MSEDCL_SOURCE,
                                  i0=1.5, name='Dry type', **taps))
     return rows
@@ -130,7 +135,7 @@ def power_rows():
     for oltc in (False, True):
         taps = {'tap_min': -12, 'tap_max': 4, 'tap_step_percent': 1.25, 'oltc': True} if oltc else {'tap_min': -6, 'tap_max': 2}
         for mva, (p0, pk, uk) in WBSEDCL.items():
-            rows.append(make_row('%gMVA, 33kV/11kV%s' % (mva, ', OLTC' if oltc else ''), '33kV/11kV, Power transformers (WBSEDCL)',
+            rows.append(make_row('%gMVA, 33kV/11kV%s' % (mva, ', OLTC' if oltc else ''), 'Power 33kV/11kV - WBSEDCL',
                                  mva*1000, 33, p0, pk, uk, WBSEDCL_SOURCE, vn_lv_kv=11, vn_lv_sys_kv=11, **taps))
     return rows
 
@@ -145,7 +150,7 @@ def k_factor_rows():
                 # The printed loss at 115 degC is above the printed impedance
                 # voltage: the small ratings have no usable data
                 continue
-            rows.append(make_row('%gkVA, 415V/%dV, K-%s' % (kva, lv, k), 'LV/LV dry type, K-rated', kva, 0.415, p0, pk, uk,
+            rows.append(make_row('%gkVA, 415V/%dV, K-%s' % (kva, lv, k), 'Dry LV/LV - Ortea, K-rated', kva, 0.415, p0, pk, uk,
                                  'Ortea Next LV transformers catalogue 2023.00-EN, DYN11 K%s, 400 V +/-10 %% primary: load loss at '
                                  '115 degC, lower end of the printed uk range' % k,
                                  vn_lv_kv=lv/1000, vn_lv_sys_kv=lv/1000, k_factor_rated=int(k), name='K-%s' % k))
@@ -165,8 +170,8 @@ def medical_rows():
         for kva, (iron, iron_green, copper) in BENDER.items():
             uk = 3
             rows.append(make_row(
-                '3 x %gkVA 1 ph, 230V/230V%s' % (kva, ', low loss' if green else ''),
-                'Medical IT isolating, IEC 61558-2-15 (three 1 ph units, one per phase)', 3*kva, 0.4,
+                '3x%gkVA, 230V/230V, 1 ph%s' % (kva, ', low loss' if green else ''),
+                'Medical IT 230V/230V - Bender', 3*kva, 0.4,
                 3*(iron_green if green else iron)/1000, 3*copper/1000, uk, BENDER_SOURCE, i0=i0, vn_lv_kv=0.4, vn_lv_sys_kv=0.4,
                 shift_degree=0, vector_group='YNyn', mag0_percent=round(100/i0/(uk/100)), si0_hv_partial=0.5,
                 inrush_ratio=inrush, leakage_ma=0.5, name='3 x 1 ph'))
@@ -178,17 +183,13 @@ def built_rows():
 
 
 def library_text(current):
-    """The library with the built rows after the kept rows of ``current``"""
+    """The library with the built rows and the kept rows of ``current``"""
     reader = csv.DictReader(io.StringIO(current), delimiter=';')
     built = built_rows()
     categories = {row['item_category'] for row in built}
     rows = [row for row in reader if row['item_category'] not in categories] + built
-    out = io.StringIO()
-    writer = csv.DictWriter(out, reader.fieldnames, delimiter=';', lineterminator='\n')
-    writer.writeheader()
-    for row in rows:
-        writer.writerow({code: number(value) for code, value in row.items()})
-    return out.getvalue()
+    return to_text([{code: number(value) for code, value in row.items()} for row in sort_rows('transformer.csv', rows)],
+                   reader.fieldnames)
 
 
 def main():

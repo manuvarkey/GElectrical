@@ -332,22 +332,22 @@ def test_generic_gg_fuse_follows_gates(i_n):
 # gate time in % beyond the gate. Findings of 2026-12-09 for the owner (library
 # data); a new deviation fails the test.
 GG_LIBRARY_DEVIATIONS = {
-    ('16A, gG-HF', 'gG fuse - HF - L&T'): {'Imax(0.1 s)'},
-    ('63A, gG-HF', 'gG fuse - HF - L&T'): {'Imin(10 s)'},
-    ('16A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('20A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('25A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('32A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('40A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('50A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)', 'Imax(0.1 s)'},
-    ('63A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('80A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('125A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)', 'Imax(0.1 s)'},
-    ('160A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imin(0.1 s)'},
-    ('200A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('250A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imin(0.1 s)'},
-    ('400A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(5 s)'},
-    ('500A, gG-DIN-NH', 'gG fuse - DIN - NH - Schneider'): {'Imax(0.1 s)'},
+    ('16A, gG, HF', 'gG fuse - L&T HF'): {'Imax(0.1 s)'},
+    ('63A, gG, HF', 'gG fuse - L&T HF'): {'Imin(10 s)'},
+    ('16A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('20A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('25A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('32A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('40A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('50A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)', 'Imax(0.1 s)'},
+    ('63A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('80A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('125A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)', 'Imax(0.1 s)'},
+    ('160A, gG, NH', 'gG fuse - Schneider NH'): {'Imin(0.1 s)'},
+    ('200A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('250A, gG, NH', 'gG fuse - Schneider NH'): {'Imin(0.1 s)'},
+    ('400A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(5 s)'},
+    ('500A, gG, NH', 'gG fuse - Schneider NH'): {'Imax(0.1 s)'},
 }
 
 

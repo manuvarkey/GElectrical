@@ -171,10 +171,16 @@ function apply() {
   margin-left: 0.3em;
   color: var(--eui-text-muted);
 }
+/* Fixed columns: a long value such as the source must not squeeze the
+   captions, which wrap between words (as in the property inspector) */
 .database__values th {
+  width: 42%;
+  padding-right: var(--eui-space-4);
   white-space: normal;
+  overflow-wrap: break-word;
 }
 .database__values {
+  table-layout: fixed;
   align-self: start;
   overflow: auto;
   max-height: 100%;

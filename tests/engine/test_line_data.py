@@ -24,7 +24,7 @@ def new(code, **values):
     return element
 
 
-def library_line(name, category='Aluminium XLPE Cables Armoured - IS:7098-2 (In Ground)'):
+def library_line(name, category='MV cable - IS 7098-2, in ground'):
     line = new('element_line')
     item = load_database(line.database_path)[category][name]
     for key, value in validate_database_item(line.fields, item, line.database_path).items():
@@ -104,7 +104,7 @@ def test_bus_trunking_at_20_degc_is_used_as_entered():
 
 def test_new_bus_trunking_is_the_library_item():
     bus = new('element_line_bus')
-    item = load_database(bus.database_path)['Legrand - SCP - Al (PE1)']['630A-SCP-AL']
+    item = load_database(bus.database_path)['Al - Legrand SCP (PE1)']['630A, Al, SCP']
     values = validate_database_item(bus.fields, item, bus.database_path)
     for code, value in BUS_TRUNKING_DEFAULTS.items():
         assert bus.fields[code]['value'] == value, code
@@ -120,7 +120,7 @@ def test_bus_trunking_library_items_give_material_and_temperature():
         for name, item in items.items():
             values = validate_database_item(bus.fields, item, bus.database_path)
             assert values['r_temp_degree'] == 40, name
-            assert values['conductor_material'] == ('Aluminium' if '-AL' in name else 'Copper'), name
+            assert values['conductor_material'] == ('Aluminium' if ', Al, ' in name else 'Copper'), name
 
 
 @pytest.mark.parametrize('code', sorted(migrations.ELEMENT_V0_VALUES))
@@ -138,9 +138,9 @@ def test_old_elements_load_with_their_earlier_defaults(code):
 
 def _old_library_bus_trunking(**changes):
     """A bus trunking as an earlier version stored the library item
-    400A-MR-CU: no temperature field, the hidden material Copper"""
+    400A, Cu, MR: no temperature field, the hidden material Copper"""
     bus = new('element_line_bus')
-    item = load_database(bus.database_path)['Legrand - Medium Rating - Cu']['400A-MR-CU']
+    item = load_database(bus.database_path)['Cu - Legrand MR']['400A, Cu, MR']
     for key, value in validate_database_item(bus.fields, item, bus.database_path).items():
         bus.set_text_field_value(key, value)
     for key, value in changes.items():
@@ -181,7 +181,7 @@ def _migrated_element(model):
 
 def test_new_generic_line_is_the_library_cable():
     line = new('element_line')
-    library = library_line('3x185 A2XFY, 11kV')
+    library = library_line('185sq.mm, 3C, A2XFY, 11kV')
     for code, value in GENERIC_LINE_DEFAULTS.items():
         assert line.fields[code]['value'] == value, code
         assert library.fields[code]['value'] == value, code
@@ -235,7 +235,7 @@ def test_migration_corrects_the_old_library_armour_return():
         model['fields'].pop(code)
     loaded = new('element_line')
     loaded.set_model(_migrated(model))
-    library = library_line('3x185 A2XFY, 11kV')
+    library = library_line('185sq.mm, 3C, A2XFY, 11kV')
     for code in ('r0n_ohm_per_km', 'r0g_ohm_per_km', 'cpe_sc_current_rating', 'r_temp_degree',
                  'working_temp_degree', 'endtemp_degree', 'c0n_nf_per_km', 'c0g_nf_per_km',
                  'conductor_material', 'insulation_material'):
@@ -252,7 +252,7 @@ def test_migration_keeps_edited_and_current_lines():
     migrated = _migrated(model)
     assert migrated['fields']['r0g_ohm_per_km']['value'] == 1.2
     assert migrated['fields']['r_temp_degree']['value'] == 20
-    current = library_line('3x185 A2XFY, 11kV').get_model()
+    current = library_line('185sq.mm, 3C, A2XFY, 11kV').get_model()
     assert _migrated(current) == current
 
 
@@ -291,7 +291,7 @@ def test_library_armour_return_counts_three_times():
 
 def test_library_cable_matches_the_custom_geometry_cable():
     # 3x185 A2XFY, 11 kV: strip armour 0.8 mm at a mean diameter of 68.84 mm
-    library = library_line('3x185 A2XFY, 11kV')
+    library = library_line('185sq.mm, 3C, A2XFY, 11kV')
     custom = new('element_line_custom', laying_type=UG_MULTICORE, conductor_material='Aluminium',
                  conductor_cross_section=185, dims_dia=15.8, dims_d1=0.029, dims_d2=0.06884,
                  armour_material='Steel', armour_cross_section=math.pi*68.84*0.8,

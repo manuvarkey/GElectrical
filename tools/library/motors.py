@@ -24,26 +24,29 @@ the IE4 motors of one maker, whose catalogue values are used as printed.
 """
 
 import csv
-import io
 import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+from order import sort_rows, to_text  # noqa: E402
+
 TARGET = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'motor.csv')
 
 UN_V = 415
 # R/X of the locked rotor impedance: IEC 60909-0:2016 3.8.1 (low voltage motor
 # groups with their connection cables)
 RX = '0.42'
-CATEGORIES = {'IE1': 'IE1', 'IE2': 'IE2 (High efficiency)', 'IE3': 'IE3 (Premium efficiency)',
-              'IE4': 'IE4 (Super premium efficiency)'}
+CLASSES = ('IE1', 'IE2', 'IE3', 'IE4')
 POLES = (2, 4, 6, 8)
 # IS 12615:2011 prints the same 2-pole full-load current for 355 and 375 kW,
 # so the IE1 class stops at 315 kW
 IE1_MAX_KW = 315
 # Maker rows: rated at 400 V, 50 Hz
-MAKER_CATEGORY = 'IE4 - ABB M3BP cast iron, above 375 kW'
+MAKER_CATEGORY = 'IE4 - ABB M3BP'
 MAKER_SOURCE = 'ABB IE4 cast iron motors M3BP, 9AKK107424 EN 03-2021, technical data 400 V 50 Hz'
 # IE1 efficiencies of 0.37 and 0.55 kW: the IS 12615:2011 values were marked
 # "under consideration"; IEC 60034-30-1 Table 1 (50 Hz) is used
@@ -71,10 +74,10 @@ def power_factor(p_kw, flc_a, efficiency, un_v=UN_V):
 
 
 def motor_rows():
-    """The rows of the library, by class, poles and rating"""
+    """The rows of the library, by class, rating and poles"""
     new, old = read_table('is12615_2018.csv'), read_table('is12615_2011.csv')
     rows = []
-    for ie, category in CATEGORIES.items():
+    for ie in CLASSES:
         for poles in POLES:
             # The 2018 edition has no IE1 class and no 125 kW rating: both
             # come from the 2011 edition
@@ -89,7 +92,7 @@ def motor_rows():
                 if small:
                     eff = IE1_SMALL[(p, kw)]
                 edition = 2011 if ie == 'IE1' or kw == 125 else 2018
-                rows.append({'item_name': '%gkW, %dP, %s' % (kw, p, ie), 'item_category': category,
+                rows.append({'item_name': '%gkW, %dP, %s' % (kw, p, ie), 'item_category': ie,
                              'p_kw': '%g' % kw, 'efficiency': '%g' % eff,
                              'cos_phi': '%.3f' % power_factor(kw, float(values['flc_a']), eff),
                              'k': '%g' % (float(values['lrc_' + ie.lower()])/100), 'rx': RX,
@@ -99,15 +102,7 @@ def motor_rows():
                      'p_kw': '%g' % kw, 'efficiency': '%g' % float(values['efficiency']),
                      'cos_phi': '%g' % float(values['cos_phi']), 'k': '%g' % float(values['is_in']), 'rx': RX,
                      'source': MAKER_SOURCE})
-    return rows
-
-
-def to_text(rows):
-    out = io.StringIO()
-    writer = csv.DictWriter(out, list(rows[0]), delimiter=';', lineterminator='\n')
-    writer.writeheader()
-    writer.writerows(rows)
-    return out.getvalue()
+    return sort_rows('motor.csv', rows)
 
 
 def main():

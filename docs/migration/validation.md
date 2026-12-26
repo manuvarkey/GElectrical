@@ -5260,3 +5260,19 @@ On `claude/great-keller-gnxuj0`, after review by the owner.
   with these changes, 5 of 6 without them.
 
 Not run: the sidecar bundle, `cargo check`, Sphinx.
+
+## 2026-12-26 — Library names and order, ECSBC 2024 load profiles (ADR 0090)
+
+- **Results**: no calculated value moved. Compared by script with the files before the change: every row of the 12
+  equipment files has the same values, only item name, category, order and source text changed. Load profiles: the 53
+  rows of ECBC 2017 are replaced by 152 of ECSBC 2024 (the 53 are equal in value), 13 NREL and 6 solar rows are new.
+- ECSBC rows were transcribed from the digital text of Tables 12.12 to 12.35. New NREL rows are equal to the published
+  DOE schedules (openstudio-standards 0.8.7, January weekday). The solar program gives the stored India rows within 0.01.
+- `tests/engine`: 1537 passed, 24 xfailed and 6 failures (5 old item names in tests, 1 outdated chart fixture),
+  corrected and run again: all passed. `tests/services`: 514 passed, 2 skipped. `tests/test_*.py`: 75 passed, baseline
+  files unchanged. `pixi run build-blocks`: bundled blocks unchanged.
+- App: `npm run check` (Vitest 325 + 94 passed), `npm run build-storybook`, browser tests 45 passed, 2 failed
+  (`labels.spec.ts`, label widths; the same two fail without this change: fonts of this container). *Load from
+  database* checked by eye in both themes: captions wrap between words.
+
+Not run: Sphinx, the sidecar bundle, Windows, the packaged app.

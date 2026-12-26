@@ -187,7 +187,7 @@ def main_breaker(d, at, current, name):
 
 
 def transformer_supply(d, kva):
-    category = '11kV/433V, IS-1180, Energy Efficiency Level 2'
+    category = 'Oil 11kV/433V - IS 1180 (2014), EEL2'
     trafo = d.add('element_transformer', START)
     d.rt.call('library.apply', {'uid': trafo, 'category': category, 'item': '%dkVA, 11kV/433V' % kva})
     fields = d.element(trafo)['fields']
@@ -258,7 +258,7 @@ def motor_starter(d, kw):
     contactor = d.add('element_contactor', d.bottom(breaker)[0], trip_unit=True, prot_curve_type='Class 20')
     cable = d.cable(d.bottom(contactor)[0], 16, neutral=False)
     motor = d.add('element_async_motor_3ph', d.bottom(cable)[0])
-    d.rt.call('library.apply', {'uid': motor, 'category': 'IE3 (Premium efficiency)', 'item': '%skW, 4P, IE3' % _text(kw)})
+    d.rt.call('library.apply', {'uid': motor, 'category': 'IE3', 'item': '%skW, 4P, IE3' % _text(kw)})
     fields = d.element(motor)['fields']
     current = fields['p_kw']/(fields['efficiency']/100)/fields['cos_phi']/(math.sqrt(3)*fields['vn_kv'])
     rating = next_rating(MCCB_RATINGS, current)

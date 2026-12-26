@@ -1,12 +1,12 @@
 item_name;item_category;designation;max_i_ka;conductor_material;conductor_cross_section;dims_dia;source
-ACSR Mole (10);ACSR;ACSR Mole (10);0.09;Aluminium;10;4.5;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Rose (18);ACSR;ACSR Rose (18);0.1;Aluminium;18;5.88;IS 398 (Part 2):1996 (18 sq.mm, diameter), current rating: origin not recorded
-ACSR Squirrel (20);ACSR;ACSR Squirrel (20);0.13;Aluminium;20;6.33;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Weasel (30);ACSR;ACSR Weasel (30);0.17;Aluminium;30;7.77;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Rabbit (50);ACSR;ACSR Rabbit (50);0.24;Aluminium;50;10.05;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Raccoon (80);ACSR;ACSR Raccoon (80);0.3;Aluminium;80;12.27;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Dog (100);ACSR;ACSR Dog (100);0.36;Aluminium;100;14.15;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Wolf (150);ACSR;ACSR Wolf (150);0.47;Aluminium;150;18.13;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Panther (200);ACSR;ACSR Panther (200);0.56;Aluminium;200;21;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Zebra (420);ACSR;ACSR Zebra (420);0.86;Aluminium;420;28.62;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
-ACSR Moose (520);ACSR;ACSR Moose (520);0.98;Aluminium;520;31.77;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+10sq.mm, ACSR, Mole;ACSR - IS 398-2;ACSR Mole (10);0.09;Aluminium;10;4.5;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+18sq.mm, ACSR, Rose;ACSR - IS 398-2;ACSR Rose (18);0.1;Aluminium;18;5.88;IS 398 (Part 2):1996 (18 sq.mm, diameter), current rating: origin not recorded
+20sq.mm, ACSR, Squirrel;ACSR - IS 398-2;ACSR Squirrel (20);0.13;Aluminium;20;6.33;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+30sq.mm, ACSR, Weasel;ACSR - IS 398-2;ACSR Weasel (30);0.17;Aluminium;30;7.77;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+50sq.mm, ACSR, Rabbit;ACSR - IS 398-2;ACSR Rabbit (50);0.24;Aluminium;50;10.05;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+80sq.mm, ACSR, Raccoon;ACSR - IS 398-2;ACSR Raccoon (80);0.3;Aluminium;80;12.27;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+100sq.mm, ACSR, Dog;ACSR - IS 398-2;ACSR Dog (100);0.36;Aluminium;100;14.15;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+150sq.mm, ACSR, Wolf;ACSR - IS 398-2;ACSR Wolf (150);0.47;Aluminium;150;18.13;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+200sq.mm, ACSR, Panther;ACSR - IS 398-2;ACSR Panther (200);0.56;Aluminium;200;21;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+420sq.mm, ACSR, Zebra;ACSR - IS 398-2;ACSR Zebra (420);0.86;Aluminium;420;28.62;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
+520sq.mm, ACSR, Moose;ACSR - IS 398-2;ACSR Moose (520);0.98;Aluminium;520;31.77;IS 398 (Part 2):1996, table of ACSR conductors (nominal aluminium area, diameter), current rating: origin not recorded
