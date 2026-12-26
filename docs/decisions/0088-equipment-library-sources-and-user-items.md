@@ -1,6 +1,6 @@
 # 0088. Equipment library: sources, new equipment and user items
 
-- Status: **Proposed** (2026-12-25), built on `claude/ecstatic-turing-ejk4ca`. No baseline change
+- Status: Accepted (merged at the owner's request, 2026-12-26), built. No baseline change
 - Date: 2026-12-25
 - Related: backlog C103 to C110
 

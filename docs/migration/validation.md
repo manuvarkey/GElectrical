@@ -5140,7 +5140,8 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
   in pandapower: 30° makes the LV side lag by 30° (Dyn1), 330° makes it lead by 30° (Dyn11).
 - Two equal 1 MVA transformers in parallel with 500 kVA: both 25 % loaded with 330° on both, about 2000 % with 30° on one
   and 330° on the other.
-- `tests/engine`, schematic and earthing validation 1737 passed, 24 xfailed; services and MCP 372 passed, 2 skipped.
+- On master `2d7a5b8b`, with the bundled blocks built again: `tests/engine`, schematic and earthing validation 1732 passed,
+  24 xfailed; services and MCP 373 passed, 2 skipped; all blocks (`BLOCKS=all`) 198 passed.
 - App, on 2026-12-25 before the last rebase: type check, Vitest 85 passed; browser tests 43 passed, 2 failed
   (`labels.spec.ts`, fonts of the container, as before).
 
