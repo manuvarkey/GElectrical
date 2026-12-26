@@ -117,7 +117,7 @@ export const stacked: EuiStackedLogData = {
       label: "Q1 → Q2",
       detail: [
         { label: "Result", value: "Partial selectivity" },
-        { label: "Is", value: "4.03 kA" },
+        { label: "Selectivity limit Is", value: "4.03 kA" },
       ],
       selectable: true,
       first: true,

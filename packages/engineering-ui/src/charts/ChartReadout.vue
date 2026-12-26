@@ -29,7 +29,9 @@ const style = computed(() => {
 .eui-chart-readout {
   position: absolute;
   z-index: 2;
-  max-width: min(360px, 80%);
+  /* As wide as its text, not as the room beside the pointer; longer text wraps */
+  inline-size: max-content;
+  max-inline-size: min(360px, 80%);
   padding: var(--eui-space-2) var(--eui-space-3);
   border: var(--eui-border-width) solid var(--eui-border);
   border-radius: var(--eui-radius);
@@ -39,7 +41,7 @@ const style = computed(() => {
   font-size: var(--eui-font-size-small);
   line-height: 1.45;
   pointer-events: none;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 .eui-chart-readout__head {
   margin-bottom: var(--eui-space-1);
@@ -51,7 +53,7 @@ const style = computed(() => {
 }
 .eui-chart-readout__line {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--eui-space-2);
 }
 .eui-chart-readout__mark {
@@ -60,13 +62,16 @@ const style = computed(() => {
   height: 8px;
   border-radius: 50%;
 }
+/* The name keeps its width, so that a long value cannot push it out. */
 .eui-chart-readout__name {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
+  max-inline-size: 60%;
 }
 .eui-chart-readout__value {
-  margin-inline-start: var(--eui-space-4);
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  padding-inline-start: var(--eui-space-4);
+  text-align: end;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

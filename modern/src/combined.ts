@@ -421,7 +421,7 @@ function combinedRows(
           title: `${checkName(check, refs)}${fault ? `, ${fault}` : ""}`,
           detail: [
             { label: "Result", value: check.verdict },
-            ...(limit === null ? [] : [{ label: "Is", value: amps(limit) }]),
+            ...(limit === null ? [] : [{ label: "Selectivity limit Is", value: amps(limit) }]),
             {
               label: `Faults at ${names[1]}`,
               value: strip.ik_min_a ? `${amps(strip.ik_min_a)} – ${amps(strip.i_max_a)}` : `to ${amps(strip.i_max_a)}`,

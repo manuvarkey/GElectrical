@@ -181,7 +181,7 @@ describe("combined coordination view", () => {
     ]);
     expect(rows[0]!.detail).toEqual([
       { label: "Result", value: "Partial selectivity" },
-      { label: "Is", value: "4 kA" },
+      { label: "Selectivity limit Is", value: "4 kA" },
       { label: "Faults at Q1", value: "300 A – 6 kA" },
       { label: "Faults at F1 (11 kV)", value: "to 20 kA" },
     ]);

@@ -44,6 +44,42 @@ export const SvgRenderer: Story = { args: { renderer: "svg" } };
 /** A group switched off in the legend: its entry stays, its curves and read-out go. */
 export const Hidden: Story = { args: { hidden: ["lower"] } };
 
+const LONG_DETAIL = "Not selective (Maker selectivity table, document F01591EN/02, 400 V table used at 415 V)";
+const longText = {
+  ...stacked,
+  rows: stacked.rows.map((row) => ({
+    ...row,
+    intervals: row.intervals.map((part) => ({ ...part, detail: LONG_DETAIL })),
+  })),
+};
+/** Long text in the read-out of a row wraps inside its box, and the name before it stays. */
+export const LongReadout: Story = {
+  args: { data: longText },
+  play: async ({ canvasElement }) => {
+    const plot = await waitFor(() => {
+      const found = canvasElement.querySelector("canvas");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const area = plot.getBoundingClientRect();
+    // The last row, on the left part of its bar
+    const at = { clientX: area.left + area.width * 0.4, clientY: area.bottom - 16 };
+    await waitFor(() => {
+      plot.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, ...at }));
+      expect(canvasElement.querySelector(".eui-chart-readout")).not.toBeNull();
+    });
+    const box = canvasElement.querySelector(".eui-chart-readout")!;
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    const right = box.getBoundingClientRect().right;
+    for (const line of box.querySelectorAll(".eui-chart-readout__line")) {
+      const name = line.querySelector(".eui-chart-readout__name")!;
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+      await expect(line.querySelector("strong")!.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    }
+  },
+};
+export const LongReadoutDark: Story = { ...LongReadout, globals: { theme: "dark" } };
+
 export const Keyboard: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
