@@ -24,7 +24,8 @@ from ..model.coordination import (LEVEL_ROLES, ROLE_DAMAGE, ROLE_DEVICE, ROLE_LE
 from ..model.coordinationstudy import (GROUP_EARTH, GROUP_PROTECTION, GROUP_SELECTIVITY, NOT_PROTECTED, PANEL_ENERGY,
                                        PANEL_PEAK, PANEL_TIME, PANELS, PROTECTED)
 from ..model.earthselectivity import NO_TRIP
-from ..model.selectivity import FAULT_LG, NOT_PROVEN, NOT_SELECTIVE, SELECTIVE
+from ..model.networkselectivity import FAULT_LG
+from ..model.selectivity import NOT_PROVEN, NOT_SELECTIVE, SELECTIVE
 from .graph import Axis, _num, _text_width
 
 # Colours of the elements, those of the charts in the application (light theme)

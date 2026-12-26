@@ -26,7 +26,7 @@
 The one place that knows the result codes, captions and tooltips of the
 fault currents, selectivity and let-through of the devices and lines, and of
 the disconnection times. Nothing is calculated here. The values come from
-:class:`faultzones.FaultZones`, :class:`selectivity.Selectivity`,
+:class:`faultzones.FaultZones`, :class:`networkselectivity.Selectivity`,
 :class:`earthselectivity.EarthSelectivity`,
 :class:`disconnection.Disconnection` and :class:`letthrough.LetThrough`.
 

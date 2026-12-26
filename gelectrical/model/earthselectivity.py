@@ -23,12 +23,11 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional
 
-from . import selectivity
 from .protectionduty import (curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
                              result_value)
-from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, METHOD_DELAY, METHOD_NO_DATA, NOT_PROVEN, NOT_SELECTIVE,
-                          RESULT_NONE, RESULT_PARTIAL, RESULT_TOTAL, SELECTIVE, Device, curve_currents, earliest_trip,
-                          split_range)
+from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, NOT_PROVEN, NOT_SELECTIVE, RESULT_NONE, RESULT_PARTIAL,
+                          RESULT_TOTAL, SELECTIVE, Device, Pair, break_currents, curve_currents, earliest_trip,
+                          first_failure, line_status, short_circuit_method, split_range)
 from .topology import EARTH_CURVE
 
 # Status at a current that trips neither device. Another rule checks that the
@@ -60,6 +59,11 @@ class EarthPair:
     ground_ratio: float = 1.0
     share: float = 1.0            # part of the fault current seen above a transformer
     kappa: Optional[float] = None
+
+    @property
+    def line(self):
+        """The line protections of the two devices, as :class:`selectivity.Pair`"""
+        return Pair(self.down, self.up, self.line_ratio, self.kappa)
 
     @property
     def uses_ground(self):
@@ -123,11 +127,9 @@ def earth_intervals(pair, i_lo, i_hi):
     * The lower device clears before the upper one can trip: selective.
     * The ground release of the upper device can trip first: not selective. It
       has no let-through data to compare with, so the curves decide.
-    * Only its line releases can: as in the line check. An overlap at 0.1 s or
-      longer is not selective. Below that the maker's selectivity table or
-      data decides, and without them the pair is *not proven*.
-    * Above the short-time withstand Icw of the upper breaker: not selective."""
-    up, ratio = pair.up, pair.line_ratio
+    * Only its line releases can: as in the line check
+      (:func:`selectivity.line_status`)."""
+    up, line = pair.up, pair.line
     # Step 1: where the line releases of the upper device start to overlap, and
     # the method for higher currents (ADR 0059)
     def line_apart(current):
@@ -135,12 +137,8 @@ def earth_intervals(pair, i_lo, i_hi):
         t_down = pair.clears(current)
         return t_up is None or (t_down is not None and t_down < t_up)
 
-    i_line = selectivity.first_failure(line_apart, i_lo, i_hi) if up.model else None
-    start, holds, name = (None, None, None)
-    if up.model is not None and pair.down.model is not None:
-        start, holds, name = selectivity.short_circuit_method(pair.down, up, ratio, i_line, pair.kappa)
-    icw = up.sc.icw_ka if not up.fuse and up.sc is not None else None
-    cap = icw*1000/ratio if icw else math.inf
+    i_line = first_failure(line_apart, i_lo, i_hi) if up.model else None
+    method = short_circuit_method(line, i_line) if up.model and pair.down.model else None
 
     # Step 2: the status at one current
     def status_at(current):
@@ -149,20 +147,13 @@ def earth_intervals(pair, i_lo, i_hi):
             return NO_TRIP, ''
         if t_ground is not None and (t_down is None or t_down >= t_ground):
             return NOT_SELECTIVE, METHOD_CURVES
-        apart = line_apart(current)
-        if not apart and (t_down is None or t_down >= CURVE_TIME_LIMIT):
-            return NOT_SELECTIVE, METHOD_CURVES
-        if current > cap:
-            return NOT_SELECTIVE, METHOD_DELAY
-        if holds is not None and current >= start:
-            return (SELECTIVE if holds(current) else NOT_SELECTIVE), name
-        return (SELECTIVE, METHOD_CURVES) if apart else (NOT_PROVEN, METHOD_NO_DATA)
+        return line_status(current, t_down, line_apart(current), method, line.icw_limit)
 
     # Step 3: follow it over the range
-    breaks = [i for i in (i_line, start, cap) if i is not None and i < math.inf]
+    breaks = break_currents(i_line, method, line.icw_limit)
     for model in (pair.down.ground, pair.down.model):
         breaks += curve_currents(model.linestring_upper) if model else []
-    for model, factor in ((up.ground, pair.ground_ratio), (up.model, ratio)):
+    for model, factor in ((up.ground, pair.ground_ratio), (up.model, pair.line_ratio)):
         if model and factor > 0:
             breaks += [i/factor for i in curve_currents(model.linestring_lower)]
     return split_range(status_at, i_lo, i_hi, breaks)
@@ -206,7 +197,7 @@ class EarthSelectivity:
     """Earth fault selectivity of the protection devices of a network.
 
     ``fault_zones`` (:class:`faultzones.FaultZones`) gives the L-G fault
-    currents and ``line_selectivity`` (:class:`selectivity.Selectivity`) the
+    currents and ``line_selectivity`` (:class:`networkselectivity.Selectivity`) the
     data of the devices. Each result is calculated when it is first asked for,
     and then kept."""
 

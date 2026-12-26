@@ -186,37 +186,45 @@ def covers_rating(chart, in_a):
     return any(abs(rating - in_a) <= MATCH_TOLERANCE*max(1, in_a) for rating in chart.get('in_a') or [])
 
 
-def select_chart(charts, in_a, un_kv, name='chart'):
+def select_chart(charts, in_a, un_kv):
     """Chart of ``charts`` for the rating ``in_a`` (A) at the system voltage
     ``un_kv`` (kV). Returns ``(chart, note)``; ``note`` is None unless a
-    chart for a lower voltage is used. ``name`` is what the note calls the
-    chart (the makers' selectivity tables are chosen in the same way).
+    chart for a lower voltage is used. The voltage is chosen by
+    :func:`select_voltage`."""
+    candidates = [chart for chart in charts if isinstance(chart, dict) and covers_rating(chart, in_a)]
+    return select_voltage(candidates, un_kv, lambda chart: chart.get('un_kv'), 'chart')
+
+
+def select_voltage(candidates, un_kv, voltage_of, name):
+    """The one of ``candidates`` for the system voltage ``un_kv`` (kV), as
+    ``(candidate, note)``. ``voltage_of(candidate)`` is its voltage as in a
+    chart: a value, ``[low, high]`` or None (any). ``name`` is what the note
+    calls it. Used for the let-through charts and the makers' selectivity tables.
 
     Order (ADR 0059 §2): a chart covering the voltage; else the next higher
     voltage (let-through rises with voltage, so the result stays on the safe
     side); else a lower voltage within 5 %, marked in the results."""
-    candidates = [chart for chart in charts if isinstance(chart, dict) and covers_rating(chart, in_a)]
     if not candidates:
         return None, None
     if not un_kv or un_kv <= 0:
         # No system voltage: only a chart valid at any voltage can be used
         for chart in candidates:
-            if chart_voltage_range(chart.get('un_kv')) is None:
+            if chart_voltage_range(voltage_of(chart)) is None:
                 return chart, None
         return None, None
     tol = MATCH_TOLERANCE*un_kv
     # Step 1: a chart that covers the voltage (or any voltage)
     for chart in candidates:
-        span = chart_voltage_range(chart.get('un_kv'))
+        span = chart_voltage_range(voltage_of(chart))
         if span is None or span[0] - tol <= un_kv <= span[1] + tol:
             return chart, None
     # Step 2: the nearest higher voltage
-    higher = [(chart_voltage_range(c.get('un_kv'))[0], index, c) for index, c in enumerate(candidates)
-              if chart_voltage_range(c.get('un_kv'))[0] > un_kv]
+    higher = [(chart_voltage_range(voltage_of(c))[0], index, c) for index, c in enumerate(candidates)
+              if chart_voltage_range(voltage_of(c))[0] > un_kv]
     if higher:
         return min(higher)[2], None
     # Step 3: the nearest lower voltage within the tolerance, marked
-    lower = [(chart_voltage_range(c.get('un_kv'))[1], index, c) for index, c in enumerate(candidates)]
+    lower = [(chart_voltage_range(voltage_of(c))[1], index, c) for index, c in enumerate(candidates)]
     high, _index, chart = max(lower)
     if high >= un_kv*(1 - LOWER_VOLTAGE_TOLERANCE) - tol:
         note = '%g V %s used at %g V' % (round(high*1000, 3), name, round(un_kv*1000, 3))

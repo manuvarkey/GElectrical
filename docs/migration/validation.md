@@ -5238,3 +5238,25 @@ Not run: the frontend checks and e2e (no frontend change), the sidecar bundle (t
 does not name a device, as it may have the name of a bundled file (new test). The bundled blocks are unchanged.
 `tests/engine`: 1556 passed, 24 xfailed. `tests/services`: 515 passed, 2 skipped. `tests/test_baseline*.py`: 75 passed,
 no baseline file changed. Not run: as above.
+
+## 2026-12-26 — Read-out of the charts, structure of the selectivity check
+
+On `claude/great-keller-gnxuj0`, after review by the owner.
+
+- Read-out of the charts (`ChartReadout.vue`, all charts of EngineeringUI): long text wraps in its box, and
+  the name of a line stays. New stories *Long Readout*, light and dark, with a check that nothing is
+  outside the box. Also checked by eye in both themes and in the narrow story.
+- Structure of the selectivity check (ADR 0079, *Structure of the check*). Compared before and after: the results,
+  strips and earth fault strips of library pairs (with and without a transformer between, all methods), and the
+  results and coordination studies of the test and sample projects that the script could analyse; five could not be
+  analysed by it, before or after. No verdict, method, note or Is changed. Ends of strips moved by 2.4e-10 of
+  their value at most.
+- `tests/engine`: 1556 passed, 24 xfailed. `tests/services`: 515 passed, 2 skipped. `tests/test_baseline*.py`:
+  75 passed, no baseline file changed.
+- The steps of `npm run check` and `npm run build-storybook` passed. The browser tests used the installed Chromium,
+  as the version that Playwright expects was not there.
+- `npm run e2e`: 44 passed, 3 failed. Both tests of `labels.spec.ts` fail in the same way without these changes. The
+  test of `earthing-design.spec.ts` that draws a layout fails now and then after an undo: 6 of 6 repeats passed
+  with these changes, 5 of 6 without them.
+
+Not run: the sidecar bundle, `cargo check`, Sphinx.

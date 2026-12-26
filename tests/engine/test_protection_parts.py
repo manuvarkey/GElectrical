@@ -18,7 +18,7 @@ from gelectrical.model.earthing import EarthingModel
 from gelectrical.model.earthselectivity import EarthSelectivity
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
-from gelectrical.model.selectivity import Selectivity
+from gelectrical.model.networkselectivity import Selectivity
 
 from .test_earthing import new, project_settings
 from .test_network_lookup import network

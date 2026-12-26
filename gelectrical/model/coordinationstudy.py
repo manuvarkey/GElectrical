@@ -34,9 +34,9 @@ from .analysiscontext import AnalysisContext
 from .earthselectivity import RESULT_NOT_PROVEN
 from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
                              only_switches, refer, result_value)
-from .selectivity import (FAULT_3PH, FAULT_ANY, FAULT_LG, METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN,
-                          RESULT_NONE, RESULT_PARTIAL, RESULT_TOTAL, curve_currents, earliest_trip, combine, SEVERITY,
-                          instantaneous_pickup, selectivity_limit, split_range, status_intervals)
+from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
+from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
+                          RESULT_TOTAL, SEVERITY, combine, curve_currents, instantaneous_pickup, split_range)
 from .shortcircuitdata import device_sc_data
 from .topology import CLEARING, LINE_CURVE
 
@@ -296,9 +296,8 @@ def _selectivity_checks(context, ekey, chosen):
     for up_key in sorted(network.topology.devices_above(ekey, LINE_CURVE)):
         if up_key not in chosen or up_key == ekey:
             continue
-        results = [(case, selectivity_limit(case.down, case.up, case.ik_a, case.ratio, case.kappa))
-                   for case in cases.get(up_key, [])]
-        results = [(case, result) for case, result in results if result is not None]
+        pair_checks = [(case, case.check()) for case in cases.get(up_key, [])]
+        results = [(case, pair_check, pair_check.result()) for case, pair_check in pair_checks if pair_check]
         if not results:
             has_curve = getattr(network.base_elements[ekey], 'line_protection_model', None) is not None
             ref = network.base_elements[ekey].fields['ref']['value']
@@ -306,13 +305,13 @@ def _selectivity_checks(context, ekey, chosen):
                                  reason=REASON_NO_FAULT if has_curve else '%s has no trip curve' % ref))
             continue
         # The verdict is that of the worst type of fault, as in the results
-        worst = combine([result for _case, result in results])
+        worst = combine([result for _case, _pair_check, result in results])
         status = {RESULT_NONE: ruleinfo.FAILED, RESULT_PARTIAL: ruleinfo.WARNED}.get(worst.result, ruleinfo.PASSED)
         strips = []
-        for case, result in results:
-            intervals = status_intervals(case.down, case.up, case.ik_a, case.ratio, case.kappa)
+        for case, pair_check, result in results:
+            intervals = pair_check.intervals()
             strips.append(_strip(case.fault, case.share, vn_kv, result.ik_max_a, intervals,
-                                 _pair_readout(case, intervals), result.is_a, ik_min))
+                                 _pair_readout(case.pair, intervals), result.is_a, ik_min))
         decided_on = {part['panel'] for strip in strips for part in strip['intervals']}
         checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, status, result=worst.result, reason=worst.note or '',
                              panels={PANEL_TIME} | decided_on, strips=strips))
@@ -351,7 +350,7 @@ def _earth_readout(pair, i_lo, i_hi):
     return _times_readout(currents, [pair.clears(i) for i in currents], [pair.trips(i) for i in currents])
 
 
-def _pair_readout(case, intervals):
+def _pair_readout(pair, intervals):
     """Values of a pair over the range of its strip, as lists of one length:
     the clearing time of the lower device, the shortest trip time of the upper
     one, and what the lower one lets through against what the upper one
@@ -359,19 +358,18 @@ def _pair_readout(case, intervals):
     if not intervals:
         return None
     currents = _readout_currents(intervals[0].i_lo, intervals[-1].i_hi)
-    down, up = case.down, case.up
-    out = _times_readout(currents, [curve_clearing_time(down.model, i) for i in currents],
-                         [earliest_trip(up.model, i*case.ratio) for i in currents])
+    down, up = pair.down, pair.up
+    out = _times_readout(currents, [pair.clears(i) for i in currents], [pair.trips(i) for i in currents])
     if up.fuse:
-        limit = up.sc.i2t_prearc/case.ratio**2 if up.sc is not None and up.sc.i2t_prearc else None
+        limit = up.sc.i2t_prearc/pair.ratio**2 if up.sc is not None and up.sc.i2t_prearc else None
         if limit and down.sc is not None and down.sc.has_i2t:
             out.update(_margins('i2t', [down.sc.i2t_limited(i/1000) for i in currents], limit))
     else:
         pickup = instantaneous_pickup(up)
         if pickup and down.sc is not None and down.sc.has_ipk:
-            peaks = [down.sc.ipk_limited(i/1000, case.kappa) for i in currents]
+            peaks = [down.sc.ipk_limited(i/1000, pair.kappa) for i in currents]
             out.update(_margins('peak', [p*1000 if p is not None else None for p in peaks],
-                                math.sqrt(2)*pickup/case.ratio))
+                                math.sqrt(2)*pickup/pair.ratio))
     return out
 
 

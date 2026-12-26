@@ -28,8 +28,9 @@ described in `model/selectivitytables.py`.
 
 A curve applied from the library keeps the name of its curve file (`library` in the value of
 `pcurve_l`, additive). Only the files supplied with the application give it: a file of the user
-library (ADR 0088) may have the same name for another device. With the rating and the breaking capacity it names the device. The
-names of type and trip unit are not used, as they can be edited. A project saved before this
+library (ADR 0088) may have the same name for another device. The file, the rating and the
+breaking capacity together name the device. The names of type and trip unit are not used, as they
+can be edited. A project saved before this
 has no such key: its results do not change until a library item is applied again, as with
 the let-through data.
 
@@ -95,7 +96,15 @@ part of C54, for the curve method).
   in an element with *Custom* on.
 - **Tables in the element, like the let-through block:** a table belongs to two devices.
 - **The higher of table and calculation:** the test of the maker counts more than a calculation.
-- **Classes for the methods (ADR 0065 P10):** still not needed, the table is one more function.
+- **Classes for the methods (ADR 0065 P10):** still not needed. Each method is a function that
+  returns a `Method`: its name, where it starts and whether it holds at a current.
+
+## Structure of the check (2026-12-26)
+
+After review by the owner the check of two devices was put in one place, without a change of
+results. `selectivity.PairCheck` finds the start of the overlap and the method once, for both Is and
+the strips. The earth fault check uses the same `line_status` and `Method`. The pairs of a network
+moved to `model/networkselectivity.py`, and a table is a `SelectivityTable`.
 
 ## Consequences
 

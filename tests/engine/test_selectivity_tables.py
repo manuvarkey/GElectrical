@@ -45,18 +45,18 @@ def test_supplied_tables_are_valid_and_name_library_items():
     tables = read_tables(FOLDER)
     assert tables and len(tables) == len(selectivitytables.library_tables())
     for table in tables:
-        assert table['ref'] and table['source']
-        up_ratings = {in_a for curve in table['up_curves'] for in_a, _isc in rows[curve]}
-        assert {up_in for up_in, _in in table['cells']} <= up_ratings
-        for curve in table['down_curves']:
-            assert {(in_a, table['isc_a']/1000) for in_a in table['in_a']} <= rows[curve]
+        assert table.ref and table.source
+        up_ratings = {in_a for curve in table.up_curves for in_a, _isc in rows[curve]}
+        assert {up_in for up_in, _in in table.cells} <= up_ratings
+        for curve in table.down_curves:
+            assert {(in_a, table.isc_a/1000) for in_a in table.down_ratings} <= rows[curve]
         # No value above the breaking capacity of the lower device
-        assert all(value == 'T' or value*1000 < table['isc_a'] for value in table['cells'].values())
+        assert all(value == 'T' or value*1000 < table.isc_a for value in table.cells.values())
 
 
 def test_every_table_file_is_listed():
     files = {name for name in os.listdir(FOLDER) if name.endswith('.csv')}
-    assert files == {table['file'] for table in read_tables(FOLDER)}
+    assert files == {table.file for table in read_tables(FOLDER)}
 
 
 @pytest.mark.parametrize('text', [
@@ -223,13 +223,13 @@ def test_computed_is_is_not_above_the_tables(monkeypatch):
     tables = read_tables(FOLDER)
     monkeypatch.setattr(selectivity, 'table_limit', lambda *_args: None)
     for table in tables:
-        frame = 160 if any('dpx3_160' in name for name in table['up_curves']) else 250
-        unit = 'MP-Sg' if any('_sg_' in name for name in table['up_curves']) else 'TM'
-        for (up_in, down_in), value in table['cells'].items():
+        frame = 160 if any('dpx3_160' in name for name in table.up_curves) else 250
+        unit = 'MP-Sg' if any('_sg_' in name for name in table.up_curves) else 'TM'
+        for (up_in, down_in), value in table.cells.items():
             up_item = (MCCB, '%gA, %s, DPX3 %d' % (up_in, unit, frame))
             if up_item not in picked:
                 picked[up_item] = pick(*up_item, **({'i_m': 10} if unit == 'MP-Sg' else {}))
-            for curve in table['down_curves']:
+            for curve in table.down_curves:
                 category, item = names[curve]
                 down_item = (category, item % down_in)
                 if down_item not in picked:

@@ -52,8 +52,8 @@ from .faultzones import FaultZones
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
 from .letthrough import LetThrough
+from .networkselectivity import Selectivity
 from .protectionduty import NodeFaults
-from .selectivity import Selectivity
 
 
 def _shown_node_results(network):
